@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
-import { CheckCircle, EyeOff, XCircle } from "lucide-react";
+import { EyeOff } from "lucide-react";
 import type { Item } from "@/types";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { extractApiError } from "@/lib/errors";
 import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
-import { PageActions } from "@/module-sdk";
-import { useModulePageHeader } from "@/hooks/useModulePageHeader";
+import { useRecordOnPhone } from "@/module-sdk";
+import { useCountingHeader } from "../hooks/useCountingHeader";
 import { useStockTakeCounting } from "../hooks/useStockTakeCounting";
 import { useScanCounting } from "../hooks/useScanCounting";
+import { usePhoneCounting } from "../hooks/usePhoneCounting";
+import { countRows } from "../countRows";
 import StockTakeReadOnlyView from "../components/StockTakeReadOnlyView";
 import StockTakeScanAnswer from "../components/StockTakeScanAnswer";
 import StockTakeScanChooser from "../components/StockTakeScanChooser";
@@ -23,10 +25,50 @@ import StockTakeItemsList from "../components/StockTakeItemsList";
 import StockTakeShelfBar from "../components/StockTakeShelfBar";
 import { useCanWrite } from "@/hooks/useCanWrite";
 
+/** A failed request is not a deleted stock take: telling someone halfway
+ * through counting a bay that their count does not exist reads as work lost. */
+function StockTakeNotLoaded({
+  error,
+  onRetry,
+}: {
+  error: unknown;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation(["stock_takes"]);
+  if (!error)
+    return (
+      <RecordNotFound
+        title={t("stock_takes:notFound")}
+        backTo="/inventory/stock-takes"
+      />
+    );
+  return (
+    <QueryError
+      error={error}
+      title={t("stock_takes:errors.loadFailed")}
+      message={extractApiError(error, t("stock_takes:errors.loadFailedHint"))}
+      onRetry={onRetry}
+      backTo="/inventory/stock-takes"
+      backLabel={t("stock_takes:backToList")}
+    />
+  );
+}
+
+/** Blind mode hides the expected quantities: the counter is told why. */
+function BlindModeNotice({ active }: { active: boolean }) {
+  const { t } = useTranslation(["stock_takes"]);
+  if (!active) return null;
+  return (
+    <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-lg px-3 py-2">
+      <EyeOff size={16} className="shrink-0" />
+      {t("stock_takes:blindModeActive")}
+    </div>
+  );
+}
+
 export default function StockTakeCountingPage() {
   const { t } = useTranslation(["stock_takes", "common"]);
   const { id } = useParams<{ id: string }>();
-  const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("stock_takes");
   const {
     stockTake,
@@ -69,6 +111,8 @@ export default function StockTakeCountingPage() {
     handleAddItem,
     handleAddNewItem,
     handleSaveItem,
+    startSave,
+    isUncounted,
     countOneMore,
     shelfCounting,
     handleRequestRecount,
@@ -93,7 +137,38 @@ export default function StockTakeCountingPage() {
     searchNote,
   } = useStockTakeCounting(id);
 
-  const [lastCountedId, setLastCountedId] = useState<string | null>(null);
+  const [lastCountedId, setLastCountedId] = useState("");
+  const onPhone = useRecordOnPhone();
+  const lines = stockTake?.items ?? [];
+  const inProgress = stockTake?.status === "in_progress";
+  const { shelf } = shelfCounting;
+  const [levelSheetOpen, setLevelSheetOpen] = useState(false);
+  const { visibleIds } = countRows(t, {
+    allItemIds,
+    showDiscrepancies,
+    locationLevelFilter,
+    shelfId: shelf?.id ?? null,
+    getItemById,
+    getStockTakeItem,
+    hasDiscrepancy,
+  });
+  const phoneCounting = usePhoneCounting({
+    enabled: onPhone && canWrite && inProgress,
+    visibleIds,
+    isUncounted,
+    isUnsaved,
+    onSave: startSave,
+  });
+  /** On a phone a row that was found is the row that is open. A filter that
+   * hides it would leave the answer to a scan off the screen. */
+  const openOnPhone = (itemId: string, focus: boolean) => {
+    if (!onPhone) return;
+    if (!visibleIds.includes(itemId)) {
+      setShowDiscrepancies(false);
+      setLocationLevelFilter("");
+    }
+    phoneCounting.open(itemId, focus);
+  };
   const hasSaveErrors = Object.keys(saveErrors).length > 0;
 
   // choosing a fuzzy search hit must not silently add +1 to the
@@ -131,134 +206,79 @@ export default function StockTakeCountingPage() {
     scrollTimersRef.current.push(scrollTimer);
   }, []);
 
-  const handleSearchSelect = useCallback(
-    (item: Item) => {
-      const isListed = Boolean(
-        stockTake?.items?.some((line) => line.item_id === item.id),
-      );
-      const exactBarcode =
-        Boolean(item.barcode) && item.barcode!.trim() === searchQuery.trim();
-      // A product not on the stock take list has no card to scroll
-      // to — the search result is the only path to register an existing
-      // product as a surplus, so add it. Listed items only scroll and
-      // highlight; only an exact barcode match adjusts the quantity.
-      if (!isListed || exactBarcode) {
-        handleAddItem(item);
-        setLastCountedId(item.id);
-      } else {
-        setSearchQuery("");
-      }
-      scrollToItemCard(item.id);
-    },
-    [searchQuery, stockTake, handleAddItem, setSearchQuery, scrollToItemCard],
-  );
+  const handleSearchSelect = (item: Item) => {
+    const isListed = lines.some((line) => line.item_id === item.id);
+    const exactBarcode =
+      Boolean(item.barcode) && item.barcode!.trim() === searchQuery.trim();
+    // A product not on the stock take list has no card to scroll
+    // to — the search result is the only path to register an existing
+    // product as a surplus, so add it. Listed items only scroll and
+    // highlight; only an exact barcode match adjusts the quantity.
+    if (!isListed || exactBarcode) {
+      handleAddItem(item);
+      setLastCountedId(item.id);
+    } else {
+      setSearchQuery("");
+    }
+    openOnPhone(item.id, true);
+    scrollToItemCard(item.id);
+  };
 
   // A scan is a count: the row it names gets one more and is saved, and the
   // card is brought into view so the reader sees the number move.
   const scanCounting = useScanCounting({
-    lines: stockTake?.items ?? [],
+    lines,
     outsideItemIds: outsideItems.map((item) => item.id),
     onCount: (itemId) => {
       countOneMore(itemId);
       setLastCountedId(itemId);
       setSearchQuery("");
+      openOnPhone(itemId, false);
       scrollToItemCard(itemId);
     },
     onMiss: setSearchQuery,
     countedLocations: stockTake?.counted_locations ?? [],
-    shelf: shelfCounting.shelf,
+    shelf,
     onShelf: shelfCounting.setShelf,
     onShelfOutside: shelfCounting.refuseShelfOutside,
     onFoundOnShelf: (itemId, shelf) => {
       setLastCountedId(itemId);
+      openOnPhone(itemId, false);
       shelfCounting.countFoundOnShelf(itemId, shelf);
     },
   });
 
-  useEffect(() => {
-    if (!stockTake) {
-      setHeader({
-        title: t("stock_takes:title"),
-        backTo: "/inventory/stock-takes",
-      });
-      return;
-    }
+  const scanAnswer = (itemId: string) => (
+    <StockTakeScanAnswer
+      item={itemId ? getItemById(itemId) : undefined}
+      quantity={countedQuantities[itemId]}
+      saveError={saveErrors[itemId]}
+      shelfPath={shelf?.path}
+    />
+  );
 
-    setHeader({
-      title: stockTake.name,
-      subtitle: stockTake.location_name ?? undefined,
-      backTo: "/inventory/stock-takes",
-      // Both end the count, so only an account that may write is offered them.
-      actions:
-        stockTake.status === "in_progress" && canWrite ? (
-          <PageActions
-            size="content"
-            actions={[
-              {
-                id: "cancel",
-                label: t("stock_takes:actions.cancel"),
-                icon: <XCircle size={18} aria-hidden="true" />,
-                variant: "outline",
-                destructive: true,
-                className:
-                  "px-4 py-2 border border-red-300 text-red-600 dark:text-red-400 dark:border-red-500/40 rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10",
-                testId: "stock-take-cancel-btn",
-                onSelect: handleCancel,
-              },
-              {
-                id: "complete",
-                label: completeMutation.isPending
-                  ? t("stock_takes:actions.completing")
-                  : t("stock_takes:actions.complete"),
-                icon: <CheckCircle size={18} aria-hidden="true" />,
-                role: "next",
-                variant: "primary",
-                className: "px-4 py-2",
-                // Held back while finishing runs and while a saved count
-                // is still on its way.
-                disabled: completeMutation.isPending || hasSaveErrors,
-                testId: "stock-take-complete-btn",
-                onSelect: handleComplete,
-              },
-            ]}
-          />
-        ) : undefined,
-    });
-  }, [
+  useCountingHeader({
     stockTake,
     canWrite,
-    setHeader,
-    handleCancel,
-    handleComplete,
-    completeMutation.isPending,
+    isCompleting: completeMutation.isPending,
     hasSaveErrors,
-    t,
-  ]);
+    locationLevelFilter,
+    hasLocationLevels: locationLevels.length > 0,
+    onAddProduct: setIsAddingNewItem,
+    onOpenLevels: setLevelSheetOpen,
+    onCancel: handleCancel,
+    onComplete: handleComplete,
+  });
 
   if (isLoading) return <LoadingSpinner />;
 
-  // A failed request is not a deleted stock take: telling someone halfway
-  // through counting a bay that their count does not exist reads as work lost.
-  if (isError && !isNotFound && !stockTake)
+  if (!stockTake)
     return (
-      <QueryError
-        error={error}
-        title={t("stock_takes:errors.loadFailed")}
-        message={extractApiError(error, t("stock_takes:errors.loadFailedHint"))}
+      <StockTakeNotLoaded
+        error={isError && !isNotFound ? error : null}
         onRetry={refetch}
-        backTo="/inventory/stock-takes"
-        backLabel={t("stock_takes:backToList")}
       />
     );
-
-  if (!stockTake) {
-    return (
-      <RecordNotFound
-        title={t("stock_takes:notFound")}
-        backTo="/inventory/stock-takes"
-      />
-    );
-  }
 
   // Counting is writing. The list this page is opened from asks first, so an
   // account without the right never sees the way in — but the address is one
@@ -279,56 +299,46 @@ export default function StockTakeCountingPage() {
     );
   }
 
+  const shelfOnTop = !onPhone || shelf !== null;
+  const shelfBar = inProgress && (
+    <StockTakeShelfBar
+      counting={shelfCounting}
+      closedLocations={stockTake.closed_locations}
+    />
+  );
+
   return (
     <div className="space-y-4">
       <StaleRecordNotice error={error} onRetry={refetch} />
-      {stockTake.blind_mode && (
-        // blind mode silently removed the expected quantities —
-        // make the mode visible so the counter understands why.
-        <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-lg px-3 py-2">
-          <EyeOff size={16} className="shrink-0" />
-          {t("stock_takes:blindModeActive")}
-        </div>
-      )}
+      <BlindModeNotice active={Boolean(stockTake.blind_mode)} />
 
       <StockTakeProgress
+        phone={onPhone}
         countedCount={countedCount}
         totalCount={totalCount}
         progress={progress}
         discrepanciesCount={discrepanciesCount}
         unsavedCount={unsavedCount}
+        surplusCount={surplusCount}
       />
 
-      {stockTake.status === "in_progress" && (
-        <StockTakeShelfBar
-          counting={shelfCounting}
-          closedLocations={stockTake.closed_locations}
-        />
-      )}
+      {shelfOnTop && shelfBar}
 
       <StockTakeSearchSection
+        phone={onPhone}
         status={stockTake.status}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         searchHere={searchHere}
         searchElsewhere={searchElsewhere}
-        lines={stockTake.items ?? []}
+        lines={lines}
         searchNote={searchNote}
         onSubmitCode={(code) => void scanCounting.countByCode(code)}
         progress={t("stock_takes:progress.countedOf", {
           counted: countedCount,
           total: totalCount,
         })}
-        scanAnswer={
-          (lastCountedId || shelfCounting.shelf) && (
-            <StockTakeScanAnswer
-              item={lastCountedId ? getItemById(lastCountedId) : undefined}
-              quantity={countedQuantities[lastCountedId ?? ""]}
-              saveError={saveErrors[lastCountedId ?? ""]}
-              shelfPath={shelfCounting.shelf?.path}
-            />
-          )
-        }
+        scanAnswer={(lastCountedId || shelf) && scanAnswer(lastCountedId)}
         isAddingNewItem={isAddingNewItem}
         onToggleAddNewItem={() => setIsAddingNewItem(!isAddingNewItem)}
         newItemName={newItemName}
@@ -355,11 +365,21 @@ export default function StockTakeCountingPage() {
         }
       />
 
-      {stockTake.status === "in_progress" && (
-        <StockTakeOutsideItemsBar items={outsideItems} onAdd={handleAddItem} />
+      {inProgress && (
+        <StockTakeOutsideItemsBar
+          items={outsideItems}
+          folded={onPhone}
+          onAdd={(item) => {
+            handleAddItem(item);
+            openOnPhone(item.id, true);
+          }}
+        />
       )}
 
       <StockTakeFilters
+        phone={onPhone}
+        levelSheetOpen={levelSheetOpen}
+        onLevelSheetClose={() => setLevelSheetOpen(false)}
         showDiscrepancies={showDiscrepancies}
         onShowAll={() => setShowDiscrepancies(false)}
         onShowDiscrepancies={() => setShowDiscrepancies(true)}
@@ -381,10 +401,10 @@ export default function StockTakeCountingPage() {
         triedToSave={triedToSave}
         reasonRequired={stockTake.tolerance_percent != null}
         stockTakeStatus={stockTake.status}
-        blindMode={stockTake.blind_mode || false}
+        blindMode={Boolean(stockTake.blind_mode)}
         isUpdatePending={countMutation.isPending}
         locationLevelFilter={locationLevelFilter}
-        shelfId={shelfCounting.shelf?.id ?? null}
+        shelfId={shelf?.id ?? null}
         getItemById={getItemById}
         getStockTakeItem={getStockTakeItem}
         hasDiscrepancy={hasDiscrepancy}
@@ -396,7 +416,11 @@ export default function StockTakeCountingPage() {
         onQuantityStep={handleQuantityStep}
         onSave={handleSaveItem}
         onRequestRecount={handleRequestRecount}
+        phone={onPhone ? phoneCounting : undefined}
       />
+
+      {/* A phone says it under the rows it would otherwise push down. */}
+      {!shelfOnTop && shelfBar}
 
       <StockTakeScanChooser
         rows={scanCounting.choices}

@@ -25,6 +25,8 @@ says what the release does rather than what changed since them.
   overdue.
 - For a module: `app.core.module_sdk` exports `Idempotency` and `idempotency`, so
   a write sent again after its answer was lost gets the first answer.
+  text box the way the reader's language writes it, and `readSessionJson` and
+  `writeSessionJson`, which remember a value for the browser tab.
 - A shipment with Hermes links to the parcel's tracking page without any setup.
 - Assistants: an account for an AI agent or an automation, with its own name,
   what it may do and its own keys, and no e-mail or password. With the API Keys
@@ -179,6 +181,23 @@ says what the release does rather than what changed since them.
   keep the tree and the map. A shelf without any limit no longer says that a
   part of it is not counted. For a module: a page's header takes `parent`, a
   link naming the screen one level up.
+- On a phone, counting stock, sales prices, the meal plan and the reorder rules
+  are rows, and only the one you tap opens.
+  - Counting shows progress in one line and the search beside the camera. Only
+    the product being counted has its field open; **Save** opens the next
+    uncounted one with the cursor in its field, and a difference is visible on
+    the row. The place filter, adding a product and cancelling are in the `⋯`
+    menu, finishing is the button at the bottom. An amount that was not saved
+    is still there when the browser reloads the page. **Count a place** lists
+    its places the same way.
+  - Prices have the price field at the end of each product's row. Tax and where
+    the price comes from open with a tap on the name, a refused price says why
+    on its row, and the line above the rows names the price list shown. The
+    place orders ship from is in the `⋯` menu.
+  - The meal plan is a frame per day with a row per meal, and it opens on today.
+    A tap on a dish shows cooking, removing and moving it.
+  - A reorder rule shows its minimum and maximum on the row, and the rest with
+    a tap.
 - On a phone the product list and the document list start higher and show about
   three times as many records. The header is one row, and every filter and the
   sorting are in one sheet, opened by the button at the end of the search field,

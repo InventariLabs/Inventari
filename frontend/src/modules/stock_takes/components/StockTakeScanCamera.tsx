@@ -16,6 +16,7 @@ export default function StockTakeScanCamera({
   onOpenChange,
   onCode,
   status,
+  field,
   children,
 }: {
   open: boolean;
@@ -23,6 +24,8 @@ export default function StockTakeScanCamera({
   onCode: (code: string) => void;
   /** See `ScanCameraPanel`: what a phone says over the open camera. */
   status?: ReactNode;
+  /** The search field the button is joined to, on a phone. */
+  field?: ReactNode;
   children?: ReactNode;
 }) {
   const { t } = useTranslation(["stock_takes", "scan"]);
@@ -46,17 +49,35 @@ export default function StockTakeScanCamera({
     onOpenChange(!open);
   };
 
+  const label = open ? t("scan.cameraClose") : t("scan.cameraOpen");
+
   return (
-    <div className="mt-2 space-y-2">
-      <Button
-        size="sm"
-        variant={open ? "primary" : "outline"}
-        onClick={toggle}
-        aria-expanded={open}
-        leftIcon={open ? <CameraOff size={16} /> : <Camera size={16} />}
-      >
-        {open ? t("scan.cameraClose") : t("scan.cameraOpen")}
-      </Button>
+    <div className={field ? undefined : "mt-2 space-y-2"}>
+      {field ? (
+        <div className="flex">
+          {field}
+          <Button
+            size="icon"
+            variant="outline"
+            onClick={toggle}
+            aria-expanded={open}
+            aria-label={label}
+            className="shrink-0 rounded-l-none border-l-0"
+          >
+            <Camera size={18} aria-hidden="true" />
+          </Button>
+        </div>
+      ) : (
+        <Button
+          size="sm"
+          variant={open ? "primary" : "outline"}
+          onClick={toggle}
+          aria-expanded={open}
+          leftIcon={open ? <CameraOff size={16} /> : <Camera size={16} />}
+        >
+          {label}
+        </Button>
+      )}
       <ScanCameraPanel
         open={open}
         scannerError={scannerError}

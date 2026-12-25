@@ -15,13 +15,19 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useReturnTarget } from "@/hooks/useReturnTarget";
 import { useScanResolver } from "@/hooks/useScanResolver";
 import { extractApiError } from "@/lib/errors";
-import { useLocationSearch, useLocationsById } from "@/module-sdk";
+import {
+  ActionBar,
+  useLocationSearch,
+  useLocationsById,
+  useRecordOnPhone,
+} from "@/module-sdk";
 import { useDebounce } from "@/module-sdk";
 import { useCameraFillsScreen } from "@/module-sdk";
 import {
   CountLocationList,
   type CountablePlace,
 } from "@/modules/stock_takes/components/CountLocationList";
+import { CountLocationPhoneTop } from "@/modules/stock_takes/components/CountLocationPhoneTop";
 import StockTakeScanCamera from "@/modules/stock_takes/components/StockTakeScanCamera";
 import {
   useCreateStockTake,
@@ -71,6 +77,7 @@ function usePlaces(
     );
     const place = (storage: (typeof listed)[number]): CountablePlace => ({
       id: storage.id,
+      name: storage.name,
       path: getStorageLocationPath(storage),
       lastCountedAt: byId.get(storage.id)?.last_counted_at ?? null,
       stockTakeId: byId.get(storage.id)?.stock_take_id ?? null,
@@ -106,6 +113,18 @@ function usePlaces(
   };
 }
 
+function ChosenPlace({ path }: { path: string }) {
+  return (
+    <p
+      className="row-name flex basis-full items-start gap-1.5 text-sm text-on-secondary"
+      data-testid="chosen-place"
+    >
+      <MapPin size={16} className="mt-0.5 shrink-0" />
+      <span className="row-name">{path}</span>
+    </p>
+  );
+}
+
 /**
  * Count a location: choose it or scan its label, then count what is on it.
  *
@@ -128,6 +147,7 @@ export default function CountLocationPage() {
   const [query, setQuery] = useState("");
   const [code, setCode] = useState("");
   const [scanning, setScanning] = useState(false);
+  const onPhone = useRecordOnPhone();
   const cameraFillsScreen = useCameraFillsScreen();
   const [blind, setBlind] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -192,6 +212,61 @@ export default function CountLocationPage() {
     );
   };
 
+  const list =
+    places.length === 0 && !isSearching ? (
+      <EmptyState
+        icon={Search}
+        title={t("count.noMatchTitle")}
+        description={t("count.noMatchDescription")}
+      />
+    ) : (
+      <CountLocationList
+        places={places}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+        asRows={onPhone}
+        canSelect={canWrite}
+        onResume={(id) => navigate(`/inventory/stock-takes/${id}/counting`)}
+      />
+    );
+
+  if (onPhone)
+    return (
+      <div className="space-y-3">
+        <ReadOnlyNotice module="stock_takes" />
+        <CountLocationPhoneTop
+          canWrite={canWrite}
+          query={query}
+          onQueryChange={setQuery}
+          namesAPlace={places.some((place) =>
+            place.path.toLowerCase().includes(query.trim().toLowerCase()),
+          )}
+          scanning={scanning}
+          onScanningChange={setScanning}
+          onCode={(scanned) => void resolve(scanned)}
+          blind={blind}
+          onBlindChange={setBlind}
+        />
+        {list}
+        {chosen && canWrite && (
+          <ActionBar
+            next={{
+              label: t("count.start"),
+              isLoading: create.isPending,
+              onClick: start,
+            }}
+          >
+            <ChosenPlace path={chosen.path} />
+            {error && (
+              <p role="alert" className="text-sm text-on-danger">
+                {error}
+              </p>
+            )}
+          </ActionBar>
+        )}
+      </div>
+    );
+
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="stock_takes" />
@@ -231,21 +306,7 @@ export default function CountLocationPage() {
           onChange={(event) => setQuery(event.target.value)}
           leftIcon={<Search size={16} />}
         />
-        {places.length === 0 && !isSearching ? (
-          <EmptyState
-            icon={Search}
-            title={t("count.noMatchTitle")}
-            description={t("count.noMatchDescription")}
-          />
-        ) : (
-          <CountLocationList
-            places={places}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            canSelect={canWrite}
-            onResume={(id) => navigate(`/inventory/stock-takes/${id}/counting`)}
-          />
-        )}
+        {list}
       </div>
 
       {/* Pinned to the bottom: on a phone the place is chosen far down a
@@ -254,15 +315,7 @@ export default function CountLocationPage() {
           window, and a click on the row's middle landed on the card. */}
       {canWrite && (
         <Card className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-4 shadow-lg md:bottom-2">
-          {chosen && (
-            <p
-              className="row-name flex basis-full items-start gap-1.5 text-sm text-on-secondary"
-              data-testid="chosen-place"
-            >
-              <MapPin size={16} className="mt-0.5 shrink-0" />
-              <span className="row-name">{chosen.path}</span>
-            </p>
-          )}
+          {chosen && <ChosenPlace path={chosen.path} />}
           <label className="flex cursor-pointer items-center gap-2">
             <Checkbox
               checked={blind}

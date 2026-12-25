@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { Minus, Plus, RotateCcw, Save } from "lucide-react";
+import { RotateCcw, Save } from "lucide-react";
 import type { Item } from "@/types";
 import type {
   StockTakeCount,
@@ -8,142 +8,26 @@ import type {
 } from "@/modules/stock_takes/types/stock-takes";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { SCANNER_KEEP_ATTRIBUTE } from "@/hooks/useScannerInput";
 import { unitLabel } from "@/lib/i18nHelpers";
+import {
+  noteNames,
+  saveIsDisabled,
+  showsGeneralNote,
+} from "@/modules/stock_takes/countField";
 import { countedAmount } from "@/modules/stock_takes/countingQuantity";
 import { cn } from "@/lib/utils";
-import { ReasonCodeField } from "@/modules/shared/components/ReasonCodeField";
-import {
-  DISCREPANCY_REASON_CODES,
-  type StockTakeDiscrepancyCode,
-} from "@/modules/stock_takes/discrepancyCodes";
+import type { StockTakeDiscrepancyCode } from "@/modules/stock_takes/discrepancyCodes";
 import { recordMarks, type Twin } from "@/modules/stock_takes/recordMarks";
+import {
+  CountMessages,
+  CountPasses,
+  CountReasonField,
+  CountStepper,
+} from "./StockTakeCountParts";
 import StockTakeItemCardHeader from "./StockTakeItemCardHeader";
 import StockTakeItemFigures from "./StockTakeItemFigures";
 
-/**
- * Something typed that reads as no number ("1.34.13"): the save stays disabled
- * for it, so the box has to say why instead of leaving it mute.
- */
-function isMalformedCount(counted: string): boolean {
-  return counted.trim() !== "" && countedAmount(counted) === null;
-}
-
-/**
- * Nothing is not zero: a box holding no number has nothing to record, so the
- * Save waits for one (the note under the box says why when it is malformed).
- */
-function saveIsDisabled(busyOrSaved: boolean, counted: string): boolean {
-  return busyOrSaved || countedAmount(counted) === null;
-}
-
-/** Whether the general note box is drawn: always on a line with no difference,
- * and on one with a difference only while a note is there to read or clear. */
-function showsGeneralNote(
-  discrepancy: "missing" | "surplus" | null,
-  note: string,
-  line: StockTakeItem | undefined,
-): boolean {
-  return !discrepancy || note !== "" || !!line?.notes;
-}
-
-/** What the general note box is called. Beside a difference it stands over
- * the reason's own note, so it shows which of the two it is. */
-function noteNames(
-  t: (key: string, options?: Record<string, unknown>) => string,
-  discrepancy: "missing" | "surplus" | null,
-  name: string,
-) {
-  return discrepancy
-    ? {
-        label: t("item.lineNote"),
-        "aria-label": t("item.lineNoteFor", { name }),
-      }
-    : { "aria-label": t("item.noteFor", { name }) };
-}
-
-function countFieldProps(
-  counted: string,
-  malformedId: string,
-  alsoDescribedBy: string | null,
-  saveError: string | null | undefined,
-  saveErrorId: string,
-) {
-  const malformed = isMalformedCount(counted);
-  const describedBy = [
-    malformed ? malformedId : null,
-    saveError ? saveErrorId : null,
-    alsoDescribedBy,
-  ]
-    .filter(Boolean)
-    .join(" ");
-  return {
-    ...(malformed || saveError ? { "aria-invalid": true } : {}),
-    ...(describedBy ? { "aria-describedby": describedBy } : {}),
-  };
-}
-
-function MalformedCountNote({ counted, id }: { counted: string; id: string }) {
-  const { t } = useTranslation(["stock_takes"]);
-  if (!isMalformedCount(counted)) return null;
-  return (
-    <p id={id} role="alert" className="mt-2 text-xs font-medium text-red-600">
-      {t("item.countMalformed")}
-    </p>
-  );
-}
-
-function SaveErrorNote({
-  id,
-  message,
-}: {
-  id: string;
-  message: string | null | undefined;
-}) {
-  if (!message) return null;
-  return (
-    <p id={id} role="alert" className="mt-2 text-xs font-medium text-red-600">
-      {message}
-    </p>
-  );
-}
-
-/**
- * A blind count has no figures to carry the unit, so the box carries it:
- * without it, "1" for a bag of coffee records one gram.
- *
- * Beside the box, not inside it: the field is 64 px wide from `xs` up, and
- * a suffix there leaves no room for the number.
- */
-function BlindCountUnit({
-  id,
-  unit,
-  shown,
-}: {
-  id: string;
-  unit: string;
-  shown: boolean;
-}) {
-  if (!shown || !unit) return null;
-  return (
-    <span id={id} className="shrink-0 text-sm text-on-secondary">
-      {unit}
-    </span>
-  );
-}
-
-/** The box is described by the unit beside it, and only when there is one:
- * a row with no unit leaves the description unset instead of pointing at an
- * element that is not there. */
-function blindUnitDescription(
-  blindMode: boolean,
-  unit: string,
-  unitId: string,
-): string | null {
-  return blindMode && unit ? unitId : null;
-}
-
-interface Props {
+export interface StockTakeRowProps {
   itemId: string;
   item: Item | undefined;
   stockTakeItem: StockTakeItem | undefined;
@@ -206,7 +90,7 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
   onQuantityChange,
   onQuantityStep,
   onSave,
-}: Props) {
+}: StockTakeRowProps) {
   const { t } = useTranslation(["stock_takes"]);
   // Sixty-four of these buttons on a page of thirty-two products, and every one
   // of them announced itself as nothing at all. The name has to say which shelf
@@ -222,9 +106,6 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
   // `unitLabel` is the one place that decides the word, as
   // `StockTakeItemFigures` beside it does for the figures.
   const unit = unitLabel(t, stockTakeItem?.uom_symbol);
-  const malformedId = `${itemId}-count-malformed`;
-  const unitId = `${itemId}-count-unit`;
-  const saveErrorId = `${itemId}-count-save-error`;
   return (
     <div
       data-testid="stock-take-item-card"
@@ -284,65 +165,23 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
                 </Button>
               </div>
             )}
-            <Button
-              size="icon"
-              variant="outline"
-              className="shrink-0"
-              onClick={() => onQuantityStep(itemId, -1)}
-              aria-label={
-                unit
-                  ? t("item.decreaseCountInUnit", { unit, name: productName })
-                  : t("item.decreaseCount", { name: productName })
-              }
-            >
-              <Minus size={18} />
-            </Button>
-            {/* Text, not a number: a number field hands back an empty value
-                for the "2." in the middle of "2.1", and the box then rewrites
-                itself over the dot. What is typed stays typed;
-                `countingQuantity` reads the number out of it, and the step of
-                the row's own unit decides what may be saved. */}
-            <Input
-              wrapperClassName="flex-1 min-w-0 xs:flex-none xs:w-16"
-              type="text"
-              inputMode="decimal"
-              value={counted}
-              onChange={(e) => onQuantityChange(itemId, e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter") return;
-                e.preventDefault();
+            <CountStepper
+              itemId={itemId}
+              productName={productName}
+              unit={unit}
+              counted={counted}
+              blindMode={blindMode}
+              saveError={saveError}
+              fieldClassName="flex-1 min-w-0 xs:flex-none xs:w-16"
+              onQuantityChange={onQuantityChange}
+              onQuantityStep={onQuantityStep}
+              onEnter={() => {
                 if (!saveIsDisabled(isSaved, counted)) onSave(itemId);
               }}
               onBlur={() => {
                 if (!saveIsDisabled(isSaved, counted)) onSave(itemId);
               }}
-              // Keys a scanner types here are the next product, not a
-              // quantity: the scan is taken and the box keeps what it held.
-              {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}
-              className="h-11 text-center"
-              aria-label={t("item.countFor", { name: productName })}
-              {...countFieldProps(
-                counted,
-                malformedId,
-                blindUnitDescription(blindMode, unit, unitId),
-                saveError,
-                saveErrorId,
-              )}
             />
-            <BlindCountUnit id={unitId} unit={unit} shown={blindMode} />
-            <Button
-              size="icon"
-              variant="outline"
-              className="shrink-0"
-              onClick={() => onQuantityStep(itemId, 1)}
-              aria-label={
-                unit
-                  ? t("item.increaseCountInUnit", { unit, name: productName })
-                  : t("item.increaseCount", { name: productName })
-              }
-            >
-              <Plus size={18} />
-            </Button>
             <Button
               size="icon"
               className={cn(
@@ -362,28 +201,14 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
       </div>
 
       {isInProgress && (
-        <>
-          <MalformedCountNote counted={counted} id={malformedId} />
-          <SaveErrorNote id={saveErrorId} message={saveError} />
-        </>
+        <CountMessages
+          itemId={itemId}
+          counted={counted}
+          saveError={saveError}
+        />
       )}
 
-      {counts.length > 1 && (
-        // Both numbers, with the names behind them. Two people arriving at
-        // the same figure is what makes the correction believable, and a
-        // disagreement between them is worth seeing rather than averaging.
-        <p className="mt-2 text-xs text-on-secondary tabular-nums">
-          {counts
-            .map((pass) =>
-              t("item.countedPass", {
-                sequence: pass.sequence,
-                quantity: pass.quantity,
-                name: pass.counted_by_name ?? t("item.someone"),
-              }),
-            )
-            .join(" · ")}
-        </p>
-      )}
+      <CountPasses counts={counts} />
 
       {/* A line with a difference has the reason field below, with a note of
           its own; a second empty box would ask for the same remark twice. A
@@ -410,21 +235,13 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
           counter that their number was wrong before they have committed it. */}
       {isInProgress && discrepancy && (
         <div className="mt-3">
-          <ReasonCodeField
-            testId="discrepancy-reason"
-            label={t("reasons.discrepancy.label")}
-            codes={DISCREPANCY_REASON_CODES}
-            labelFor={(code) => t(`reasons.discrepancy.codes.${code}`)}
-            code={reasonCode}
-            onCodeChange={(code) =>
-              onReasonChange(itemId, { code, note: reasonNote })
-            }
-            note={reasonNote}
-            onNoteChange={(value) =>
-              onReasonChange(itemId, { code: reasonCode, note: value })
-            }
+          <CountReasonField
+            itemId={itemId}
+            reasonCode={reasonCode}
+            reasonNote={reasonNote}
             showErrors={showReasonErrors}
             required={reasonRequired}
+            onReasonChange={onReasonChange}
           />
         </div>
       )}

@@ -16,7 +16,9 @@
     "unsaved_one": "1 pozycja ma niezapisane zmiany",
     "unsaved_few": "{{count}} pozycje mają niezapisane zmiany",
     "unsaved_many": "{{count}} pozycji ma niezapisane zmiany",
-    "unsaved_other": "{{count}} pozycji ma niezapisane zmiany"
+    "unsaved_other": "{{count}} pozycji ma niezapisane zmiany",
+    "counted": "Policzone",
+    "countedShort": "{{counted}} z {{total}}"
   },
   "differencesBadge_one": "{{count}} różnica",
   "differencesBadge_few": "{{count}} różnice",
@@ -98,7 +100,8 @@
     "here": "W tej inwentaryzacji",
     "elsewhere": "W innych miejscach organizacji",
     "failed": "Wyszukiwanie się nie powiodło, więc nic tu nie widać. Spróbuj ponownie.",
-    "noMatch": "Nic nie pasuje do „{{query}}”. Sprawdź kod lub nazwę albo dodaj nowy produkt poniżej."
+    "noMatch": "Nic nie pasuje do „{{query}}”. Sprawdź kod lub nazwę albo dodaj nowy produkt poniżej.",
+    "placeholderShort": "Nazwa lub kod produktu…"
   },
   "item": {
     "barcode": "Kod",
@@ -124,7 +127,16 @@
     "increaseCountInUnit": "Jeden {{unit}} więcej: {{name}}",
     "lot": "Partia {{lot}}",
     "record": "Rekord {{position}} z {{of}}",
-    "added": "dodano {{date}}"
+    "added": "dodano {{date}}",
+    "expectedShort": "oczekiwano",
+    "expectedAmount": "oczekiwano {{amount}}",
+    "countedShort": "policzono",
+    "countPlaceholder": "Ile jest?",
+    "addNote": "Dodaj notatkę",
+    "addNoteFor": "Dodaj notatkę: {{name}}",
+    "countAgainShort": "Policz ponownie",
+    "countAgainFor": "Policz ponownie: {{name}}",
+    "reasonNeeded": "Podaj powód"
   },
   "actions": {
     "cancel": "Anuluj",
@@ -234,7 +246,11 @@
     "title_few": "{{count}} produkty spoza inwentaryzacji znajdują się w tym miejscu",
     "title_many": "{{count}} produktów spoza inwentaryzacji znajduje się w tym miejscu",
     "title_other": "{{count}} produktów spoza inwentaryzacji znajduje się w tym miejscu",
-    "add": "Dodaj jako nadwyżkę"
+    "add": "Dodaj jako nadwyżkę",
+    "short_one": "{{count}} produkt spoza spisu jest tutaj",
+    "short_few": "{{count}} produkty spoza spisu są tutaj",
+    "short_many": "{{count}} produktów spoza spisu jest tutaj",
+    "short_other": "{{count}} produktu spoza spisu jest tutaj"
   },
   "addNewItemForm": {
     "nameLabel": "Nazwa",
@@ -335,7 +351,9 @@
     "lastCounted_other": "Ostatnio liczone {{count}} dnia temu",
     "underWay": "W trakcie liczenia",
     "noPlacesTitle": "Nie ma jeszcze miejsc do policzenia",
-    "noPlacesDescription": "Dodaj miejsce i połóż na nim towar, a będzie można je tu policzyć."
+    "noPlacesDescription": "Dodaj miejsce i połóż na nim towar, a będzie można je tu policzyć.",
+    "searchOrLabel": "Nazwa miejsca lub kod etykiety",
+    "chosen": "wybrane"
   },
   "posting": {
     "adjusted": "Różnice zaksięgowano jako wyrównanie stanu",

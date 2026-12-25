@@ -414,8 +414,13 @@
       "removeNamed": "Usuń cennik {{name}}",
       "removeRowNamed": "Usuń wiersz dla {{name}}",
       "removeRowTitle": "Usunąć cenę dla {{name}}?",
-      "removeRowHint": "Późniejsze zamówienia będą wyceniane bez niej. Zamówienia już złożone zachowują swoje ceny."
-    }
+      "removeRowHint": "Późniejsze zamówienia będą wyceniane bez niej. Zamówienia już złożone zachowują swoje ceny.",
+      "hintShort": "Własne ceny dla klientów i od ilości"
+    },
+    "perUnit": "za {{unit}}",
+    "costOf": "koszt {{cost}}",
+    "marginOf": "zarobek {{percent}}",
+    "none": "brak ceny"
   },
   "settings": {
     "title": "Skąd wydawane są zamówienia",

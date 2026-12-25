@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -45,7 +45,14 @@ import type {
   ShoppingListGenerationResult,
 } from "@/modules/recipes/types/mealplans";
 import { DailyNutritionCard } from "@/modules/recipes/components/DailyNutritionCard";
-import { PageActions, PHONE_QUERY, useMediaQuery } from "@/module-sdk";
+import {
+  PageActions,
+  PHONE_QUERY,
+  Sheet,
+  SheetBody,
+  SheetHeader,
+  useMediaQuery,
+} from "@/module-sdk";
 
 interface PickerState {
   date: string;
@@ -125,6 +132,38 @@ function CopyPlanButton({
         </span>
       )}
     </>
+  );
+}
+
+/**
+ * The plan's settings: a panel over the plan, and on a phone a sheet, because
+ * the plan opens on today and a panel over it would open out of sight.
+ */
+function PlanSettings({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+}) {
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  if (isPhone) {
+    return (
+      <Sheet open={open} onClose={onClose} aria-label={title}>
+        <SheetHeader title={title} onClose={onClose} />
+        <SheetBody className="flex flex-col gap-4 p-5">{children}</SheetBody>
+      </Sheet>
+    );
+  }
+  if (!open) return null;
+  return (
+    <div className="rounded-lg border border-border p-4 flex flex-col gap-2">
+      {children}
+    </div>
   );
 }
 
@@ -439,8 +478,12 @@ export default function MealPlanDetailPage() {
     <div className="space-y-6 animate-in fade-in duration-300 motion-reduce:animate-none">
       <ReadOnlyNotice module="recipes" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
-      {showSettings && canWrite && (
-        <div className="rounded-lg border border-border p-4 flex flex-col gap-2">
+      {canWrite && (
+        <PlanSettings
+          open={showSettings}
+          onClose={() => setShowSettings(false)}
+          title={t("meal_planner.open_settings")}
+        >
           <SlotConfigToggle
             label={t("meal_planner.enabled_slots")}
             enabledSlots={plan.enabled_slots}
@@ -454,7 +497,7 @@ export default function MealPlanDetailPage() {
             onChange={handleDefaultServingsChange}
             disabled={updatePlan.isPending}
           />
-        </div>
+        </PlanSettings>
       )}
 
       <ShoppingListPreview

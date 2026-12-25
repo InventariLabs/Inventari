@@ -70,12 +70,8 @@ export function MealPlanEntryCard({
         />
       )}
 
-      {/* The name block carries the remove button beside it: tall enough that
-          the button's 44px box ends before the row below starts. Without the
-          floor, a one-line name put the corner button and the drag handle
-          three pixels apart — two destructive-adjacent controls a single
-          thumb could cover. */}
-      <p className="text-xs font-medium leading-tight line-clamp-2 pr-11 md:pr-9 min-h-11 md:min-h-8">
+      {/* The name keeps clear of the remove button in the corner beside it. */}
+      <p className="text-xs font-medium leading-tight line-clamp-2 pr-9 min-h-8">
         {entry.recipe_name}
       </p>
 
@@ -95,11 +91,8 @@ export function MealPlanEntryCard({
         </p>
       )}
 
-      {/* Remove lives in the corner, not in the row with the drag handle:
-          two 16px controls side by side meant a thumb aiming at the handle
-          pressed "remove this meal", and the destructive one was the one
-          on the right. The card has room — this row only appears in the
-          phone's day view, where a cell is the full width of the screen. */}
+      {/* Remove lives in the corner, not in the row with the drag handle: side
+          by side, a thumb aiming at the handle pressed "remove this meal". */}
       {!isPast && !entry.is_completed && canWrite && (
         <Button
           type="button"
@@ -136,7 +129,7 @@ export function MealPlanEntryCard({
                       recipe: entry.recipe_name,
                     })
               }
-              className="p-0 text-xs text-accent-700 gap-0.5 min-h-11 md:min-h-8"
+              className="p-0 text-xs text-accent-700 gap-0.5 min-h-8"
             >
               <ChefHat size={16} />
               {entry.picking_open

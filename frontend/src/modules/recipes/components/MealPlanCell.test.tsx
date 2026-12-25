@@ -137,13 +137,10 @@ describe("MealPlanCell — empty cell keyboard access", () => {
   });
 });
 
-// On a phone, "Remove meal from plan" and "Drag to move" measured
-// 16x16, side by side with a 4px gap: one thumb aimed at the handle pressed
-// the destructive action beside it. Every control on that list is now 44px
-// below `md` (Button `h-11 md:h-10`), and remove is out of the row entirely —
-// it sits in the card's corner, a whole card away from the handle.
-describe("MealPlanCell — touch targets", () => {
-  it("gives remove and the drag handle a 44px target each, apart", () => {
+// Side by side, a thumb aimed at the handle pressed remove beside it: remove
+// sits in the card's corner, away from the row the handle is in.
+describe("MealPlanCell — remove and the drag handle", () => {
+  it("keeps the two apart", () => {
     render(<MealPlanCell {...baseProps} isPast={false} entries={[entry()]} />);
 
     const remove = screen.getByRole("button", {
@@ -152,14 +149,6 @@ describe("MealPlanCell — touch targets", () => {
     const handle = screen.getByRole("button", {
       name: "Drag to move: Pancakes",
     });
-    const cook = screen.getByRole("button", { name: "Cook Now: Pancakes" });
-    const add = screen.getByRole("button", { name: /Add a meal: Lunch/ });
-
-    for (const control of [remove, handle, cook, add]) {
-      expect(String(control.className)).toContain("h-11");
-    }
-
-    // Corner, not row: the handle is the only control left down there.
     expect(String(remove.className)).toContain("absolute");
     expect(remove.parentElement).not.toBe(handle.parentElement);
     expect(String(handle.className)).toContain("ml-auto");

@@ -406,8 +406,13 @@
       "removeNamed": "Retirer la liste {{name}}",
       "removeRowNamed": "Retirer la ligne de {{name}}",
       "removeRowTitle": "Supprimer le prix de {{name}} ?",
-      "removeRowHint": "Les commandes suivantes seront chiffrées sans lui. Les commandes déjà passées gardent leurs prix."
-    }
+      "removeRowHint": "Les commandes suivantes seront chiffrées sans lui. Les commandes déjà passées gardent leurs prix.",
+      "hintShort": "Prix propres aux clients et par quantité"
+    },
+    "perUnit": "par {{unit}}",
+    "costOf": "coût {{cost}}",
+    "marginOf": "bénéfice {{percent}}",
+    "none": "sans prix"
   },
   "settings": {
     "title": "D'où partent les commandes",

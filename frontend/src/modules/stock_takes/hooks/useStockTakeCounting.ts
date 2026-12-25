@@ -32,6 +32,7 @@ import {
   decimalsAllowedBy,
   fitsUnitStep,
 } from "@/modules/stock_takes/countingQuantity";
+import { useRecordOnPhone } from "@/module-sdk";
 import { useFormGuard } from "@/hooks/useFormGuard";
 import { extractApiError, isNotFoundError } from "@/lib/errors";
 
@@ -250,7 +251,7 @@ export function useStockTakeCounting(id: string | undefined) {
     handleQuantityChange: applyQuantityChange,
     handleQuantityStep: applyQuantityStep,
     oneMoreThan,
-  } = useCountingDrafts(stockTake);
+  } = useCountingDrafts(stockTake, useRecordOnPhone());
 
   const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
   const saveErrorsRef = useRef<Record<string, string>>({});
@@ -444,25 +445,16 @@ export function useStockTakeCounting(id: string | undefined) {
     );
   };
 
-  /** Save one row — what its box holds, or the `text` a scan just put there. */
-  const handleSaveItem = (
+  /**
+   * What this screen can refuse without asking the server: a number finer
+   * than the row's unit, and "other" with nothing said. The row then says so.
+   */
+  const isRefusedHere = (
     itemId: string,
-    text: string | undefined = countedRef.current[itemId],
-    reason: DraftReason = reasonsRef.current[itemId] ?? NO_REASON,
-  ): Promise<boolean> => {
-    // items already on the stock take list are saved through
-    // PATCH …/items/{StockTakeItem.id}/count; only items found outside
-    // the list go through the surplus endpoint (POST …/items).
+    quantity: number,
+    reason: DraftReason,
+  ): boolean => {
     const line = getStockTakeItem(itemId);
-    // An empty or unreadable box is no count: saving it as 0 would turn
-    // "not counted" into "counted none" and zero the stock on completion.
-    const quantity = countedAmount(text);
-    if (quantity === null) return Promise.resolve(false);
-    const itemNotes = notesRef.current[itemId] || "";
-    const key = JSON.stringify([quantity, itemNotes, reason.code, reason.note]);
-    const inFlight = inFlightSavesRef.current.get(itemId);
-    if (inFlight && inFlight.key === key) return inFlight.promise;
-
     // The unit says how finely its quantity may be stated, and the server
     // checks it on the way in. Asked here first, the answer arrives while the
     // person is still standing at the shelf and the number is still in the
@@ -486,7 +478,7 @@ export function useStockTakeCounting(id: string | undefined) {
           : t("stock_takes:errors.unitDecimals", { unit, count: places });
       setRowSaveError(itemId, message);
       toast.error(message);
-      return Promise.resolve(false);
+      return true;
     }
 
     // "Other" carries nothing on its own, so there the note is the reason.
@@ -495,8 +487,31 @@ export function useStockTakeCounting(id: string | undefined) {
     if (reason.code !== "" && !reasonIsComplete(reason.code, reason.note)) {
       setTriedToSave((prev) => ({ ...prev, [itemId]: true }));
       toast.error(t("stock_takes:errors.reasonIncomplete"));
-      return Promise.resolve(false);
+      return true;
     }
+    return false;
+  };
+
+  /** Save one row — what its box holds, or the `text` a scan just put there. */
+  const handleSaveItem = (
+    itemId: string,
+    text: string | undefined = countedRef.current[itemId],
+    reason: DraftReason = reasonsRef.current[itemId] ?? NO_REASON,
+  ): Promise<boolean> => {
+    // items already on the stock take list are saved through
+    // PATCH …/items/{StockTakeItem.id}/count; only items found outside
+    // the list go through the surplus endpoint (POST …/items).
+    const line = getStockTakeItem(itemId);
+    // An empty or unreadable box is no count: saving it as 0 would turn
+    // "not counted" into "counted none" and zero the stock on completion.
+    const quantity = countedAmount(text);
+    if (quantity === null) return Promise.resolve(false);
+    const itemNotes = notesRef.current[itemId] || "";
+    const key = JSON.stringify([quantity, itemNotes, reason.code, reason.note]);
+    const inFlight = inFlightSavesRef.current.get(itemId);
+    if (inFlight && inFlight.key === key) return inFlight.promise;
+
+    if (isRefusedHere(itemId, quantity, reason)) return Promise.resolve(false);
     const reasonFields = {
       discrepancy_reason_code: reason.code || null,
       discrepancy_reason: reason.note.trim() || null,
@@ -548,6 +563,30 @@ export function useStockTakeCounting(id: string | undefined) {
     });
     return promise;
   };
+
+  /**
+   * Start saving a row and say whether it left this screen: false for a box
+   * without a number and for what is refused here. The server's answer comes
+   * to the row on its own.
+   */
+  const startSave = (itemId: string): boolean => {
+    const quantity = countedAmount(countedRef.current[itemId]);
+    if (quantity === null) return false;
+    const saved =
+      savedQuantityOf(itemId) !== null &&
+      !isUnsaved(itemId) &&
+      !saveErrorsRef.current[itemId];
+    if (saved) return true;
+    const reason = reasonsRef.current[itemId] ?? NO_REASON;
+    if (isRefusedHere(itemId, quantity, reason)) return false;
+    void handleSaveItem(itemId);
+    return true;
+  };
+
+  /** A row nobody has counted: no number saved and none in its box. */
+  const isUncounted = (itemId: string): boolean =>
+    savedQuantityOf(itemId) === null &&
+    countedAmount(countedRef.current[itemId]) === null;
 
   const applySavedDrafts = (
     lines: StockTakeItem[],
@@ -839,6 +878,8 @@ export function useStockTakeCounting(id: string | undefined) {
     handleAddItem,
     handleAddNewItem,
     handleSaveItem,
+    startSave,
+    isUncounted,
     countOneMore,
     shelfCounting,
     handleRequestRecount,

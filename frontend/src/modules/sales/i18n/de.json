@@ -406,8 +406,13 @@
       "removeNamed": "Liste {{name}} entfernen",
       "removeRowNamed": "Zeile für {{name}} entfernen",
       "removeRowTitle": "Den Preis für {{name}} entfernen?",
-      "removeRowHint": "Spätere Bestellungen werden ohne ihn bepreist. Bereits erfasste Bestellungen behalten ihre Preise."
-    }
+      "removeRowHint": "Spätere Bestellungen werden ohne ihn bepreist. Bereits erfasste Bestellungen behalten ihre Preise.",
+      "hintShort": "Eigene Preise für Kunden und ab einer Menge"
+    },
+    "perUnit": "pro {{unit}}",
+    "costOf": "Kosten {{cost}}",
+    "marginOf": "Gewinn {{percent}}",
+    "none": "kein Preis"
   },
   "settings": {
     "title": "Von wo Aufträge versendet werden",
