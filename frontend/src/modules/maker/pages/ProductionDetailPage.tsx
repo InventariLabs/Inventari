@@ -14,7 +14,7 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
+import { QueryError } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Textarea } from "@/components/ui/Textarea";
@@ -29,7 +29,8 @@ import { RunSteps } from "@/modules/maker/components/RunSteps";
 import { OrderEditForm } from "@/modules/maker/components/OrderEditForm";
 import { ProductionIngredientsTable } from "@/modules/maker/components/ProductionIngredientsTable";
 import { RunCoverageCard } from "@/modules/maker/components/RunCoverageCard";
-import { ProductionStockMovesTable } from "@/modules/maker/components/ProductionStockMovesTable";
+import { OrderStockMoves } from "@/modules/maker/components/OrderStockMoves";
+import { PhoneRunBody } from "@/modules/maker/components/PhoneRunBody";
 import { ProductionOrderStats } from "@/modules/maker/components/ProductionOrderStats";
 import { OrderMissingButton } from "@/modules/maker/components/OrderMissingButton";
 import { ShortageModal } from "@/modules/maker/components/ShortageModal";
@@ -41,7 +42,6 @@ import { formatDate } from "@/utils/helpers";
 import { Disclosure } from "@/modules/shared/components/Disclosure";
 import {
   useCancelProduction,
-  useOrderStockMoves,
   useProductionOrder,
 } from "@/modules/maker/hooks/useProduction";
 import { useDuplicateOrderNavigation } from "@/modules/maker/hooks/useDuplicateOrderNavigation";
@@ -89,27 +89,16 @@ function UnderWay({
   );
 }
 
-/**
- * The run's stock movements. Reads its own list, so a failed read is said
- * beside the table that is missing rather than left looking like a run that
- * moved nothing.
- */
-function OrderStockMoves({ orderId }: { orderId: string | undefined }) {
-  const {
-    data: stockMoves,
-    isError,
-    error,
-    refetch,
-  } = useOrderStockMoves(orderId);
-  if (isError && !stockMoves) {
-    return <InlineQueryError error={error} onRetry={() => void refetch()} />;
-  }
-  if (!stockMoves?.length) return null;
+function CancelReason({ reason }: { reason: string | null | undefined }) {
+  const { t } = useTranslation("maker");
+  if (!reason) return null;
   return (
-    <>
-      <StaleRecordNotice error={error} onRetry={() => void refetch()} />
-      <ProductionStockMovesTable stockMoves={stockMoves} />
-    </>
+    <Card className="p-4 border-red-100 bg-red-50/50">
+      <div className="text-xs uppercase tracking-widest text-on-muted font-medium mb-1">
+        {t("detail.cancelReason", { defaultValue: "Cancel reason" })}
+      </div>
+      <p className="text-sm text-on whitespace-pre-wrap">{reason}</p>
+    </Card>
   );
 }
 
@@ -200,22 +189,31 @@ export default function ProductionDetailPage() {
       formatQuantityLocalized(t, order.planned_qty, order.output_uom_symbol);
     const planned = order && { qty };
     const name = order?.output_template_name ?? t("detail.title");
-    let summary = order?.from_ingredients
+    const plannedSummary = order?.from_ingredients
       ? t("fromIngredients.estimateSummary", planned)
       : t("detail.plannedSummary", planned);
+    let summary = plannedSummary;
     if (order?.status === "IN_PROGRESS" && order.started_on) {
       summary = t("progress.summary", {
         qty,
         day: formatDate(order.started_on),
       });
     }
+    // Name the run by what is being produced, not by a quantity: three screens
+    // of the module would otherwise all be titled by their amount.
+    let title = order?.number
+      ? t("detail.titleNumbered", { name, number: order.number })
+      : name;
+    let subtitle = order ? summary : t("detail.subtitle");
+    // A phone's one line holds the number; the product stands under it, and the
+    // day the run started is one of the figures below.
+    if (isPhone && order?.number) {
+      title = order.number;
+      subtitle = `${name} · ${plannedSummary}`;
+    }
     setHeader({
-      // Name the run by what is being produced, not by a quantity: three screens
-      // of the module would otherwise all be titled by their amount.
-      title: order?.number
-        ? t("detail.titleNumbered", { name, number: order.number })
-        : name,
-      subtitle: order ? summary : t("detail.subtitle"),
+      title,
+      subtitle,
       // How many pieces the batch is for is said nowhere else on the page.
       subtitleOnPhone: !!order,
       backTo: "/maker/production",
@@ -270,6 +268,20 @@ export default function ProductionDetailPage() {
   const underWay = order.status === "IN_PROGRESS";
   const completedLines = order.lines ?? [];
 
+  const materials = (
+    <ProductionIngredientsTable
+      lines={completedLines}
+      planned={plannedEntries}
+      isPlanned={isPlanned}
+      stated={!!order.from_ingredients}
+      returned={order.status === "CANCELLED" && completedLines.length > 0}
+      shortages={shortages}
+      shortageCount={order.shortage_count}
+      totalCost={order.total_cost}
+    />
+  );
+  const cancelled = <CancelReason reason={order.cancel_reason} />;
+
   // The dialog waits: a refusal stays inside it with the reason as typed.
   async function handleCancel() {
     if (!order) return;
@@ -302,89 +314,84 @@ export default function ProductionDetailPage() {
         onShortage={showShortage}
       />
 
-      {isEditing && isDraft ? (
-        <OrderEditForm
-          orderId={order.id}
-          initial={{
-            // The rest of the module shows quantities trimmed; the edit form
-            // was the one place that opened on a raw "1.0000".
-            planned_qty: order.from_ingredients
-              ? null
-              : formatDecimalQty(order.planned_qty),
-            production_date: order.production_date,
-            notes: order.notes,
-          }}
-          onDone={() => setIsEditing(false)}
+      {isPhone && !(isEditing && isDraft) ? (
+        <PhoneRunBody
+          order={order}
+          canWrite={canWrite}
+          materials={materials}
+          cancelReason={cancelled}
         />
       ) : (
         <>
-          <ProductionOrderStats order={order} />
-          <OutputBatchCard order={order} />
-          {!underWay && <RunNotesCard order={order} canWrite={canWrite} />}
-        </>
-      )}
+          {isEditing && isDraft ? (
+            <OrderEditForm
+              orderId={order.id}
+              initial={{
+                // The rest of the module shows quantities trimmed; the edit form
+                // was the one place that opened on a raw "1.0000".
+                planned_qty: order.from_ingredients
+                  ? null
+                  : formatDecimalQty(order.planned_qty),
+                production_date: order.production_date,
+                notes: order.notes,
+              }}
+              onDone={() => setIsEditing(false)}
+            />
+          ) : (
+            <>
+              <ProductionOrderStats order={order} />
+              <OutputBatchCard order={order} />
+              {!underWay && <RunNotesCard order={order} canWrite={canWrite} />}
+            </>
+          )}
 
-      {underWay && <RunSteps order={order} canWrite={canWrite} />}
+          {underWay && <RunSteps order={order} canWrite={canWrite} />}
 
-      <RunCoverageCard order={order} />
+          <RunCoverageCard order={order} />
 
-      <ProductionIngredientsTable
-        lines={completedLines}
-        planned={plannedEntries}
-        isPlanned={isPlanned}
-        stated={!!order.from_ingredients}
-        returned={order.status === "CANCELLED" && completedLines.length > 0}
-        shortages={shortages}
-        shortageCount={order.shortage_count}
-        totalCost={order.total_cost}
-      />
+          {materials}
 
-      {order.cancel_reason && (
-        <Card className="p-4 border-red-100 bg-red-50/50">
-          <div className="text-xs uppercase tracking-widest text-on-muted font-medium mb-1">
-            {t("detail.cancelReason", { defaultValue: "Cancel reason" })}
-          </div>
-          <p className="text-sm text-on whitespace-pre-wrap">
-            {order.cancel_reason}
-          </p>
-        </Card>
-      )}
+          {cancelled}
 
-      {order.produced_item_id && (
-        <Card className="p-4 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-xs uppercase tracking-widest text-on-muted font-medium">
-              {t("detail.producedItem", { defaultValue: "Produced item" })}
-            </div>
-            <p
-              className="text-sm text-on-secondary mt-1 break-words"
-              title={order.produced_item_id}
-            >
-              {order.produced_item_name ?? order.output_template_name ?? "—"}
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            leftIcon={<ExternalLink size={14} />}
-            onClick={() =>
-              navigate(
-                `/inventory/items/${encodeURIComponent(order.produced_item_id!)}`,
-              )
-            }
-            data-testid="maker-detail-produced-item-link"
-          >
-            {t("detail.viewProducedItem", { defaultValue: "View item" })}
-          </Button>
-        </Card>
-      )}
+          {order.produced_item_id && (
+            <Card className="p-4 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-xs uppercase tracking-widest text-on-muted font-medium">
+                  {t("detail.producedItem", { defaultValue: "Produced item" })}
+                </div>
+                <p
+                  className="text-sm text-on-secondary mt-1 break-words"
+                  title={order.produced_item_id}
+                >
+                  {order.produced_item_name ??
+                    order.output_template_name ??
+                    "—"}
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={<ExternalLink size={14} />}
+                onClick={() =>
+                  navigate(
+                    `/inventory/items/${encodeURIComponent(order.produced_item_id!)}`,
+                  )
+                }
+                data-testid="maker-detail-produced-item-link"
+              >
+                {t("detail.viewProducedItem", { defaultValue: "View item" })}
+              </Button>
+            </Card>
+          )}
 
-      {underWay ? (
-        <UnderWay order={order} canWrite={canWrite} />
-      ) : (
-        <>
-          <OrderStockMoves orderId={orderId} />
-          <RunAttachmentsSection orderId={order.id} />
+          {underWay ? (
+            <UnderWay order={order} canWrite={canWrite} />
+          ) : (
+            <>
+              <OrderStockMoves orderId={orderId} />
+              <RunAttachmentsSection orderId={order.id} />
+            </>
+          )}
         </>
       )}
 

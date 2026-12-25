@@ -762,6 +762,8 @@
     "portionOrFinish": "Część już gotowa? Odłóż ją na półkę teraz — partia zostaje otwarta. Zakończ partię, gdy wszystko jest gotowe: reszta trafia na stan, a partia zamyka się z kosztem, jaki wyszedł.",
     "summary": "W toku od {{day}} · planowane ok. {{qty}}",
     "partFold": "Część już gotowa? Przyjmij ją na stan teraz — partia zostaje otwarta",
+    "partRow": "Przyjmij gotową część na stan",
+    "partRowHint": "Partia zostaje otwarta",
     "recordsFold": "Zmiany na stanie, zdjęcia i notatki",
     "usedFold": "Poszła inna ilość niż w planie? Popraw składniki",
     "lossSentence": "Weszło {{in}}, wyszło {{out}}: ubytek technologiczny {{percent}}%.",

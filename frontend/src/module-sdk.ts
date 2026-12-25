@@ -203,9 +203,11 @@ export type { StatItem, StatTone } from "@/components/ui/StatStrip";
 // A record's screen on a phone: frames, name and value rows, line rows.
 export {
   AddRow,
+  FieldRow,
   FieldRows,
   FoldRow,
   LineRow,
+  LinkRow,
   RecordFrame,
 } from "@/components/ui/RecordRows";
 export type { RecordField } from "@/components/ui/RecordRows";

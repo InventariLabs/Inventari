@@ -1238,3 +1238,109 @@ describe("ProductionDetailPage — a draft on a phone", () => {
     expect(screen.getByRole("alertdialog")).toBe(dialog);
   });
 });
+
+describe("ProductionDetailPage — a batch on a phone", () => {
+  const underWay: ProductionOrder = {
+    ...draftOrder,
+    status: "IN_PROGRESS",
+    number: "BOCZ-0001",
+    started_on: "2026-01-04",
+    notes: "slow fire",
+    total_cost: "6.00",
+    produced_item_id: "item-9",
+    produced_item_name: "Smoked jar",
+    lines: [
+      {
+        id: "line-1",
+        production_order_id: "ord-1",
+        child_template_id: "tpl-2",
+        child_template_name: "Sugar",
+        consumed_qty: "2",
+        unit: "kg",
+        unit_cost_snapshot: "3.00",
+        cost_source: "fifo",
+        source_location_id: null,
+        shortfall_qty: null,
+      },
+    ],
+    portions: [],
+  };
+
+  function renderOnPhone(order: ProductionOrder) {
+    mockPhoneViewport();
+    currentOrder = order;
+    const setHeader = vi.fn();
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader }}>
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={["/maker/production/ord-1"]}>
+            <Routes>
+              <Route
+                path="/maker/production/:orderId"
+                element={<ProductionDetailPage />}
+              />
+              <Route path="/inventory/items/:id" element={<ItemPageProbe />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </PageHeaderContext.Provider>,
+    );
+    return setHeader;
+  }
+
+  it("puts the number in the title and the product under it", () => {
+    const setHeader = renderOnPhone(underWay);
+
+    expect(setHeader).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: "BOCZ-0001",
+        subtitle: expect.stringMatching(/^Jar · Planned 5/),
+      }),
+    );
+  });
+
+  it("opens a used material to read what a unit of it cost", () => {
+    renderOnPhone(underWay);
+
+    const row = screen.getByTestId("maker-ingredient-row");
+    expect(row).toHaveTextContent("Sugar");
+    expect(row).not.toHaveTextContent(/3\.00/);
+    fireEvent.click(within(row).getByRole("button", { expanded: false }));
+    expect(row).toHaveTextContent(/3\.00/);
+  });
+
+  it("keeps the ready part and the records folded, a row each", () => {
+    renderOnPhone(underWay);
+
+    const part = screen.getByTestId("maker-run-part");
+    expect(part).not.toHaveAttribute("open");
+    expect(part).toContainElement(
+      screen.getByTestId("maker-portion-add-button"),
+    );
+    const records = screen.getByTestId("maker-run-records");
+    expect(records).not.toHaveAttribute("open");
+    expect(records).toHaveTextContent("slow fire");
+    expect(screen.getByText("Created")).toBeInTheDocument();
+  });
+
+  it("goes to the produced item from its row", () => {
+    renderOnPhone(underWay);
+
+    const row = screen.getByTestId("maker-detail-produced-item-link");
+    expect(row).toHaveTextContent("Smoked jar");
+    fireEvent.click(row);
+    expect(screen.getByTestId("item-page")).toHaveTextContent("item-9");
+  });
+
+  it("folds the records of a closed batch too and offers no ready part", () => {
+    renderOnPhone({ ...underWay, status: "COMPLETED", actual_qty: "5" });
+
+    expect(screen.queryByTestId("maker-run-part")).toBeNull();
+    expect(screen.getByTestId("maker-run-records")).not.toHaveAttribute("open");
+    expect(screen.getByText("Created")).toBeInTheDocument();
+    expect(screen.getByText("Actual output")).toBeInTheDocument();
+  });
+});

@@ -727,6 +727,8 @@
     "portionOrFinish": "Une partie est prête ? Mettez-la en stock maintenant, le lot reste ouvert. Terminez le lot quand tout est prêt : le reste entre en stock et le lot se clôt à ce qu’il a coûté.",
     "summary": "En cours depuis le {{day}} · environ {{qty}} prévus",
     "partFold": "Une partie déjà prête ? Mettez-la en stock dès maintenant, le lot reste ouvert",
+    "partRow": "Mettre en stock une partie prête",
+    "partRowHint": "Le lot reste ouvert",
     "recordsFold": "Mouvements de stock, photos et notes",
     "usedFold": "Une autre quantité que prévu ? Corrige les ingrédients",
     "lossSentence": "{{in}} mis, {{out}} obtenus : perte de fabrication de {{percent}} %.",

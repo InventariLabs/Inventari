@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { ChevronRight, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
@@ -66,6 +67,33 @@ export interface RecordField {
 const isEmpty = (value: ReactNode) =>
   value === null || value === undefined || value === "" || value === false;
 
+/** One field's row, inside a `<dl>`. */
+export function FieldRow({
+  label,
+  children,
+  note,
+  testId,
+}: {
+  label: string;
+  children: ReactNode;
+  /** A quiet line under the whole row that explains the value. */
+  note?: ReactNode;
+  testId?: string;
+}) {
+  return (
+    <div
+      data-testid={testId}
+      className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-0.5 py-2 text-sm"
+    >
+      <dt className="min-w-0 grow text-on-muted">{label}</dt>
+      <dd className="min-w-0 max-w-full text-on [overflow-wrap:anywhere]">
+        {children}
+      </dd>
+      {note && <dd className="w-full text-xs text-on-muted">{note}</dd>}
+    </div>
+  );
+}
+
 /**
  * Fields as rows, the name on the left and the value on the right. A value too
  * long to share the line goes under its name: the name takes the spare width,
@@ -90,16 +118,9 @@ export function FieldRows({ fields }: { fields: readonly RecordField[] }) {
     <div>
       <dl className="divide-y divide-border">
         {shown.map((field) => (
-          <div
-            key={field.key}
-            data-testid={field.testId}
-            className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-0.5 py-2 text-sm"
-          >
-            <dt className="min-w-0 grow text-on-muted">{field.label}</dt>
-            <dd className="min-w-0 max-w-full text-on [overflow-wrap:anywhere]">
-              {isEmpty(field.value) ? "—" : field.value}
-            </dd>
-          </div>
+          <FieldRow key={field.key} label={field.label} testId={field.testId}>
+            {isEmpty(field.value) ? "—" : field.value}
+          </FieldRow>
         ))}
       </dl>
       {folded.length > 0 && (
@@ -239,6 +260,41 @@ export function AddRow({
   );
 }
 
+/** A row that goes to another screen. */
+export function LinkRow({
+  title,
+  hint,
+  to,
+  "data-testid": testId,
+}: {
+  title: string;
+  hint?: string;
+  to: string;
+  "data-testid"?: string;
+}) {
+  return (
+    <Link
+      to={to}
+      data-testid={testId}
+      className="flex min-h-14 items-center justify-between gap-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+    >
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-sm font-semibold text-on">{title}</span>
+        {hint && (
+          <span className="text-xs text-on-muted [overflow-wrap:anywhere]">
+            {hint}
+          </span>
+        )}
+      </span>
+      <ChevronRight
+        size={16}
+        aria-hidden="true"
+        className="shrink-0 text-on-muted"
+      />
+    </Link>
+  );
+}
+
 /**
  * A rarely used part: one row with an arrow that opens it. A native
  * `<details>`, so what it holds stays mounted while closed.
@@ -269,7 +325,11 @@ export function FoldRow({
       >
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="text-sm font-semibold text-on">{title}</span>
-          {hint && <span className="text-xs text-on-muted">{hint}</span>}
+          {hint && (
+            <span className="line-clamp-2 text-xs text-on-muted [overflow-wrap:anywhere]">
+              {hint}
+            </span>
+          )}
         </span>
         <ChevronRight
           size={16}

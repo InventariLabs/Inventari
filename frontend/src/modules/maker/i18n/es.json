@@ -727,6 +727,8 @@
     "portionOrFinish": "¿Ya hay una parte lista? Póngala en el almacén ahora y el lote sigue abierto. Termine el lote cuando todo esté hecho: el resto entra en el almacén y el lote se cierra con lo que costó.",
     "summary": "En curso desde el {{day}} · previsto aprox. {{qty}}",
     "partFold": "¿Ya hay una parte lista? Ponla en el almacén ahora; el lote sigue abierto",
+    "partRow": "Guardar una parte lista",
+    "partRowHint": "El lote sigue abierto",
     "recordsFold": "Cambios de existencias, fotos y notas",
     "usedFold": "¿Entró otra cantidad que la prevista? Corrige los ingredientes",
     "lossSentence": "Entraron {{in}}, salieron {{out}}: merma de proceso del {{percent}} %.",
