@@ -1143,7 +1143,7 @@
   "departure": {
     "issued": "Issued out",
     "scrapped": "Scrapped",
-    "consumed": "Used up",
+    "consumed": "Consumed",
     "disposed": "Disposed of",
     "missing": "Missing at stock take",
     "no_stock": "No stock left",

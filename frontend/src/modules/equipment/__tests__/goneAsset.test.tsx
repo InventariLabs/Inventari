@@ -12,7 +12,11 @@ import {
   PageHeaderContext,
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
-import type { EquipmentAssetItem } from "../api/equipment_assets";
+import { buildItem, buildItemCategory } from "@/test/factories/item";
+import type {
+  EquipmentAssetItem,
+  EquipmentDeparture,
+} from "../api/equipment_assets";
 import { AssetTable } from "../components/AssetTable";
 import { bucketFleet } from "../hooks/useFleetComposition";
 import AssetDetailPage from "../pages/AssetDetailPage";
@@ -23,29 +27,23 @@ vi.mock("sonner", () => ({
 
 const ITEM_ID = "ec6be09a-90ba-449d-a45b-6217ef627d37";
 
-const laptop = (quantity: number) => ({
-  id: ITEM_ID,
-  name: "HP EliteBook",
-  barcode: null,
-  status: "ACTIVE",
-  category_id: "cat-1",
-  location_id: "loc-1",
-  context_tag: "equipment",
-  category: { id: "cat-1", name: "Laptops", context_tag: "equipment" },
-  quantity,
-  added_date: "2024-01-01T00:00:00Z",
-  created_at: "2024-01-01T00:00:00Z",
-  updated_at: "2024-01-01T00:00:00Z",
-  metadata: { equipment: { equipment_status: "AVAILABLE" } },
-});
+const laptop = (quantity: string) =>
+  buildItem({
+    id: ITEM_ID,
+    name: "HP EliteBook",
+    category_id: "cat-1",
+    category: buildItemCategory({ name: "Laptops", context_tag: "equipment" }),
+    quantity,
+    metadata: { equipment: { equipment_status: "AVAILABLE" } },
+  });
 
-const scrapped = {
+const scrapped: EquipmentDeparture = {
   how: "SCRAPPED",
   document_number: "SCRAP/2026/0001",
   at: "2026-08-01T09:00:00Z",
 };
 
-function serveLaptop(quantity: number) {
+function serveLaptop(quantity: string) {
   server.use(
     http.get("/api/v1/modules/my", () =>
       HttpResponse.json(["core", "equipment"]),
@@ -114,7 +112,7 @@ describe("the card of an asset with no stock left", () => {
   });
 
   it("says it is gone and what happened, and offers no hand-out", async () => {
-    serveLaptop(0);
+    serveLaptop("0");
     renderPage("assignments");
 
     expect(
@@ -127,7 +125,7 @@ describe("the card of an asset with no stock left", () => {
   });
 
   it("offers the hand-out again once the stock is back", async () => {
-    serveLaptop(1);
+    serveLaptop("1");
     renderPage("assignments");
 
     expect(
@@ -139,12 +137,12 @@ describe("the card of an asset with no stock left", () => {
   });
 });
 
-const row = {
-  ...laptop(0),
+const row: EquipmentAssetItem = {
+  ...laptop("0"),
   location_name: "Server Room",
   holder_name: null,
   gone: scrapped,
-} as unknown as EquipmentAssetItem;
+};
 
 describe("an asset with no stock left in the lists", () => {
   it("reads as gone in the register, with the document that took it", () => {

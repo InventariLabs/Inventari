@@ -5,15 +5,21 @@ import { useFormatOrgDay } from "@/hooks/useOrganizationTimezone";
 import type { EquipmentDeparture } from "@/modules/equipment/api/equipment_assets";
 import { useAssetDeparture } from "@/modules/equipment/hooks/useEquipmentAssets";
 
+const HOW_KEYS = {
+  ISSUED: "equipment:departure.issued",
+  SCRAPPED: "equipment:departure.scrapped",
+  CONSUMED: "equipment:departure.consumed",
+  DISPOSED: "equipment:departure.disposed",
+  MISSING: "equipment:departure.missing",
+  NO_STOCK: "equipment:departure.no_stock",
+} as const satisfies Record<EquipmentDeparture["how"], string>;
+
 /** What happened to an asset with no stock left, and by which document. */
 function departureSummary(
   t: TFunction<"equipment">,
   departure: EquipmentDeparture,
 ) {
-  return [
-    t(`departure.${departure.how.toLowerCase()}`),
-    departure.document_number,
-  ]
+  return [t(HOW_KEYS[departure.how]), departure.document_number]
     .filter(Boolean)
     .join(" · ");
 }
