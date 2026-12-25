@@ -268,6 +268,37 @@ describe("the new order form of a home", () => {
   });
 });
 
+describe("the rate of an order in another currency", () => {
+  // English writes thousands with a comma, so its text is not turned into 1.25.
+  it.each([
+    ["pl", pl, "4,30", "4.30"],
+    ["en", en, "1,250", "1,250"],
+  ] as const)(
+    "is sent as %s reads the typed number",
+    async (language, catalog, typed, read) => {
+      await withLanguage(language, async () => {
+        const user = open();
+        await screen.findByRole("button", { name: /B\/7/ });
+        await user.selectOptions(
+          screen.getByLabelText(catalog.new.currency),
+          "EUR",
+        );
+        fireEvent.change(await screen.findByLabelText(catalog.new.rate), {
+          target: { value: typed },
+        });
+        const save = screen.getByRole("button", {
+          name: catalog.new.saveAndConfirm,
+        });
+        await waitFor(() => expect(save).toBeEnabled());
+        await user.click(save);
+        await waitFor(() =>
+          expect(sent).toMatchObject([{ exchange_rate: read }]),
+        );
+      });
+    },
+  );
+});
+
 describe("the new order form of a business", () => {
   it("keeps every field in view and takes the customer's address", async () => {
     profile.seed = "equipment_wms";

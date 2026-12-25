@@ -14,6 +14,8 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- `@/module-sdk` exports `typedDecimal`, which reads a number typed into a
+  text box the way the reader's language writes it.
 - A shipment with Hermes links to the parcel's tracking page without any setup.
 - Assistants: an account for an AI agent or an automation, with its own name,
   what it may do and its own keys, and no e-mail or password. With the API Keys
@@ -154,6 +156,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- In a language that writes a decimal comma, a new sales order in another
+  currency accepts a rate typed as *4,30* instead of refusing it as not a
+  number.
 - On a phone, the create button beside a page's title no longer flickers
   between its words and its icon alone. It happened where the two only just
   did not fit, as on **Document templates** at 390 px with reduced motion on.

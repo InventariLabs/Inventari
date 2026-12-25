@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   ReadOnlyNotice,
+  typedDecimal,
   useCanWrite,
   useFormGuard,
   useIsHomeProfile,
@@ -144,7 +145,7 @@ function orderBody(
     note: typed.note.trim() || undefined,
     valid_until: asOffer && typed.validUntil ? typed.validUntil : undefined,
     currency: currency || undefined,
-    exchange_rate: currency && typed.rate ? typed.rate : undefined,
+    exchange_rate: (currency && typedDecimal(typed.rate)) || undefined,
   };
 }
 
