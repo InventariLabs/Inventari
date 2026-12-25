@@ -20,7 +20,6 @@ from ._unit_identity import audit_identity
 from .models import EquipmentAssignment, EquipmentMaintenanceLog
 from .status_machine import OUT_OF_USE, resolve_previous_status
 
-PASSED = 'PASSED'
 FAILED = 'FAILED'
 
 
