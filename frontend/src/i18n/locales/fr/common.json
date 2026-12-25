@@ -789,7 +789,12 @@
         "seller_email_language": "Langue de l’e-mail",
         "contact_phone": "Téléphone affiché sur la page",
         "contact_email": "E-mail affiché sur la page",
-        "typed_unit_price": "Prix saisi"
+        "typed_unit_price": "Prix saisi",
+        "first_due_date": "Première échéance",
+        "inspection_result": "Résultat du contrôle",
+        "interval_months": "Périodicité (mois)",
+        "reminder_days": "Rappel (jours avant)",
+        "usual_performer": "Intervenant habituel"
       },
       "showWholeChange": "Afficher toute la modification",
       "showLess": "Afficher moins",

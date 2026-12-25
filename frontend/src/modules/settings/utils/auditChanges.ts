@@ -624,6 +624,11 @@ const MAINTENANCE_TYPE_KEYS: Record<string, string> = {
   OTHER: "equipment:maintenance.type_other",
 };
 
+const INSPECTION_RESULT_KEYS: Record<string, string> = {
+  PASSED: "equipment:inspections.passed",
+  FAILED: "equipment:inspections.failed",
+};
+
 const DISCREPANCY_CODE_KEYS: Record<string, string> = {
   DAMAGE: "stock_takes:reasons.discrepancy.codes.DAMAGE",
   EXPIRED: "stock_takes:reasons.discrepancy.codes.EXPIRED",
@@ -723,6 +728,8 @@ const VALUE_RESOLVERS: Record<
   discrepancy_code: (t, code) => mappedWord(t, DISCREPANCY_CODE_KEYS, code),
   // What kind of maintenance was done: the words the maintenance form offers.
   maintenance_type: (t, code) => mappedWord(t, MAINTENANCE_TYPE_KEYS, code),
+  // How an inspection ended: the words the recording form offers.
+  inspection_result: (t, code) => mappedWord(t, INSPECTION_RESULT_KEYS, code),
   // What a person reported on an attestation: the attestation screen's words.
   dispute_type: (t, code) => mappedWord(t, DISPUTE_TYPE_KEYS, code),
   // A service block's author. Other writers use the key for a source of

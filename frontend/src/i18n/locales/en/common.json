@@ -789,7 +789,12 @@
         "seller_email_language": "E-mail language",
         "contact_phone": "Phone on the page",
         "contact_email": "E-mail on the page",
-        "typed_unit_price": "Typed price"
+        "typed_unit_price": "Typed price",
+        "first_due_date": "First due date",
+        "inspection_result": "Inspection result",
+        "interval_months": "Repeats every (months)",
+        "reminder_days": "Reminder (days ahead)",
+        "usual_performer": "Usual performer"
       },
       "showWholeChange": "Show the whole change",
       "showLess": "Show less",

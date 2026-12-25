@@ -2150,6 +2150,17 @@ describe("the journal reads coded values in words", () => {
     expect(dispute.to).toBe(plEquipment.attestation.disputeType.DAMAGED);
   });
 
+  it("names how an inspection ended as the recording form does", () => {
+    const [change] = auditChanges(
+      { inspection_result: "FAILED" },
+      "CREATE",
+      undefined,
+      screenT,
+    );
+
+    expect(change.to).toBe(plEquipment.inspections.failed);
+  });
+
   it("names the subject of a configuration row, not its code", () => {
     const interpolating = ((key: string, opts?: Record<string, unknown>) =>
       (
