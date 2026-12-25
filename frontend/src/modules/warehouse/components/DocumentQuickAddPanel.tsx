@@ -30,6 +30,7 @@ export function DocumentQuickAddPanel({
   creating = false,
 }: DocumentQuickAddPanelProps) {
   const { t } = useTranslation(["warehouse", "common"]);
+  const panelRef = useRef<HTMLDivElement>(null);
   const lookupTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The lookup reads the name when its answer arrives, not when it starts:
   // the reader may type one while the request is on the wire. Writing the
@@ -44,6 +45,13 @@ export function DocumentQuickAddPanel({
     : creating
       ? t("common:productQuickCreate.creating")
       : t("common:productQuickCreate.addAsNew", { name: value.name.trim() });
+
+  // The panel opens above the lines, so its button can start below the fold of
+  // the form. "nearest" leaves a panel that already fits where it is, and
+  // shows the top of one taller than the form.
+  useEffect(() => {
+    panelRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, []);
 
   useEffect(() => {
     const barcode = value.barcode?.trim();
@@ -78,7 +86,10 @@ export function DocumentQuickAddPanel({
   }, [value.barcode]);
 
   return (
-    <div className="rounded-xl border border-primary-200 bg-primary-50/40 p-3 sm:p-4 space-y-3">
+    <div
+      ref={panelRef}
+      className="scroll-my-4 rounded-xl border border-primary-200 bg-primary-50/40 p-3 sm:p-4 space-y-3"
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-on">

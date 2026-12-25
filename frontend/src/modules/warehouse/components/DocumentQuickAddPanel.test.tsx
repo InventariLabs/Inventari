@@ -67,3 +67,20 @@ describe("DocumentQuickAddPanel — quantity field", () => {
     expect(quantityField()).toHaveValue(null);
   });
 });
+
+it("comes into view once, when it opens", () => {
+  const scrolled = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
+  const props = makeProps();
+  const { rerender } = render(<DocumentQuickAddPanel {...props} />);
+  expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest" });
+  expect(scrolled.mock.contexts[0]).toContainElement(quantityField());
+
+  rerender(
+    <DocumentQuickAddPanel
+      {...props}
+      value={{ ...props.value, name: "Oat drink" }}
+    />,
+  );
+  expect(scrolled).toHaveBeenCalledOnce();
+  scrolled.mockRestore();
+});

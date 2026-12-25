@@ -184,20 +184,23 @@ function hasUserFilledLine(
  * Reports whether the form holds work to the form guard. A new form holds
  * work once the user has filled something in; an existing document opens
  * with its own partner, locations and lines, so there work is any difference
- * from what it opened with. Returns what it reported, so closing the form
+ * from what it opened with. An open new-product panel is work in both: no line
+ * holds what it says yet. Returns what it reported, so closing the form
  * asks the same question the navigation gate does.
  */
 function useDocumentFormGuard(
   workspace: ReturnType<typeof useDocumentWorkspaceState>,
   hasUnsavedInput: boolean,
+  quickAddOpen: boolean,
 ): boolean {
   const { t } = useTranslation("warehouse");
   // What Save would send, so a field the form carries cannot be left out.
   const snapshot = JSON.stringify(workspace.toUpdatePayload());
   const opened = useRef(snapshot);
-  const holdsWork = workspace.isEdit
+  const changed = workspace.isEdit
     ? snapshot !== opened.current
     : hasUnsavedInput || !!workspace.scrapReason.code;
+  const holdsWork = changed || quickAddOpen;
   useFormGuard(holdsWork, t("form.guardName"));
   return holdsWork;
 }
@@ -597,7 +600,11 @@ export default function DocumentFormModal({
   // The shell-wide navigation gate (the command palette, the header) and the
   // reader's own words after a session ended under the form both ask whether
   // the form holds work.
-  const holdsWork = useDocumentFormGuard(workspace, hasUnsavedInput);
+  const holdsWork = useDocumentFormGuard(
+    workspace,
+    hasUnsavedInput,
+    quickAdd.quickAddOpen,
+  );
 
   // when the inline partner-create popover is open, Esc/backdrop must
   // close the popover first — not discard the whole document form.

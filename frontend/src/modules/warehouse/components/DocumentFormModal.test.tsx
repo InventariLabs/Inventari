@@ -1688,6 +1688,36 @@ describe("DocumentFormModal validation accessibility", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("asks before closing an existing draft with the new-product panel open", async () => {
+    const onClose = vi.fn();
+    const existing = {
+      id: "doc-1",
+      organization_id: "org-1",
+      type: "IN",
+      number: "IN/2026/001",
+      status: "DRAFT",
+      partner_id: "partner-1",
+      source_location_id: null,
+      target_location_id: "loc-1",
+      scheduled_date: null,
+      notes: null,
+      external_reference: null,
+      currency: null,
+      lines: [{ id: "line-1", name: "Widget", quantity: 10, uom_id: null }],
+    } as unknown as React.ComponentProps<typeof DocumentFormModal>["document"];
+    await act(async () => {
+      render(<DocumentFormModal document={existing} onClose={onClose} />);
+    });
+    // Only the focus: the line itself keeps the name it opened with.
+    fireEvent.focus(screen.getAllByPlaceholderText("Item")[0]);
+    fireEvent.click(await screen.findByTestId("line-item-create-product"));
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("still asks before closing an existing draft that was changed", async () => {
     const onClose = vi.fn();
     const existing = {
