@@ -95,5 +95,36 @@
   "scopes": {
     "printing": "Solo impresión",
     "sales_invoicing": "Facturación"
+  },
+  "assistants": {
+    "title": "Asistentes",
+    "description": "Un asistente de IA o una automatización que trabaja con su propio nombre y su propia clave. Nunca puede aprobar, rechazar ni administrar nada.",
+    "add": "Añadir asistente",
+    "addTitle": "Añadir un asistente",
+    "renameTitle": "Cambiar el nombre del asistente",
+    "namePlaceholder": "p. ej. n8n, Home Assistant",
+    "mayDo": "Qué puede hacer",
+    "never": "No puede iniciar sesión, ser administrador ni aprobar o rechazar nada.",
+    "keyNext": "Su clave se muestra una sola vez, en el siguiente paso.",
+    "rename": "Cambiar nombre",
+    "switchOff": "Desactivar",
+    "switchOn": "Activar",
+    "switchedOff": "Desactivado",
+    "switchedOffToast": "{{name}} está desactivado. Sus claves se rechazan desde ahora.",
+    "switchedOnToast": "{{name}} vuelve a estar activado.",
+    "newKey": "Nueva clave",
+    "replace": "Sustituir",
+    "replaceNamed": "Sustituir {{name}}",
+    "replaceTitle": "Sustituir la clave",
+    "replaceMessage": "La clave anterior de {{name}} deja de funcionar al instante y la nueva se muestra una sola vez.",
+    "roleOf": "Qué puede hacer {{name}}",
+    "roleChanged": "Se han cambiado los permisos del asistente",
+    "none": "Todavía no hay asistentes",
+    "noKey": "No hay ninguna clave activa, así que nada puede trabajar como este asistente.",
+    "withoutEffect": "Su rol también concede lo que un asistente nunca puede tener, así que no surte efecto: {{permissions}}",
+    "renameNamed": "Cambiar nombre de {{name}}",
+    "switchOffNamed": "Desactivar {{name}}",
+    "switchOnNamed": "Activar {{name}}",
+    "newKeyNamed": "Nueva clave para {{name}}"
   }
 }

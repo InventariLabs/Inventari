@@ -206,6 +206,22 @@ class TestAddingAnAssistant:
         assert response.json()['detail']['code'] == 'ASSISTANT_PERMISSIONS_REFUSED'
         assert permission in response.json()['detail']['message']
 
+    async def test_only_what_it_may_hold_is_offered(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        org: Organization,
+        boss: dict[str, str],
+    ) -> None:
+        within = await _role(real_async_db_session, org, 'items:read')
+        await _role(real_async_db_session, org, 'items:read', 'approvals:approve')
+
+        offered = await real_async_client.get(f'{ASSISTANTS}/choices', headers=boss)
+
+        assert offered.status_code == status.HTTP_200_OK, offered.text
+        assert offered.json()['levels'] == ['viewer', 'user']
+        assert [role['id'] for role in offered.json()['roles']] == [str(within.id)]
+
     async def test_only_an_administrator_adds_one(
         self,
         real_async_client: AsyncClient,

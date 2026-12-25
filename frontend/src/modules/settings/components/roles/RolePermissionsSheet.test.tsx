@@ -105,6 +105,31 @@ describe("RolePermissionsSheet — deleting and renaming", () => {
     );
   }
 
+  it("names an assistant that holds it, without its placeholder address", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/roles/:id/members", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "as-1",
+              email: "1f2e@assistant.invalid",
+              full_name: "n8n (assistant)",
+              is_assistant: true,
+            },
+          ]),
+        ),
+      ),
+    );
+    renderSheet(role([]));
+
+    await openMenu(user);
+    await user.click(await screen.findByRole("button", { name: /delete/i }));
+
+    expect(await screen.findByText("n8n (assistant)")).toBeInTheDocument();
+    expect(screen.queryByText(/assistant\.invalid/)).toBeNull();
+  });
+
   it("names the people standing in the way, and offers no delete button", async () => {
     // The refusal has to be the whole dialog. A red button that deletes anyway
     // would offer the one thing the rule exists to prevent.

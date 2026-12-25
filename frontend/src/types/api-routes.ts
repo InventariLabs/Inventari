@@ -19,6 +19,7 @@ export const API_ROUTES = [
   "/api/v1/announcements/{announcement_id}",
   "/api/v1/api-keys",
   "/api/v1/api-keys/assistants",
+  "/api/v1/api-keys/assistants/choices",
   "/api/v1/api-keys/assistants/{assistant_id}",
   "/api/v1/api-keys/assistants/{assistant_id}/keys",
   "/api/v1/api-keys/capabilities",

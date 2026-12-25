@@ -111,6 +111,9 @@ and prints a string as it stands, so both read correctly side by side.
 
 ## A key acts for its owner, and the entry says both
 
+An assistant's key is its own account's, so the entry names the assistant, whose
+stored name carries the mark that it is one.
+
 An API key authenticates as the account behind it, so an entry written through
 one carried that account's address and no `meta_data` at all — the same row a
 person working at the screen leaves. That is the wrong shape for the one

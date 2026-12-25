@@ -30,7 +30,12 @@ export function RoleMembersPicker({
 }: RoleMembersPickerProps) {
   const { t } = useTranslation("approvals");
   const { data: roles = [], isError } = useOrgRoles();
-  const { data: members = [], isError: membersFailed } = useOrgMembers();
+  const { data: everyone, isError: membersFailed } = useOrgMembers();
+  // Approvers are picked here, and an assistant is never one.
+  const members = useMemo(
+    () => (everyone ?? []).filter((m) => !m.is_assistant),
+    [everyone],
+  );
 
   // The organization's own roles first, then the built-in levels, the order
   // the requester picker uses.

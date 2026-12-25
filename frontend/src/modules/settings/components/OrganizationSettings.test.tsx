@@ -24,6 +24,12 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() },
 }));
 
+// What modules add under the member list needs the app's module list, which
+// this page does not; the place itself is what is held here.
+vi.mock("@/components/Slot", () => ({
+  Slot: ({ name }: { name: string }) => <div data-testid={`slot-${name}`} />,
+}));
+
 // Only the upload is replaced: every other request on this screen is JSON and
 // goes through the mock server like the rest of the suite. See `refuseUpload`
 // for why this one cannot.
@@ -114,6 +120,16 @@ describe("OrganizationSettings — a viewer", () => {
       screen.getByText("Only an administrator can change these."),
     ).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+});
+
+describe("OrganizationSettings — people", () => {
+  it("leaves modules a place under the member list", async () => {
+    renderSettings();
+
+    expect(
+      await screen.findByTestId("slot-organization_people"),
+    ).toBeInTheDocument();
   });
 });
 

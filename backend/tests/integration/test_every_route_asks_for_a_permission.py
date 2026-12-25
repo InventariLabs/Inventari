@@ -183,6 +183,9 @@ _READ_BEHIND_ANOTHER_GRANT = {
     # API keys module's own screen entry).
     'GET /api/v1/api-keys': 'the API keys screen is org:settings:write',
     'GET /api/v1/api-keys/capabilities': 'the API keys screen is org:settings:write',
+    'GET /api/v1/api-keys/assistants/choices': (
+        'an administrator of the API keys screen: admin:access on top of it'
+    ),
     'GET /api/v1/api-keys/assistants': (
         'an administrator of the API keys screen: admin:access on top of it'
     ),

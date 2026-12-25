@@ -367,6 +367,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/api-keys/assistants/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Assistant Choices
+         * @description What an assistant may be given, so a screen offers nothing else.
+         */
+        get: operations["assistant_choices_api_v1_api_keys_assistants_choices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/api-keys/assistants/{assistant_id}": {
         parameters: {
             query?: never;
@@ -14516,6 +14536,16 @@ export interface components {
             created_at: string;
         };
         /**
+         * AssistantChoices
+         * @description The levels and custom roles that stay within an assistant's ceiling.
+         */
+        AssistantChoices: {
+            /** Levels */
+            levels: string[];
+            /** Roles */
+            roles: components["schemas"]["AssistantRoleChoice"][];
+        };
+        /**
          * AssistantCreate
          * @description A new assistant: its name, what it may do, and its first key's life.
          */
@@ -14580,6 +14610,16 @@ export interface components {
              * @default []
              */
             keys: components["schemas"]["ApiKeyResponse"][];
+        };
+        /** AssistantRoleChoice */
+        AssistantRoleChoice: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** AssistantUpdate */
         AssistantUpdate: {
@@ -35612,11 +35652,8 @@ export interface components {
             updated_at?: string | null;
             /** Organization Name */
             organization_name?: string | null;
-            /**
-             * Is Assistant
-             * @default false
-             */
-            is_assistant: boolean;
+            /** Is Assistant */
+            is_assistant?: boolean;
             /**
              * Permissions
              * @default []
@@ -38031,6 +38068,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assistant_choices_api_v1_api_keys_assistants_choices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantChoices"];
                 };
             };
         };

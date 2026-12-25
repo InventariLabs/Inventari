@@ -16,6 +16,8 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import (
+    ASSISTANT_ALLOWED_PERMISSIONS,
+    ASSISTANT_LEVELS,
     AssistantDTO,
     AuditAction,
     AuditTargetType,
@@ -127,6 +129,25 @@ async def list_assistants(
     assistants = await core_api.users.list_assistants_async(db, org_id)
     page = await _responses_async(db, org_id, assistants[offset : offset + limit])
     return PaginatedResponse.from_slice(page, offset, limit, len(assistants))
+
+
+@router.get('/choices', response_model=schemas.AssistantChoices)
+async def assistant_choices(
+    org_id: UUID = Depends(require_org),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> schemas.AssistantChoices:
+    """What an assistant may be given, so a screen offers nothing else."""
+    roles = await core_api.roles.list_for_org_async(db, org_id)
+    return schemas.AssistantChoices(
+        levels=list(ASSISTANT_LEVELS),
+        roles=[
+            schemas.AssistantRoleChoice(id=role.id, name=role.name)
+            for role in roles
+            if role.id is not None
+            and not role.is_system
+            and set(role.permissions) <= ASSISTANT_ALLOWED_PERMISSIONS
+        ],
+    )
 
 
 @router.post('', response_model=schemas.AssistantCreatedResponse, status_code=201)

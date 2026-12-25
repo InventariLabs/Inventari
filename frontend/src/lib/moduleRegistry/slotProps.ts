@@ -195,6 +195,12 @@ export interface SlotDataMap {
    * Example: nutrition module could add a "Food Database" management card.
    */
   settings_module_card: Record<string, never>;
+
+  /**
+   * Slot rendered in the organization settings, in the card of its people,
+   * under the member list: who else works in the organization.
+   */
+  organization_people: Record<string, never>;
   /**
    * Slot rendered at the foot of a location's Settings tab, below the
    * warehouse strip. Receives the location so modules can render

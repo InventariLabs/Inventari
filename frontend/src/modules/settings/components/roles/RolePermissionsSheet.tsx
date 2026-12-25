@@ -348,9 +348,10 @@ export function RolePermissionsSheet({
               // One string rather than two nodes: a name and an address read
               // out as separate fragments is not how anyone says a person.
               <li key={holder.id} className="truncate text-on-secondary">
-                {holder.full_name
+                {/* An assistant has no mailbox: its name says what it is. */}
+                {holder.full_name && !holder.is_assistant
                   ? `${holder.full_name} · ${holder.email}`
-                  : holder.email}
+                  : (holder.full_name ?? holder.email)}
               </li>
             ))}
           </ul>

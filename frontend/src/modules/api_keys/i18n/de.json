@@ -95,5 +95,36 @@
   "scopes": {
     "printing": "Nur Drucken",
     "sales_invoicing": "Fakturierung"
+  },
+  "assistants": {
+    "title": "Assistenten",
+    "description": "Ein KI-Assistent oder eine Automatisierung, die unter eigenem Namen und mit eigenem Schlüssel arbeitet. Er kann nie etwas genehmigen, ablehnen oder verwalten.",
+    "add": "Assistent hinzufügen",
+    "addTitle": "Assistenten hinzufügen",
+    "renameTitle": "Assistenten umbenennen",
+    "namePlaceholder": "z. B. n8n, Home Assistant",
+    "mayDo": "Was er tun darf",
+    "never": "Er kann sich nicht anmelden, nicht Administrator sein und nichts genehmigen oder ablehnen.",
+    "keyNext": "Sein Schlüssel wird im nächsten Schritt einmal angezeigt.",
+    "rename": "Umbenennen",
+    "switchOff": "Ausschalten",
+    "switchOn": "Einschalten",
+    "switchedOff": "Ausgeschaltet",
+    "switchedOffToast": "{{name}} ist ausgeschaltet. Die Schlüssel werden ab sofort abgewiesen.",
+    "switchedOnToast": "{{name}} ist wieder eingeschaltet.",
+    "newKey": "Neuer Schlüssel",
+    "replace": "Ersetzen",
+    "replaceNamed": "{{name}} ersetzen",
+    "replaceTitle": "Schlüssel ersetzen",
+    "replaceMessage": "Der alte Schlüssel von {{name}} funktioniert sofort nicht mehr, und der neue wird nur einmal angezeigt.",
+    "roleOf": "Was {{name}} tun darf",
+    "roleChanged": "Die Rechte des Assistenten wurden geändert",
+    "none": "Noch keine Assistenten",
+    "noKey": "Kein aktiver Schlüssel, daher kann nichts als dieser Assistent arbeiten.",
+    "withoutEffect": "Seine Rolle gewährt auch, was ein Assistent nie haben kann, deshalb wirkt dies nicht: {{permissions}}",
+    "renameNamed": "{{name}} umbenennen",
+    "switchOffNamed": "{{name}} ausschalten",
+    "switchOnNamed": "{{name}} einschalten",
+    "newKeyNamed": "Neuer Schlüssel für {{name}}"
   }
 }

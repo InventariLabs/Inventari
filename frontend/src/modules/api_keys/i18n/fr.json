@@ -95,5 +95,36 @@
   "scopes": {
     "printing": "Impression uniquement",
     "sales_invoicing": "Facturation"
+  },
+  "assistants": {
+    "title": "Assistants",
+    "description": "Un assistant IA ou une automatisation qui travaille sous son propre nom, avec sa propre clé. Il ne peut jamais approuver, rejeter ni administrer quoi que ce soit.",
+    "add": "Ajouter un assistant",
+    "addTitle": "Ajouter un assistant",
+    "renameTitle": "Renommer l’assistant",
+    "namePlaceholder": "p. ex. n8n, Home Assistant",
+    "mayDo": "Ce qu’il peut faire",
+    "never": "Il ne peut pas se connecter, être administrateur, ni approuver ou rejeter quoi que ce soit.",
+    "keyNext": "Sa clé s’affiche une seule fois, à l’étape suivante.",
+    "rename": "Renommer",
+    "switchOff": "Désactiver",
+    "switchOn": "Activer",
+    "switchedOff": "Désactivé",
+    "switchedOffToast": "{{name}} est désactivé. Ses clés sont désormais refusées.",
+    "switchedOnToast": "{{name}} est de nouveau activé.",
+    "newKey": "Nouvelle clé",
+    "replace": "Remplacer",
+    "replaceNamed": "Remplacer {{name}}",
+    "replaceTitle": "Remplacer la clé",
+    "replaceMessage": "L’ancienne clé de {{name}} cesse immédiatement de fonctionner, et la nouvelle ne s’affiche qu’une fois.",
+    "roleOf": "Ce que {{name}} peut faire",
+    "roleChanged": "Les droits de l’assistant ont été modifiés",
+    "none": "Aucun assistant pour le moment",
+    "noKey": "Aucune clé active : rien ne peut travailler en tant que cet assistant.",
+    "withoutEffect": "Son rôle accorde aussi ce qu’un assistant ne peut jamais avoir ; cela reste sans effet : {{permissions}}",
+    "renameNamed": "Renommer {{name}}",
+    "switchOffNamed": "Désactiver {{name}}",
+    "switchOnNamed": "Activer {{name}}",
+    "newKeyNamed": "Nouvelle clé pour {{name}}"
   }
 }

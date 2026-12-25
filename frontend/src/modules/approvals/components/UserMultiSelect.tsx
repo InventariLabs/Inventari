@@ -32,6 +32,16 @@ interface UserMultiSelectProps {
    * naming only them is refused at the save.
    */
   markWhoCannotDecide?: boolean;
+  /** Offer assistants too. A requester may be one; an approver never is. */
+  withAssistants?: boolean;
+}
+
+/** An assistant has no mailbox: the address on its record is never shown. */
+function emailOf(u: {
+  email: string;
+  is_assistant?: boolean;
+}): string | undefined {
+  return u.is_assistant ? undefined : u.email;
 }
 
 export function UserMultiSelect({
@@ -39,6 +49,7 @@ export function UserMultiSelect({
   onChange,
   wording,
   markWhoCannotDecide = false,
+  withAssistants = false,
 }: UserMultiSelectProps) {
   const { t } = useTranslation("approvals");
   const words = wording ?? {
@@ -81,11 +92,12 @@ export function UserMultiSelect({
     return users.filter(
       (u) =>
         !selectedUserIds.includes(u.id) &&
+        (withAssistants || !u.is_assistant) &&
         (!query ||
           (u.full_name ?? "").toLowerCase().includes(query) ||
-          u.email.toLowerCase().includes(query)),
+          emailOf(u)?.toLowerCase().includes(query)),
     );
-  }, [users, selectedUserIds, searchQuery]);
+  }, [users, selectedUserIds, searchQuery, withAssistants]);
 
   const toggleUser = (userId: string) => {
     if (selectedUserIds.includes(userId)) {
@@ -103,16 +115,21 @@ export function UserMultiSelect({
   const badgeLabel = (u: {
     full_name?: string | null;
     email: string;
+    is_assistant?: boolean;
   }): string => {
     const name = displayName(u);
-    if (u.full_name && duplicateNames.has(u.full_name.trim())) {
-      return `${name} (${u.email})`;
+    const email = emailOf(u);
+    if (email && u.full_name && duplicateNames.has(u.full_name.trim())) {
+      return `${name} (${email})`;
     }
     return name;
   };
 
-  const showEmailLine = (u: { full_name?: string | null }): boolean =>
-    u.full_name != null && u.full_name !== "";
+  const showEmailLine = (u: {
+    full_name?: string | null;
+    email: string;
+    is_assistant?: boolean;
+  }): boolean => !!u.full_name && !!emailOf(u);
 
   return (
     <div className="space-y-1.5">
@@ -124,7 +141,7 @@ export function UserMultiSelect({
           <Badge
             key={user.id}
             variant="secondary"
-            title={user.email}
+            title={emailOf(user)}
             className="flex max-w-full items-center gap-1 pr-1 cursor-default"
           >
             <span className="min-w-0 max-w-[180px] truncate">

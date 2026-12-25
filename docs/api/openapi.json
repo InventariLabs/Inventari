@@ -1092,6 +1092,37 @@
         }
       }
     },
+    "/api/v1/api-keys/assistants/choices": {
+      "get": {
+        "tags": [
+          "API Keys",
+          "api-keys"
+        ],
+        "summary": "Assistant Choices",
+        "description": "What an assistant may be given, so a screen offers nothing else.",
+        "operationId": "assistant_choices_api_v1_api_keys_assistants_choices_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantChoices"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/api-keys/assistants/{assistant_id}": {
       "patch": {
         "tags": [
@@ -53433,6 +53464,31 @@
         ],
         "title": "AssignmentSchema"
       },
+      "AssistantChoices": {
+        "properties": {
+          "levels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Levels"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantRoleChoice"
+            },
+            "type": "array",
+            "title": "Roles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "levels",
+          "roles"
+        ],
+        "title": "AssistantChoices",
+        "description": "The levels and custom roles that stay within an assistant's ceiling."
+      },
       "AssistantCreate": {
         "properties": {
           "name": {
@@ -53624,6 +53680,25 @@
           "created_at"
         ],
         "title": "AssistantResponse"
+      },
+      "AssistantRoleChoice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "AssistantRoleChoice"
       },
       "AssistantUpdate": {
         "properties": {
@@ -112935,8 +113010,7 @@
           },
           "is_assistant": {
             "type": "boolean",
-            "title": "Is Assistant",
-            "default": false
+            "title": "Is Assistant"
           },
           "permissions": {
             "items": {

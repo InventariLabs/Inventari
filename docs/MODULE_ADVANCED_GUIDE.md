@@ -295,7 +295,7 @@ core_api.events.register_payload(
 
 The webhook catalog and its form read that sentence in the reader's language (ship it in every language the module has), and mark the event unavailable in an organization where the registering module is off, so an endpoint listening only to it shows as silent. An event registered without a description still shows its name and can still be subscribed to. Register inside `on_startup`: the module that registers is the event's source module.
 
-**An API key carries a module's permissions.** The permissions a module declares in its `manifest.json` are what an API key can be given: a key holding `<module>:read` reads through the module's routes the way a session with that permission does, with no change to the module. A route that asks for more than the module's own permissions (an administrator role, a core permission) refuses a key that holds only those.
+**An API key carries a module's permissions.** The permissions a module declares in its `manifest.json` are what an API key can be given: a key holding `<module>:read` reads through the module's routes the way a session with that permission does, with no change to the module. A route that asks for more than the module's own permissions (an administrator role, a core permission) refuses a key that holds only those. An assistant account is narrower still: it holds only what Core's `ASSISTANT_ALLOWED_PERMISSIONS` lists ([ROLES.md](subsystems/ROLES.md), "What an assistant may hold"), so the routes of a module installed from outside are closed to assistants.
 
 ---
 

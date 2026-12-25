@@ -175,3 +175,15 @@ class AssistantCreatedResponse(BaseModel):
 
     assistant: AssistantResponse
     key: ApiKeyCreatedResponse
+
+
+class AssistantRoleChoice(BaseModel):
+    id: UUID
+    name: str
+
+
+class AssistantChoices(BaseModel):
+    """The levels and custom roles that stay within an assistant's ceiling."""
+
+    levels: list[str]
+    roles: list[AssistantRoleChoice]

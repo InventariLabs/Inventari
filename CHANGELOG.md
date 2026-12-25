@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Assistants: an account for an AI agent or an automation, with its own name,
+  what it may do and its own keys, and no e-mail or password. With the API Keys
+  module on, an administrator adds one under **Settings → General → People**,
+  switches it off with one press, and history and the audit log name it, marked
+  as an assistant. It can never be an administrator, approve or reject. What it
+  may hold is a fixed list, so a permission a module brings is closed to it
+  until listed.
 - The customer's page behind an Order link says from which day a product that
   is not in stock can come: the first planned batch or open purchase that
   nobody was promised yet. Without one it stays "on order". A confirmed line
