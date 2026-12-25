@@ -258,7 +258,7 @@ describe("counting on a phone", () => {
     expect(patches).toEqual([]);
   });
 
-  it("takes the server's number over one that was saved before the reload", async () => {
+  it("does not hold an amount that was saved before the reload against a later one", async () => {
     serve(2);
     const view = await renderPage();
     fireEvent.change(boxOf("01"), { target: { value: "5" } });
@@ -269,6 +269,12 @@ describe("counting on a phone", () => {
     await renderPage();
 
     expect(boxes()).toEqual([boxOf("02")]);
+    // Another counter corrects the row; the next answer brings it here.
+    saved = { "line-01": 7 };
+    fireEvent.change(boxOf("02"), { target: { value: "8" } });
+    fireEvent.keyDown(boxOf("02"), { key: "Enter" });
+
+    await waitFor(() => expect(row("01")).toHaveTextContent(/7.*expected 8/));
     expect(within(row("01")).queryByText("Not saved")).toBeNull();
   });
 
