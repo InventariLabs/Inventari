@@ -20,8 +20,8 @@ export function usePackAmount() {
 }
 
 const DATE_TONE = {
-  expired: "text-red-600 dark:text-red-400",
-  expiring: "text-amber-700 dark:text-amber-400",
+  expired: "text-on-danger",
+  expiring: "text-on-warning",
   ok: "text-on",
 } as const;
 
@@ -45,7 +45,9 @@ export function PackDate({
           data-testid="item-expiry"
           data-expiry-state={getExpiryState(date)}
         >
-          {t(`packs.${wording}`, { date: formatDate(date, t) })}
+          {wording === "validUntil"
+            ? t("packs.validUntil", { date: formatDate(date, t) })
+            : t("packs.until", { date: formatDate(date, t) })}
         </span>
       ) : (
         <span className="text-sm text-on-muted">{t("packs.noDate")}</span>

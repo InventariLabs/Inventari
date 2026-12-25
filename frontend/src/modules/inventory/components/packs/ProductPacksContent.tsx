@@ -55,7 +55,7 @@ interface ProductPacksContentProps {
  * A home's product card: how much there is of it, every pack with its date
  * and place, the one to eat first marked, and another pack one button away.
  */
-export function ProductPacksContent({
+export default function ProductPacksContent({
   item,
   titleId,
   docked,
@@ -83,9 +83,7 @@ export function ProductPacksContent({
   // What the card's own buttons work on: the pack to eat, or the first there is.
   const lead = eatFirst ?? packs[0] ?? item;
 
-  // A sheet covers the list, so it closes once stock has left. The docked
-  // card stands beside the list and shows the new figures.
-  const steps = usePackSteps(docked ? () => {} : onClose);
+  const steps = usePackSteps();
   const { over, setOver } = steps;
   const chosen =
     over && over.kind !== "add"
@@ -178,6 +176,9 @@ export function ProductPacksContent({
         item={item}
         lead={lead}
         steps={steps}
+        // A sheet covers the list, so it closes once stock has left. The
+        // docked card stands beside the list and shows the new figures.
+        onConsumed={docked ? () => {} : onClose}
         chosen={chosen}
         eatFirstId={eatFirst?.id}
         units={units}
@@ -277,14 +278,18 @@ function PackList({
     );
   }
   if (isLoading) {
-    return <p className="mt-4 text-sm text-on-muted">{t("common:loading")}</p>;
+    return (
+      <p className="mt-4 text-sm text-on-muted">
+        {t("common:messages.loading")}
+      </p>
+    );
   }
-  const count = t("packs.count", { count: packs.length });
+  const held = t("packs.count", { count: packs.length });
   return (
     <>
       <div className="mt-4 flex items-baseline justify-between gap-3">
         <span className="text-sm text-on-muted">
-          {t("packs.total", { packs: count })}
+          {t("packs.total", { packs: held })}
         </span>
         <span
           data-testid="product-total"
@@ -315,6 +320,7 @@ function PackOverlays({
   item,
   lead,
   steps,
+  onConsumed,
   chosen,
   eatFirstId,
   units,
@@ -326,6 +332,7 @@ function PackOverlays({
   /** The pack a new one is put beside. */
   lead: Item;
   steps: ReturnType<typeof usePackSteps>;
+  onConsumed: () => void;
   /** The pack the open step is about. */
   chosen: Item | undefined;
   eatFirstId: string | undefined;
@@ -372,9 +379,16 @@ function PackOverlays({
         key={over?.kind === "consume" ? over.packId : "closed"}
         open={consuming !== null}
         item={consuming}
-        onConfirm={(quantity, reason, notes) =>
-          steps.consume(consuming!.id, quantity, reason, notes)
-        }
+        onConfirm={async (quantity, reason, notes) => {
+          await steps.stockExit.mutateAsync(
+            consuming!.id,
+            quantity,
+            reason,
+            notes,
+          );
+          close();
+          onConsumed();
+        }}
         onCancel={close}
       />
     </>

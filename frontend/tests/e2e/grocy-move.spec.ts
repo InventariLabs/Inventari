@@ -8,9 +8,7 @@ import { ApiHelper } from "./helpers/api";
 import { expectApiOk } from "./helpers/page-load";
 
 /** Written by `fixtures/make_grocy_db.py` from Grocy's own schema. */
-const GROCY_DB = fileURLToPath(
-  new URL("./fixtures/grocy.db", import.meta.url),
-);
+const GROCY_DB = fileURLToPath(new URL("./fixtures/grocy.db", import.meta.url));
 
 /**
  * A copy of the fixture that is a household of its own: a move recognises what

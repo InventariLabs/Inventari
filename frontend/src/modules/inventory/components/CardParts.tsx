@@ -27,7 +27,7 @@ export function CardHeader({
   /** What stands under the name. */
   children?: React.ReactNode;
 }) {
-  const { t } = useTranslation("common");
+  const { t } = useTranslation(["items", "common"]);
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0 flex-1">
@@ -42,7 +42,7 @@ export function CardHeader({
         variant="ghost"
         size="iconSm"
         onClick={onClose}
-        aria-label={t("a11y.close")}
+        aria-label={t("common:a11y.close")}
         className={cn(
           "shrink-0",
           phone && !docked && "sr-only focus-visible:not-sr-only",

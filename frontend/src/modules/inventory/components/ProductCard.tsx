@@ -16,7 +16,6 @@ import {
   CardActions,
   CardHeader,
 } from "@/modules/inventory/components/CardParts";
-import { ProductPacksContent } from "@/modules/inventory/components/packs/ProductPacksContent";
 import {
   emptiedFromId,
   emptiedFromPath,
@@ -39,6 +38,11 @@ import { itemSku, productCode } from "@/types";
 // Setting a low-stock level is an occasional step, asked for by name.
 const ThresholdQuickSetSheet = lazy(
   () => import("@/modules/inventory/components/ThresholdQuickSetSheet"),
+);
+
+// Only a home opens it, and the product list is on a phone's loading budget.
+const ProductPacksContent = lazy(
+  () => import("@/modules/inventory/components/packs/ProductPacksContent"),
 );
 
 interface ProductCardProps {
@@ -91,14 +95,24 @@ export default function ProductCard({
     />
   );
 
-  return docked ? (
-    <DockedPanel aria-labelledby={titleId} contentKey={about} onClose={onClose}>
-      {card}
-    </DockedPanel>
-  ) : (
-    <Sheet open onClose={onClose} aria-labelledby={titleId}>
-      {card}
-    </Sheet>
+  // The frame waits with its content: opened empty, it would have nothing to
+  // give the focus to.
+  return (
+    <Suspense fallback={null}>
+      {docked ? (
+        <DockedPanel
+          aria-labelledby={titleId}
+          contentKey={about}
+          onClose={onClose}
+        >
+          {card}
+        </DockedPanel>
+      ) : (
+        <Sheet open onClose={onClose} aria-labelledby={titleId}>
+          {card}
+        </Sheet>
+      )}
+    </Suspense>
   );
 }
 

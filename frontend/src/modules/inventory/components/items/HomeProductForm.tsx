@@ -57,19 +57,24 @@ function Field({
   );
 }
 
-function DaysInput({
+/** A number of days under its own label, with a "?" where it needs one. */
+function DaysField({
   name,
+  label,
+  help,
   value,
   onChange,
   disabled,
 }: {
   name: string;
+  label: string;
+  help?: string;
   value: string;
   onChange: ProductFormContentProps["onChange"];
   disabled?: boolean;
 }) {
   const { t } = useTranslation("items");
-  return (
+  const input = (
     <Input
       id={name}
       type="number"
@@ -83,6 +88,22 @@ function DaysInput({
       onWheel={(e) => e.currentTarget.blur()}
       disabled={disabled}
     />
+  );
+  return (
+    <Field name={name}>
+      {help ? (
+        <HelpField label={label} help={help} htmlFor={name}>
+          {input}
+        </HelpField>
+      ) : (
+        <>
+          <label htmlFor={name} className={FIELD_LABEL_CLASS}>
+            {label}
+          </label>
+          <div className="mt-1.5">{input}</div>
+        </>
+      )}
+    </Field>
   );
 }
 
@@ -154,12 +175,7 @@ function ProductRow({
           </HelpField>
         </Field>
       )}
-      <Field name="shelf_life_days">
-        <label htmlFor="shelf_life_days" className={FIELD_LABEL_CLASS}>
-          {t("home.usuallyKeeps")}
-        </label>
-        <div className="mt-1.5">{keeps}</div>
-      </Field>
+      {keeps}
     </div>
   );
 }
@@ -176,7 +192,7 @@ function KeptNumbers({
   text: (key: string) => string;
   onChange: ProductFormContentProps["onChange"];
   errors: Record<string, string>;
-  days: (name: string) => React.ReactNode;
+  days: (name: string, label: string, help: string) => React.ReactNode;
 }) {
   const { t } = useTranslation("items");
   return (
@@ -201,24 +217,16 @@ function KeptNumbers({
           />
         </HelpField>
       </Field>
-      <Field name="opened_shelf_life_days">
-        <HelpField
-          label={t("home.afterOpening")}
-          help={t("home.helpOpened")}
-          htmlFor="opened_shelf_life_days"
-        >
-          {days("opened_shelf_life_days")}
-        </HelpField>
-      </Field>
-      <Field name="frozen_shelf_life_days">
-        <HelpField
-          label={t("home.inFreezer")}
-          help={t("home.helpFrozen")}
-          htmlFor="frozen_shelf_life_days"
-        >
-          {days("frozen_shelf_life_days")}
-        </HelpField>
-      </Field>
+      {days(
+        "opened_shelf_life_days",
+        t("home.afterOpening"),
+        t("home.helpOpened"),
+      )}
+      {days(
+        "frozen_shelf_life_days",
+        t("home.inFreezer"),
+        t("home.helpFrozen"),
+      )}
     </>
   );
 }
@@ -405,9 +413,11 @@ export default function HomeProductForm({
     </Field>
   );
 
-  const days = (name: string) => (
-    <DaysInput
+  const days = (name: string, label: string, help?: string) => (
+    <DaysField
       name={name}
+      label={label}
+      help={help}
       value={text(name)}
       onChange={onChange}
       disabled={product?.shared}
@@ -489,7 +499,7 @@ export default function HomeProductForm({
           onChange={onChange}
           unitError={errors.unit}
           unitLocked={unitLocked}
-          keeps={days("shelf_life_days")}
+          keeps={days("shelf_life_days", t("home.usuallyKeeps"))}
         />
       )}
 

@@ -17,7 +17,7 @@ export type Over =
   | null;
 
 /** The steps taken on one pack, and what each of them opens. */
-export function usePackSteps(onDone: () => void) {
+export function usePackSteps() {
   const { t } = useTranslation("items");
   const [over, setOver] = useState<Over>(null);
   const stockExit = useStockExit();
@@ -48,17 +48,5 @@ export function usePackSteps(onDone: () => void) {
     }
   };
 
-  /** Awaited by the amount dialog, which stays open on a refusal. */
-  const consume = async (
-    packId: string,
-    quantity: number,
-    reason: string,
-    notes?: string,
-  ) => {
-    await stockExit.mutateAsync(packId, quantity, reason, notes);
-    close();
-    onDone();
-  };
-
-  return { over, setOver, close, take, consume };
+  return { over, setOver, close, take, stockExit };
 }

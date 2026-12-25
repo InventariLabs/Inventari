@@ -135,8 +135,8 @@ function NearestDate({ item }: { item: ListRow }) {
 }
 
 const NEAREST_DATE_TONE = {
-  expired: "text-red-600 dark:text-red-400",
-  expiring: "text-amber-700 dark:text-amber-400",
+  expired: "text-on-danger",
+  expiring: "text-on-warning",
   ok: undefined,
 } as const;
 
