@@ -84,6 +84,14 @@ says what the release does rather than what changed since them.
   its number, shows its cost and date side by side and lists what went into it
   right below; the ready part, stock changes, photos, notes and the produced
   item are one row each. Wider screens look as before.
+- On a phone, a product, a stock batch, a partner, a rental booking, a sales
+  order, a kitchen recipe and a shopping list read as rows too. The figures
+  that matter stand side by side at the top: stock and value, the two dates of
+  a booking, what an order costs and what is owed. Empty fields fold behind one
+  line. An ingredient, an order line or an invoice is a row, and a tap opens
+  its buttons; what a line still waits for stays in sight. On a return you tick
+  a unit, and a tap on it sets its condition and note. An order's history is
+  one row that opens. Wider screens look as before.
 - On a phone, Order link moves between **Links** and **Settings** from the bar
   at the bottom, as other modules do, instead of a row of links above each
   page. The Rentals bar also holds **Kits**, which stood under **More**.

@@ -349,33 +349,36 @@ test.describe("Recipes — ingredient row on mobile", () => {
     }
   });
 
-  test("ingredient name keeps non-zero width and does not overlap the link button at 390px", async ({
+  test("an ingredient's row shows its whole name and opens on the link button at 390px", async ({
     page,
     authenticatedPage,
   }) => {
+    void authenticatedPage;
     await page.goto(`/recipes/${recipeId}`);
-    await page
-      .waitForLoadState("networkidle", { timeout: 15000 })
-      .catch(() => {});
 
-    const nameContainer = page.getByTestId("ingredient-name").first();
-    await expect(nameContainer).toBeVisible({ timeout: 10000 });
-    const nameBox = await nameContainer.boundingBox();
-    expect(nameBox).not.toBeNull();
-    expect(nameBox!.width).toBeGreaterThan(0);
+    const row = page.getByTestId("ingredient-line").first();
+    const name = row.getByText("Fresh spinach", { exact: true });
+    await expect(name).toBeVisible({ timeout: 15000 });
+    const clip = await name.evaluate((el) => ({
+      scroll: el.scrollWidth,
+      client: el.clientWidth,
+    }));
+    expect(clip.client).toBeGreaterThan(0);
+    expect(clip.scroll).toBeLessThanOrEqual(clip.client);
 
-    const linkButton = page.getByRole("button", {
+    const linkButton = row.getByRole("button", {
       name: /link to product|powiąż z produktem/i,
     });
-    await expect(linkButton).toBeVisible({ timeout: 10000 });
-    const buttonBox = await linkButton.boundingBox();
-    expect(buttonBox).not.toBeNull();
+    await expect(linkButton).toHaveCount(0);
+    await row.getByRole("button", { name: /Fresh spinach/ }).click();
+    await expect(linkButton).toBeVisible();
+    await expect(linkButton).toHaveText(/\S/);
 
-    // The name box must end before the button starts — no horizontal overlap.
-    expect(nameBox!.x + nameBox!.width).toBeLessThanOrEqual(buttonBox!.x + 1);
-
-    // Below sm the button is icon-only: its text label must be hidden.
-    await expect(linkButton.locator("span")).toBeHidden();
+    // The button stands under the name, inside the screen.
+    const nameBox = (await name.boundingBox())!;
+    const buttonBox = (await linkButton.boundingBox())!;
+    expect(buttonBox.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height);
+    expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(390);
   });
 });
 
