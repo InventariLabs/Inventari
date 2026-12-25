@@ -317,9 +317,11 @@ export function AuditTarget({
             variant="ghost"
             size="contentSm"
             onClick={() => onCopy(row.target_id)}
-            // On a phone the press area is 44 px square over the entry as it
-            // is: it takes the name above and half the gap below.
-            className="min-h-6 min-w-6 p-0.5 text-on-muted hover:text-on hover:bg-transparent active:bg-transparent max-md:relative max-md:after:absolute max-md:after:-inset-x-2.5 max-md:after:-top-4 max-md:after:-bottom-1"
+            // On a phone the button is 44 px square, and its negative margins
+            // leave the layout of a 24 px one: it takes the name above and half
+            // the gap below. The padding keeps the icon where it was, and the
+            // focus ring is drawn around the 24 px, clear of the name.
+            className="min-h-6 min-w-6 p-0.5 text-on-muted hover:text-on hover:bg-transparent active:bg-transparent max-md:relative max-md:-mx-2.5 max-md:-mt-4 max-md:-mb-1 max-md:h-11 max-md:w-11 max-md:pt-[18px] max-md:pb-1.5 max-md:focus-visible:ring-0 max-md:focus-visible:ring-offset-0 max-md:focus-visible:after:absolute max-md:focus-visible:after:inset-x-2.5 max-md:focus-visible:after:top-4 max-md:focus-visible:after:bottom-1 max-md:focus-visible:after:rounded-lg max-md:focus-visible:after:ring-2 max-md:focus-visible:after:ring-ring"
             title={row.target_id}
             aria-label={t("common:settings.audit.copyId")}
           >
