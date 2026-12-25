@@ -289,9 +289,10 @@ def order_money(order: SalesOrder) -> OrderMoney:
     all_shipped = bool(stock) and all(fully_shipped(line) for line in stock)
     ended = order.status in {'CLOSED', 'CANCELLED'} or (returned > ZERO and all_shipped)
     payable = shipped_gross if ended or all_shipped else total_gross - returned
+    left_to_pay = max(ZERO, payable - paid)
     if paid <= ZERO:
         payment_state = 'unpaid'
-    elif paid >= payable and total_gross > ZERO:
+    elif not left_to_pay and total_gross > ZERO:
         payment_state = 'paid'
     elif shipped_gross <= ZERO:
         payment_state = 'advance'
@@ -307,7 +308,7 @@ def order_money(order: SalesOrder) -> OrderMoney:
         paid=quantise(paid),
         shipped_gross=quantise(shipped_gross),
         owed_now=quantise(owed),
-        left_to_pay=quantise(max(ZERO, payable - paid)),
+        left_to_pay=quantise(left_to_pay),
         balance_to_return=quantise(over if ended else ZERO),
         payment_state=payment_state,
         due_on=due_on,
