@@ -211,7 +211,8 @@
     "maintenance": "Maintenance",
     "retired": "Retiré",
     "unknown": "Inconnu",
-    "out_of_use": "Hors service"
+    "out_of_use": "Hors service",
+    "gone": "Sorti du stock"
   },
   "list": {
     "export_needs_read": "Votre rôle ne peut pas exporter la liste du matériel : l'export exige le droit de consulter les produits.",
@@ -1149,5 +1150,15 @@
     "history": "Historique des contrôles et réparations",
     "out_of_use_since": "Hors service depuis le {{date}}",
     "out_of_use_why": "Le contrôle « {{plan}} » n'est pas conforme. L'actif revient en service dès que vous saisissez un contrôle conforme."
+  },
+  "departure": {
+    "issued": "Sorti",
+    "scrapped": "Mis au rebut",
+    "consumed": "Consommé",
+    "disposed": "Éliminé",
+    "missing": "Manquant à l’inventaire",
+    "no_stock": "Plus de stock",
+    "notice_title": "Cet actif n’est plus en stock",
+    "notice_hint": "Il ne peut être ni remis ni loué. Il revient quand son stock revient."
   }
 }

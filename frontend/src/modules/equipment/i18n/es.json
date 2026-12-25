@@ -211,7 +211,8 @@
     "maintenance": "Mantenimiento",
     "retired": "Retirado",
     "unknown": "Desconocido",
-    "out_of_use": "Fuera de servicio"
+    "out_of_use": "Fuera de servicio",
+    "gone": "Sin existencias"
   },
   "list": {
     "export_needs_read": "Tu rol no puede exportar la lista de equipos: la exportación requiere permiso para ver productos.",
@@ -1149,5 +1150,15 @@
     "history": "Historial de revisiones y reparaciones",
     "out_of_use_since": "Fuera de servicio desde el {{date}}",
     "out_of_use_why": "La revisión «{{plan}}» no se superó. El activo vuelve a estar en servicio cuando registre una revisión superada."
+  },
+  "departure": {
+    "issued": "Expedido",
+    "scrapped": "Desguazado",
+    "consumed": "Consumido",
+    "disposed": "Eliminado",
+    "missing": "No hallado en el recuento",
+    "no_stock": "Sin existencias",
+    "notice_title": "Este activo ya no está en existencias",
+    "notice_hint": "No se puede entregar ni alquilar. Vuelve cuando vuelvan sus existencias."
   }
 }

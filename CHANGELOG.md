@@ -256,6 +256,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A rented unit taken back on the Equipment screen, or retired there, is now
+  returned on its booking too. The booking no longer stays handed out with
+  nothing to close it, and one already stuck that way is finished by taking the
+  unit back in Rentals.
+- An asset with no stock left (issued out, scrapped, used up) can no longer be
+  checked out, booked or put in a kit. The equipment register shows it as
+  **Gone**, with what happened to it, until its stock is back.
 - The customer's order page no longer warns that not everything comes at once
   about a product with none in stock, which is made to order. The warning stays
   where some is in stock and more is asked for.

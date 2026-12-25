@@ -11,7 +11,7 @@ Overview tile.
 from collections.abc import Collection
 from uuid import UUID
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.sql.elements import ColumnElement
@@ -43,6 +43,23 @@ def open_placements(org_id: UUID) -> Select[tuple[UUID, UUID | None]]:
         EquipmentAssignment.organization_id == org_id,
         EquipmentAssignment.checked_in_at.is_(None),
         EquipmentAssignment.checkout_location_id.is_not(None),
+    )
+
+
+def present_clause(org_id: UUID) -> ColumnElement[bool]:
+    """The assets the register still counts: in stock, or in somebody's hands.
+
+    A held asset stays with the present ones whatever its quantity says, so
+    it can still be found and returned.
+    """
+    return or_(Item.quantity > 0, Item.id.in_(_held(org_id)))
+
+
+def _held(org_id: UUID) -> Select[tuple[UUID]]:
+    """The ids of the assets somebody holds right now."""
+    return select(EquipmentAssignment.item_id).where(
+        EquipmentAssignment.organization_id == org_id,
+        EquipmentAssignment.checked_in_at.is_(None),
     )
 
 
@@ -88,14 +105,17 @@ def _asset_filters(
         )
     if status is not None:
         clauses.append(Item.meta_data['equipment']['equipment_status'].astext == status)
-    held = select(EquipmentAssignment.item_id).where(
-        EquipmentAssignment.organization_id == org_id,
-        EquipmentAssignment.checked_in_at.is_(None),
-    )
+        # A retired asset stays under its filter; no other status holds one
+        # that is gone.
+        if status != 'RETIRED':
+            clauses.append(present_clause(org_id))
+    held = _held(org_id)
     if checked_out:
         clauses.append(Item.id.in_(held))
     if hide_retired:
-        # A retired asset is out of the fleet unless somebody still holds it.
+        # A retired asset is out of the fleet unless somebody still holds it,
+        # and so is one with no stock left.
+        clauses.append(present_clause(org_id))
         clauses.append(
             Item.meta_data['equipment']['equipment_status'].astext.is_distinct_from(
                 'RETIRED'

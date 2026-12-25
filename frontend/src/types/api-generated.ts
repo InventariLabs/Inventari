@@ -1441,6 +1441,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/equipment/assets/{item_id}/departure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Asset Departure
+         * @description What took the asset when it has no stock left, else null.
+         */
+        get: operations["get_asset_departure_api_v1_equipment_assets__item_id__departure_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/equipment/assets/{item_id}/timeline": {
         parameters: {
             query?: never;
@@ -19041,6 +19061,7 @@ export interface components {
             holder_name?: string | null;
             /** Holder Kind */
             holder_kind?: ("person" | "location") | null;
+            gone?: components["schemas"]["EquipmentDeparture"] | null;
         };
         /**
          * EquipmentAssetListResponse
@@ -19097,6 +19118,21 @@ export interface components {
              * @default []
              */
             expired_warranty_alerts: components["schemas"]["WarrantyAlert"][];
+        };
+        /**
+         * EquipmentDeparture
+         * @description What took an asset that has no stock left.
+         */
+        EquipmentDeparture: {
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "ISSUED" | "SCRAPPED" | "CONSUMED" | "DISPOSED" | "MISSING" | "NO_STOCK";
+            /** Document Number */
+            document_number?: string | null;
+            /** At */
+            at?: string | null;
         };
         /** EquipmentModelCreate */
         EquipmentModelCreate: {
@@ -40260,6 +40296,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BulkRetireResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_asset_departure_api_v1_equipment_assets__item_id__departure_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipmentDeparture"] | null;
                 };
             };
             /** @description Validation Error */

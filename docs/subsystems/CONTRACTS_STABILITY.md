@@ -302,9 +302,11 @@ stay in the equipment module. Every public method is listed here.
 | Method | Class | What it is for |
 |---|---|---|
 | `is_enabled_async` | stable | whether the organization has the equipment module on; a consumer whose manifest requires it may still be enabled while the provider is off |
-| `list_bookable_assets_async` | experimental | the organization's bookable units with the open hand-out attached, as `EquipmentAssetDTO`; retired units are left out unless asked for, and every page is read so a large fleet is not silently cut off |
+| `list_bookable_assets_async` | experimental | the organization's bookable units with the open hand-out attached, as `EquipmentAssetDTO`; retired units, and those with no stock left (`in_stock`), are left out unless asked for, a held one is always listed, and every page is read so a large fleet is not silently cut off |
 | `checkout_async` | experimental | hand one unit out against a booking's window, returning `EquipmentAssignmentRefDTO` with the assignment the return will close; `None` when the module is off |
 | `checkin_async` | experimental | take one unit back with its condition, closing the assignment `checkout_async` opened; `None` when the module is off |
+| `register_return_listener` | experimental | hear of every assignment the register closes, whichever screen closed it, as `EquipmentReturnDTO`; called once per module at import, and the listener writes in the return's own transaction |
+| `get_return_async` | experimental | how a closed assignment ended (when, condition, note) as `EquipmentReturnDTO`; `None` while it is open or the module is off |
 | `set_expected_return_async` | stable | move the return a hand-out expects, keeping the journal entry; `False` when the module is off or the assignment is already closed |
 
 "Stable" and "experimental" mean the same as for `warehouse_api` above: a

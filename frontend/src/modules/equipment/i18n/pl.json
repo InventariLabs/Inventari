@@ -224,7 +224,8 @@
     "maintenance": "W serwisie",
     "retired": "Wycofany",
     "unknown": "Nieznany",
-    "out_of_use": "Wyłączony z użytku"
+    "out_of_use": "Wyłączony z użytku",
+    "gone": "Zdjęty ze stanu"
   },
   "list": {
     "export_needs_read": "Twoja rola nie może eksportować listy sprzętu: eksport wymaga prawa do przeglądania produktów.",
@@ -1288,5 +1289,15 @@
     "history": "Historia przeglądów i napraw",
     "out_of_use_since": "Wyłączony z użytku od {{date}}",
     "out_of_use_why": "Przegląd „{{plan}}” niezaliczony. Zasób wróci do użytku, gdy zapiszesz przegląd z wynikiem zaliczonym."
+  },
+  "departure": {
+    "issued": "Wydany",
+    "scrapped": "Zlikwidowany",
+    "consumed": "Zużyty",
+    "disposed": "Zutylizowany",
+    "missing": "Brak przy inwentaryzacji",
+    "no_stock": "Brak na stanie",
+    "notice_title": "Tego zasobu nie ma już na stanie",
+    "notice_hint": "Nie można go wydać ani wypożyczyć. Wróci, gdy wróci jego stan."
   }
 }

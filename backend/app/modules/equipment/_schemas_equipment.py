@@ -16,6 +16,18 @@ from ._serial import serial_of
 IsoDate = date
 
 
+GoneHow = Literal['ISSUED', 'SCRAPPED', 'CONSUMED', 'DISPOSED', 'MISSING', 'NO_STOCK']
+
+
+class EquipmentDeparture(BaseModel):
+    """What took an asset that has no stock left."""
+
+    how: GoneHow
+    #: The warehouse document that took it, when one did.
+    document_number: str | None = None
+    at: datetime | None = None
+
+
 class EquipmentAssetItem(Item):
     """Core Item payload extended with the equipment list columns.
 
@@ -26,6 +38,8 @@ class EquipmentAssetItem(Item):
     location_name: str | None = None
     holder_name: str | None = None
     holder_kind: Literal['person', 'location'] | None = None
+    #: Set on an asset with no stock left.
+    gone: EquipmentDeparture | None = None
 
     @model_validator(mode='before')
     @classmethod

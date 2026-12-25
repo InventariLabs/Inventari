@@ -15,6 +15,7 @@ import { toFleetAttention } from "@/modules/equipment/components/dashboard/fleet
 import {
   fleetSize,
   getEquipmentMeta,
+  isGone,
 } from "@/modules/equipment/components/assetUtils";
 import {
   useEquipmentDashboard,
@@ -83,7 +84,7 @@ export default function EquipmentDashboardPage() {
       warrantyExpired: (dashboard.data?.expired_warranty_alerts ?? []).filter(
         inFleet,
       ),
-      inService: idle("MAINTENANCE"),
+      inService: idle("MAINTENANCE").filter((a) => !isGone(a)),
     },
     t,
   );

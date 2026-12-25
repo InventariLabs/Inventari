@@ -378,6 +378,8 @@ export const queryKeys = {
       list: (params: unknown) =>
         ["equipment", "assets", "list", params] as const,
       detail: (id: string) => ["equipment", "assets", "detail", id] as const,
+      departure: (id: string) =>
+        ["equipment", "assets", "departure", id] as const,
     },
     assignments: {
       active: ["equipment", "assignments", "active"] as const,

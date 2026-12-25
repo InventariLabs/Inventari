@@ -204,7 +204,8 @@
     "maintenance": "Wartung",
     "retired": "Ausgemustert",
     "unknown": "Unbekannt",
-    "out_of_use": "Außer Betrieb"
+    "out_of_use": "Außer Betrieb",
+    "gone": "Ausgebucht"
   },
   "list": {
     "export_needs_read": "Ihre Rolle darf die Geräteliste nicht exportieren: Der Export setzt das Recht zum Ansehen von Produkten voraus.",
@@ -1138,5 +1139,15 @@
     "history": "Prüf- und Reparaturverlauf",
     "out_of_use_since": "Außer Betrieb seit {{date}}",
     "out_of_use_why": "Die Prüfung „{{plan}}“ wurde nicht bestanden. Das Gerät ist wieder in Betrieb, sobald Sie eine bestandene Prüfung erfassen."
+  },
+  "departure": {
+    "issued": "Ausgegeben",
+    "scrapped": "Verschrottet",
+    "consumed": "Verbraucht",
+    "disposed": "Entsorgt",
+    "missing": "Bei der Inventur nicht gefunden",
+    "no_stock": "Kein Bestand",
+    "notice_title": "Dieses Gerät ist nicht mehr im Bestand",
+    "notice_hint": "Es kann weder ausgegeben noch vermietet werden. Es kommt zurück, sobald sein Bestand zurück ist."
   }
 }
