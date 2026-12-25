@@ -231,7 +231,7 @@ function AddMissingToList({
   if (!shoppingListsEnabled || !canWrite) return null;
 
   return (
-    <div className="flex flex-wrap items-end gap-2">
+    <div className="flex flex-wrap items-end gap-2 max-md:w-full">
       {openLists.length > 1 && (
         <NativeSelect
           label={t("shopping.target_list_label")}
@@ -255,7 +255,7 @@ function AddMissingToList({
         variant="secondary"
         size="sm"
         // As tall as the list select beside it.
-        className="shrink-0 max-md:w-full md:h-10"
+        className="shrink-0 max-md:min-w-full md:h-10"
         onClick={handleAddToShoppingList}
         // Until the open lists are known the target is unknown: a click
         // now would omit the list id and start a new list.
