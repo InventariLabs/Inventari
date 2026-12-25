@@ -1678,6 +1678,19 @@ Where a page cannot meet a rule yet, the gap is tracked as an issue, not left as
 
 ---
 
+### 11.10 A module's start screen on a phone
+
+Below `md` the start screens of the modules read the same way:
+
+- **Counters are one `StatStrip`**, not a card each. A `tone` (late, warning) is set only while the
+  count is above zero: a red nought reads as trouble. `phoneRow` keeps three short counts side by
+  side; leave it off where a figure carries a currency.
+- **Work to do is one list of rows in one frame**, not a card with a button for each task: what it
+  is, then one small line with what tells it apart, then one outline button that says the step, or an
+  arrow where the whole row opens the record. A row's other actions are behind its three dots
+  (`ActionMenu`). The filled button stays the screen's one main action.
+- **A section with nothing in it is not drawn.** One sentence says that nothing is due.
+
 ## 12. Quick Decision Matrix
 
 Moved under §0, as §0.2.

@@ -12,16 +12,22 @@ export function WarehouseSelect({
   warehouses,
   value,
   onChange,
+  compact = false,
 }: {
   warehouses: StorageLocationNode[];
   value: string | null;
   onChange: (warehouseId: string | null) => void;
+  /** Words with a chevron, to stand on a phone's line over the list. */
+  compact?: boolean;
 }) {
   const { t } = useTranslation("warehouse");
   return (
     <NativeSelect
       aria-label={t("start.warehouse.label")}
-      wrapperClassName="min-w-0 flex-1 sm:flex-none sm:w-56"
+      plain={compact}
+      wrapperClassName={
+        compact ? "w-auto min-w-0" : "min-w-0 flex-1 sm:flex-none sm:w-56"
+      }
       value={value ?? ""}
       onChange={(event) => onChange(event.target.value || null)}
     >

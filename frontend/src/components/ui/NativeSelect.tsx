@@ -12,6 +12,9 @@ export interface NativeSelectProps extends React.SelectHTMLAttributes<HTMLSelect
   description?: string;
   wrapperClassName?: string;
   labelClassName?: string;
+  /** Words with a chevron and no box, for a choice that stands on a line of
+   *  text over a phone's list. */
+  plain?: boolean;
 }
 
 const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
@@ -24,6 +27,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
       children,
       wrapperClassName,
       labelClassName,
+      plain = false,
       id,
       required,
       "aria-required": ariaRequired,
@@ -80,6 +84,8 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
             "transition-all duration-200",
             "disabled:opacity-50 disabled:cursor-not-allowed",
             "dark:[color-scheme:dark]",
+            plain &&
+              "w-auto border-0 bg-transparent pl-2 pr-8 text-right text-xs text-on-secondary [text-align-last:right]",
             invalid &&
               "border-red-500 focus:ring-red-500/20 focus:border-red-500",
             className,
@@ -92,7 +98,10 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
         <ChevronDown
           size={18}
           aria-hidden="true"
-          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 shrink-0 text-on-muted"
+          className={cn(
+            "pointer-events-none absolute top-1/2 -translate-y-1/2 shrink-0 text-on-muted",
+            plain ? "right-2" : "right-3",
+          )}
         />
       </div>
     );

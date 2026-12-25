@@ -11,6 +11,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { PHONE_QUERY, StatStrip } from "@/module-sdk";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { groupLinesByUnit } from "@/lib/unitQuantities";
 import {
@@ -594,37 +596,69 @@ export function DocumentExecutionSection({
           )}
         </div>
 
-        <div
-          data-testid="document-operational-snapshot"
-          className={`grid shrink-0 grid-cols-2 gap-2 ${
-            tiles.length === 4
-              ? "sm:grid-cols-4"
-              : tiles.length === 3
-                ? "sm:grid-cols-3"
-                : ""
-          }`}
-        >
-          {tiles.map((tile) => {
-            const Icon = tile.icon;
-            return (
-              <div
-                key={tile.key}
-                className="rounded-xl border border-border bg-surface-raised/50 px-3 py-2.5"
-              >
-                <div className="flex items-center gap-1.5">
-                  <Icon size={14} className={tile.iconClassName} />
-                  <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
-                    {tile.label}
-                  </p>
-                </div>
-                <p className="mt-1 text-lg font-semibold tracking-tight text-on">
-                  {tile.value}
-                </p>
-              </div>
-            );
-          })}
-        </div>
+        <SummaryFigures tiles={tiles} exceptions={exceptionCount} />
       </div>
     </Card>
+  );
+}
+
+/** The summary's figures: tiles from `md` up, the shared strip on a phone, where
+ * exceptions take the warning colour only while there are some. */
+function SummaryFigures({
+  tiles,
+  exceptions,
+}: {
+  tiles: SummaryTile[];
+  exceptions: number;
+}) {
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  if (isPhone)
+    return (
+      <div data-testid="document-operational-snapshot">
+        <StatStrip
+          phoneRow
+          items={tiles.map((tile) => ({
+            key: tile.key,
+            label: tile.label,
+            value: tile.value,
+            tone:
+              tile.key === "exception" && exceptions > 0
+                ? "warning"
+                : "default",
+          }))}
+        />
+      </div>
+    );
+  return (
+    <div
+      data-testid="document-operational-snapshot"
+      className={`grid shrink-0 grid-cols-2 gap-2 ${
+        tiles.length === 4
+          ? "sm:grid-cols-4"
+          : tiles.length === 3
+            ? "sm:grid-cols-3"
+            : ""
+      }`}
+    >
+      {tiles.map((tile) => {
+        const Icon = tile.icon;
+        return (
+          <div
+            key={tile.key}
+            className="rounded-xl border border-border bg-surface-raised/50 px-3 py-2.5"
+          >
+            <div className="flex items-center gap-1.5">
+              <Icon size={14} className={tile.iconClassName} />
+              <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
+                {tile.label}
+              </p>
+            </div>
+            <p className="mt-1 text-lg font-semibold tracking-tight text-on">
+              {tile.value}
+            </p>
+          </div>
+        );
+      })}
+    </div>
   );
 }

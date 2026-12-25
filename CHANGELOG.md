@@ -41,6 +41,17 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- On a phone, the start screens of the warehouse, Sales and Rentals look alike.
+  The four warehouse actions are lower tiles, and the work is one list: what a
+  task is, its date, number and line count, and one button that says the step.
+  Discarding a draft and giving a task back are behind the row's three dots, a
+  short place name opens to its whole path on a tap, and a link above the list
+  appears while something waits for approval. Sales and Rentals show their
+  counts in one strip, a late count red only above zero, and keep **New**
+  beside the title with their other actions behind the three dots. Sales lists
+  what is to do as rows that open the order, and Rentals draws only the
+  sections that have something in them. The execution summary of a document is
+  a strip too. Wider screens keep their layout.
 - On a phone, Order link moves between **Links** and **Settings** from the bar
   at the bottom, as other modules do, instead of a row of links above each
   page. The Rentals bar also holds **Kits**, which stood under **More**.

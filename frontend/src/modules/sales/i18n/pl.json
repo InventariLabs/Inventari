@@ -108,7 +108,14 @@
     "confirmFromReadOnly_one": "Zamówienie od {{who}} — {{count}} pozycja",
     "confirmFromReadOnly_few": "Zamówienie od {{who}} — {{count}} pozycje",
     "confirmFromReadOnly_many": "Zamówienie od {{who}} — {{count}} pozycji",
-    "confirmFromReadOnly_other": "Zamówienie od {{who}} — {{count}} pozycji"
+    "confirmFromReadOnly_other": "Zamówienie od {{who}} — {{count}} pozycji",
+    "newShort": "Nowe",
+    "confirmTitle": "Potwierdź zamówienie od {{who}}",
+    "confirmTitleReadOnly": "Zamówienie od {{who}}",
+    "lines_one": "{{count}} pozycja",
+    "lines_few": "{{count}} pozycje",
+    "lines_many": "{{count}} pozycji",
+    "lines_other": "{{count}} pozycji"
   },
   "todo": {
     "late": "{{who}}: minął obiecany termin",

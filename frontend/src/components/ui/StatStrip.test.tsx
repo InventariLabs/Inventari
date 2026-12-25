@@ -83,6 +83,26 @@ describe("StatStrip", () => {
     expect(screen.getByText("514 800,00 USD")).toHaveClass("break-words");
   });
 
+  it("keeps three counts side by side on a phone only when asked to", () => {
+    const items = ["A", "B", "C"].map((label) => ({
+      key: label,
+      label,
+      value: 0,
+    }));
+    const basis = (phoneRow: boolean) => {
+      const { container, unmount } = renderStrip(
+        <StatStrip items={items} phoneRow={phoneRow} />,
+      );
+      const classes = container.firstElementChild!.children[0].className;
+      unmount();
+      return classes.split(" ");
+    };
+
+    expect(basis(false)).toContain("basis-full");
+    expect(basis(true)).toContain("basis-0");
+    expect(basis(true)).not.toContain("basis-full");
+  });
+
   it("lets every cell grow, so a final odd one fills its row", () => {
     const { container } = renderStrip(
       <StatStrip

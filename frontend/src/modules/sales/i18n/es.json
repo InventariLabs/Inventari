@@ -104,7 +104,12 @@
     "confirmFrom_one": "Confirme el pedido de {{who}} — {{count}} línea",
     "confirmFrom_other": "Confirme el pedido de {{who}} — {{count}} líneas",
     "confirmFromReadOnly_one": "Pedido de {{who}} — {{count}} línea",
-    "confirmFromReadOnly_other": "Pedido de {{who}} — {{count}} líneas"
+    "confirmFromReadOnly_other": "Pedido de {{who}} — {{count}} líneas",
+    "newShort": "Nuevo",
+    "confirmTitle": "Confirme el pedido de {{who}}",
+    "confirmTitleReadOnly": "Pedido de {{who}}",
+    "lines_one": "{{count}} línea",
+    "lines_other": "{{count}} líneas"
   },
   "todo": {
     "late": "{{who}}: pasó la fecha prometida",

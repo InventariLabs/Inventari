@@ -55,7 +55,7 @@ async function taskRow(page: Page, sentence: string) {
     if (!(await more.isVisible())) break;
     await more.click();
   }
-  return text.locator("xpath=ancestor::div[.//button][1]");
+  return text.locator("xpath=ancestor::li[1]");
 }
 
 /** Where a field is once the parts above it have loaded and pushed it down. */
@@ -264,9 +264,9 @@ test.describe("Receiving on a phone", () => {
     const d = await waitingDelivery(seed, { rice: 5, beans: 3 });
 
     await page.goto("/warehouse/todo");
-    const row = await taskRow(page, `Receive delivery from ${d.supplier.name}`);
+    const row = await taskRow(page, `Delivery from ${d.supplier.name}`);
     await expect(row).toBeVisible();
-    await row.getByRole("button", { name: "Receive delivery" }).click();
+    await row.getByRole("button", { name: "Receive", exact: true }).click();
 
     // The order's own lines on the receive screen: the supplier is filled in
     // by the link, the order is named, nothing else has to be typed.
@@ -307,7 +307,7 @@ test.describe("Receiving on a phone", () => {
     await expect(
       page
         .getByRole("region", { name: "Tasks" })
-        .getByText(`Receive delivery from ${d.supplier.name}`),
+        .getByText(`Delivery from ${d.supplier.name}`),
     ).toHaveCount(0);
   });
 

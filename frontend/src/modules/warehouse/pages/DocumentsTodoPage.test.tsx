@@ -78,9 +78,10 @@ vi.mock("@/modules/warehouse/hooks/useTodayActivity", () => ({
 }));
 
 // The Start tab and the header link carry the count of approvals waiting.
+const approvalsWaiting = vi.hoisted(() => ({ total: 2 }));
 vi.mock("@/modules/warehouse/hooks/useAwaitingApprovalDocuments", () => ({
   useAwaitingApprovalDocuments: () => ({
-    data: { total: 2 },
+    data: { total: approvalsWaiting.total },
     isLoading: false,
     isError: false,
   }),
@@ -261,6 +262,13 @@ function postedDocument(overrides: Partial<WarehouseDocument> = {}) {
 }
 
 /** What the page asks of the viewport; a desktop unless a test says otherwise. */
+/** Signs the reader in with one grant, as the page reads it. */
+function signInHolding(permission: string) {
+  useAuthStore.setState({
+    user: { id: "user-me", permissions: [permission] } as never,
+  });
+}
+
 function viewport({ phone }: { phone: boolean }) {
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
     matches: phone,
@@ -277,6 +285,7 @@ function viewport({ phone }: { phone: boolean }) {
 describe("DocumentsTodoPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    approvalsWaiting.total = 2;
     rights.write = true;
     rights.orders = true;
     formStub.props = null;
@@ -306,12 +315,13 @@ describe("DocumentsTodoPage", () => {
     );
     expect(screen.getByText("To do")).toBeInTheDocument();
     expect(screen.getByText("in order")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "All" })).toHaveAttribute(
-      "aria-selected",
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute(
+      "aria-pressed",
       "true",
     );
-    expect(screen.getByRole("tab", { name: "Mine" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Overdue" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mine" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Overdue" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
   });
 
   it("narrows a phone's list to the reader's own work under its own title", async () => {
@@ -329,7 +339,7 @@ describe("DocumentsTodoPage", () => {
     );
     render(<DocumentsTodoPage />);
 
-    await userEvent.click(screen.getByRole("tab", { name: "Mine" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mine" }));
 
     expect(todoHooks.useDocumentsTodo).toHaveBeenLastCalledWith({
       limit: 100,
@@ -388,9 +398,7 @@ describe("DocumentsTodoPage", () => {
     );
     render(<DocumentsTodoPage />);
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Receive delivery" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Receive" }));
 
     expect(mutations.assign).not.toHaveBeenCalled();
     expect(navigateMock).toHaveBeenLastCalledWith(
@@ -435,8 +443,9 @@ describe("DocumentsTodoPage", () => {
     render(<DocumentsTodoPage />);
 
     await userEvent.click(
-      screen.getByRole("button", { name: /^Give it back: / }),
+      screen.getByRole("button", { name: /^Actions for / }),
     );
+    await userEvent.click(screen.getByRole("button", { name: "Give it back" }));
 
     expect(mutations.assign).toHaveBeenCalledWith({
       sourceKind: "document",
@@ -451,8 +460,130 @@ describe("DocumentsTodoPage", () => {
     render(<DocumentsTodoPage />);
 
     expect(
-      screen.queryByRole("button", { name: /^Give it back/ }),
+      screen.queryByRole("button", { name: /^Actions for / }),
     ).not.toBeInTheDocument();
+  });
+
+  it("draws a phone's work as one list, what it is over its facts", () => {
+    viewport({ phone: true });
+    answer(
+      queue([
+        task({
+          key: "purchase_order:po-1",
+          kind: "expected_delivery",
+          source_kind: "purchase_order",
+          source_id: "po-1",
+          number: "PO/2026/003",
+          subject: "Eurodata",
+          count: "1",
+          next_action: "receive_delivery",
+          document_type: null,
+          document_status: null,
+          due_date: `${new Date().getFullYear()}-01-02`,
+          overdue: true,
+        }),
+        task({
+          key: "document:ship",
+          source_id: "ship",
+          number: "OUT/2026/004",
+          subject: "Harper",
+          count: "3",
+          assignee_id: "user-me",
+          assignee_name: "Anna Kowalska",
+        }),
+      ]),
+    );
+    render(<DocumentsTodoPage />);
+
+    const rows = screen.getAllByTestId("work-item");
+    expect(rows[0].tagName).toBe("LI");
+    expect(rows[0].parentElement).toBe(rows[1].parentElement);
+    expect(within(rows[0]).getByText("Delivery from Eurodata")).toBeVisible();
+    // This year's date is written without its year on a phone's row.
+    expect(within(rows[0]).getByText("Overdue since Jan 2")).toBeVisible();
+    expect(rows[0]).toHaveTextContent("PO/2026/003· 1 line");
+    expect(within(rows[1]).getByText("Dispatch for Harper")).toBeVisible();
+    expect(rows[1]).toHaveTextContent("3 lines");
+    // The reader's own name says nothing to them; a colleague's does.
+    expect(rows[1]).not.toHaveTextContent("Anna Kowalska");
+  });
+
+  it("opens a phone row's place to its whole path", async () => {
+    viewport({ phone: true });
+    serveLocations(SAME_NAMED_SHELVES);
+    answer(queue([task({ place: "Shelf A", place_id: "shelf-2" })]));
+    render(<DocumentsTodoPage />);
+
+    const words = await screen.findByRole("button", { expanded: false });
+    expect(words).toHaveTextContent("Shelf A");
+    expect(words).not.toHaveTextContent("Room 2");
+
+    await userEvent.click(words);
+
+    expect(words).toHaveTextContent("Room 2");
+  });
+
+  it("asks before discarding a draft from a phone row's menu", async () => {
+    viewport({ phone: true });
+    answer(
+      queue([
+        task({
+          kind: "draft",
+          number: "",
+          next_action: "continue_draft",
+          document_status: "DRAFT",
+        }),
+      ]),
+    );
+    render(<DocumentsTodoPage />);
+    expect(
+      screen.queryByRole("button", { name: /^Discard/ }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /^Actions for / }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+      "Discard this draft?",
+    );
+  });
+
+  it("offers a phone's read-only account the records and no steps", () => {
+    viewport({ phone: true });
+    rights.write = false;
+    rights.orders = false;
+    answer(queue([task({ assignee_id: "user-ann", assignee_name: "Ann" })]));
+    render(<DocumentsTodoPage />);
+
+    const row = screen.getByTestId("work-item");
+    expect(within(row).getByRole("link")).toHaveAttribute(
+      "href",
+      "/warehouse/documents/doc-1",
+    );
+    expect(within(row).queryByRole("button")).not.toBeInTheDocument();
+    expect(row).toHaveTextContent("Ann");
+  });
+
+  it("says on a phone that something waits for approval, and only then", () => {
+    viewport({ phone: true });
+    enable("warehouse", "approvals");
+    signInHolding("approvals:approve");
+    approvalsWaiting.total = 0;
+    answer(queue([task()]));
+    const { unmount } = render(<DocumentsTodoPage />);
+    expect(
+      screen.queryByRole("link", { name: /To approve/ }),
+    ).not.toBeInTheDocument();
+    unmount();
+
+    approvalsWaiting.total = 2;
+    render(<DocumentsTodoPage />);
+    expect(screen.getByRole("link", { name: /To approve/ })).toHaveAttribute(
+      "href",
+      "/warehouse/approvals",
+    );
   });
 
   it("does not open a task somebody else claimed before the tap", async () => {
@@ -605,9 +736,7 @@ describe("DocumentsTodoPage", () => {
   it("offers no approvals queue to an account that may not approve", () => {
     // The link opened a page saying "Approving is not something your account
     // can do": a control that refuses after the click.
-    useAuthStore.setState({
-      user: { id: "user-me", permissions: ["documents:read"] } as never,
-    });
+    signInHolding("documents:read");
     enable("warehouse", "approvals");
     answer(queue([task()]));
     render(<DocumentsTodoPage />);
@@ -620,9 +749,7 @@ describe("DocumentsTodoPage", () => {
   });
 
   it("keeps the approvals queue a link away, with the count as its badge", () => {
-    useAuthStore.setState({
-      user: { id: "user-me", permissions: ["approvals:approve"] } as never,
-    });
+    signInHolding("approvals:approve");
     enable("warehouse", "approvals");
     answer(queue([task()]));
     render(<DocumentsTodoPage />);
@@ -1857,11 +1984,11 @@ describe("DocumentsTodoPage", () => {
     );
     render(<DocumentsTodoPage />);
 
-    await userEvent.click(screen.getByRole("tab", { name: "Mine" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mine" }));
 
     expect(screen.getByText("Nothing is given to you.")).toBeInTheDocument();
     expect(screen.queryByText("Nothing waiting")).not.toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "All" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All" })).toBeInTheDocument();
   });
 
   describe("picking several dispatches at once", () => {

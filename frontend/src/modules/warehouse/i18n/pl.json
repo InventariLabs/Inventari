@@ -2105,7 +2105,16 @@
       "awaitingApproval": "{{number}} czeka na akceptację; towar przeniesie się po niej",
       "failed": "Nie udało się zaksięgować przesunięcia.",
       "loadFailed": "Nie udało się wczytać propozycji uzupełnienia."
-    }
+    },
+    "phone": {
+      "delivery": "Dostawa od {{subject}}",
+      "dispatch": "Wydanie dla {{subject}}"
+    },
+    "rowMenu": "Akcje: {{task}}",
+    "lines_one": "{{count}} pozycja",
+    "lines_few": "{{count}} pozycje",
+    "lines_many": "{{count}} pozycji",
+    "lines_other": "{{count}} pozycji"
   },
   "shipping": {
     "title": "Wysyłka",

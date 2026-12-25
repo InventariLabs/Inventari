@@ -1957,7 +1957,14 @@
       "awaitingApproval": "{{number}} espera aprobación; la mercancía se mueve al aprobarse",
       "failed": "No se pudo registrar el traslado.",
       "loadFailed": "No se pudo cargar la propuesta de reposición."
-    }
+    },
+    "phone": {
+      "delivery": "Entrega de {{subject}}",
+      "dispatch": "Salida para {{subject}}"
+    },
+    "rowMenu": "Acciones de {{task}}",
+    "lines_one": "{{count}} línea",
+    "lines_other": "{{count}} líneas"
   },
   "shipping": {
     "title": "Envío",

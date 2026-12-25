@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatDate, formatDateMedium, formatDateRange } from "../formatters";
+import {
+  formatDate,
+  formatDateMedium,
+  formatDateRange,
+  formatDayMonth,
+} from "../formatters";
 
 /**
  * A SQL DATE serializes to "2026-09-06" — a calendar day, no time part.
@@ -46,6 +51,14 @@ describe("a date without a time is the day that was written", () => {
   it("formatDateRange keeps both written days", () => {
     inZone("America/New_York", () => {
       expect(formatDateRange("2026-09-06", "2026-09-20")).toBe("6–20 Sep 2026");
+    });
+  });
+
+  it("formatDayMonth leaves out this year's year and keeps any other", () => {
+    inZone("America/New_York", () => {
+      const year = new Date().getFullYear();
+      expect(formatDayMonth(`${year}-09-06`)).toBe("Sep 6");
+      expect(formatDayMonth("2001-09-06")).toBe("Sep 6, 2001");
     });
   });
 

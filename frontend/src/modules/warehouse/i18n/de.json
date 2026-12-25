@@ -1957,7 +1957,14 @@
       "awaitingApproval": "{{number}} wartet auf Genehmigung; die Ware bewegt sich nach der Genehmigung",
       "failed": "Die Umlagerung konnte nicht gebucht werden.",
       "loadFailed": "Der Nachfüllvorschlag konnte nicht geladen werden."
-    }
+    },
+    "phone": {
+      "delivery": "Lieferung von {{subject}}",
+      "dispatch": "Warenausgang für {{subject}}"
+    },
+    "rowMenu": "Aktionen für {{task}}",
+    "lines_one": "{{count}} Position",
+    "lines_other": "{{count}} Positionen"
   },
   "shipping": {
     "title": "Versand",

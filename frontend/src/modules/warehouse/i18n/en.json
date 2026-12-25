@@ -1957,7 +1957,14 @@
       "awaitingApproval": "{{number}} is waiting for approval; the goods move once it is approved",
       "failed": "The move could not be posted.",
       "loadFailed": "The replenishment proposal could not be loaded."
-    }
+    },
+    "phone": {
+      "delivery": "Delivery from {{subject}}",
+      "dispatch": "Dispatch for {{subject}}"
+    },
+    "rowMenu": "Actions for {{task}}",
+    "lines_one": "{{count}} line",
+    "lines_other": "{{count}} lines"
   },
   "shipping": {
     "title": "Shipping",

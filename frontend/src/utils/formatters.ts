@@ -16,7 +16,13 @@ import { QUANTITY_STEP } from "@/hooks/useUomPrecision";
 type FormatDateFn = (key: string, options?: Record<string, unknown>) => string;
 
 export type DateVariant =
-  "date" | "numeric" | "datetime" | "datetime-seconds" | "time" | "medium";
+  | "date"
+  | "numeric"
+  | "datetime"
+  | "datetime-seconds"
+  | "time"
+  | "medium"
+  | "day-month";
 
 const dateFormatterCache = new Map<string, Intl.DateTimeFormat>();
 
@@ -95,11 +101,13 @@ function getDateFormatter(
           ? { ...day, ...hm }
           : variant === "datetime-seconds"
             ? { ...day, ...hm, second: "2-digit" }
-            : variant === "medium"
-              ? { day: "numeric", month: "short", year: "numeric" }
-              : variant === "numeric"
-                ? numeric
-                : day;
+            : variant === "day-month"
+              ? { day: day.day, month: day.month }
+              : variant === "medium"
+                ? { day: "numeric", month: "short", year: "numeric" }
+                : variant === "numeric"
+                  ? numeric
+                  : day;
     formatter = new Intl.DateTimeFormat(
       locale,
       timeZone ? { ...opts, timeZone } : opts,
@@ -230,6 +238,18 @@ export const formatDateNumeric = (
 export const formatDateMedium = (
   dateString: string | null | undefined,
 ): string => renderDate(dateString, "medium", renderEmpty());
+
+/**
+ * A day of the current year without its year, "06.12" (pl), "Dec 6" (en), for
+ * a phone's row that has one line for its facts. Any other year is written in
+ * full, so an old date is never read as this year's.
+ */
+export const formatDayMonth = (
+  dateString: string | null | undefined,
+): string =>
+  dateString?.slice(0, 4) === todayIso().slice(0, 4)
+    ? renderDate(dateString, "day-month", renderEmpty())
+    : formatDate(dateString);
 
 /**
  * Locale-aware compact date range: "24–30 Jul 2026" when both dates
