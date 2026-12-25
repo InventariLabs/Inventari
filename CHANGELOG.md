@@ -252,6 +252,24 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A line of a shopping list ticked by mistake and unticked again returns to its
+  place instead of moving to another one, also after a reload. The API reads
+  the lines in the same order, most urgent first and then oldest first, and a
+  purchase order made from the list takes them in it.
+- To a screen reader, the tick on a shopping list line has one name, such as
+  *Bought: Milk*, and says separately whether it is pressed. To an account that
+  may only read the list, the mark says whether the line is bought or still to
+  buy.
+- On a document's page, **Edit and re-submit** after a rejection opens the form
+  again when it was closed before. A window that a link or a scanned printout
+  opened leaves the address once closed, so neither a reload nor Back brings it
+  back.
+- With the keyboard or a screen reader, a recipe's card, the buttons of an empty
+  product list and the report of a stock take are each one stop instead of a
+  button inside a link.
+- On a phone, copying an identifier, **Show whole change** and the links to
+  documents in the audit log are easier to hit: they take a touch 37 to 44 px
+  high instead of 24, and the entries are no taller.
 - A thing that is not food is no longer asked about food. The product form
   showed **Shelf life** on a printer, and a screw used in the recipe of a shelf
   got **On the label** with *Allergens not checked yet*. Both now follow the

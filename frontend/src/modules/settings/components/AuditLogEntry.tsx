@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 import { useHasPermission } from "@/hooks/useHasPermission";
+import { cn } from "@/lib/utils";
 import { documentTitle } from "@/modules/warehouse/moduleApi";
 import { formatDateTime } from "@/utils/helpers";
 import type { AuditLogEntry } from "@/types/core";
@@ -271,7 +272,9 @@ function AuditChanges({
           type="button"
           variant="ghost"
           size="inline"
-          className="min-h-6 text-xs underline"
+          // On a phone the press area is 44 px high over the entry as it is:
+          // it takes the change above, which is text.
+          className="min-h-6 text-xs underline max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-top-[19px] max-md:after:-bottom-px"
           onClick={onToggle}
         >
           {t(
@@ -314,7 +317,9 @@ export function AuditTarget({
             variant="ghost"
             size="contentSm"
             onClick={() => onCopy(row.target_id)}
-            className="min-h-6 min-w-6 p-0.5 text-on-muted hover:text-on hover:bg-transparent active:bg-transparent"
+            // On a phone the press area is 44 px square over the entry as it
+            // is: it takes the name above and half the gap below.
+            className="min-h-6 min-w-6 p-0.5 text-on-muted hover:text-on hover:bg-transparent active:bg-transparent max-md:relative max-md:after:absolute max-md:after:-inset-x-2.5 max-md:after:-top-4 max-md:after:-bottom-1"
             title={row.target_id}
             aria-label={t("common:settings.audit.copyId")}
           >
@@ -476,7 +481,14 @@ function AuditDocumentReference({
       {reachable ? (
         <Link
           to={`/warehouse/documents/${documentId}`}
-          className="inline-flex min-h-6 items-center text-on-primary hover:underline"
+          className={cn(
+            "inline-flex min-h-6 items-center text-on-primary hover:underline",
+            // On a phone the press area runs down over the entry's padding,
+            // and up over the reason: 44 px. With no reason above, the next
+            // control's area is there, and it stays at 37 px.
+            "max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-top-px max-md:after:-bottom-3",
+            (row.reason || reasonTextOf(row)) && "max-md:after:-top-2",
+          )}
         >
           {number}
         </Link>
