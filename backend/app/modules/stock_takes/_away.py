@@ -3,7 +3,7 @@
 Goods recorded as picked, and assets that are out, are added to a count that
 falls short of the books: they are the organization's, only not here. Goods a
 document merely holds are asked about, because only the person at the shelf
-knows whether they counted them.
+knows whether they counted them. What is added covers a shortfall and no more.
 
 ``away_quantity`` on a row is what was added that way; ``away`` says why, and
 what still waits for an answer.
@@ -276,7 +276,13 @@ class _View:
             if row.away and not answer.new_count
             else RowAway()
         )
-        others = self._claimed_by_others(row, record)
+        # An asset that is out has its own quantity away, whatever its twins
+        # claim of the goods they share.
+        others = (
+            self._claimed_by_others(row, record)
+            if goods.out_with is None
+            else (_ZERO, _ZERO)
+        )
         if row.counted_quantity is None:
             return _uncounted(goods, others)
         return _counted(row, goods, stored, others, answer)
@@ -298,7 +304,11 @@ class _View:
     def _claimed_by_others(
         self, row: StockTakeItem, record: ItemDTO
     ) -> tuple[Decimal, Decimal]:
-        """What the other rows of this grain count as picked, and as answered."""
+        """What the other rows of this grain count as picked, and as answered.
+
+        A row whose asset is out claims nothing of them: what is away on it is
+        its own record.
+        """
         picked = held = _ZERO
         for other in self._rows:
             if other is row or not other.away or other.item_id is None:
@@ -307,6 +317,8 @@ class _View:
             if theirs is None or _grain(theirs) != _grain(record):
                 continue
             away = RowAway.model_validate(other.away)
+            if away.out_with is not None:
+                continue
             picked += away.picked_quantity
             held += away.held_quantity
         return picked, held
@@ -368,39 +380,63 @@ def _counted(
 ) -> tuple[RowAway, Decimal] | None:
     counted = row.counted_quantity or _ZERO
     system = row.system_quantity or _ZERO
-    short = counted < system
+    shortfall = max(system - counted, _ZERO)
     away = stored.model_copy()
     # A record that is out is added whenever it was not found. A pick is added
     # as it stood when the number was counted: one made afterwards may have
     # taken goods the count had already missed.
-    if goods.out_with is not None and short:
+    if goods.out_with is not None and shortfall:
         away.out_with = goods.out_with
-        away.picked_quantity = min(goods.picked, system)
-    elif answer.new_count and short:
-        away.picked_quantity = min(max(goods.picked - others[0], _ZERO), system)
+        away.picked_quantity = min(goods.picked, shortfall)
+    elif answer.new_count and shortfall:
+        away.picked_quantity = min(max(goods.picked - others[0], _ZERO), shortfall)
         away.picked_for = list(goods.picked_for) if away.picked_quantity else []
     open_quantity = _ZERO
-    if counted + away.picked_quantity + away.held_added < system:
+    if away.picked_quantity + away.held_added < shortfall:
         claimed = max(goods.picked + goods.held - others[0] - others[1], _ZERO)
         open_quantity = max(
             min(claimed, system) - away.picked_quantity - away.held_quantity, _ZERO
         )
-    holders = _names((*goods.picked_for, *goods.held_for))
     if answer.held_counted is not None and (open_quantity or away.held_quantity):
-        if open_quantity:
-            away.held_quantity += open_quantity
-            away.held_for = list(_names((*away.held_for, *holders)))
-            if not answer.held_counted:
-                away.held_added += open_quantity
-        else:
-            away.held_added = _ZERO if answer.held_counted else away.held_quantity
-        away.held_counted = answer.held_counted
+        _answer_held(
+            away,
+            open_quantity,
+            _names((*goods.picked_for, *goods.held_for)),
+            answer.held_counted,
+            room=max(shortfall - away.picked_quantity, _ZERO),
+        )
         open_quantity = _ZERO
     away.ask_quantity = open_quantity
-    away.ask_for = list(holders) if open_quantity else []
+    away.ask_for = (
+        list(_names((*goods.picked_for, *goods.held_for))) if open_quantity else []
+    )
     if away == RowAway():
         return None
     return away, away.picked_quantity + away.held_added
+
+
+def _answer_held(
+    away: RowAway,
+    open_quantity: Decimal,
+    holders: tuple[str, ...],
+    held_counted: bool,
+    *,
+    room: Decimal,
+) -> None:
+    """Record on *away* whether the held goods were among those counted.
+
+    *open_quantity* is what was waiting for the answer; with none waiting, the
+    answer replaces the one already given. Goods not counted are added as far
+    as *room*, what the count and the picked goods leave short of the books.
+    """
+    if open_quantity:
+        away.held_quantity += open_quantity
+        away.held_for = list(_names((*away.held_for, *holders)))
+        if not held_counted:
+            away.held_added = min(away.held_added + open_quantity, room)
+    else:
+        away.held_added = _ZERO if held_counted else min(away.held_quantity, room)
+    away.held_counted = held_counted
 
 
 def _write(

@@ -401,6 +401,26 @@ class TestGoodsHeldForADispatch:
         count.completed()
         assert _books(client, headers, stocked['id']) == 10
 
+    @pytest.mark.parametrize('first_answer', [None, True])
+    def test_what_is_added_never_passes_the_books(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        shelf: StorageLocation,
+        stocked: dict[str, Any],
+        dispatch: dict[str, Any],
+        first_answer: bool | None,
+    ) -> None:
+        count = _Count(client, headers, shelf)
+        count.enter(stocked['id'], 8, held_counted=first_answer)
+
+        row = count.enter(stocked['id'], 8, held_counted=False)
+
+        assert Decimal(row['away_quantity']) == 2
+        assert Decimal(row['difference']) == 0
+        count.completed()
+        assert _books(client, headers, stocked['id']) == 10
+
 
 class TestGoodsPicked:
     @pytest.fixture
@@ -424,7 +444,9 @@ class TestGoodsPicked:
         assert scanned.json()['picked_quantity'] == 3, scanned.text
         return dispatch
 
-    @pytest.mark.parametrize(('entered', 'left'), [(7, 10), (6, 9)])
+    @pytest.mark.parametrize(
+        ('entered', 'added', 'left'), [(7, 3, 10), (6, 3, 9), (8, 2, 10)]
+    )
     def test_the_count_adds_them_by_itself(
         self,
         client: TestClient,
@@ -433,13 +455,15 @@ class TestGoodsPicked:
         stocked: dict[str, Any],
         picked: dict[str, Any],
         entered: int,
+        added: int,
         left: int,
     ) -> None:
         count = _Count(client, headers, shelf)
 
         row = count.enter(stocked['id'], entered)
 
-        assert Decimal(row['away']['picked_quantity']) == 3
+        assert Decimal(row['away']['picked_quantity']) == added
+        assert Decimal(row['away_quantity']) == added
         assert row['away']['picked_for'] == [picked['number']]
         assert Decimal(row['away']['ask_quantity']) == 0
         count.completed()
@@ -451,6 +475,10 @@ class TestGoodsPicked:
 def _asset(
     db_session: Session, org: Organization, shelf: StorageLocation, name: str
 ) -> Item:
+    return make_asset(db_session, org, shelf, _tools(db_session, org), name)
+
+
+def _tools(db_session: Session, org: Organization) -> Category:
     category = Category(
         name='Tools',
         code='TOOLS',
@@ -460,7 +488,17 @@ def _asset(
     )
     db_session.add(category)
     db_session.commit()
-    return make_asset(db_session, org, shelf, category, name)
+    return category
+
+
+def _lot_of_three(
+    db_session: Session, org: Organization, shelf: StorageLocation
+) -> str:
+    """Three of one thing on one record."""
+    record = _asset(db_session, org, shelf, 'Radio')
+    record.quantity = Decimal(3)
+    db_session.commit()
+    return str(record.id)
 
 
 def _lend(
@@ -617,3 +655,141 @@ class TestEquipmentOut:
         assert count.row(unit.id)['away']['out_with'] == 'Jan Kowalski'
         count.completed()
         assert _books(client, headers, unit.id) == 1
+
+    @pytest.mark.parametrize(('entered', 'added'), [(2, 1), (0, 3)])
+    def test_found_in_part_it_never_passes_what_the_record_holds(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        org: Organization,
+        shelf: StorageLocation,
+        entered: int,
+        added: int,
+    ) -> None:
+        radios = _lot_of_three(db_session, org, shelf)
+        _lend(client, headers, radios, assigned_to_name='Alex Doe')
+        count = _Count(client, headers, shelf)
+
+        row = count.enter(radios, entered)
+
+        assert Decimal(row['away_quantity']) == added
+        assert Decimal(row['difference']) == 0
+        count.completed()
+        assert _books(client, headers, radios) == 3
+
+
+class TestALentUnitBesideItsTwin:
+    """One of two like units is lent; the other is set aside for a dispatch."""
+
+    @pytest.fixture
+    def twins(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        org: Organization,
+        widget: ProductTemplate,
+        shelf: StorageLocation,
+    ) -> tuple[str, str]:
+        units = []
+        for serial in ('W-1', 'W-2'):
+            response = client.post(
+                '/api/v1/items',
+                headers=headers,
+                json={
+                    'name': widget.name,
+                    'barcode': widget.barcode,
+                    'location_id': str(shelf.id),
+                    'quantity': '1',
+                    'serial_number': serial,
+                },
+            )
+            assert response.status_code == status.HTTP_201_CREATED, response.text
+            units.append(response.json()['id'])
+        lent, other = units
+        assert lent != other
+        tools = _tools(db_session, org)
+        for record in db_session.query(Item).filter(Item.id.in_(units)):
+            record.category_id = tools.id
+        db_session.commit()
+        _lend(client, headers, lent, assigned_to_name='Alex Doe')
+        return lent, other
+
+    @pytest.fixture
+    def set_aside(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        widget: ProductTemplate,
+        shelf: StorageLocation,
+        dock: StorageLocation,
+        customer: Partner,
+        twins: tuple[str, str],
+    ) -> dict[str, Any]:
+        draft = create_document(
+            client,
+            headers,
+            {
+                'type': 'OUT',
+                'partner_id': str(customer.id),
+                'source_location_id': str(shelf.id),
+                'target_location_id': str(dock.id),
+                'lines': [
+                    {
+                        'item_id': twins[1],
+                        'product_template_id': str(widget.id),
+                        'expected_quantity': 1,
+                    }
+                ],
+            },
+        )
+        return confirm_document(client, headers, draft['id'])
+
+    def test_held_for_a_dispatch_the_other_is_still_asked_about(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        shelf: StorageLocation,
+        twins: tuple[str, str],
+        set_aside: dict[str, Any],
+    ) -> None:
+        lent, other = twins
+        count = _Count(client, headers, shelf)
+        count.enter(lent, 0)
+
+        row = count.enter(other, 0)
+
+        assert Decimal((row['away'] or {}).get('ask_quantity', 0)) == 1
+        _assert_asks_about(count.complete(), set_aside)
+        count.enter(other, 0, held_counted=False)
+        count.completed()
+        assert _books(client, headers, other) == 1
+
+    def test_picked_for_a_dispatch_the_other_is_still_added(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        shelf: StorageLocation,
+        twins: tuple[str, str],
+        set_aside: dict[str, Any],
+    ) -> None:
+        lent, other = twins
+        base = f'{_PICKING}/{set_aside["id"]}/picking'
+        session = client.post(f'{base}/start', headers=headers)
+        assert session.status_code == status.HTTP_201_CREATED, session.text
+        scanned = client.post(
+            f'{base}/{session.json()["id"]}/scan',
+            headers=headers,
+            json={'barcode': 'WIDGET-1', 'quantity': 1},
+        )
+        assert scanned.status_code == status.HTTP_200_OK, scanned.text
+        assert scanned.json()['picked_quantity'] == 1, scanned.text
+        count = _Count(client, headers, shelf)
+        count.enter(lent, 0)
+
+        row = count.enter(other, 0)
+
+        assert Decimal(row['away_quantity']) == 1
+        count.completed()
+        assert _books(client, headers, other) == 1

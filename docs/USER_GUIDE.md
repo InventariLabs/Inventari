@@ -829,7 +829,8 @@ back to the whole location. Without a shelf scan the screen counts as
 described above.
 
 **Goods rightly away from the shelf.** A count knows what the books still hold
-but is not there, so that it is not written off as a shortage:
+but is not there, so that it is not written off as a shortage. What it adds to
+your number never takes the line above what the books hold:
 
 - **Picked for a delivery.** What a picking records as taken for a delivery
   that is not completed yet is added to your count by itself, and the line says
