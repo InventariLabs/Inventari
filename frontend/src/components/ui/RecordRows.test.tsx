@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { render, screen } from "@/test/utils";
-import { FieldRows, LineRow } from "./RecordRows";
+import { render, screen, waitFor } from "@/test/utils";
+import { FieldRows, FoldRow, LineRow } from "./RecordRows";
 
 describe("FieldRows", () => {
   it("folds empty fields behind one line and keeps their order when open", async () => {
@@ -51,6 +51,21 @@ describe("FieldRows", () => {
     expect(screen.queryByText("Model")).not.toBeInTheDocument();
   });
 
+  it("stays open when the screen is left and drawn again", async () => {
+    const fields = [
+      { key: "a", label: "Category", value: "Laptop" },
+      { key: "b", label: "Model", value: null },
+    ];
+    const first = render(<FieldRows fields={fields} />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show 1 empty field" }),
+    );
+    first.unmount();
+
+    render(<FieldRows fields={fields} />);
+    expect(screen.getByText("Model")).toBeInTheDocument();
+  });
+
   it("counts a zero as a value", () => {
     render(<FieldRows fields={[{ key: "a", label: "Weight", value: 0 }]} />);
     expect(screen.getByText("Weight")).toBeInTheDocument();
@@ -80,5 +95,24 @@ describe("LineRow", () => {
   it("is no button when the line has nothing behind it", () => {
     render(<LineRow name="Sugar" amount="15 g" />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});
+
+describe("FoldRow", () => {
+  it("stays open when the screen is left and drawn again", async () => {
+    const fold = (
+      <FoldRow title="Files" data-testid="files">
+        <p>invoice.pdf</p>
+      </FoldRow>
+    );
+    const first = render(fold);
+    await userEvent.click(screen.getByTestId("files-toggle"));
+    await waitFor(() =>
+      expect(screen.getByTestId("files")).toHaveAttribute("open"),
+    );
+    first.unmount();
+
+    render(fold);
+    expect(screen.getByTestId("files")).toHaveAttribute("open");
   });
 });

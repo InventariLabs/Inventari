@@ -4,6 +4,7 @@ import { QueryWrapper } from "@/test/queryWrapper";
 import { signInWith, signOut } from "@/test/auth";
 import { CostResultTab } from "./CostResultTab";
 import { withLanguage } from "@/test/mocks/i18n";
+import { mockPhoneViewport } from "@/test/viewport";
 import type {
   CostBreakdownResponse,
   MakerRecipe,
@@ -632,5 +633,62 @@ describe("CostResultTab when the estimate did not load", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /try again/i }));
     expect(costRead.refetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("CostResultTab on a phone", () => {
+  beforeEach(() => {
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
+    mockPhoneViewport();
+    breakdown = {
+      output_template_id: "tpl-1",
+      planned_qty: "1",
+      total_cost: "8.00",
+      ingredients_cost: "8.00",
+      fixed_cost: "0.00",
+      labour_cost: "0.00",
+      entries: [{ ...entry, cost: "8.00", cost_source: "last_purchase" }],
+      missing_cost_lines: [],
+      recipe_state: "has_lines",
+      recipe_id: "recipe-granola",
+    };
+  });
+
+  afterEach(() => {
+    signOut();
+  });
+
+  it("lists each ingredient as a row in one frame, its total the last row", () => {
+    renderTab();
+
+    const frame = screen
+      .getByRole("heading", { level: 2, name: "Ingredients" })
+      .closest("section");
+    expect(frame).toHaveTextContent("Oats");
+    expect(frame).toHaveTextContent("2 kg");
+    expect(frame?.querySelector("dt")).toHaveTextContent("Total");
+  });
+
+  it("changes the typed price from a row under the figures", () => {
+    renderTab();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit the shop price" }),
+    );
+
+    expect(screen.getByTestId("maker-ref-price-input")).toHaveValue(9);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(
+      screen.queryByTestId("maker-ref-price-input"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("names the unpriced ingredients and the way to price them", () => {
+    breakdown = { ...breakdown!, missing_cost_lines: ["tpl-oats"] };
+    renderTab();
+
+    expect(screen.getByTestId("maker-cost-missing-prices")).toHaveTextContent(
+      "Oats",
+    );
   });
 });

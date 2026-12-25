@@ -10,7 +10,10 @@ import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { useRecordOnPhone } from "@/module-sdk";
+import { PhoneCostLines } from "@/modules/maker/components/PhoneCostLines";
 import { formatMoney } from "@/utils/formatters";
+import { cn } from "@/lib/utils";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useCanManage } from "@/hooks/useCanWrite";
 import {
@@ -35,7 +38,7 @@ interface CostLinesEditorProps {
   labourMinutes?: number;
 }
 
-interface DraftLine {
+export interface DraftLine {
   /** null = new line, otherwise the id of the line being edited. */
   id: string | null;
   kind: RecipeCostLineKind;
@@ -84,6 +87,155 @@ function CostLineAddButton({ onAdd }: { onAdd: () => void }) {
   );
 }
 
+/** What the labour of the timed steps leaves a reader to know. */
+function LabourNotes({
+  lines,
+  draft,
+  labourCost,
+  labourMinutes,
+  className,
+}: {
+  lines: RecipeCostLine[];
+  draft: DraftLine | null;
+  labourCost?: string | null;
+  labourMinutes?: number;
+  className?: string;
+}) {
+  const { t } = useTranslation("maker");
+  return (
+    <>
+      {/* The computed row already holds the labour of the timed steps; a
+          Labor line typed by hand is added on top of it, so say so while one
+          is being typed or exists. */}
+      {Number(labourCost) > 0 &&
+        (draft?.kind === "LABOR" ||
+          lines.some((line) => line.kind === "LABOR")) && (
+          <p
+            className={cn("text-xs text-on-warning", className)}
+            data-testid="maker-labour-counted-twice"
+          >
+            {t("detail.cost.labourCountedTwice")}
+          </p>
+        )}
+
+      {/* Timed steps but no labour line: the rate is zero or unset, and the
+          line's absence must not read as "this formula has no labour". Say
+          where the rate lives instead of leaving the reader to guess. */}
+      {(labourMinutes ?? 0) > 0 && !(Number(labourCost) > 0) && (
+        <p
+          className={cn("text-xs text-on-muted", className)}
+          data-testid="maker-labour-rate-hint"
+        >
+          {t("detail.cost.labourRateMissing", { minutes: labourMinutes ?? 0 })}{" "}
+          <Link
+            to="/maker/settings"
+            className="text-accent-600 hover:underline"
+          >
+            {t("detail.cost.labourRateLink")}
+          </Link>
+        </p>
+      )}
+    </>
+  );
+}
+
+/** The fields of a line being added or changed, with its save and cancel. */
+function CostLineForm({
+  draft,
+  onChange,
+  onSave,
+  onCancel,
+}: {
+  draft: DraftLine;
+  onChange: (draft: DraftLine) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation("maker");
+  const currency = useOrganizationCurrency();
+  const draftValid =
+    draft.label.trim().length > 0 &&
+    draft.amount.trim() !== "" &&
+    !Number.isNaN(Number(draft.amount));
+  return (
+    <div
+      className="flex flex-wrap items-start gap-2 px-3 py-2 rounded-lg bg-surface-raised/40 border border-accent-200 sm:items-center"
+      data-testid="maker-cost-line-draft"
+    >
+      <NativeSelect
+        wrapperClassName="w-32 min-w-0"
+        value={draft.kind}
+        onChange={(e) =>
+          onChange({ ...draft, kind: e.target.value as RecipeCostLineKind })
+        }
+        aria-label={t("detail.cost.lineKind")}
+        data-testid="maker-cost-line-kind"
+      >
+        {KINDS.map((kind) => (
+          <option key={kind} value={kind}>
+            {t(`detail.cost.kind.${kind}`)}
+          </option>
+        ))}
+      </NativeSelect>
+      {/* The description takes a line of its own on a phone: sharing
+          one with the kind, the amount and two buttons left it 26 px
+          wide, so a cost line could not be typed. */}
+      <Input
+        wrapperClassName="order-first basis-full min-w-0 sm:order-none sm:basis-0 sm:grow"
+        value={draft.label}
+        onChange={(e) => onChange({ ...draft, label: e.target.value })}
+        placeholder={t("detail.cost.lineLabelPlaceholder")}
+        aria-label={t("detail.cost.lineLabel")}
+        data-testid="maker-cost-line-label"
+      />
+      <Input
+        wrapperClassName="w-28 min-w-0"
+        type="number"
+        step="0.01"
+        min="0"
+        value={draft.amount}
+        onChange={(e) => {
+          onChange({
+            ...draft,
+            amount: e.target.value,
+            amountError: undefined,
+          });
+        }}
+        error={draft.amountError}
+        aria-label={t("detail.cost.lineAmount")}
+        // The only money field in the app that did not say which
+        // currency it was in — while the line it saves is rendered
+        // right above with the organization's, three characters away.
+        rightIcon={
+          currency ? (
+            <span className="text-on-muted text-xs">{currency}</span>
+          ) : undefined
+        }
+        data-testid="maker-cost-line-amount"
+      />
+      <div className="ml-auto flex items-center gap-2">
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={onSave}
+          disabled={!draftValid}
+          aria-label={t("common:actions.save")}
+        >
+          <Check size={16} className="text-accent-600" />
+        </Button>
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={onCancel}
+          aria-label={t("common:actions.cancel")}
+        >
+          <X size={16} />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function CostLinesEditor({
   recipeId,
   lines,
@@ -96,6 +248,7 @@ export function CostLinesEditor({
   // with maker:manage, as they guard the reference price above. They stay
   // readable for everybody; only their controls ask this.
   const canManage = useCanManage("maker");
+  const isPhone = useRecordOnPhone();
   const { mutateAsync: addLine } = useAddCostLine();
   const { mutateAsync: updateLine } = useUpdateCostLine();
   const { mutate: deleteLine } = useDeleteCostLine();
@@ -111,14 +264,8 @@ export function CostLinesEditor({
   // line is its own sum, so the figure is not printed a second time.
   const totalFixed = lines.reduce((sum, line) => sum + Number(line.amount), 0);
 
-  const draftValid =
-    draft !== null &&
-    draft.label.trim().length > 0 &&
-    draft.amount.trim() !== "" &&
-    !Number.isNaN(Number(draft.amount));
-
   async function saveDraft() {
-    if (!draft || !draftValid) return;
+    if (!draft) return;
     const payload = {
       kind: draft.kind,
       label: draft.label.trim(),
@@ -173,6 +320,68 @@ export function CostLinesEditor({
     );
   }
 
+  const kindName = (line: RecipeCostLine) =>
+    t(`detail.cost.kind.${line.kind}`, { defaultValue: line.kind });
+  const editLine = (line: RecipeCostLine) =>
+    setDraft({
+      id: line.id,
+      kind: line.kind as RecipeCostLineKind,
+      label: line.label,
+      amount: line.amount,
+    });
+  const draftForm = draft && (
+    <CostLineForm
+      draft={draft}
+      onChange={setDraft}
+      onSave={saveDraft}
+      onCancel={() => setDraft(null)}
+    />
+  );
+  const confirm = (
+    <ConfirmDialog
+      open={pendingDelete !== null}
+      title={t("detail.cost.deleteConfirm.title")}
+      message={t("detail.cost.deleteConfirm.description", {
+        label: pendingDelete?.label ?? "",
+      })}
+      confirmLabel={t("common:actions.delete")}
+      cancelLabel={t("common:actions.cancel")}
+      onConfirm={confirmDelete}
+      onCancel={() => setPendingDelete(null)}
+      variant="danger"
+    />
+  );
+
+  if (isPhone) {
+    return (
+      <>
+        <PhoneCostLines
+          kindName={kindName}
+          lines={lines}
+          total={totalFixed}
+          labourCost={labourCost}
+          labourMinutes={labourMinutes}
+          notes={
+            <LabourNotes
+              lines={lines}
+              draft={draft}
+              labourCost={labourCost}
+              labourMinutes={labourMinutes}
+              className="py-3"
+            />
+          }
+          draftId={draft ? draft.id : undefined}
+          draftForm={draftForm}
+          canManage={canManage}
+          onAdd={() => setDraft({ ...EMPTY_DRAFT })}
+          onEdit={editLine}
+          onDelete={setPendingDelete}
+        />
+        {confirm}
+      </>
+    );
+  }
+
   return (
     <Card className="p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -218,37 +427,12 @@ export function CostLinesEditor({
           </div>
         )}
 
-      {/* The computed row already holds the labour of the timed steps; a
-          Labor line typed by hand is added on top of it, so say so while one
-          is being typed or exists. */}
-      {Number(labourCost) > 0 &&
-        (draft?.kind === "LABOR" ||
-          lines.some((line) => line.kind === "LABOR")) && (
-          <p
-            className="text-xs text-on-warning"
-            data-testid="maker-labour-counted-twice"
-          >
-            {t("detail.cost.labourCountedTwice")}
-          </p>
-        )}
-
-      {/* Timed steps but no labour line: the rate is zero or unset, and the
-          line's absence must not read as "this formula has no labour". Say
-          where the rate lives instead of leaving the reader to guess. */}
-      {(labourMinutes ?? 0) > 0 && !(Number(labourCost) > 0) && (
-        <p
-          className="text-xs text-on-muted"
-          data-testid="maker-labour-rate-hint"
-        >
-          {t("detail.cost.labourRateMissing", { minutes: labourMinutes ?? 0 })}{" "}
-          <Link
-            to="/maker/settings"
-            className="text-accent-600 hover:underline"
-          >
-            {t("detail.cost.labourRateLink")}
-          </Link>
-        </p>
-      )}
+      <LabourNotes
+        lines={lines}
+        draft={draft}
+        labourCost={labourCost}
+        labourMinutes={labourMinutes}
+      />
 
       {lines.length === 0 && draft === null && !(Number(labourCost) > 0) ? (
         <p className="text-sm text-on-muted">{t("detail.cost.noFixed")}</p>
@@ -261,9 +445,7 @@ export function CostLinesEditor({
                 className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60"
               >
                 <Badge variant={KIND_BADGE[line.kind] ?? "secondary"}>
-                  {t(`detail.cost.kind.${line.kind}`, {
-                    defaultValue: line.kind,
-                  })}
+                  {kindName(line)}
                 </Badge>
                 <span className="flex-1 min-w-[7rem] break-words text-sm text-on">
                   {line.label}
@@ -280,14 +462,7 @@ export function CostLinesEditor({
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() =>
-                          setDraft({
-                            id: line.id,
-                            kind: line.kind as RecipeCostLineKind,
-                            label: line.label,
-                            amount: line.amount,
-                          })
-                        }
+                        onClick={() => editLine(line)}
                         aria-label={t("detail.edit")}
                       >
                         <Pencil size={14} />
@@ -307,101 +482,11 @@ export function CostLinesEditor({
             );
           })}
 
-          {draft && (
-            <div
-              className="flex flex-wrap items-start gap-2 px-3 py-2 rounded-lg bg-surface-raised/40 border border-accent-200 sm:items-center"
-              data-testid="maker-cost-line-draft"
-            >
-              <NativeSelect
-                wrapperClassName="w-32 min-w-0"
-                value={draft.kind}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    kind: e.target.value as RecipeCostLineKind,
-                  })
-                }
-                aria-label={t("detail.cost.lineKind")}
-                data-testid="maker-cost-line-kind"
-              >
-                {KINDS.map((kind) => (
-                  <option key={kind} value={kind}>
-                    {t(`detail.cost.kind.${kind}`)}
-                  </option>
-                ))}
-              </NativeSelect>
-              {/* The description takes a line of its own on a phone: sharing
-                  one with the kind, the amount and two buttons left it 26 px
-                  wide, so a cost line could not be typed. */}
-              <Input
-                wrapperClassName="order-first basis-full min-w-0 sm:order-none sm:basis-0 sm:grow"
-                value={draft.label}
-                onChange={(e) => setDraft({ ...draft, label: e.target.value })}
-                placeholder={t("detail.cost.lineLabelPlaceholder")}
-                aria-label={t("detail.cost.lineLabel")}
-                data-testid="maker-cost-line-label"
-              />
-              <Input
-                wrapperClassName="w-28 min-w-0"
-                type="number"
-                step="0.01"
-                min="0"
-                value={draft.amount}
-                onChange={(e) => {
-                  setDraft({
-                    ...draft,
-                    amount: e.target.value,
-                    amountError: undefined,
-                  });
-                }}
-                error={draft.amountError}
-                aria-label={t("detail.cost.lineAmount")}
-                // The only money field in the app that did not say which
-                // currency it was in — while the line it saves is rendered
-                // right above with the organization's, three characters away.
-                rightIcon={
-                  currency ? (
-                    <span className="text-on-muted text-xs">{currency}</span>
-                  ) : undefined
-                }
-                data-testid="maker-cost-line-amount"
-              />
-              <div className="ml-auto flex items-center gap-2">
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={saveDraft}
-                  disabled={!draftValid}
-                  aria-label={t("common:actions.save")}
-                >
-                  <Check size={16} className="text-accent-600" />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => setDraft(null)}
-                  aria-label={t("common:actions.cancel")}
-                >
-                  <X size={16} />
-                </Button>
-              </div>
-            </div>
-          )}
+          {draftForm}
         </div>
       )}
 
-      <ConfirmDialog
-        open={pendingDelete !== null}
-        title={t("detail.cost.deleteConfirm.title")}
-        message={t("detail.cost.deleteConfirm.description", {
-          label: pendingDelete?.label ?? "",
-        })}
-        confirmLabel={t("common:actions.delete")}
-        cancelLabel={t("common:actions.cancel")}
-        onConfirm={confirmDelete}
-        onCancel={() => setPendingDelete(null)}
-        variant="danger"
-      />
+      {confirm}
     </Card>
   );
 }

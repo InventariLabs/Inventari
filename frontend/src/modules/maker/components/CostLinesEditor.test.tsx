@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { AxiosError, type AxiosResponse } from "axios";
 import { signInWith, signOut } from "@/test/auth";
 import { CostLinesEditor } from "./CostLinesEditor";
+import { mockPhoneViewport } from "@/test/viewport";
 import type { RecipeCostLine } from "@/modules/maker/types/maker";
 
 vi.mock("@/hooks/useOrganizationCurrency", () => ({
@@ -396,5 +397,46 @@ describe("CostLinesEditor — the computed labour line", () => {
     expect(
       screen.getByRole("link", { name: /production settings/i }),
     ).toHaveAttribute("href", "/maker/settings");
+  });
+});
+
+describe("CostLinesEditor on a phone", () => {
+  beforeEach(() => {
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
+    mockPhoneViewport();
+  });
+
+  afterEach(() => {
+    signOut();
+  });
+
+  it("opens a line's row for its edit and delete", () => {
+    renderEditor();
+    expect(
+      screen.queryByRole("button", { name: "Edit Jars" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Jars/ }));
+    expect(
+      screen.getByRole("button", { name: "Delete Jars" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Edit Jars" }));
+    expect(screen.getByTestId("maker-cost-line-label")).toHaveValue("Jars");
+  });
+
+  it("adds a line from the frame's last row", () => {
+    renderEditor();
+    fireEvent.click(screen.getByTestId("maker-cost-line-add"));
+
+    expect(screen.getByTestId("maker-cost-line-label")).toHaveValue("");
+    expect(screen.queryByTestId("maker-cost-line-add")).not.toBeInTheDocument();
+  });
+
+  it("offers a reader no way to change a line", () => {
+    signInWith(["maker:read"]);
+    renderEditor();
+
+    expect(screen.getByText("Jars")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

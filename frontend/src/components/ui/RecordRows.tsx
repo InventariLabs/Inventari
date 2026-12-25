@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ChevronRight, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
+import { readSessionJson, writeSessionJson } from "@/lib/localStorage";
 import { cn } from "@/lib/utils";
 
 /**
@@ -67,6 +68,22 @@ export interface RecordField {
 const isEmpty = (value: ReactNode) =>
   value === null || value === undefined || value === "" || value === false;
 
+/**
+ * Whether a fold of this screen stands open, kept for the browser tab: a
+ * record's form is a screen of its own, and coming back draws this one anew.
+ */
+function useKeptOpen(id: string, byDefault = false) {
+  const key = `inventari.record-open:${window.location.pathname}:${id}`;
+  const [kept, setKept] = useState(() =>
+    readSessionJson<boolean | null>(key, null),
+  );
+  const keep = (open: boolean) => {
+    setKept(open);
+    writeSessionJson(key, open);
+  };
+  return [kept ?? byDefault, keep] as const;
+}
+
 /** One field's row, inside a `<dl>`. */
 export function FieldRow({
   label,
@@ -102,7 +119,8 @@ export function FieldRow({
  */
 export function FieldRows({ fields }: { fields: readonly RecordField[] }) {
   const { t } = useTranslation("common");
-  const [all, setAll] = useState(false);
+  // A screen's frames are told apart by their first field.
+  const [all, setAll] = useKeptOpen(fields[0]?.key ?? "");
   if (fields.length === 0) return null;
   const folded = fields.filter(
     (field) => isEmpty(field.value) && !field.attention,
@@ -129,7 +147,7 @@ export function FieldRows({ fields }: { fields: readonly RecordField[] }) {
           variant="ghost"
           size="content"
           aria-expanded={all}
-          onClick={() => setAll((open) => !open)}
+          onClick={() => setAll(!all)}
           className="min-h-12 w-full justify-start rounded-none border-t border-border px-0 text-left text-sm text-on-primary hover:bg-transparent"
         >
           {all
@@ -138,6 +156,41 @@ export function FieldRows({ fields }: { fields: readonly RecordField[] }) {
         </Button>
       )}
     </div>
+  );
+}
+
+/** What a line says: its name and a quiet line, then the amount. */
+function RowFace({
+  name,
+  detail,
+  amount,
+  amountDetail,
+}: Pick<LineRowProps, "name" | "detail" | "amount" | "amountDetail">) {
+  return (
+    <>
+      <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+        <span className="text-sm font-semibold text-on [overflow-wrap:anywhere]">
+          {name}
+        </span>
+        {detail && (
+          <span className="text-xs font-normal text-on-muted [overflow-wrap:anywhere]">
+            {detail}
+          </span>
+        )}
+      </span>
+      {(amount || amountDetail) && (
+        <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-0.5 text-right tabular-nums">
+          {amount && (
+            <span className="text-sm font-medium text-on">{amount}</span>
+          )}
+          {amountDetail && (
+            <span className="text-xs font-normal text-on-muted">
+              {amountDetail}
+            </span>
+          )}
+        </span>
+      )}
+    </>
   );
 }
 
@@ -173,30 +226,12 @@ export function LineRow({
   const [open, setOpen] = useState(defaultOpen);
   const opens = !isEmpty(children);
   const face = (
-    <>
-      <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
-        <span className="text-sm font-semibold text-on [overflow-wrap:anywhere]">
-          {name}
-        </span>
-        {detail && (
-          <span className="text-xs font-normal text-on-muted [overflow-wrap:anywhere]">
-            {detail}
-          </span>
-        )}
-      </span>
-      {(amount || amountDetail) && (
-        <span className="flex max-w-[45%] shrink-0 flex-col items-end gap-0.5 text-right tabular-nums">
-          {amount && (
-            <span className="text-sm font-medium text-on">{amount}</span>
-          )}
-          {amountDetail && (
-            <span className="text-xs font-normal text-on-muted">
-              {amountDetail}
-            </span>
-          )}
-        </span>
-      )}
-    </>
+    <RowFace
+      name={name}
+      detail={detail}
+      amount={amount}
+      amountDetail={amountDetail}
+    />
   );
   const box = "flex min-w-0 flex-1 items-center gap-3 text-left";
   return (
@@ -266,11 +301,13 @@ export function AddRow({
 export function LinkRow({
   title,
   hint,
+  amount,
   to,
   "data-testid": testId,
 }: {
-  title: string;
-  hint?: string;
+  title: ReactNode;
+  hint?: ReactNode;
+  amount?: ReactNode;
   to: string;
   "data-testid"?: string;
 }) {
@@ -280,14 +317,7 @@ export function LinkRow({
       data-testid={testId}
       className="flex min-h-14 items-center justify-between gap-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
     >
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-sm font-semibold text-on">{title}</span>
-        {hint && (
-          <span className="text-xs text-on-muted [overflow-wrap:anywhere]">
-            {hint}
-          </span>
-        )}
-      </span>
+      <RowFace name={title} detail={hint} amount={amount} />
       <ChevronRight
         size={16}
         aria-hidden="true"
@@ -315,10 +345,16 @@ export function FoldRow({
   children: ReactNode;
   "data-testid"?: string;
 }) {
+  const [open, setOpen] = useKeptOpen(testId ?? title, defaultOpen);
   return (
     <details
       className="group/fold"
-      open={defaultOpen || undefined}
+      open={open || undefined}
+      onToggle={(event) => {
+        if (event.currentTarget.open !== open) {
+          setOpen(event.currentTarget.open);
+        }
+      }}
       data-testid={testId}
     >
       <summary

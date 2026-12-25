@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Check, Pencil, TrendingDown, TrendingUp, X } from "lucide-react";
@@ -7,6 +7,13 @@ import { extractApiError } from "@/lib/errors";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { QueryError } from "@/components/ui/QueryResult";
+import {
+  FieldRow,
+  LineRow,
+  RecordFrame,
+  StatStrip,
+  useRecordOnPhone,
+} from "@/module-sdk";
 import { Input } from "@/components/ui/Input";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { unitResult, useUnitPrice } from "@/hooks/useMoney";
@@ -104,6 +111,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
   const canManage = useCanManage("maker");
   const currency = useOrganizationCurrency();
   const unitPrice = useUnitPrice();
+  const isPhone = useRecordOnPhone();
   const { t, i18n } = useTranslation("maker");
   // The estimate is asked for THIS formula at a full batch, so the tab
   // divides by the yield exactly once. Fetching one unit of the product's
@@ -175,6 +183,95 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
     }
   }
 
+  const unitCostFigure = (
+    // The CostGapNote prints the gap sentence visibly, so the figure does not
+    // repeat it to a screen reader and only points at that note.
+    <CostFigure
+      value={unitCost}
+      priced={priced}
+      unpriced={unpriced}
+      perUnit
+      announce={false}
+      describedBy="maker-cost-gap-note"
+    />
+  );
+  // The figure is total ÷ the yield a run plans, so it is per unit. The
+  // caption names that unit and the {{qty}} it is per.
+  const perUnitCaption = t("detail.cost.perYieldUnit", {
+    unit: yieldUnit,
+    qty: formatQuantityLocalized(
+      t,
+      plannedYield,
+      recipe.batch_yield_uom_symbol,
+    ),
+  });
+  const costGaps = (
+    <CostGaps
+      breakdown={breakdown}
+      priced={priced}
+      unpriced={unpriced}
+      onAddPrices={canManage ? onAddPrices : undefined}
+    />
+  );
+  const priceEditor = refPriceDraft !== null && (
+    <RefPriceEditor
+      draft={refPriceDraft}
+      label={priceWord.label}
+      pending={updateRecipe.isPending}
+      onChange={setRefPriceDraft}
+      onSave={saveRefPrice}
+    />
+  );
+  const editPrice = () => setRefPriceDraft(recipe.reference_price ?? "");
+  const fixedCosts = (
+    <CostLinesEditor
+      recipeId={recipe.id}
+      lines={recipe.cost_lines ?? []}
+      labourCost={recipe.labour_cost}
+      labourMinutes={labourMinutes}
+    />
+  );
+  const pending = isLoading ? (
+    <div className="text-center py-8 text-on-muted text-sm">
+      {t("detail.loading")}
+    </div>
+  ) : isError ? (
+    <Card className="p-4">
+      <QueryError error={error} onRetry={() => void refetch()} />
+    </Card>
+  ) : null;
+
+  if (isPhone) {
+    return (
+      <div className="space-y-4">
+        <PhoneCostSummary
+          costFigure={unitCostFigure}
+          costCaption={perUnitCaption}
+          gaps={unpriced > 0 ? costGaps : null}
+          price={unitPrice(recipe.reference_price)}
+          priceWord={priceWord}
+          priceHint={priceWord.hint(yieldUnit)}
+          result={result}
+          resultTerm={resultTerm}
+          editor={priceEditor}
+          onEditPrice={canManage ? editPrice : undefined}
+        />
+        {fixedCosts}
+        {pending}
+        {breakdown && !pending && (
+          <>
+            <IngredientCostRows
+              breakdown={breakdown}
+              priced={priced}
+              unpriced={unpriced}
+            />
+            <BreakdownPieChart breakdown={breakdown} />
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* Summary cards. The fixed-costs total is not one of them: it sits in
@@ -187,155 +284,34 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
                 above this tab names the same figure "estimated". */}
             {t("catalog.unitCostEstimated")}
           </p>
-          <p className="text-xl font-semibold text-on mt-1">
-            {/* The CostGapNote below prints the gap sentence visibly, so the
-                figure does not repeat it to a screen reader — and the
-                figure points at that note, so reader and figure stay
-                associated without anything being said twice. */}
-            <CostFigure
-              value={unitCost}
-              priced={priced}
-              unpriced={unpriced}
-              perUnit
-              announce={false}
-              describedBy="maker-cost-gap-note"
-            />
-          </p>
-          {/* The figure above is total ÷ the yield a run plans, so it is per
-              unit. The caption names that unit and the {{qty}} it is per. */}
-          <p className="text-xs text-on-muted mt-0.5">
-            {t("detail.cost.perYieldUnit", {
-              unit: yieldUnit,
-              qty: formatQuantityLocalized(
-                t,
-                plannedYield,
-                recipe.batch_yield_uom_symbol,
-              ),
-            })}
-          </p>
-          <CostGapNote
-            priced={priced}
-            unpriced={unpriced}
-            id="maker-cost-gap-note"
-            perUnit
-          />
-          {breakdown && unpriced > 0 && (
-            <MissingPrices
-              names={breakdown.entries
-                .filter((entry) =>
-                  breakdown.missing_cost_lines.includes(
-                    entry.child_template_id,
-                  ),
-                )
-                .map((entry) => entry.child_template_name ?? "")
-                .filter(Boolean)}
-              onAddPrices={canManage ? onAddPrices : undefined}
-            />
-          )}
+          <p className="text-xl font-semibold text-on mt-1">{unitCostFigure}</p>
+          <p className="text-xs text-on-muted mt-0.5">{perUnitCaption}</p>
+          {costGaps}
         </Card>
 
-        <Card className="p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex min-h-11 items-center text-xs text-on-muted uppercase tracking-widest font-medium md:min-h-10">
-              {priceWord.label}
-            </p>
-            {refPriceDraft === null ? (
-              canManage && (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => setRefPriceDraft(recipe.reference_price ?? "")}
-                  aria-label={priceWord.edit}
-                  data-testid="maker-ref-price-edit"
-                >
-                  <Pencil size={14} />
-                </Button>
-              )
-            ) : (
-              <div className="flex items-center gap-1">
-                <Input
-                  wrapperClassName="w-24"
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={refPriceDraft}
-                  onChange={(e) => setRefPriceDraft(e.target.value)}
-                  aria-label={priceWord.label}
-                  aria-describedby="maker-ref-price-hint"
-                  data-testid="maker-ref-price-input"
-                />
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={saveRefPrice}
-                  disabled={updateRecipe.isPending}
-                  aria-label={t("common:actions.save")}
-                >
-                  <Check size={16} className="text-accent-600" />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => setRefPriceDraft(null)}
-                  aria-label={t("common:actions.cancel")}
-                >
-                  <X size={16} />
-                </Button>
-              </div>
-            )}
-          </div>
-          <p className="text-xl font-semibold text-on mt-1">
-            {refPriceDraft === null
+        <PriceCard
+          priceWord={priceWord}
+          price={
+            refPriceDraft === null
               ? // A sale price is a rate for what one unit of output sells
                 // for, so a product kept in grams keeps the places below a
                 // grosz: 0.001 a gram is a price, not 0.00.
                 unitPrice(recipe.reference_price)
-              : "—"}
-          </p>
-          <p id="maker-ref-price-hint" className="text-xs text-on-muted mt-0.5">
-            {priceWord.hint(yieldUnit)}
-          </p>
-          {result !== null && (
-            <p
-              className={`text-xs font-medium mt-0.5 flex items-center gap-1 ${
-                result >= 0 ? "text-accent-600" : "text-red-500"
-              }`}
-            >
-              {result >= 0 ? (
-                <TrendingUp size={12} />
-              ) : (
-                <TrendingDown size={12} />
-              )}
-              {/* The result is a margin or saving per unit, a rate like the
-                  cost it subtracts: 0.0093 a gram is not 0.01. */}
-              {resultTerm.label}: {unitPrice(result)}
-            </p>
-          )}
-          {result !== null && (
-            <p className="text-xs text-on-muted mt-0.5">
-              {resultTerm.definition}
-            </p>
-          )}
-        </Card>
+              : "—"
+          }
+          priceHint={priceWord.hint(yieldUnit)}
+          result={result}
+          resultTerm={resultTerm}
+          editor={priceEditor}
+          onEditPrice={canManage ? editPrice : undefined}
+        />
       </div>
 
-      {/* Fixed cost lines editor */}
-      <CostLinesEditor
-        recipeId={recipe.id}
-        lines={recipe.cost_lines ?? []}
-        labourCost={recipe.labour_cost}
-        labourMinutes={labourMinutes}
-      />
+      {fixedCosts}
 
       {/* Ingredient cost breakdown */}
-      {isLoading ? (
-        <div className="text-center py-8 text-on-muted text-sm">
-          {t("detail.loading")}
-        </div>
-      ) : isError ? (
-        <Card className="p-4">
-          <QueryError error={error} onRetry={() => void refetch()} />
-        </Card>
+      {pending ? (
+        pending
       ) : breakdown ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <BreakdownPieChart breakdown={breakdown} />
@@ -400,6 +376,282 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+interface PriceFigureProps {
+  priceWord: ReturnType<typeof priceWords>;
+  price: string;
+  priceHint: string;
+  result: number | null;
+  resultTerm: ReturnType<typeof resultTerms>;
+  /** The open price editor; false while it is closed. */
+  editor: ReactNode;
+  /** Absent where the account may not change the price. */
+  onEditPrice?: () => void;
+}
+
+/** The typed price and what it leaves over the cost, from `md` up. */
+function PriceCard({
+  priceWord,
+  price,
+  priceHint,
+  result,
+  resultTerm,
+  editor,
+  onEditPrice,
+}: PriceFigureProps) {
+  const unitPrice = useUnitPrice();
+  return (
+    <Card className="p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex min-h-11 items-center text-xs text-on-muted uppercase tracking-widest font-medium md:min-h-10">
+          {priceWord.label}
+        </p>
+        {editor ||
+          (onEditPrice && (
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={onEditPrice}
+              aria-label={priceWord.edit}
+              data-testid="maker-ref-price-edit"
+            >
+              <Pencil size={14} />
+            </Button>
+          ))}
+      </div>
+      <p className="text-xl font-semibold text-on mt-1">{price}</p>
+      <p id="maker-ref-price-hint" className="text-xs text-on-muted mt-0.5">
+        {priceHint}
+      </p>
+      {result !== null && (
+        <p
+          className={`text-xs font-medium mt-0.5 flex items-center gap-1 ${
+            result >= 0 ? "text-accent-600" : "text-red-500"
+          }`}
+        >
+          {result >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+          {/* The result is a margin or saving per unit, a rate like the
+                  cost it subtracts: 0.0093 a gram is not 0.01. */}
+          {resultTerm.label}: {unitPrice(result)}
+        </p>
+      )}
+      {result !== null && (
+        <p className="text-xs text-on-muted mt-0.5">{resultTerm.definition}</p>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * The figures on a phone: the cost and the typed price side by side, and in
+ * rows under them what the cost leaves out, the result and the price's edit.
+ */
+function PhoneCostSummary({
+  costFigure,
+  costCaption,
+  gaps,
+  price,
+  priceWord,
+  priceHint,
+  result,
+  resultTerm,
+  editor,
+  onEditPrice,
+}: PriceFigureProps & {
+  costFigure: ReactNode;
+  costCaption: string;
+  gaps: ReactNode;
+}) {
+  const { t } = useTranslation("maker");
+  const unitPrice = useUnitPrice();
+  return (
+    <>
+      <StatStrip
+        items={[
+          {
+            key: "cost",
+            label: t("catalog.unitCostEstimated"),
+            value: costFigure,
+            note: costCaption,
+          },
+          {
+            key: "price",
+            label: priceWord.label,
+            value: price,
+            note: <span id="maker-ref-price-hint">{priceHint}</span>,
+          },
+        ]}
+      />
+      {(gaps || result !== null || onEditPrice) && (
+        <RecordFrame>
+          {gaps && <div className="py-3">{gaps}</div>}
+          {result !== null && (
+            <dl>
+              <FieldRow label={resultTerm.label} note={resultTerm.definition}>
+                <span
+                  className={result >= 0 ? "text-accent-600" : "text-on-danger"}
+                >
+                  {unitPrice(result)}
+                </span>
+              </FieldRow>
+            </dl>
+          )}
+          {onEditPrice &&
+            (editor ? (
+              <div className="py-3">{editor}</div>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="content"
+                onClick={onEditPrice}
+                data-testid="maker-ref-price-edit"
+                leftIcon={<Pencil size={16} aria-hidden="true" />}
+                className="flex min-h-12 w-full justify-start gap-2 rounded-none px-0 text-left text-sm text-on-primary hover:bg-transparent"
+              >
+                {priceWord.edit}
+              </Button>
+            ))}
+        </RecordFrame>
+      )}
+    </>
+  );
+}
+
+/** The field the typed price is changed in, with its save and cancel. */
+function RefPriceEditor({
+  draft,
+  label,
+  pending,
+  onChange,
+  onSave,
+}: {
+  draft: string;
+  label: string;
+  pending: boolean;
+  onChange: (draft: string | null) => void;
+  onSave: () => void;
+}) {
+  const { t } = useTranslation("maker");
+  return (
+    <div className="flex items-center gap-1">
+      <Input
+        wrapperClassName="w-24"
+        type="number"
+        step="any"
+        min="0"
+        value={draft}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={label}
+        aria-describedby="maker-ref-price-hint"
+        data-testid="maker-ref-price-input"
+      />
+      <Button
+        size="icon"
+        variant="ghost"
+        onClick={onSave}
+        disabled={pending}
+        aria-label={t("common:actions.save")}
+      >
+        <Check size={16} className="text-accent-600" />
+      </Button>
+      <Button
+        size="icon"
+        variant="ghost"
+        onClick={() => onChange(null)}
+        aria-label={t("common:actions.cancel")}
+      >
+        <X size={16} />
+      </Button>
+    </div>
+  );
+}
+
+/** The ingredients' costs on a phone: a row each, their total the last. */
+function IngredientCostRows({
+  breakdown,
+  priced,
+  unpriced,
+}: {
+  breakdown: CostBreakdownResponse;
+  priced: number;
+  unpriced: number;
+}) {
+  const { t, i18n } = useTranslation("maker");
+  const currency = useOrganizationCurrency();
+  return (
+    <RecordFrame title={t("detail.cost.ingredients")}>
+      {breakdown.entries.length === 0 ? (
+        <p className="py-3 text-sm text-on-muted">
+          {t("detail.cost.emptyLines")}
+        </p>
+      ) : (
+        breakdown.entries.map((entry, index) => (
+          <LineRow
+            key={`${entry.child_template_id}:${index}`}
+            name={
+              entry.child_template_name ?? entry.child_template_id.slice(0, 8)
+            }
+            detail={
+              entry.cost_source === "last_purchase" &&
+              t("costSource.last_purchase")
+            }
+            amount={amountOf(t, entry.consumed_qty, entry.unit)}
+            amountDetail={formatMoney(entry.cost, currency, i18n.language)}
+          />
+        ))
+      )}
+      <dl>
+        <FieldRow label={t("detail.cost.total")}>
+          <span className="font-semibold">
+            <CostFigure
+              value={breakdown.ingredients_cost}
+              priced={priced}
+              unpriced={unpriced}
+              announce={false}
+              describedBy="maker-cost-gap-note"
+            />
+          </span>
+        </FieldRow>
+      </dl>
+    </RecordFrame>
+  );
+}
+
+/** What the unit cost leaves out, said once under it. */
+function CostGaps({
+  breakdown,
+  priced,
+  unpriced,
+  onAddPrices,
+}: {
+  breakdown: CostBreakdownResponse | undefined;
+  priced: number;
+  unpriced: number;
+  onAddPrices?: () => void;
+}) {
+  return (
+    <>
+      <CostGapNote
+        priced={priced}
+        unpriced={unpriced}
+        id="maker-cost-gap-note"
+        perUnit
+      />
+      {breakdown && unpriced > 0 && (
+        <MissingPrices
+          names={breakdown.entries
+            .filter((entry) =>
+              breakdown.missing_cost_lines.includes(entry.child_template_id),
+            )
+            .map((entry) => entry.child_template_name ?? "")
+            .filter(Boolean)}
+          onAddPrices={onAddPrices}
+        />
+      )}
+    </>
   );
 }
 
