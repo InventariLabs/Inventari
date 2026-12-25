@@ -25,7 +25,7 @@ from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.mcp_server.tests.conftest import issue_key
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 DOCUMENTS = '/api/v1/warehouse/documents'
 APPROVALS = '/api/v1/approvals'
