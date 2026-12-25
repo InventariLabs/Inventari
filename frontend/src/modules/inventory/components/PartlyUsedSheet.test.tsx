@@ -268,6 +268,7 @@ describe("StockActionSheet — use partially", () => {
         onConsume={vi.fn()}
         onAddOne={vi.fn()}
         onAdd={vi.fn()}
+        onOpenRecord={vi.fn()}
         onUsePartially={onUsePartially}
       />,
     );
@@ -296,6 +297,7 @@ describe("StockActionSheet — use partially", () => {
         onConsume={vi.fn()}
         onAddOne={vi.fn()}
         onAdd={vi.fn()}
+        onOpenRecord={vi.fn()}
         onUsePartially={vi.fn()}
       />,
     );
@@ -314,6 +316,7 @@ describe("StockActionSheet — use partially", () => {
         onConsume={vi.fn()}
         onAddOne={vi.fn()}
         onAdd={vi.fn()}
+        onOpenRecord={vi.fn()}
         onUsePartially={vi.fn()}
       />,
     );

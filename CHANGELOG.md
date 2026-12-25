@@ -67,7 +67,9 @@ says what the release does rather than what changed since them.
   stays usable: a click on another row swaps the card, and Escape or the close
   button closes it. On a narrower screen it opens as a sheet, and on a phone as
   a sheet from the bottom, with removing and adding first, then moving, the
-  stock alert, editing, the product's page and deleting. In the list the codes
+  stock alert, editing, the product's page and deleting. A scanned product's
+  barcode still lists every place it stands in and takes a new delivery there; a
+  tap on one of them now opens its card over the list. In the list the codes
   are one quiet line under the name, and the name is a link, so a middle or
   Ctrl click opens the product's page in a new tab. Removing from a place's
   contents asks for the amount and the reason, and deleting from there takes

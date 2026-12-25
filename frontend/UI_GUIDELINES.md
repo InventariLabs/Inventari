@@ -1145,6 +1145,10 @@ A list of products opens a record in its card (`ProductCard` of the inventory mo
 facts and its actions in words. The product list, a place's contents and a scan open this one card;
 no screen draws a second window of the same actions.
 
+A scanned product's barcode stands for every record of it, so the scan lists them first
+(`StockActionSheet`, with its own quantity buttons and new delivery), and a tap on a record opens the
+card over that list. Closing the card returns to the list, read again.
+
 - **A row that opens a card carries no action buttons.** The checkbox still selects and a link inside
   the row still goes where it says. Everything done to the record is on its card.
 - The record's name is a real link to its page (`ProductNameLink`): a plain click or Enter opens the

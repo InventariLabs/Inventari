@@ -145,8 +145,13 @@ vi.mock("@/modules/inventory/components/QuickAddModal", () => ({
 }));
 
 vi.mock("@/modules/inventory/components/ProductCard", () => ({
-  default: (props: { onClose: () => void; onEdit: () => void }) => (
+  default: (props: {
+    item: { name: string };
+    onClose: () => void;
+    onEdit: () => void;
+  }) => (
     <div role="dialog" aria-label="product card">
+      <span>card of {props.item.name}</span>
       <button onClick={props.onClose}>close card</button>
       <button onClick={props.onEdit}>edit record</button>
     </div>
@@ -186,8 +191,10 @@ vi.mock("../components/StockActionSheet", () => ({
     onAddOne: (id: string) => void;
     onConsume: (id?: string) => void;
     onAddToShoppingList?: () => void;
+    onOpenRecord: (id: string) => void;
   }) => (
     <div role="dialog" aria-label="stock">
+      <button onClick={() => props.onOpenRecord("item-1")}>tap record</button>
       <button onClick={props.onClose}>close stock</button>
       {(props.canAddProduct ?? props.canWrite) && (
         <button onClick={props.onAdd}>add more</button>
@@ -793,5 +800,81 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
       "z-[calc(var(--z-module-nav)-1)]",
     );
     expect(container.firstElementChild?.contains(sheet)).toBe(false);
+  });
+
+  describe("a record picked in the stock window", () => {
+    const stock = {
+      action: "show_stock_actions",
+      stock_summary: {
+        total_quantity: 2,
+        unit: "pcs",
+        items: [{ id: "item-1", quantity: 2, expiry_date: null }],
+      },
+    } as never;
+
+    async function tapRecord() {
+      scanAnswers(stock);
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(screen.getByRole("button", { name: "type code" }));
+      await user.click(
+        await screen.findByRole("button", { name: "tap record" }),
+      );
+      return user;
+    }
+
+    beforeEach(() => {
+      server.use(
+        http.get("*/items/item-1", () =>
+          HttpResponse.json(buildItem({ id: "item-1", name: "Rice" })),
+        ),
+      );
+    });
+
+    it("opens its card over the window, and closing it reads the label again", async () => {
+      const user = await tapRecord();
+
+      expect(await screen.findByText("card of Rice")).toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "stock" })).toBeInTheDocument();
+      expect(labelsApi.scan).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole("button", { name: "close card" }));
+
+      expect(screen.queryByRole("dialog", { name: "product card" })).toBeNull();
+      await waitFor(() => expect(labelsApi.scan).toHaveBeenCalledTimes(2));
+      expect(screen.getByRole("dialog", { name: "stock" })).toBeInTheDocument();
+      expect(mocks.camera.resumeCamera).not.toHaveBeenCalled();
+    });
+
+    it("comes back to the window from the card's edit form", async () => {
+      const user = await tapRecord();
+      await user.click(
+        await screen.findByRole("button", { name: "edit record" }),
+      );
+
+      expect(screen.getByText("editing item-1")).toBeInTheDocument();
+      // The form is no sheet of the stack, so Escape would reach a window
+      // left standing under it.
+      expect(screen.queryByRole("dialog", { name: "stock" })).toBeNull();
+      await user.click(screen.getByRole("button", { name: "close edit" }));
+
+      expect(screen.getByRole("dialog", { name: "stock" })).toBeInTheDocument();
+      await waitFor(() => expect(labelsApi.scan).toHaveBeenCalledTimes(2));
+      expect(mocks.camera.resumeCamera).not.toHaveBeenCalled();
+    });
+
+    it("says why when the record cannot be read, and keeps the window", async () => {
+      server.use(
+        http.get("*/items/item-1", () =>
+          HttpResponse.json(null, { status: 500 }),
+        ),
+      );
+      await tapRecord();
+
+      await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+      expect(screen.queryByRole("dialog", { name: "product card" })).toBeNull();
+      expect(screen.getByRole("dialog", { name: "stock" })).toBeInTheDocument();
+      expect(mocks.camera.resumeCamera).not.toHaveBeenCalled();
+    });
   });
 });
