@@ -33,6 +33,7 @@ import {
   measureLayout,
   NAME_ATTRIBUTE,
   nameElements,
+  unopenedLine,
 } from "./screen-layout.mjs";
 import {
   DIALOGS,
@@ -312,7 +313,7 @@ async function sweep(workers, jobs, found, broken) {
           faults.forEach((detail, key) => found.set(key, detail));
         } catch (error) {
           broken.push(
-            `${job.screen} @${worker.device.widths[0]}: ${error.message.split("\n")[0]}`,
+            unopenedLine(job.screen, worker.device.widths[0], error),
           );
         }
       }
