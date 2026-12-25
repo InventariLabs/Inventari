@@ -1690,21 +1690,13 @@ describe("DocumentFormModal validation accessibility", () => {
 
   it("asks before closing an existing draft with the new-product panel open", async () => {
     const onClose = vi.fn();
-    const existing = {
-      id: "doc-1",
-      organization_id: "org-1",
+    const existing = warehouseDocument({
       type: "IN",
-      number: "IN/2026/001",
       status: "DRAFT",
       partner_id: "partner-1",
-      source_location_id: null,
       target_location_id: "loc-1",
-      scheduled_date: null,
-      notes: null,
-      external_reference: null,
-      currency: null,
-      lines: [{ id: "line-1", name: "Widget", quantity: 10, uom_id: null }],
-    } as unknown as React.ComponentProps<typeof DocumentFormModal>["document"];
+      lines: [documentLine({ name: "Widget" })],
+    });
     await act(async () => {
       render(<DocumentFormModal document={existing} onClose={onClose} />);
     });
