@@ -1770,5 +1770,11 @@
     "done": "Realizado: {{moment}}",
     "created": "Criado: {{moment}}",
     "documentDate": "Data do documento: {{date}}"
+  },
+  "recordFields": {
+    "showEmpty_one": "Mostrar {{count}} campo vazio",
+    "showEmpty_other": "Mostrar {{count}} campos vazios",
+    "hideEmpty": "Ocultar campos vazios",
+    "allEmpty": "Ainda não há nada preenchido aqui."
   }
 }

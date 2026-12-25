@@ -14,6 +14,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { AssetAttachmentsSection } from "./AssetAttachmentsSection";
 import { onePage } from "@/test/mocks/page";
+import { mockPhoneViewport } from "@/test/viewport";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -273,5 +274,18 @@ describe("AssetAttachmentsSection — upload and delete", () => {
     expect(dialog).toBeInTheDocument();
     expect(toast.error).not.toHaveBeenCalled();
     expect(toast.success).not.toHaveBeenCalled();
+  });
+});
+
+describe("AssetAttachmentsSection on a phone", () => {
+  it("is one closed row that says how many files it holds", async () => {
+    mockPhoneViewport();
+    await renderWith(["https://files.example/a.pdf"]);
+
+    const row = screen.getByTestId("equipment-attachments");
+    expect(row).not.toHaveAttribute("open");
+    expect(
+      within(row).getByTestId("equipment-attachments-toggle"),
+    ).toHaveTextContent("Attachments (1)");
   });
 });

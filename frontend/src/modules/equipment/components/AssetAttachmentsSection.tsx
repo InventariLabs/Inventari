@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { FoldRow, PHONE_QUERY, RecordFrame, useMediaQuery } from "@/module-sdk";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { Select } from "@/components/ui/Select";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -73,6 +74,7 @@ export function AssetAttachmentsSection({
 }: AssetAttachmentsSectionProps) {
   const { t } = useTranslation("equipment");
   const canWrite = useCanWrite("equipment");
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const {
     data: attachments = [],
     isLoading,
@@ -120,6 +122,156 @@ export function AssetAttachmentsSection({
     });
   };
 
+  const controls = canWrite && !archived && (
+    <div className="flex items-center gap-2 self-end sm:self-auto">
+      <Select
+        value={fileType}
+        onChange={setFileType}
+        size="sm"
+        // No visible label in this header row — the type chooses what
+        // the upload button next to it will attach.
+        aria-label={t("attachments.type_label", "Attachment type")}
+        options={[
+          { id: "OTHER", name: t("attachments.type_other", "Other") },
+          {
+            id: "INVOICE",
+            name: t("attachments.type_invoice", "Invoice"),
+          },
+          {
+            id: "WARRANTY",
+            name: t("attachments.type_warranty", "Warranty"),
+          },
+          { id: "PHOTO", name: t("attachments.type_photo", "Photo") },
+          { id: "MANUAL", name: t("attachments.type_manual", "Manual") },
+        ]}
+      />
+      <input
+        ref={fileInputRef}
+        type="file"
+        className="hidden"
+        onChange={handleFileSelect}
+        accept={ATTACHMENT_FILE_ACCEPT}
+      />
+      <Button
+        variant="outline"
+        size="sm"
+        leftIcon={<Upload size={14} />}
+        onClick={() => fileInputRef.current?.click()}
+        disabled={uploadMutation.isPending}
+      >
+        {uploadMutation.isPending ? (
+          <Loader2 size={14} className="animate-spin" />
+        ) : null}
+        {t("attachments.upload", "Upload")}
+      </Button>
+    </div>
+  );
+
+  const list = isError ? (
+    <QueryFailure error={error} onRetry={() => refetch()} />
+  ) : isLoading ? (
+    <div className="flex justify-center py-4">
+      <Loader2 size={20} className="animate-spin text-on-muted" />
+    </div>
+  ) : attachments.length === 0 ? (
+    <p className="text-xs text-on-muted text-center py-4">
+      {t("attachments.empty", "No attachments yet")}
+    </p>
+  ) : (
+    <div className="space-y-2">
+      {attachments.map((att) => {
+        const href = attachmentHrefOrNull(att.url);
+        return (
+          <div
+            key={att.id}
+            className="flex items-center gap-3 p-2 rounded-lg hover:bg-surface-secondary group"
+          >
+            <div className="flex-shrink-0">
+              {FILE_TYPE_ICONS[att.file_type] ?? FILE_TYPE_ICONS.OTHER}
+            </div>
+            <div className="flex-1 min-w-0">
+              {href ? (
+                <AttachmentLink
+                  href={href}
+                  name={att.original_name}
+                  contentType={att.content_type}
+                />
+              ) : (
+                <p className="text-sm font-medium truncate">
+                  {att.original_name}
+                </p>
+              )}
+              <p className="text-xs text-on-muted">
+                {formatBytes(att.size_bytes)} &middot;{" "}
+                {t(
+                  `attachments.type_${att.file_type.toLowerCase()}`,
+                  att.file_type,
+                )}
+              </p>
+            </div>
+            <div className="flex items-center gap-1 transition-opacity hoverable:md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+              {canWrite && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="iconSm"
+                  onClick={() => handleDelete(att)}
+                  disabled={deleteMutation.isPending}
+                  aria-label={t("attachments.deleteFile", {
+                    name: att.original_name,
+                  })}
+                  className="rounded text-on-muted hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                >
+                  <Trash2 size={14} />
+                </Button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const confirm = (
+    <ConfirmDialog
+      open={dialogState.isOpen}
+      title={dialogState.title}
+      message={dialogState.message}
+      confirmLabel={dialogState.confirmText}
+      cancelLabel={dialogState.cancelText}
+      variant={dialogState.variant}
+      onConfirm={dialogState.onConfirm}
+      errorFallback={t("attachments.delete_error", "Delete failed")}
+      onCancel={closeDialog}
+    />
+  );
+
+  if (isPhone) {
+    return (
+      <RecordFrame>
+        <FoldRow
+          title={
+            attachments.length > 0
+              ? `${t("attachments.title")} (${attachments.length})`
+              : t("attachments.title")
+          }
+          hint={
+            !isLoading && !isError && attachments.length === 0
+              ? t("attachments.empty")
+              : undefined
+          }
+          // A failed read is said without a press.
+          defaultOpen={isError}
+          data-testid="equipment-attachments"
+        >
+          {controls}
+          {list}
+        </FoldRow>
+        {confirm}
+      </RecordFrame>
+    );
+  }
+
   return (
     <Card>
       <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
@@ -132,128 +284,10 @@ export function AssetAttachmentsSection({
             </span>
           )}
         </CardTitle>
-        {canWrite && !archived && (
-          <div className="flex items-center gap-2 self-end sm:self-auto">
-            <Select
-              value={fileType}
-              onChange={setFileType}
-              size="sm"
-              // No visible label in this header row — the type chooses what
-              // the upload button next to it will attach.
-              aria-label={t("attachments.type_label", "Attachment type")}
-              options={[
-                { id: "OTHER", name: t("attachments.type_other", "Other") },
-                {
-                  id: "INVOICE",
-                  name: t("attachments.type_invoice", "Invoice"),
-                },
-                {
-                  id: "WARRANTY",
-                  name: t("attachments.type_warranty", "Warranty"),
-                },
-                { id: "PHOTO", name: t("attachments.type_photo", "Photo") },
-                { id: "MANUAL", name: t("attachments.type_manual", "Manual") },
-              ]}
-            />
-            <input
-              ref={fileInputRef}
-              type="file"
-              className="hidden"
-              onChange={handleFileSelect}
-              accept={ATTACHMENT_FILE_ACCEPT}
-            />
-            <Button
-              variant="outline"
-              size="sm"
-              leftIcon={<Upload size={14} />}
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploadMutation.isPending}
-            >
-              {uploadMutation.isPending ? (
-                <Loader2 size={14} className="animate-spin" />
-              ) : null}
-              {t("attachments.upload", "Upload")}
-            </Button>
-          </div>
-        )}
+        {controls}
       </CardHeader>
-      <CardContent>
-        {isError ? (
-          <QueryFailure error={error} onRetry={() => refetch()} />
-        ) : isLoading ? (
-          <div className="flex justify-center py-4">
-            <Loader2 size={20} className="animate-spin text-on-muted" />
-          </div>
-        ) : attachments.length === 0 ? (
-          <p className="text-xs text-on-muted text-center py-4">
-            {t("attachments.empty", "No attachments yet")}
-          </p>
-        ) : (
-          <div className="space-y-2">
-            {attachments.map((att) => {
-              const href = attachmentHrefOrNull(att.url);
-              return (
-                <div
-                  key={att.id}
-                  className="flex items-center gap-3 p-2 rounded-lg hover:bg-surface-secondary group"
-                >
-                  <div className="flex-shrink-0">
-                    {FILE_TYPE_ICONS[att.file_type] ?? FILE_TYPE_ICONS.OTHER}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    {href ? (
-                      <AttachmentLink
-                        href={href}
-                        name={att.original_name}
-                        contentType={att.content_type}
-                      />
-                    ) : (
-                      <p className="text-sm font-medium truncate">
-                        {att.original_name}
-                      </p>
-                    )}
-                    <p className="text-xs text-on-muted">
-                      {formatBytes(att.size_bytes)} &middot;{" "}
-                      {t(
-                        `attachments.type_${att.file_type.toLowerCase()}`,
-                        att.file_type,
-                      )}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1 transition-opacity hoverable:md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
-                    {canWrite && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="iconSm"
-                        onClick={() => handleDelete(att)}
-                        disabled={deleteMutation.isPending}
-                        aria-label={t("attachments.deleteFile", {
-                          name: att.original_name,
-                        })}
-                        className="rounded text-on-muted hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
-                      >
-                        <Trash2 size={14} />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </CardContent>
-      <ConfirmDialog
-        open={dialogState.isOpen}
-        title={dialogState.title}
-        message={dialogState.message}
-        confirmLabel={dialogState.confirmText}
-        cancelLabel={dialogState.cancelText}
-        variant={dialogState.variant}
-        onConfirm={dialogState.onConfirm}
-        errorFallback={t("attachments.delete_error", "Delete failed")}
-        onCancel={closeDialog}
-      />
+      <CardContent>{list}</CardContent>
+      {confirm}
     </Card>
   );
 }

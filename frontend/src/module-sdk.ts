@@ -200,6 +200,15 @@ export type { AttentionItem } from "@/components/ui/AttentionCard";
 // The figures at the top of an overview: one ruled strip, label above number.
 export { StatStrip } from "@/components/ui/StatStrip";
 export type { StatItem, StatTone } from "@/components/ui/StatStrip";
+// A record's screen on a phone: frames, name and value rows, line rows.
+export {
+  AddRow,
+  FieldRows,
+  FoldRow,
+  LineRow,
+  RecordFrame,
+} from "@/components/ui/RecordRows";
+export type { RecordField } from "@/components/ui/RecordRows";
 // An attached file's name as the link that opens it, marked when the browser
 // can only download it.
 export { AttachmentLink } from "@/components/ui/AttachmentLink";

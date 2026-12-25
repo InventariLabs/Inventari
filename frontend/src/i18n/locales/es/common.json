@@ -1768,5 +1768,11 @@
     "done": "Realizado: {{moment}}",
     "created": "Creado: {{moment}}",
     "documentDate": "Fecha del documento: {{date}}"
+  },
+  "recordFields": {
+    "showEmpty_one": "Mostrar {{count}} campo vacío",
+    "showEmpty_other": "Mostrar {{count}} campos vacíos",
+    "hideEmpty": "Ocultar campos vacíos",
+    "allEmpty": "Aquí todavía no hay nada anotado."
   }
 }

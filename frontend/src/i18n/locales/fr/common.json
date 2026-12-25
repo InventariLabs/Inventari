@@ -1768,5 +1768,11 @@
     "done": "Effectué : {{moment}}",
     "created": "Créé : {{moment}}",
     "documentDate": "Date du document : {{date}}"
+  },
+  "recordFields": {
+    "showEmpty_one": "Afficher {{count}} champ vide",
+    "showEmpty_other": "Afficher {{count}} champs vides",
+    "hideEmpty": "Masquer les champs vides",
+    "allEmpty": "Rien n'est encore renseigné ici."
   }
 }

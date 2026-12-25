@@ -1867,5 +1867,13 @@
     "done": "Wykonano: {{moment}}",
     "created": "Utworzono: {{moment}}",
     "documentDate": "Data dokumentu: {{date}}"
+  },
+  "recordFields": {
+    "showEmpty_one": "Pokaż {{count}} puste pole",
+    "showEmpty_few": "Pokaż {{count}} puste pola",
+    "showEmpty_many": "Pokaż {{count}} pustych pól",
+    "showEmpty_other": "Pokaż {{count}} pustego pola",
+    "hideEmpty": "Ukryj puste pola",
+    "allEmpty": "Nic tu jeszcze nie wpisano."
   }
 }

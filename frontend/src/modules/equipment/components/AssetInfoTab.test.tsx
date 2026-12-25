@@ -38,7 +38,8 @@ import { toast } from "sonner";
 import userEvent from "@testing-library/user-event";
 import { server } from "@/test/mocks/server";
 import { downloadBlob } from "@/utils/helpers";
-import { render, screen, waitFor } from "@/test/utils";
+import { render, screen, waitFor, within } from "@/test/utils";
+import { mockPhoneViewport } from "@/test/viewport";
 import { InfoTab } from "./AssetInfoTab";
 import type { Item } from "@/types";
 import { buildItem } from "@/test/factories/item";
@@ -288,5 +289,49 @@ describe("InfoTab — the picture and the label", () => {
     await userEvent.click(screen.getByRole("button", { name: /Download/ }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(downloadBlob).not.toHaveBeenCalled();
+  });
+});
+
+describe("InfoTab — on a phone", () => {
+  it("folds the fields nobody filled in behind one line", async () => {
+    mockPhoneViewport();
+    render(
+      <InfoTab
+        item={makeItem({
+          metadata: { equipment: { manufacturer: "Lenovo" } },
+        })}
+      />,
+    );
+
+    expect(screen.getByText("Lenovo")).toBeInTheDocument();
+    // Where it is stays on screen while unknown.
+    expect(screen.getByText("Location")).toBeInTheDocument();
+    expect(screen.queryByText("Serial Number")).not.toBeInTheDocument();
+
+    const [identity] = screen.getAllByRole("button", { name: /empty field/i });
+    await userEvent.click(identity);
+    expect(screen.getByText("Serial Number")).toBeInTheDocument();
+  });
+
+  it("puts what it cost and what it is worth in one frame", async () => {
+    mockPhoneViewport();
+    server.use(
+      http.get("/api/v1/equipment/asset-1/valuation", () =>
+        HttpResponse.json({
+          is_depreciable: true,
+          book_value: "3920.00",
+          depreciation_pct: 6.7,
+          useful_life_years: 5,
+        }),
+      ),
+    );
+    render(<InfoTab item={makeItem({ purchase_price: "4200.00" })} />);
+
+    const heading = await screen.findByRole("heading", {
+      name: "Purchase and value",
+    });
+    const frame = within(heading.closest("section")!);
+    expect(frame.getByText("$4,200.00")).toBeInTheDocument();
+    expect(frame.getByText("$3,920.00")).toBeInTheDocument();
   });
 });

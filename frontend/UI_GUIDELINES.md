@@ -1675,6 +1675,26 @@ same way: open the page at 1440x900 and 390x844 and count.
 
 Where a page cannot meet a rule yet, the gap is tracked as an issue, not left as a comment in the code.
 
+### 11.10 One record on a phone
+
+Below `md`, the screen of one record (an asset, a batch, a recipe, an order) is frames of rows, built
+from `@/components/ui/RecordRows` (also exported by `@/module-sdk`). Cards with an icon per field and a
+card per figure or per line spend the screen on frames.
+
+#### ⛔ RULES
+
+- **A field is one row** (`FieldRows`): name on the left, value on the right, a long value under its name.
+  No icon per field.
+- **Empty fields are folded** behind one line that counts them, and a section where all are empty says so
+  in one sentence. `FieldRows` does both; a field that needs attention sets `attention` and stays.
+- **Small related sections share one frame** (`RecordFrame`), e.g. purchase, warranty and valuation.
+- **The two or three figures that matter** go in one `StatStrip`, never a card each.
+- **Lines** (ingredients, used materials, order lines) are `LineRow`s in one frame: name and a quiet line
+  on the left, amount on the right. A press opens the line with its edit and remove. Adding a line is the
+  frame's last row (`AddRow`).
+- **A rarely used part** is one row with an arrow that opens it (`FoldRow`).
+- From `md` up the screen keeps its cards and tables.
+
 ---
 
 ## 12. Quick Decision Matrix

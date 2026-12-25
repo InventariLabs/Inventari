@@ -479,7 +479,8 @@
       "identification": "Identification",
       "purchase": "Achat et garantie",
       "notes": "Notes",
-      "details": "Détails"
+      "details": "Détails",
+      "purchaseValue": "Achat et valeur"
     },
     "fields": {
       "name": "Nom",
