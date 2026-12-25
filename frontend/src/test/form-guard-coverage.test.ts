@@ -169,6 +169,8 @@ const ALLOWED_BARE: Record<string, string> = {
     "FIELDS: a controlled view — the purchase fields are props of the asset form (`form`, `onSet`), whose page arms the guard (AddEquipmentPage).",
   "src/modules/sales/components/OrderLinesEditor.tsx":
     "FIELDS: a controlled view — the lines and onChange come from the order sheet, whose composition roots (NewOrderPage and AddLinesSheet) arm the guard for the lines they hold.",
+  "src/modules/sales/components/NewOrderFields.tsx":
+    "FIELDS: a controlled view — the form and onChange come from NewOrderPage, which arms the guard for all it holds.",
   "src/modules/inventory/components/labels/LabelSettingsSidebar.tsx":
     "FIELDS: a controlled view of print settings inside LabelPreviewModal; nothing is typed that outlives the preview, and the settings state belongs to the modal.",
   "src/modules/shared/components/BarcodeLabelSheet.tsx":

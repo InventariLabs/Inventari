@@ -13,7 +13,7 @@ import { extractApiError } from "@/lib/errors";
 import { formatDate } from "@/utils/formatters";
 import { BarcodeLabelSheet } from "@/modules/shared/components/BarcodeLabelSheet";
 import { useOutputBatchStatus } from "@/modules/maker/hooks/useBatches";
-import { useIsHomeProfile } from "@/modules/maker/hooks/useIsHomeProfile";
+import { useIsHomeProfile } from "@/module-sdk";
 import { useUoms } from "@/modules/shared/hooks/useUoms";
 import { HoldNote } from "@/modules/maker/components/HoldNote";
 import { HELD, runBatches } from "@/modules/maker/lib/runBatches";

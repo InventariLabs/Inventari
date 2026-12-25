@@ -6,14 +6,13 @@ import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { DateInput } from "@/components/ui/DateInput";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
-import { useFormGuard } from "@/module-sdk";
+import { useFormGuard, useIsHomeProfile } from "@/module-sdk";
 import { Disclosure } from "@/modules/shared/components/Disclosure";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
 import { SelectedProductCard } from "@/modules/maker/components/SelectedProductCard";
 import { IngredientBatchPicker } from "@/modules/maker/components/IngredientBatchPicker";
 import { UsedIngredientsFields } from "@/modules/maker/components/UsedIngredientsFields";
 import { IngredientRunFields } from "@/modules/maker/components/IngredientRunFields";
-import { useIsHomeProfile } from "@/modules/maker/hooks/useIsHomeProfile";
 import { todayIso } from "@/utils/formatters";
 import type {
   ProductionForm,

@@ -190,6 +190,18 @@
     "fulfillments": {
       "delivery": "Entrega",
       "pickup": "Levantamento em mãos"
+    },
+    "folded": "{{field}}: {{value}}",
+    "home": {
+      "promised": "Para quando",
+      "fulfillment": "Levantamento ou entrega?",
+      "lines": "O quê e quanto",
+      "needRunDay": "Escolha o dia em que o vai preparar.",
+      "more": "Mais detalhes",
+      "moreHint": "Pagamento, moeda, desconto, urgente",
+      "addressHint": "Deixe vazio para usar a morada guardada do cliente.",
+      "discounts": "Dar um desconto num produto",
+      "termsFailed": "não foi possível ler"
     }
   },
   "lines": {
@@ -233,7 +245,9 @@
       "handedOverPickup": "Retirado",
       "partly_handed_over": "Parcialmente entregue",
       "partlyHandedOverPickup": "Parcialmente retirado"
-    }
+    },
+    "keepPrice": "Guardar {{price}} como preço de {{name}}",
+    "keptPrice": "{{price}} é agora o preço de {{name}}"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} já enviados: a quantidade não pode ser menor.",
@@ -553,7 +567,16 @@
     "only": "Apenas {{available}}",
     "backorder": "{{missing}} à espera de stock",
     "runDay": "Dia do lote",
-    "onConfirm": "Aplica-se ao confirmar a encomenda; um orçamento não promete nada."
+    "onConfirm": "Aplica-se ao confirmar a encomenda; um orçamento não promete nada.",
+    "home": {
+      "run": "lote de {{date}} ({{number}})",
+      "purchase": "entrega de {{date}} ({{number}})",
+      "partNow": "{{now}} agora, {{rest}} depois: {{from}}",
+      "from": "{{rest}} depois: {{from}}",
+      "planRun": "Planear preparar o resto",
+      "planRunNamed": "Planear preparar o resto: {{name}}",
+      "runDay": "Dia em que o prepara"
+    }
   },
   "urgent": {
     "label": "Urgente",

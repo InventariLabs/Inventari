@@ -1,4 +1,4 @@
-import { useActiveProfile } from "@/module-sdk";
+import { useActiveProfile } from "@/hooks/useActiveProfile";
 
 /**
  * Whether the organization keeps a home rather than a business.

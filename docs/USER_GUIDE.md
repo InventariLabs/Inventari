@@ -117,8 +117,9 @@ Workspace mode** (chapter 14).
 - **The module switcher**, next to the logo inside a module, jumps between
   modules without going back to the launcher.
 - **Search** — the **Search or jump to…** box, or ⌘K / Ctrl+K — finds products
-  by name, brand, barcode, label code or serial number, and recipes and
-  equipment when those modules are on. It also lists every module under
+  by name, brand, barcode, label code or serial number, recipes and
+  equipment when those modules are on, and with Sales on an order by its
+  number or its customer's name. It also lists every module under
   **Switch to**, and has **Quick actions**: **Add new product** and
   **Scan barcode** — and, with the Warehouse module on, **Scan document**, and
   with Sales on, **New order** (chapter 16). While Sales is off, an
@@ -2532,6 +2533,13 @@ actions of the search box.
    are in stock, or **Save as offer** to send a proposal that holds nothing.
    An offer can carry a date in **Offer valid until**.
 
+In a home organization the form is shorter: the customer, what and how many,
+**For when**, **Collected or delivered?** and a **Note**. The delivery address
+appears once you choose delivery. The other fields are under **More details**,
+whose line names every value inside, such as the customer's days to pay, so
+you see it without opening them. **Give a discount on a product** there adds
+**Discount %** to the lines.
+
 **Where a line's price comes from.** You do not type it: choosing a product
 shows its **Price before tax** for this customer. The order's page then says
 beside each line which price it was:
@@ -2541,7 +2549,9 @@ beside each line which price it was:
    from a larger quantity if the list says so;
 3. otherwise *base price*.
 
-A product with none of these asks you to type a price. To charge something else
+A product with none of these asks you to type a price. If you may set prices
+and the product has no price of its own yet, **Keep … as the price of …** under
+the line saves what you typed as its *base price* for the next orders. To charge something else
 on one order, save it, press **Edit** on the line and change **Price before tax
 and discount**; the line then reads *typed by hand*. An order keeps the prices
 it was written with: changing a price list later does not change it.

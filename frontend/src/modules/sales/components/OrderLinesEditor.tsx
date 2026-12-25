@@ -9,6 +9,8 @@ import {
   Input,
   SearchableCombobox,
   unitLabel,
+  useHasPermission,
+  useOrganizationCurrency,
 } from "@/module-sdk";
 
 import { useProductSearch } from "../hooks/useSales";
@@ -19,6 +21,7 @@ import {
   type LineDraft,
 } from "../lib/lines";
 import { useMoney } from "../lib/money";
+import { KeepPrice } from "./KeepPrice";
 import { LineSupply } from "./LineSupply";
 
 /** The desktop grid of a line, and where its last two cells sit in it. */
@@ -28,12 +31,12 @@ const COLUMNS = {
     quantity: "md:col-start-4",
     remove: "md:col-start-6",
   },
-  standing: {
+  noDiscount: {
     row: "md:grid-cols-[auto_minmax(0,1fr)_9rem_6rem_auto]",
     quantity: "md:col-start-4",
     remove: "md:col-start-5",
   },
-  standingUnpriced: {
+  unpriced: {
     row: "md:grid-cols-[auto_minmax(0,1fr)_6rem_auto]",
     quantity: "md:col-start-3",
     remove: "md:col-start-4",
@@ -77,6 +80,7 @@ export function OrderLinesEditor({
   onChange,
   supply,
   standing = false,
+  discounts = !standing,
 }: {
   lines: LineDraft[];
   partnerId: string;
@@ -87,9 +91,19 @@ export function OrderLinesEditor({
   supply?: { dispatchLocationId: string | null; wantedOn?: string };
   /** Lines of a standing order: a product takes the price of the day it is written. */
   standing?: boolean;
+  /** Whether each line asks for a discount. */
+  discounts?: boolean;
 }) {
   const { t } = useTranslation("sales");
   const money = useMoney();
+  const mayPrice = useHasPermission("sales:manage");
+  const ownCurrency = useOrganizationCurrency();
+  // A product's price is in the organization's currency, so an order in
+  // another one has none to keep.
+  const canKeep =
+    mayPrice && !standing && (!currency || currency === ownCurrency);
+  /** The price kept from this form for each product, by product id. */
+  const [kept, setKept] = useState<Record<string, string>>({});
   const [focusKey, setFocusKey] = useState<number | null>(null);
 
   useEffect(() => {
@@ -118,11 +132,11 @@ export function OrderLinesEditor({
   // the price column would only squeeze the product's name.
   const priced =
     !standing || lines.some((line) => hasPrice(line, standing, currency));
-  const columns = !standing
-    ? COLUMNS.order
-    : priced
-      ? COLUMNS.standing
-      : COLUMNS.standingUnpriced;
+  const columns = !priced
+    ? COLUMNS.unpriced
+    : discounts
+      ? COLUMNS.order
+      : COLUMNS.noDiscount;
 
   const addLine = (kind: LineDraft["kind"] = "product") => {
     const fresh = emptyLine(kind);
@@ -203,9 +217,11 @@ export function OrderLinesEditor({
                   <Input
                     label={t("lines.netPrice")}
                     description={
-                      line.pricePending
-                        ? t("lines.priceOptional")
-                        : t("lines.needsPrice")
+                      kept[line.product.id]
+                        ? undefined
+                        : line.pricePending
+                          ? t("lines.priceOptional")
+                          : t("lines.needsPrice")
                     }
                     inputMode="decimal"
                     suffix={currency}
@@ -245,7 +261,7 @@ export function OrderLinesEditor({
                   }}
                 />
               </div>
-              {standing ? null : (
+              {!discounts ? null : (
                 <div className="min-w-0 md:col-start-5 md:row-start-1">
                   <Input
                     label={t("lines.discount")}
@@ -273,6 +289,19 @@ export function OrderLinesEditor({
             >
               <Trash2 className="h-4 w-4" />
             </Button>
+            {canKeep &&
+            line.product &&
+            !priceInCurrency(line.product, currency) ? (
+              <KeepPrice
+                product={line.product}
+                typed={line.unitPrice}
+                partnerId={partnerId}
+                kept={kept[line.product.id]}
+                onKept={(productId, price) =>
+                  setKept((current) => ({ ...current, [productId]: price }))
+                }
+              />
+            ) : null}
             {supply && line.kind === "product" && line.product ? (
               <div className="col-span-full">
                 <LineSupply

@@ -36,6 +36,15 @@ says what the release does rather than what changed since them.
   says what to write so that we can help, and opens your mail program; the app
   itself sends and stores nothing. The strip's two links to GitHub Discussions
   are now one.
+- In a home organization a new order asks only for the customer, what and how
+  many, at what price, for when, collected or delivered, and a note, in plain
+  words. The rest is under **More details**, whose line names every value it
+  holds, such as the customer's days to pay. The delivery address appears when
+  you choose delivery, and an order that is collected is saved without one.
+- A price typed on an order for a product that has none can be kept as the
+  product's price with one button under the line. Only people who may set
+  prices see it, and it never changes a price that exists.
+- The search box finds an order by its number and by the customer's name.
 - The installer names where to write when something is unclear or does not
   work, at the end of an installation and of an update.
 
@@ -52,6 +61,8 @@ says what the release does rather than what changed since them.
   what is to do as rows that open the order, and Rentals draws only the
   sections that have something in them. The execution summary of a document is
   a strip too. Wider screens keep their layout.
+- `POST /sales/orders` with `"delivery_address": null` saves the order without
+  an address. Leaving the key out takes the customer's address.
 - On a phone, Order link moves between **Links** and **Settings** from the bar
   at the bottom, as other modules do, instead of a row of links above each
   page. The Rentals bar also holds **Kits**, which stood under **More**.

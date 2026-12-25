@@ -85,6 +85,31 @@ class TestTheListsAndThePartnerTabReadTheOrdersBack:
         assert found(search='no-such-order') == []
         assert found(q='Aroma') == [first['id']]
 
+    def test_search_answers_only_the_orders_own_organization(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        h: ModuleTestHelper,
+        sales_org: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        stocked: Item,
+        trading: dict[str, Any],
+    ) -> None:
+        order = order_of(client, headers, customer, [stock_line(syrup, '1')])
+        stranger = h.create_org('Another Trader', ['core', 'items', 'sales'])
+        outsider = h.create_user(stranger, email='outsider@example.com')
+        for typed in (order['number'], 'Aroma'):
+            for account, expected in (
+                (headers, [order['id']]),
+                (h.get_auth_headers(outsider), []),
+            ):
+                answer = client.get(
+                    f'{API}/orders', headers=account, params={'search': typed}
+                )
+                assert answer.status_code == 200, answer.text
+                assert [row['id'] for row in answer.json()['items']] == expected
+
     def test_the_origin_of_an_order_is_listed(
         self,
         client: TestClient,

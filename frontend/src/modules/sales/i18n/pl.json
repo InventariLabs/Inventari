@@ -196,6 +196,18 @@
     "fulfillments": {
       "delivery": "Dostawa",
       "pickup": "Odbiór osobisty"
+    },
+    "folded": "{{field}}: {{value}}",
+    "home": {
+      "promised": "Na kiedy",
+      "fulfillment": "Odbiór czy dostawa?",
+      "lines": "Co i ile",
+      "needRunDay": "Wybierz dzień, w którym to zrobisz.",
+      "more": "Więcej szczegółów",
+      "moreHint": "Płatność, waluta, rabat, pilne",
+      "addressHint": "Zostaw puste, żeby użyć adresu zapisanego przy kliencie.",
+      "discounts": "Daj rabat na produkt",
+      "termsFailed": "nie udało się odczytać"
     }
   },
   "lines": {
@@ -239,7 +251,9 @@
       "handedOverPickup": "Odebrane",
       "partly_handed_over": "Częściowo wydane",
       "partlyHandedOverPickup": "Częściowo odebrane"
-    }
+    },
+    "keepPrice": "Zapamiętaj {{price}} jako cenę: {{name}}",
+    "keptPrice": "{{price}} to teraz cena: {{name}}"
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} już wysłano: ilość nie może być mniejsza.",
@@ -561,7 +575,16 @@
     "only": "Tylko {{available}}",
     "backorder": "{{missing}} poczeka na towar",
     "runDay": "Dzień partii",
-    "onConfirm": "Zadziała po potwierdzeniu zamówienia; oferta niczego nie obiecuje."
+    "onConfirm": "Zadziała po potwierdzeniu zamówienia; oferta niczego nie obiecuje.",
+    "home": {
+      "run": "partia z {{date}} ({{number}})",
+      "purchase": "dostawa {{date}} ({{number}})",
+      "partNow": "{{now}} teraz, {{rest}} później: {{from}}",
+      "from": "{{rest}} później: {{from}}",
+      "planRun": "Zaplanuj zrobienie reszty",
+      "planRunNamed": "Zaplanuj zrobienie reszty: {{name}}",
+      "runDay": "Dzień, w którym to zrobisz"
+    }
   },
   "urgent": {
     "label": "Pilne",

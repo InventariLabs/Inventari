@@ -5,15 +5,32 @@ import {
   DateInput,
   formatDateInZone,
   formatQuantityLocalized,
+  useIsHomeProfile,
 } from "@/module-sdk";
 
 import type { PromiseChoice, SupplySource } from "../api/sales";
 import { useSupply } from "../hooks/useSales";
 import type { LineDraft } from "../lib/lines";
 
-const SOURCE_KEYS = {
-  run: "supply.source.run",
-  purchase: "supply.source.purchase",
+const WORDS = {
+  business: {
+    run: "supply.source.run",
+    purchase: "supply.source.purchase",
+    partNow: "supply.partNow",
+    from: "supply.from",
+    planRun: "supply.planRun",
+    planRunNamed: "supply.planRunNamed",
+    runDay: "supply.runDay",
+  },
+  home: {
+    run: "supply.home.run",
+    purchase: "supply.home.purchase",
+    partNow: "supply.home.partNow",
+    from: "supply.home.from",
+    planRun: "supply.home.planRun",
+    planRunNamed: "supply.home.planRunNamed",
+    runDay: "supply.home.runDay",
+  },
 } as const;
 
 /** A quantity of three decimals at most, the way the API takes it. */
@@ -37,6 +54,7 @@ export function LineSupply({
   onChange: (patch: Partial<LineDraft>) => void;
 }) {
   const { t } = useTranslation("sales");
+  const profile = useIsHomeProfile() ? "home" : "business";
   const wanted = Number(line.quantity.trim().replace(",", "."));
   const supply = useSupply(
     line.product?.id ?? "",
@@ -76,7 +94,7 @@ export function LineSupply({
   const fromSource = (source: SupplySource) => {
     const rest = Math.min(missing, Number(source.free));
     const from = t(
-      SOURCE_KEYS[source.source_type === "run" ? "run" : "purchase"],
+      WORDS[profile][source.source_type === "run" ? "run" : "purchase"],
       {
         number: source.number ?? "",
         date: formatDateInZone(source.day, undefined),
@@ -84,12 +102,12 @@ export function LineSupply({
     );
     const label =
       available > 0
-        ? t("supply.partNow", {
+        ? t(WORDS[profile].partNow, {
             now: shownQty(available),
             rest: shownQty(rest),
             from,
           })
-        : t("supply.from", { rest: shownQty(rest), from });
+        : t(WORDS[profile].from, { rest: shownQty(rest), from });
     return rest < missing
       ? `${label} ${t("supply.leftover", { left: shownQty(missing - rest) })}`
       : label;
@@ -130,13 +148,13 @@ export function LineSupply({
         })}
         {sources.length === 0 && canPlanRun ? (
           <Choice
-            aria-label={t("supply.planRunNamed", { name: productName })}
+            aria-label={t(WORDS[profile].planRunNamed, { name: productName })}
             picked={chosen?.source_type === "new_run"}
             onClick={() =>
               choose({ source_type: "new_run", quantity: quantityOf(missing) })
             }
           >
-            {t("supply.planRun")}
+            {t(WORDS[profile].planRun)}
           </Choice>
         ) : null}
         {available > 0 ? (
@@ -154,7 +172,7 @@ export function LineSupply({
       {chosen?.source_type === "new_run" ? (
         <div className="max-w-xs">
           <DateInput
-            label={t("supply.runDay")}
+            label={t(WORDS[profile].runDay)}
             value={chosen.day ?? ""}
             onChange={(day) => choose({ ...chosen, day: day || null })}
           />
