@@ -19,7 +19,9 @@ from app.core.exceptions import (
 from app.core.logging import get_logger
 from app.models.organization import Organization, OrganizationInvitation
 from app.models.user import User
+from app.services.assistant_service import switch_off_stranded_assistants_async
 from app.services.audit_service import log_action_async
+from app.services.permissions_service import refuse_beyond_assistant_level
 
 logger = get_logger(__name__)
 
@@ -566,6 +568,8 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
             raise ServiceRejectionError('organization_not_found')
         return organization
 
+    if user.is_assistant:
+        raise ForbiddenRejectionError('assistant_not_a_person')
     old_organization_id = user.organization_id
     if old_organization_id and old_organization_id != invitation.organization_id:
         current_org = await db.scalar(
@@ -589,7 +593,10 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
                 members_count = await db.scalar(
                     select(func.count())
                     .select_from(User)
-                    .where(User.organization_id == old_organization_id)
+                    .where(
+                        User.organization_id == old_organization_id,
+                        User.is_assistant.is_(False),
+                    )
                 )
                 if (members_count or 0) > 1:
                     raise CodedConflictError(
@@ -603,6 +610,9 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
     if switching:
         assert old_organization_id is not None  # implied by `switching`
         await _drop_org_role_links(db, user.id, old_organization_id)
+        await switch_off_stranded_assistants_async(
+            db, old_organization_id, departing_user_id=user.id, actor_user_id=user.id
+        )
         # The door that just closed. Membership is access, so both ends of a
         # switch are recorded; both entries ride the caller's commit.
         await log_action_async(
@@ -688,6 +698,8 @@ async def leave_organization(
     user = await db.scalar(select(User).where(User.id == user_id))
     if not user:
         raise ConflictRejectionError('user_not_found')
+    if user.is_assistant:
+        raise ForbiddenRejectionError('assistant_not_a_person')
 
     org = await db.scalar(
         select(Organization).where(Organization.id == organization_id)
@@ -712,6 +724,9 @@ async def leave_organization(
 
     old_role = user.role
     await _drop_org_role_links(db, user.id, organization_id)
+    await switch_off_stranded_assistants_async(
+        db, organization_id, departing_user_id=user.id, actor_user_id=user.id
+    )
     user.organization_id = None
     user.role = 'user'
     # Leaving ends a grant of access, whether the member or an administrator
@@ -742,7 +757,12 @@ async def remove_member(db: AsyncSession, user_to_remove: User) -> None:
     The guard sits in the service so every caller reaches it — the custom-role
     administrator who could otherwise remove the one account that holds the
     built-in level is refused here, not only when they remove themselves.
+
+    An assistant is never removed, only switched off: it has no account to
+    fall back to, and what it did keeps naming it in the organization.
     """
+    if user_to_remove.is_assistant:
+        raise ConflictRejectionError('assistant_cannot_be_removed')
     if user_to_remove.role == 'admin' and user_to_remove.organization_id is not None:
         other_admins = await db.scalar(
             select(func.count())
@@ -794,6 +814,9 @@ async def change_member_role(
     """
     if (role is None) == (role_id is None):
         raise ServiceRejectionError('member_role_exactly_one')
+
+    if member.is_assistant and role is not None:
+        refuse_beyond_assistant_level(role)
 
     if member.role == 'admin' and role != 'admin':
         other_admins = await db.scalar(
@@ -895,6 +918,9 @@ async def change_member_role_audited(
     except CodedConflictError:
         raise  # the last administrator keeps the role: a reason of its own
     except ValueError as exc:
+        # An assistant's ceiling is its own answer, not a role that is missing.
+        if isinstance(exc, ServiceRejectionError) and exc.key.startswith('assistant_'):
+            raise
         # A role_id that does not exist here or belongs to another
         # organization (assign_role_async refuses both).
         raise ServiceRejectionError('role_not_in_organization') from exc
@@ -916,7 +942,7 @@ async def change_member_role_audited(
         target_type=AuditTargetType.ORG_MEMBER,
         target_id=member_id,
         snapshot={
-            'name': member.email,
+            'name': member.journal_name,
             'before': {
                 'role': previous_role,
                 **(

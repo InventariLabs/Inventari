@@ -8086,6 +8086,64 @@
             }
           ]
         },
+        "create_assistant_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "user",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "name",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "role",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "role_id",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "language",
+              "required": true
+            }
+          ]
+        },
+        "get_assistant_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "assistant_id",
+              "required": true
+            }
+          ]
+        },
         "get_async": {
           "params": [
             {
@@ -8199,6 +8257,20 @@
             }
           ]
         },
+        "list_assistants_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            }
+          ]
+        },
         "list_org_members_async": {
           "params": [
             {
@@ -8224,6 +8296,11 @@
             {
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "search",
+              "required": false
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "include_assistants",
               "required": false
             }
           ]
@@ -8263,6 +8340,45 @@
               "kind": "KEYWORD_ONLY",
               "name": "actor_user_id",
               "required": false
+            }
+          ]
+        },
+        "update_assistant_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "assistant_id",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "user",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "name",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "is_active",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "language",
+              "required": true
             }
           ]
         }

@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.public_api import core_api
 
+from ._services_approver_validation import assistants_among
 from .models import ApprovalWorkflow
 
 #: The grant that decides on any stage, open or named.
@@ -142,8 +143,9 @@ async def deciders_async(
     held = await core_api.roles.permissions_for_users_async(
         db, organization_id=org_id, user_ids=list(user_ids)
     )
-    return {
+    granted = {
         user_id
         for user_id, permissions in held.items()
         if APPROVE_GRANT in permissions or READ_GRANT in permissions
     }
+    return granted - await assistants_among(db, org_id, granted)

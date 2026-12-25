@@ -245,6 +245,29 @@ describe("ApprovalWorkflowEditor", () => {
     expect(lastStages(onChange)[0]).not.toHaveProperty("role");
   });
 
+  it("never adds an assistant as an approver", async () => {
+    server.use(
+      http.get("/api/v1/users/org-members", () =>
+        HttpResponse.json(
+          onePage([
+            ...members,
+            {
+              id: "as-1",
+              email: "1f2e@assistant.invalid",
+              full_name: "n8n (assistant)",
+              role: "manager",
+              is_active: true,
+              is_assistant: true,
+            },
+          ]),
+        ),
+      ),
+    );
+    const onChange = renderEditor([named({ approver_user_ids: ["u-2"] })]);
+    await chooseRole("Manager");
+    expect(lastStages(onChange)[0].approver_user_ids).toEqual(["u-2", "u-4"]);
+  });
+
   it("adds the holders of an organization's own role, asked from the server", async () => {
     server.use(
       http.get("/api/v1/roles/r-store/members", () =>

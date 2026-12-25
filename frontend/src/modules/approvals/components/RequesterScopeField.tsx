@@ -108,6 +108,7 @@ export function RequesterScopeField({
             <UserMultiSelect
               selectedUserIds={userIds}
               onChange={(ids) => choose({ user_ids: ids })}
+              withAssistants
               wording={{
                 add: t("workflows.requesters.addPerson"),
                 title: t("workflows.requesters.selectPeople"),

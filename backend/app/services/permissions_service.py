@@ -17,12 +17,16 @@ Used by ``core_api.permissions`` and ``core_api.roles`` facades.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import SystemPermission
+from app.core.contracts import (
+    ASSISTANT_ALLOWED_PERMISSIONS,
+    ASSISTANT_LEVELS,
+    SystemPermission,
+)
 from app.core.exceptions import (
     ConflictRejectionError,
     RoleInUseError,
@@ -43,6 +47,23 @@ def _perm_to_str(permission: SystemPermission | str) -> str:
     return str(permission)
 
 
+def refuse_beyond_assistant_level(level: str) -> None:
+    """Refuse a built-in level an assistant may not have."""
+    if level not in ASSISTANT_LEVELS:
+        raise ServiceRejectionError(
+            'assistant_level_refused', levels=', '.join(ASSISTANT_LEVELS)
+        )
+
+
+def refuse_beyond_assistant_ceiling(permissions: Iterable[str]) -> None:
+    """Refuse a permission set an assistant may not hold, naming the excess."""
+    beyond = sorted(set(permissions) - ASSISTANT_ALLOWED_PERMISSIONS)
+    if beyond:
+        raise ServiceRejectionError(
+            'assistant_permissions_refused', permissions=', '.join(beyond)
+        )
+
+
 async def resolve_permission_strings_async(
     db: AsyncSession,
     *,
@@ -61,6 +82,10 @@ async def resolve_permission_strings_async(
     Roles are scoped to the organization on purpose: ``user_roles`` carries
     no organization of its own, so filtering on the user alone would hand a
     member of several the union of their grants everywhere.
+
+    An assistant's answer is cut to what an assistant may hold, whatever its
+    level or role row grants: a module switched on later, or a role widened by
+    a path that did not ask, gives it nothing extra.
     """
     result = await db.execute(
         select(Role)
@@ -72,13 +97,18 @@ async def resolve_permission_strings_async(
     )
     db_roles = result.scalars().all()
     if db_roles:
-        return {
+        held = {
             perm
             for role in db_roles
             if isinstance(role.permissions, list)
             for perm in role.permissions
         }
-    return builtin_role_permissions(base_role)
+    else:
+        held = builtin_role_permissions(base_role)
+    user = await db.get(User, user_id)
+    if user is not None and user.is_assistant:
+        return held & ASSISTANT_ALLOWED_PERMISSIONS
+    return held
 
 
 async def check_user_permission_async(
@@ -120,7 +150,7 @@ async def has_holder_async(
     organization_id: uuid.UUID,
     permission: SystemPermission | str,
 ) -> bool:
-    """Whether anybody in this organization holds *permission*.
+    """Whether any person in this organization holds *permission*.
 
     The question behind "is there a stage open to nobody?" — an organization
     that has never granted the approve right anywhere. It is answered from
@@ -128,7 +158,8 @@ async def has_holder_async(
     person, and in the same order: an administrator (who holds everything),
     a custom role row (which is the whole answer for its holders, level
     included), and the built-in level for everybody else. An account that is
-    switched off holds nothing: it cannot sign in, so it cannot decide.
+    switched off holds nothing: it cannot sign in, so it cannot decide. An
+    assistant is not anybody: it decides nothing and nobody waits for it.
 
     Three queries, whatever the size of the organization: the levels' member
     counts are not what decides here, so a level that grants the permission
@@ -155,6 +186,7 @@ async def has_holder_async(
         .where(
             User.organization_id == organization_id,
             User.is_active.is_(True),
+            User.is_assistant.is_(False),
             Role.organization_id == organization_id,
             Role.permissions.contains([perm]),
         )
@@ -177,6 +209,7 @@ async def has_holder_async(
         .where(
             User.organization_id == organization_id,
             User.is_active.is_(True),
+            User.is_assistant.is_(False),
             User.role.in_(granting_levels),
             UserRole.user_id.is_(None),
         )
@@ -191,14 +224,16 @@ async def holders_of_permission_async(
     organization_id: uuid.UUID,
     permission: SystemPermission | str,
 ) -> set[uuid.UUID]:
-    """Everybody in this organization who currently holds *permission*.
+    """Every person in this organization who currently holds *permission*.
 
     The set form of ``has_holder_async``, resolved from the same three
     sources in the same shape: the administrator bypass (an admin holds
     everything), a custom role row (the whole answer for its holders, level
     included), and the built-in level for everybody without a row. A queue
     asking "is the requester the ONLY one who could decide?" needs the set,
-    not the boolean. Accounts that are switched off are not in it.
+    not the boolean. Accounts that are switched off are not in it, and neither
+    are assistants: the set answers who can be given a task, asked to decide
+    or written to, and only a person can.
     """
     perm = _perm_to_str(permission)
     holders: set[uuid.UUID] = set()
@@ -219,6 +254,7 @@ async def holders_of_permission_async(
         .where(
             User.organization_id == organization_id,
             User.is_active.is_(True),
+            User.is_assistant.is_(False),
             Role.organization_id == organization_id,
             Role.permissions.contains([perm]),
         )
@@ -235,6 +271,7 @@ async def holders_of_permission_async(
             .where(
                 User.organization_id == organization_id,
                 User.is_active.is_(True),
+                User.is_assistant.is_(False),
                 User.role.in_(granting_levels),
                 UserRole.user_id.is_(None),
             )
@@ -328,6 +365,8 @@ async def permissions_for_users_async(
             held[user_id] = granted[user_id]
         else:
             held[user_id] = builtin_role_permissions(user.role)
+        if user.is_assistant:
+            held[user_id] = held[user_id] & ASSISTANT_ALLOWED_PERMISSIONS
     return held
 
 
@@ -378,6 +417,8 @@ async def assign_role_async(
     target = await db.get(User, user_id)
     if target is None or target.organization_id != organization_id:
         raise ServiceRejectionError('user_not_in_organization')
+    if target.is_assistant:
+        refuse_beyond_assistant_ceiling(role.permissions)
 
     existing = await db.execute(
         select(UserRole)
@@ -518,6 +559,7 @@ async def update_role_permissions_async(
     if role.organization_id != organization_id:
         raise ServiceRejectionError('role_other_organization')
 
+    await _refuse_widening_an_assistant_async(db, role, permissions)
     role.permissions = list(permissions)
     db.add(role)
     await db.flush()
@@ -529,6 +571,39 @@ async def update_role_permissions_async(
         len(permissions),
     )
     return role
+
+
+async def _refuse_widening_an_assistant_async(
+    db: AsyncSession, role: Role, permissions: list[str]
+) -> None:
+    """Refuse adding to a role an assistant holds what no assistant may hold.
+
+    Only what the edit adds is judged: a role already carrying more (the
+    computing ceiling leaves it without effect) stays editable, so the excess
+    can be taken out again.
+    """
+    added = set(permissions) - set(role.permissions or [])
+    beyond = sorted(added - ASSISTANT_ALLOWED_PERMISSIONS)
+    if not beyond:
+        return
+    names = (
+        await db.scalars(
+            select(User.full_name)
+            .join(UserRole, UserRole.user_id == User.id)
+            .where(
+                UserRole.role_id == role.id,
+                User.organization_id == role.organization_id,
+                User.is_assistant.is_(True),
+            )
+            .order_by(User.full_name)
+        )
+    ).all()
+    if names:
+        raise ConflictRejectionError(
+            'assistant_holds_role',
+            assistants=', '.join(str(name) for name in names),
+            permissions=', '.join(beyond),
+        )
 
 
 async def _org_role_or_error(

@@ -978,6 +978,277 @@
         }
       }
     },
+    "/api/v1/api-keys/assistants": {
+      "get": {
+        "tags": [
+          "API Keys",
+          "api-keys"
+        ],
+        "summary": "List Assistants",
+        "operationId": "list_assistants_api_v1_api_keys_assistants_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_AssistantResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "API Keys",
+          "api-keys"
+        ],
+        "summary": "Create Assistant",
+        "description": "Add an assistant and its first key in one step.",
+        "operationId": "create_assistant_api_v1_api_keys_assistants_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantCreatedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/api-keys/assistants/choices": {
+      "get": {
+        "tags": [
+          "API Keys",
+          "api-keys"
+        ],
+        "summary": "Assistant Choices",
+        "description": "What an assistant may be given, so a screen offers nothing else.",
+        "operationId": "assistant_choices_api_v1_api_keys_assistants_choices_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantChoices"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/api-keys/assistants/{assistant_id}": {
+      "patch": {
+        "tags": [
+          "API Keys",
+          "api-keys"
+        ],
+        "summary": "Update Assistant",
+        "description": "Rename an assistant, or switch it off and on.",
+        "operationId": "update_assistant_api_v1_api_keys_assistants__assistant_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "assistant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assistant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/api-keys/assistants/{assistant_id}/keys": {
+      "post": {
+        "tags": [
+          "API Keys",
+          "api-keys"
+        ],
+        "summary": "Create Assistant Key",
+        "description": "A further key for an assistant, or the replacement of one of its keys.",
+        "operationId": "create_assistant_key_api_v1_api_keys_assistants__assistant_id__keys_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "assistant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assistant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantKeyCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyCreatedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/api-keys/capabilities": {
       "get": {
         "tags": [
@@ -38701,7 +38972,7 @@
           "Users"
         ],
         "summary": "List Org Members",
-        "description": "List members of the current user's organization.",
+        "description": "List members of the current user's organization.\n\nPeople only, unless ``include_assistants`` asks for the assistant accounts\ntoo \u2014 for a picker that names whose submissions a rule holds.",
         "operationId": "list_org_members_api_v1_users_org_members_get",
         "security": [
           {
@@ -38733,6 +39004,16 @@
               "minimum": 0,
               "default": 0,
               "title": "Offset"
+            }
+          },
+          {
+            "name": "include_assistants",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Assistants"
             }
           }
         ],
@@ -51162,6 +51443,17 @@
             ],
             "title": "Created By Email"
           },
+          "assistant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assistant Name"
+          },
           "permissions": {
             "items": {
               "type": "string"
@@ -53172,6 +53464,273 @@
         ],
         "title": "AssignmentSchema"
       },
+      "AssistantChoices": {
+        "properties": {
+          "levels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Levels"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantRoleChoice"
+            },
+            "type": "array",
+            "title": "Roles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "levels",
+          "roles"
+        ],
+        "title": "AssistantChoices",
+        "description": "The levels and custom roles that stay within an assistant's ceiling."
+      },
+      "AssistantCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "role_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Id"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "AssistantCreate",
+        "description": "A new assistant: its name, what it may do, and its first key's life."
+      },
+      "AssistantCreatedResponse": {
+        "properties": {
+          "assistant": {
+            "$ref": "#/components/schemas/AssistantResponse"
+          },
+          "key": {
+            "$ref": "#/components/schemas/ApiKeyCreatedResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assistant",
+          "key"
+        ],
+        "title": "AssistantCreatedResponse",
+        "description": "Returned ONCE \u2014 ``key`` carries the raw key."
+      },
+      "AssistantKeyCreate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "replaces": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaces"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AssistantKeyCreate"
+      },
+      "AssistantResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "role_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Id"
+          },
+          "role_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Name"
+          },
+          "ignored_permissions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ignored Permissions",
+            "default": []
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyResponse"
+            },
+            "type": "array",
+            "title": "Keys",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "display_name",
+          "is_active",
+          "role",
+          "created_at"
+        ],
+        "title": "AssistantResponse"
+      },
+      "AssistantRoleChoice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "AssistantRoleChoice"
+      },
+      "AssistantUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AssistantUpdate"
+      },
       "AttachmentDeleteResponse": {
         "properties": {
           "message": {
@@ -53391,14 +53950,20 @@
             "title": "Name"
           },
           "email": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Email"
           }
         },
         "type": "object",
         "required": [
-          "id",
-          "email"
+          "id"
         ],
         "title": "AuditLogMember",
         "description": "One person the journal can name, as its filter offers them."
@@ -82987,6 +83552,47 @@
         ],
         "title": "PaginatedResponse[AssignmentSchema]"
       },
+      "PaginatedResponse_AssistantResponse_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          },
+          "total_capped": {
+            "type": "boolean",
+            "title": "Total Capped",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "has_more"
+        ],
+        "title": "PaginatedResponse[AssistantResponse]"
+      },
       "PaginatedResponse_AttachmentSchema_": {
         "properties": {
           "items": {
@@ -102782,6 +103388,11 @@
               }
             ],
             "title": "Full Name"
+          },
+          "is_assistant": {
+            "type": "boolean",
+            "title": "Is Assistant",
+            "default": false
           }
         },
         "type": "object",
@@ -112409,6 +113020,10 @@
               }
             ],
             "title": "Organization Name"
+          },
+          "is_assistant": {
+            "type": "boolean",
+            "title": "Is Assistant"
           },
           "permissions": {
             "items": {

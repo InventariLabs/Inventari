@@ -13,6 +13,7 @@ from app.core.currencies import default_currency_for
 from app.core.exceptions import (
     EntityNotFoundError,
     FieldRejectionError,
+    ForbiddenRejectionError,
     ServiceRejectionError,
 )
 from app.core.logging import get_logger
@@ -180,7 +181,8 @@ async def authenticate_user_async(
 ) -> User | None:
     """Async: authenticate a user by email and password."""
     user = await db.scalar(select(User).where(User.email == email))
-    if not user:
+    # An assistant has no password; it is answered like an unknown address.
+    if not user or user.is_assistant:
         dummy_hash = '$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWrn96pzvCpJQ7Z3tilM9UAVhQ.qAA'
         # The equalising round costs the same ~0.25 s as a real check, so it
         # leaves the loop the same way — in the thread pool, where it cannot
@@ -709,6 +711,10 @@ class AuthService:
         user = await db.scalar(select(User).where(User.id == user_id))
         if not user:
             raise EntityNotFoundError('user')
+        # Its name is what marks its work, and it has no password to set: an
+        # administrator manages an assistant, its own key does not.
+        if user.is_assistant:
+            raise ForbiddenRejectionError('assistant_not_a_person')
 
         if 'full_name' in update_data:
             user.full_name = update_data['full_name']
@@ -759,7 +765,7 @@ class AuthService:
         can be tagged for the tenant that owns the account.
         """
         user = await db.scalar(select(User).where(User.email == email))
-        if not user:
+        if not user or user.is_assistant:
             return None
         return (
             create_password_reset_token(user.id),
@@ -786,7 +792,7 @@ class AuthService:
         if await token_blacklist.is_revoked(jti):
             raise ServiceRejectionError('invalid_reset_token')
         user = await db.get(User, user_id)
-        if not user:
+        if not user or user.is_assistant:
             raise ServiceRejectionError('invalid_reset_token')
         return user, jti, expires_at
 

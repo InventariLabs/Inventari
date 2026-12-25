@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -40,3 +41,21 @@ class UserContextDTO(BaseModel):
         if permission in self.permissions:
             return True
         return str(permission) in self.extra_permissions
+
+
+class AssistantDTO(BaseModel):
+    """An account an AI agent or an automation acts through."""
+
+    id: UUID
+    #: The name as an administrator typed it.
+    name: str
+    #: The name everything else shows, marked as an assistant's.
+    display_name: str
+    is_active: bool
+    #: The built-in level; ``role_id`` set means the custom role governs.
+    role: str
+    role_id: UUID | None = None
+    role_name: str | None = None
+    #: What its custom role carries and no assistant may hold: without effect.
+    ignored_permissions: list[str] = []
+    created_at: datetime

@@ -10,6 +10,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ._services_approver_validation import ensure_no_assistant_named
 from ._services_solvability import (
     NAMED_APPROVERS_CANNOT_DECIDE,
     NO_APPROVER_IN_ORGANIZATION,
@@ -38,8 +39,14 @@ async def validate_workflow_decidable(
 ) -> None:
     """Refuse a stage nobody could decide, unless that was accepted.
 
-    The refusal names the stage, so the reader knows which one to fix.
+    The refusal names the stage, so the reader knows which one to fix. A stage
+    naming an assistant is refused for that, not as one nobody can decide.
     """
+    await ensure_no_assistant_named(
+        db,
+        org_id,
+        (uid for stage in stages or [] for uid in named_approvers(stage)),
+    )
     if allow_undecidable:
         return
     stages = list(stages or [])

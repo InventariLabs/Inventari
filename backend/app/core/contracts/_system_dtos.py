@@ -170,6 +170,8 @@ class UserDTO(BaseModel):
     is_superuser: bool = False
     preferred_language: str | None = None
     created_at: datetime | None = None
+    #: An AI agent's or an automation's account: no mailbox, no sign-in.
+    is_assistant: bool = False
 
 
 class ItemAttachmentDTO(BaseModel):
@@ -192,6 +194,7 @@ class AuditLogDTO(BaseModel):
     id: UUID
     organization_id: UUID
     user_id: UUID | None = None
+    #: Who acted, as a label: a person's e-mail, an assistant's marked name.
     user_email: str | None = None
     action: str
     target_type: str
@@ -430,6 +433,8 @@ class RoleHolderDTO(BaseModel):
     id: UUID
     email: str
     full_name: str | None = None
+    #: An assistant's ``email`` is a placeholder; do not show it.
+    is_assistant: bool = False
 
 
 class SystemPermission(StrEnum):
@@ -517,6 +522,61 @@ API_KEY_WITHHELD_PERMISSIONS: frozenset[SystemPermission] = frozenset(
         SystemPermission.SYSTEM_CONFIG_WRITE,
     }
 )
+
+# --- What an assistant may hold ----------------------------------------------
+#
+# An assistant is an account an AI agent or an automation acts through. It
+# holds only what is listed here. A list of what is allowed, not of what is
+# forbidden: a permission nobody has judged, a new or outside module's
+# included, is refused until it is added. Left out on purpose: deciding
+# approvals and the other sign-offs, running a module's settings, purging,
+# and administration.
+ASSISTANT_ALLOWED_PERMISSIONS: frozenset[str] = frozenset(
+    {
+        'items:read',
+        'items:write',
+        'items:delete',
+        'categories:read',
+        'categories:write',
+        'locations:read',
+        'locations:write',
+        'partners:read',
+        'partners:write',
+        'org:read',
+        'approvals:read',
+        'approvals:write',
+        'equipment:read',
+        'equipment:write',
+        'example_widgets:read',
+        'example_widgets:write',
+        'maker:read',
+        'maker:write',
+        'mcp_server:use',
+        'printing:agent',
+        'purchase_orders:read',
+        'purchase_orders:write',
+        'recipes:read',
+        'recipes:write',
+        'recipes:consume',
+        'rentals:read',
+        'rentals:write',
+        'sales:read',
+        'sales:write',
+        'sales:margin',
+        'sales:invoicing',
+        'shopping_lists:read',
+        'shopping_lists:write',
+        'stats:read',
+        'stock_takes:read',
+        'stock_takes:write',
+        'vision:extract',
+        'warehouse:read',
+        'warehouse:write',
+    }
+)
+
+#: The built-in levels an assistant may be given. The others approve.
+ASSISTANT_LEVELS: tuple[str, ...] = ('viewer', 'user')
 
 #: The header a key travels in. A key is not a session token, and sharing
 #: `Authorization: Bearer` with the JWT made the server tell them apart by

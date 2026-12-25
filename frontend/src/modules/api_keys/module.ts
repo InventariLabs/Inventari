@@ -1,8 +1,9 @@
 import { lazy } from "react";
 import { KeyRound } from "lucide-react";
-import { moduleRegistry } from "@/lib/moduleRegistry";
+import { moduleRegistry, slotComponent } from "@/lib/moduleRegistry";
 
 const ApiKeysPage = lazy(() => import("./pages/ApiKeysPage"));
+const AssistantsSection = lazy(() => import("./components/AssistantsSection"));
 
 moduleRegistry.register({
   name: "api_keys",
@@ -15,6 +16,13 @@ moduleRegistry.register({
   },
   // Route handled through settingsSections (renders inside SettingsShell).
   routes: [],
+  slots: [
+    {
+      slot: "organization_people",
+      component: slotComponent(AssistantsSection),
+      priority: 100,
+    },
+  ],
   settingsSections: [
     {
       title: "api_keys:title",

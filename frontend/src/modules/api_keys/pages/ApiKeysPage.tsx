@@ -29,7 +29,10 @@ import CopyKeyDialog from "../components/CopyKeyDialog";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
-import type { ApiKeyCreated } from "../types";
+import type { ApiKey, ApiKeyCreated } from "../types";
+
+/** Whose key it is: an assistant goes by its name, a person by their address. */
+const holderOf = (key: ApiKey) => key.assistant_name ?? key.created_by_email;
 
 type ModalState =
   | { type: "none" }
@@ -168,7 +171,7 @@ export default function ApiKeysPage() {
                         <ApiKeyBadges apiKey={key} />
                       </span>
                       <span className="min-w-0 text-xs text-on-muted break-words">
-                        {key.created_by_email ?? t("table.issuedByUnknown")}
+                        {holderOf(key) ?? t("table.issuedByUnknown")}
                       </span>
                     </div>
                     <code className="block text-xs bg-surface-raised rounded px-2 py-1.5 font-mono break-all text-on-secondary">
@@ -287,8 +290,7 @@ export default function ApiKeysPage() {
                             {/* Whole on one line up to the cap; only a longer
                                 address breaks. */}
                             <span className="block w-max max-w-56 break-words">
-                              {key.created_by_email ??
-                                t("table.issuedByUnknown")}
+                              {holderOf(key) ?? t("table.issuedByUnknown")}
                             </span>
                           </td>
                           <td className="px-3 py-3 text-on-secondary">

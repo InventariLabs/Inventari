@@ -19,6 +19,10 @@ const authState = {
   isLoading: false,
 };
 
+// What modules add under the member list needs the app's module list, which
+// this page does not.
+vi.mock("@/components/Slot", () => ({ Slot: () => null }));
+
 vi.mock("@/store/authStore", () => ({
   useAuthStore: (selector?: (s: typeof authState) => unknown) =>
     selector ? selector(authState) : authState,

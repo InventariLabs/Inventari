@@ -148,6 +148,10 @@ class User(UserBase):
     created_at: datetime | None = None
     updated_at: datetime | None = None
     organization_name: str | None = None
+    #: An AI agent's or an automation's account. Its ``email`` is a
+    #: placeholder nothing is delivered to; do not show it. A factory, so the
+    #: published schema has no default and a client may leave the field out.
+    is_assistant: bool = Field(default_factory=bool)
     #: None: nobody has chosen one yet, and the client keeps the browser's.
     preferred_language: Language | None = None  # type: ignore[assignment]
     # Filled in by GET /auth/me only — the computed permission set for the

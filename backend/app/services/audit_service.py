@@ -44,6 +44,7 @@ from sqlalchemy import (
     Row,
     ScalarSelect,
     and_,
+    case,
     false,
     func,
     or_,
@@ -425,10 +426,10 @@ async def list_for_org_async(
     """Return audit entries for one organization, newest first.
 
     Each row is returned as ``(AuditLog, user_email | None)`` — the
-    email is resolved via LEFT JOIN on ``users.id`` so the UI can show
-    a human-readable label without a second round-trip. ``user_id`` is
-    retained on the AuditLog row for precision (email may change, the
-    UUID does not).
+    email (an assistant's marked name, it having none) is resolved via LEFT
+    JOIN on ``users.id`` so the UI can show a human-readable label without
+    a second round-trip. ``user_id`` is retained on the AuditLog row for
+    precision (email may change, the UUID does not).
 
     Filters compose with AND semantics. Limit caps result size to keep
     large orgs from materialising the entire history. Returns
@@ -490,7 +491,12 @@ async def list_for_org_async(
         extra: Sequence[ColumnElement[bool]], order: Sequence[Any], size: int
     ) -> list[Row[Any]]:
         result = await db.execute(
-            select(AuditLog, User.email.label('user_email'))
+            select(
+                AuditLog,
+                case((User.is_assistant, User.full_name), else_=User.email).label(
+                    'user_email'
+                ),
+            )
             .outerjoin(User, AuditLog.user_id == User.id)
             .where(*conditions, *extra)
             .order_by(*order)

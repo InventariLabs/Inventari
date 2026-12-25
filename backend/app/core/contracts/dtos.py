@@ -39,7 +39,7 @@ from ._analytics_dtos import (
     WastedQuantityDTO,
     WasteReportDTO,
 )
-from ._auth_dtos import UserContextDTO
+from ._auth_dtos import AssistantDTO, UserContextDTO
 from ._core_dtos import (
     CUSTOMER_ROLE_TYPES,
     SUPPLIER_ROLE_TYPES,
@@ -140,6 +140,8 @@ from ._system_dtos import (
     API_KEY_PERMISSIONS,
     API_KEY_PREFIX,
     API_KEY_WITHHELD_PERMISSIONS,
+    ASSISTANT_ALLOWED_PERMISSIONS,
+    ASSISTANT_LEVELS,
     AiConnectionCreateDTO,
     AiConnectionDTO,
     AiConnectionUpdateDTO,
@@ -170,6 +172,8 @@ __all__ = [
     'API_KEY_PERMISSIONS',
     'API_KEY_PREFIX',
     'API_KEY_WITHHELD_PERMISSIONS',
+    'ASSISTANT_ALLOWED_PERMISSIONS',
+    'ASSISTANT_LEVELS',
     'ActivityDTO',
     'AiConnectionCreateDTO',
     'AiConnectionDTO',
@@ -295,6 +299,7 @@ __all__ = [
     'UomCategoryDTO',
     'UomDTO',
     'UomInfoDTO',
+    'AssistantDTO',
     'UserContextDTO',
     'UserDTO',
     'UserProfileDTO',

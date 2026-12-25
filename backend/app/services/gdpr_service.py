@@ -34,7 +34,8 @@ from app.core.exceptions import ServiceRejectionError
 from app.core.logging import get_logger
 from app.core.token_blacklist import TokenBlacklist, token_blacklist
 from app.models.organization import OrganizationInvitation
-from app.models.user import RegistrationRequest, User
+from app.models.user import UNUSABLE_HASH, RegistrationRequest, User
+from app.services.assistant_service import switch_off_stranded_assistants_async
 
 logger = get_logger(__name__)
 
@@ -65,11 +66,15 @@ async def anonymize_user_async(
 
     user.email = f'deleted-{user_id.hex}@{ANONYMIZED_EMAIL_DOMAIN}'
     user.full_name = 'Deleted User'
-    user.hashed_password = secrets.token_hex(32)
+    user.hashed_password = UNUSABLE_HASH if user.is_assistant else secrets.token_hex(32)
     user.is_active = False
     # Free text an operator wrote when blocking the account; it can name
     # the person, and a closed account has nobody left to show it to.
     user.blocking_reason = None
+    if not user.is_assistant and user.organization_id:
+        await switch_off_stranded_assistants_async(
+            db, user.organization_id, departing_user_id=user.id, actor_user_id=None
+        )
 
     # Pre-signup registration requests carry the raw email and full name.
     # The request form keeps the address as it was typed, so it is matched

@@ -95,5 +95,36 @@
   "scopes": {
     "printing": "Printing only",
     "sales_invoicing": "Invoicing"
+  },
+  "assistants": {
+    "title": "Assistants",
+    "description": "An AI assistant or an automation that works under its own name, with its own key. It can never approve, reject or administer anything.",
+    "add": "Add assistant",
+    "addTitle": "Add an assistant",
+    "renameTitle": "Rename the assistant",
+    "namePlaceholder": "e.g. n8n, Home Assistant",
+    "mayDo": "What it may do",
+    "never": "It cannot sign in, be an administrator, or approve or reject anything.",
+    "keyNext": "Its key is shown once, in the next step.",
+    "rename": "Rename",
+    "switchOff": "Switch off",
+    "switchOn": "Switch on",
+    "switchedOff": "Switched off",
+    "switchedOffToast": "{{name}} is switched off. Its keys are refused from now on.",
+    "switchedOnToast": "{{name}} is switched on again.",
+    "newKey": "New key",
+    "replace": "Replace",
+    "replaceNamed": "Replace {{name}}",
+    "replaceTitle": "Replace the key",
+    "replaceMessage": "The old key of {{name}} stops working at once, and the new one is shown once.",
+    "roleOf": "What {{name}} may do",
+    "roleChanged": "What the assistant may do has been changed",
+    "none": "No assistants yet",
+    "noKey": "No active key, so nothing can work as this assistant.",
+    "withoutEffect": "Its role also grants what an assistant can never hold, so this has no effect: {{permissions}}",
+    "renameNamed": "Rename {{name}}",
+    "switchOffNamed": "Switch off {{name}}",
+    "switchOnNamed": "Switch on {{name}}",
+    "newKeyNamed": "New key for {{name}}"
   }
 }

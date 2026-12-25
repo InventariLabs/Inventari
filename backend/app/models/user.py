@@ -3,7 +3,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, String
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -24,8 +24,22 @@ def get_default_language() -> str:
     return os.getenv('DEFAULT_LANGUAGE', 'en')
 
 
+#: Stored in place of a password hash on an account nobody signs in as.
+UNUSABLE_HASH = '!'
+#: The domain of the placeholder that fills an assistant's unique e-mail
+#: column: nothing is delivered there (RFC 2606), and no screen shows it.
+ASSISTANT_EMAIL_DOMAIN = 'assistant.invalid'
+
+
 class User(Base):
     __tablename__ = 'users'
+    __table_args__ = (
+        CheckConstraint(
+            "NOT is_assistant OR (role IN ('viewer', 'user') "
+            "AND NOT is_superuser AND hashed_password = '!')",
+            name='ck_users_assistant_ceiling',
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
@@ -54,6 +68,21 @@ class User(Base):
     is_superuser: Mapped[bool] = mapped_column(
         default=False, server_default='false', index=True
     )
+
+    #: An account an AI agent or an automation acts through: no e-mail of its
+    #: own and no password, reached only by its API keys, never an
+    #: administrator or an approver.
+    is_assistant: Mapped[bool] = mapped_column(default=False, server_default='false')
+
+    @property
+    def journal_name(self) -> str:
+        """What an audit entry calls this account.
+
+        An assistant's address is a placeholder, so its marked name stands in.
+        """
+        if self.is_assistant and self.full_name:
+            return self.full_name
+        return self.email
 
     # SaaS Blocking
     is_blocked: Mapped[bool] = mapped_column(default=False, server_default='false')

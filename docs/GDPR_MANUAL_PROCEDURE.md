@@ -149,7 +149,8 @@ Effects (verified by `backend/tests/integration/test_gdpr_erasure.py`):
 - `users`: email → `deleted-<uuid>@anonymized.invalid`, `full_name` →
   `Deleted User`, password hash replaced with random bytes,
   `blocking_reason` cleared, `is_active = false` (all JWT and API-key auth
-  rejected immediately).
+  rejected immediately). When no other active person is left in the
+  organization, its assistant accounts are switched off too.
 - `registration_requests`: every request for the address, in whatever case
   it was typed, anonymized, invite token cleared.
 - `organization_invitations`: every invitation issued for that address has

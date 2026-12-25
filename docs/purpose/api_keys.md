@@ -8,6 +8,11 @@ password."
 The person whose key it is. An administrator can see that keys exist and revoke them, because a key
 that outlives its owner is the point of failure.
 
+A thing that works on its own, an AI agent or a home automation, gets an **assistant**: an account
+with a name and keys and nothing to sign in with. An administrator adds it, gives it what it may
+do, makes and ends its keys, and switches it off. That is the only account somebody else may issue
+a key for, so nobody can act under a colleague's name.
+
 Revoking one is only worth something if it can be seen to have happened and what the key did can
 still be read afterwards. A revoked key stays on the list, marked, with the date, and the journal
 carries the key's prefix on every entry a request authenticated with it wrote.
@@ -24,9 +29,12 @@ of those permissions, not whole paths. Some permissions no key ever holds: admin
 organization, its members, its settings, the installation's configuration and admin access. The
 key register itself sits behind the settings permission, so no key reaches it either.
 
+An assistant's key carries no list of its own: it may do what the assistant may do at the moment
+of the request, which never includes administering or approving.
+
 ## Outside the boundary
 - Whose actions the key's work is recorded as → the account it belongs to; its roles do not widen
-  or narrow what the key may do
+  or narrow what a person's key may do
 - The API it is used against → every module's own endpoints
 - Being told that something happened, rather than asking → **webhooks**
 

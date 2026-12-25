@@ -2412,7 +2412,8 @@ a link to the source code; the rest is for administrators.
 - **General** — the organization's name, currency and time zone; the details
   printed on documents (tax ID, address, logo); and **People**: members and
   their roles, registration requests (the instance's superuser only),
-  **Invite User** and issued invitations.
+  **Invite User** and issued invitations, and, with API Keys on,
+  **Assistants** (below).
   Also whether products used by modules show in general lists, and whether
   permanent deletion is allowed — for archived products and for archived
   equipment assets alike. Changing the currency does not convert
@@ -2449,16 +2450,44 @@ a link to the source code; the rest is for administrators.
   for the print agent's queue (its blank-label modes need a key that reads
   products). Each key's permissions are
   listed beside it. A key is shown once and travels in the `X-API-Key` header.
+  A key made here acts as you; for an AI agent or an automation that should
+  act under its own name, add an assistant instead.
 - **Webhooks** (with its module on) — **Add webhook**: a URL, a signing secret
   and the events that call it, with delivery logs kept 30 days unless
 **Log retention (days)** says otherwise.
 - **Approvals**, **MCP Server** and **Statistics** — the settings of those modules.
 
+**Assistants** are accounts for an AI agent or an automation (n8n, Home
+Assistant, a script): a name, what it may do, and its own keys. There is no
+e-mail and no password, so nobody signs in as one; only its keys work. An
+administrator adds one under **Settings → General → People → Add assistant**
+(the **API Keys** module must be on) and is shown its first key once, in the
+same step.
+
+- **What it may do** is **Viewer**, **Member**, or one of your own roles. An
+  assistant can never be an administrator, approve or reject anything, manage
+  members, roles, settings or keys. Only roles without any of that are offered,
+  and if a role it holds is widened later, the extra permissions have no effect
+  on it and its row names them.
+- **Its keys** follow it: narrow what the assistant may do and every key is
+  narrowed at once. Each can be replaced or revoked, and **New key** adds
+  another.
+- **Its name** carries the mark *(assistant)*, so the history, documents and
+  the audit log say who did something and that it was not a person.
+- **Switch off** stops all its keys from their next request. What it did stays
+  in the history, and switching it on brings the keys back. When the last person
+  of an organization leaves it, moves to another one or has their account
+  erased, its assistants are switched off.
+- An approval workflow can name an assistant under **Who it applies to**, never
+  as an approver. It is not offered where only a person makes sense, such as
+  an assignee, and is sent no mail.
+
 The **MCP Server** module (it needs **API Keys**) lets an AI agent work with the
 workspace over the Model Context Protocol. Its page, opened from the **MCP
 Server** tile on the launcher, shows the address the agent connects to. The
 agent sends an API key that has **Use the MCP endpoint** in the `X-API-Key`
-header. It is offered only the tools the key's other permissions allow,
+header — an assistant's key (above) has it, and what the agent writes is then
+recorded under the assistant. It is offered only the tools the key's other permissions allow,
 described in the language it asks for, and a quantity it writes in an unclear
 form or finer than three decimals is refused instead of rounded. An
 administrator lists the hosts the address answers on under **Settings → MCP

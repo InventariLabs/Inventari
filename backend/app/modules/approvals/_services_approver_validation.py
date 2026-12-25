@@ -45,7 +45,8 @@ async def ensure_approvers_in_org(
     org_id: UUID,
     approver_ids: Iterable[UUID | str],
 ) -> None:
-    """Raise ``ApprovalError`` when any of ``approver_ids`` is no user of org_id."""
+    """Refuse stage approvers who are not people of ``org_id``."""
+    approver_ids = list(approver_ids)
     invalid = await validate_approvers_in_org(db, org_id, approver_ids)
     if invalid:
         # Logged, not shown: UUIDs tell the reader nothing they can act on.
@@ -55,3 +56,47 @@ async def ensure_approvers_in_org(
             ', '.join(sorted(str(uid) for uid in invalid)),
         )
         raise ApprovalError.translated('approval_unknown_approvers')
+    await ensure_no_assistant_named(db, org_id, approver_ids)
+
+
+async def assistants_among(
+    db: AsyncSession, org_id: UUID, user_ids: Iterable[UUID]
+) -> set[UUID]:
+    """Which of these accounts are assistants, who never decide anything."""
+    ids = set(user_ids)
+    if not ids:
+        return set()
+    stmt = select(User.id).where(
+        User.id.in_(ids),
+        User.organization_id == org_id,
+        User.is_assistant.is_(True),
+    )
+    return set((await db.scalars(stmt)).all())
+
+
+async def ensure_no_assistant_named(
+    db: AsyncSession, org_id: UUID, approver_ids: Iterable[UUID | str]
+) -> None:
+    """Refuse a stage that names one of ``org_id``'s assistants as an approver."""
+    named = {UUID(str(uid)) for uid in approver_ids if uid}
+    if not named:
+        return
+    found = await db.scalar(
+        select(User.id)
+        .where(
+            User.id.in_(named),
+            User.organization_id == org_id,
+            User.is_assistant.is_(True),
+        )
+        .limit(1)
+    )
+    if found is not None:
+        raise ApprovalError.translated('approval_assistant_approver')
+
+
+async def ensure_a_person_decides(
+    db: AsyncSession, org_id: UUID, approver_id: UUID
+) -> None:
+    """Refuse an assistant deciding, whatever a workflow or a grant says."""
+    if await assistants_among(db, org_id, [approver_id]):
+        raise ApprovalError.translated('approval_assistant_cannot_decide')

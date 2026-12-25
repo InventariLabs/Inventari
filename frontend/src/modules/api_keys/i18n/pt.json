@@ -95,5 +95,36 @@
   "scopes": {
     "printing": "Somente impressão",
     "sales_invoicing": "Faturação"
+  },
+  "assistants": {
+    "title": "Assistentes",
+    "description": "Um assistente de IA ou uma automação que trabalha com o seu próprio nome e a sua própria chave. Nunca pode aprovar, rejeitar nem administrar nada.",
+    "add": "Adicionar assistente",
+    "addTitle": "Adicionar um assistente",
+    "renameTitle": "Mudar o nome do assistente",
+    "namePlaceholder": "p. ex. n8n, Home Assistant",
+    "mayDo": "O que pode fazer",
+    "never": "Não pode iniciar sessão, ser administrador nem aprovar ou rejeitar nada.",
+    "keyNext": "A chave é mostrada uma única vez, no passo seguinte.",
+    "rename": "Mudar o nome",
+    "switchOff": "Desativar",
+    "switchOn": "Ativar",
+    "switchedOff": "Desativado",
+    "switchedOffToast": "{{name}} está desativado. As suas chaves passam a ser recusadas.",
+    "switchedOnToast": "{{name}} está novamente ativado.",
+    "newKey": "Nova chave",
+    "replace": "Substituir",
+    "replaceNamed": "Substituir {{name}}",
+    "replaceTitle": "Substituir a chave",
+    "replaceMessage": "A chave antiga de {{name}} deixa de funcionar de imediato e a nova é mostrada uma única vez.",
+    "roleOf": "O que {{name}} pode fazer",
+    "roleChanged": "As permissões do assistente foram alteradas",
+    "none": "Ainda não há assistentes",
+    "noKey": "Sem chave ativa, por isso nada pode trabalhar como este assistente.",
+    "withoutEffect": "A sua função também concede o que um assistente nunca pode ter, por isso não tem efeito: {{permissions}}",
+    "renameNamed": "Mudar o nome de {{name}}",
+    "switchOffNamed": "Desativar {{name}}",
+    "switchOnNamed": "Ativar {{name}}",
+    "newKeyNamed": "Nova chave para {{name}}"
   }
 }

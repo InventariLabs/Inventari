@@ -128,6 +128,26 @@ administrators, and any member whose custom role carries `admin:access` or
 `system:config:write` — the second because, as above, it is administrator
 access under another name. Accounts that are switched off are not told.
 
+## What an assistant may hold
+
+An assistant account (`User.is_assistant`) belongs to an AI agent or an
+automation. It is given a level in `ASSISTANT_LEVELS` or a custom role, and its
+effective permissions are what that carries **and**
+`ASSISTANT_ALLOWED_PERMISSIONS` lists. Both constants live in
+`backend/app/core/contracts/_system_dtos.py`.
+
+- **A list of what is allowed.** A permission nobody has judged, including one
+  a new or outside module declares, is refused to an assistant until it is
+  added. There is no registration hook for it, on purpose: a module does not
+  decide what a machine may be trusted with.
+- **Applied twice.** Giving a level or role beyond the list is refused, and
+  `resolve_permission_strings_async` cuts to the list, so a role widened after
+  it was given does not widen the assistant.
+- **Never an administrator.** A check constraint on `users` keeps the built-in
+  level at `viewer` or `user` and the account off superuser.
+- **Never an approver.** The approvals module refuses to name one in a stage and
+  refuses its decision.
+
 ## Where the pieces live
 
 - `backend/app/api/roles.py` — the endpoints and their permission gates
