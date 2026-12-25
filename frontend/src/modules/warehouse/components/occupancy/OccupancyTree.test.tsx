@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@/test/utils";
 import { entry, shelfNode } from "@/test/factories/occupancy";
 import { OccupancyTree } from "./OccupancyTree";
-import { VIRTUALISE_FROM } from "./useWindowedRows";
+import { VIRTUALISE_FROM } from "@/modules/shared/hooks/useWindowedRows";
 
 // jsdom has no layout, so the virtualizer would see a window of zero height.
 // Hand the tree a window of rows 40..49 and check that is all it draws.

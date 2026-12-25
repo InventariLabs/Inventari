@@ -22,7 +22,7 @@ import {
   ownContents,
   type Translate,
 } from "./occupancyText";
-import { useWindowedRows } from "./useWindowedRows";
+import { useWindowedRows } from "@/modules/shared/hooks/useWindowedRows";
 
 const LOCATION_ROW = 44;
 const PRODUCT_ROW = 36;

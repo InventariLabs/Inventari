@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 
-/** From this many rows a list draws only the ones in view. */
+/** From this many rows a list draws only the ones in view, unless it says. */
 export const VIRTUALISE_FROM = 100;
 
 /** What a drawn row carries so that its real height is measured. */
@@ -16,23 +16,32 @@ const pageTop = (element: HTMLElement | null) =>
     ? Math.round(element.getBoundingClientRect().top + window.scrollY)
     : 0;
 
+const byIndex = (index: number) => index;
+
 /**
  * The rows of a long list that are in view, and the height of the rest.
  *
  * The page scrolls, not a box inside it, and the rows left out are stood in
  * for by a spacer row above and one below: a row taken out of flow stops being
  * a row of its list, for layout and for a screen reader. A row is as tall as
- * what it says, so a drawn one reports its real height.
+ * what it says, so a drawn one reports its real height. A list whose rows can
+ * be reordered or removed names them with `getItemKey`, so that a height stays
+ * with its row.
  */
 export function useWindowedRows<List extends HTMLElement>(
   count: number,
   estimateSize: (index: number) => number,
+  {
+    from = VIRTUALISE_FROM,
+    getItemKey = byIndex,
+  }: { from?: number; getItemKey?: (index: number) => string | number } = {},
 ) {
   const listRef = useRef<List>(null);
-  const virtual = count >= VIRTUALISE_FROM;
+  const virtual = count >= from;
   const virtualizer = useWindowVirtualizer({
     count,
     estimateSize,
+    getItemKey,
     overscan: 12,
     enabled: virtual,
     // Read again with every render: what stands above the list changes.

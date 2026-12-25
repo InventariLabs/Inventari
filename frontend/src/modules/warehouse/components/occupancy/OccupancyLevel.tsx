@@ -25,7 +25,7 @@ import {
   listedEntries,
   ownContents,
 } from "./occupancyText";
-import { useWindowedRows } from "./useWindowedRows";
+import { useWindowedRows } from "@/modules/shared/hooks/useWindowedRows";
 
 /** A row of two lines; one with a path under its name is taller. */
 const ROW = 64;
