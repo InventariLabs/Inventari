@@ -30,6 +30,8 @@ test.describe("Camera field entry — the product code", () => {
   test.beforeEach(async ({ page, camera: _camera, browserName }) => {
     test.skip(browserName === "webkit", NO_READS_IN_WEBKIT);
     await page.goto("/inventory/items/add");
+    // A home keeps the product code under this fold.
+    await page.getByRole("button", { name: /^More details/ }).click();
   });
 
   test("a read fills the barcode field and gives the camera back", async ({

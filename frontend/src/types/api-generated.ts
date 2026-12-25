@@ -21502,13 +21502,13 @@ export interface components {
          * ItemListResponse
          * @description Paginated response for the items list endpoint.
          *
-         *     Concrete specialisation of PaginatedResponse[Item] — provides a stable
+         *     Concrete specialisation of PaginatedResponse[ItemListRow] — provides a stable
          *     named type for OpenAPI schema generation and frontend TypeScript codegen.
          *     Defaults maintained for backward compatibility.
          */
         ItemListResponse: {
             /** Items */
-            items: components["schemas"]["Item"][];
+            items: components["schemas"]["ItemListRow"][];
             /** Total */
             total: number;
             /**
@@ -21531,6 +21531,121 @@ export interface components {
              * @default false
              */
             total_capped: boolean;
+        };
+        /**
+         * ItemListRow
+         * @description A row of the items list: a record, or the records of one product.
+         */
+        ItemListRow: {
+            /** Name */
+            name: string;
+            /** Brand */
+            brand?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Uom Id */
+            uom_id?: string | null;
+            /**
+             * Quantity
+             * @default 1.0
+             */
+            quantity: string;
+            /** Barcode */
+            barcode?: string | null;
+            /** Serial Number */
+            serial_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Freeze Date */
+            freeze_date?: string | null;
+            /** Shelf Location */
+            shelf_location?: string | null;
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            } | null;
+            /** Weight Value */
+            weight_value?: number | null;
+            /** Weight Uom Id */
+            weight_uom_id?: string | null;
+            /** Volume Value */
+            volume_value?: number | null;
+            /** Volume Uom Id */
+            volume_uom_id?: string | null;
+            /** Purchase Price */
+            purchase_price?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Category Id */
+            category_id?: string | null;
+            /** Template Id */
+            template_id?: string | null;
+            /** Label Code */
+            label_code?: string | null;
+            /**
+             * Added Date
+             * Format: date
+             */
+            added_date: string;
+            /** Image Url */
+            image_url?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+            category?: components["schemas"]["Category"] | null;
+            template?: components["schemas"]["ProductTemplate"] | null;
+            /** Min Quantity */
+            min_quantity?: number | null;
+            /** Weight */
+            weight?: string | null;
+            /** Weight Unit */
+            weight_unit?: string | null;
+            uom?: components["schemas"]["UomInfoWithCategory"] | null;
+            /** Source Document Id */
+            source_document_id?: string | null;
+            /** Use By Date */
+            use_by_date?: string | null;
+            /** Effective Expiry Date */
+            effective_expiry_date?: string | null;
+            /** Lot Name */
+            lot_name?: string | null;
+            /** Reserved Quantity */
+            reserved_quantity?: string | null;
+            /** Available Quantity */
+            available_quantity?: string | null;
+            /** Production Order Number */
+            production_order_number?: string | null;
+            /**
+             * Is Deleted
+             * @default false
+             */
+            is_deleted: boolean;
+            /** Deleted At */
+            deleted_at?: string | null;
+            /** Deleted By */
+            deleted_by?: string | null;
+            /** Deletion Reason */
+            deletion_reason?: string | null;
+            packs?: components["schemas"]["ProductPacks"] | null;
         };
         /** ItemMove */
         ItemMove: {
@@ -28132,6 +28247,18 @@ export interface components {
             composition?: boolean;
             /** Auto Width */
             auto_width?: boolean;
+        };
+        /**
+         * ProductPacks
+         * @description The records one row of a per-product list stands for.
+         */
+        ProductPacks: {
+            /** Ids */
+            ids: string[];
+            /** Quantity */
+            quantity: string;
+            /** Places */
+            places: number;
         };
         /**
          * ProductProfile
@@ -42413,6 +42540,8 @@ export interface operations {
                 source_document_id?: string | null;
                 /** @description Comma-separated product template UUIDs. Narrows the list to items built on those templates; a module supplies the set (e.g. the templates that have a formula). Empty means no filter. */
                 template_ids?: string;
+                /** @description One row per product instead of one per record: the record that goes first stands for the matching records of its product, and `packs` says what they hold together. `total`, the page and the sorting then count products. Records counted in units that do not convert into one another stay in separate rows. */
+                per_product?: boolean;
                 limit?: number;
                 offset?: number;
                 /** @description Field to sort by (created_at, name, quantity, expiry_date) */

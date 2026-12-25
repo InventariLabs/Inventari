@@ -8365,6 +8365,18 @@
             "description": "Comma-separated product template UUIDs. Narrows the list to items built on those templates; a module supplies the set (e.g. the templates that have a formula). Empty means no filter."
           },
           {
+            "name": "per_product",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "One row per product instead of one per record: the record that goes first stands for the matching records of its product, and `packs` says what they hold together. `total`, the page and the sorting then count products. Records counted in units that do not convert into one another stay in separate rows.",
+              "default": false,
+              "title": "Per Product"
+            },
+            "description": "One row per product instead of one per record: the record that goes first stands for the matching records of its product, and `packs` says what they hold together. `total`, the page and the sorting then count products. Records counted in units that do not convert into one another stay in separate rows."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -73719,7 +73731,7 @@
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/Item"
+              "$ref": "#/components/schemas/ItemListRow"
             },
             "type": "array",
             "title": "Items"
@@ -73755,7 +73767,475 @@
           "total"
         ],
         "title": "ItemListResponse",
-        "description": "Paginated response for the items list endpoint.\n\nConcrete specialisation of PaginatedResponse[Item] \u2014 provides a stable\nnamed type for OpenAPI schema generation and frontend TypeScript codegen.\nDefaults maintained for backward compatibility."
+        "description": "Paginated response for the items list endpoint.\n\nConcrete specialisation of PaginatedResponse[ItemListRow] \u2014 provides a stable\nnamed type for OpenAPI schema generation and frontend TypeScript codegen.\nDefaults maintained for backward compatibility."
+      },
+      "ItemListRow": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Id"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity",
+            "default": "1.0"
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "serial_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial Number"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "freeze_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freeze Date"
+          },
+          "shelf_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Location"
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metadata"
+          },
+          "weight_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 99999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Value"
+          },
+          "weight_uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Uom Id"
+          },
+          "volume_value": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 99999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Value"
+          },
+          "volume_uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Uom Id"
+          },
+          "purchase_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Price"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Location Id"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "label_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Code"
+          },
+          "added_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Added Date"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Category"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "template": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductTemplate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "min_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Quantity"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "weight_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Unit"
+          },
+          "uom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UomInfoWithCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_document_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Document Id"
+          },
+          "use_by_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Use By Date"
+          },
+          "effective_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Expiry Date"
+          },
+          "lot_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Name"
+          },
+          "reserved_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserved Quantity"
+          },
+          "available_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Quantity"
+          },
+          "production_order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Order Number"
+          },
+          "is_deleted": {
+            "type": "boolean",
+            "title": "Is Deleted",
+            "default": false
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
+          "deleted_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted By"
+          },
+          "deletion_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deletion Reason"
+          },
+          "packs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductPacks"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id",
+          "location_id",
+          "added_date",
+          "created_at",
+          "updated_at",
+          "version"
+        ],
+        "title": "ItemListRow",
+        "description": "A row of the items list: a record, or the records of one product."
       },
       "ItemMove": {
         "properties": {
@@ -92152,6 +92632,34 @@
         ],
         "title": "ProductLabelExport",
         "description": "Products whose barcode labels to draw, and how: the preview and download."
+      },
+      "ProductPacks": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Ids"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "places": {
+            "type": "integer",
+            "title": "Places"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids",
+          "quantity",
+          "places"
+        ],
+        "title": "ProductPacks",
+        "description": "The records one row of a per-product list stands for."
       },
       "ProductProfile": {
         "properties": {

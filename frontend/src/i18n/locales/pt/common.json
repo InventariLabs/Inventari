@@ -1529,7 +1529,8 @@
     "archiveNamed": "Arquivar {{name}}",
     "cloneNamed": "Duplicar {{name}}",
     "closeToast": "Fechar notificação",
-    "toastsRegion": "Notificações"
+    "toastsRegion": "Notificações",
+    "whatIs": "O que significa “{{field}}”?"
   },
   "dnd": {
     "instructions": "Para pegar um elemento arrastável, pressione a barra de espaço. Durante o arrasto, use as setas para mover o elemento. Pressione espaço novamente para soltar o elemento na nova posição, ou pressione Esc para cancelar.",

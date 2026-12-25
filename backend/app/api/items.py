@@ -39,6 +39,8 @@ from app.schemas.item import (
     ItemBulkUpdate,
     ItemCreate,
     ItemListResponse,
+    ItemListRow,
+    ProductPacks,
 )
 from app.services.items import (
     bulk_update_items as bulk_update_items_service,
@@ -130,6 +132,16 @@ async def get_items(
             'templates that have a formula). Empty means no filter.'
         ),
     ),
+    per_product: bool = Query(
+        False,
+        description=(
+            'One row per product instead of one per record: the record that '
+            'goes first stands for the matching records of its product, and '
+            '`packs` says what they hold together. `total`, the page and the '
+            'sorting then count products. Records counted in units that do '
+            'not convert into one another stay in separate rows.'
+        ),
+    ),
     limit: int = Query(100, ge=1, le=1000),
     offset: int = Query(0, ge=0),
     sort_by: str | None = Query(
@@ -176,6 +188,7 @@ async def get_items(
         else None
     )
 
+    packs: dict[UUID, ProductPacks] = {}
     items, total = await db.run_sync(
         lambda s: get_items_service(
             db=s,
@@ -206,11 +219,15 @@ async def get_items(
             # A large organization's list is not counted to the last row on
             # every page; the footer's sums carry the exact count.
             count_cap=LIST_COUNT_CAP,
+            product_packs=packs if per_product else None,
         )
     )
 
     return ItemListResponse.from_slice(
-        items=[ItemSchema.model_validate(i) for i in items],
+        items=[
+            ItemListRow.model_validate(i).model_copy(update={'packs': packs.get(i.id)})
+            for i in items
+        ],
         offset=offset,
         limit=limit,
         total=total,

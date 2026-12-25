@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useIsHomeProfile } from "@/module-sdk";
 import { useMoney } from "@/hooks/useMoney";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
@@ -45,6 +46,8 @@ export default function ItemsTotalsFooter({ aggregates }: Props) {
   const money = useMoney();
   const orgCurrency = useOrganizationCurrency();
   const showInventoryValue = useShowInventoryValue();
+  // A per-product list has a row for a product, so it counts those.
+  const perProduct = useIsHomeProfile();
 
   if (!aggregates || aggregates.count === 0) return null;
   // The switch, not the API, decides whether a figure is offered at all:
@@ -60,7 +63,9 @@ export default function ItemsTotalsFooter({ aggregates }: Props) {
         {t("totals.label")}
       </span>
       <span className="text-sm text-on-secondary tabular-nums">
-        {t("totals.positions", { count: aggregates.count })}
+        {perProduct
+          ? t("packs.products", { count: aggregates.product_count })
+          : t("totals.positions", { count: aggregates.count })}
       </span>
       {(aggregates.counted_units ?? []).map((unit) => (
         <span

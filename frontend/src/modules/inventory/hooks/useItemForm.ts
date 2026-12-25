@@ -46,10 +46,15 @@ import { formatQuantityLocalized, makeTDynamic } from "@/lib/i18nHelpers";
 import { getLabel } from "@/modules/inventory/components/FieldRenderers/helpers";
 import type { CoreFormName } from "@/lib/moduleRegistry/moduleInterfaces";
 import type { StorageLocationSummary } from "@/types";
-import { useIsWarehouseWorkspace, useLocationsById } from "@/module-sdk";
+import {
+  useIsWarehouseWorkspace,
+  useLocationsById,
+  useIsHomeProfile,
+} from "@/module-sdk";
 import type { LocationScope } from "@/module-sdk";
 import { useStorageOffer } from "./useStorageOffer";
 import { frozenExpiry, useProposedExpiry } from "./useProposedExpiry";
+import { pricePerUnit } from "../lib/packs";
 import { withBatchFields, type ScannedBatch } from "../lib/scannedBatch";
 export interface ItemFormData {
   // Index signature required because uom field is a nested object
@@ -542,6 +547,8 @@ export function useItemForm({
   // warehouse can be the organization's profile or its one focused module.
   const warehouseProfile = useIsWarehouseWorkspace();
   const defaultQuantity = warehouseProfile ? "" : "1";
+  // A home is asked what the whole amount cost; the record keeps a unit's.
+  const pricedAsBought = useIsHomeProfile() && form === "item_create";
 
   const { formData, setFormData, restateFormData } = useFormState(
     () => initialFormState(initialData, lastItem, defaultQuantity),
@@ -877,6 +884,14 @@ export function useItemForm({
         { templateUomId, isConfirmedChoice, initialUomId },
       );
 
+      const { purchase_price: paid, quantity } = submission;
+      if (pricedAsBought && paid && quantity) {
+        submission.purchase_price = pricePerUnit(
+          Number(paid),
+          Number(quantity),
+        );
+      }
+
       // Only a new product feeds the batch-mode memory: fixing a category on an
       // existing record must not set the default for the next new one, or a
       // correction on one item becomes a wrong value on the next.
@@ -899,6 +914,7 @@ export function useItemForm({
       retryUnitLookup,
       templateUomId,
       initialUomId,
+      pricedAsBought,
     ],
   );
 

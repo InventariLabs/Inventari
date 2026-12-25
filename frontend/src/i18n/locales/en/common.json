@@ -1525,7 +1525,8 @@
     "archiveNamed": "Archive {{name}}",
     "cloneNamed": "Clone {{name}}",
     "closeToast": "Close notification",
-    "toastsRegion": "Notifications"
+    "toastsRegion": "Notifications",
+    "whatIs": "What does {{field}} mean?"
   },
   "dnd": {
     "instructions": "To pick up a draggable element, press the space bar. While dragging, use the arrow keys to move the element. Press space again to drop the element in its new position, or press escape to cancel.",

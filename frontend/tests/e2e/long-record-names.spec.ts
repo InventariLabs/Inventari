@@ -264,7 +264,7 @@ test.describe("long names stay inside their row", () => {
       await expectNoSidewaysScroll(page);
     });
 
-    test(`${width}px: a location's product card keeps its name and its action`, async ({
+    test(`${width}px: a location's product row keeps its name and opens its actions`, async ({
       page,
       authenticatedPage,
     }) => {
@@ -287,12 +287,13 @@ test.describe("long names stay inside their row", () => {
 
       // A tap on the row opens the product's own card, which holds the action.
       await name.getByRole("link", { name: LONG_NAME }).click();
-      const opened = page.getByRole("dialog", { name: LONG_NAME });
-      await expect(opened).toBeVisible();
-      const heading = opened.getByRole("heading", { name: LONG_NAME });
+      const sheet = page.getByRole("dialog", { name: LONG_NAME, exact: true });
+      await expect(sheet).toBeVisible();
+      const heading = sheet.getByRole("heading", { name: LONG_NAME });
       const headingClip = await laidOut(heading);
       expect(headingClip.scroll).toBeLessThanOrEqual(headingClip.client);
-      const remove = opened.getByRole("button", { name: /^Remove 1/ });
+      const remove = sheet.getByRole("button", { name: "Delete product" });
+      await remove.scrollIntoViewIfNeeded();
       await expect(remove).toBeVisible();
       expectInside((await remove.boundingBox())!, width);
       await expectNoSidewaysScroll(page);

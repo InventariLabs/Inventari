@@ -80,6 +80,17 @@ says what the release does rather than what changed since them.
 - The search box finds an order by its number and by the customer's name.
 - The installer names where to write when something is unclear or does not
   work, at the end of an installation and of an update.
+- An order for goods made to order is finished in one step. **Made, hand over**
+  shows what will be recorded as made and what goes out, then writes the
+  receipt and the goods issue together. Only what is missing is added to what
+  is on the shelf, and a product with a recipe is sent to production instead.
+  The rest of the order is listed beside it, and is finished when the run is
+  done.
+- An order says what is left to pay on the whole of it. With 50 paid ahead on
+  an order of 200 it says 150 before anything is handed over.
+- At home, a product's card lists each pack with its amount, best-before date
+  and place, marks the one to eat first and totals them. **Add pack** asks the
+  amount, the date and an optional price.
 
 ### Changed
 
@@ -249,6 +260,13 @@ says what the release does rather than what changed since them.
   product's page links the file where it printed its address. Save a PDF or
   a picture from the tab it opens in. For a module: `AttachmentLink` in
   `@/module-sdk` is that link.
+- At home, the product list has one row per product instead of one per pack.
+- At home, the product forms ask what a person knows about a thing; brand,
+  codes, alerts, stock-rotation and category fields wait under **More
+  details**, and a new product's price is the price of the whole amount.
+- New home organizations issue food that expires first.
+- The explanation of FIFO and FEFO opens from a "?" beside the question. For a
+  module: `HelpField` in `@/module-sdk` is a labelled field with that "?".
 
 ### Fixed
 

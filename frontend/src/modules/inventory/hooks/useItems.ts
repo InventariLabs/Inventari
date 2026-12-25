@@ -5,6 +5,11 @@ import type { Item, ItemAggregates, ItemListResponse } from "@/types";
 import { queryKeys } from "@/hooks/queries/keys";
 
 export type ItemsParams = {
+  /**
+   * One row per product instead of one per record; each row then carries
+   * `packs`, the records it stands for.
+   */
+  per_product?: boolean;
   location_id?: string;
   category_id?: string;
   context_tag?: string;
@@ -89,10 +94,12 @@ export function useHiddenItemCount(
   isLoading: boolean,
   total: number | undefined,
   isNarrowed: boolean,
+  /** Set when the list it is compared with counts products, not records. */
+  perProduct?: boolean,
 ): number {
   const shouldProbe = excludeModuleContexts && !isLoading && !isNarrowed;
   const { data, isError } = useItems(
-    { exclude_module_contexts: false, limit: 1 },
+    { exclude_module_contexts: false, limit: 1, per_product: perProduct },
     true,
     { enabled: shouldProbe },
   );

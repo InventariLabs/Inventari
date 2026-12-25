@@ -1,4 +1,4 @@
-import { Camera, ExternalLink, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import type { FieldDefinition, CategoryDTO } from "@/types";
@@ -7,16 +7,20 @@ import { Input } from "@/components/ui/Input";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import UnifiedFieldRenderer from "../UnifiedFieldRenderer";
 import type { TemplateUnitPrompt } from "@/modules/inventory/hooks/useItemForm";
-import { LocationCombobox } from "@/module-sdk";
+import { LocationCombobox, useIsHomeProfile } from "@/module-sdk";
 import ExistingProductSuggestions from "./ExistingProductSuggestions";
 import { PurchasePriceNote } from "./PurchasePriceNote";
+import { ManageLocationsLink } from "./ManageLocationsLink";
+import { PhotoTile } from "./PhotoTile";
+import HomeProductForm from "./HomeProductForm";
+import type { StoredShelfLife } from "./ShelfLifeSection";
 
 export interface CategoriesFailure {
   error: unknown;
   retry: () => void;
 }
 
-interface ProductFormContentProps {
+export interface ProductFormContentProps {
   formData: Record<string, unknown>;
   onChange: (key: string, value: unknown, isMetadata?: boolean) => void;
   onFileSelect?: (fieldKey: string, file: File) => void;
@@ -59,72 +63,13 @@ interface ProductFormContentProps {
    * link (a way into a write screen) are drawn plain or left out here.
    */
   readOnly?: boolean;
-}
-
-/**
- * The photo tile: a label that takes a file where the reader may change the
- * product, a plain frame showing the picture where they may not.
- */
-function PhotoTile({
-  preview,
-  readOnly,
-  onPreview,
-  onImageSelect,
-}: {
-  preview: string | null;
-  readOnly: boolean;
-  onPreview: (url: string | null) => void;
-  onImageSelect?: (file: File) => void | Promise<void>;
-}) {
-  const { t } = useTranslation(["items", "common"]);
-  const photo = preview ? (
-    <img
-      src={preview}
-      // `contain` on a phone, where the box is a wide strip.
-      className="w-full h-full object-contain sm:object-cover"
-      alt={t("common:a11y.imagePreview")}
-      loading="lazy"
-    />
-  ) : (
-    <Camera size={22} className="text-on-muted" />
-  );
-  if (readOnly) {
-    return (
-      <div className="w-full h-16 sm:w-24 sm:h-24 rounded-xl border border-border bg-surface flex flex-col items-center justify-center overflow-hidden shrink-0">
-        {photo}
-      </div>
-    );
-  }
-  return (
-    <label className="w-full h-16 sm:w-24 sm:h-24 rounded-xl border border-dashed border-border bg-surface flex flex-col items-center justify-center cursor-pointer hover:bg-primary-50 hover:border-primary-300 transition-all overflow-hidden shrink-0">
-      {photo}
-      <input
-        type="file"
-        className="hidden"
-        accept="image/*"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          // Emptied so that picking this file again, after a refusal
-          // say, is a change the browser reports.
-          e.target.value = "";
-          if (file) {
-            // The local preview bridges the wait for an upload;
-            // once the handler's promise settles it must not land
-            // over whatever the handler put on show.
-            let settled = false;
-            const reader = new FileReader();
-            reader.onloadend = () => {
-              if (!settled) onPreview(reader.result as string);
-            };
-            reader.readAsDataURL(file);
-            void onImageSelect?.(file)?.finally(() => {
-              settled = true;
-            });
-          }
-        }}
-      />
-    </label>
-  );
+  /** An existing product's own numbers are edited; `shared` marks one from the
+   * shared catalogue, `stored` is what it keeps. Read by the home form only. */
+  product?: { shared: boolean; stored?: StoredShelfLife };
+  /** What a module adds, under the home form's "More details". */
+  moreExtra?: ReactNode;
+  /** The home form starts with "More details" open. */
+  openMore?: boolean;
 }
 
 /**
@@ -137,7 +82,15 @@ function PhotoTile({
  * is built from, so the picker the form shows and the payload cannot disagree
  * about one choice.
  */
-export default function ProductFormContent({
+export default function ProductFormContent(props: ProductFormContentProps) {
+  return useIsHomeProfile() ? (
+    <HomeProductForm {...props} />
+  ) : (
+    <FullProductForm {...props} />
+  );
+}
+
+function FullProductForm({
   formData,
   onChange,
   onFileSelect,
@@ -158,10 +111,9 @@ export default function ProductFormContent({
 }: ProductFormContentProps) {
   const { t } = useTranslation(["items", "categories", "common"]);
 
-  // The shortcut below the picker and the field itself have to agree on
-  // whether anything is chosen.
+  // The link below the picker and the field itself have to agree on whether
+  // anything is chosen.
   const storageValue = (formData.location_id as string) || "";
-  const selectedStorageId = storageValue;
 
   // Define field groups for layout (Sync with ItemEditModal)
   const FIELD_GROUPS = {
@@ -319,29 +271,7 @@ export default function ProductFormContent({
               </Button>
             )}
             {!readOnly && (
-              <a
-                href={
-                  selectedStorageId
-                    ? // With a place chosen it opens that place's edit sheet.
-                      // Without the parameter it would land on the location's
-                      // product list and leave one more click to guess.
-                      `/inventory/locations/${selectedStorageId}?configure=true`
-                    : "/inventory/locations"
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                // The link-text token: `primary-500` measured 2.53:1 on white
-                // at 12px, where AA asks 4.5:1 in both themes.
-                className="flex min-h-6 items-center gap-1 text-xs text-on-primary hover:underline"
-                title={
-                  selectedStorageId
-                    ? t("configureStorageTitle")
-                    : t("manageStoragesTitle")
-                }
-              >
-                <ExternalLink size={12} />
-                {t("manageStorages")}
-              </a>
+              <ManageLocationsLink locationId={storageValue || undefined} />
             )}
           </div>
         </div>

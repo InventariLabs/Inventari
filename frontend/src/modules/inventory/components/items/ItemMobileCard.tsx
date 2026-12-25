@@ -11,6 +11,12 @@ import { ProductNameLink } from "../productRow";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { itemSku, productCode } from "@/types";
 
+import {
+  hasSeveralPacks,
+  packCount,
+  rowAmount,
+  type ListRow,
+} from "@/modules/inventory/lib/packs";
 import BatchName from "./BatchName";
 import ExpiryChip from "./ExpiryChip";
 import { toAmount } from "@/utils/formatters";
@@ -25,7 +31,7 @@ import { useCardSwipe } from "./useCardSwipe";
 import { useRecordPlaceName } from "./useRecordPlaceName";
 
 interface ItemMobileCardProps {
-  item: Item;
+  item: ListRow;
   storages?: StorageLocationSummary[];
   categories?: CategoryDTO[];
   onItemClick: (item: Item) => void;
@@ -169,8 +175,11 @@ export default memo(function ItemMobileCard({
   // down: selection mode, where a drag must scroll, and an account that may
   // not write at all. One name for both, because the swipes behave
   // identically either way.
+  // A swipe books out one record, so a row of several packs takes none.
+  const several = hasSeveralPacks(item);
+  const amount = rowAmount(item);
   const swipe = useCardSwipe(item, {
-    locked: selectionMode || !canWrite,
+    locked: several || selectionMode || !canWrite,
     onConsume,
     onSwipeExit,
     swipeHint,
@@ -189,13 +198,14 @@ export default memo(function ItemMobileCard({
   // The quantity crosses the wire as a Decimal string; the comparison runs
   // on the number it denotes (TECHNICAL_DECISIONS §18).
   const isLow =
-    hasThreshold && (toAmount(item.quantity) ?? 0) <= (item.min_quantity ?? 0);
+    hasThreshold && (toAmount(amount) ?? 0) <= (item.min_quantity ?? 0);
 
   // A partly used package says what is left in the product's own weight or
   // volume unit; the badge carries the remainder and the line below the
   // name carries the full sentence.
-  const partial = usePartialPackage()(item);
-  const badge = badgeQuantity(t, item, partial);
+  const partialOf = usePartialPackage();
+  const partial = several ? null : partialOf(item);
+  const badge = badgeQuantity(t, { ...item, quantity: amount }, partial);
 
   const checkboxId = useId();
   const name = (
@@ -266,12 +276,21 @@ export default memo(function ItemMobileCard({
             )}
           </h3>
 
-          <ItemIdentifiers item={item} t={t} />
+          {!several && <ItemIdentifiers item={item} t={t} />}
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <PlaceLine
-              place={getStorageName(item.location_id, item.shelf_location)}
+              place={
+                item.packs && item.packs.places > 1
+                  ? t("items:packs.places", { count: item.packs.places })
+                  : getStorageName(item.location_id, item.shelf_location)
+              }
             />
+            {several && (
+              <span className="text-xs font-medium text-on-secondary">
+                {t("items:packs.count", { count: packCount(item) })}
+              </span>
+            )}
             {previousPlace && (
               <div
                 data-testid="item-previous-location"
@@ -300,9 +319,9 @@ export default memo(function ItemMobileCard({
               </div>
             )}
 
-            <BatchName item={item} />
+            {!several && <BatchName item={item} />}
 
-            {isOpenedRecord(item) && (
+            {!several && isOpenedRecord(item) && (
               <Badge variant="info" className="px-1.5 py-0">
                 {t("items:stock.opened")}
               </Badge>

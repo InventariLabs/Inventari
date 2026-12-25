@@ -38,6 +38,8 @@ interface ComputeContext {
    * amount required: only a catalogue being stocked from scratch can leave
    * the field empty and mean zero. Defaults to an edit. */
   isCreate?: boolean;
+  /** The form asks every new product's price, stock value shown or not. */
+  asksPrice?: boolean;
 }
 
 // A chosen category speaks for itself; one with no context of its own (made
@@ -102,6 +104,7 @@ export function computeFieldDefinitions({
   profileContext,
   warehouseWorkspace = false,
   isCreate = false,
+  asksPrice = false,
 }: ComputeContext): FieldDefinition[] {
   const definedFields: FieldDefinition[] = [];
   const processedKeys = new Set<string>();
@@ -179,6 +182,8 @@ export function computeFieldDefinitions({
     ) {
       fieldDef.visible = false;
     }
+    // A home's new product is asked what it cost, whatever the place tracks.
+    if (asksPrice && key === "purchase_price") fieldDef.visible = true;
 
     if (key === "quantity" && warehouseWorkspace && isCreate) {
       // A warehouse catalogues goods before they arrive: an empty amount on
