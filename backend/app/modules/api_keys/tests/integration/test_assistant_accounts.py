@@ -10,17 +10,19 @@ from uuid import UUID, uuid4
 
 import pytest
 from fastapi import status
-from httpx import AsyncClient
+from httpx import AsyncClient, Response
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import AuditAction
 from app.core.public_api import core_api
 from app.core.testing import auth_headers_for
 from app.models.audit_log import AuditLog
 from app.models.organization import Organization, OrganizationInvitation
 from app.models.role import Role, UserRole
 from app.models.user import User
+from app.services.gdpr_service import anonymize_user_async
 from app.services.token_service import (
     create_password_reset_token,
     create_refresh_token,
@@ -661,3 +663,163 @@ class TestItIsNotOneOfThePeople:
             organization_id=org.id,
             permission='sales:invoicing',
         )
+
+
+async def _move_elsewhere(
+    client: AsyncClient, db: AsyncSession, mover: User
+) -> Response:
+    """*mover* follows an invitation into an organization of somebody else."""
+    other = Organization(name='Elsewhere', enabled_modules=['api_keys'])
+    db.add(other)
+    await db.commit()
+    their_admin = await _member(db, other, 'other@example.com', 'admin', 'Other')
+    invited = await client.post(
+        '/api/v1/organizations/my/invitation-code',
+        json={'role': 'user', 'email': mover.email},
+        headers=auth_headers_for(their_admin),
+    )
+    assert invited.status_code == status.HTTP_200_OK, invited.text
+    return await client.post(
+        '/api/v1/organizations/join',
+        json={'code': invited.json()['code']},
+        headers=auth_headers_for(mover),
+    )
+
+
+async def _switch_offs(db: AsyncSession, added: dict[str, Any]) -> list[AuditLog]:
+    entries = await db.scalars(
+        select(AuditLog).where(
+            AuditLog.target_id == UUID(added['assistant']['id']),
+            AuditLog.action == AuditAction.UPDATE,
+        )
+    )
+    return list(entries.all())
+
+
+async def _is_on(db: AsyncSession, added: dict[str, Any]) -> bool:
+    return bool(
+        await db.scalar(
+            select(User.is_active).where(User.id == UUID(added['assistant']['id']))
+        )
+    )
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+class TestTheLastPersonGoes:
+    """No organization keeps a working assistant and nobody who can reach it."""
+
+    async def test_moving_away_switches_the_assistant_off(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        boss: dict[str, str],
+        admin: User,
+    ) -> None:
+        added = await _add(real_async_client, boss)
+
+        moved = await _move_elsewhere(real_async_client, real_async_db_session, admin)
+
+        assert moved.status_code == status.HTTP_200_OK, moved.text
+        assert await _is_on(real_async_db_session, added) is False
+        refused = await real_async_client.get(ME, headers=_key(added))
+        assert refused.status_code == status.HTTP_401_UNAUTHORIZED, refused.text
+        entry = (await _switch_offs(real_async_db_session, added))[0]
+        assert entry.user_id == admin.id
+        assert entry.snapshot == {
+            'name': 'n8n (assistant)',
+            'before': {'is_active': True},
+            'after': {'is_active': False},
+        }
+
+    async def test_one_already_off_is_not_journalled_again(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        boss: dict[str, str],
+        admin: User,
+    ) -> None:
+        added = await _add(real_async_client, boss)
+        off = await real_async_client.patch(
+            f'{ASSISTANTS}/{added["assistant"]["id"]}',
+            json={'is_active': False},
+            headers=boss,
+        )
+        assert off.status_code == status.HTTP_200_OK, off.text
+
+        moved = await _move_elsewhere(real_async_client, real_async_db_session, admin)
+
+        assert moved.status_code == status.HTTP_200_OK, moved.text
+        assert len(await _switch_offs(real_async_db_session, added)) == 1
+
+    async def test_a_move_refused_for_the_people_left_changes_nothing(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        boss: dict[str, str],
+        admin: User,
+        person: User,
+    ) -> None:
+        added = await _add(real_async_client, boss)
+
+        moved = await _move_elsewhere(real_async_client, real_async_db_session, admin)
+
+        assert moved.status_code == status.HTTP_409_CONFLICT, moved.text
+        assert moved.json()['detail']['code'] == 'SOLE_ADMINISTRATOR'
+        assert await _is_on(real_async_db_session, added) is True
+
+    async def test_a_second_administrator_keeps_the_assistant(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        org: Organization,
+        boss: dict[str, str],
+        admin: User,
+    ) -> None:
+        await _member(
+            real_async_db_session, org, 'second@example.com', 'admin', 'Second'
+        )
+        added = await _add(real_async_client, boss)
+
+        moved = await _move_elsewhere(real_async_client, real_async_db_session, admin)
+
+        assert moved.status_code == status.HTTP_200_OK, moved.text
+        assert await _is_on(real_async_db_session, added) is True
+
+    async def test_erasing_the_only_person_switches_the_assistant_off(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        boss: dict[str, str],
+        admin: User,
+    ) -> None:
+        added = await _add(real_async_client, boss)
+
+        await anonymize_user_async(real_async_db_session, admin.id)
+        await real_async_db_session.commit()
+
+        refused = await real_async_client.get(ME, headers=_key(added))
+        assert refused.status_code == status.HTTP_401_UNAUTHORIZED, refused.text
+        entry = (await _switch_offs(real_async_db_session, added))[0]
+        assert entry.user_id is None
+
+    async def test_the_last_member_leaving_switches_the_assistant_off(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        boss: dict[str, str],
+        admin: User,
+        person: User,
+    ) -> None:
+        """An organization without an administrator still has a last person."""
+        added = await _add(real_async_client, boss)
+        await anonymize_user_async(real_async_db_session, admin.id)
+        await real_async_db_session.commit()
+        assert await _is_on(real_async_db_session, added) is True
+
+        left = await real_async_client.post(
+            '/api/v1/organizations/my/leave', headers=auth_headers_for(person)
+        )
+
+        assert left.status_code == status.HTTP_200_OK, left.text
+        assert await _is_on(real_async_db_session, added) is False

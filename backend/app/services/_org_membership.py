@@ -19,6 +19,7 @@ from app.core.exceptions import (
 from app.core.logging import get_logger
 from app.models.organization import Organization, OrganizationInvitation
 from app.models.user import User
+from app.services.assistant_service import switch_off_stranded_assistants_async
 from app.services.audit_service import log_action_async
 from app.services.permissions_service import refuse_beyond_assistant_level
 
@@ -609,6 +610,9 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
     if switching:
         assert old_organization_id is not None  # implied by `switching`
         await _drop_org_role_links(db, user.id, old_organization_id)
+        await switch_off_stranded_assistants_async(
+            db, old_organization_id, departing_user_id=user.id, actor_user_id=user.id
+        )
         # The door that just closed. Membership is access, so both ends of a
         # switch are recorded; both entries ride the caller's commit.
         await log_action_async(
@@ -720,6 +724,9 @@ async def leave_organization(
 
     old_role = user.role
     await _drop_org_role_links(db, user.id, organization_id)
+    await switch_off_stranded_assistants_async(
+        db, organization_id, departing_user_id=user.id, actor_user_id=user.id
+    )
     user.organization_id = None
     user.role = 'user'
     # Leaving ends a grant of access, whether the member or an administrator

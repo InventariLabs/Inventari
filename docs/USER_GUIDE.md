@@ -2471,7 +2471,9 @@ same step.
 - **Its name** carries the mark *(assistant)*, so the history, documents and
   the audit log say who did something and that it was not a person.
 - **Switch off** stops all its keys from their next request. What it did stays
-  in the history, and switching it on brings the keys back.
+  in the history, and switching it on brings the keys back. When the last person
+  of an organization leaves it, moves to another one or has their account
+  erased, its assistants are switched off.
 - An approval workflow can name an assistant under **Who it applies to**, never
   as an approver. It is not offered where only a person makes sense, such as
   an assignee, and is sent no mail.

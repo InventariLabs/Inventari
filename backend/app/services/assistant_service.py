@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import (
@@ -235,3 +235,53 @@ async def update_assistant_async(
             snapshot={'name': user.full_name, 'before': before, 'after': after},
         )
     return (await _to_dtos(db, organization_id, [user]))[0]
+
+
+async def switch_off_stranded_assistants_async(
+    db: AsyncSession,
+    organization_id: uuid.UUID,
+    *,
+    departing_user_id: uuid.UUID,
+    actor_user_id: uuid.UUID | None,
+) -> None:
+    """Switch off the assistants when the organization's last person goes.
+
+    Nobody would be left to reach them, and their keys would go on working.
+    """
+    others = await db.scalar(
+        select(func.count())
+        .select_from(User)
+        .where(
+            User.organization_id == organization_id,
+            User.id != departing_user_id,
+            User.is_assistant.is_(False),
+            User.is_active.is_(True),
+        )
+    )
+    if others:
+        return
+    assistants = await db.scalars(
+        select(User)
+        .where(
+            User.organization_id == organization_id,
+            User.is_assistant.is_(True),
+            User.is_active.is_(True),
+        )
+        .with_for_update()
+    )
+    for assistant in assistants.all():
+        assistant.is_active = False
+        await db.flush()
+        await log_action_async(
+            db,
+            organization_id=organization_id,
+            user_id=actor_user_id,
+            action=AuditAction.UPDATE,
+            target_type=AuditTargetType.ORG_MEMBER,
+            target_id=assistant.id,
+            snapshot={
+                'name': assistant.full_name,
+                'before': {'is_active': True},
+                'after': {'is_active': False},
+            },
+        )
