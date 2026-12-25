@@ -7,6 +7,7 @@
   "event.rentals.returned": "Unidades de uma reserva foram devolvidas",
   "rental_asset_line_quantity": "Uma linha de equipamento leva uma unidade.",
   "rental_asset_not_bookable": "Este equipamento não está no registo reservável.",
+  "rental_asset_gone": "Este equipamento não pode ser reservado: não há mais estoque dele (expedido, descartado ou consumido)",
   "rental_availability_needs_target": "Escolha um equipamento ou um modelo.",
   "rental_block_over_booking": "Uma reserva já ocupa este equipamento nesse período.",
   "rental_block_window_order": "O bloqueio termina antes de começar.",

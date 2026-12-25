@@ -243,6 +243,7 @@ function ExcludedNotes({ valuation }: { valuation: FleetValuation }) {
   const unpriced = valuation.excluded_unpriced_count;
   const foreign = valuation.excluded_currency_count;
   const retired = valuation.excluded_retired_count;
+  const gone = valuation.excluded_gone_count;
   return (
     <>
       {unpriced > 0 && (
@@ -258,6 +259,11 @@ function ExcludedNotes({ valuation }: { valuation: FleetValuation }) {
       {retired > 0 && (
         <p className="text-xs text-on-muted mb-3">
           {t("valuation.excluded_retired_note", { count: retired })}
+        </p>
+      )}
+      {gone > 0 && (
+        <p className="text-xs text-on-muted mb-3">
+          {t("valuation.excluded_gone_note", { count: gone })}
         </p>
       )}
     </>

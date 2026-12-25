@@ -7,6 +7,7 @@
   "event.rentals.returned": "Einheiten einer Buchung wurden zurückgegeben",
   "rental_asset_line_quantity": "Eine Stückposition umfasst ein Stück.",
   "rental_asset_not_bookable": "Dieser Gegenstand ist nicht im buchbaren Register.",
+  "rental_asset_gone": "Dieses Gerät kann nicht gebucht werden: Es ist nicht mehr im Bestand (ausgegeben, verschrottet oder verbraucht)",
   "rental_availability_needs_target": "Wählen Sie einen Gegenstand oder ein Modell.",
   "rental_block_over_booking": "Eine Buchung belegt diesen Gegenstand bereits für diese Zeit.",
   "rental_block_window_order": "Die Sperre endet vor ihrem Beginn.",

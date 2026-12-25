@@ -68,6 +68,7 @@ export const API_ROUTES = [
   "/api/v1/equipment/assets/bulk",
   "/api/v1/equipment/assets/matching/archive",
   "/api/v1/equipment/assets/matching/retire",
+  "/api/v1/equipment/assets/{item_id}/departure",
   "/api/v1/equipment/assets/{item_id}/timeline",
   "/api/v1/equipment/assignments",
   "/api/v1/equipment/assignments/item/{item_id}",

@@ -1081,6 +1081,12 @@ refused until it is returned. A document takes stock in the removal order, so
 an older identical unit that is checked out blocks the document even when its
 line names a free one; the refusal names the unit the draw would take.
 
+An asset with no stock left — issued out, scrapped, consumed or missing at a
+stock count — reads **Gone**, with what happened to it and the document that
+did it. It cannot be checked out, booked or put in a kit, and it is left out
+of **Available** and of the fleet and its valuation on the **Overview**. Its
+history stays on its page, and it comes back when its stock does.
+
 Give a person's **email** when you check something out to them: it is how the
 asset appears under their **My Assets** and how an attestation reaches them.
 
@@ -1168,7 +1174,10 @@ stick a label on them, to know which is which on the shelf.
   in parts: the return form ticks the units still out, and one you untick stays
   out (**Stays out — not returned now**) while the button returns the rest
   (**Return 2 units**). Returned units are free at once; the ones still out keep
-  the booking handed out and late.
+  the booking handed out and late. A unit can also be taken back in the
+  equipment register (**Return** on the asset's page, or retiring it): the
+  booking records it with the same time and condition, and closes with its last
+  unit.
 
 ![The booking of James Walker for an APC Smart-UPS 3000VA, 1 day 5 hours late: the Return form with the unit ticked and Working — back in circulation, Damaged — into repair, no date and Needs service — until the date given, a note field and Confirm the return; on the right the borrower, the period 20–22 December, the late loan note and the history from hand-out to booking](images/rentals-booking.webp)
 

@@ -49,6 +49,8 @@ interface AssetStatusBadgeProps {
   /** Null when no status exists at all — read as an absence, like any
    *  value outside the known ones. */
   status: EquipmentStatus | string | null;
+  /** No stock left. It outranks the status: there is no unit to be in one. */
+  gone?: boolean;
   className?: string;
 }
 
@@ -62,7 +64,14 @@ interface AssetStatusBadgeProps {
  * backend contract says the same thing about "UNKNOWN": it is not a state,
  * and it must never reach a screen as if it were a name.
  */
-export function AssetStatusBadge({ status, className }: AssetStatusBadgeProps) {
+export function AssetStatusBadge({
+  status,
+  gone = false,
+  className,
+}: AssetStatusBadgeProps) {
+  if (gone) {
+    return <StatusBadge status="GONE" ns="equipment" className={className} />;
+  }
   const known = EQUIPMENT_STATUSES.includes(status as EquipmentStatus);
   return (
     <StatusBadge

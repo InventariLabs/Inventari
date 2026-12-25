@@ -4298,6 +4298,66 @@
         ]
       }
     },
+    "/api/v1/equipment/assets/{item_id}/departure": {
+      "get": {
+        "tags": [
+          "Equipment"
+        ],
+        "summary": "Get Asset Departure",
+        "description": "What took the asset when it has no stock left, else null.",
+        "operationId": "get_asset_departure_api_v1_equipment_assets__item_id__departure_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/EquipmentDeparture"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Asset Departure Api V1 Equipment Assets  Item Id  Departure Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/equipment/assets/{item_id}/timeline": {
       "get": {
         "tags": [
@@ -67157,6 +67217,16 @@
               }
             ],
             "title": "Holder Kind"
+          },
+          "gone": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentDeparture"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -67281,6 +67351,51 @@
           "warranty_alerts"
         ],
         "title": "EquipmentDashboard"
+      },
+      "EquipmentDeparture": {
+        "properties": {
+          "how": {
+            "type": "string",
+            "enum": [
+              "ISSUED",
+              "SCRAPPED",
+              "CONSUMED",
+              "DISPOSED",
+              "MISSING",
+              "NO_STOCK"
+            ],
+            "title": "How"
+          },
+          "document_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Number"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "how"
+        ],
+        "title": "EquipmentDeparture",
+        "description": "What took an asset that has no stock left."
       },
       "EquipmentModelCreate": {
         "properties": {
@@ -68345,6 +68460,11 @@
           "excluded_retired_count": {
             "type": "integer",
             "title": "Excluded Retired Count",
+            "default": 0
+          },
+          "excluded_gone_count": {
+            "type": "integer",
+            "title": "Excluded Gone Count",
             "default": 0
           },
           "excluded_unpriced_count": {
