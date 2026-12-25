@@ -1955,8 +1955,8 @@ next step, "select" among them, are in the menu.
 
 - Left: the name, which is the row's heading and what a tap on the row opens (§2.3a): a link with
   `to` where the record has a page, a button with `onOpen` where it opens a sheet or a form, plain
-  words where there is nothing to open. Then one or two quiet lines, each fact only where it has a
-  value.
+  words where there is nothing to open. The name wraps whole and is never cut: similar names must
+  stay apart in the list. Then one or two quiet lines, each fact only where it has a value.
   A state worth a word (`badges`) stands beside the name, in sentence case.
   What a record in progress adds, such as how far a receipt got, goes in `footer`: one more line,
   as wide as the lines and the value together, cut short rather than wrapped.

@@ -119,6 +119,15 @@ describe("PhoneListRow", () => {
     expect(onSelect).toHaveBeenCalledOnce();
   });
 
+  it("keeps the whole name, however long", () => {
+    // Names that differ only at the end have to stay apart in the list.
+    const long = "Elderflower syrup from the north orchard, second pressing";
+    render(<PhoneListRow title={long} to="/recipes/1" />);
+    const name = screen.getByText(long);
+    expect(name).toHaveClass("row-name");
+    expect(name.className).not.toMatch(/line-clamp|truncate/);
+  });
+
   it("has a plain name when the record opens nothing", () => {
     render(<PhoneListRow title="Main hall" />);
     const name = screen.getByRole("heading", { name: "Main hall" });

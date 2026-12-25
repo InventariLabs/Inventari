@@ -226,7 +226,7 @@ function RowName({
   onOpen,
   children,
 }: Pick<PhoneListRowProps, "to" | "onOpen" | "children">) {
-  const name = <span className="line-clamp-2 break-words">{children}</span>;
+  const name = <span className="row-name">{children}</span>;
   if (to) {
     return (
       <Link to={to} className={ROW_TARGET}>
