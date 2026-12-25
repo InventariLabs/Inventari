@@ -1326,6 +1326,22 @@ describe("ProductionDetailPage — a batch on a phone", () => {
     expect(screen.getByText("Created")).toBeInTheDocument();
   });
 
+  it("names the ingredients without a cost under the figures, not among them", () => {
+    const [line] = underWay.lines!;
+    renderOnPhone({
+      ...underWay,
+      lines: [{ ...line!, unit_cost_snapshot: null }],
+    });
+
+    const gap = screen.getByText(/missing from this total: Sugar/);
+    const cost = screen.getByText("Ingredient cost").parentElement!;
+    expect(cost).not.toContainElement(gap);
+    expect(within(cost).getByText("—")).toHaveAttribute(
+      "aria-describedby",
+      gap.id,
+    );
+  });
+
   it("goes to the produced item from its row", () => {
     renderOnPhone(underWay);
 

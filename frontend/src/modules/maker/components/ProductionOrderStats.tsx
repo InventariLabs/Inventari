@@ -517,37 +517,35 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
   // figure it holds until it closes.
   const shownCost =
     order.status === "IN_PROGRESS" ? order.material_cost : order.total_cost;
-  const costNote =
-    closedLines.length > 0 && (order.unit_cost != null || unpriced > 0) ? (
-      <>
-        {order.unit_cost != null && (
-          <span className="block">
-            {t("detail.card.unitCost", {
-              amount: unitCostAmount(
-                unpriced,
-                formatUnitCost(order.unit_cost, currency, i18n.language),
-              ),
-              // The number is the total divided by the run's output, whatever
-              // that is counted in: a kilogram run costs so much per kilogram.
-              unit: outputUnitName(t, order.output_uom_symbol),
-            })}
-          </span>
-        )}
-        {unpriced > 0 && (
-          <span id={gapId} className="block text-amber-700 dark:text-amber-400">
-            {closed
-              ? t("detail.card.closedRunCostGap", {
-                  count: unpriced,
-                  names: unpricedNames,
-                })
-              : t("detail.card.totalCostGap", {
-                  count: unpriced,
-                  names: unpricedNames,
-                })}
-          </span>
-        )}
-      </>
-    ) : undefined;
+  const unitCostNote = closedLines.length > 0 && order.unit_cost != null && (
+    <span className="block">
+      {t("detail.card.unitCost", {
+        amount: unitCostAmount(
+          unpriced,
+          formatUnitCost(order.unit_cost, currency, i18n.language),
+        ),
+        // The number is the total divided by the run's output, whatever
+        // that is counted in: a kilogram run costs so much per kilogram.
+        unit: outputUnitName(t, order.output_uom_symbol),
+      })}
+    </span>
+  );
+  const gapNote = unpriced > 0 && (
+    <span
+      id={gapId}
+      className="block text-xs text-amber-700 dark:text-amber-400"
+    >
+      {closed
+        ? t("detail.card.closedRunCostGap", {
+            count: unpriced,
+            names: unpricedNames,
+          })
+        : t("detail.card.totalCostGap", {
+            count: unpriced,
+            names: unpricedNames,
+          })}
+    </span>
+  );
 
   const costLabel = totalCostLabel(order.status, t);
   const costFigure =
@@ -578,12 +576,17 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
 
   if (isPhone) {
     const figures: StatItem[] = [
-      { key: "cost", label: costLabel, value: costFigure, note: costNote },
+      { key: "cost", label: costLabel, value: costFigure, note: unitCostNote },
       { key: "second", ...(output ?? runDay(order, t)) },
     ];
     return (
       <>
-        <StatStrip items={figures} />
+        {/* The gap names every ingredient without a cost: in half the strip's
+            width it would push the materials off the screen. */}
+        <div className="space-y-2">
+          <StatStrip items={figures} />
+          {gapNote}
+        </div>
         <UnshelvedCostNote order={order} />
         {/* An open run has nothing to compare yet: the page puts the day it
             was made with the rest it rarely reads. */}
@@ -611,7 +614,18 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
   return (
     <>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <StatTile label={costLabel} icon={<Coins size={18} />} note={costNote}>
+        <StatTile
+          label={costLabel}
+          icon={<Coins size={18} />}
+          note={
+            (unitCostNote || gapNote) && (
+              <>
+                {unitCostNote}
+                {gapNote}
+              </>
+            )
+          }
+        >
           {costFigure}
         </StatTile>
         <EstimatedCostTile order={order} />
