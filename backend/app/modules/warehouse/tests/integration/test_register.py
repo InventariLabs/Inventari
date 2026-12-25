@@ -1113,7 +1113,11 @@ class TestDocumentRegisterCsv:
         )
         assert resp.status_code == 200, resp.text
 
-        (row,) = csv.DictReader(io.StringIO(resp.text))
+        # Polish writes a decimal comma, so the file opens in columns there.
+        assert resp.content.startswith(b'\xef\xbb\xbfNumer dokumentu;')
+        (row,) = csv.DictReader(
+            io.StringIO(resp.content.decode('utf-8-sig')), delimiter=';'
+        )
         assert row['Typ'] == 'Przyjęcie (PZ)'
         assert row['Status'] == 'Zakończone'
         assert row['Netto'] == '-83,70'

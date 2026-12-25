@@ -1,8 +1,8 @@
-import { csvCell, downloadCsv } from "@/lib/csv";
+import { downloadCsv, toCsv } from "@/lib/csv";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { formatDateTime, formatDecimalQty, toAmount } from "@/utils/formatters";
+import { decimalForInput, formatDateTime, toAmount } from "@/utils/formatters";
 import { Download } from "lucide-react";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
@@ -149,7 +149,7 @@ export default function StockTakeReportPage() {
     // its unit in the reader's word for it and carries the count's day,
     // storage and starter — the same facts the movements export attaches to
     // each of its rows. Quantities are plain numbers a spreadsheet can add:
-    // no padding zeros, no thousands separator.
+    // the reader's decimal mark, no padding zeros, no thousands separator.
     const localMoment = (iso: string | null | undefined) =>
       iso ? formatDateTime(iso) : "";
     const headers = [
@@ -168,29 +168,25 @@ export default function StockTakeReportPage() {
       t("report.completedAt"),
       t("report.startedBy"),
     ];
-    const rows = sortByAbsDifference(report.all_items).map((item) =>
-      [
-        csvCell(item.item_name),
-        formatDecimalQty(item.system_quantity),
-        formatDecimalQty(item.counted_quantity),
-        csvCell(unitLabel(t, item.uom_symbol)),
-        formatDecimalQty(item.difference),
-        csvCell(item.shelf_location ?? ""),
-        csvCell(marksOf(item).join(" · ")),
-        csvCell(
-          item.discrepancy_reason_code
-            ? tDyn(`reasons.discrepancy.codes.${item.discrepancy_reason_code}`)
-            : "",
-        ),
-        csvCell(item.discrepancy_reason ?? ""),
-        csvCell(item.notes ?? ""),
-        csvCell(report.location_name ?? ""),
-        csvCell(localMoment(report.started_at)),
-        csvCell(localMoment(report.completed_at)),
-        csvCell(report.started_by_name ?? ""),
-      ].join(","),
-    );
-    const csv = [headers.map(csvCell).join(","), ...rows].join("\n");
+    const rows = sortByAbsDifference(report.all_items).map((item) => [
+      item.item_name,
+      decimalForInput(item.system_quantity, 4),
+      decimalForInput(item.counted_quantity, 4),
+      unitLabel(t, item.uom_symbol),
+      decimalForInput(item.difference, 4),
+      item.shelf_location ?? "",
+      marksOf(item).join(" · "),
+      item.discrepancy_reason_code
+        ? tDyn(`reasons.discrepancy.codes.${item.discrepancy_reason_code}`)
+        : "",
+      item.discrepancy_reason ?? "",
+      item.notes ?? "",
+      report.location_name ?? "",
+      localMoment(report.started_at),
+      localMoment(report.completed_at),
+      report.started_by_name ?? "",
+    ]);
+    const csv = toCsv([headers, ...rows]);
     downloadCsv(
       csv,
       `${report.stock_take_name.replace(/[^\w-]+/g, "_")}-report.csv`,

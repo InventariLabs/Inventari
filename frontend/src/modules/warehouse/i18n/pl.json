@@ -2129,7 +2129,7 @@
     "shippedAt": "Wysłano",
     "shippedBy": "Nadane przez",
     "linksTitle": "Linki do śledzenia",
-    "linksHint": "Dodaj strony śledzenia swoich przewoźników, a numer przesyłki otworzy jej śledzenie. InPost, DHL, DPD, GLS, Poczta Polska, UPS i FedEx mają link bez wpisu tutaj.",
+    "linksHint": "Dodaj strony śledzenia swoich przewoźników, a numer przesyłki otworzy jej śledzenie. InPost, DHL, DPD, GLS, Hermes, Poczta Polska, UPS i FedEx mają link bez wpisu tutaj.",
     "linksNone": "Nie masz jeszcze własnych linków",
     "linkTemplate": "Link do śledzenia",
     "linkRemove": "Usuń link dla {{carrier}}",

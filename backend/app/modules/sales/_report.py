@@ -38,6 +38,7 @@ from .schemas import (
 
 ZERO = Decimal('0')
 TENTH = Decimal('0.1')
+_CENT = Decimal('0.01')
 CSV_COLUMNS = (
     'date',
     'order_number',
@@ -406,15 +407,16 @@ async def sales_report_csv(
                 names.get(sale.order.partner_id) if sale.order.partner_id else None,
                 sale.line.name,
                 'false' if sale.line.is_stock else 'true',
-                f'{sale.quantity:.3f}',
+                sale.quantity.quantize(Decimal('0.001')),
                 units.get(sale.line.product_template_id, (None, None))[1]
                 if sale.line.product_template_id
                 else None,
-                f'{sale.net:.2f}',
-                None if sale.cost is None else f'{sale.cost:.2f}',
-                None if sale.cost is None else f'{sale.net - sale.cost:.2f}',
+                sale.net.quantize(_CENT),
+                None if sale.cost is None else sale.cost.quantize(_CENT),
+                None if sale.cost is None else (sale.net - sale.cost).quantize(_CENT),
                 currency,
             ]
             for sale in sales
         ],
+        for_reader=True,
     )

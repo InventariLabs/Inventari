@@ -8,6 +8,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { onePage } from "@/test/mocks/page";
 import { useAuthStore } from "@/store/authStore";
+import { withLanguage } from "@/test/mocks/i18n";
 import type { User } from "@/types";
 import { downloadBlob } from "@/utils/helpers";
 
@@ -230,6 +231,28 @@ describe("ImportEquipmentModal — from file to result", () => {
     // A new file is a new question: the old verdict goes.
     chooseFile();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("hands out a sample file a German spreadsheet opens in columns", async () => {
+    await withLanguage("de", async () => {
+      const user = userEvent.setup();
+      renderModal();
+
+      await user.click(screen.getByRole("button", { name: /Beispieldatei/ }));
+      const [blob] = vi.mocked(downloadBlob).mock.calls[0];
+      const bytes = await new Promise<ArrayBuffer>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as ArrayBuffer);
+        reader.readAsArrayBuffer(blob as Blob);
+      });
+      // The byte-order mark, which a text decoder would swallow.
+      expect([...new Uint8Array(bytes.slice(0, 3))]).toEqual([
+        0xef, 0xbb, 0xbf,
+      ]);
+      const [header, example] = new TextDecoder().decode(bytes).split("\n");
+      expect(header.split(";").length).toBeGreaterThan(1);
+      expect(example.split(";").length).toBe(header.split(";").length);
+    });
   });
 
   it("hands out a sample file whose header names the columns it reads", async () => {

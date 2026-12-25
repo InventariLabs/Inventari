@@ -14,6 +14,7 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- A shipment with Hermes links to the parcel's tracking page without any setup.
 - The customer's page behind an Order link says from which day a product that
   is not in stock can come: the first planned batch or open purchase that
   nobody was promised yet. Without one it stays "on order". A confirmed line
@@ -72,6 +73,17 @@ says what the release does rather than what changed since them.
   used to break onto several lines.
 - On a phone, a settings screen names itself once, in the section picker under
   the top bar, instead of in the picker and again below it.
+- CSV files you download for a spreadsheet open in columns where the interface
+  language writes a decimal comma, such as German or Polish: semicolons between
+  columns, a comma in numbers, and accented letters that read right. That is the
+  document register and document list exports, the sales report, the stock take
+  report, the audit log, the ingredient values and the equipment import
+  template. In English they are written as before, and the invoice record's CSV,
+  which a program reads, is the same in every language. A script that reads one
+  of the others and sends such a language in `Accept-Language`, or none where
+  `DEFAULT_LANGUAGE` is such a language, gets the new form. For a module:
+  `rows_to_csv(..., for_reader=True)` writes it; without the argument nothing
+  changes.
 - `manage.py user create-admin` without `--lang` no longer pins a new account
   to English: while `DEFAULT_LANGUAGE` is `en`, the account takes the language
   of the browser that first signs in. `--lang en` keeps English, and any other
@@ -148,6 +160,12 @@ says what the release does rather than what changed since them.
 - On a narrow phone, the Inventari wordmark in the top bar of the settings
   and other screens outside a module no longer runs into the search button.
   A subtitle that does not fit ends in an ellipsis.
+- A DPD shipment of an organization outside Poland links to DPD Germany's
+  tracking page instead of DPD Poland's, which does not find it. The country is
+  the organization's; with none set the link stays DPD Poland's.
+- In the CSV of the stock take report, the audit log and the document list, a
+  name or note that starts with `=`, `+`, `-` or `@` is read as text and no
+  longer run as a formula.
 - The first setup opens in your browser's language after an installation from
   a terminal that names no language, as most servers' do. It opened in English,
   whatever language the sign-in page was in.

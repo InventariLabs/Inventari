@@ -377,7 +377,10 @@ def _plain_copy(data: InvoiceRecordData) -> str:
 
 
 def record_csv(data: InvoiceRecordData) -> str:
-    """One row per line, the record's own facts repeated on each."""
+    """One row per line, the record's own facts repeated on each.
+
+    An invoicing program reads it, so its form is the same in every language.
+    """
 
     shown = data.model_dump(mode='json')
     customer = shown['customer']

@@ -1559,9 +1559,12 @@ one document or under **Packing**, or **Pick items** in the execution panel — 
 A completed document that was shipped shows a **Shipment** card: the carrier,
 the tracking number, the number of packages, when it was shipped and by whom.
 The tracking number opens the carrier's tracking page in a new tab when a link
-is known for that carrier. InPost, DHL, DPD, GLS, Poczta Polska, UPS and FedEx
-are known by themselves; for any other carrier add its link under **Tracking
-links** in Configuration (10.9). Without a link the number is shown as text.
+is known for that carrier. InPost, DHL, DPD, GLS, Poczta Polska, UPS, FedEx and
+Hermes are known by themselves; for any other carrier add its link under
+**Tracking links** in Configuration (10.9). Without a link the number is shown as
+text. DPD has a page per country: an organization in Poland, or with no country
+set, gets DPD Poland's, any other gets DPD Germany's. If your DPD parcels are
+found elsewhere, add your own **DPD** link there.
 
 The **Register** (10.8) shows **Carrier** and **Tracking** columns once
 anything in the chosen period was shipped. On a phone each shipped row names
@@ -2897,6 +2900,12 @@ appears at the bottom once you have changed something.
 ---
 
 ## 18. Key ideas
+
+- **CSV files.** A CSV file you download for a spreadsheet follows your interface
+  language. Where the language writes a decimal comma, columns are separated by
+  semicolons and numbers have a comma; in English, commas and a dot. Imports
+  read both. The CSV of an invoice record is for your invoicing program and keeps
+  commas and a dot in every language.
 
 - **Product and record.** A *product* is a thing you keep — "Earl Grey Tea,
   Orchard & Oak". A *record* is a quantity of it in one location, with its own
