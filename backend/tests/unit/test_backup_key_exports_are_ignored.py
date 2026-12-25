@@ -1,4 +1,4 @@
-"""Exported backup keys stay out of git; the scripts that make them do not."""
+"""Exported backup keys and the local deploy target stay out of git."""
 
 import os
 import shutil
@@ -32,3 +32,13 @@ def test_backup_key_exports_are_ignored_without_hiding_generator_scripts(tmp_pat
         check=True,
     )
     assert result.stdout.splitlines() == paths[:2]
+
+
+def test_the_local_deploy_target_is_ignored(tmp_path):
+    """The file names a user, a host and a path of one machine."""
+    shutil.copyfile(REPO / '.gitignore', tmp_path / '.gitignore')
+    subprocess.run([GIT, 'init', '-q', str(tmp_path)], check=True)
+    result = subprocess.run(
+        [GIT, 'check-ignore', '--no-index', '.deploy.env'], cwd=tmp_path, check=False
+    )
+    assert result.returncode == 0
