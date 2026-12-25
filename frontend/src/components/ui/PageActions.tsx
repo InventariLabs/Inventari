@@ -166,18 +166,22 @@ function CreateButton({
     return () => observer.disconnect();
   }, [label]);
 
+  // The measurement above needs the button's final width as soon as the words
+  // come or go, so no size of it or of the words is ever in transition.
   const button = (
     <Button
       ref={ref}
       size="sm"
-      className="group/create shrink-0 whitespace-nowrap data-[short]:w-11 data-[short]:px-0"
+      className="group/create shrink-0 whitespace-nowrap transition data-[short]:w-11 data-[short]:px-0"
       leftIcon={action.icon}
       disabled={action.disabled}
       isLoading={action.isLoading}
       onClick={action.opens ? undefined : onPress}
       aria-haspopup={action.opens ? "menu" : undefined}
     >
-      <span className="group-data-[short]/create:sr-only">{label}</span>
+      <span className="transition-none group-data-[short]/create:sr-only">
+        {label}
+      </span>
     </Button>
   );
   return action.opens ? action.opens(button) : button;

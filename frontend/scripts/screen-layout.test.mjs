@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { faultKey, judgeFaults } from "./screen-layout.mjs";
+import { faultKey, judgeFaults, unopenedLine } from "./screen-layout.mjs";
 import { visitWithRetry } from "./screen-layout-retry.mjs";
 import {
   DIALOGS,
@@ -21,6 +21,18 @@ describe("faultKey", () => {
   it("names the screen, the width, the kind and the elements", () => {
     expect(faultKey("/sales", 390, fault)).toBe(
       '/sales @390: row: input "a" | select "b"',
+    );
+  });
+});
+
+describe("unopenedLine", () => {
+  it("keeps the call log, which names what held the browser up", () => {
+    const error = new Error(
+      "locator.click: Timeout 5000ms exceeded.\nCall log:\n  - element is not stable",
+    );
+
+    expect(unopenedLine("/sales", 390, error)).toBe(
+      "/sales @390: locator.click: Timeout 5000ms exceeded.\nCall log:\n  - element is not stable",
     );
   });
 });

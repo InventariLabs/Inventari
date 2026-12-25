@@ -81,6 +81,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- On a phone, the create button beside a page's title no longer flickers
+  between its words and its icon alone. It happened where the two only just
+  did not fit, as on **Document templates** at 390 px with reduced motion on.
 - The Portuguese name of the Order link module is *Pedidos por link*. The
   former *Encomendas por ligação* read in Brazil as orders taken by phone
   call; the module's screens, the customer's page, its refusal messages and
