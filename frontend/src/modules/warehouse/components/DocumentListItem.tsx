@@ -4,6 +4,7 @@ import {
   isTemporaryNumber,
 } from "@/modules/warehouse/lib/documentTitle";
 import { memo } from "react";
+import { cn } from "@/lib/utils";
 import {
   ArrowLeftRight,
   ArrowDownToLine,
@@ -159,17 +160,22 @@ function buildExecutionProgress(
  * it adds up ("80/76 pcs. (2 products)"), and beside them a single product's
  * pair names it. Each product's own quantity stays on the document's line
  * list.
+ *
+ * `inline` sets everything on one line from the start of the row, for the
+ * phone's list, where every line a row takes is one record fewer on screen.
  */
 function ExecutionProgress({
   groups,
   lineCount,
   doneLineCount,
   handledLineCount,
+  inline = false,
 }: {
   groups: ExecutionUnitProgress[];
   lineCount: number;
   doneLineCount: number;
   handledLineCount: number;
+  inline?: boolean;
 }) {
   const { t } = useTranslation("warehouse");
   const withUnit = (figure: string, group: ExecutionUnitProgress) => {
@@ -199,11 +205,16 @@ function ExecutionProgress({
       })
       .join(" · ");
     return (
-      <div className="mt-1 text-[10px] text-on-muted tabular-nums">
+      <div
+        className={cn(
+          "text-[10px] text-on-muted tabular-nums",
+          inline ? "flex flex-wrap gap-x-2" : "mt-1",
+        )}
+      >
         <div title={label}>{label}</div>
         {progress && (
           <div
-            className="max-w-[8rem] sm:max-w-none"
+            className={cn(!inline && "max-w-[8rem] sm:max-w-none")}
             title={t("detail.executionSummaryPerUnit", { progress })}
           >
             {progress}
@@ -217,7 +228,10 @@ function ExecutionProgress({
     const progress = groups.map(pairOf).join(" · ");
     return (
       <div
-        className="mt-1 max-w-[8rem] text-[10px] text-on-muted tabular-nums sm:max-w-none"
+        className={cn(
+          "text-[10px] text-on-muted tabular-nums",
+          !inline && "mt-1 max-w-[8rem] sm:max-w-none",
+        )}
         title={t("detail.executionSummaryPerUnit", { progress })}
       >
         {progress}
@@ -232,7 +246,10 @@ function ExecutionProgress({
     expected: withUnit(formatQuantityValue(single.planned), single),
   });
   return (
-    <div className="mt-1 flex items-center justify-end gap-1.5" title={label}>
+    <div
+      className={cn("flex items-center gap-1.5", !inline && "mt-1 justify-end")}
+      title={label}
+    >
       <div
         role="meter"
         aria-valuemin={0}
@@ -760,7 +777,7 @@ function DocumentPhoneRow(props: DocumentPhoneRowProps) {
       }
     >
       {party && (
-        <p className="mt-0.5 break-words text-sm text-on-secondary">{party}</p>
+        <p className="break-words text-sm text-on-secondary">{party}</p>
       )}
       <p className="break-words text-xs text-on-muted">
         <span title={t("fields.documentDate")}>{formattedDate}</span>
@@ -792,6 +809,7 @@ function DocumentPhoneRow(props: DocumentPhoneRowProps) {
       {execution && (
         <div className="text-xs text-on-muted">
           <ExecutionProgress
+            inline
             groups={execution}
             lineCount={linesCount}
             doneLineCount={doc.done_line_count}

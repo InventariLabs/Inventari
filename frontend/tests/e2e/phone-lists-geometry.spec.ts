@@ -233,6 +233,7 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
   }) => {
     const itemIds: string[] = [];
     const documentIds: string[] = [];
+    const confirmedIds: string[] = [];
     // Ordinary words, told apart by a short tag the search can find.
     const tag = Math.random().toString(36).slice(2, 7);
     const place = await api.createStorage(token, { name: `Shelf ${tag}` });
@@ -252,9 +253,25 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
           type: "IN",
           partner_id: partner.id,
           target_location_id: place.id,
-          lines: [{ name: `Flour ${tag} ${n}`, expected_quantity: 1 }],
+          // Confirming a receipt asks for a product from the list.
+          lines: [
+            {
+              name: `Flour ${tag} ${n}`,
+              expected_quantity: 1,
+              product_template_id: (item as { template_id?: string })
+                .template_id,
+            },
+          ],
+          // Among the six measured: two quote the supplier's note, two are
+          // confirmed and show how far the receiving got, two are plain.
+          external_reference:
+            n === 7 || n === 4 ? `Delivery note ${7310 + n}` : undefined,
         });
         documentIds.push(document.id);
+        if (n === 6 || n === 3) {
+          await api.confirmDocument(token, document.id);
+          confirmedIds.push(document.id);
+        }
       }
       // The seeded documents alone, each worth an amount: whether the account
       // tracks value is not what is measured.
@@ -342,6 +359,9 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
       });
       expect(lines, "the amount stays on one line").toBe(1);
     } finally {
+      // A confirmed document is cancelled before it can go.
+      for (const id of confirmedIds)
+        await api.cancelDocument(token, id).catch(() => {});
       for (const id of documentIds)
         await api.deleteDocument(token, id).catch(() => {});
       for (const id of itemIds) await api.deleteItem(token, id).catch(() => {});

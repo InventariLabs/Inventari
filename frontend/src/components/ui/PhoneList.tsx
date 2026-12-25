@@ -229,7 +229,7 @@ export function PhoneListRow({
       {underlay}
       <div
         className={cn(
-          "relative flex items-start gap-2 px-3 py-2.5",
+          "relative flex items-start gap-2 px-3 py-2",
           // In a row a status is a word beside the name, not a capital label.
           "[&_[data-slot=badge]]:text-xs [&_[data-slot=badge]]:normal-case [&_[data-slot=badge]]:tracking-normal",
           selection?.checked ? "bg-primary-50" : "bg-surface-card",
@@ -237,7 +237,7 @@ export function PhoneListRow({
         style={contentStyle}
       >
         {selection && (
-          <span className="relative z-10 -my-2.5 -ml-3 flex self-center">
+          <span className="relative z-10 -my-2 -ml-3 flex self-center">
             <Checkbox
               touchTarget
               checked={selection.checked}
@@ -251,7 +251,7 @@ export function PhoneListRow({
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {/* The name is the row's button (§2.3a): its overlay covers the
                 row, and the checkbox and the action stand above it. */}
-            <h3 className="min-w-0 text-base font-semibold leading-snug text-on">
+            <h3 className="flex min-w-0 text-base font-semibold leading-snug text-on">
               <button
                 type="button"
                 onClick={onOpen}
