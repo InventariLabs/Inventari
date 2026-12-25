@@ -7,7 +7,6 @@ answered by linking it to a product, which makes it a line, or by removing it.
 
 from __future__ import annotations
 
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -18,12 +17,12 @@ from app.core.exceptions import EntityNotFoundError
 
 from . import recipe_service
 from ._schemas_recipes import BoMLineCreateForRecipe
-from .models import BoMLine, MakerRecipe
+from .models import BoMLine, MakerRecipe, MissingEntry
 
 
 async def _locked_with(
     db: AsyncSession, organization_id: UUID, recipe_id: UUID, missing_id: UUID
-) -> tuple[MakerRecipe, dict[str, Any]]:
+) -> tuple[MakerRecipe, MissingEntry]:
     """The recipe, locked so it is answered once, and the ingredient asked for."""
     recipe = await db.scalar(
         select(MakerRecipe)
@@ -41,7 +40,7 @@ async def _locked_with(
     raise EntityNotFoundError('maker_missing_ingredient', str(missing_id))
 
 
-def _drop(recipe: MakerRecipe, entry: dict[str, Any]) -> None:
+def _drop(recipe: MakerRecipe, entry: MissingEntry) -> None:
     # A new list: a change inside the stored one is not seen as a change.
     recipe.missing_ingredients = [
         each for each in recipe.missing_ingredients if each['id'] != entry['id']

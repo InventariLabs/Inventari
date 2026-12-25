@@ -101,6 +101,10 @@ export function RecipeIngredientForm({
   const { saving, save } = useSaveLine(recipeId, missing);
   const start = formStart(t, missing);
   const { testId, uomId: presetUomId } = start;
+  // A form answering one row of a list says which row in each control's name.
+  const named = (label: string) =>
+    missing ? `${label}: ${missing.name}` : label;
+  const submitLabel = saving ? t("bom.adding") : start.submit;
 
   const [child, setChild] = useState<ProductOption | null>(null);
   const [qty, setQty] = useState(start.qty);
@@ -213,7 +217,7 @@ export function RecipeIngredientForm({
                     setError(null);
                   }}
                   className="p-0 text-on-muted hover:text-on"
-                  aria-label={t("bom.childClear")}
+                  aria-label={named(t("bom.childClear"))}
                   data-testid={`${testId}-child-clear`}
                 >
                   <X size={14} />
@@ -275,9 +279,10 @@ export function RecipeIngredientForm({
           disabled={!canSubmit}
           leftIcon={<Plus size={16} />}
           className="shrink-0 whitespace-nowrap sm:col-start-4 sm:row-start-1 sm:self-end"
+          aria-label={named(submitLabel)}
           data-testid={`${testId}-add-line`}
         >
-          {saving ? t("bom.adding") : start.submit}
+          {submitLabel}
         </Button>
       </div>
 
@@ -300,6 +305,7 @@ export function RecipeIngredientForm({
           onClick={() => setShowMore((v) => !v)}
           className="px-1 min-h-11 md:min-h-0 min-w-11 md:min-w-0 gap-1 text-xs uppercase tracking-widest text-on-muted font-medium hover:text-on hover:bg-transparent active:bg-transparent"
           aria-expanded={showMore}
+          aria-label={named(t("composition.moreFields"))}
           data-testid={`${testId}-more-toggle`}
         >
           {showMore ? <ChevronDown size={14} /> : <ChevronRight size={14} />}

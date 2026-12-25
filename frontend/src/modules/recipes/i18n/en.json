@@ -627,7 +627,7 @@
     "deduct_done_one": "{{count}} ingredient taken",
     "deduct_done_other": "{{count}} ingredients taken",
     "deduct_not_taken_heading": "Not taken in full:",
-    "deduct_reason_missing": "nothing on the shelf, {{missing}} missing",
+    "deduct_reason_missing": "none in stock, {{missing}} missing",
     "deduct_reason_short": "took {{taken}}, {{missing}} missing",
     "deduct_row_part": "took {{taken}}; {{reason}}",
     "deduct_reason_unit_mismatch": "units do not match (the recipe asks for {{required}} while the stock holds {{available}})",

@@ -100,6 +100,7 @@ export function MissingIngredients({
                     variant="outline"
                     leftIcon={<Link2 size={14} />}
                     aria-expanded={linking === ingredient.id}
+                    aria-label={`${linking === ingredient.id ? t("common:actions.cancel") : t("composition.missing.link")}: ${ingredient.name}`}
                     onClick={() =>
                       setLinking(
                         linking === ingredient.id ? null : ingredient.id,
@@ -115,11 +116,11 @@ export function MissingIngredients({
                     size="sm"
                     variant="ghost"
                     onClick={() => setPendingRemove(ingredient)}
-                    aria-label={t("composition.removeIngredient")}
+                    aria-label={`${t("composition.removeIngredient")}: ${ingredient.name}`}
                     data-testid="maker-missing-remove"
                     className="min-w-11 md:min-w-0"
                   >
-                    <Trash2 size={14} className="text-red-500" />
+                    <Trash2 size={14} className="text-on-danger" />
                   </Button>
                 </div>
               )}

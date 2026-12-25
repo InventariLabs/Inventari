@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MissingIngredients } from "./MissingIngredients";
-import type { MakerRecipe } from "@/modules/maker/types/maker";
+import { makerRecipe } from "@/test/factories/maker";
 
 const mocks = vi.hoisted(() => ({
   link: vi.fn(),
@@ -37,7 +37,7 @@ vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
   ),
 }));
 
-const recipe = {
+const recipe = makerRecipe({
   id: "recipe-1",
   output_template_id: "tpl-cake",
   missing_ingredients: [
@@ -49,7 +49,7 @@ const recipe = {
       unit: "g",
     },
   ],
-} as unknown as MakerRecipe;
+});
 
 describe("MissingIngredients", () => {
   it("links one to a product with the amount and unit it was written in", () => {
