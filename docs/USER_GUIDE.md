@@ -2274,9 +2274,9 @@ The **Label** tab of a recipe computes the made product's label from it:
   ingredient written in pieces needs the card's weight of one piece to be
   placed; until then it is named and listed last. Ingredients nobody has
   checked for allergens are named too, those whose card has the **On the
-  label** section: the screw of a shelf is not. Where such an ingredient is
-  left out and no other card names an allergen, the tab says nothing about
-  allergens.
+  label** section: the screw of a shelf is not. That no card names an allergen
+  is said only once every ingredient has been checked; until then, with none
+  named, the tab leaves **Contains** out.
 - **Contains** and **May contain** — every allergen of every level, with the
   ingredients that bring it; one ticked on the made product itself is kept.
 - **Nutrition per 100 g** — energy, fat, saturates, carbohydrate, sugars,

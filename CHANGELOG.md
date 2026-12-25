@@ -261,6 +261,10 @@ says what the release does rather than what changed since them.
   recipe, such as the box of a cake, and on a card already answered. The
   **Label** tab of a recipe no longer names an ingredient without that box as
   not checked, nor says that no ingredient's card names an allergen.
+- The **Label** tab of a recipe no longer says under **Contains** that no
+  ingredient's card names an allergen while an ingredient is still not checked
+  for allergens. With none named, **Contains** shows once every ingredient has
+  been checked.
 - The customer's order page no longer warns that not everything comes at once
   about a product with none in stock, which is made to order. The warning stays
   where some is in stock and more is asked for.

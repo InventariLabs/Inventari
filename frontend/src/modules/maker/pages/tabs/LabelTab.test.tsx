@@ -277,7 +277,6 @@ describe("LabelTab, of what is not food", () => {
     expect(doubts).toHaveTextContent(
       /^Not checked for allergens yet: Flour; Paper cup$/,
     );
-    // The ribbon was never asked, so nobody can speak for every ingredient.
     expect(screen.queryByText(NAMES_NONE)).toBeNull();
   });
 
@@ -285,14 +284,23 @@ describe("LabelTab, of what is not food", () => {
     ["the box of a cake", notChecked("Box", "tools", "dairy")],
     ["a part of what is filed nowhere", notChecked("Box", "tools", null)],
     ["an ingredient filed nowhere", notChecked("Box", null, "tools")],
-  ])("still names %s", async (_case, box) => {
+  ])("still names %s, and gives no all-clear", async (_case, box) => {
     serveFiled(silent(box));
     render(<LabelTab recipe={recipe} />);
 
     expect(await screen.findByTestId("maker-label-doubts")).toHaveTextContent(
       "Box",
     );
-    expect(screen.getByText(NAMES_NONE)).toBeInTheDocument();
+    expect(screen.queryByText(NAMES_NONE)).toBeNull();
+    expect(screen.queryByText("Contains")).toBeNull();
+  });
+
+  it("says no card names an allergen once every ingredient is checked", async () => {
+    serveFiled(silent());
+    render(<LabelTab recipe={recipe} />);
+
+    expect(await screen.findByText(NAMES_NONE)).toBeInTheDocument();
+    expect(screen.queryByTestId("maker-label-doubts")).toBeNull();
   });
 
   it("keeps what a card does say", async () => {
