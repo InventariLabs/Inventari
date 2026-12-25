@@ -269,6 +269,31 @@ test.describe("Items — CRUD flow", () => {
     await expect(second).toHaveCount(0);
   });
 
+  // Between a phone and a desktop the list is cards. The name's link is
+  // stretched over the whole card, which only a real layout can show.
+  test("on a tablet a tap anywhere on a product's row opens its card", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    const row = page.getByTestId("item-row").filter({ hasText: lowStockName });
+    await expect(row.getByRole("link", { name: lowStockName })).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(0);
+    const card = page.getByRole("dialog", { name: lowStockName, exact: true });
+
+    // The quantity on the left, the middle, and the empty right end.
+    for (const at of [0.05, 0.5, 0.97]) {
+      const box = (await row.boundingBox())!;
+      await row.click({
+        position: { x: box.width * at, y: box.height / 2 },
+      });
+      await expect(card).toBeVisible();
+      await expect(page).toHaveURL(/\/inventory\/items$/);
+      await page.keyboard.press("Escape");
+      await expect(card).toHaveCount(0);
+    }
+  });
+
   test("edits an item name and quantity", async ({
     page,
     authenticatedPage,

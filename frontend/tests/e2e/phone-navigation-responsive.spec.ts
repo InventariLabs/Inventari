@@ -151,6 +151,24 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
     await page.goto(`/inventory/items?search=${tag}`);
     const rows = page.getByTestId("item-row");
     await expect(rows).toHaveCount(createdIds.length, { timeout: 15000 });
+    // The rows grow as their places arrive, and the browser moves the view
+    // with them. The card keeps the list on the screen through that, so the
+    // position is only worth reading once the list has its height.
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) => {
+          let height = -1;
+          let still = 0;
+          const step = () => {
+            const now = document.documentElement.scrollHeight;
+            still = now === height ? still + 1 : 0;
+            height = now;
+            if (still >= 30) done();
+            else requestAnimationFrame(step);
+          };
+          step();
+        }),
+    );
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(rows.last()).toBeInViewport();
     // Let the bottom be reported, so that it is what an older reading holds.

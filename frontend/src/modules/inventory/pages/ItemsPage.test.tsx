@@ -1703,7 +1703,9 @@ describe("ItemsPage — the product card below the desktop", () => {
     });
   });
 
-  it("opens the product's card when the row is tapped, not its page", async () => {
+  // The name covers the whole row, which only a browser with a layout can
+  // show; the browser suite taps the row's edges.
+  it("opens the product's card from its row, not its page", async () => {
     const user = userEvent.setup();
     mockNavigate.mockClear();
     render(
@@ -1712,13 +1714,7 @@ describe("ItemsPage — the product card below the desktop", () => {
       </PageHeaderContext.Provider>,
     );
 
-    await user.click(
-      await screen.findByRole("heading", { name: "Test Item", level: 3 }),
-    );
-
-    expect(
-      await screen.findByRole("dialog", { name: "Test Item" }),
-    ).toBeInTheDocument();
+    expect(await openCard(user, "Test Item")).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
