@@ -76,7 +76,7 @@ export function AddTaskForm({
           onChange={(e) => setTitle(e.target.value)}
           wrapperClassName={cn(
             "flex-1 min-w-48",
-            inTaskColumns && "md:col-span-2",
+            inTaskColumns && "md:col-span-2 md:min-w-0",
           )}
         />
         {members && (

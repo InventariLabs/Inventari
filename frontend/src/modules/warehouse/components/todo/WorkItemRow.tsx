@@ -332,7 +332,7 @@ function RowMark({
 /** The person column's cell. The picker reaches into the gap before the column
  * by its own padding, so its icon stands on the column's edge. */
 const PERSON_CELL = "col-start-3 pl-6";
-const PERSON_PICKER = "-ml-2 max-w-56 lg:max-w-80";
+const PERSON_PICKER = "-ml-2 max-w-80";
 
 /** Holds the person column at the width of the longest name any row offers, so
  * that it does not move when somebody is chosen. Not seen, focused or read. */

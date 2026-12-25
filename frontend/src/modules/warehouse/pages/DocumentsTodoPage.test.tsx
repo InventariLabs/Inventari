@@ -688,6 +688,29 @@ describe("DocumentsTodoPage", () => {
     expect(screen.getAllByRole("combobox", { name: /Person/ })).toHaveLength(1);
   });
 
+  it("gives a long name the same room on a tablet as on a wide screen", () => {
+    // jsdom has no layout, so the classes are what is checkable here.
+    answer(queue([task({ assignee_id: "user-ann", assignee_name: "Ann" })]));
+    render(<DocumentsTodoPage />);
+
+    const picker = screen.getByRole("combobox", { name: /^Person: / });
+    const caps = [...picker.parentElement!.parentElement!.classList].filter(
+      (name) => /(^|:)max-w-/.test(name),
+    );
+    expect(caps).toEqual(["max-w-80"]);
+  });
+
+  it("lets the new task's field narrow with the sentences above it", () => {
+    // A floor under the field would push it over the date on a tablet, where a
+    // long name leaves the sentence column narrow.
+    answer(queue([task()]));
+    render(<DocumentsTodoPage />);
+
+    expect(
+      screen.getByLabelText("New task").closest('[class*="md:col-span-2"]'),
+    ).toHaveClass("md:min-w-0");
+  });
+
   it("offers a draft's way out before its step, and asks first", async () => {
     answer(
       queue([
