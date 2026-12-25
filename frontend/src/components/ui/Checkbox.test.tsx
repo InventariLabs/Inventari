@@ -82,4 +82,16 @@ describe("Checkbox", () => {
     expect(row?.className).toContain("min-h-11");
     expect(row?.className).toContain("md:min-h-0");
   });
+
+  it("stays a named checkbox in its round shape", async () => {
+    const onChange = vi.fn();
+    render(
+      <Checkbox shape="round" aria-label="Mark as done" onChange={onChange} />,
+    );
+
+    const mark = screen.getByRole("checkbox", { name: "Mark as done" });
+    expect(mark).toHaveClass("rounded-full");
+    await userEvent.click(mark);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
 });

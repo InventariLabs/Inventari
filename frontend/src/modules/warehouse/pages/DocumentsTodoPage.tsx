@@ -46,7 +46,10 @@ import { PutawaySheet } from "@/modules/warehouse/components/todo/PutawaySheet";
 import { ReplenishSheet } from "@/modules/warehouse/components/todo/ReplenishSheet";
 import { QuarantineBlock } from "@/modules/warehouse/components/todo/QuarantineBlock";
 import {
+  assignableMembers,
   canAct,
+  type Member,
+  PersonColumnWidth,
   useModuleWrites,
   WorkItemRow,
 } from "@/modules/warehouse/components/todo/WorkItemRow";
@@ -66,6 +69,7 @@ import {
   useStartCount,
 } from "@/modules/warehouse/hooks/useWorkItems";
 import { useTaskPlaces } from "@/modules/warehouse/hooks/useDocumentPlaces";
+import { cn } from "@/lib/utils";
 import type { TranslateFn } from "@/types/i18n";
 import type { WorkItem } from "@/modules/warehouse/types";
 import { isPickable } from "@/modules/warehouse/utils/pickable";
@@ -130,30 +134,39 @@ function startHeading(
   return { ...question, title: t("start.phone.greeting", { name: firstName }) };
 }
 
+interface Picking {
+  /** The ticked dispatches, in the order the session picks them. */
+  ids: string[];
+  onPick: (ids: string[]) => void;
+  onClear: () => void;
+}
+
 /** What to do with the dispatches ticked in the list; nothing while none is. */
 function PickSelectionBar({
-  count,
+  ids,
   onPick,
   onClear,
-}: {
-  count: number;
-  onPick: () => void;
-  onClear: () => void;
-}) {
+  className,
+}: Picking & { className?: string }) {
   const { t } = useTranslation("warehouse");
-  if (count === 0) return null;
+  if (ids.length === 0) return null;
   return (
-    <div className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-2 md:bottom-2 rounded-lg border border-primary-200 bg-primary-50/95 px-3 py-2 backdrop-blur dark:border-primary-800 dark:bg-primary-950/80">
+    <div
+      className={cn(
+        "sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-2 md:bottom-2 rounded-lg border border-primary-200 bg-primary-50/95 px-3 py-2 backdrop-blur dark:border-primary-800 dark:bg-primary-950/80",
+        className,
+      )}
+    >
       <span className="text-sm font-medium text-primary-900 dark:text-primary-100">
-        {t("bulk.selectedCount", { count })}
+        {t("bulk.selectedCount", { count: ids.length })}
       </span>
       <div className="flex items-center gap-1">
         <Button
           size="sm"
           leftIcon={<PackageCheck size={14} />}
-          onClick={onPick}
+          onClick={() => onPick(ids)}
         >
-          {t("bulk.pickSelected", { count })}
+          {t("bulk.pickSelected", { count: ids.length })}
         </Button>
         <Button
           variant="ghost"
@@ -206,15 +219,37 @@ function giveBackOf(
   return take && held ? release : undefined;
 }
 
-/** The tasks themselves, or what a filter that finds none says. */
+/** Every choice a row's picker offers, once each; none where nobody is chosen. */
+function offeredNames(
+  t: TranslateFn,
+  canChoose: { canWrite: boolean; membersFailed: boolean },
+  tasks: WorkItem[],
+  byPermission: Record<string, Member[]>,
+): string[] {
+  if (!canChoose.canWrite || canChoose.membersFailed) return [];
+  const names = tasks.flatMap((task) =>
+    assignableMembers(task, byPermission).map((member) => member.name),
+  );
+  return [...new Set([t("todo.unassigned"), ...names])];
+}
+
+/** The tasks themselves, or what a filter that finds none says. A desktop's
+ * rows and the bar under them share one grid area, so that the bar stays in
+ * reach at the window's edge while the list scrolls past it. */
 function TaskRows({
   filter,
   phone,
   rows,
+  names,
+  picking,
 }: {
   filter: Filter;
   phone: boolean;
   rows: ReactNode[];
+  /** The names the person column has room for; none without a picker. */
+  names: string[];
+  /** The bar under a desktop's rows; a phone has its own over the menu. */
+  picking: Picking;
 }) {
   const { t } = useTranslation("warehouse");
   if (rows.length === 0) {
@@ -225,7 +260,24 @@ function TaskRows({
     );
   }
   if (phone) return <ul className="divide-y divide-border">{rows}</ul>;
-  return <div className="space-y-2 p-2 sm:p-3">{rows}</div>;
+  return (
+    <div
+      className={cn(
+        "grid grid-cols-subgrid",
+        // The second row is the bar's own height and the gap under it.
+        picking.ids.length > 0 && "grid-rows-[auto_3.875rem]",
+      )}
+    >
+      {names.length > 0 && <PersonColumnWidth names={names} />}
+      <ul className="col-span-full row-start-1 grid grid-cols-subgrid divide-y divide-border px-4">
+        {rows}
+      </ul>
+      <PickSelectionBar
+        {...picking}
+        className="col-span-full row-span-2 row-start-1 mx-3 mb-3 self-end"
+      />
+    </div>
+  );
 }
 
 /** What the list has not loaded yet, and the button that asks for more. */
@@ -855,6 +907,12 @@ export default function DocumentsTodoPage() {
     />
   ));
 
+  const picking: Picking = {
+    ids: pickableIds,
+    onPick: setPickingIds,
+    onClear: () => setSelectedIds(new Set()),
+  };
+
   return (
     <div className="space-y-3 md:space-y-6">
       <ReadOnlyNotice module="warehouse" />
@@ -896,7 +954,10 @@ export default function DocumentsTodoPage() {
       ) : (
         <div className="flex flex-wrap items-start gap-3 md:gap-6">
           <section
-            className="min-w-0 flex-[999_1_36rem] space-y-3"
+            // From `md` up the list and the form under it stand in these
+            // columns: mark, sentence, person, action. The basis sends the
+            // day's feed below where the sentences would have no room.
+            className="min-w-0 flex-[999_1_48rem] space-y-3 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto_auto] md:[&>*]:col-span-full"
             aria-label={t("todo.tasksTitle")}
           >
             {empty ? (
@@ -906,7 +967,9 @@ export default function DocumentsTodoPage() {
                 description={t("todo.emptySubtitle")}
               />
             ) : (
-              <Card className="overflow-hidden p-0">
+              // Clipped, not hidden: a scroll container would hold the
+              // selection bar instead of the window.
+              <Card className="overflow-hidden p-0 md:grid md:grid-cols-subgrid md:overflow-clip md:[&>*]:col-span-full">
                 {!isPhone && (
                   <TaskListHeader
                     filter={filter}
@@ -926,7 +989,18 @@ export default function DocumentsTodoPage() {
                     {t("todo.membersFailed")}
                   </p>
                 )}
-                <TaskRows filter={filter} phone={isPhone} rows={rows} />
+                <TaskRows
+                  filter={filter}
+                  phone={isPhone}
+                  rows={rows}
+                  names={offeredNames(
+                    t,
+                    { canWrite, membersFailed },
+                    tasks,
+                    byPermission,
+                  )}
+                  picking={picking}
+                />
                 <MoreTasks
                   shown={tasks.length}
                   total={total}
@@ -938,7 +1012,7 @@ export default function DocumentsTodoPage() {
                 </p>
               </Card>
             )}
-            {canWrite && <AddTaskForm />}
+            {canWrite && <AddTaskForm inTaskColumns />}
             {quarantine && (
               <QuarantineBlock
                 holds={quarantine.items.map(holdByPath)}
@@ -955,13 +1029,7 @@ export default function DocumentsTodoPage() {
         </div>
       )}
       <RelatedScreens isModuleEnabled={isModuleEnabled} />
-      {canWrite && (
-        <PickSelectionBar
-          count={pickableIds.length}
-          onPick={() => setPickingIds(pickableIds)}
-          onClear={() => setSelectedIds(new Set())}
-        />
-      )}
+      {isPhone && <PickSelectionBar {...picking} />}
       {pickingIds && (
         <ListPickingSheet
           documentIds={pickingIds}

@@ -60,6 +60,14 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- From a tablet up, the warehouse list **To do** lines up. Its rows stand in one
+  frame with thin lines between them, everyone's name starts at the same place,
+  and the step buttons share one width and are outlined. The person is chosen
+  by pressing the name, which no longer has a frame or a label, and a draft's
+  **Discard** stands where other rows name the person. An own task is ticked
+  done with a round mark, so it is not mistaken for the box that selects a
+  dispatch, and the bar for selected dispatches is inside the list. Where the
+  window is too narrow for both, the day's activity moves below the list.
 - On a phone, the start screens of the warehouse, Sales and Rentals look alike.
   The four warehouse actions are lower tiles, and the work is one list: what a
   task is, its date, number and line count, and one button that says the step.

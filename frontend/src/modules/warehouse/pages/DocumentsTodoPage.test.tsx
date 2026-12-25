@@ -675,19 +675,73 @@ describe("DocumentsTodoPage", () => {
     expect(screen.getByText("Ann")).toBeInTheDocument();
   });
 
-  it("lets a long holder's name read whole without squeezing the sentence", () => {
+  it("names the picker for a screen reader without a label in the row", () => {
+    answer(queue([task({ assignee_id: "user-ann", assignee_name: "Ann" })]));
+    render(<DocumentsTodoPage />);
+
+    const row = screen.getByTestId("work-item");
+    expect(
+      within(row).getByRole("combobox", { name: /^Person: / }),
+    ).toBeVisible();
+    expect(screen.queryByText("Person")).not.toBeInTheDocument();
+    // The select that holds the column's width is nobody's to reach.
+    expect(screen.getAllByRole("combobox", { name: /Person/ })).toHaveLength(1);
+  });
+
+  it("gives a long name the same room on a tablet as on a wide screen", () => {
     // jsdom has no layout, so the classes are what is checkable here.
     answer(queue([task({ assignee_id: "user-ann", assignee_name: "Ann" })]));
     render(<DocumentsTodoPage />);
 
-    const select = screen.getByRole("combobox", { name: /^Person: / });
-    // What the control asks for is on the screen, not only in its name.
-    expect(screen.getByText("Person")).toBeVisible();
-    expect(select.parentElement?.parentElement).toHaveClass("sm:max-w-96");
-    const sentence = screen
-      .getByTestId("work-item")
-      .querySelector(".flex-1.min-w-0");
-    expect(sentence).toHaveClass("basis-56");
+    const picker = screen.getByRole("combobox", { name: /^Person: / });
+    const caps = [...picker.parentElement!.parentElement!.classList].filter(
+      (name) => /(^|:)max-w-/.test(name),
+    );
+    expect(caps).toEqual(["max-w-80"]);
+  });
+
+  it("lets the new task's field narrow with the sentences above it", () => {
+    // A floor under the field would push it over the date on a tablet, where a
+    // long name leaves the sentence column narrow.
+    answer(queue([task()]));
+    render(<DocumentsTodoPage />);
+
+    expect(
+      screen.getByLabelText("New task").closest('[class*="md:col-span-2"]'),
+    ).toHaveClass("md:min-w-0");
+  });
+
+  it("offers a draft's way out before its step, and asks first", async () => {
+    answer(
+      queue([
+        task({
+          kind: "draft",
+          number: "DRAFT-3CB4B1BD5F1C",
+          document_status: "DRAFT",
+          next_action: "continue_draft",
+        }),
+      ]),
+    );
+    render(<DocumentsTodoPage />);
+
+    const row = within(screen.getByTestId("work-item"));
+    expect(row.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Discard",
+      "Continue",
+    ]);
+    expect(row.queryByRole("combobox")).not.toBeInTheDocument();
+    await userEvent.click(row.getByRole("button", { name: /^Discard draft/ }));
+    expect(screen.getByText("Discard this draft?")).toBeInTheDocument();
+  });
+
+  it("keeps the bar for ticked dispatches in the desktop's list", async () => {
+    answer(queue([task()]));
+    render(<DocumentsTodoPage />);
+
+    await userEvent.click(screen.getByRole("checkbox"));
+
+    const list = screen.getByRole("region", { name: "Tasks" });
+    expect(within(list).getByText("1 selected")).toBeInTheDocument();
   });
 
   it("leaves the task with nobody when a desktop opens it", async () => {
@@ -2111,7 +2165,8 @@ describe("DocumentsTodoPage", () => {
       expect(bar?.className).toContain("safe-area-inset-bottom");
     });
 
-    it("makes the tick a 44 px target with a label around the box", () => {
+    it("makes a phone's tick a 44 px target with a label around the box", () => {
+      viewport({ phone: true });
       answer(queue(tasks()));
       render(<DocumentsTodoPage />);
 

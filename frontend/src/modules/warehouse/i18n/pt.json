@@ -1937,7 +1937,6 @@
     },
     "taken": "Esta tarefa agora é sua.",
     "giveBack": "Devolvê-la",
-    "giveBackTask": "Devolver: {{task}}",
     "stockCover": {
       "full": "Pode ser emitido por inteiro",
       "partial": "Pode ser emitido em parte",
