@@ -111,3 +111,34 @@ test("a line without a product holds the approval, and a person can turn it down
   const document = await seed.api.getDocument(seed.token, receipt.id);
   expect(document.status).toBe("CANCELLED");
 });
+
+test("the new-product panel opens with its button in reach, and closing asks first", async ({
+  page,
+  authenticatedPage: _auth,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const name = `Oat drink ${seed.uid}`;
+  const receipt = await preparedReceipt((productId) => [
+    { product_template_id: productId, expected_quantity: "4" },
+    { name, expected_quantity: "6" },
+  ]);
+  await page.goto(`/warehouse/documents/${receipt.id}`);
+  await page
+    .getByTestId("prepared-receipt")
+    .getByRole("button", { name: "Correct" })
+    .click();
+  const form = page.getByRole("dialog");
+  // Typing the name again searches for it and leaves the line as it was.
+  await form.locator("#line-item-1-name").fill("");
+  await form.locator("#line-item-1-name").fill(name);
+  await page.getByTestId("line-item-create-product").click();
+
+  // Read without a click: a click would scroll the button into view itself.
+  await expect(
+    form.getByRole("button", { name: `Add "${name}" as a new product` }),
+  ).toBeInViewport({ ratio: 1 });
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await expect(page.locator("#document-quick-add-name")).toHaveValue(name);
+});
