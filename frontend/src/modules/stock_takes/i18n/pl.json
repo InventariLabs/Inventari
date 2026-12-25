@@ -148,6 +148,7 @@
       "title": "Zakończ inwentaryzację",
       "confirmLabel": "Zakończ",
       "noDifference": "Żadna policzona liczba nie różni się od stanu w systemie, więc zakończenie inwentaryzacji nie zmieni stanów. Policzonych pozycji nie będzie się już dało zmienić.",
+      "nothingCounted": "Lista jest pusta: w tym miejscu nie policzono żadnego produktu. Czy naprawdę nic tu nie ma? Zakończ tylko wtedy, gdy miejsce jest puste; potem nie dodasz już produktów do tej inwentaryzacji.",
       "message_one": "Zamknięcie inwentaryzacji nadpisze stan jednego produktu policzoną liczbą. Policzonych pozycji nie będzie się już dało zmienić.",
       "message_few": "Zamknięcie inwentaryzacji nadpisze stan {{count}} produktów policzonymi liczbami. Policzonych pozycji nie będzie się już dało zmienić.",
       "message_many": "Zamknięcie inwentaryzacji nadpisze stan {{count}} produktów policzonymi liczbami. Policzonych pozycji nie będzie się już dało zmienić.",

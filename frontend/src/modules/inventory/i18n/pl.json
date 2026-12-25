@@ -208,6 +208,7 @@
     "expires": "Ważne do {{date}}",
     "expiresEarliest": "Najbliższy termin {{date}}, nie dla całej ilości",
     "loadFailed": "Nie udało się wczytać stanów magazynowych.",
+    "moduleRecords": "Ta lista pokazuje też to, co należy do modułów, na przykład wyposażenie. Listy Produkty i Miejsca to pomijają, bo pokazywanie tego jest tam wyłączone.",
     "invalidFilter": {
       "title": "Filtr produktu jest nieprawidłowy",
       "description": "Link wskazuje produkt, który nie istnieje, więc nie można pokazać stanu. Wyczyść filtr, aby zobaczyć całą listę.",

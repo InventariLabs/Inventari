@@ -608,7 +608,8 @@
     "sheetTitle": "Origem para {{name}}",
     "sourceLabel": "De onde",
     "newRun": "Planear um novo lote",
-    "none": "Nada está a caminho e não é possível planear um lote; a linha continua à espera de stock.",
+    "none": "Nada está a caminho e não é possível planear um lote, por isso ainda não há nada para prometer. A linha continua à espera: volte aqui quando a mercadoria estiver encomendada, ou reserve-a quando chegar.",
+    "noneOrder": "Nada está a caminho e não é possível planear um lote. Encomende a mercadoria em falta ao fornecedor: é criado um rascunho de ordem de compra e a linha espera pela entrega.",
     "save": "Prometer",
     "order": "Encomendar {{quantity}} ao fornecedor",
     "orderNamed": "Encomendar ao fornecedor: {{name}}"

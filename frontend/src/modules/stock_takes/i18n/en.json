@@ -142,6 +142,7 @@
       "title": "Complete stock take",
       "confirmLabel": "Complete",
       "noDifference": "No counted number differs from the system, so completing changes no stock. You won't be able to edit the counts afterwards.",
+      "nothingCounted": "Nothing is on the list: no product has been counted in this location. Is there really nothing here? Complete only if the location is empty; you won't be able to add products to this count afterwards.",
       "message_one": "Completing this stock take overwrites the stock of one product with the counted number. You won't be able to edit counted items afterwards.",
       "message_other": "Completing this stock take overwrites the stock of {{count}} products with the counted numbers. You won't be able to edit counted items afterwards.",
       "unsaved_one": "One line has a number, reason or note that has not been saved; it will be lost.",

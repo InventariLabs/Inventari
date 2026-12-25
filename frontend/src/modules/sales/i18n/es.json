@@ -608,7 +608,8 @@
     "sheetTitle": "Origen para {{name}}",
     "sourceLabel": "De dónde",
     "newRun": "Planificar un lote nuevo",
-    "none": "No hay nada en camino ni se puede planificar un lote; la línea sigue a la espera de existencias.",
+    "none": "No hay nada en camino ni se puede planificar un lote, así que todavía no hay nada que prometer. La línea sigue a la espera: vuelva aquí cuando la mercancía esté pedida, o resérvela cuando llegue.",
+    "noneOrder": "No hay nada en camino ni se puede planificar un lote. Pida a un proveedor la mercancía que falta: se crea un borrador de pedido de compra y la línea espera su entrega.",
     "save": "Prometer",
     "order": "Pedir {{quantity}} a un proveedor",
     "orderNamed": "Pedir a un proveedor: {{name}}"

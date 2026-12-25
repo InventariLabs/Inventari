@@ -198,6 +198,7 @@
     "expires": "Caduca el {{date}}",
     "expiresEarliest": "Primera caducidad el {{date}}, no para toda la cantidad",
     "loadFailed": "No se pudieron cargar los niveles de stock.",
+    "moduleRecords": "Esta lista muestra también lo que pertenece a módulos, por ejemplo los equipos. Las listas Productos y Ubicaciones lo omiten porque mostrarlo allí está desactivado.",
     "invalidFilter": {
       "title": "El filtro de producto no es válido",
       "description": "El enlace indica un producto que no existe, así que no se puede mostrar ningún stock. Borra el filtro para ver la lista completa.",

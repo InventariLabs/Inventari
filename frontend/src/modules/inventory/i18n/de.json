@@ -198,6 +198,7 @@
     "expires": "Ablauf {{date}}",
     "expiresEarliest": "Frühester Ablauf {{date}}, gilt nicht für die ganze Menge",
     "loadFailed": "Die Bestände konnten nicht geladen werden.",
+    "moduleRecords": "Diese Liste zeigt auch, was zu Modulen gehört, zum Beispiel Geräte. Unter „Produkte“ und „Lagerorte“ fehlt es, weil die Anzeige dort ausgeschaltet ist.",
     "invalidFilter": {
       "title": "Der Produktfilter ist ungültig",
       "description": "Der Link nennt ein Produkt, das es nicht gibt, daher kann kein Bestand angezeigt werden. Entfernen Sie den Filter, um die ganze Liste zu sehen.",

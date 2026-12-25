@@ -608,7 +608,8 @@
     "sheetTitle": "Source pour {{name}}",
     "sourceLabel": "Provenance",
     "newRun": "Planifier un nouveau lot",
-    "none": "Rien n'est en route et aucun lot ne peut être planifié ; la ligne reste en attente de stock.",
+    "none": "Rien n'est en route et aucun lot ne peut être planifié : il n'y a encore rien à promettre. La ligne reste en attente : revenez ici quand la marchandise est commandée, ou réservez-la à son arrivée.",
+    "noneOrder": "Rien n'est en route et aucun lot ne peut être planifié. Commandez la marchandise manquante au fournisseur : un brouillon de commande d'achat est créé et la ligne attend sa livraison.",
     "save": "Promettre",
     "order": "Commander {{quantity}} au fournisseur",
     "orderNamed": "Commander au fournisseur : {{name}}"

@@ -249,6 +249,17 @@ says what the release does rather than what changed since them.
   product's page links the file where it printed its address. Save a PDF or
   a picture from the tab it opens in. For a module: `AttachmentLink` in
   `@/module-sdk` is that link.
+- **Download confirmation (PDF)** stands among the buttons at the top of an
+  order's page, and on a phone behind the three dots. It was in the invoice
+  card at the bottom. The same orders offer it as before.
+- An asset's page puts its cards in two columns on a wide screen, so purchase,
+  value and attachments no longer wait far below the fold. A phone and a tablet
+  keep one column.
+- **Stock levels** says when it lists what the product and location lists leave
+  out because it belongs to a module, such as equipment, and links to the
+  setting that decides it.
+- Completing a stock take with nothing on its list asks whether there is really
+  nothing in the location. A count with lines asks what it asked before.
 
 ### Fixed
 
@@ -333,6 +344,10 @@ says what the release does rather than what changed since them.
   production order, a document line, a document type's defaults and a label batch
   such a place. An equipment model took such a category, and an attestation such
   a place or category.
+- **Find a source** on an order line no longer ends in a **Promise** button that
+  cannot be pressed when nothing is on its way and no run can be planned. The
+  sheet says what to do next and, where you may buy, orders the missing goods
+  from a supplier.
 
 ## v0.15.0 - 2026-12-24
 
