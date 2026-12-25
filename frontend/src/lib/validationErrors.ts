@@ -1,30 +1,19 @@
 /**
- * Map an API 4xx response `detail` to a flat field/line error map so the
- * frontend can render per-field inline errors.
+ * Map an API 4xx `detail` to a flat field/line error map, for per-field inline
+ * errors.
  *
- * Supports three wire shapes produced by the backend:
+ * It reads three shapes:
  *
- * 1. FastAPI / Pydantic request validation (HTTP 422):
- *    `{ "detail": [ { "loc": [...], "msg": "...", "type": "..." }, ... ] }`
- * 2. `ValidationException` (HTTP 400) with structured detail:
- *    `{ "detail": { "code": "VALIDATION_ERROR", "message": "...", "field": "?" } }`
- * 3. Plain string detail:
- *    `{ "detail": "Something failed" }`
+ * 1. Pydantic request validation (422): `[{ loc, msg, type }, ...]`
+ * 2. `ValidationException` (400): `{ code, message, field? }`
+ * 3. A plain string.
  *
- * The returned record uses the same flat keys the documents workspace
- * validator uses, so the modal can merge API and client errors into one
- * `errors` state:
- *   - top-level: `partner_id`, `source_location_id`, `target_location_id`,
- *     `notes`, `external_reference`, `scheduled_date`
- *   - per-line: `line.<stableKey>.name`, `line.<stableKey>.quantity`,
- *     `line.<stableKey>.unit_price` (likewise `tax_rate`, `held_quantity`
- *     and `batch_number`)
- *   - fallback: `_form` (rendered by the caller as a form-level message)
+ * The keys are those of the documents workspace validator, so API and client
+ * errors merge into one state: a top-level field by its name, a line field as
+ * `line.<stableKey>.<field>`, everything else as `_form`.
  *
- * Line indices from the backend are translated to the frontend's stable
- * line keys via `indexToKey`. When the index can't be resolved, the numeric
- * index is used as a degraded fallback so the error is still preserved in
- * the record (callers may choose to ignore unmatched keys).
+ * `indexToKey` turns the backend's line index into the frontend's stable key.
+ * An index it cannot resolve stays a number, so the error is kept.
  */
 
 const BODY_FIELD_KEYS = new Set([
@@ -98,9 +87,7 @@ function mapLocToKey(
     const lineIndex = path[1];
     const stableKey = indexToKey(lineIndex) ?? String(lineIndex);
     if (path.length === 2) {
-      // Line-object model error (e.g. identity validator) — no specific
-      // field to attribute it to. Bucket to the form-level fallback so the
-      // message is preserved (callers may surface it as a form-level alert).
+      // An error of the whole line names no field, so it goes to the form.
       return "_form";
     }
     const field = String(path[2]);

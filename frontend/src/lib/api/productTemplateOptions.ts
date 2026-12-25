@@ -4,15 +4,7 @@ import {
 } from "@/lib/api/productTemplates";
 import type { ProductComboboxOption } from "@/components/ui/ProductCombobox";
 
-/**
- * Catalogue search in the shape `ProductCombobox` asks for.
- *
- * Recipes attach an ingredient to a product with it — the import review row
- * and the availability row each had written their own search box around this
- * same call: a raw input, a hand-rolled result list, no debounce, no keyboard,
- * and no answer at all while a search was in flight. A purchase-order receipt
- * names with it the product an order line typed by hand arrives as.
- */
+/** Product search in the shape `ProductCombobox` asks for. */
 export async function searchProductTemplates(
   query: string,
 ): Promise<ProductComboboxOption[]> {
@@ -21,9 +13,8 @@ export async function searchProductTemplates(
 }
 
 /**
- * A product made on the spot from a typed name, in the combobox's shape so
- * it can be handed straight into the pick that links it. A scanned code
- * travels as the product's barcode too, or the next scan of it finds nothing.
+ * A product made on the spot from a typed name, in the combobox's shape. A
+ * scanned code becomes the product's barcode, or the next scan finds nothing.
  */
 export async function createProductTemplate(
   name: string,

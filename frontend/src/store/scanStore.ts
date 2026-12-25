@@ -2,16 +2,13 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 /**
- * The memory is persistent on the device, on purpose: a batch-scan session
- * spans page reloads, and the values it carries are exactly the ones typed
- * again and again on such a day. It is not a trap — there are two ways out,
- * both one click from where the values are seen: the carried-over notice in
- * the quick-add form clears them (for the form and for the products after
- * it), and saving a product *without* a category clears the remembered
- * category. A remembered value survives only until something says otherwise.
+ * What the last scans used, kept on the device because a batch-scan session
+ * spans page reloads. There are two ways out: the carried-over notice in the
+ * quick-add form clears it, and saving a product without a category clears the
+ * remembered category.
  *
- * It is one identity's memory, and it knows whose: `claimFor` forgets it the
- * moment anyone else is signed in on this device, whichever road they came by.
+ * It belongs to one identity: `claimFor` forgets it when anyone else signs in
+ * on this device.
  */
 
 export interface StorageContext {
@@ -30,11 +27,9 @@ interface ScanState {
   setStorageContext: (context: StorageContext | null) => void;
   clearStorageContext: () => void;
   setLastUsed: (storageId: string, categoryId?: string) => void;
-  /** Forgets the remembered shelf and category — the move the quick-add
-   *  form's carried-over notice offers. */
+  /** Forgets the remembered shelf and category. */
   clearLastUsed: () => void;
-  /** Forgets everything remembered about where things were put — the
-   *  teardown that runs when the identity leaves. */
+  /** Forgets everything remembered about where things were put. */
   clear: () => void;
   /** Hands the memory to whoever is signed in: theirs stays, anybody else's
    *  is forgotten. */
@@ -50,9 +45,8 @@ export const useScanStore = create<ScanState>()(
       lastCategoryId: null,
       setStorageContext: (storageContext) => set({ storageContext }),
       clearStorageContext: () => set({ storageContext: null }),
-      // A save without a category says "this product had none" — carrying
-      // the previous category forward would file it under whatever was
-      // remembered, which is how tins of peas ended up under cold cuts.
+      // A save without a category means the product had none; carrying the
+      // previous one forward would file the next product under it.
       setLastUsed: (storageId, categoryId) =>
         set({ lastStorageId: storageId, lastCategoryId: categoryId ?? null }),
       clearLastUsed: () => set({ lastStorageId: null, lastCategoryId: null }),

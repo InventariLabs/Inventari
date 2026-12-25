@@ -1,16 +1,12 @@
 /**
  * Lines grouped by the unit they are measured in.
  *
- * A progress bar or a summary that adds 20 pieces to 12.5 kilograms and 30
- * packs answers a question nobody asked, in no unit at all ("56.5/62.5").
- * Quantities may be added up only when they share a measure — a pack is not
- * a share of a piece — so a caller that shows a total groups its lines first
- * and renders one figure per unit.
+ * Quantities may be added up only when they share a measure (20 pieces and
+ * 12.5 kilograms have no sum), so a caller that shows a total groups its lines
+ * first and renders one figure per unit.
  *
- * The unit is the line's symbol as the wire carries it; a line with no unit
- * recorded forms a group of its own rather than joining a symbol group. The
- * groups keep first-appearance order, so a card lists units the way its
- * lines do.
+ * The unit is the line's symbol as the wire carries it; lines with no unit form
+ * a group of their own. Groups keep first-appearance order.
  */
 export interface UnitGroup<T> {
   /** The unit symbol the group's lines share; null for unit-less lines. */

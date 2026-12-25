@@ -2,21 +2,10 @@ import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
 
 /**
- * Run an async action with automatic success/error toasts.
- *
- * Replaces the repeated pattern:
- *   try {
- *     await doSomething();
- *     toast.success(t("successMessage"));
- *   } catch (err) {
- *     toast.error(extractApiError(err, t("unknownError")));
- *   }
+ * Run an async action and toast its outcome: `success` when it is given, or the
+ * API's reason with `errorFallback` behind it.
  *
  * Returns the resolved value, or `undefined` when the action failed.
- *
- * @param fn - The async action to run.
- * @param opts.success - Optional success toast message (omitted when not needed).
- * @param opts.errorFallback - Fallback message for the error toast.
  */
 export async function runWithToast<T>(
   fn: () => Promise<T>,

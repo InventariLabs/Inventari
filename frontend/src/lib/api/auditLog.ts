@@ -4,8 +4,7 @@ import type { AuditLogListResponse } from "@/types/core";
 
 /**
  * Whether a row was written by an API key or by a person. 'human' is every
- * entry with no key recorded — the rows written before keys were named at
- * all are people's as far as the journal can tell.
+ * entry with no key recorded.
  */
 export type AuditActorFilter = "human" | "api_key";
 
@@ -17,11 +16,7 @@ export interface AuditLogFilters {
   since?: string; // ISO date ("yyyy-MM-dd") — the backend widens it to midnight
   until?: string; // ISO date — the other end of the range
   limit?: number;
-  /**
-   * Where the previous page ended — its `next_cursor`. A page is reached from
-   * the one before it, so the cost of a page does not grow with the length of
-   * the journal.
-   */
+  /** Where the previous page ended: its `next_cursor`. */
   cursor?: string;
 }
 
@@ -48,12 +43,8 @@ export const auditLogApi = {
   },
 
   /**
-   * The kinds of thing this organization's log actually records.
-   *
-   * The filter offers only the kinds the profile can record: a value for a
-   * module the profile does not install would answer "no entries" every time,
-   * and the things that really changed (storages, members, modules) need a
-   * choice of their own.
+   * The kinds of thing this organization's log records, read from the log, so
+   * the filter offers no choice that matches nothing.
    */
   targetTypes: async (): Promise<string[]> => {
     const response = await api.get<string[]>("/audit-log/target-types");
@@ -61,10 +52,9 @@ export const auditLogApi = {
   },
 
   /**
-   * The people a journal row can name, for the screen's own member filter.
-   *
-   * The journal's read opens it, not the organization read a team list
-   * needs: a custom administration role opens the log, and this answers.
+   * The people a journal row can name, for the screen's member filter. It
+   * needs only the right to read the journal, not the organization read that a
+   * team list asks for.
    */
   members: async (): Promise<AuditLogMember[]> => {
     const response = await api.get<AuditLogMember[]>("/audit-log/members");

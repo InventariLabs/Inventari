@@ -11,12 +11,8 @@ export type PartnerType =
 
 export type PartnerAddress = components["schemas"]["PartnerAddress"];
 
-/**
- * A partner as the list endpoint answers (`PartnerListItem` on the wire —
- * the schema carries the collaboration counters a detail response does
- * not). The wire type `Partner` does not exist; the hand-written body was
- * a mirror of `PartnerListItem` under the shorter name.
- */
+/** A partner as the list answers it, with the collaboration counters that a
+ *  detail response does not carry. */
 export type Partner = components["schemas"]["PartnerListItem"];
 
 export type PartnerCreate = components["schemas"]["PartnerCreate"];

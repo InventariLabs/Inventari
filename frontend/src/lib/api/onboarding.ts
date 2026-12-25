@@ -28,10 +28,8 @@ export const onboardingApi = {
       organization_name: organizationName,
       country,
       use_country_preset: useCountryPreset,
-      // The organization's clock — when a day starts for expiry dates,
-      // inventory periods and reports. Onboarding asks the currency and
-      // sends this browser's zone, not UTC: the same answer the stock-move
-      // export sends (see `stockMoves.exportXlsx`).
+      // The organization's clock: when a day starts for expiry dates, periods
+      // and reports. Onboarding does not ask for it.
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
     return response.data;
@@ -47,12 +45,8 @@ export const onboardingApi = {
   },
 
   /**
-   * Dry-run a profile switch.
-   *
-   * Calls POST /onboarding/switch-profile with dry_run=true so the caller
-   * can show a preview (modules to enable / disable / cascade) before the
-   * user commits. Returns a `ProfileSwitchResponse` with `applied=false`
-   * and no updated organization.
+   * What a profile switch would enable, disable and cascade to, with nothing
+   * changed: `applied` is false and no organization comes back.
    */
   previewProfileSwitch: async (
     profileId: string,
@@ -65,14 +59,7 @@ export const onboardingApi = {
     return response.data;
   },
 
-  /**
-   * Apply a profile switch.
-   *
-   * Calls POST /onboarding/switch-profile with dry_run=false. The server
-   * runs lifecycle hooks in a transaction, persists the new active profile
-   * and returns the updated organization. Cache invalidation happens on
-   * the caller side via the hook.
-   */
+  /** Apply a profile switch. The caller invalidates the cache. */
   switchProfile: async (profileId: string): Promise<ProfileSwitchResponse> => {
     const body: ProfileSwitchRequest = {
       profile_id: profileId,

@@ -1,11 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-/**
- * What the user chose. "system" defers to `prefers-color-scheme`, which is the
- * default: a visitor whose desktop is dark gets a dark interface on the first
- * visit, and can always say "follow my system" afterwards.
- */
+/** What the user chose. "system", the default, follows `prefers-color-scheme`. */
 export type ThemeMode = "light" | "dark" | "system";
 
 /** What is actually on screen once "system" has been resolved. */
@@ -67,14 +63,10 @@ export const useThemeStore = create<ThemeState>()(
     {
       name: "inventari-theme",
       partialize: (state) => ({ mode: state.mode }),
-      // With a synchronous storage zustand rehydrates while create() is still
-      // running, so the old onRehydrateStorage callback's
-      // `useThemeStore.setState({ resolved })` hit the temporal dead zone and
-      // threw a ReferenceError persist silently swallowed — html got .dark but
-      // the store kept resolved: "light" and the profile palette never
-      // remapped. merge() receives the current state as an argument,
-      // so the persisted mode can be resolved and painted without ever
-      // referencing the store itself.
+      // The mode is resolved here, not in onRehydrateStorage: storage is
+      // synchronous, so zustand rehydrates while create() is still running, and
+      // a callback that names `useThemeStore` there hits its temporal dead zone
+      // and leaves `resolved` wrong.
       merge: (persisted, current) => {
         const stored = (persisted ?? {}) as Partial<Pick<ThemeState, "mode">>;
         const mode = stored.mode ?? current.mode;
@@ -83,9 +75,7 @@ export const useThemeStore = create<ThemeState>()(
         return { ...current, mode, resolved };
       },
       onRehydrateStorage: () => (_state, error) => {
-        // persist hands a failed hydration to this callback's `error`
-        // argument, which is reported: a broken storage or a
-        // thrown rehydration is not left to vanish without a trace.
+        // persist reports a failed hydration only here.
         if (error) {
           console.error("[themeStore] theme rehydration failed:", error);
         }

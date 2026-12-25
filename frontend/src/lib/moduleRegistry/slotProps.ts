@@ -3,17 +3,16 @@ import type { ApprovalRequest } from "@/modules/approvals/api/approvals";
 import type { MakerRecipe, ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
- * The approval request a target module reads for its own record and hands to
- * the approvals module's slots. A target module (the warehouse documents, the
- * purchase orders) names it through this alias instead of importing the
- * approvals module's API file.
+ * The approval request a target module (warehouse documents, purchase orders)
+ * hands to the approvals slots. It uses this alias so that it need not import
+ * the approvals module's API file.
  */
 export type TargetApprovalRequest = ApprovalRequest;
 
 /**
- * One line of a document that is still being filled in, as a contributor
- * sees it. Deliberately small: the working shape of the screen is the
- * warehouse module's own business, this is what a rule about a line needs.
+ * One line of a document still being filled in, as a contributor sees it.
+ * Deliberately small: the screen's working shape belongs to the warehouse
+ * module.
  */
 export interface DraftLineView {
   /** Stable for the life of the draft; a module keys its own values by it. */
@@ -28,17 +27,17 @@ export interface DraftLineView {
 }
 
 /**
- * Other modules' own fields on a document or a line: one key per module,
- * named as the module is, holding that module's values — the shape of the
- * `meta_data` the documents API stores and the pre-post check reads.
+ * Other modules' own fields on a document or a line: one key per module, named
+ * after it, holding its values. The shape of the `meta_data` the documents API
+ * stores and the pre-post check reads.
  */
 export type DocumentMetaData = Record<string, Record<string, unknown>>;
 
 /**
  * Put your module's values on the form, under your module's name; they are
- * sent with the document when the screen saves or posts it. Replaces what
- * the module had there; `null` (or an empty object) removes the key. Other
- * modules' keys are left alone.
+ * sent when the screen saves or posts the document. Replaces what the module
+ * had there; `null` or an empty object removes the key. Other modules' keys
+ * are left alone.
  */
 export type SetMetaData = (
   module: string,
@@ -46,9 +45,9 @@ export type SetMetaData = (
 ) => void;
 
 /**
- * Save your module's values on a document that already exists, under your
- * module's name — at once, not with a later press. Refused once the document
- * is completed or cancelled; the promise rejects with the server's answer.
+ * Save your module's values on an existing document at once, under your
+ * module's name. Refused once the document is completed or cancelled; the
+ * promise rejects with the server's answer.
  */
 export type SaveMetaData = (
   module: string,
@@ -59,24 +58,20 @@ export type SaveMetaData = (
 export type DocumentFormAction = "receive" | "issue" | "document";
 
 /**
- * Ask to run something just before the screen saves or posts the document —
- * the moment a module writes the values it collected to its own API.
+ * Run something just before the screen saves or posts the document: the moment
+ * to write the values a module collected to its own API.
  *
  * The callback may be async. If it throws, nothing is sent and the screen
  * shows the message: throw a `ReadableError` (from `@/module-sdk`) with a
- * sentence for the reader, so a module can stop a document whose own field is
- * missing before the server is asked. A failed request to the module's own
- * API shows its 4xx message the same way. Returns the function that withdraws
- * the callback; call it when the field leaves the screen.
+ * sentence for the reader; a failed request to the module's own API shows its
+ * 4xx message. Returns the function that withdraws the callback; call it when
+ * the field leaves the screen.
  */
 export type RegisterBeforeSubmit = (
   callback: () => void | Promise<void>,
 ) => () => void;
 
-/**
- * Maps slot names to the data shape they receive.
- * Use with TypedSlot<K> to get full compile-time safety.
- */
+/** Maps slot names to the data they receive; TypedSlot<K> checks against it. */
 export interface SlotDataMap {
   item_edit_extra: {
     item: Item;
@@ -84,31 +79,27 @@ export interface SlotDataMap {
     handleInputChange: (field: string, value: unknown) => void;
     storageType?: StorageType;
     /**
-     * Ask the host form to release the reader, warning first if there are
-     * unsaved edits. A slot rendered inside a form cannot see what the form is
-     * holding, so anything that navigates away goes through here rather than
-     * linking straight out.
+     * Ask the host form to let the reader leave, warning first about unsaved
+     * edits. A slot cannot see what the form holds, so anything that navigates
+     * away goes through here.
      */
     requestLeave?: (go: () => void) => void;
     /**
-     * Run something just before the form sends the product's own save — the
-     * moment a module writes what it collected to its own API. A throw stops
-     * the save and the form shows the message (`RegisterBeforeSubmit`).
+     * Run something just before the form sends the product's own save. A throw
+     * stops the save and the form shows the message (`RegisterBeforeSubmit`).
      */
     registerBeforeSubmit?: RegisterBeforeSubmit;
     /**
-     * Tell the form that the slot holds typed values nobody has saved yet, so
-     * closing the sheet asks first, as it does for the form's own fields.
-     * Report `false` once they are saved or discarded.
+     * Report `true` while the slot holds typed values nobody has saved, so
+     * closing the sheet asks first, and `false` once they are saved or
+     * discarded.
      */
     reportDirty?: (dirty: boolean) => void;
   };
   quick_action_extra: { item: Item };
   /**
    * The slot inside the stock-action sheet, fed straight from the scan
-   * response. Reusing `ScannedTemplate` rather than restating it: the hand-
-   * written copy had drifted into fields the providers never send (`unit`,
-   * `weight`) while omitting `metadata`, which they always do.
+   * response; a hand-written copy of `ScannedTemplate` would drift from it.
    */
   stock_action_extra: {
     barcode: string;
@@ -124,10 +115,9 @@ export interface SlotDataMap {
     categoryContextTag?: string | null;
   };
   /**
-   * The inventory dashboard's attention card, beside its "view all" link: an
-   * action that opens the replenish modal (``dashboard_replenish_modal``).
-   * ``onOpen`` opens it; the contributor decides whether there is anything to
-   * replenish and draws nothing when there is not.
+   * The inventory dashboard's attention card, beside its "view all" link:
+   * ``onOpen`` opens the replenish modal (``dashboard_replenish_modal``). The
+   * contributor draws nothing when there is nothing to replenish.
    */
   dashboard_replenish_action: {
     onOpen: () => void;
@@ -137,8 +127,8 @@ export interface SlotDataMap {
     onClose: () => void;
   };
   /**
-   * The inventory dashboard, beside the recent moves: a card of what a module
-   * keeps going alongside the stock (the active shopping list).
+   * The inventory dashboard, beside the recent moves: what a module keeps
+   * going alongside the stock (the active shopping list).
    */
   dashboard_activity_aside: Record<string, never>;
   storage_item_edit_modal: {
@@ -146,18 +136,16 @@ export interface SlotDataMap {
     onClose: () => void;
   };
   /**
-   * The product page's contribution slot: the record names a shelf and a
-   * catalogue product, and a module that owns a fact about that pair
-   * (putaway capacity) renders its sentence here.
+   * The product page. The record names a shelf and a catalogue product: a
+   * module that owns a fact about that pair (putaway capacity) says it here.
    */
   item_detail_extra: {
     item: Item;
   };
   /**
-   * The "cook a batch for stock" sheet on a culinary recipe's page. The recipe
-   * page owns when it is open; the production module draws it and creates
-   * the snapshot recipe and the DRAFT order. ``servings`` is what one batch
-   * of the recipe yields.
+   * The "cook a batch for stock" sheet on a culinary recipe's page. The page
+   * owns when it is open; the production module draws it and creates the
+   * snapshot recipe and the DRAFT order. ``servings`` is what one batch yields.
    */
   recipe_cook_for_stock: {
     open: boolean;
@@ -165,18 +153,18 @@ export interface SlotDataMap {
     recipe: { id: string; name: string; servings: number };
   };
   /**
-   * A trade add-on's panel on a production recipe's page, below its tabs — a
-   * calculator that derives the rest of the recipe from one base ingredient.
-   * ``recipe.meta_data`` carries the add-on's own fields under its name; it
-   * writes them through its own endpoint, which calls ``maker_api``.
+   * A trade add-on's panel on a production recipe's page, below its tabs (a
+   * calculator working from one base ingredient). ``recipe.meta_data`` carries
+   * the add-on's fields under its name; it writes them through its own
+   * endpoint, which calls ``maker_api``.
    */
   maker_recipe_extra: {
     recipe: MakerRecipe;
   };
   /**
    * A trade add-on's section on a production batch's page, below its stock
-   * moves — the log of smoking temperatures, gravity readings, the day the
-   * batch is cured until. ``order.meta_data`` carries its fields under its name.
+   * moves (a log of smoking temperatures or gravity readings).
+   * ``order.meta_data`` carries its fields under its name.
    */
   maker_batch_extra: {
     order: ProductionOrder;
@@ -186,53 +174,38 @@ export interface SlotDataMap {
     onClose: () => void;
     onSuccess: () => void;
   };
-  /** Slot rendered inside the AI Settings tab for per-module AI configuration. */
+  /** Inside the AI Settings tab: per-module AI configuration. */
   settings_ai_module_config: Record<string, never>;
   /**
-   * Slot rendered on the module store (Settings → Modules), below the list of
-   * modules, as a standalone card/section. Use for module-specific admin
-   * settings that don't belong to AI/Email tabs.
-   * Example: nutrition module could add a "Food Database" management card.
+   * The module store (Settings → Modules), below the list, as a card of its
+   * own: a module's admin settings that fit neither the AI nor the Email tab
+   * (a "Food Database" card).
    */
   settings_module_card: Record<string, never>;
 
-  /**
-   * Slot rendered in the organization settings, in the card of its people,
-   * under the member list: who else works in the organization.
-   */
+  /** The organization settings, under the member list: who else works in it. */
   organization_people: Record<string, never>;
   /**
-   * Slot rendered at the foot of a location's Settings tab, below the
-   * warehouse strip. Receives the location so modules can render
-   * type-specific content.
-   * Example: a temperature-tracking module could add a sensor chart for FREEZER/FRIDGE types.
+   * The foot of a location's Settings tab, below the warehouse strip, for
+   * type-specific content (a sensor chart on a FREEZER or FRIDGE).
    */
   storage_detail_extra: {
     storageId: string;
     storageTypeCode: string | undefined;
   };
   /**
-   * Slot rendered on each row of the location tree, beside its name.
+   * Each row of the location tree, beside its name (how full a place is).
    *
-   * One contributor reads one cached answer for the whole tree, so a row
-   * costs a lookup, not a request. A module that knows how full a place is
-   * (putaway limits) draws it here; a row it knows nothing about stays plain.
+   * Read one cached answer for the whole tree, so that a row costs a lookup
+   * and not a request. Draw nothing on a row the module knows nothing about.
    */
   storage_tree_row_extra: {
     storageId: string;
   };
   /**
-   * Slot rendered in the Settings tab of a location's page: how a warehouse
-   * module treats this place (walk order, what may stand here, limits).
-   *
-   * Carries what the storage register already knows, so the contributor reads
-   * only its own module's facts. A module that is off renders nothing, and the
-   * page has no empty section to explain.
-   */
-  /**
-   * Slot under the goods that stand at a partner's places, in the partner's
-   * sheet. Rendered only when the partner has a place. A module that sells
-   * the goods says here what sold and settles what the partner reports.
+   * Under the goods that stand at a partner's places, in the partner's sheet;
+   * rendered only when the partner has a place. A module that sells the goods
+   * says here what sold and settles what the partner reports.
    */
   partner_goods_extra: {
     partnerId: string;
@@ -240,6 +213,11 @@ export interface SlotDataMap {
     /** The places at the partner, the one that names them first. */
     places: { id: string; name: string; fullPath: string | null }[];
   };
+  /**
+   * The Settings tab of a location's page: how a warehouse module treats this
+   * place (walk order, what may stand here, limits). Carries what the storage
+   * register already knows, so the contributor reads only its own facts.
+   */
   storage_warehouse_strip: {
     storageId: string;
     storageName: string;
@@ -248,46 +226,41 @@ export interface SlotDataMap {
     sequence: number | null;
   };
   /**
-   * Slot rendered in the Moves tab of a location's page.
-   *
-   * Separate from `storage_detail_extra` because it answers a different
-   * question: what moved through here, not what may be stored here. The
-   * location page puts each in its own tab.
+   * The Moves tab of a location's page: what moved through here.
+   * `storage_detail_extra` is what may be stored here, in a tab of its own.
    */
   storage_moves: {
     storageId: string;
     storageTypeCode: string | undefined;
   };
   /**
-   * Slot rendered below a document's lines and totals on its detail page.
-   * Receives the document's identity and state so a contributor can decide
-   * whether it has anything to say yet — a draft has moved nothing.
-   * Example: the movement ledger showing what the document did to stock.
+   * Below a document's lines and totals on its detail page (the movement
+   * ledger showing what it did to stock). The status lets a contributor stay
+   * silent on a draft, which has moved nothing.
    */
   document_detail_extra: {
     documentId: string;
     documentStatus: string;
     /**
      * The document only records a movement another step already made, so it
-     * carries no movement of its own. Optional: a caller that does not know
-     * leaves it off, and the document reads as an ordinary one.
+     * carries none of its own. Left off by a caller that does not know; the
+     * document then reads as an ordinary one.
      */
     stockAlreadyApplied?: boolean;
     /**
-     * What modules keep on the document, each under its own name. Optional
-     * because the slot predates it; the warehouse's page always passes it.
+     * What modules keep on the document, each under its own name. The
+     * warehouse's page always passes it.
      */
     metaData?: DocumentMetaData;
     /** Fill a field on the saved document — a confirmed one included. */
     saveMetaData?: SaveMetaData;
   };
   /**
-   * Slot rendered under each line of a document on its detail page, in the
-   * table and in the phone's cards alike. A module that keeps a fact about a
-   * line (a certificate, a grade) shows it here and, while the document is
-   * not yet posted, may let the reader fill it with `saveMetaData` — a field
-   * its pre-post check asks for before the goods are booked. Render nothing
-   * for a line the module knows nothing about.
+   * Under each line of a document on its detail page, in the table and in the
+   * phone's cards. A module that keeps a fact about a line (a certificate, a
+   * grade) shows it here and, until the document is posted, may let the reader
+   * fill it with `saveMetaData`: a field its pre-post check asks for. Render
+   * nothing for a line the module knows nothing about.
    */
   document_detail_line_extra: {
     documentId: string;
@@ -306,15 +279,14 @@ export interface SlotDataMap {
     saveMetaData: SaveMetaData;
   };
   /**
-   * Slot rendered among the document-level fields of the Receive and Issue
-   * screens and of the document form (a new document, or a draft edited).
-   * A module adds its own field or panel here (a carrier's reference, a
-   * dock). A value that belongs to the document goes on it through
-   * `setMetaData` and travels with the save; a value the module keeps in its
-   * own records is saved to its own API from a `registerBeforeSubmit`
-   * callback — the document may not exist until the press that posts it.
+   * Among the document-level fields of the Receive and Issue screens and of
+   * the document form (a new document, or a draft edited): a module's own
+   * field or panel (a carrier's reference, a dock). A value that belongs to
+   * the document goes through `setMetaData` and travels with the save. A value
+   * the module keeps in its own records is saved from a `registerBeforeSubmit`
+   * callback, since the document may not exist until the press that posts it.
    *
-   * `lines` is the draft as it stands, so a panel can summarise or check it.
+   * `lines` is the draft as it stands.
    */
   document_form_extra: {
     action: DocumentFormAction;
@@ -328,12 +300,11 @@ export interface SlotDataMap {
     registerBeforeSubmit: RegisterBeforeSubmit;
   };
   /**
-   * Slot rendered on each line of the Receive and Issue screens and of the
-   * document form, below the line's own fields. A module adds a per-line
-   * field here (a certificate number, a customs code): `line.metaData` holds
-   * what it wrote, `setMetaData` writes it back onto this line, and it is
-   * sent with the line. The line disappears with its row: withdraw a
-   * `registerBeforeSubmit` callback on unmount.
+   * On each line of the Receive and Issue screens and of the document form,
+   * below the line's own fields (a certificate number, a customs code).
+   * `line.metaData` holds what the module wrote, `setMetaData` writes it back
+   * onto this line, and it is sent with the line. The field goes with its row:
+   * withdraw a `registerBeforeSubmit` callback on unmount.
    */
   document_line_form_extra: {
     action: DocumentFormAction;
@@ -342,7 +313,7 @@ export interface SlotDataMap {
     setMetaData: SetMetaData;
     registerBeforeSubmit: RegisterBeforeSubmit;
   };
-  /** Slot rendered in document/resource detail views to show approval status and actions. */
+  /** Document or resource detail views: approval status and actions. */
   approval_status_badge: {
     targetType: string;
     targetId: string;
@@ -350,67 +321,61 @@ export interface SlotDataMap {
      * The request on this target, as the target module's own per-target
      * endpoint answers it (documents: ``GET /approvals/documents/{id}/approval``).
      *
-     * Pass it and the card reads nothing else. The type-wide request list
-     * cannot stand in for it: the server scopes that list by ``approvals:read``
-     * (one sees one's own requests and the open ones one may decide), so a
-     * request raised by somebody else is invisible there and the card must not
-     * conclude "no request" and offer "Request Approval" on a document that
-     * already has one — on an approved document, one click takes it back to
-     * the approval queue. It is also paginated, so the guess went wrong for
-     * everybody past the first page.
+     * ``null`` is a settled "there is no request". ``undefined`` means the read
+     * has not landed yet, and the card says nothing rather than offer a request
+     * the target may already have. Leave the key out entirely and the card
+     * falls back to the type-wide request list, for callers with no per-target
+     * read.
      *
-     * ``null`` is a settled "there is no request"; ``undefined`` means the
-     * read has not landed yet and the card says nothing rather than offer a
-     * request the target may already have. Leave the key out entirely and the
-     * card falls back to the type list — for callers that have no per-target
-     * read yet, with all the blindness above still applying.
+     * That list cannot stand in for this field: it is paginated, and the server
+     * scopes it by ``approvals:read`` (one's own requests and the open ones one
+     * may decide). A request missing from it would read as "no request", and
+     * "Request Approval" on an approved document takes it back to the approval
+     * queue in one click.
      */
     approval?: TargetApprovalRequest | null;
     /**
-     * The module whose write right raising a request on this target
-     * answers to. The generic ``POST /approvals/requests`` checks
-     * ``approvals:write``; a module proxying the request through its own
-     * endpoints (documents, purchase_orders) names itself here so the
-     * request button is gated on the right the API actually checks.
+     * The module whose write right the request button is gated on. Omitted, it
+     * is ``approvals:write``, which the generic ``POST /approvals/requests``
+     * checks; a module proxying the request through its own endpoints
+     * (documents, purchase_orders) names itself.
      */
     requestModule?: string;
     /**
-     * What raising a request will do to the target's state, in one
-     * sentence. Name it when the request does more than ask — documents
-     * take a confirmed document back to the approval queue — and the
-     * button asks first with this sentence, instead of one silent click.
+     * One sentence on what raising a request does to the target's state, when
+     * it does more than ask (a confirmed document goes back to the approval
+     * queue). The button then asks first with this sentence.
      */
     requestConsequence?: string;
     /** Approve adapter; receives the note typed in the confirm dialog. */
     onApprove?: (requestId: string, notes?: string) => Promise<void>;
     /**
-     * Override for the "Request approval" action. Target modules whose
-     * request creation must also transition the entity (e.g. documents
-     * park in PENDING_APPROVAL) MUST provide this adapter — the generic
-     * POST /approvals/requests endpoint does not touch entity state.
+     * Override for the "Request approval" action. MUST be provided by a target
+     * module whose request also moves the entity (documents park in
+     * PENDING_APPROVAL): the generic POST /approvals/requests does not touch
+     * entity state.
      */
     onRequest?: () => Promise<void>;
     /**
-     * Override for the reject action, routed through the target module's
-     * endpoint (e.g. documents return to DRAFT via the rework loop).
+     * Override for the reject action, through the target module's endpoint
+     * (documents return to DRAFT).
      */
     onReject?: (requestId: string, notes: string) => Promise<void>;
   };
   /**
-   * Slot rendered where a screen of the target module names an approval
-   * request's state: the badge for ``status`` (``PENDING``, ``IN_PROGRESS``,
-   * ``APPROVED``, ``REJECTED`` or ``CANCELLED``). Nothing renders without the
-   * approvals module.
+   * Where a screen of the target module names an approval request's state: the
+   * badge for ``status`` (``PENDING``, ``IN_PROGRESS``, ``APPROVED``,
+   * ``REJECTED`` or ``CANCELLED``).
    */
   approval_request_badge: {
     status: string;
   };
   /**
-   * Slot rendered on a queue card of the target module: how far the request
-   * has got through its stages, and the approve / reject panel for a reader
-   * who may decide it. ``onApprove`` and ``onReject`` are the target module's
-   * own endpoints, so the entity moves with the decision (a document is
-   * confirmed, or returned to its draft).
+   * On a queue card of the target module: how far the request has got through
+   * its stages, and the approve / reject panel for a reader who may decide it.
+   * ``onApprove`` and ``onReject`` are the target module's own endpoints, so
+   * the entity moves with the decision (a document is confirmed, or returned
+   * to its draft).
    */
   approval_decision_panel: {
     approval: TargetApprovalRequest;
@@ -421,47 +386,43 @@ export interface SlotDataMap {
     onReject: (request: TargetApprovalRequest, notes: string) => Promise<void>;
   };
   /**
-   * Slot rendered above a queue of the target module: the open requests of
-   * ``targetType`` parked at a stage nobody can decide. They never reach a
-   * decider's queue, so without this section they read as an empty queue.
-   * ``targetHref`` is where the target module shows one record.
+   * Above a queue of the target module: the open requests of ``targetType``
+   * parked at a stage nobody can decide. They reach no decider's queue, so
+   * without this section it reads as empty. ``targetHref`` is where the target
+   * module shows one record.
    */
   approval_parked_requests: {
     targetType: string;
     targetHref: (targetId: string) => string;
   };
   /**
-   * A tab of the partner page (`/partners/:id`), after the core's own data.
-   * Each contribution is one tab, drawn only while its module is enabled, in
-   * `priority` order; its `tab` names it (`PartnerTab`), and the component is
-   * the tab's content. The partner carries the counts its list row carries.
-   * The partner's quick-view sheet links to each tab by its `key`.
+   * A tab of the partner page (`/partners/:id`), after the core's own data, in
+   * `priority` order. The contribution's `tab` names it (`PartnerTab`) and the
+   * component is its content. The partner carries the counts its list row
+   * carries. The partner's quick-view sheet links to each tab by its `key`.
    */
   partner_tab: {
     partner: Partner;
   };
   /**
-   * The partner page's header, after the core's own actions: a module's
-   * buttons for this partner (a new order for them). Shown on every tab; a
-   * page-level action is a default-size button, the primary one last.
+   * The partner page's header, on every tab, after the core's own actions (a
+   * new order for them). Use default-size buttons, the primary one last.
    */
   partner_header_actions: {
     partner: Partner;
   };
   /**
-   * Slot rendered on the document approval settings: what the configured
-   * threshold and types do given the document workflows that exist, and a
-   * warning with the way to create one when approval is asked for and none
-   * does. ``approvalRequested`` is whether the settings on screen ask for
-   * approval at all.
+   * The document approval settings: what the configured threshold and types do
+   * given the document workflows that exist, and a warning with the way to
+   * create one when approval is asked for and none does.
+   * ``approvalRequested`` is whether the settings on screen ask for approval.
    */
   document_approval_setup_notice: {
     approvalRequested: boolean;
   };
   /**
-   * The timeline tab of an equipment asset: the rentals the asset was part
-   * of, beside what the equipment module already records about it. The asset
-   * page knows the item; the bookings are the rentals module's.
+   * The timeline tab of an equipment asset: the rentals it was part of, beside
+   * what the equipment module records. The bookings are the rentals module's.
    */
   asset_detail_extra: {
     itemId: string;

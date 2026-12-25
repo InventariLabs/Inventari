@@ -7,17 +7,14 @@ const isTab = (item: ModuleNavItem) =>
 /**
  * The navigation item whose tab a pathname belongs to.
  *
- * A tab owns its own path and every screen below it, so the deepest matching
- * item wins. An item shown on neither the desktop nor the phone only names its
- * page for the shell, so a tab that claims that page, or a screen below it,
- * lights instead of it. A
- * screen whose address sits outside the section it belongs to —
- * an asset's card at `/equipment/:id`, its edit form, and the add form at
- * `/equipment/add` while the list is `/equipment/assets` — names its tab in
- * `matchPaths`. Anything else under the module belongs to
- * the base tab; a module whose base path is not a tab of its own (the
- * warehouse starts at `/warehouse/todo`) leaves the bar with nothing
- * underlined there.
+ * A tab owns its path and every screen below it; the deepest match wins. An
+ * item shown on neither the desktop nor the phone only names its page for the
+ * shell, so a tab whose `matchPaths` claims that page, or a screen below it,
+ * lights instead of it. `matchPaths` also covers a screen whose address sits
+ * outside its section (an asset's card at `/equipment/:id` while the list is
+ * `/equipment/assets`). Anything else under the module belongs to the base
+ * tab; when the base path is not a tab (the warehouse starts at
+ * `/warehouse/todo`), nothing lights.
  */
 export function findActiveNavItem(
   pathname: string,
@@ -27,9 +24,8 @@ export function findActiveNavItem(
   const exact = items.find((item) => pathname === item.path);
   if (exact && isTab(exact)) return exact;
 
-  // A section's own screens win over a pattern another tab declares: a
-  // detail page can sit under a tab's prefix while a sibling tab names the
-  // section around it.
+  // A section's own screens win over a pattern another tab declares: a detail
+  // page can sit under one tab's prefix and match a sibling's pattern.
   const section = items
     .filter(
       (item) => item.path !== basePath && pathname.startsWith(item.path + "/"),

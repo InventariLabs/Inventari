@@ -1,14 +1,10 @@
 /**
- * The account password policy, as the backend states it.
- *
+ * The account password policy, said before the request instead of after it.
  * `validate_password_policy` (backend/app/schemas/user.py) is the authority;
- * this is the same set of rules said in front of the reader instead of after
- * the request. Keep the two in step — a client that accepts what the server
- * rejects turns a rule into a failed submit with no explanation.
+ * keep the two in step.
  */
 
-/** bcrypt hashes at most 72 bytes and refuses anything longer — the length
- * that matters is bytes, not characters. */
+/** bcrypt hashes at most 72 bytes and refuses more: bytes, not characters. */
 export const PASSWORD_MAX_BYTES = 72;
 
 export const PASSWORD_RULES = [

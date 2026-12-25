@@ -2,18 +2,11 @@ import { create } from "zustand";
 import { useScanStore } from "./scanStore";
 
 /**
- * What one product form hands to the next — and nothing else.
+ * What one product form hands to the next: the shelf and the category, which
+ * things put away in a row usually share.
  *
- * Putting several things away in a row is the reason this exists: they land
- * on the same shelf and usually under the same category, and retyping both
- * every time is the difference between the batch being done and abandoned.
- *
- * Everything else — the name, the brand, the unit,
- * the weight, the quantity, the expiry date, the custom fields — describes one
- * product, not the batch. Carried onto the next record it would produce data
- * nobody typed: a tin of peas filed as cold cuts and given the expiry date of the
- * carton before it. A default that is wrong more often than right is not a
- * shortcut, so those are gone rather than made optional.
+ * Nothing else is carried. The name, the weight, the expiry date and the rest
+ * describe one product, and on the next record they would be data nobody typed.
  */
 interface FormMemory {
   lastItem: {
@@ -43,7 +36,7 @@ export const useFormMemoryStore = create<FormMemory>((set) => ({
 }));
 
 // The same memory for the length of a tab, so it changes hands with the
-// scanner's. Listening from here keeps it out of the startup path: a store
+// scanner's. Listening from here keeps this store out of the startup path: one
 // nobody has loaded yet has nothing to forget.
 useScanStore.subscribe((scan, before) => {
   if (scan.owner !== before.owner) useFormMemoryStore.getState().clear();
