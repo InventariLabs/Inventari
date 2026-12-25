@@ -29,7 +29,13 @@ from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.models.user import User
-from app.modules.maker.models import BoMLine, MakerRecipe, ProductionOrderLine
+from app.modules.maker import batch_record
+from app.modules.maker.models import (
+    BoMLine,
+    MakerRecipe,
+    ProductionOrder,
+    ProductionOrderLine,
+)
 from tests.integration._shelf import put_on_shelf, run_in_async_session
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
@@ -516,6 +522,52 @@ def test_the_record_carries_the_estimate_rate_beside_the_actual_one(
     # The estimate stands on its own rate while the draw's is unknown.
     assert Decimal(flour['estimated_unit_cost_snapshot']) == Decimal('2')
     assert record['estimated_total_cost'] is not None
+
+
+@pytest.mark.parametrize(
+    ('total_cost', 'unit_cost'), [(Decimal('3'), Decimal('1.5')), (None, None)]
+)
+def test_a_run_with_no_unit_cost_of_its_own_reads_it_off_the_total(
+    client: TestClient,
+    db_session: Session,
+    mk_auth_headers: dict[str, str],
+    run_id: str,
+    total_cost: Decimal | None,
+    unit_cost: Decimal | None,
+) -> None:
+    order = db_session.get_one(ProductionOrder, uuid.UUID(run_id))
+    assert order.actual_qty == 2
+    order.unit_cost_snapshot = None
+    order.total_cost = total_cost
+    db_session.commit()
+
+    record = client.get(f'{ORDERS}/{run_id}/record', headers=mk_auth_headers).json()
+
+    read = record['unit_cost']
+    assert (None if read is None else Decimal(read)) == unit_cost
+
+
+def test_a_run_nobody_knows_has_no_record(
+    client: TestClient, mk_auth_headers: dict[str, str]
+) -> None:
+    response = client.get(f'{ORDERS}/{uuid.uuid4()}/record', headers=mk_auth_headers)
+
+    assert response.status_code == 404, response.text
+
+
+def test_a_run_with_more_movements_than_one_page_keeps_them_all(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    run_id: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = f'{ORDERS}/{run_id}/record'
+    record = client.get(path, headers=mk_auth_headers).json()
+    assert record['ingredients'][0]['batches'] and record['output_batches']
+
+    monkeypatch.setattr(batch_record, '_PAGE', 1)
+
+    assert client.get(path, headers=mk_auth_headers).json() == record
 
 
 def test_a_draft_has_no_record(

@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -38,11 +37,13 @@ from ._helpers import _round_shopping_qty
 from ._meal_plan_async_schema import _require_plan_async
 from ._meal_plan_helpers import _get_effective_servings, listed_meals_of
 from ._name_matching import match_key
+from ._scaling import resolve_multiplier
 from ._shopping_overlap import lines_listed_elsewhere
 from ._shopping_rule import load_exclusions, quantity_to_buy
 from ._uom_helpers import convert_line_qty_for_template
 from .events import RecipeEvent
 from .models import (
+    MealPlan,
     Recipe,
     RecipeIngredient,
 )
@@ -319,72 +320,55 @@ def _lines_kept(
     )
 
 
-async def generate_shopping_list_async(  # noqa: C901 - existing complexity
-    db: AsyncSession,
-    plan_id: UUID,
-    org_id: UUID,
-    user_id: UUID,
-    lang: Language = 'en',
-) -> ShoppingListGenerationResult:
-    plan = await _require_plan_async(db, plan_id, org_id)
-
-    if not plan.entries:
-        raise ServiceRejectionError('meal_plan_empty')
-
-    # A plan that already has a list goes on: entries may have been added since, so
-    # the list gains the lines it lacks and tops up those that fall short.
-    existing_list = None
-    if plan.shopping_list_id is not None:
-        existing_list = await shopping_lists_api.get_shopping_list_async(
-            db, plan.shopping_list_id, org_id
-        )
-
-    recipe_ids = {e.recipe_id for e in plan.entries}
-    recipes_map: dict[UUID, Recipe] = {}
-    if recipe_ids:
-        rows = (
-            (
-                await db.scalars(
-                    select(Recipe)
-                    .options(
-                        joinedload(Recipe.ingredients).joinedload(RecipeIngredient.uom)
-                    )
-                    .where(Recipe.id.in_(list(recipe_ids)))
-                )
-            )
-            .unique()
-            .all()
-        )
-        for r in rows:
-            recipes_map[r.id] = r
-
-    stock = await build_stock_context(
-        db,
-        [
-            ing
-            for recipe in recipes_map.values()
-            for ing in recipe.ingredients
-            if not ing.is_optional
-        ],
-        org_id,
+async def _recipes_of(db: AsyncSession, plan: MealPlan) -> dict[UUID, Recipe]:
+    """The recipes the plan's meals cook, with their ingredients."""
+    recipe_ids = {entry.recipe_id for entry in plan.entries}
+    rows = await db.scalars(
+        select(Recipe)
+        .options(joinedload(Recipe.ingredients).joinedload(RecipeIngredient.uom))
+        .where(Recipe.id.in_(list(recipe_ids)))
     )
-    uoms_by_id = {
-        uom.id: uom for uom in await core_api.uoms.list_for_org_async(db, org_id)
-    }
+    return {recipe.id: recipe for recipe in rows.unique().all()}
 
-    aggregated: dict[tuple[str, str], dict[str, Any]] = {}
+
+@dataclass
+class _Need:
+    """What the plan's meals ask of one product, in one measure."""
+
+    name: str
+    needed_qty: Decimal
+    uom_id: UUID | None
+    template_id: UUID | None
+    product: ProductTemplateDTO | None
+    needed_by: date
+
+    @property
+    def matched_by_name(self) -> str | None:
+        """The product's name, when the ingredient only resembles it."""
+        if self.product is None or self.template_id is not None:
+            return None
+        return self.product.name
+
+
+async def _needs_of(
+    db: AsyncSession,
+    plan: MealPlan,
+    recipes: dict[UUID, Recipe],
+    stock: StockContext,
+    uoms_by_id: dict[UUID, UomDTO],
+) -> dict[tuple[str, str], _Need]:
+    """Add up what the plan's meals take, one row per product and measure."""
+    needs: dict[tuple[str, str], _Need] = {}
     #: One of each unit in its category's reference measure.
     canonical: dict[UUID | None, tuple[Decimal, str] | None] = {}
 
     for entry in plan.entries:
-        recipe = recipes_map.get(entry.recipe_id)
+        recipe = recipes.get(entry.recipe_id)
         if recipe is None:
             continue
-        effective_servings = _get_effective_servings(entry, plan, recipe)
-
-        from ._scaling import resolve_multiplier
-
-        multiplier = resolve_multiplier(recipe.servings, effective_servings, None)
+        multiplier = resolve_multiplier(
+            recipe.servings, _get_effective_servings(entry, plan, recipe), None
+        )
 
         for ing in recipe.ingredients:
             if ing.is_optional:
@@ -401,160 +385,199 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
             # "2 pcs" added together are a number in no unit at all.
             resolved = resolve_template(ing, stock)
             product_key = str(resolved.id) if resolved else match_key(ing.name)
-            agg_key = (product_key, await _measure_key(db, ing_uom, canonical))
+            key = (product_key, await _measure_key(db, ing_uom, canonical))
 
-            existing = aggregated.get(agg_key)
+            existing = needs.get(key)
             if existing is not None:
                 target_uom = (
-                    uoms_by_id.get(existing['uom_id']) if existing['uom_id'] else None
+                    uoms_by_id.get(existing.uom_id) if existing.uom_id else None
                 )
                 converted, mergeable = _restate(scaled_qty, ing_uom, target_uom)
                 if mergeable:
-                    existing['quantity'] = core_api.uoms.round_up(
-                        existing['quantity'] + converted, target_uom
+                    existing.needed_qty = core_api.uoms.round_up(
+                        existing.needed_qty + converted, target_uom
                     )
-                    if entry.date < existing['needed_by']:
-                        existing['needed_by'] = entry.date
+                    existing.needed_by = min(existing.needed_by, entry.date)
                     continue
                 # A shared measure means the units convert, so today's catalogue does
                 # not produce this pair. Falling through would overwrite the row under
                 # this key, and a line would leave the list silently.
-                agg_key = (product_key, f'unconvertible:{ing.uom_id}')
-                if agg_key in aggregated:
-                    aggregated[agg_key]['quantity'] += scaled_qty
+                key = (product_key, f'unconvertible:{ing.uom_id}')
+                if key in needs:
+                    needs[key].needed_qty += scaled_qty
                     continue
 
-            aggregated[agg_key] = {
-                'name': ing.name,
-                'quantity': scaled_qty,
-                'uom_id': ing.uom_id,
-                'template_id': ing.template_id,
-                'resolved_template': resolved,
-                'approximate': resolved is not None and ing.template_id is None,
-                'needed_by': entry.date,
-            }
+            needs[key] = _Need(
+                name=ing.name,
+                needed_qty=scaled_qty,
+                uom_id=ing.uom_id,
+                template_id=ing.template_id,
+                product=resolved,
+                needed_by=entry.date,
+            )
+    return needs
 
+
+def _what_is_short(
+    need: _Need, verdict: _StockVerdict, uom: UomDTO | None, lang: Language
+) -> ShoppingListItemCreateDTO | None:
+    """The shopping line for what the shelf does not cover; None when it is nothing."""
+    # The same arithmetic as the recipe screen: wanted less what the shelf covers,
+    # or the whole requirement when the measures cannot be compared.
+    target = quantity_to_buy(
+        need.needed_qty,
+        need.needed_qty - verdict.deficit,
+        comparable=verdict.comparable,
+    )
+    if target is None:
+        return None
+    qty = _round_shopping_qty(target, uom)
+    if qty <= 0:
+        # A deficit that rounds to the unit's zero has nothing to buy, and must
+        # not fail the whole plan's list.
+        return None
+    return ShoppingListItemCreateDTO(
+        name=need.name,
+        quantity=qty,
+        uom_id=need.uom_id,
+        source='meal_plan',
+        template_id=need.product.id if need.product else None,
+        notes=_line_notes(
+            lang,
+            needed_by=need.needed_by,
+            verdict=verdict,
+            approximate_product=need.matched_by_name,
+            required_text=_measured(need.needed_qty, uom),
+        ),
+        note_data=_note_data(
+            needed_by=need.needed_by,
+            verdict=verdict,
+            required_qty=need.needed_qty,
+            required_uom_id=need.uom_id,
+            approximate_product=need.matched_by_name,
+        ),
+    )
+
+
+async def _add_to_the_list(
+    db: AsyncSession,
+    org_id: UUID,
+    list_id: UUID,
+    already_listed: list[ShoppingListItemDTO],
+    to_buy: list[ShoppingListItemCreateDTO],
+) -> list[ShoppingListItemCreateDTO]:
+    """Bring a list the plan made earlier up to *to_buy*; what was written on it."""
+    lines_by_key: dict[tuple[str, UUID | None], list[ShoppingListItemDTO]] = {}
+    for line in already_listed:
+        lines_by_key.setdefault(_line_key(line), []).append(line)
+    new_items: list[ShoppingListItemCreateDTO] = []
+    written: list[ShoppingListItemCreateDTO] = []
+    for item in to_buy:
+        lines = lines_by_key.get(_line_key(item), [])
+        if not lines:
+            new_items.append(item)
+            written.append(item)
+            continue
+        # The list asks for the sum of its lines, bought ones included. A plan
+        # that now needs more tops up the shortfall, on its own open line when
+        # there is one and as a new line otherwise. A line is never lowered.
+        topped_up = await shopping_lists_api.top_up_async(
+            db, list_id, item, lines, org_id
+        )
+        if topped_up is not None:
+            written.append(topped_up)
+    if new_items:
+        await shopping_lists_api.add_items_async(db, list_id, new_items, org_id)
+    return written
+
+
+async def generate_shopping_list_async(
+    db: AsyncSession,
+    plan_id: UUID,
+    org_id: UUID,
+    user_id: UUID,
+    lang: Language = 'en',
+) -> ShoppingListGenerationResult:
+    """Write on the plan's shopping list what its meals need and the shelf lacks."""
+    plan = await _require_plan_async(db, plan_id, org_id)
+
+    if not plan.entries:
+        raise ServiceRejectionError('meal_plan_empty')
+
+    # A plan that already has a list goes on: entries may have been added since, so
+    # the list gains the lines it lacks and tops up those that fall short.
+    existing_list = None
+    if plan.shopping_list_id is not None:
+        existing_list = await shopping_lists_api.get_shopping_list_async(
+            db, plan.shopping_list_id, org_id
+        )
+
+    recipes = await _recipes_of(db, plan)
+    stock = await build_stock_context(
+        db,
+        [
+            ing
+            for recipe in recipes.values()
+            for ing in recipe.ingredients
+            if not ing.is_optional
+        ],
+        org_id,
+    )
+    uoms_by_id = {
+        uom.id: uom for uom in await core_api.uoms.list_for_org_async(db, org_id)
+    }
     exclusions = await load_exclusions(db, org_id)
-    exclusion_keys = [
-        key
-        for key, value in aggregated.items()
-        if exclusions.excludes(value['name'], value['template_id'])
-    ]
-    for exclusion_key in exclusion_keys:
-        del aggregated[exclusion_key]
+    needs = {
+        key: need
+        for key, need in (await _needs_of(db, plan, recipes, stock, uoms_by_id)).items()
+        if not exclusions.excludes(need.name, need.template_id)
+    }
 
-    to_buy_items: list[ShoppingListItemCreateDTO] = []
+    to_buy: list[ShoppingListItemCreateDTO] = []
     to_buy_display: list[_GeneratedItem] = []
     available_count = 0
-    total = len(aggregated)
-
-    for agg_key, agg in aggregated.items():
-        product: ProductTemplateDTO | None = agg['resolved_template']
-        required_qty = agg['quantity']
-        ingredient_uom = uoms_by_id.get(agg['uom_id']) if agg['uom_id'] else None
-
+    for key, need in needs.items():
+        uom = uoms_by_id.get(need.uom_id) if need.uom_id else None
         verdict = await _stock_verdict(
             db,
             org_id,
-            product,
-            required_qty,
-            ingredient_uom,
+            need.product,
+            need.needed_qty,
+            uom,
             uoms_by_id,
             stock,
-            stock.conversion_for(agg['name'], ingredient_uom),
+            stock.conversion_for(need.name, uom),
         )
         if verdict.covered:
             available_count += 1
             continue
-
-        # The same arithmetic as the recipe screen: wanted less what the shelf covers,
-        # or the whole requirement when the measures cannot be compared.
-        qty_target = quantity_to_buy(
-            required_qty,
-            required_qty - verdict.deficit,
-            comparable=verdict.comparable,
-        )
-        if qty_target is None:
+        line = _what_is_short(need, verdict, uom, lang)
+        if line is None:
             continue
-        qty = _round_shopping_qty(qty_target, ingredient_uom)
-        if qty <= 0:
-            # A deficit that rounds to the unit's zero has nothing to buy, and must
-            # not fail the whole plan's list.
-            continue
-        needed_by = agg['needed_by']
-        notes = _line_notes(
-            lang,
-            needed_by=needed_by,
-            verdict=verdict,
-            approximate_product=(
-                product.name if product is not None and agg['approximate'] else None
-            ),
-            required_text=_measured(required_qty, ingredient_uom),
-        )
-        to_buy_items.append(
-            ShoppingListItemCreateDTO(
-                name=agg['name'],
-                quantity=qty,
-                uom_id=agg['uom_id'],
-                source='meal_plan',
-                template_id=product.id if product else None,
-                notes=notes,
-                note_data=_note_data(
-                    needed_by=needed_by,
-                    verdict=verdict,
-                    required_qty=required_qty,
-                    required_uom_id=agg['uom_id'],
-                    approximate_product=(
-                        product.name
-                        if product is not None and agg['approximate']
-                        else None
-                    ),
-                ),
-            )
-        )
+        to_buy.append(line)
         to_buy_display.append(
             _GeneratedItem(
-                key=':'.join(agg_key),
-                name=agg['name'],
-                quantity=qty,
-                uom_id=agg['uom_id'],
-                uom_symbol=ingredient_uom.symbol if ingredient_uom else None,
-                needed_by=isoformat_or_none(needed_by),
+                key=':'.join(key),
+                name=need.name,
+                quantity=line.quantity,
+                uom_id=need.uom_id,
+                uom_symbol=uom.symbol if uom else None,
+                needed_by=isoformat_or_none(need.needed_by),
                 quantities_comparable=verdict.comparable,
-                matched_approximately=bool(agg['approximate']),
+                matched_approximately=need.matched_by_name is not None,
             )
         )
 
-    plan_name = plan.name or f'Meal Plan {plan.start_date} \u2013 {plan.end_date}'
     kept_count = 0
     if existing_list is not None:
         sl = existing_list
         already_listed = await shopping_lists_api.get_list_items_async(
             db, sl.id, org_id
         )
-        lines_by_key: dict[tuple[str, UUID | None], list[ShoppingListItemDTO]] = {}
-        for line in already_listed:
-            lines_by_key.setdefault(_line_key(line), []).append(line)
-        kept_count = _lines_kept(already_listed, to_buy_items)
-        new_items: list[ShoppingListItemCreateDTO] = []
-        written: list[ShoppingListItemCreateDTO] = []
-        for item in to_buy_items:
-            lines = lines_by_key.get(_line_key(item), [])
-            if not lines:
-                new_items.append(item)
-                written.append(item)
-                continue
-            # The list asks for the sum of its lines, bought ones included. A plan
-            # that now needs more tops up the shortfall, on its own open line when
-            # there is one and as a new line otherwise. A line is never lowered.
-            topped_up = await shopping_lists_api.top_up_async(
-                db, sl.id, item, lines, org_id
-            )
-            if topped_up is not None:
-                written.append(topped_up)
-        if new_items:
-            await shopping_lists_api.add_items_async(db, sl.id, new_items, org_id)
+        kept_count = _lines_kept(already_listed, to_buy)
+        written = await _add_to_the_list(db, org_id, sl.id, already_listed, to_buy)
     else:
+        plan_name = plan.name or f'Meal Plan {plan.start_date} \u2013 {plan.end_date}'
         sl = await shopping_lists_api.create_shopping_list_async(
             db,
             org_id,
@@ -562,9 +585,9 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
             name=localized(_LIST_NAME_LABELS, lang, plan=plan_name),
             lang=lang,
         )
-        if to_buy_items:
-            await shopping_lists_api.add_items_async(db, sl.id, to_buy_items, org_id)
-        written = to_buy_items
+        if to_buy:
+            await shopping_lists_api.add_items_async(db, sl.id, to_buy, org_id)
+        written = to_buy
 
     plan.shopping_list_id = sl.id
     # The plan screen compares against what the list was made from.
@@ -577,16 +600,16 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
             organization_id=str(org_id),
             plan_id=str(plan_id),
             shopping_list_id=str(sl.id),
-            to_buy_count=len(to_buy_items),
+            to_buy_count=len(to_buy),
         ),
     )
     await db.flush()
 
     return ShoppingListGenerationResult(
         shopping_list_id=sl.id,
-        total_ingredients=total,
+        total_ingredients=len(needs),
         available_count=available_count,
-        to_buy_count=len(to_buy_items),
+        to_buy_count=len(to_buy),
         kept_count=kept_count,
         items=to_buy_display,
         on_other_lists=await lines_listed_elsewhere(
