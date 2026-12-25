@@ -1,5 +1,11 @@
 import React, { useState, type ReactNode } from "react";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import {
+  render,
+  screen,
+  waitFor,
+  fireEvent,
+  within,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -10,6 +16,7 @@ import {
   PageHeaderContext,
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
+import { mockPhoneViewport } from "@/test/viewport";
 import RecipeDetailPage from "./RecipeDetailPage";
 import { recipesApi } from "@/modules/recipes/api/recipes";
 
@@ -716,5 +723,22 @@ describe("RecipeDetailPage — what each permission opens", () => {
     expect(
       screen.queryByRole("button", { name: /get ingredients/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("draws a phone's recipe as rows, the estimates and the history in one frame", async () => {
+    mockPhoneViewport();
+    render(<RecipeDetailPage />, { wrapper: createWrapper() });
+
+    const facts = await screen.findByTestId("recipe-facts");
+    expect(within(facts).getByText("Servings")).toBeInTheDocument();
+    expect(within(facts).getByText("Allergens")).toBeInTheDocument();
+
+    const more = screen.getByTestId("recipe-more");
+    expect(
+      Array.from(
+        more.querySelectorAll("summary"),
+        (summary) => summary.textContent,
+      ),
+    ).toEqual(["Nutrition", "Estimated cost", "Cooking history"]);
   });
 });

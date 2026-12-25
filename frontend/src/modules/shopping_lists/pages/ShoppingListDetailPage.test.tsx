@@ -319,4 +319,68 @@ describe("ShoppingListDetailPage", () => {
       screen.getByRole("button", { name: /^(Product|Add|Dodaj)$/ }),
     ).toBeInTheDocument();
   });
+
+  it("draws a phone's list as rows with ticking outside and deleting behind a press", async () => {
+    mockPhoneViewport();
+    const toggle = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(useToggleShoppingItem).mockReturnValue({
+      mutateAsync: toggle,
+      isPending: false,
+    } as unknown as ReturnType<typeof useToggleShoppingItem>);
+    const line = {
+      unit: "pcs",
+      is_purchased: false,
+      priority: 0,
+      source: "manual",
+    };
+    vi.mocked(useShoppingListDetail).mockReturnValue(
+      makeQueryResult({
+        id: "list-1",
+        name: "Weekly Shopping",
+        items: [
+          {
+            ...line,
+            id: "item-1",
+            name: "Milk",
+            quantity: 2,
+            priority: 2,
+            estimated_price: 3.5,
+          },
+          {
+            ...line,
+            id: "item-2",
+            name: "Bread",
+            quantity: 1,
+            is_purchased: true,
+          },
+        ],
+      }),
+    );
+
+    renderWithRouter("list-1");
+
+    const toBuy = await screen.findByTestId("shopping-list-to-buy");
+    const milk = within(toBuy).getByTestId("shopping-list-row");
+    expect(milk).toHaveTextContent(/Milk/);
+    expect(milk).toHaveTextContent(/Urgent/);
+    expect(milk).toHaveTextContent(/~.*3[.,]50/);
+    expect(
+      within(screen.getByTestId("shopping-list-purchased")).getByText("Bread"),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole("button", { name: "Delete Milk" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(within(milk).getByRole("button", { name: /^Milk/ }));
+    expect(
+      within(milk).getByRole("button", { name: "Delete Milk" }),
+    ).toBeInTheDocument();
+    expect(toggle).not.toHaveBeenCalled();
+
+    fireEvent.click(within(milk).getByTestId("purchase-checkbox"));
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(toBuy.lastElementChild?.lastElementChild).toBe(
+      screen.getByTestId("shopping-list-add-row"),
+    );
+  });
 });

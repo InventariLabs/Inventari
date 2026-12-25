@@ -115,4 +115,15 @@ describe("FoldRow", () => {
     render(fold);
     expect(screen.getByTestId("files")).toHaveAttribute("open");
   });
+
+  it("leaves its state to a caller that holds it", async () => {
+    const asked = vi.fn();
+    render(
+      <FoldRow title="Cost" open={false} onOpenChange={asked} data-testid="c">
+        <p>12.00</p>
+      </FoldRow>,
+    );
+    await userEvent.click(screen.getByTestId("c-toggle"));
+    await waitFor(() => expect(asked).toHaveBeenCalledWith(true));
+  });
 });

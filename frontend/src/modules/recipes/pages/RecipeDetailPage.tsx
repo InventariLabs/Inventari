@@ -37,7 +37,7 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { useRecordVisit } from "@/module-sdk";
+import { RecordFrame, useRecordOnPhone, useRecordVisit } from "@/module-sdk";
 import { RecipeHeroCard } from "./RecipeHeroCard";
 import type { RecipeUpdate } from "@/modules/recipes/types/core";
 import LoadingSpinner from "@/components/LoadingSpinner";
@@ -45,10 +45,52 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function InstructionsSection({ text }: { text: string | null | undefined }) {
+  const { t } = useTranslation("recipes");
+  const isPhone = useRecordOnPhone();
+  if (!text) return null;
+  if (isPhone) {
+    return (
+      <RecordFrame title={t("recipe.instructions")}>
+        <div className="py-4">
+          <InstructionsView text={text} />
+        </div>
+      </RecordFrame>
+    );
+  }
+  return (
+    <Card className="p-0 shadow-sm">
+      <div className="px-5 py-3 border-b border-border">
+        <h2 className="text-sm font-semibold text-on-secondary">
+          {t("recipe.instructions")}
+        </h2>
+      </div>
+      <div className="px-5 py-4">
+        <InstructionsView text={text} />
+      </div>
+    </Card>
+  );
+}
+
+/** What the recipe holds and costs, each folded until asked for. */
+function RecipeEstimates(props: {
+  recipeId: string;
+  activeServings: number;
+  onEditRecipe?: () => void;
+}) {
+  return (
+    <>
+      <RecipeNutritionSection {...props} />
+      <RecipeCostSection {...props} />
+    </>
+  );
+}
+
 export default function RecipeDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation(["recipes", "common"]);
   const navigate = useNavigate();
+  const isPhone = useRecordOnPhone();
 
   // Guard against non-UUID ids (e.g. /recipes/meal-plans): they collide with
   // collection API routes and would render garbage instead of "not found".
@@ -269,12 +311,14 @@ export default function RecipeDetailPage() {
     );
   }
 
+  const openEditor = canWrite ? () => setShowEdit(true) : undefined;
+
   return (
     <>
       {/* Screen content — hidden when printing */}
       {/* Sections space themselves, so a card that is conditionally hidden takes
           no spacing with it. */}
-      <div className="flex flex-col gap-6 pb-28 print:hidden animate-in fade-in duration-300 motion-reduce:animate-none">
+      <div className="flex flex-col gap-6 max-md:gap-4 pb-28 print:hidden animate-in fade-in duration-300 motion-reduce:animate-none">
         <ReadOnlyNotice module="recipes" />
         <StaleRecordNotice
           error={recipeQuery.error}
@@ -310,7 +354,7 @@ export default function RecipeDetailPage() {
             keeps the ingredient name readable next to its quantity, unit and
             "link to product" action at the narrow end of the split. Below xl
             the stack order stays unchanged. */}
-        <div className="xl:grid xl:grid-cols-[minmax(32rem,2fr)_minmax(0,3fr)] xl:gap-5 xl:items-start">
+        <div className="max-md:space-y-4 xl:grid xl:grid-cols-[minmax(32rem,2fr)_minmax(0,3fr)] xl:gap-5 xl:items-start">
           <div className="xl:sticky xl:top-4">
             <RecipeAvailabilityChecker
               recipeId={id!}
@@ -319,36 +363,31 @@ export default function RecipeDetailPage() {
             />
           </div>
 
-          <div className="min-w-0 space-y-4">
+          <div className="min-w-0 space-y-4 max-md:empty:hidden">
             {/* Instructions */}
-            {recipe.instructions && (
-              <Card className="p-0 shadow-sm">
-                <div className="px-5 py-3 border-b border-border">
-                  <h2 className="text-sm font-semibold text-on-secondary">
-                    {t("recipe.instructions")}
-                  </h2>
-                </div>
-                <div className="px-5 py-4">
-                  <InstructionsView text={recipe.instructions} />
-                </div>
-              </Card>
+            <InstructionsSection text={recipe.instructions} />
+            {!isPhone && (
+              <RecipeEstimates
+                recipeId={id!}
+                activeServings={activeServings}
+                onEditRecipe={openEditor}
+              />
             )}
-
-            <RecipeNutritionSection
-              recipeId={id!}
-              activeServings={activeServings}
-              onEditRecipe={canWrite ? () => setShowEdit(true) : undefined}
-            />
-
-            <RecipeCostSection
-              recipeId={id!}
-              activeServings={activeServings}
-              onEditRecipe={canWrite ? () => setShowEdit(true) : undefined}
-            />
           </div>
         </div>
 
-        <RecipeCookingHistory recipeId={id!} />
+        {isPhone ? (
+          <RecordFrame data-testid="recipe-more">
+            <RecipeEstimates
+              recipeId={id!}
+              activeServings={activeServings}
+              onEditRecipe={openEditor}
+            />
+            <RecipeCookingHistory recipeId={id!} />
+          </RecordFrame>
+        ) : (
+          <RecipeCookingHistory recipeId={id!} />
+        )}
 
         {/* Modals */}
         {showEdit && recipe && (
