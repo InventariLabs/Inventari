@@ -254,6 +254,8 @@ describe("the new order form of a home", () => {
     await withLanguage(language, async () => {
       const user = open();
       const rest = await screen.findByRole("button", { name: /B\/7/ });
+      const [batchOf] = catalog.supply.home.run.split("{{date}}");
+      expect(rest).toHaveTextContent(batchOf.trim());
       await user.click(rest);
       await user.selectOptions(
         screen.getByLabelText(catalog.new.home.fulfillment),

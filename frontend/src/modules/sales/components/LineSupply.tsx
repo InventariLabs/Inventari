@@ -54,7 +54,7 @@ export function LineSupply({
   onChange: (patch: Partial<LineDraft>) => void;
 }) {
   const { t } = useTranslation("sales");
-  const words = WORDS[useIsHomeProfile() ? "home" : "business"];
+  const profile = useIsHomeProfile() ? "home" : "business";
   const wanted = Number(line.quantity.trim().replace(",", "."));
   const supply = useSupply(
     line.product?.id ?? "",
@@ -93,18 +93,21 @@ export function LineSupply({
   const productName = line.product?.name ?? "";
   const fromSource = (source: SupplySource) => {
     const rest = Math.min(missing, Number(source.free));
-    const from = t(words[source.source_type === "run" ? "run" : "purchase"], {
-      number: source.number ?? "",
-      date: formatDateInZone(source.day, undefined),
-    });
+    const from = t(
+      WORDS[profile][source.source_type === "run" ? "run" : "purchase"],
+      {
+        number: source.number ?? "",
+        date: formatDateInZone(source.day, undefined),
+      },
+    );
     const label =
       available > 0
-        ? t(words.partNow, {
+        ? t(WORDS[profile].partNow, {
             now: shownQty(available),
             rest: shownQty(rest),
             from,
           })
-        : t(words.from, { rest: shownQty(rest), from });
+        : t(WORDS[profile].from, { rest: shownQty(rest), from });
     return rest < missing
       ? `${label} ${t("supply.leftover", { left: shownQty(missing - rest) })}`
       : label;
@@ -145,13 +148,13 @@ export function LineSupply({
         })}
         {sources.length === 0 && canPlanRun ? (
           <Choice
-            aria-label={t(words.planRunNamed, { name: productName })}
+            aria-label={t(WORDS[profile].planRunNamed, { name: productName })}
             picked={chosen?.source_type === "new_run"}
             onClick={() =>
               choose({ source_type: "new_run", quantity: quantityOf(missing) })
             }
           >
-            {t(words.planRun)}
+            {t(WORDS[profile].planRun)}
           </Choice>
         ) : null}
         {available > 0 ? (
@@ -169,7 +172,7 @@ export function LineSupply({
       {chosen?.source_type === "new_run" ? (
         <div className="max-w-xs">
           <DateInput
-            label={t(words.runDay)}
+            label={t(WORDS[profile].runDay)}
             value={chosen.day ?? ""}
             onChange={(day) => choose({ ...chosen, day: day || null })}
           />
