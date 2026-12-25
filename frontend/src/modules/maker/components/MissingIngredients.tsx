@@ -19,6 +19,8 @@ interface MissingIngredientsProps {
   recipe: MakerRecipe;
   /** May this account write the recipe (maker:manage)? */
   canManage: boolean;
+  /** Shown in a sheet: the link form keeps one column in a wide window too. */
+  stacked?: boolean;
   /** One of them was linked or removed. */
   onAnswered?: () => void;
 }
@@ -30,6 +32,7 @@ interface MissingIngredientsProps {
 export function MissingIngredients({
   recipe,
   canManage,
+  stacked,
   onAnswered,
 }: MissingIngredientsProps) {
   const { t } = useTranslation("maker");
@@ -130,6 +133,7 @@ export function MissingIngredients({
                 recipeId={recipe.id}
                 outputTemplateId={recipe.output_template_id}
                 missing={ingredient}
+                stacked={stacked}
                 onDone={() => {
                   setLinking(null);
                   onAnswered?.();

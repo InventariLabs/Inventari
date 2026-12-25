@@ -33,7 +33,12 @@ export function CookForStockReview({
       </p>
       {isError && <QueryFailure error={error} onRetry={() => void refetch()} />}
       {recipe && (
-        <MissingIngredients recipe={recipe} canManage onAnswered={onAnswered} />
+        <MissingIngredients
+          recipe={recipe}
+          canManage
+          stacked
+          onAnswered={onAnswered}
+        />
       )}
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="ghost" onClick={onCancel}>

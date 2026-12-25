@@ -32,11 +32,28 @@ interface RecipeIngredientFormProps {
   /** Replaces the rule above the form where its surroundings already draw one. */
   className?: string;
   /**
+   * Keep one column at every width, for a sheet: breakpoints follow the
+   * window, and the sheet stays narrow in a wide one.
+   */
+  stacked?: boolean;
+  /**
    * The missing ingredient this line answers: the form opens on its amount
    * and unit, and saving links it to the picked product.
    */
   missing?: MissingIngredient;
   onDone?: () => void;
+}
+
+/** Where the fields stand: one row where there is room, or one column. */
+function fieldLayout(stacked: boolean | undefined) {
+  if (stacked) return {};
+  return {
+    grid: "sm:grid-cols-[minmax(0,1fr)_6rem_8rem_auto]",
+    unitHint: "sm:col-span-2 sm:col-start-3 sm:row-start-2",
+    submit: "sm:col-start-4 sm:row-start-1 sm:self-end",
+    more: "sm:flex-row sm:items-end",
+    yieldLoss: "sm:w-28 sm:shrink-0",
+  };
 }
 
 /** What the form says and opens with: a new line, or a missing one's answer. */
@@ -93,6 +110,7 @@ export function RecipeIngredientForm({
   recipeId,
   outputTemplateId,
   className,
+  stacked,
   missing,
   onDone,
 }: RecipeIngredientFormProps) {
@@ -100,6 +118,7 @@ export function RecipeIngredientForm({
   const { data: uoms = [], isError: unitsFailed } = useFlatUoms();
   const { saving, save } = useSaveLine(recipeId, missing);
   const start = formStart(t, missing);
+  const layout = fieldLayout(stacked);
   const { testId, uomId: presetUomId } = start;
   // A form answering one row of a list says which row in each control's name.
   const named = (label: string) =>
@@ -196,7 +215,7 @@ export function RecipeIngredientForm({
       <h4 className="text-xs uppercase tracking-widest text-on-muted font-medium">
         {start.title}
       </h4>
-      <div className="grid grid-cols-1 gap-x-2 gap-y-1.5 sm:grid-cols-[minmax(0,1fr)_6rem_8rem_auto]">
+      <div className={cn("grid grid-cols-1 gap-x-2 gap-y-1.5", layout.grid)}>
         <div className="min-w-0">
           {child ? (
             <div className="min-w-0 space-y-1.5">
@@ -266,7 +285,7 @@ export function RecipeIngredientForm({
             sits under the unit column instead of the ingredient column. */}
         {stockUomId && !unitsFailed && (
           <p
-            className="text-xs text-on-muted sm:col-span-2 sm:col-start-3 sm:row-start-2"
+            className={cn("text-xs text-on-muted", layout.unitHint)}
             data-testid="uom-convertible-hint"
           >
             {t("bom.unitMustBeConvertible", {
@@ -278,7 +297,7 @@ export function RecipeIngredientForm({
           onClick={handleAdd}
           disabled={!canSubmit}
           leftIcon={<Plus size={16} />}
-          className="shrink-0 whitespace-nowrap sm:col-start-4 sm:row-start-1 sm:self-end"
+          className={cn("shrink-0 whitespace-nowrap", layout.submit)}
           aria-label={named(submitLabel)}
           data-testid={`${testId}-add-line`}
         >
@@ -313,13 +332,13 @@ export function RecipeIngredientForm({
         </Button>
         {showMore && (
           <div className="mt-2 space-y-2">
-            <div className="flex flex-col sm:flex-row sm:items-end gap-2">
+            <div className={cn("flex flex-col gap-2", layout.more)}>
               <Input
                 inputMode="decimal"
                 label={t("bom.yieldLabel")}
                 value={yieldLoss}
                 onChange={(e) => setYieldLoss(e.target.value)}
-                wrapperClassName="sm:w-28 sm:shrink-0"
+                wrapperClassName={layout.yieldLoss}
                 aria-describedby={`${testId}-yield-hint`}
                 data-testid={`${testId}-yield-input`}
               />

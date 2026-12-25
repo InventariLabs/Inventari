@@ -1,4 +1,9 @@
-import { test, expect, type APIRequestContext } from "./fixtures/auth";
+import {
+  test,
+  expect,
+  type APIRequestContext,
+  type Locator,
+} from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
@@ -9,7 +14,8 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  *  - the culinary recipe detail page exposes the bridge button
  *  - the modal snapshots the culinary recipe into a maker recipe
  *    (source_recipe_id + source_snapshot_at stamped, BoM lines from
- *    template-linked ingredients only — free-text ingredients skipped)
+ *    template-linked ingredients only — free-text ingredients named as missing)
+ *  - an ingredient with no product is named before the batch is planned
  *  - a DRAFT production order is created against the snapshot recipe
  *  - the flow lands on the new production order detail page
  */
@@ -23,6 +29,18 @@ let fruitTemplateId: string;
 let outputTemplateId: string;
 let outputStorageId: string;
 let outputStorageName: string;
+
+const UNLINKED = "a pinch of love";
+
+/** Submits the sheet and stops at the step naming what the recipe could not carry. */
+async function submitToReview(dialog: Locator): Promise<Locator> {
+  await dialog.getByTestId("cook-for-stock-submit").click();
+  const review = dialog.getByTestId("cook-for-stock-review");
+  await expect(review.getByText(UNLINKED, { exact: true })).toBeVisible({
+    timeout: 15000,
+  });
+  return review;
+}
 
 test.beforeAll(async ({ playwright, baseURL }, testInfo) => {
   ctx = await playwright.request.newContext({ baseURL });
@@ -66,8 +84,8 @@ test.beforeAll(async ({ playwright, baseURL }, testInfo) => {
     ingredients: [
       { name: "fruit", template_id: fruit.id, quantity: 2 },
       { name: "sugar", template_id: sugar.id, quantity: 1 },
-      // Free-text ingredient without a template — must be skipped in the BoM.
-      { name: "a pinch of love", quantity: 1 },
+      // Free-text ingredient without a template — named as missing, not a BoM line.
+      { name: UNLINKED, quantity: 1 },
     ],
   });
   culinaryRecipeId = culinary.id;
@@ -129,6 +147,17 @@ test.describe("Maker — recipes → maker bridge (Phase D)", () => {
       .last()
       .click();
 
+    const review = await submitToReview(dialog);
+
+    // The link form fits the sheet, which is far narrower than the window.
+    await review.getByTestId("maker-missing-link").click();
+    const search = review.getByTestId("maker-link-child-search-input");
+    await expect(search).toBeVisible();
+    const searchBox = (await search.boundingBox())!;
+    const sheetBox = (await dialog.boundingBox())!;
+    expect(searchBox.width).toBeGreaterThan(sheetBox.width / 2);
+    await review.getByTestId("maker-missing-link").click();
+
     const orderResponsePromise = page.waitForResponse(
       (r) =>
         r.url().endsWith("/maker/production/orders") &&
@@ -136,7 +165,7 @@ test.describe("Maker — recipes → maker bridge (Phase D)", () => {
         r.ok(),
       { timeout: 15000 },
     );
-    await dialog.getByTestId("cook-for-stock-submit").click();
+    await review.getByTestId("cook-for-stock-continue").click();
 
     const orderBody = await orderResponsePromise.then((r) => r.json());
     expect(orderBody.status).toBe("DRAFT");
@@ -151,12 +180,14 @@ test.describe("Maker — recipes → maker bridge (Phase D)", () => {
     });
 
     // The snapshot maker recipe is stamped and has exactly the
-    // template-linked ingredients as BoM lines (free-text skipped).
+    // template-linked ingredients as BoM lines; the free-text one stays on it
+    // as missing.
     const recipe = await api.getMakerRecipe(token, orderBody.recipe_id);
     expect(recipe.source_recipe_id).toBe(culinaryRecipeId);
     expect(recipe.name).toBe(`${stamp} Jam Recipe`);
     expect(recipe.batch_yield_qty).toBe("6.0000");
     expect(recipe.lines).toHaveLength(2);
+    expect(recipe.missing_ingredients?.map((m) => m.name)).toEqual([UNLINKED]);
     const childIds = recipe.lines.map((l) => l.child_template_id);
     expect(childIds).toContain(fruitTemplateId);
     // A recipe line always has a unit (the recipe refuses one without), and the
@@ -199,6 +230,7 @@ test.describe("Maker — recipes → maker bridge (Phase D)", () => {
       .getByRole("button", { name: outputStorageName, exact: false })
       .last()
       .click();
+    const review = await submitToReview(dialog);
     const orderResponsePromise = page.waitForResponse(
       (r) =>
         r.url().endsWith("/maker/production/orders") &&
@@ -206,7 +238,7 @@ test.describe("Maker — recipes → maker bridge (Phase D)", () => {
         r.ok(),
       { timeout: 15000 },
     );
-    await dialog.getByTestId("cook-for-stock-submit").click();
+    await review.getByTestId("cook-for-stock-continue").click();
     const orderBody = await orderResponsePromise.then((r) => r.json());
     await page.waitForURL(`**/maker/production/${orderBody.id}`, {
       timeout: 10000,

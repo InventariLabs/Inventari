@@ -1904,6 +1904,7 @@ export class ApiHelper {
       unit: string;
       yield_loss_pct: string;
     }>;
+    missing_ingredients?: Array<{ name: string }>;
   }> {
     const response = await this.request.get(
       `/api/v1/maker/recipes/${recipeId}`,
