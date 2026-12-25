@@ -803,14 +803,16 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
   });
 
   describe("a record picked in the stock window", () => {
-    const stock = {
+    const stock: Partial<LabelScanView> = {
       action: "show_stock_actions",
       stock_summary: {
         total_quantity: 2,
         unit: "pcs",
-        items: [{ id: "item-1", quantity: 2, expiry_date: null }],
+        items: [
+          { id: "item-1", location: "Pantry", quantity: 2, expiry_date: null },
+        ],
       },
-    } as never;
+    };
 
     async function tapRecord() {
       scanAnswers(stock);
