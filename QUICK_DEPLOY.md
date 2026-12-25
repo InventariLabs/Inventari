@@ -1,7 +1,7 @@
 # Quick Deploy — Inventari
 
 Inventari on a server with a domain, with HTTPS from Let's Encrypt, in one
-command. A computer at home with no domain is
+command. For a computer at home with no domain, see
 [docs/HOME_INSTALL.md](docs/HOME_INSTALL.md).
 
 The documentation is also readable on the website, in six languages:
