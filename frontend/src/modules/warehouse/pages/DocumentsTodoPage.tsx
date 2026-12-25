@@ -24,7 +24,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterChip } from "@/components/ui/ListControlBar";
 import { PageActions, type PageAction } from "@/module-sdk";
-import { QueryError } from "@/components/ui/QueryResult";
+import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import LoadingSpinner from "@/components/LoadingSpinner";
@@ -441,7 +441,19 @@ function ListNotes({
  * with something in it is also said on the screen. */
 function WaitingApprovals() {
   const { t } = useTranslation("warehouse");
-  const { data } = useAwaitingApprovalDocuments({ enabled: true });
+  const { data, isError, error, refetch } = useAwaitingApprovalDocuments({
+    enabled: true,
+  });
+  // A queue that could not be read is not an empty one.
+  if (isError && !data) {
+    return (
+      <InlineQueryError
+        error={error}
+        message={t("errors.loadApprovalsFailed")}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
   const count = data?.total ?? data?.items?.length ?? 0;
   if (count <= 0) return null;
   return (

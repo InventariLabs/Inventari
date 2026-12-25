@@ -78,12 +78,19 @@ vi.mock("@/modules/warehouse/hooks/useTodayActivity", () => ({
 }));
 
 // The Start tab and the header link carry the count of approvals waiting.
-const approvalsWaiting = vi.hoisted(() => ({ total: 2 }));
+const approvalsWaiting = vi.hoisted(() => ({
+  total: 2,
+  failed: false,
+  refetch: vi.fn(),
+}));
 vi.mock("@/modules/warehouse/hooks/useAwaitingApprovalDocuments", () => ({
   useAwaitingApprovalDocuments: () => ({
-    data: { total: approvalsWaiting.total },
+    data: approvalsWaiting.failed
+      ? undefined
+      : { total: approvalsWaiting.total },
     isLoading: false,
-    isError: false,
+    isError: approvalsWaiting.failed,
+    refetch: approvalsWaiting.refetch,
   }),
 }));
 
@@ -286,6 +293,7 @@ describe("DocumentsTodoPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     approvalsWaiting.total = 2;
+    approvalsWaiting.failed = false;
     rights.write = true;
     rights.orders = true;
     formStub.props = null;
@@ -584,6 +592,21 @@ describe("DocumentsTodoPage", () => {
       "href",
       "/warehouse/approvals",
     );
+  });
+
+  it("says on a phone that the approval queue could not be read", async () => {
+    viewport({ phone: true });
+    enable("warehouse", "approvals");
+    signInHolding("approvals:approve");
+    approvalsWaiting.failed = true;
+    answer(queue([task()]));
+    render(<DocumentsTodoPage />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Failed to load the approval queue",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(approvalsWaiting.refetch).toHaveBeenCalled();
   });
 
   it("does not open a task somebody else claimed before the tap", async () => {
