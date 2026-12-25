@@ -14,13 +14,22 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
-from typing import Any
-from uuid import uuid4
+from typing import TypedDict
+from uuid import UUID, uuid4
 
 from app.core.contracts import AuditAction, AuditTargetType
 
 #: The key a journal entry's ``meta_data`` names the imported file under.
 IMPORT_KEY = 'import'
+
+
+class ImportJournalEntry(TypedDict):
+    """The arguments ``log_action_async`` takes for a whole import."""
+
+    action: AuditAction
+    target_type: AuditTargetType
+    target_id: UUID
+    snapshot: dict[str, object]
 
 
 @dataclass
@@ -35,7 +44,7 @@ class ImportRun:
     skipped: int = 0
     failed: int = 0
 
-    def snapshot(self) -> dict[str, Any]:
+    def snapshot(self) -> dict[str, object]:
         """What the import did, as the journal keeps it."""
         return {
             'name': self.filename,
@@ -46,7 +55,7 @@ class ImportRun:
             'failed': self.failed,
         }
 
-    def journal_entry(self) -> dict[str, Any]:
+    def journal_entry(self) -> ImportJournalEntry:
         """The one journal entry the whole import gets, beside its rows' own."""
         return {
             'action': AuditAction.IMPORT,

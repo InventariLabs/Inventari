@@ -36,6 +36,7 @@ from app.core.import_sheet import (
 from app.core.interceptors import InterceptorError
 from app.core.logging import get_logger
 from app.core.module_sdk import PRICE_MAX, import_run, refused_rows_file
+from app.core.public_api import core_api
 
 from ._import_dedup_service import find_item_by_serial_async
 from ._serial import serial_of, without_serial
@@ -413,8 +414,6 @@ async def execute_equipment_import(
     unless its switch is off; then the row is refused. Each row is its own
     savepoint, so a refused row creates nothing.
     """
-    from app.core.public_api import core_api
-
     df = read_rows(content, filename)
     sheet = SheetColumns(df)
 
@@ -715,8 +714,6 @@ async def _process_row(
     founding: _Founding,
 ) -> str:
     """Process one import row; returns the outcome as a string."""
-    from app.core.public_api import core_api
-
     cells = _read_row_cells(row, mapping, sheet)
     name = cells.name
     equipment_meta = cells.equipment_meta
@@ -831,8 +828,6 @@ async def _apply_update_async(
     user: UserContextDTO,
 ) -> None:
     """Merge the imported equipment meta over the existing one."""
-    from app.core.public_api import core_api
-
     existing_meta = dict(item.meta_data or {})
     existing_equipment = dict(existing_meta.get('equipment') or {})
     existing_equipment.update(equipment_meta)

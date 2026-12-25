@@ -57,7 +57,7 @@ class TestTheImportKeepsTheDigitsTheSheetTyped:
                 new_callable=AsyncMock,
                 return_value=None,
             ),
-            patch('app.core.public_api.core_api') as core,
+            patch('app.modules.equipment.import_service.core_api') as core,
         ):
             core.items.create_async = AsyncMock(return_value=MagicMock(id=uuid4()))
             core.audit_log.log_action_async = AsyncMock()

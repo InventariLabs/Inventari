@@ -201,7 +201,7 @@ async def import_items(
 async def _load_context(
     db: AsyncSession,
     df: pd.DataFrame,
-    mapping: dict[str, Any],
+    mapping: dict[str, str | None],
     user: UserContextDTO,
     *,
     create_missing_locations: bool,
@@ -245,14 +245,14 @@ async def preview_overwrite_async(
     db: AsyncSession,
     file_content: bytes,
     filename: str,
-    mapping: dict[str, Any],
+    mapping: dict[str, str | None],
     user: UserContextDTO,
     *,
     create_missing_locations: bool = True,
     create_missing_categories: bool = True,
     location_slash: LocationSlash = 'path',
     count_as_one: bool = False,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """The stock an 'overwrite' import of this file would change, writing nothing.
 
     The rows are matched and read by the import's own code, up to the point
@@ -286,7 +286,7 @@ async def preview_overwrite_async(
     return _told_changes(changes)
 
 
-def _told_changes(changes: list['StockChange']) -> dict[str, Any]:
+def _told_changes(changes: list['StockChange']) -> dict[str, object]:
     """The foreseen changes as ``ItemImportCheckResponse`` carries them."""
     return {
         'changed_products': len({change.product_id for change in changes}),

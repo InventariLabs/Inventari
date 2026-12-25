@@ -124,19 +124,20 @@ async def check_import(
     answer = await count_rows_in_stock_async(
         db, content, filename, mapping, current_user, count_as_one
     )
-    if on_label_match == 'overwrite':
-        answer |= await preview_overwrite_async(
-            db,
-            content,
-            filename,
-            mapping,
-            current_user,
-            create_missing_locations=create_missing_locations,
-            create_missing_categories=create_missing_categories,
-            location_slash=location_slash,
-            count_as_one=count_as_one,
-        )
-    return answer
+    if on_label_match != 'overwrite':
+        return answer
+    overwritten = await preview_overwrite_async(
+        db,
+        content,
+        filename,
+        mapping,
+        current_user,
+        create_missing_locations=create_missing_locations,
+        create_missing_categories=create_missing_categories,
+        location_slash=location_slash,
+        count_as_one=count_as_one,
+    )
+    return {**answer, **overwritten}
 
 
 @router.post(

@@ -41,7 +41,7 @@ class TestAnalyzeEquipmentImport:
 @pytest.mark.unit
 class TestExecuteEquipmentImport:
     @patch('app.modules.equipment.import_service.read_rows')
-    @patch('app.core.public_api.core_api')
+    @patch('app.modules.equipment.import_service.core_api')
     async def test_missing_name_fails_row(self, mock_core: Any, mock_read: Any) -> None:
         import pandas as pd
 
@@ -64,7 +64,7 @@ class TestExecuteEquipmentImport:
 
     @patch('app.modules.equipment.import_service.resolve_storage_location_async')
     @patch('app.modules.equipment.import_service.read_rows')
-    @patch('app.core.public_api.core_api')
+    @patch('app.modules.equipment.import_service.core_api')
     async def test_no_storage_location_fails_row(
         self, mock_core: Any, mock_read: Any, mock_resolve: Any
     ) -> None:
@@ -91,7 +91,7 @@ class TestExecuteEquipmentImport:
     @patch('app.modules.equipment.import_service.resolve_storage_location_async')
     @patch('app.modules.equipment.import_service.resolve_category_async')
     @patch('app.modules.equipment.import_service.read_rows')
-    @patch('app.core.public_api.core_api')
+    @patch('app.modules.equipment.import_service.core_api')
     async def test_success_import(
         self, mock_core: Any, mock_read: Any, mock_cat: Any, mock_loc: Any
     ) -> None:
@@ -131,7 +131,7 @@ class TestExecuteEquipmentImport:
     @patch('app.modules.equipment.import_service.resolve_storage_location_async')
     @patch('app.modules.equipment.import_service.resolve_category_async')
     @patch('app.modules.equipment.import_service.read_rows')
-    @patch('app.core.public_api.core_api')
+    @patch('app.modules.equipment.import_service.core_api')
     async def test_import_with_price(
         self, mock_core: Any, mock_read: Any, mock_cat: Any, mock_loc: Any
     ) -> None:
@@ -165,7 +165,7 @@ class TestExecuteEquipmentImport:
     @patch('app.modules.equipment.import_service.resolve_storage_location_async')
     @patch('app.modules.equipment.import_service.resolve_category_async')
     @patch('app.modules.equipment.import_service.read_rows')
-    @patch('app.core.public_api.core_api')
+    @patch('app.modules.equipment.import_service.core_api')
     async def test_import_db_error_continues(
         self, mock_core: Any, mock_read: Any, mock_cat: Any, mock_loc: Any
     ) -> None:
@@ -195,7 +195,7 @@ class TestExecuteEquipmentImport:
     @patch('app.modules.equipment.import_service.resolve_storage_location_async')
     @patch('app.modules.equipment.import_service.resolve_category_async')
     @patch('app.modules.equipment.import_service.read_rows')
-    @patch('app.core.public_api.core_api')
+    @patch('app.modules.equipment.import_service.core_api')
     async def test_import_with_default_location_and_category(
         self, mock_core: Any, mock_read: Any, mock_cat: Any, mock_loc: Any
     ) -> None:
