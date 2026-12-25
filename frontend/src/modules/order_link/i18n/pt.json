@@ -2,7 +2,6 @@
   "description": "Os clientes fazem pedidos a partir da sua página privada",
   "navigation": {
     "title": "Pedidos por link",
-    "views": "Vistas de pedidos por link",
     "links": "Links",
     "settings": "Definições"
   },

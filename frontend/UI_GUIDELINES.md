@@ -782,9 +782,13 @@ does the same for its own tabs; one that must not goes inside a `<ScrollRow>` (`
   `containerClassName`; `className` lays out the entries.
 - A table or a calendar takes `arrows={false}` and only fades: an arrow as tall as the content would
   cover cells.
-- A page's own handful of sections, whose labels have to be read at once, takes `<TabsList wrap>` and
-  breaks onto a second line instead. A row of underlined links never wraps: the line under it belongs
-  to one row, and whatever stands beside it loses its place.
+- Below `md` a row that switches or filters what a page shows (tabs, a view switch, filter chips) is
+  one line and scrolls, with the entry in force brought into view: `aria-current="page"` on a link,
+  `data-current` on a filter chip; a `TabsList` does it for its own. The answers to a form question
+  or a setting may wrap, so that each can be read before one is picked.
+- From `md` up a page's own handful of sections may take `<TabsList wrap>` and break onto a second
+  line. A row of underlined links never wraps: the line under it belongs to one row, and whatever
+  stands beside it loses its place.
 
 ### 2.13a Destructive actions in a row are separated and coloured
 
@@ -847,6 +851,12 @@ rule, not an oversight to fix.
 A single-screen module draws no bar and no blank spacer in its place; its page
 title starts under the app bar. Do not add a placeholder tab or an empty band to
 stand in for it.
+
+Below `md` the module's views are in `MobileModuleNav`, the bar at the bottom, and
+nowhere else: a page draws no row of links to them, and its title is the first
+thing under the app bar (in the settings shell the section picker is that title).
+The manifest marks the views the bar holds with `mobileBar`, settings last; the
+rest go under **More**.
 
 ### 2.14a A module's settings live in the module, last in its nav
 

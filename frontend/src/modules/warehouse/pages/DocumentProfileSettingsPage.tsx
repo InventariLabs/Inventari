@@ -242,9 +242,6 @@ function ConfigurationPage() {
       >
         <TabsList
           aria-label={t("configuration.nav")}
-          // Every section named at once: a row that scrolled sideways on a
-          // phone ended cleanly, with nothing saying there was more.
-          wrap={!wide}
           className="w-full md:sticky md:top-2 md:w-64 md:shrink-0 md:flex-col md:items-stretch md:[justify-content:flex-start]"
         >
           {SECTIONS.map((key) => (

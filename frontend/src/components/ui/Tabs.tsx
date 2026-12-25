@@ -87,9 +87,9 @@ interface TabsListProps extends React.ComponentPropsWithoutRef<
    */
   scrollable?: boolean;
   /**
-   * Tabs that do not fit one line break onto the next, so every label is read
-   * whole and the selected one is on screen without a swipe. For a page's own
-   * handful of sections; a bar inside a tight header keeps scrolling.
+   * From `md:` up, tabs that do not fit one line break onto the next, so every
+   * label is read whole. Below `md:` the bar is one line and scrolls like any
+   * other: a phone cannot spare the list under it a second or third row.
    */
   wrap?: boolean;
 }
@@ -99,7 +99,7 @@ const TabsList = React.forwardRef<
   TabsListProps
 >(({ className, scrollable = true, wrap = false, children, ...props }, ref) => {
   const vertical = React.useContext(TabsVerticalContext);
-  const scrolls = scrollable && !wrap && !vertical;
+  const scrolls = scrollable && !vertical;
   const trackRef = React.useRef<HTMLDivElement>(null);
   const { edges, measure } = useScrollEdges(trackRef, children);
   // A link may open a tab that stands past the edge of the strip.
@@ -132,8 +132,8 @@ const TabsList = React.forwardRef<
         // or five of them it simply runs off a phone and takes the page with it
         // sideways. Ten call sites answered that four different ways or not at
         // all, so the bar answers it: it stops at the width it is given and
-        // scrolls inside, or wraps onto another line when the caller asks.
-        wrap && "max-w-full flex-wrap",
+        // scrolls inside, or from `md:` wraps when the caller asks.
+        wrap && "max-w-full md:flex-wrap",
         scrolls && "relative max-w-full",
         className,
       )}
@@ -155,6 +155,9 @@ const TabsList = React.forwardRef<
               // The track fills a bar its caller made wider than the tabs, so
               // triggers that ask to share that width still can.
               "flex min-w-0 flex-auto items-center [justify-content:safe_center]",
+              // From `md:` a wrapping bar lays the tabs out itself, as if the
+              // track were not there.
+              wrap && "md:contents",
             )}
           >
             {children}

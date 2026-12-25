@@ -28,7 +28,7 @@ moduleRegistry.register({
   },
   moduleNav: {
     basePath: "/rentals",
-    // A phone's bottom bar takes the first three views; the rest open from
+    // A phone's bottom bar takes the first four views; the rest open from
     // its More sheet.
     items: RENTALS_VIEWS.map((view, index) => ({
       path: view.to,
@@ -36,7 +36,7 @@ moduleRegistry.register({
       labelKey: `rentals:${view.key}`,
       titleKey: "rentals:title",
       order: (index + 1) * 10,
-      mobileBar: index < 3,
+      mobileBar: index < 4,
     })),
   },
   readPermission: ["rentals:read"],

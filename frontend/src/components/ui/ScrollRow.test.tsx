@@ -54,6 +54,18 @@ describe("ScrollRow", () => {
     expect(screen.getByTestId("track").scrollLeft).toBe(116);
   });
 
+  it("brings the filter in force into view, which is no page", () => {
+    render(
+      <ScrollRow data-testid="track">
+        <button type="button" data-left="350" data-width="100" data-current>
+          Returns
+        </button>
+      </ScrollRow>,
+    );
+
+    expect(screen.getByTestId("track").scrollLeft).toBe(116);
+  });
+
   it("stays put when the current entry already fits", () => {
     render(row(100));
 

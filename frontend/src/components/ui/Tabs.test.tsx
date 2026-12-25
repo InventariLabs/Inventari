@@ -108,18 +108,18 @@ describe("TabsList", () => {
   });
 
   /**
-   * A page's own handful of sections reads every label whole on a phone by
-   * breaking onto the next line; scrolling would leave the last one hidden
-   * past the edge.
+   * Below `md:` a tab row is one line that scrolls; from there a bar that asks
+   * to wrap lays its tabs out itself, as if the track were not there.
    */
-  it("wraps onto another line instead of scrolling when asked", () => {
+  it("wraps from md up only, when asked", () => {
     render(bar({ wrap: true }));
 
     const list = screen.getByRole("tablist");
-    expect(list.className).toContain("flex-wrap");
-    expect(list.className).toContain("justify-start");
-    expect(trackOf(list)).toBeNull();
-    expect(list.className).not.toContain("[justify-content:safe_center]");
+    const tokens = list.className.split(/\s+/);
+    expect(tokens).toContain("md:flex-wrap");
+    expect(tokens).not.toContain("flex-wrap");
+    expect(tokens).toContain("justify-start");
+    expect(trackOf(list)).toHaveClass("md:contents");
   });
 
   it("merges a caller className", () => {

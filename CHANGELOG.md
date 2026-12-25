@@ -41,6 +41,15 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- On a phone, Order link moves between **Links** and **Settings** from the bar
+  at the bottom, as other modules do, instead of a row of links above each
+  page. The Rentals bar also holds **Kits**, which stood under **More**.
+- On a phone, a row of tabs stays on one line. Where it does not fit, as on
+  stock movements, the warehouse history and settings, and the document types
+  of the register, it scrolls sideways with an arrow at the cut end. Those rows
+  used to break onto several lines.
+- On a phone, a settings screen names itself once, in the section picker under
+  the top bar, instead of in the picker and again below it.
 - `manage.py user create-admin` without `--lang` no longer pins a new account
   to English: while `DEFAULT_LANGUAGE` is `en`, the account takes the language
   of the browser that first signs in. `--lang en` keeps English, and any other
@@ -92,6 +101,9 @@ says what the release does rather than what changed since them.
   former *Encomendas por ligação* read in Brazil as orders taken by phone
   call; the module's screens, the customer's page, its refusal messages and
   its audit entries now say *link* and *pedido*.
+- On a narrow phone, the Inventari wordmark in the top bar of the settings
+  and other screens outside a module no longer runs into the search button.
+  A subtitle that does not fit ends in an ellipsis.
 - The first setup opens in your browser's language after an installation from
   a terminal that names no language, as most servers' do. It opened in English,
   whatever language the sign-in page was in.

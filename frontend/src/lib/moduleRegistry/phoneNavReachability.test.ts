@@ -22,9 +22,6 @@ const HIDDEN_ON_PURPOSE: Record<string, string> = {
   // The board is the desk's view; a phone's Start screen is the same work,
   // and /warehouse/board redirects there.
   "/warehouse/board": "redirects to the to-do screen on a phone",
-  // The order link pages draw their own row of views below the module bar's
-  // width (`OrderLinkTabs`); the phone's one entry opens the first.
-  "/order-link/settings": "linked from the row of views on /order-link",
 };
 
 function hiddenTabs(): string[] {
