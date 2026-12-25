@@ -1,10 +1,10 @@
-import { Fragment, memo, useCallback, useMemo, useRef, useState } from "react";
+import { Fragment, memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Table, Th } from "@/module-sdk";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { moduleRegistry } from "@/lib/moduleRegistry";
+import { useWindowedRows } from "@/modules/shared/hooks/useWindowedRows";
 import { ItemTableRow } from "./ItemTableRow";
 import { ColumnProbe } from "./ColumnProbe";
 import { groupItemsByCategory } from "./groupItemsByCategory";
@@ -190,31 +190,18 @@ export default memo(function ItemTable({
   // The list scrolls with the page, not inside it: a scrollable box within a
   // scrollable page meant the wheel acted on whichever one the pointer
   // happened to be over, and touch gestures caught on the inner area.
-  const listRef = useRef<HTMLTableSectionElement>(null);
-  const useVirtual = items.length >= 50;
-
-  const virtualizer = useWindowVirtualizer({
-    count: items.length,
-    estimateSize: () => 48,
-    overscan: 10,
-    enabled: useVirtual,
-    scrollMargin: listRef.current?.offsetTop ?? 0,
-  });
+  const rowKey = useCallback((index: number) => items[index].id, [items]);
+  const { listRef, drawn, paddingTop, paddingBottom } =
+    useWindowedRows<HTMLTableSectionElement>(items.length, () => 56, {
+      // A full page of the default size is already worth windowing.
+      from: 50,
+      getItemKey: rowKey,
+    });
 
   // Sticky on the cells, not on `<thead>`: with `border-separate` the section
   // element is not a sticky containing block in every browser, the cells are.
   // The list scrolls with the page, and the headings stay on screen.
   const headerCellClass = "sticky top-0 z-10";
-
-  const virtualRows = virtualizer.getVirtualItems();
-  const paddingTop = virtualRows.length
-    ? virtualRows[0].start - virtualizer.options.scrollMargin
-    : 0;
-  const paddingBottom = virtualRows.length
-    ? virtualizer.getTotalSize() -
-      (virtualRows[virtualRows.length - 1].end -
-        virtualizer.options.scrollMargin)
-    : 0;
 
   const rowCommonProps = {
     canWrite,
@@ -355,7 +342,7 @@ export default memo(function ItemTable({
                 ))}
               </Fragment>
             ))
-          ) : useVirtual ? (
+          ) : (
             <>
               {/* Virtualisation by spacer rows rather than absolute
                   positioning: a `<tr>` taken out of flow stops being a row of
@@ -365,11 +352,12 @@ export default memo(function ItemTable({
                   <td colSpan={columnWidths.length} />
                 </tr>
               )}
-              {virtualRows.map((virtualRow) => (
+              {drawn.map(({ index, rowProps }) => (
                 <ItemTableRow
-                  key={items[virtualRow.index].id}
-                  item={items[virtualRow.index]}
-                  isSelected={selectedIds.includes(items[virtualRow.index].id)}
+                  key={items[index].id}
+                  item={items[index]}
+                  isSelected={selectedIds.includes(items[index].id)}
+                  rowProps={rowProps}
                   {...rowCommonProps}
                 />
               ))}
@@ -379,15 +367,6 @@ export default memo(function ItemTable({
                 </tr>
               )}
             </>
-          ) : (
-            items.map((item) => (
-              <ItemTableRow
-                key={item.id}
-                item={item}
-                isSelected={selectedIds.includes(item.id)}
-                {...rowCommonProps}
-              />
-            ))
           )}
         </tbody>
       </Table>

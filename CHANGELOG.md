@@ -97,6 +97,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- On a computer, a list of 50 or more products no longer jumps while you
+  scroll it. The table counted every row as equally tall; it now takes the
+  height each row really has.
 - The Portuguese name of the Order link module is *Pedidos por link*. The
   former *Encomendas por ligação* read in Brazil as orders taken by phone
   call; the module's screens, the customer's page, its refusal messages and
