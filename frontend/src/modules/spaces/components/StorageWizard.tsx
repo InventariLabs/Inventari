@@ -55,16 +55,23 @@ function useWizardStepTitles(parentLabel: string | null) {
   ];
 }
 
-/** Focus management for the wizard steps; extracted for the lint line budget. */
+/**
+ * Puts the reader in the step's name field. The first run's layout replaces
+ * the sheet once the counts are in, and the focused field goes with it, so
+ * the field of the new layout is given the focus as well.
+ */
 function useWizardStepFocus(
   step: Step,
+  isFirstRun: boolean,
   parentInputRef: React.RefObject<HTMLInputElement>,
   locationInputRef: React.RefObject<HTMLInputElement>,
 ) {
   useEffect(() => {
-    if (step === 1) setTimeout(() => parentInputRef.current?.focus(), 50);
-    if (step === 2) setTimeout(() => locationInputRef.current?.focus(), 50);
-  }, [step, parentInputRef, locationInputRef]);
+    if (step === 3) return;
+    const field = step === 1 ? parentInputRef : locationInputRef;
+    const timer = setTimeout(() => field.current?.focus(), 50);
+    return () => clearTimeout(timer);
+  }, [step, isFirstRun, parentInputRef, locationInputRef]);
 }
 
 /** The width the first run's title, fields and button share. */
@@ -331,7 +338,7 @@ export default function StorageWizard({
 
   useWizardResetOnOpen(isOpen, preselectedParentId, setStep, setParentId);
 
-  useWizardStepFocus(step, parentInputRef, locationInputRef);
+  useWizardStepFocus(step, isFirstRun, parentInputRef, locationInputRef);
 
   const hierarchyMutation = useCreateStorageHierarchy();
 

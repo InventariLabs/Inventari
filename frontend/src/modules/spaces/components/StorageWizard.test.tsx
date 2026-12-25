@@ -12,10 +12,12 @@ import { BrowserRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import StorageWizard from "./StorageWizard";
 import { makeStorageSummary } from "@/test/factories/storage";
+import { server } from "@/test/mocks/server";
 import { serveLocations } from "@/test/serveLocations";
 import type { StorageLocationSummary } from "@/types";
 import { toast } from "sonner";
 import { AxiosError, type AxiosResponse } from "axios";
+import { http } from "msw";
 
 const createHierarchyMutate = vi.fn();
 
@@ -763,6 +765,28 @@ describe("StorageWizard - building a location through all three steps", () => {
     expect(screen.getByRole("button", { name: "Kitchen" })).toHaveAttribute(
       "aria-pressed",
       "false",
+    );
+  });
+
+  it("puts the focus in the name field of the full-screen layout that replaces the sheet", async () => {
+    // The counts wait until the sheet's own field has the focus; the handler
+    // then answers nothing, which leaves the request to `serve`.
+    let answer = () => {};
+    const counts = new Promise<void>((resolve) => (answer = resolve));
+    server.use(http.get("/api/v1/locations", () => counts));
+    render(<StorageWizard isOpen onClose={vi.fn()} />, {
+      wrapper: createWrapper(),
+    });
+    const inSheet = screen.getByRole("textbox", { name: "Type or select" });
+    await waitFor(() => expect(inSheet).toHaveFocus());
+
+    answer();
+
+    await waitFor(() => expect(inSheet).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        screen.getByRole("textbox", { name: "Type or select" }),
+      ).toHaveFocus(),
     );
   });
 

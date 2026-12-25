@@ -245,6 +245,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The first location's setup keeps the cursor in the name field on a slow
+  connection. It was lost when the screen went full size, so the first letters
+  typed went nowhere.
 - **Add as a new product** on a line of a goods receipt scrolls the form to the
   panel it opens, whose button could start hidden below the edge of the form.
   Closing the form while that panel is open asks before it discards what the
