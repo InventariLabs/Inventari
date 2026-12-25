@@ -176,7 +176,9 @@ class ShoppingListItem(Base):
     uom: Mapped['Uom | None'] = relationship(lazy='joined', foreign_keys=[uom_id])
 
     @classmethod
-    def in_list_order(cls) -> tuple[ColumnElement[Any], ...]:
+    def in_list_order(
+        cls,
+    ) -> tuple[ColumnElement[int], ColumnElement[datetime], ColumnElement[uuid.UUID]]:
         """The order the lines of one list are read in: urgent first, then as added.
 
         Without it PostgreSQL hands back a line that was just ticked last.
