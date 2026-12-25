@@ -298,6 +298,7 @@
     "shippedValue": "Gelieferter Wert",
     "paid": "Bezahlt",
     "owedNow": "Jetzt fällig",
+    "leftToPay": "Noch zu zahlen für den ganzen Auftrag",
     "balanceToReturn": "Zu erstatten",
     "dueOn": "Fällig am",
     "documents": "Auslieferungsbelege",
@@ -326,7 +327,8 @@
     "shipped": "Geliefert",
     "cancelled": "Storniert",
     "return_expected": "Rücksendung erwartet",
-    "returned": "Zurückgegeben"
+    "returned": "Zurückgegeben",
+    "made": "Für den Auftrag hergestellt"
   },
   "invoice": {
     "title": "Rechnung",
@@ -607,6 +609,20 @@
     "save": "Zusagen",
     "order": "{{quantity}} beim Lieferanten bestellen",
     "orderNamed": "Beim Lieferanten bestellen: {{name}}"
+  },
+  "made": {
+    "action": "Fertig, übergeben",
+    "hint": "Was Sie hergestellt haben, wird als Zugang erfasst, danach geht der ganze Auftrag hinaus. Beide Lagerbelege entstehen auf einmal oder gar nicht.",
+    "comesIn": "Kommt herein: für diesen Auftrag hergestellt",
+    "goesOut": "Geht an den Kunden",
+    "expiry": "Verfallsdatum: {{name}}",
+    "confirm": "Erfassen und übergeben",
+    "hasRecipe": "{{name}} hat ein Rezept. Planen Sie eine Charge, damit auch die Zutaten das Lager verlassen. Ist die Charge fertig, lässt sich der Auftrag übergeben.",
+    "planRun": "Charge planen: {{name}}",
+    "planRunByOthers": "Die Charge muss jemand mit Zugang zur Produktion planen.",
+    "waitsFor": "{{name}}, {{quantity}}: Der Auftrag wartet auf diese Ware",
+    "afterTheRest": "Wartet auf den Rest des Auftrags",
+    "afterTheRestHint": "Sobald der Rest fertig ist, wählen Sie hier erneut „{{action}}“. Dann wird diese Ware als hergestellt erfasst und der ganze Auftrag übergeben."
   },
   "message": {
     "button": "Aus Nachricht",

@@ -25,6 +25,7 @@ from app.core.public_api import core_api
 from app.modules.warehouse.schemas import DocumentLineStateDTO
 from app.modules.warehouse.warehouse_api import warehouse_api
 
+from ._orders import MODULE
 from ._queries import owed_orders
 from ._state import in_organization_currency, services_billed
 from ._view import partner_names
@@ -209,7 +210,10 @@ async def sales_in_period(
             (
                 r.document_completed_at
                 for r in rows
-                if r.document_completed_at and r.returns_line_id is None
+                if r.document_completed_at
+                and r.returns_line_id is None
+                # The receipt of goods made for the order is not a shipment.
+                and (r.meta_data.get(MODULE) or {}).get('order_line_id')
             ),
             default=order.ended_at if order.status == 'CLOSED' else None,
         )

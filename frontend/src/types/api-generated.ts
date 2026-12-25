@@ -8642,7 +8642,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Handover */
+        /**
+         * Handover
+         * @description Hand the order over; with ``made``, receive first what was made for it.
+         *
+         *     Recording goods as made is the warehouse's write, whoever takes the order.
+         */
         post: operations["handover_api_v1_sales_orders__order_id__handover_post"];
         delete?: never;
         options?: never;
@@ -19647,6 +19652,8 @@ export interface components {
         HandoverRequest: {
             /** Version */
             version?: number | null;
+            /** Made */
+            made?: components["schemas"]["MadeLine"][] | null;
         };
         /**
          * HeldLine
@@ -22351,6 +22358,7 @@ export interface components {
             locked_reason?: string | null;
             /** Promises */
             promises?: components["schemas"]["PromiseOut"][];
+            to_make?: components["schemas"]["LineToMake"] | null;
         };
         /**
          * LineRestatementSchema
@@ -22392,6 +22400,23 @@ export interface components {
             kit_name?: string | null;
             /** Units */
             units?: components["schemas"]["UnitSchema"][];
+        };
+        /**
+         * LineToMake
+         * @description What a line lacks at the dispatch place, to record as made and hand over.
+         */
+        LineToMake: {
+            /** Quantity */
+            quantity: string;
+            /** Blocked */
+            blocked?: ("recipe" | "promise") | null;
+            /**
+             * Needs Expiry
+             * @default false
+             */
+            needs_expiry: boolean;
+            /** Expiry Date */
+            expiry_date?: string | null;
         };
         /**
          * LineUpdate
@@ -22875,6 +22900,21 @@ export interface components {
             item_id?: string | null;
             /** Uom Symbol */
             uom_symbol?: string | null;
+        };
+        /**
+         * MadeLine
+         * @description Goods made for an order line that the dispatch place does not hold.
+         */
+        MadeLine: {
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Expiry Date */
+            expiry_date?: string | null;
         };
         /** MaintenanceAttachment */
         MaintenanceAttachment: {
@@ -23485,6 +23525,8 @@ export interface components {
             shipped_gross: string;
             /** Owed Now */
             owed_now: string;
+            /** Left To Pay */
+            left_to_pay: string;
             /** Balance To Return */
             balance_to_return: string;
             /** Payment State */
@@ -54787,7 +54829,9 @@ export interface operations {
     handover_api_v1_sales_orders__order_id__handover_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
             path: {
                 order_id: string;
             };

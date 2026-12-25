@@ -313,6 +313,34 @@ class TestEachLinkShowsItsOwnPrices:
         assert basket('100').json()['lines'][0]['short'] is False
         assert basket('101').json()['lines'][0]['short'] is True
 
+    def test_goods_with_none_in_stock_are_made_to_order_and_carry_no_warning(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        h: ModuleTestHelper,
+        sales_org: Organization,
+        token: str,
+    ) -> None:
+        cake = h.create_template(
+            sales_org, name='Birthday cake', sku='CAKE-1', barcode='5900000000024'
+        )
+        price = client.put(
+            f'{SALES}/prices/base/{cake.id}', headers=headers, json={'price': '200'}
+        )
+        assert price.status_code == 200, price.text
+        for availability in ('words', 'exact'):
+            saved = client.put(
+                f'{API}/settings', headers=headers, json={'availability': availability}
+            )
+            assert saved.status_code == 200, saved.text
+            basket = client.post(
+                f'{PUBLIC}/basket',
+                headers=bearer(token),
+                json={'lines': wanted((cake, '1'))},
+            )
+            assert basket.status_code == 200, basket.text
+            assert basket.json()['lines'][0]['short'] is False
+
 
 class TestTheOfferIsGroupedByCategory:
     def test_a_product_is_listed_under_the_category_it_is_filed_in(

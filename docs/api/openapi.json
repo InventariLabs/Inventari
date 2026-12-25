@@ -32170,6 +32170,7 @@
           "Sales"
         ],
         "summary": "Handover",
+        "description": "Hand the order over; with ``made``, receive first what was made for it.\n\nRecording goods as made is the warehouse's write, whoever takes the order.",
         "operationId": "handover_api_v1_sales_orders__order_id__handover_post",
         "security": [
           {
@@ -32188,6 +32189,24 @@
               "type": "string",
               "format": "uuid",
               "title": "Order Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -68607,6 +68626,21 @@
               }
             ],
             "title": "Version"
+          },
+          "made": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MadeLine"
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made"
           }
         },
         "type": "object",
@@ -76448,6 +76482,16 @@
             },
             "type": "array",
             "title": "Promises"
+          },
+          "to_make": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineToMake"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -76593,6 +76637,52 @@
           "resolved_count"
         ],
         "title": "LineSchema"
+      },
+      "LineToMake": {
+        "properties": {
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "blocked": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "recipe",
+                  "promise"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked"
+          },
+          "needs_expiry": {
+            "type": "boolean",
+            "title": "Needs Expiry",
+            "default": false
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "LineToMake",
+        "description": "What a line lacks at the dispatch place, to record as made and hand over."
       },
       "LineUpdate": {
         "properties": {
@@ -77760,6 +77850,46 @@
         ],
         "title": "LowStockProduct",
         "description": "One product the tile's low-stock number counts \u2014 see ``low_stock``."
+      },
+      "MadeLine": {
+        "properties": {
+          "line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Line Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line_id",
+          "quantity"
+        ],
+        "title": "MadeLine",
+        "description": "Goods made for an order line that the dispatch place does not hold."
       },
       "MaintenanceAttachment": {
         "properties": {
@@ -79363,6 +79493,10 @@
             "type": "string",
             "title": "Owed Now"
           },
+          "left_to_pay": {
+            "type": "string",
+            "title": "Left To Pay"
+          },
           "balance_to_return": {
             "type": "string",
             "title": "Balance To Return"
@@ -79392,6 +79526,7 @@
           "paid",
           "shipped_gross",
           "owed_now",
+          "left_to_pay",
           "balance_to_return",
           "payment_state",
           "due_on"

@@ -433,9 +433,10 @@ class WarehouseAPI:
         module: str,
         user_id: UUID,
     ) -> Document:
-        """Complete a confirmed dispatch your module created, shipping what it holds.
+        """Complete a confirmed document your module created, as it was planned.
 
-        Every line ships the quantity its confirmation held, through the same
+        Every line of a dispatch ships the quantity its confirmation held, and
+        every line of a receipt brings in the quantity it names, through the same
         stock posting as completing it in the warehouse. Refused, with nothing
         changed, as ``DocumentChangeRefusedError`` for a document your module
         did not create, one not confirmed (a draft, waiting for approval, already

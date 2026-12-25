@@ -219,11 +219,10 @@ async def cancel_document_async(
 async def complete_document_async(
     db: AsyncSession, org_id: UUID, doc_id: UUID, module: str, user_id: UUID
 ) -> Document:
-    """Complete a confirmed dispatch *module* created, shipping what it holds.
+    """Complete a confirmed document *module* created, as it was planned.
 
-    The module's own hand-over: the document is completed as planned, so every
-    line ships the quantity its confirmation held and the warehouse's stock
-    posting runs unchanged. Refused as ``DocumentChangeRefusedError`` for a
+    The module's own hand-over or receipt: every line moves the quantity it was
+    confirmed with, and the warehouse's stock posting runs unchanged. Refused as ``DocumentChangeRefusedError`` for a
     document not created by *module*, one not confirmed, or one the warehouse
     has in hand — a scanning session or packages. Runs in a savepoint; the
     caller commits.

@@ -1,4 +1,4 @@
-import { api, type components } from "@/module-sdk";
+import { api, writeOnce, type components } from "@/module-sdk";
 
 export type Order = components["schemas"]["OrderOut"];
 export type OrderLine = components["schemas"]["LineOut"];
@@ -6,6 +6,7 @@ export type OrderPage =
   components["schemas"]["KeysetPaginatedResponse_OrderRow_"];
 export type OrderCreate = components["schemas"]["OrderCreate"];
 export type OrderUpdate = components["schemas"]["OrderUpdate"];
+export type MadeLine = components["schemas"]["MadeLine"];
 export type LineInput = components["schemas"]["OrderLineInput-Input"];
 export type LineUpdate = components["schemas"]["LineUpdate"];
 export type PaymentCreate = components["schemas"]["PaymentCreate"];
@@ -93,8 +94,11 @@ export const salesApi = {
   reserve: async (id: string, version?: number): Promise<Order> =>
     (await api.post<Order>(`/sales/orders/${id}/reserve`, { version })).data,
 
-  handover: async (id: string, version?: number): Promise<Order> =>
-    (await api.post<Order>(`/sales/orders/${id}/handover`, { version })).data,
+  handover: (
+    id: string,
+    body: { version?: number; made?: MadeLine[] },
+  ): Promise<Order> =>
+    writeOnce.post<Order>(`/sales/orders/${id}/handover`, body),
 
   cancel: async (
     id: string,

@@ -84,6 +84,11 @@ class ErrorMessages(TypedDict):
     sales_payment_amount_zero: str
     sales_payment_method_unknown: str
     sales_no_dispatch_location: str
+    sales_made_changed: str
+    sales_made_has_recipe: str
+    sales_made_promised: str
+    sales_made_needs_approval: str
+    sales_made_not_covered: str
     sales_promise_not_found: str
     sales_promise_needs_confirmed: str
     sales_promise_over_line: str
