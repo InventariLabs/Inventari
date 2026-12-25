@@ -22,3 +22,10 @@ export { recordsMovements } from "./constants/movementModules";
 export { useItemSearch } from "./hooks/useItems";
 export { useCreateItem } from "./hooks/useItemMutations";
 export { useStockExit } from "./hooks/useStockExit";
+// Whether a product counts as food, by the rule its form asks an expiry date
+// by, for a module with something to say about food only.
+export {
+  useCountsAsFood,
+  useFoodRule,
+  type FoodSubject,
+} from "./hooks/useCountsAsFood";

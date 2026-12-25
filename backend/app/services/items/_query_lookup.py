@@ -14,6 +14,7 @@ from sqlalchemy import Exists, Select, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import lazyload
 
+from app.core.db_utils import in_ids
 from app.core.read_scope import keep_loaded
 from app.core.txn_memo import records_locked
 from app.models.item import Item
@@ -238,6 +239,32 @@ async def inherited_category_async(
         .limit(1)
     )
     return await db.scalar(stmt)
+
+
+async def filing_by_template_async(
+    db: AsyncSession, organization_id: UUID, template_ids: set[UUID]
+) -> dict[UUID, list[tuple[UUID | None, UUID]]]:
+    """Where each product's records are filed and stand: the distinct
+    ``(category_id, location_id)`` pairs, used-up records among them.
+
+    A product with no record is absent.
+    """
+    if not template_ids:
+        return {}
+    rows = await db.execute(
+        select(Item.template_id, Item.category_id, Item.location_id)
+        .where(
+            Item.organization_id == organization_id,
+            in_ids(Item.template_id, template_ids),
+            Item.is_deleted.is_(False),
+        )
+        .distinct()
+    )
+    filing: dict[UUID, list[tuple[UUID | None, UUID]]] = {}
+    for template_id, category_id, location_id in rows.all():
+        if template_id is not None:
+            filing.setdefault(template_id, []).append((category_id, location_id))
+    return filing
 
 
 def _serial_numbers_query(

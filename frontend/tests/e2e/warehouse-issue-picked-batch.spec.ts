@@ -45,7 +45,8 @@ test("a picked stock row keeps its batch and date on the issue line", async ({
     .first()
     .click();
 
-  await expect(page.getByText(/Batch number: V-OLD/)).toBeVisible();
-  await expect(page.getByText(/Expiry date:/)).toBeVisible();
+  await expect(
+    page.getByText(/Batch number: V-OLD · Expiry date/),
+  ).toContainText("2026");
   await expect(page.getByLabel("Batch number")).toHaveValue("V-OLD");
 });

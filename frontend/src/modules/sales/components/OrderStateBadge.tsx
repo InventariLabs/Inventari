@@ -68,7 +68,6 @@ const DOCUMENT_KEYS = {
   cancelled: "documents.cancelled",
   return_expected: "documents.return_expected",
   returned: "documents.returned",
-  made: "documents.made",
 } as const;
 
 /** A line's state from its quantities, in the order's delivery or pickup words. */

@@ -12,7 +12,7 @@ import type { FieldDefinition } from "@/types";
  * food categories carry 'cold_storage' and 'dry_goods'. A field or panel gated
  * on one word alone vanishes the moment a seeded category is picked.
  */
-export const FOOD_CONTEXTS = ["food", "cold_storage", "dry_goods"];
+const FOOD_CONTEXTS = ["food", "cold_storage", "dry_goods"];
 
 export const SYSTEM_FIELDS: Record<string, Partial<FieldDefinition>> = {
   name: {
