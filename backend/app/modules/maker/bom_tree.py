@@ -10,8 +10,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
 from app.core.money import quantise
+from app.core.public_api import core_api
 
 from . import bom_service
 from .models import BoMLine
@@ -139,6 +140,10 @@ async def move_line(
     if new_parent_template_id == line.child_template_id:
         # Reachable from the screen: a line can be dragged onto its own ingredient.
         raise ServiceRejectionError('bom_line_self_reference')
+    if not await core_api.product_templates.exists_for_org_async(
+        db, organization_id, new_parent_template_id
+    ):
+        raise EntityNotFoundError('product_template')
 
     await bom_service.ensure_no_cycle(
         db,

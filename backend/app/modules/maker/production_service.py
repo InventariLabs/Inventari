@@ -452,6 +452,11 @@ async def create_order(
     *ask_the_strategy* is ``False`` only for :func:`record_made`: a run that
     already happened is not a plan to refuse.
     """
+    if (
+        await core_api.locations.get_async(db, organization_id, data.output_location_id)
+        is None
+    ):
+        raise EntityNotFoundError('storage')
     await _refuse_a_held_back_output(db, organization_id, data.output_location_id)
     if data.recipe_id is not None:
         # Locked: the recipe is checked and an order created from it in one

@@ -10,13 +10,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from app.core.contracts import UserContextDTO
-from app.core.db_utils import acquire_advisory_lock, paginate_async
-from app.core.exceptions import ConflictRejectionError
+from app.core.db_utils import (
+    acquire_advisory_lock,
+    ensure_org_visible_ids_async,
+    paginate_async,
+)
+from app.core.exceptions import ConflictRejectionError, EntityNotFoundError
 from app.core.logging import get_logger
 from app.core.module_ownership import claimed_by_module
 from app.core.module_scope import get_context_tags_of
 from app.models.audit_log import AuditAction, AuditTargetType
 from app.models.label_pool import LabelPool
+from app.models.storage_location import StorageLocation
 from app.schemas.label_pool import LabelCodeItem, LabelPoolCreate
 from app.services.audit_service import audit_value, log_action_async
 
@@ -46,8 +51,6 @@ async def generate_short_code_async(
     a table-wide search, which is stricter than the constraints require and
     therefore always safe.
     """
-    from app.models.storage_location import StorageLocation
-
     prefix = prefix.strip().replace('-', '').replace(' ', '').upper()
     for _ in range(max_attempts):
         code = ''.join(
@@ -91,8 +94,6 @@ async def _draw_unused_short_codes_async(
     can take one of these between the read and the insert; the IntegrityError
     retry above still covers the case where it somehow does.
     """
-    from app.models.storage_location import StorageLocation
-
     prefix = prefix.strip().replace('-', '').replace(' ', '').upper()
     like = f'{prefix}-%'
 
@@ -287,6 +288,15 @@ class LabelService:
         rare intra-batch random collision); each attempt runs in a savepoint so
         a collision undoes only its own batch, never the caller's work.
         """
+        if user.organization_id is not None and request.target_location_id is not None:
+            await ensure_org_visible_ids_async(
+                db,
+                user.organization_id,
+                (request.target_location_id,),
+                id_column=StorageLocation.id,
+                owner_column=StorageLocation.organization_id,
+                not_found=lambda _: EntityNotFoundError('storage'),
+            )
         last_exc: IntegrityError | None = None
         for _attempt in range(LABEL_POOL_MAX_RETRIES):
             # Serialize per-prefix code generation across concurrent requests.

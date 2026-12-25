@@ -103,6 +103,21 @@ async def create_campaign(
     # that with now would refuse "today" for the whole afternoon.
     if deadline <= datetime.now(UTC):
         raise ServiceRejectionError('campaign_deadline_past')
+    if data.scope_filter_id is not None:
+        if (
+            data.scope_type == 'STORAGE'
+            and await core_api.locations.get_async(db, org_id, data.scope_filter_id)
+            is None
+        ):
+            raise EntityNotFoundError('storage')
+        if (
+            data.scope_type == 'CATEGORY'
+            and await core_api.categories.get_by_id_async(
+                db, org_id, data.scope_filter_id
+            )
+            is None
+        ):
+            raise EntityNotFoundError('category')
     campaign = AuditCampaign(
         organization_id=org_id,
         name=data.name,

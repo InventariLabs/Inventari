@@ -31,7 +31,7 @@ from app.core.contracts import (
     AiPurposeDTO,
     UserContextDTO,
 )
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
 from app.core.llm.purpose_registry import all_purposes
 from app.core.logging import get_logger
 from app.core.public_api._access import reads, writes
@@ -270,6 +270,11 @@ class CoreAIConnectionsAPI:
         spec = get_purpose(purpose_key)
         if spec is None:
             raise ServiceRejectionError('ai_purpose_unknown', purpose=purpose_key)
+        if (
+            connection_id is not None
+            and await self._service.get_for_org(db, org_id, connection_id) is None
+        ):
+            raise EntityNotFoundError('ai_connection')
 
         settings = copy.deepcopy(await _get_settings_async(db, org_id) or {})
         from app.core.llm import registry

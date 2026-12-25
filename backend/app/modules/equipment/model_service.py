@@ -5,7 +5,11 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import NotFoundException, ServiceRejectionError
+from app.core.exceptions import (
+    EntityNotFoundError,
+    NotFoundException,
+    ServiceRejectionError,
+)
 from app.i18n.service import get_current_lang
 
 from .schemas import EquipmentModelSchema
@@ -94,6 +98,11 @@ async def create_equipment_model(
 ) -> EquipmentModelSchema:
     from app.core.public_api import core_api
 
+    if (
+        category_id is not None
+        and await core_api.categories.get_by_id_async(db, org_id, category_id) is None
+    ):
+        raise EntityNotFoundError('category')
     stored_meta = _with_category(equipment_meta, category_id)
     tpl = await core_api.product_templates.create_async(
         db,
@@ -142,6 +151,14 @@ async def update_equipment_model(
         raise NotFoundException('template', get_current_lang())
 
     existing_equipment = (existing.meta_data or {}).get('equipment', {})
+    # Only a newly named category is checked: the edit form sends the stored one
+    # back, and that category may have been deleted since.
+    if (
+        category_id is not None
+        and category_id != _category_of(existing_equipment)
+        and await core_api.categories.get_by_id_async(db, org_id, category_id) is None
+    ):
+        raise EntityNotFoundError('category')
     # The category lives inside this block, so it is written even when only the
     # category changes: `meta_data=None` would leave the old one in place.
     base = equipment_meta if equipment_meta is not None else existing_equipment

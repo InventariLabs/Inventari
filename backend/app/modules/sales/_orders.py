@@ -193,6 +193,11 @@ async def build_line(
         raise ServiceRejectionError('sales_stock_line_needs_product')
     if not name:
         raise ServiceRejectionError('sales_line_needs_name')
+    if (
+        data.uom_id is not None
+        and await core_api.uoms.get_async(db, data.uom_id, org_id) is None
+    ):
+        raise EntityNotFoundError('uom')
 
     line = SalesOrderLine(
         order_id=order.id,
@@ -249,6 +254,12 @@ async def create_order(
     partner = await core_api.partners.get_async(db, org_id, data.partner_id)
     if partner is None:
         raise EntityNotFoundError('partner')
+    if (
+        data.dispatch_location_id is not None
+        and await core_api.locations.get_async(db, org_id, data.dispatch_location_id)
+        is None
+    ):
+        raise EntityNotFoundError('storage')
     terms = await customer_terms(db, org_id, data.partner_id)
     currency, rate = await _settle_currency(
         db, org_id, data.currency, data.exchange_rate, required=not awaiting
@@ -311,6 +322,13 @@ async def update_header(
         refuse_unless(order, 'OFFER', 'AWAITING', 'CONFIRMED')
     in_plan = order.status in PLAN_STATUSES
 
+    if (
+        'dispatch_location_id' in sent
+        and data.dispatch_location_id is not None
+        and await core_api.locations.get_async(db, org_id, data.dispatch_location_id)
+        is None
+    ):
+        raise EntityNotFoundError('storage')
     if 'partner_id' in sent and data.partner_id != order.partner_id:
         if not in_plan:
             raise ServiceRejectionError(
@@ -330,9 +348,8 @@ async def update_header(
                 terms.delivery_address if terms and terms.delivery_address else None
             ) or format_address(partner.address)
             order.payment_terms_days = terms.payment_terms_days if terms else None
-    if 'fulfillment' in sent:
-        order.fulfillment = data.fulfillment
     for field in (
+        'fulfillment',
         'urgent',
         'promised_date',
         'customer_reference',

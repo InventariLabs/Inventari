@@ -472,6 +472,40 @@ class TestAiConnectionsBindings:
             conn.id
         )
 
+    def test_a_binding_refuses_another_organizations_connection(
+        self, db_session, test_household, client, auth_headers
+    ):
+        """Refused exactly as an unknown id is, and the settings stay as they were."""
+        from app.models.organization import Organization
+
+        other_org = Organization(name='Other Org')
+        db_session.add(other_org)
+        db_session.commit()
+        foreign_conn = AiConnection(
+            organization_id=other_org.id,
+            name='foreign',
+            provider='openrouter',
+            capabilities=['vision'],
+        )
+        db_session.add(foreign_conn)
+        db_session.commit()
+
+        def bind(connection_id):
+            return client.put(
+                '/api/v1/ai-connections/bindings',
+                json={'purpose_key': 'vision.extract', 'connection_id': connection_id},
+                headers=auth_headers,
+            )
+
+        for refused in (str(foreign_conn.id), str(uuid.uuid4())):
+            response = bind(refused)
+            assert response.status_code == 404, response.text
+            assert response.json()['detail']['code'] == 'AI_CONNECTION_NOT_FOUND'
+            db_session.expire_all()
+            assert 'ai' not in (test_household.settings or {})
+
+        assert bind(None).status_code == 200
+
     def test_purposes_lists_registered_with_binding_enriched(
         self, db_session, test_household, client, auth_headers
     ):

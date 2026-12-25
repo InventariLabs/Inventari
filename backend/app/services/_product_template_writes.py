@@ -17,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
+from app.core.db_utils import ensure_org_visible_ids_async
 from app.core.exceptions import (
     ConflictRejectionError,
     EntityNotFoundError,
@@ -333,6 +334,15 @@ async def create_product_template_async(
     opened_shelf_life_days: int | None = None,
     frozen_shelf_life_days: int | None = None,
 ) -> object:
+    await ensure_org_visible_ids_async(
+        db,
+        org_id,
+        (u for u in (uom_id, weight_uom_id, volume_uom_id) if u is not None),
+        id_column=Uom.id,
+        owner_column=Uom.organization_id,
+        not_found=lambda _: EntityNotFoundError('uom'),
+    )
+
     if not sku:
         sku = await _generate_sku_async(db, org_id)
 
