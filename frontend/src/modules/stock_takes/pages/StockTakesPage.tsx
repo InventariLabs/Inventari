@@ -20,7 +20,7 @@ import type {
   StockTakeSummary,
   StockTakeStatus,
 } from "@/modules/stock_takes/types/stock-takes";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Pagination, PageActions } from "@/module-sdk";
@@ -306,15 +306,12 @@ export default function StockTakesPage() {
                     to={destinationOf(stockTake)}
                     tabIndex={-1}
                     aria-hidden="true"
+                    className={cn(
+                      buttonVariants({ variant: "primary", size: "contentSm" }),
+                      "h-10 px-5",
+                    )}
                   >
-                    <Button
-                      variant="primary"
-                      size="contentSm"
-                      className="h-10 px-5"
-                      tabIndex={-1}
-                    >
-                      {t("continue")}
-                    </Button>
+                    {t("continue")}
                   </Link>
                 )}
                 {stockTake.status === "draft" && canWrite && (
@@ -322,15 +319,12 @@ export default function StockTakesPage() {
                     to={destinationOf(stockTake)}
                     tabIndex={-1}
                     aria-hidden="true"
+                    className={cn(
+                      buttonVariants({ variant: "primary", size: "contentSm" }),
+                      "h-10 px-5",
+                    )}
                   >
-                    <Button
-                      variant="primary"
-                      size="contentSm"
-                      className="h-10 px-5"
-                      tabIndex={-1}
-                    >
-                      {t("start")}
-                    </Button>
+                    {t("start")}
                   </Link>
                 )}
                 {stockTake.status === "completed" && (
@@ -338,16 +332,13 @@ export default function StockTakesPage() {
                     to={destinationOf(stockTake)}
                     tabIndex={-1}
                     aria-hidden="true"
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "contentSm" }),
+                      "h-10 px-5",
+                    )}
                   >
-                    <Button
-                      variant="outline"
-                      size="contentSm"
-                      className="h-10 px-5"
-                      rightIcon={<ChevronRight size={14} />}
-                      tabIndex={-1}
-                    >
-                      {t("report.title")}
-                    </Button>
+                    {t("report.title")}
+                    <ChevronRight size={14} />
                   </Link>
                 )}
                 {canWrite &&

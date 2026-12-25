@@ -75,12 +75,18 @@ export const RecipeCard = memo(function RecipeCard({
   linkTo,
   t,
 }: RecipeCardProps) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({
-      id: `recipe-card:${recipe.id}`,
-      data: { type: "recipe", recipeId: recipe.id, [DND_LABEL]: recipe.name },
-      disabled: !dragEnabled,
-    });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    isDragging,
+  } = useDraggable({
+    id: `recipe-card:${recipe.id}`,
+    data: { type: "recipe", recipeId: recipe.id, [DND_LABEL]: recipe.name },
+    disabled: !dragEnabled,
+  });
 
   const dragStyle = {
     transform: CSS.Translate.toString(transform),
@@ -131,24 +137,17 @@ export const RecipeCard = memo(function RecipeCard({
           )}
         </Button>
       )}
-      <Link
-        to={linkTo}
+      {/* The name is the card's link: its overlay covers this block, and the
+          star and the tags stand above it. */}
+      <div
         ref={setNodeRef}
         style={dragStyle}
-        // The drag attributes say `role="button"`; the card is a link with
-        // buttons of its own inside, and a button may hold no other control.
-        {...(dragEnabled
-          ? { ...attributes, ...listeners, role: undefined }
-          : {})}
-        className={cn(
-          "flex flex-1 flex-col",
-          dragEnabled && "cursor-grab active:cursor-grabbing",
-        )}
+        className="relative flex flex-1 flex-col"
       >
         {recipe.image_url ? (
           <img
             src={recipe.image_url}
-            alt={recipe.name}
+            alt=""
             loading="lazy"
             className="w-full aspect-video object-cover"
           />
@@ -164,24 +163,29 @@ export const RecipeCard = memo(function RecipeCard({
         <div className="p-4 flex flex-col gap-2 flex-1">
           <div className="flex items-start justify-between gap-2">
             <h3 className="font-semibold text-on text-sm leading-snug line-clamp-2 flex-1">
-              {recipe.name}
+              <Link
+                to={linkTo}
+                ref={setActivatorNodeRef}
+                // The drag attributes say `role="button"`, and this is a link.
+                {...(dragEnabled
+                  ? { ...attributes, ...listeners, role: undefined }
+                  : {})}
+                className={cn(
+                  "after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring",
+                  dragEnabled && "cursor-grab active:cursor-grabbing",
+                )}
+              >
+                {recipe.name}
+              </Link>
             </h3>
             <div className="flex items-center gap-1 shrink-0">
               {canWrite && (
                 <Button
-                  onClick={(e) => {
-                    // The button sits inside the card's link: stopping the
-                    // event keeps the link's own handler away, but only
-                    // preventing the default keeps the browser from
-                    // following the link as well.
-                    e.preventDefault();
-                    e.stopPropagation();
-                    onToggleFavorite(recipe);
-                  }}
+                  onClick={() => onToggleFavorite(recipe)}
                   variant="ghost"
                   size="iconSm"
                   aria-label={t("common:a11y.favorite")}
-                  className="text-on-muted hover:text-amber-500 min-h-11 min-w-11 md:min-h-0 md:min-w-0"
+                  className="relative z-10 text-on-muted hover:text-amber-500 min-h-11 min-w-11 md:min-h-0 md:min-w-0"
                 >
                   {recipe.is_favorite ? (
                     <Star size={16} className="text-amber-500 fill-amber-500" />
@@ -269,16 +273,12 @@ export const RecipeCard = memo(function RecipeCard({
                   size="contentSm"
                   aria-pressed={isTagSelected}
                   className={cn(
-                    "gap-1 rounded-full text-xs font-medium px-2.5 py-1",
+                    "relative z-10 gap-1 rounded-full text-xs font-medium px-2.5 py-1",
                     isTagSelected
                       ? "bg-primary-50 border-primary-500 text-on"
                       : "bg-surface-raised border-border text-on-secondary hover:border-primary-200 hover:text-on",
                   )}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    onTagClick(tag);
-                  }}
+                  onClick={() => onTagClick(tag)}
                 >
                   {color && (
                     <span
@@ -293,7 +293,7 @@ export const RecipeCard = memo(function RecipeCard({
             <TagOverflow tags={hiddenTags} />
           </div>
         </div>
-      </Link>
+      </div>
 
       {canWrite && (
         <div className="flex justify-end gap-1 px-4 pb-3 transition-opacity hoverable:md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">

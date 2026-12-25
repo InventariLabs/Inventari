@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { RecipeCard } from "./RecipeCard";
 import en from "@/modules/recipes/i18n/en.json";
 import type { TFunction } from "i18next";
@@ -151,9 +151,9 @@ describe("RecipeCard — image rendering", () => {
         />
       </MemoryRouter>,
     );
-    const img = screen.getByRole("img");
+    // The card's link names the recipe, so the picture has no name to add.
+    const img = screen.getByRole("presentation");
     expect(img).toHaveAttribute("src", "https://example.com/photo.jpg");
-    expect(img).toHaveAttribute("alt", "Recipe 1");
     expect(
       screen.queryByTestId("recipe-image-placeholder"),
     ).not.toBeInTheDocument();
@@ -165,7 +165,7 @@ describe("RecipeCard — image rendering", () => {
         <RecipeCard {...baseProps} recipe={makeRecipe({ image_url: null })} />
       </MemoryRouter>,
     );
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(container.querySelector("img")).toBeNull();
     expect(screen.getByTestId("recipe-image-placeholder")).toBeInTheDocument();
     // Regression: the decorative gradient bar must not be rendered at all.
     expect(container.querySelector(".from-primary-400")).toBeNull();
@@ -219,11 +219,11 @@ describe("RecipeCard — image rendering", () => {
     );
     const bar = screen.getByTestId("recipe-delete-btn").parentElement!;
     expect(bar.className).not.toContain("absolute");
-    // The link must be a flex child that grows, or `mt-auto` on the metadata
-    // row has nothing to push against and the row lands mid-card.
-    const link = screen.getByRole("link");
-    expect(link.className).toContain("flex-1");
-    expect(link.className).toContain("flex-col");
+    // The block above the bar must be a flex child that grows, or `mt-auto` on
+    // the metadata row has nothing to push against and the row lands mid-card.
+    const block = bar.previousElementSibling!;
+    expect(block.className).toContain("flex-1");
+    expect(block.className).toContain("flex-col");
   });
 
   it("keeps the tile actions reachable without a hover", () => {
@@ -312,51 +312,55 @@ describe("RecipeCard ingredient coverage", () => {
   });
 });
 
-describe("RecipeCard when it can be dragged", () => {
-  it("stays a link around its own buttons, not a button holding them", () => {
-    render(
-      <MemoryRouter>
-        <RecipeCard
-          {...baseProps}
-          dragEnabled
-          canWrite
-          recipe={makeRecipe({ tags: ["vegan"] })}
-        />
+describe("RecipeCard link and buttons", () => {
+  function renderCard(props: Partial<typeof baseProps> = {}) {
+    return render(
+      <MemoryRouter initialEntries={["/recipes"]}>
+        <Routes>
+          <Route
+            path="/recipes"
+            element={
+              <RecipeCard
+                {...baseProps}
+                {...props}
+                recipe={makeRecipe({ tags: ["vegan"] })}
+              />
+            }
+          />
+          <Route path="/recipes/r1" element={<p>The recipe</p>} />
+        </Routes>
       </MemoryRouter>,
     );
+  }
 
-    const card = screen.getByRole("link", { name: /Recipe 1/ });
-    expect(card).not.toHaveAttribute("role");
-    expect(card).toContainElement(
-      screen.getByRole("button", { name: "vegan" }),
-    );
-  });
-});
+  it.each([false, true])(
+    "names the link after the recipe and keeps every button outside it (draggable: %s)",
+    (dragEnabled) => {
+      const { container } = renderCard({ dragEnabled });
 
-describe("RecipeCard buttons inside the card link", () => {
-  it("keeps the browser from following the link when the star or a tag is pressed", () => {
+      const link = screen.getByRole("link", { name: "Recipe 1" });
+      expect(link).not.toHaveAttribute("role");
+      expect(link).toHaveAttribute("href", "/recipes/r1");
+      expect(screen.getAllByRole("button").length).toBeGreaterThan(1);
+      expect(container.querySelector("a button, button a")).toBeNull();
+    },
+  );
+
+  it("stays on the list when the star or a tag is pressed, and opens the recipe from its link", async () => {
+    const user = userEvent.setup();
     const onToggleFavorite = vi.fn();
     const onTagClick = vi.fn();
-    render(
-      <MemoryRouter>
-        <RecipeCard
-          {...baseProps}
-          recipe={makeRecipe({ tags: ["vegan"] })}
-          onToggleFavorite={onToggleFavorite}
-          onTagClick={onTagClick}
-        />
-      </MemoryRouter>,
-    );
+    renderCard({ onToggleFavorite, onTagClick });
 
-    // fireEvent.click returns false when a handler cancelled the default
-    // action — the navigation a click inside an anchor would otherwise start.
     // The star is the first button on the card, ahead of the tag pills.
-    expect(fireEvent.click(screen.getAllByRole("button")[0])).toBe(false);
+    await user.click(screen.getAllByRole("button")[0]);
     expect(onToggleFavorite).toHaveBeenCalledTimes(1);
-    expect(fireEvent.click(screen.getByRole("button", { name: "vegan" }))).toBe(
-      false,
-    );
+    await user.click(screen.getByRole("button", { name: "vegan" }));
     expect(onTagClick).toHaveBeenCalledWith("vegan");
+    expect(screen.queryByText("The recipe")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "Recipe 1" }));
+    expect(screen.getByText("The recipe")).toBeInTheDocument();
   });
 });
 
