@@ -142,7 +142,9 @@
     "question": "{{quantity}} reserved for {{documents}}. Did you count them?",
     "questionFor": "Goods reserved for a document: {{name}}",
     "yes": "Yes, I counted them",
+    "yesFor": "Yes, I counted them: {{name}}",
     "no": "No, not counted",
+    "noFor": "No, not counted: {{name}}",
     "change": "Change answer",
     "changeFor": "Change answer: {{name}}"
   },

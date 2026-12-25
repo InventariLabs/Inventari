@@ -185,7 +185,7 @@ describe("goods rightly away from the shelf", () => {
     );
 
     await userEvent.click(
-      screen.getByRole("button", { name: "No, not counted" }),
+      screen.getByRole("button", { name: "No, not counted: Widget" }),
     );
 
     await waitFor(() =>

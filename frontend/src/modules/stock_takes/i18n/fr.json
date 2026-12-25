@@ -142,7 +142,9 @@
     "question": "{{quantity}} réservé(s) pour {{documents}}. Les avez-vous comptés ?",
     "questionFor": "Marchandise réservée pour un document : {{name}}",
     "yes": "Oui, comptés",
+    "yesFor": "Oui, comptés : {{name}}",
     "no": "Non, pas comptés",
+    "noFor": "Non, pas comptés : {{name}}",
     "change": "Modifier la réponse",
     "changeFor": "Modifier la réponse : {{name}}"
   },

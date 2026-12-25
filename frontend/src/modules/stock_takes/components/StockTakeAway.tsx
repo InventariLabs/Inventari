@@ -48,6 +48,7 @@ export default function StockTakeAway({ line, productName, onAnswer }: Props) {
                 variant="outline"
                 size="sm"
                 aria-describedby={questionId}
+                aria-label={t("away.yesFor", { name: productName })}
                 onClick={() => onAnswer(true)}
               >
                 {t("away.yes")}
@@ -57,6 +58,7 @@ export default function StockTakeAway({ line, productName, onAnswer }: Props) {
                 variant="outline"
                 size="sm"
                 aria-describedby={questionId}
+                aria-label={t("away.noFor", { name: productName })}
                 onClick={() => onAnswer(false)}
               >
                 {t("away.no")}

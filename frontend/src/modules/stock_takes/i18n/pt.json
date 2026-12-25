@@ -142,7 +142,9 @@
     "question": "{{quantity}} reservado para {{documents}}. Você contou esses itens?",
     "questionFor": "Mercadoria reservada para um documento: {{name}}",
     "yes": "Sim, contados",
+    "yesFor": "Sim, contados: {{name}}",
     "no": "Não contados",
+    "noFor": "Não contados: {{name}}",
     "change": "Mudar resposta",
     "changeFor": "Mudar resposta: {{name}}"
   },

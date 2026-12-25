@@ -142,7 +142,9 @@
     "question": "{{quantity}} für {{documents}} reserviert. Haben Sie diese mitgezählt?",
     "questionFor": "Für einen Beleg reservierte Ware: {{name}}",
     "yes": "Ja, mitgezählt",
+    "yesFor": "Ja, mitgezählt: {{name}}",
     "no": "Nein, nicht gezählt",
+    "noFor": "Nein, nicht gezählt: {{name}}",
     "change": "Antwort ändern",
     "changeFor": "Antwort ändern: {{name}}"
   },
