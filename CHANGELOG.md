@@ -262,7 +262,8 @@ says what the release does rather than what changed since them.
   unit back in Rentals.
 - An asset with no stock left (issued out, scrapped, consumed) can no longer be
   checked out, booked or put in a kit. The equipment register shows it as
-  **Gone**, with what happened to it, until its stock is back.
+  **Gone**, with what happened to it, until its stock is back, and the fleet
+  valuation no longer counts it.
 - The customer's order page no longer warns that not everything comes at once
   about a product with none in stock, which is made to order. The warning stays
   where some is in stock and more is asked for.

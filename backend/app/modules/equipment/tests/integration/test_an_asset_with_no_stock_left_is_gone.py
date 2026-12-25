@@ -207,3 +207,52 @@ class TestAConsumedAsset:
         db_session.commit()
 
         assert counts() == (0, 0)
+
+
+class TestTheFleetValuation:
+    def _valuation(self, client: TestClient, headers: dict[str, str]) -> Any:
+        response = client.get(f'{EQUIPMENT}/valuation', headers=headers)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    def test_leaves_a_gone_asset_out_until_its_stock_is_back(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_item: Item,
+        db_session: Session,
+    ) -> None:
+        eq_item.purchase_price = Decimal('1000')
+        db_session.commit()
+        _set_quantity(client, eq_auth_headers, eq_item, 0)
+
+        gone = self._valuation(client, eq_auth_headers)
+
+        assert Decimal(gone['total_purchase_value']) == 0
+        assert gone['by_category'] == []
+        assert gone['asset_count'] == 0
+        assert gone['excluded_gone_count'] == gone['excluded_count'] == 1
+
+        _set_quantity(client, eq_auth_headers, eq_item, 1)
+
+        back = self._valuation(client, eq_auth_headers)
+        assert Decimal(back['total_purchase_value']) == 1000
+        assert back['excluded_gone_count'] == 0
+
+    def test_counts_an_asset_somebody_still_holds_as_the_fleet_does(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_item: Item,
+        db_session: Session,
+    ) -> None:
+        assert _issue(client, eq_auth_headers, eq_item).status_code == 201
+        eq_item.purchase_price = Decimal('1000')
+        eq_item.quantity = Decimal('0')
+        db_session.commit()
+
+        valuation = self._valuation(client, eq_auth_headers)
+        dashboard = client.get(f'{EQUIPMENT}/dashboard', headers=eq_auth_headers)
+
+        assert valuation['asset_count'] == dashboard.json()['total_assets'] == 1
+        assert Decimal(valuation['total_purchase_value']) == 1000

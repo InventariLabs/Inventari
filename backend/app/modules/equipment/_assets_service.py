@@ -23,6 +23,7 @@ from app.core.module_scope import get_context_tags_of
 from app.core.public_api import core_api
 from app.models.item import Item
 
+from ._departure import is_gone
 from ._holder import Holder, holder_of_assignment
 from .models import EquipmentAssignment
 
@@ -61,6 +62,17 @@ def _held(org_id: UUID) -> Select[tuple[UUID]]:
         EquipmentAssignment.organization_id == org_id,
         EquipmentAssignment.checked_in_at.is_(None),
     )
+
+
+async def gone_among_async(
+    db: AsyncSession, org_id: UUID, items: Collection[ItemDTO]
+) -> set[UUID]:
+    """The ids of *items* that ``present_clause`` leaves out."""
+    empty = {item.id for item in items if is_gone(item.quantity)}
+    if not empty:
+        return empty
+    held = await db.scalars(_held(org_id).where(EquipmentAssignment.item_id.in_(empty)))
+    return empty - set(held.all())
 
 
 def _asset_filters(

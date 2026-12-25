@@ -978,6 +978,8 @@
     "excluded_currency_note_other": "Left out of the sum: {{count}} assets priced in another currency",
     "excluded_retired_note_one": "Left out of the sum: {{count}} retired asset",
     "excluded_retired_note_other": "Left out of the sum: {{count}} retired assets",
+    "excluded_gone_note_one": "Left out of the sum: {{count}} asset with no stock left",
+    "excluded_gone_note_other": "Left out of the sum: {{count}} assets with no stock left",
     "no_status_note_one": "{{count}} valued asset has no status",
     "no_status_note_other": "{{count}} valued assets have no status",
     "not_configured": "Not configured",

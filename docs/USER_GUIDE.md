@@ -1061,8 +1061,8 @@ line names a free one; the refusal names the unit the draw would take.
 An asset with no stock left — issued out, scrapped, consumed or missing at a
 stock count — reads **Gone**, with what happened to it and the document that
 did it. It cannot be checked out, booked or put in a kit, and it is left out
-of **Available** and of the fleet on the **Overview**. Its history stays on its
-page, and it comes back when its stock does.
+of **Available** and of the fleet and its valuation on the **Overview**. Its
+history stays on its page, and it comes back when its stock does.
 
 Give a person's **email** when you check something out to them: it is how the
 asset appears under their **My Assets** and how an attestation reaches them.

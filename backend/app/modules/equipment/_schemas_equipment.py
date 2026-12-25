@@ -365,10 +365,11 @@ class FleetValuation(BaseModel):
     # interface shows purchase value alone.
     depreciable_count: int = 0
     # Assets left out of the totals, each counted once under the first reason that
-    # applies: retired, no purchase price, a currency other than the
-    # organization's.
+    # applies: retired, no stock left, no purchase price, a currency other than
+    # the organization's.
     excluded_count: int = 0
     excluded_retired_count: int = 0
+    excluded_gone_count: int = 0
     excluded_unpriced_count: int = 0
     excluded_currency_count: int = 0
     # Counted assets whose status has not been recorded.

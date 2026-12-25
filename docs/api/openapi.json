@@ -68379,6 +68379,11 @@
             "title": "Excluded Retired Count",
             "default": 0
           },
+          "excluded_gone_count": {
+            "type": "integer",
+            "title": "Excluded Gone Count",
+            "default": 0
+          },
           "excluded_unpriced_count": {
             "type": "integer",
             "title": "Excluded Unpriced Count",

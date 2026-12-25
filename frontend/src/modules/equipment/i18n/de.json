@@ -978,6 +978,8 @@
     "excluded_currency_note_other": "Nicht in den Summen: {{count}} Geräte mit Preis in einer anderen Währung",
     "excluded_retired_note_one": "Nicht in den Summen: {{count}} ausgemustertes Gerät",
     "excluded_retired_note_other": "Nicht in den Summen: {{count}} ausgemusterte Geräte",
+    "excluded_gone_note_one": "Nicht in den Summen: {{count}} ausgebuchtes Gerät",
+    "excluded_gone_note_other": "Nicht in den Summen: {{count}} ausgebuchte Geräte",
     "no_status_note_one": "{{count}} bewertetes Gerät hat keinen Status",
     "no_status_note_other": "{{count}} bewertete Geräte haben keinen Status",
     "not_configured": "Nicht konfiguriert",

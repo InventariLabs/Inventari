@@ -19546,6 +19546,11 @@ export interface components {
              */
             excluded_retired_count: number;
             /**
+             * Excluded Gone Count
+             * @default 0
+             */
+            excluded_gone_count: number;
+            /**
              * Excluded Unpriced Count
              * @default 0
              */
