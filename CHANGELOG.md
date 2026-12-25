@@ -15,7 +15,8 @@ says what the release does rather than what changed since them.
 ### Added
 
 - `@/module-sdk` exports `typedDecimal`, which reads a number typed into a
-  text box the way the reader's language writes it.
+  text box the way the reader's language writes it, and `readSessionJson` and
+  `writeSessionJson`, which remember a value for the browser tab.
 - Equipment has **Inspections**: plans that repeat every few months, for one
   asset or a whole category, a list of what is overdue and coming up, and a
   record of each inspection with its result, cost, performer, note and file.
@@ -23,10 +24,6 @@ says what the release does rather than what changed since them.
   asset **Out of Use**: it cannot be checked out or booked until a passing one
   is recorded. Administrators are reminded ahead of a date and when it is
   overdue.
-- For a module: `app.core.module_sdk` exports `Idempotency` and `idempotency`, so
-  a write sent again after its answer was lost gets the first answer.
-  text box the way the reader's language writes it, and `readSessionJson` and
-  `writeSessionJson`, which remember a value for the browser tab.
 - A shipment with Hermes links to the parcel's tracking page without any setup.
 - Assistants: an account for an AI agent or an automation, with its own name,
   what it may do and its own keys, and no e-mail or password. With the API Keys
@@ -76,14 +73,6 @@ says what the release does rather than what changed since them.
 - The search box finds an order by its number and by the customer's name.
 - The installer names where to write when something is unclear or does not
   work, at the end of an installation and of an update.
-- An order for goods made to order is finished in one step. **Made, hand over**
-  shows what will be recorded as made and what goes out, then writes the
-  receipt and the goods issue together. Only what is missing is added to what
-  is on the shelf, and a product with a recipe is sent to production instead.
-  The rest of the order is listed beside it, and is finished when the run is
-  done.
-- An order says what is left to pay on the whole of it. With 50 paid ahead on
-  an order of 200 it says 150 before anything is handed over.
 
 ### Changed
 
@@ -256,9 +245,6 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
-- The customer's order page no longer warns that not everything comes at once
-  about a product with none in stock, which is made to order. The warning stays
-  where some is in stock and more is asked for.
 - **Add as a new product** on a line of a goods receipt scrolls the form to the
   panel it opens, whose button could start hidden below the edge of the form.
   Closing the form while that panel is open asks before it discards what the

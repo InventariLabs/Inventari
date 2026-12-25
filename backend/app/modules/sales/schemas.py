@@ -204,19 +204,8 @@ class ReserveRequest(BaseModel):
     version: int | None = None
 
 
-class MadeLine(BaseModel):
-    """Goods made for an order line that the dispatch place does not hold."""
-
-    line_id: UUID
-    quantity: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
-    expiry_date: date | None = None
-
-
 class HandoverRequest(BaseModel):
     version: int | None = None
-    #: What was made for the order and is brought into stock first: exactly what each
-    #: line's ``to_make`` said. The whole order is then handed over, or nothing is.
-    made: list[MadeLine] | None = Field(default=None, min_length=1)
 
 
 class SalesReturnLine(BaseModel):
@@ -299,19 +288,6 @@ class SupplierOrderRequest(BaseModel):
     version: int | None = None
 
 
-class LineToMake(BaseModel):
-    """What a line lacks at the dispatch place, to record as made and hand over."""
-
-    quantity: Qty
-    #: ``recipe``: production makes it and takes its ingredients; ``promise``: a run or
-    #: a delivery is already to bring it. Empty when it can be recorded as made.
-    blocked: Literal['recipe', 'promise'] | None = None
-    #: The product goes out by date, or this customer asks for shelf life left.
-    needs_expiry: bool = False
-    #: The date the product's card proposes for goods made today.
-    expiry_date: date | None = None
-
-
 class LineOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -355,8 +331,6 @@ class LineOut(BaseModel):
     locked_reason: str | None = None
     #: What the line waits for from runs and deliveries.
     promises: list[PromiseOut] = Field(default_factory=list)
-    #: What is not in stock at the dispatch place; empty when nothing is missing.
-    to_make: LineToMake | None = None
 
 
 class DocumentOut(BaseModel):
@@ -365,8 +339,7 @@ class DocumentOut(BaseModel):
     status: str | None = None
     held_by: str | None = None
     #: ``reserved``, ``waiting_approval``, ``sent_back``, ``shipped``, ``cancelled``,
-    #: for a return ``return_expected`` or ``returned``, and for the receipt of goods
-    #: made for the order ``made``.
+    #: and for a return ``return_expected`` or ``returned``.
     state: str
 
 
@@ -397,8 +370,6 @@ class MoneyOut(BaseModel):
     paid: Money
     shipped_gross: Money
     owed_now: Money
-    #: On the whole order, whatever has shipped; ``owed_now`` once all of it has.
-    left_to_pay: Money
     balance_to_return: Money
     payment_state: str
     due_on: date | None

@@ -81,14 +81,6 @@ async def is_on(db: AsyncSession, org_id: UUID, module: str) -> bool:
     return await core_api.organizations.is_module_enabled_async(db, org_id, module)
 
 
-async def products_with_recipe(db: AsyncSession, org_id: UUID) -> set[UUID]:
-    """The products production makes by a recipe; none while production is off."""
-
-    if not await is_on(db, org_id, 'maker'):
-        return set()
-    return set(await maker_api.list_template_ids_with_bom_async(db, org_id))
-
-
 async def _open_supply(
     db: AsyncSession, org_id: UUID, template_ids: list[UUID]
 ) -> list[tuple[str, IncomingSupplyDTO]]:
@@ -215,7 +207,11 @@ async def supply_for(
         )
         for day, kind, source, free in await _dated_supply(db, org_id, [template_id])
     ]
-    can_plan = may_plan_runs and template_id in await products_with_recipe(db, org_id)
+    can_plan = False
+    if may_plan_runs and await is_on(db, org_id, 'maker'):
+        can_plan = template_id in await maker_api.list_template_ids_with_bom_async(
+            db, org_id
+        )
     names = await core_api.product_templates.names_and_units_async(
         db, org_id, [template_id]
     )
