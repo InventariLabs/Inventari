@@ -131,10 +131,11 @@ async def test_a_term_is_reminded_of_once_ahead_and_once_overdue(
 
     ahead = await _run(session_factory)
     assert ahead == {'equipment_inspection': ['Inspection due: Boiler']}
-    frozen_clock.shift(timedelta(days=1))
+    # Five days before, the service log's own reminder would go out as well.
+    frozen_clock.shift(timedelta(days=5))
     assert await _run(session_factory) == ahead
 
-    frozen_clock.shift(timedelta(days=10))
+    frozen_clock.shift(timedelta(days=6))
     overdue = await _run(session_factory)
     assert overdue == {
         'equipment_inspection': [
