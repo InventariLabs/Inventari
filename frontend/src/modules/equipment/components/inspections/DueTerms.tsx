@@ -154,7 +154,7 @@ function TermCards({
   const termName = useTermName();
   const body = (term: InspectionTerm) => (
     <>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 basis-36">
         <span className="row-name block text-sm font-semibold text-on">
           {term.item_name}
         </span>
@@ -162,13 +162,14 @@ function TermCards({
           {term.plan_name} · {formatDate(term.due_date)}
         </span>
       </span>
+      {/* The badge goes under a name it would otherwise squeeze. */}
       <span className="shrink-0">
         <DueBadge failed={term.failed} daysLeft={term.days_left} />
       </span>
     </>
   );
   const rowClass =
-    "flex min-h-11 min-w-0 flex-1 items-center gap-3 py-3 pr-3 text-left";
+    "flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 py-3 pr-3 text-left";
 
   return (
     <Card className="divide-y divide-border overflow-hidden">
@@ -191,7 +192,7 @@ function TermCards({
               <Button
                 variant="ghost"
                 size="row"
-                className="min-w-0 flex-1 rounded-none pl-0 font-normal"
+                className="min-w-0 flex-1 flex-wrap gap-y-1 rounded-none pl-0 font-normal"
                 onClick={() => onRecord(term)}
                 aria-label={t("inspections.record_named", {
                   name: termName(term),

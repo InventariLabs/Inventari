@@ -78,6 +78,12 @@ export async function seed(call) {
     drills,
   );
   const assetId = asset.id ?? (await list(drills))[0]?.id ?? item.id;
+  await one("/api/v1/equipment/inspections/plans", () => ({
+    name: "Yearly service",
+    item_id: assetId,
+    interval_months: 12,
+    first_due_date: day(AHEAD),
+  }));
   await one("/api/v1/rentals/bookings", () => ({
     borrower_name: "Alex Borrower",
     starts_at: `${day(AHEAD)}T09:00:00Z`,
@@ -172,6 +178,8 @@ const LONG = {
     "Jahresinventur Kühlhaus Nord einschließlich Tiefkühllagerbereich und Außenlager, zweite Zählung",
   shopping:
     "Wocheneinkauf für die Betriebskantine und das Sommerfest der Nachbarschaftshilfe",
+  inspection:
+    "Wiederkehrende Sicherheitsprüfung der Elektrowerkzeuge einschließlich Ersatzakkus und Ladegeräten",
   campaign:
     "Jährliche Bestätigung der ausgegebenen Elektrowerkzeuge für alle Außendienstmitarbeiter",
   reference: "BESTELLUNG-2026-12-NACHLIEFERUNG-BETRIEBSKANTINE-0000184467",
@@ -314,6 +322,18 @@ async function seedLong({ call, list, shortItem }) {
     });
   }
   const [asset] = await list(assets);
+  // Overdue, so the due list shows both states beside each other.
+  await named(
+    "/api/v1/equipment/inspections/plans",
+    ["name", LONG.inspection],
+    {
+      item_id: asset.id,
+      interval_months: 6,
+      first_due_date: day(-AHEAD),
+      usual_performer: LONG.partner,
+    },
+    "?limit=200",
+  );
   const booking = await named(
     "/api/v1/rentals/bookings",
     ["borrower_name", LONG.person],
@@ -546,6 +566,7 @@ export const SCREENS = [
   "/equipment/:asset",
   "/equipment/:asset/edit",
   "/equipment/my",
+  "/equipment/inspections",
   "/equipment/categories",
   "/equipment/templates",
   "/equipment/locations",
@@ -618,6 +639,7 @@ export const DIALOGS = [
   ["/rentals/blocks", "New block"],
   ["/rentals/bookings/:booking", "Extend"],
   ["/equipment/:asset", "Check Out"],
+  ["/equipment/inspections", "Add plan"],
   ["/equipment/categories", "Add Category"],
   ["/equipment/locations", "Add Location"],
   ["/equipment/campaigns", "New attestation"],
