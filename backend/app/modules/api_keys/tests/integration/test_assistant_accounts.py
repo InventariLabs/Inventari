@@ -123,6 +123,16 @@ def _key(added: dict[str, Any]) -> dict[str, str]:
     return {'X-API-Key': added['key']['raw_key']}
 
 
+async def _journal_names(db: AsyncSession, added: dict[str, Any]) -> list[str]:
+    """The name each entry about this account was written under."""
+    snapshots = await db.scalars(
+        select(AuditLog.snapshot).where(
+            AuditLog.target_id == UUID(added['assistant']['id'])
+        )
+    )
+    return [snapshot['name'] for snapshot in snapshots if snapshot]
+
+
 @pytest.mark.integration
 @pytest.mark.asyncio
 class TestAddingAnAssistant:
@@ -275,6 +285,43 @@ class TestTheCeilingHoldsAfterwards:
             url, json={'role': 'viewer'}, headers=boss
         )
         assert allowed.status_code == status.HTTP_200_OK, allowed.text
+
+    async def test_the_journal_names_it_when_its_level_or_role_changes(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        org: Organization,
+        boss: dict[str, str],
+    ) -> None:
+        added = await _add(real_async_client, boss)
+        url = f'{MEMBERS}/{added["assistant"]["id"]}/role'
+        role = await _role(real_async_db_session, org, 'items:read')
+
+        for body in ({'role': 'viewer'}, {'role_id': str(role.id)}):
+            changed = await real_async_client.patch(url, json=body, headers=boss)
+            assert changed.status_code == status.HTTP_200_OK, changed.text
+
+        names = await _journal_names(real_async_db_session, added)
+        assert names == ['n8n (assistant)'] * 3
+
+    async def test_the_journal_names_it_when_it_is_blocked_or_deactivated(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        boss: dict[str, str],
+        admin: User,
+    ) -> None:
+        added = await _add(real_async_client, boss)
+        admin.is_superuser = True
+        await real_async_db_session.commit()
+        url = f'/api/v1/users/{added["assistant"]["id"]}'
+
+        for action in ('block', 'unblock', 'activate'):
+            done = await real_async_client.post(f'{url}/{action}', headers=boss)
+            assert done.status_code == status.HTTP_200_OK, done.text
+
+        names = await _journal_names(real_async_db_session, added)
+        assert names == ['n8n (assistant)'] * 4
 
     async def test_a_key_may_do_what_the_assistant_may_do_now(
         self, real_async_client: AsyncClient, boss: dict[str, str]

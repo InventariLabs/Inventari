@@ -942,7 +942,7 @@ async def change_member_role_audited(
         target_type=AuditTargetType.ORG_MEMBER,
         target_id=member_id,
         snapshot={
-            'name': member.email,
+            'name': member.journal_name,
             'before': {
                 'role': previous_role,
                 **(

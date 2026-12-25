@@ -74,6 +74,16 @@ class User(Base):
     #: administrator or an approver.
     is_assistant: Mapped[bool] = mapped_column(default=False, server_default='false')
 
+    @property
+    def journal_name(self) -> str:
+        """What an audit entry calls this account.
+
+        An assistant's address is a placeholder, so its marked name stands in.
+        """
+        if self.is_assistant and self.full_name:
+            return self.full_name
+        return self.email
+
     # SaaS Blocking
     is_blocked: Mapped[bool] = mapped_column(default=False, server_default='false')
     blocked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

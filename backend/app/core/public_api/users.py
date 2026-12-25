@@ -294,7 +294,7 @@ class CoreUsersAPI:
             action=AuditAction.UPDATE,
             target_type=AuditTargetType.ORG_MEMBER,
             target_id=user.id,
-            snapshot={'name': user.email, 'before': before, 'after': after},
+            snapshot={'name': user.journal_name, 'before': before, 'after': after},
             reason=reason,
         )
 
