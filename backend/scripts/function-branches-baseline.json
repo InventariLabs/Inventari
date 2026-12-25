@@ -1,0 +1,124 @@
+{
+ "about": "Functions above 25 branches, per file. A ratchet: written only by `python3 backend/scripts/check_function_branches.py --write-baseline`, which lowers and removes entries.",
+ "functions": {
+  "backend/app/api/labels.py": {
+   "export_labels_png": 26
+  },
+  "backend/app/core/_registry_class.py": {
+   "ModuleRegistry.discover_modules": 26
+  },
+  "backend/app/core/architecture_lint/_quality_checks_api.py": {
+   "_check_public_api_return_types": 26
+  },
+  "backend/app/core/module_safety_analysis.py": {
+   "_namespace_escapes": 28
+  },
+  "backend/app/core/scan_providers.py": {
+   "_template_payload": 28
+  },
+  "backend/app/core/settings_validator.py": {
+   "_validate_value": 30
+  },
+  "backend/app/modules/equipment/protocol_service.py": {
+   "_build_context_async": 32
+  },
+  "backend/app/modules/maker/_router_recipes.py": {
+   "list_recipes": 28
+  },
+  "backend/app/modules/maker/availability_service.py": {
+   "shortage_signals_for_orders": 27
+  },
+  "backend/app/modules/maker/cost_breakdown.py": {
+   "compute_breakdown": 29
+  },
+  "backend/app/modules/maker/planning_service.py": {
+   "walk_plan": 27
+  },
+  "backend/app/modules/purchase_orders/purchase_orders_api.py": {
+   "best_offer": 26
+  },
+  "backend/app/modules/recipes/_meal_plan_async_schema.py": {
+   "_build_daily_nutrition_async": 27
+  },
+  "backend/app/modules/recipes/ingredient_parser_llm.py": {
+   "_parse_ingredients_payload": 27
+  },
+  "backend/app/modules/rentals/service.py": {
+   "return_booking": 29
+  },
+  "backend/app/modules/sales/_import.py": {
+   "import_orders": 27
+  },
+  "backend/app/modules/sales/_orders.py": {
+   "update_header": 30
+  },
+  "backend/app/modules/sales/_queries.py": {
+   "open_work": 27
+  },
+  "backend/app/modules/sales/_reserve.py": {
+   "reserve": 28
+  },
+  "backend/app/modules/sales/_workflow.py": {
+   "update_line": 33
+  },
+  "backend/app/modules/warehouse/_document_workflow_crud.py": {
+   "create_document": 27
+  },
+  "backend/app/modules/warehouse/_document_workflow_helpers.py": {
+   "_line_details_async": 38
+  },
+  "backend/app/modules/warehouse/_receiving_scan_ops.py": {
+   "scan_receive_async": 40,
+   "short_receive_async": 28
+  },
+  "backend/app/modules/warehouse/_router_putaway.py": {
+   "update_putaway_rule": 26
+  },
+  "backend/app/modules/warehouse/_wms_scan_ops.py": {
+   "execute_scan_async": 39
+  },
+  "backend/app/modules/warehouse/document_line_resolver.py": {
+   "build_document_line": 32
+  },
+  "backend/app/modules/warehouse/document_pdf_service.py": {
+   "build_pdf_context": 33
+  },
+  "backend/app/modules/warehouse/document_query_service.py": {
+   "document_list_row": 28
+  },
+  "backend/app/modules/warehouse/document_todo_service.py": {
+   "work_stage_updates_async": 29
+  },
+  "backend/app/modules/warehouse/putaway_work_service.py": {
+   "_waiting_async": 27
+  },
+  "backend/app/modules/warehouse/router.py": {
+   "get_document": 26
+  },
+  "backend/app/modules/warehouse/work_item_service.py": {
+   "assemble_work_items_async": 28
+  },
+  "backend/app/services/analytics/waste.py": {
+   "waste_report_async": 27
+  },
+  "backend/app/services/items/_grocy_import.py": {
+   "left_behind": 26
+  },
+  "backend/app/services/items/_open_package.py": {
+   "use_partially_async": 30
+  },
+  "backend/app/services/items/_query_get.py": {
+   "_apply_item_filters": 29,
+   "get_items_aggregates": 29
+  },
+  "backend/app/services/items/_update.py": {
+   "update_item": 29
+  },
+  "backend/app/services/storage/_writes.py": {
+   "update_storage": 31
+  },
+  "backend/app/services/storage_query_service.py": {
+   "list_storages_with_counts_async": 39
+  }
+ }
+}
