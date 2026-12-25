@@ -629,7 +629,7 @@ class TestEventsUnknown:
         org_with_webhooks: Organization,
     ) -> None:
         """The form sends the subscription back whole, so renaming the endpoint
-        meets the name the catalogue no longer offers."""
+        meets a name outside the catalogue."""
         event_types = ['item.used', 'item.consumed']
         endpoint = self._seed_endpoint(db_session, org_with_webhooks, event_types)
         headers = {**admin_headers, 'Accept-Language': 'pl'}
