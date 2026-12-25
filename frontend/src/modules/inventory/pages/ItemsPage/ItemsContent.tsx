@@ -1,17 +1,13 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { PHONE_QUERY, PhoneList, TableOrCards } from "@/module-sdk";
 import { Card } from "@/components/ui/Card";
-import { useHasPermission } from "@/hooks/useHasPermission";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import ItemTable from "@/modules/inventory/components/items/ItemTable";
 import ItemMobileCard from "@/modules/inventory/components/items/ItemMobileCard";
 import ItemPhoneRow from "@/modules/inventory/components/items/ItemPhoneRow";
 import type { SwipeExit } from "@/modules/inventory/components/items/useSwipeExit";
-import ItemActionsSheet from "@/modules/inventory/components/items/ItemActionsSheet";
 import { groupItemsByCategory } from "@/modules/inventory/components/items/groupItemsByCategory";
-import { MoveItemModal } from "@/modules/inventory/components/MoveItemModal";
-import { useCanReadLocations } from "@/hooks/useCanWrite";
 import ItemsPagination from "@/modules/inventory/components/items/ItemsPagination";
 import ItemsTotalsFooter from "@/modules/inventory/components/items/ItemsTotalsFooter";
 import ItemsEmptyState from "@/modules/inventory/components/items/ItemsEmptyState";
@@ -56,18 +52,15 @@ interface ItemsContentProps {
   enabledModules: string[];
   selectedItemIds: string[];
   selectionMode: boolean;
+  /** The record whose card is open. */
+  openItemId?: string | null;
   /** Whether the reader may change products; threaded to every row. */
   canWrite?: boolean;
   /** Whether an empty list may offer to add the first product. */
   canAddProduct?: boolean;
-  consumingId: string | null;
   onItemClick: (item: Item) => void;
+  /** A card's right swipe: asks how much leaves the record. */
   onConsume: (id: string) => void;
-  onAddOne: (id: string) => void;
-  onBringBack: (id: string) => void;
-  onEdit: (id: string) => void;
-  /** Asks for confirmation first — the row menu and the actions sheet. */
-  onDelete: (id: string) => void;
   /** A card's left swipe: books the record as used up or thrown away. */
   onSwipeExit: SwipeExit;
   onToggleSelect: (id: string) => void;
@@ -77,7 +70,6 @@ interface ItemsContentProps {
     by: "name" | "quantity" | "expiry_date",
     order: "asc" | "desc",
   ) => void;
-  onSetThreshold: (item: Item) => void;
   onRefetch: () => void;
   onPrevPage: () => void;
   onNextPage: () => void;
@@ -103,18 +95,13 @@ export default function ItemsContent({
   enabledModules,
   selectedItemIds,
   selectionMode,
-  consumingId,
+  openItemId,
   onItemClick,
   onConsume,
-  onAddOne,
-  onBringBack,
-  onEdit,
-  onDelete,
   onSwipeExit,
   onToggleSelect,
   onSelectAll,
   onSortChange,
-  onSetThreshold,
   onRefetch,
   onPrevPage,
   onNextPage,
@@ -124,15 +111,6 @@ export default function ItemsContent({
   canAddProduct = canWrite,
 }: ItemsContentProps) {
   const { t } = useTranslation(["items", "common"]);
-  // Deleting a product is `items:delete`, not `items:write`: the endpoint
-  // checks the narrower key, and every delete surface the list owns asks it
-  // here rather than riding on `canWrite`.
-  const canDelete = useHasPermission("items:delete");
-  // Which item the actions sheet is open for; null = closed. Mobile-only in
-  // practice — the desktop table row exposes its actions inline.
-  const [actionsItem, setActionsItem] = useState<Item | null>(null);
-  const [movingItem, setMovingItem] = useState<Item | null>(null);
-  const canReadLocations = useCanReadLocations();
   // Below `md` the records are the shared phone rows; from there to the width
   // the table needs they stay cards.
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -193,7 +171,6 @@ export default function ItemsContent({
       onItemClick,
       onConsume,
       onSwipeExit,
-      consumingId,
       isSelected: selectedItemIds.includes(item.id),
       onToggleSelect,
       selectionMode,
@@ -202,12 +179,7 @@ export default function ItemsContent({
     return isPhone ? (
       <ItemPhoneRow key={item.id} {...row} />
     ) : (
-      <ItemMobileCard
-        key={item.id}
-        {...row}
-        categories={categories}
-        onOpenActions={setActionsItem}
-      />
+      <ItemMobileCard key={item.id} {...row} categories={categories} />
     );
   };
 
@@ -233,7 +205,7 @@ export default function ItemsContent({
         table={
           <ItemTable
             canWrite={canWrite}
-            canDelete={canDelete}
+            openItemId={openItemId}
             items={items}
             storages={storages}
             categories={categories}
@@ -242,17 +214,10 @@ export default function ItemsContent({
             sortOrder={filters.sortOrder}
             groupByCategory={groupByCategory}
             onItemClick={onItemClick}
-            onConsume={onConsume}
-            onAddOne={onAddOne}
-            onBringBack={onBringBack}
-            onEdit={onEdit}
-            onDelete={onDelete}
-            consumingId={consumingId}
             selectedIds={selectedItemIds}
             onToggleSelect={onToggleSelect}
             onSelectAll={onSelectAll}
             onSortChange={onSortChange}
-            onSetThreshold={onSetThreshold}
           />
         }
         cards={
@@ -291,33 +256,6 @@ export default function ItemsContent({
           )
         }
       />
-
-      {/* The per-row ⋮ menu. Owned by the list (like every other modal on
-          this page), so the card's transform/overflow never traps it. */}
-      <ItemActionsSheet
-        canWrite={canWrite}
-        canDelete={canDelete}
-        canMove={canReadLocations}
-        item={actionsItem ?? items[0]}
-        storages={storages}
-        open={actionsItem !== null}
-        onClose={() => setActionsItem(null)}
-        onConsume={onConsume}
-        onAddOne={onAddOne}
-        onBringBack={onBringBack}
-        onEdit={(item) => onEdit(item.id)}
-        onMove={setMovingItem}
-        onSetThreshold={onSetThreshold}
-        onDelete={onDelete}
-      />
-
-      {movingItem && (
-        <MoveItemModal
-          item={movingItem}
-          onClose={() => setMovingItem(null)}
-          onSuccess={() => setMovingItem(null)}
-        />
-      )}
 
       {/* Whole-set sums sit between the list and the pager — the pager
           answers "where am I", the footer answers "how much is this". */}

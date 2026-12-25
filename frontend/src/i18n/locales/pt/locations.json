@@ -47,8 +47,7 @@
       "freezeDate": "Data de congelamento",
       "storageDate": "Adicionado",
       "expiryDate": "Validade",
-      "location": "Prateleira/Gaveta",
-      "actions": "Ações"
+      "location": "Prateleira/Gaveta"
     },
     "empty": "Este local está vazio",
     "emptySubtitle": "Adicione seu primeiro produto a este local",

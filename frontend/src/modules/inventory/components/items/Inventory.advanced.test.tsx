@@ -124,14 +124,11 @@ describe("ItemMobileCard", () => {
   const onConsume = vi.fn();
   const onEdit = vi.fn();
   const onToggleSelect = vi.fn();
-  const onOpenActions = vi.fn();
 
   const defaultProps = {
     onItemClick,
     onConsume,
     onEdit,
-    onOpenActions,
-    consumingId: null,
     isSelected: false,
     onToggleSelect,
   };
@@ -142,42 +139,54 @@ describe("ItemMobileCard", () => {
 
   it("renders the item name", () => {
     render(
-      <ItemMobileCard item={makeItem({ name: "Milk" })} {...defaultProps} />,
+      <MemoryRouter>
+        <ItemMobileCard item={makeItem({ name: "Milk" })} {...defaultProps} />
+      </MemoryRouter>,
     );
     expect(screen.getByText("Milk")).toBeInTheDocument();
   });
 
   it("renders the quantity", () => {
     render(
-      <ItemMobileCard item={makeItem({ quantity: "12" })} {...defaultProps} />,
+      <MemoryRouter>
+        <ItemMobileCard item={makeItem({ quantity: "12" })} {...defaultProps} />
+      </MemoryRouter>,
     );
     expect(screen.getByText("12")).toBeInTheDocument();
   });
 
   it("renders storage name when storages provided", () => {
     render(
-      <ItemMobileCard
-        item={makeItem({ location_id: "loc-1" })}
-        storages={[makeStorage({ id: "loc-1", name: "Pantry" })]}
-        {...defaultProps}
-      />,
+      <MemoryRouter>
+        <ItemMobileCard
+          item={makeItem({ location_id: "loc-1" })}
+          storages={[makeStorage({ id: "loc-1", name: "Pantry" })]}
+          {...defaultProps}
+        />
+      </MemoryRouter>,
     );
     expect(screen.getByText("Pantry")).toBeInTheDocument();
   });
 
   it("renders category name when categories provided", () => {
     render(
-      <ItemMobileCard
-        item={makeItem({ category_id: "cat-1" })}
-        categories={[makeCategory({ id: "cat-1", name: "Dairy" })]}
-        {...defaultProps}
-      />,
+      <MemoryRouter>
+        <ItemMobileCard
+          item={makeItem({ category_id: "cat-1" })}
+          categories={[makeCategory({ id: "cat-1", name: "Dairy" })]}
+          {...defaultProps}
+        />
+      </MemoryRouter>,
     );
     expect(screen.getByText("Dairy")).toBeInTheDocument();
   });
 
   it("calls onItemClick when main info area is clicked", () => {
-    render(<ItemMobileCard item={makeItem()} {...defaultProps} />);
+    render(
+      <MemoryRouter>
+        <ItemMobileCard item={makeItem()} {...defaultProps} />
+      </MemoryRouter>,
+    );
     fireEvent.click(screen.getByText("Test Item"));
     expect(onItemClick).toHaveBeenCalledWith(
       expect.objectContaining({ id: "item-1" }),
@@ -194,12 +203,6 @@ function renderTable(items: Item[], extra = {}) {
         items={items}
         enabledModules={["items"]}
         onItemClick={vi.fn()}
-        onConsume={vi.fn()}
-        onAddOne={vi.fn()}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onSetThreshold={vi.fn()}
-        consumingId={null}
         selectedIds={[]}
         onToggleSelect={vi.fn()}
         onSelectAll={vi.fn()}

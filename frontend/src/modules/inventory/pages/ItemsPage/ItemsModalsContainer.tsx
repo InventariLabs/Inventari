@@ -1,5 +1,4 @@
 import { lazy, Suspense } from "react";
-import type { Item } from "@/types";
 import { useSearchParams } from "react-router-dom";
 import ItemEditModal from "@/modules/inventory/components/ItemEditModal";
 
@@ -14,16 +13,10 @@ const ImportModal = lazy(
 const BulkEditModal = lazy(
   () => import("@/modules/inventory/components/items/BulkEditModal"),
 );
-// Setting a low-stock level is an occasional step, asked for by name.
-const ThresholdQuickSetSheet = lazy(
-  () => import("@/modules/inventory/components/ThresholdQuickSetSheet"),
-);
 
 interface ItemsModalsContainerProps {
   editingItemId: string | null;
   setEditingItemId: (id: string | null) => void;
-  thresholdItem: Item | null;
-  setThresholdItem: (item: Item | null) => void;
   showBulkEdit: boolean;
   setShowBulkEdit: (show: boolean) => void;
   selectedItemIds: string[];
@@ -37,8 +30,6 @@ interface ItemsModalsContainerProps {
 export default function ItemsModalsContainer({
   editingItemId,
   setEditingItemId,
-  thresholdItem,
-  setThresholdItem,
   showBulkEdit,
   setShowBulkEdit,
   selectedItemIds,
@@ -56,15 +47,6 @@ export default function ItemsModalsContainer({
           openAtExpiry={searchParams.get("at") === "expiry"}
           onClose={() => setEditingItemId(null)}
         />
-      )}
-
-      {thresholdItem && (
-        <Suspense fallback={null}>
-          <ThresholdQuickSetSheet
-            item={thresholdItem}
-            onClose={() => setThresholdItem(null)}
-          />
-        </Suspense>
       )}
 
       {showBulkEdit && (

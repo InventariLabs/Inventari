@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Bell, Edit2 } from "lucide-react";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ConsumeDialog } from "@/modules/inventory/components/ConsumeDialog";
 import { DeleteReasonDialog } from "@/modules/inventory/components/DeleteReasonDialog";
@@ -30,13 +28,10 @@ const DUE: Record<string, PageAction["role"]> = {
 };
 
 /**
- * The product page's actions, in the page header: the stock actions the sheet
- * over the list offers, then Edit, the page's main action, and the
- * destructive one last, behind a divider (UI_GUIDELINES §2.13a, §11.4). They
- * are the app's ordinary buttons; the coloured bars belong to the sheet.
- *
- * On a phone the list's row has no menu of its own, so the stock alert is
- * set from here; from `md` up the list's row offers it.
+ * The product page's actions, in the page header: the ones the product's card
+ * offers, from the same definition, with Edit as the page's main action and
+ * the destructive one last, behind a divider (UI_GUIDELINES §2.13a, §11.4).
+ * "Product details" is the card's alone: it leads here.
  *
  * The component owns the actions and the dialogs they open, which cover the
  * whole page from inside the header: consume and delete render in a portal,
@@ -53,7 +48,6 @@ export function ItemDetailActions({
   onEdit,
   onDeleted,
 }: ItemDetailActionsProps) {
-  const { t } = useTranslation(["common", "items"]);
   const canWrite = useCanWrite("items");
   const [moving, setMoving] = useState(false);
   const [alerting, setAlerting] = useState(false);
@@ -62,6 +56,8 @@ export function ItemDetailActions({
     onMove: () => setMoving(true),
     onDeleted,
     inVirtualPlace,
+    onEdit,
+    onStockAlert: () => setAlerting(true),
   });
   if (!canWrite) return null;
   const offered = actions.map((action): PageAction => ({
@@ -69,37 +65,17 @@ export function ItemDetailActions({
     label: action.label,
     icon: <action.icon size={16} />,
     role: DUE[action.id],
-    variant: action.danger ? "ghostDanger" : "outline",
+    variant: action.danger
+      ? "ghostDanger"
+      : action.id === "edit"
+        ? "primary"
+        : "outline",
     destructive: action.danger,
     separated: action.danger,
     isLoading: action.isLoading,
     disabled: action.disabled,
     onSelect: action.onClick,
   }));
-  const edit: PageAction = {
-    id: "edit",
-    label: t("common:actions.edit"),
-    icon: <Edit2 size={16} />,
-    variant: "primary",
-    onSelect: onEdit,
-  };
-  const stockAlert: PageAction = {
-    id: "stock_alert",
-    label: t("items:stockAlert"),
-    icon: <Bell size={16} />,
-    only: "phone",
-    onSelect: () => setAlerting(true),
-  };
-  // Stock alert and Edit stand before the destructive action, which keeps the
-  // far end.
-  const firstDanger = offered.findIndex((action) => action.destructive);
-  offered.splice(
-    firstDanger < 0 ? offered.length : firstDanger,
-    0,
-    stockAlert,
-    edit,
-  );
-
   return (
     <>
       <PageActions size="default" actions={offered} />

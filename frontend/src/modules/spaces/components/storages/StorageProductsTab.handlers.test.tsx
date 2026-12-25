@@ -9,8 +9,10 @@ import { moduleRegistry, slotComponent } from "@/lib/moduleRegistry";
 import { server } from "@/test/mocks/server";
 import { onePage } from "@/test/mocks/page";
 import { signInWith, signOut } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
 import { makeStorageSummary } from "@/test/factories/storage";
 import type { StorageLocation } from "@/types";
+import { logger } from "@/utils/logger";
 import { StorageProductsTab } from "./StorageProductsTab";
 
 vi.mock("sonner", () => ({
@@ -140,6 +142,26 @@ const tableRow = async (name: string) => {
   return row;
 };
 
+/** Press the product's name in the table, and hand its card back. */
+async function openCard(name: string) {
+  await userEvent.click(
+    within(await tableRow(name)).getByRole("link", { name }),
+  );
+  return screen.findByRole("dialog", { name });
+}
+
+/** Take a kilogram off through the card and answer the amount it asks. */
+async function removeThroughCard(name: string) {
+  const card = await openCard(name);
+  await userEvent.click(
+    within(card).getByRole("button", { name: /^Remove 1/ }),
+  );
+  const dialog = await screen.findByRole("alertdialog");
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: /^Remove( 1.*)?$/ }),
+  );
+}
+
 describe("StorageProductsTab — removing and deleting a product", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -148,7 +170,7 @@ describe("StorageProductsTab — removing and deleting a product", () => {
     return () => signOut();
   });
 
-  it("removes one unit of the product whose Remove was pressed, and says what is left", async () => {
+  it("removes one unit of the product whose card was asked, and says what is left", async () => {
     const bodies: Array<{ id: string; body: unknown }> = [];
     server.use(
       http.patch("/api/v1/items/:id/consume", async ({ params, request }) => {
@@ -158,9 +180,7 @@ describe("StorageProductsTab — removing and deleting a product", () => {
     );
     renderTab();
 
-    await userEvent.click(
-      within(await tableRow("Flour")).getByRole("button", { name: "Remove" }),
-    );
+    await removeThroughCard("Flour");
 
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
     expect(bodies).toEqual([
@@ -182,11 +202,7 @@ describe("StorageProductsTab — removing and deleting a product", () => {
     );
     renderTab();
 
-    await userEvent.click(
-      within(await tableRow("Table salt")).getByRole("button", {
-        name: "Remove",
-      }),
-    );
+    await removeThroughCard("Table salt");
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
     expect(toast.success).toHaveBeenCalledWith(
@@ -198,6 +214,8 @@ describe("StorageProductsTab — removing and deleting a product", () => {
   });
 
   it("shows the server's reason when a unit cannot be removed", async () => {
+    // The card logs the refusal it then says.
+    vi.spyOn(logger, "error").mockImplementation(() => {});
     server.use(
       http.patch("/api/v1/items/:id/consume", () =>
         HttpResponse.json({ detail: "Not enough stock" }, { status: 400 }),
@@ -205,12 +223,10 @@ describe("StorageProductsTab — removing and deleting a product", () => {
     );
     renderTab();
 
-    await userEvent.click(
-      within(await tableRow("Flour")).getByRole("button", { name: "Remove" }),
-    );
+    await removeThroughCard("Flour");
 
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Not enough stock"),
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Not enough stock",
     );
     expect(toast.success).not.toHaveBeenCalled();
   });
@@ -225,9 +241,8 @@ describe("StorageProductsTab — removing and deleting a product", () => {
     );
     renderTab();
 
-    const trash = within(await tableRow("Flour")).getByRole("button", {
-      name: "Delete",
-    });
+    const card = await openCard("Flour");
+    const trash = within(card).getByRole("button", { name: "Delete" });
     await userEvent.click(trash);
     const dialog = await screen.findByRole("alertdialog");
     await userEvent.click(
@@ -291,7 +306,7 @@ describe("StorageProductsTab — filtering by category", () => {
   });
 });
 
-describe("StorageProductsTab — a product row opens its sheet", () => {
+describe("StorageProductsTab — a product row opens its card", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     signInWith(["locations:read", "items:read", "items:write"]);
@@ -299,22 +314,15 @@ describe("StorageProductsTab — a product row opens its sheet", () => {
     return () => signOut();
   });
 
-  it("opens the product editor from the sheet's Edit and closes it again", async () => {
+  it("opens the product editor from the card's Edit and returns to the card", async () => {
     renderTab();
-    // The phone card is the last place the name appears.
-    const names = await screen.findAllByText("Flour");
-    await userEvent.click(names[names.length - 1]);
-
-    const sheet = await screen.findByRole("dialog", { name: "Flour" });
-    await userEvent.click(within(sheet).getByRole("button", { name: "Edit" }));
+    const card = await openCard("Flour");
+    await userEvent.click(within(card).getByRole("button", { name: "Edit" }));
 
     const editor = await screen.findByRole("dialog", {
       name: "Product editor",
     });
     expect(editor).toHaveTextContent("Editing i-flour");
-    expect(
-      screen.queryByRole("dialog", { name: "Flour" }),
-    ).not.toBeInTheDocument();
 
     await userEvent.click(
       within(editor).getByRole("button", { name: "Close editor" }),
@@ -322,35 +330,36 @@ describe("StorageProductsTab — a product row opens its sheet", () => {
     expect(
       screen.queryByRole("dialog", { name: "Product editor" }),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Flour" })).toBeInTheDocument();
   });
 
-  it("removes a unit from the phone card without opening the product's sheet", async () => {
-    const consumed: string[] = [];
-    server.use(
-      http.patch("/api/v1/items/:id/consume", ({ params }) => {
-        consumed.push(String(params.id));
-        return HttpResponse.json({ ...flour, quantity: "2" });
-      }),
-    );
+  it("gives a row no buttons, and its name opens the card", async () => {
     renderTab();
-    await screen.findAllByText("Flour");
-
-    const removers = screen.getAllByRole("button", { name: "Remove" });
-    await userEvent.click(removers[removers.length - 1]);
-
-    await waitFor(() => expect(consumed).toEqual(["i-flour"]));
+    await openCard("Flour");
     expect(
-      screen.queryByRole("dialog", { name: "Flour" }),
+      within(await tableRow("Flour")).queryByRole("button"),
     ).not.toBeInTheDocument();
   });
 
-  it("closes the sheet with its close button, leaving the product untouched", async () => {
+  it("gives a phone's card no buttons, and a tap opens the product's", async () => {
+    mockPhoneViewport();
     renderTab();
-    const names = await screen.findAllByText("Flour");
-    await userEvent.click(names[names.length - 1]);
+    const name = await screen.findByRole("link", { name: "Flour" });
+    expect(
+      screen.queryByRole("button", { name: /^(Remove|Delete|Edit)/ }),
+    ).not.toBeInTheDocument();
 
-    const sheet = await screen.findByRole("dialog", { name: "Flour" });
-    await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await userEvent.click(name);
+
+    expect(
+      await screen.findByRole("dialog", { name: "Flour" }),
+    ).toBeInTheDocument();
+  });
+
+  it("closes the card with its close button, leaving the product untouched", async () => {
+    renderTab();
+    const card = await openCard("Flour");
+    await userEvent.click(within(card).getByRole("button", { name: "Close" }));
 
     expect(
       screen.queryByRole("dialog", { name: "Flour" }),
@@ -358,18 +367,12 @@ describe("StorageProductsTab — a product row opens its sheet", () => {
     expect(screen.getAllByText("Flour").length).toBeGreaterThan(0);
   });
 
-  it("moves a product to another location through the sheet's Move, and closes the dialog when cancelled", async () => {
+  it("moves a product to another location through the card's Move, and closes the dialog when cancelled", async () => {
     renderTab();
-    const names = await screen.findAllByText("Flour");
-    await userEvent.click(names[names.length - 1]);
-
-    const sheet = await screen.findByRole("dialog", { name: "Flour" });
-    await userEvent.click(within(sheet).getByRole("button", { name: /Move/ }));
+    const card = await openCard("Flour");
+    await userEvent.click(within(card).getByRole("button", { name: /Move/ }));
 
     const mover = await screen.findByRole("dialog", { name: "Move" });
-    expect(
-      screen.queryByRole("dialog", { name: "Flour" }),
-    ).not.toBeInTheDocument();
     await userEvent.click(within(mover).getByRole("button", { name: "Close" }));
     expect(
       screen.queryByRole("dialog", { name: "Move" }),

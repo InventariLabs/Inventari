@@ -47,8 +47,7 @@
       "freezeDate": "Date de congélation",
       "storageDate": "Ajouté",
       "expiryDate": "Expiration",
-      "location": "Étagère/Tiroir",
-      "actions": "Actions"
+      "location": "Étagère/Tiroir"
     },
     "empty": "Cet emplacement est vide",
     "emptySubtitle": "Ajoutez votre premier produit à cet emplacement",

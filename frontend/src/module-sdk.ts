@@ -283,6 +283,8 @@ export {
   useUnderPageSave,
 } from "@/hooks/usePageSave";
 export { SelectionToolbar } from "@/components/ui/SelectionToolbar";
+// A record's card docked beside its list on a wide screen (UI_GUIDELINES §4.5).
+export { DockedPanel } from "@/components/ui/DockedPanel";
 // A panel a module opens itself over a dialog or a sheet: the focus stays
 // inside it, and the overlay stack knows it is open, so one Escape closes the
 // highest layer only, not the dialog under it as well.

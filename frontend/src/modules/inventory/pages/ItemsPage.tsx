@@ -19,6 +19,8 @@ import type {
 import { useModuleListFilters } from "@/modules/inventory/hooks/useModuleListFilters";
 import { useLocationsById } from "@/module-sdk";
 import { useOpenProductParam } from "@/modules/inventory/hooks/useOpenProductParam";
+import { useOpenRow } from "@/modules/inventory/hooks/useOpenRow";
+import ProductCard from "@/modules/inventory/components/ProductCard";
 import { useScopedCategories } from "@/modules/shared/hooks/useCategories";
 import { useItemsPageActions } from "@/modules/inventory/hooks/useItemsPageActions";
 import { ItemsPageDialogs } from "@/modules/inventory/components/ItemsPageDialogs";
@@ -38,6 +40,9 @@ import { ItemsListTop } from "./ItemsPage/ItemsListTop";
 import { useCanAddProduct, useCanWrite } from "@/hooks/useCanWrite";
 import { isForbiddenError } from "@/lib/errors";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
+
+/** From this width the table keeps its columns readable beside the card. */
+const DOCK_FROM = "(min-width: 1280px)";
 
 /**
  * One builder for both item queries, so the footer sums can never drift from
@@ -217,9 +222,7 @@ export default function ItemsPage() {
   // The retired stats inventory report grouped by category; the list
   // took that over as a toggle, off by default.
   const [groupByCategory, setGroupByCategory] = useState(false);
-  const [thresholdItem, setThresholdItem] = useState<Item | null>(null);
   const [consumeDialogItem, setConsumeDialogItem] = useState<Item | null>(null);
-  const [deleteReasonItem, setDeleteReasonItem] = useState<Item | null>(null);
 
   const filters = useItemFilters();
   const { activeModuleFilters } = filters;
@@ -257,13 +260,6 @@ export default function ItemsPage() {
     filters.writeParams,
   );
 
-  // A product's name opens the product's page — on the desktop table and on a
-  // phone card alike, as a click on a record does on every other list. Reading
-  // is what a click asks for; the Edit form is the pencil's, and the page's.
-  const openProduct = useCallback(
-    (item: Item) => navigate(`/inventory/items/${item.id}`),
-    [navigate],
-  );
   const withDateChips = useDateChips(filters, t);
 
   // The organization decides whether the general lists carry module-owned
@@ -314,6 +310,8 @@ export default function ItemsPage() {
   const { isNarrowed } = filters;
 
   const items = useMemo(() => itemsResponse?.items ?? [], [itemsResponse]);
+  // A click on a row opens its card over or beside the list.
+  const card = useOpenRow(items);
   // The selection covers the rows on screen. A row that leaves the list — its
   // own delete, or one gone before a batch answer arrived — goes from the
   // selection too, so the bar cannot claim a row no checkbox can clear.
@@ -423,12 +421,8 @@ export default function ItemsPage() {
   );
 
   const {
-    deleteMutation,
     consumeMutation,
     handleConsume,
-    handleAddOne,
-    handleBringBack,
-    handleDelete,
     handleSwipeExit,
     handleBulkDelete,
     bulkDelete,
@@ -439,7 +433,6 @@ export default function ItemsPage() {
     exportParams: aggregateParams,
     storages: rowPlaces.storages,
     setConsumeDialogItem,
-    setDeleteReasonItem,
   });
 
   useEffect(() => {
@@ -490,14 +483,6 @@ export default function ItemsPage() {
       <Slot name="items_page_header_extra" />
 
       <ItemsPageDialogs
-        deleteReasonItem={deleteReasonItem}
-        onDelete={async (item, reason, notes) => {
-          // Awaited, so a refused delete leaves the dialog standing with the
-          // reason and note as typed instead of closing over nothing.
-          await deleteMutation.mutateAsync(item.id, reason, notes);
-          setDeleteReasonItem(null);
-        }}
-        onDeleteCancel={() => setDeleteReasonItem(null)}
         bulkDeleteIds={bulkDelete.ids}
         onBulkDelete={bulkDelete.mutateAsync}
         onBulkDeleteCancel={bulkDelete.cancel}
@@ -551,22 +536,13 @@ export default function ItemsPage() {
         enabledModules={enabledModules}
         selectedItemIds={selectedItemIds}
         selectionMode={selectionMode}
-        consumingId={
-          consumeMutation.isPending
-            ? (consumeMutation.variables?.itemId ?? null)
-            : null
-        }
-        onItemClick={openProduct}
+        openItemId={card.openRow?.id}
+        onItemClick={card.open}
         onConsume={handleConsume}
-        onAddOne={handleAddOne}
-        onBringBack={handleBringBack}
-        onEdit={setEditingItemId}
-        onDelete={handleDelete}
         onSwipeExit={handleSwipeExit}
         onToggleSelect={handleToggleSelect}
         onSelectAll={setSelectedItemIds}
         onSortChange={filters.setSort}
-        onSetThreshold={setThresholdItem}
         onRefetch={refetch}
         onPrevPage={handlePrevPage}
         onNextPage={handleNextPage}
@@ -579,7 +555,7 @@ export default function ItemsPage() {
         selectedIds={selectedItemIds}
         totalInResult={exactTotal ?? 0}
         enabledModules={enabledModules}
-        isPendingDelete={deleteMutation.isPending || bulkDelete.isPending}
+        isPendingDelete={bulkDelete.isPending}
         onClearSelection={() => setSelectedItemIds([])}
         onBulkEdit={() => setShowBulkEdit(true)}
         onBulkDelete={() =>
@@ -591,11 +567,18 @@ export default function ItemsPage() {
         }
       />
 
+      {card.openRow && (
+        <ProductCard
+          item={card.openRow}
+          onClose={card.close}
+          onEdit={() => setEditingItemId(card.openRow!.id)}
+          dockFrom={DOCK_FROM}
+        />
+      )}
+
       <ItemsModalsContainer
         editingItemId={editingItemId}
         setEditingItemId={setEditingItemId}
-        thresholdItem={thresholdItem}
-        setThresholdItem={setThresholdItem}
         showBulkEdit={showBulkEdit}
         setShowBulkEdit={setShowBulkEdit}
         selectedItemIds={selectedItemIds}

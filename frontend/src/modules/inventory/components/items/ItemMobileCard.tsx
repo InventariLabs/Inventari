@@ -1,23 +1,13 @@
 import { emptiedFromPath } from "../../lib/emptiedFrom";
-import { memo } from "react";
+import { memo, useId } from "react";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import { useTranslation } from "react-i18next";
-import {
-  Minus,
-  MapPin,
-  Barcode,
-  Hash,
-  MoreVertical,
-  TrendingDown,
-  Tag,
-} from "lucide-react";
+import { MapPin, Barcode, Hash, TrendingDown, Tag } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Checkbox } from "@/components/ui/Checkbox";
-import Button from "@/components/ui/Button";
-import { Tooltip } from "@/components/ui/Tooltip";
 import { isOpenedRecord } from "./ItemUseBy";
-import { removeTriggerWords } from "../../lib/removeAmount";
+import { ProductNameLink } from "../productRow";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { itemSku, productCode } from "@/types";
 
@@ -40,15 +30,12 @@ interface ItemMobileCardProps {
   categories?: CategoryDTO[];
   onItemClick: (item: Item) => void;
   onConsume: (itemId: string) => void;
-  /** Whether to offer consuming and the swipe gestures. */
+  /** Whether to offer the swipe gestures. */
   canWrite?: boolean;
-  /** Opens the per-item actions sheet (owned by the list, like every modal). */
-  onOpenActions: (item: Item) => void;
-  consumingId: string | null;
   isSelected: boolean;
   onToggleSelect: (id: string) => void;
   /** List-driven selection mode: checkbox replaces the quantity badge, the
-      row tap toggles selection, swipe and quick actions stand down. */
+      row tap toggles selection, swipes stand down. */
   selectionMode?: boolean;
   /** Books the whole record as used up or thrown away, as answered on a left
       swipe, once the Undo window closes. */
@@ -101,7 +88,7 @@ function ItemIdentifiers({
 /**
  * The quantity on the card's left: the product photo with the badge over it,
  * or the badge alone. A figure, not a control: the stock alert is set from the
- * card's actions menu, under its own name.
+ * product's card, under its own name.
  */
 function QuantityBadge({
   item,
@@ -169,8 +156,6 @@ export default memo(function ItemMobileCard({
   categories,
   onItemClick,
   onConsume,
-  onOpenActions,
-  consumingId,
   isSelected,
   onToggleSelect,
   selectionMode = false,
@@ -212,6 +197,13 @@ export default memo(function ItemMobileCard({
   const partial = usePartialPackage()(item);
   const badge = badgeQuantity(t, item, partial);
 
+  const checkboxId = useId();
+  const name = (
+    <span className="text-sm font-semibold text-on line-clamp-2 break-words leading-tight">
+      {item.name}
+    </span>
+  );
+
   const card = (
     <div
       data-testid="item-row"
@@ -223,7 +215,7 @@ export default memo(function ItemMobileCard({
       {/* Main card */}
       <Card
         hoverable
-        className={`p-3 flex items-center gap-3 transition-all ${
+        className={`relative p-3 flex items-center gap-3 transition-all ${
           isSelected
             ? "bg-primary-50 border-primary-200"
             : "bg-surface-card border-border"
@@ -236,6 +228,7 @@ export default memo(function ItemMobileCard({
         {selectionMode ? (
           <div className="shrink-0 flex items-center justify-center w-11 aspect-square">
             <Checkbox
+              id={checkboxId}
               touchTarget
               checked={isSelected}
               onChange={() => onToggleSelect(item.id)}
@@ -250,28 +243,27 @@ export default memo(function ItemMobileCard({
           <QuantityBadge item={item} badge={badge} />
         )}
 
-        {/* Main Info — the row's primary target is a real button, so the
-            product is reachable by keyboard. Its accessible name is computed
-            from the content — name, location, expiry, "Low" — because a fixed
-            aria-label would silence every metadata line the eye can see.
-            Nothing interactive may nest inside: the quantity badge keeps its
-            own column to the left.
-            Left at 228x38 below `md` on purpose: a row is aimed at, a control
-            is hit — see UI_GUIDELINES §14.1b before padding it to 44. */}
-        {/* eslint-disable-next-line no-restricted-syntax -- full-width content target with the card's own layout, not a chrome button; Button variants would impose padding/height/rounding */}
-        <button
-          type="button"
-          // The focus ring is the app's, not Chrome's default outline — the
-          // same token set `<Button>` uses.
-          className="flex-1 min-w-0 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          onClick={() =>
-            // Two interaction models must never share one target: while the
-            // list is in selection mode the row tap selects, it never opens.
-            selectionMode ? onToggleSelect(item.id) : onItemClick(item)
-          }
-        >
-          <h3 className="text-sm font-semibold text-on line-clamp-2 break-words leading-tight mb-1">
-            {item.name}
+        {/* The name is stretched over the card (§2.3a), so a press anywhere
+            on it opens the product's card. While selecting it labels the
+            checkbox instead: two interaction models never share a target. */}
+        <div className="flex-1 min-w-0">
+          <h3 className="mb-1">
+            {selectionMode ? (
+              <label
+                htmlFor={checkboxId}
+                className="block cursor-pointer after:absolute after:inset-0"
+              >
+                {name}
+              </label>
+            ) : (
+              <ProductNameLink
+                itemId={item.id}
+                onOpen={() => onItemClick(item)}
+                className="block max-w-full text-left after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+              >
+                {name}
+              </ProductNameLink>
+            )}
           </h3>
 
           <ItemIdentifiers item={item} t={t} />
@@ -328,20 +320,7 @@ export default memo(function ItemMobileCard({
               </Badge>
             )}
           </div>
-        </button>
-
-        {/* Quick Action Buttons — stood down in selection mode, so the two
-            interaction models never share the card, and for a reader, since
-            every action in the sheet writes; the card itself opens the
-            product page for everyone. */}
-        {!selectionMode && canWrite && (
-          <ItemCardQuickActions
-            item={item}
-            consumingId={consumingId}
-            onConsume={onConsume}
-            onOpenActions={onOpenActions}
-          />
-        )}
+        </div>
       </Card>
     </div>
   );
@@ -353,67 +332,3 @@ export default memo(function ItemMobileCard({
     </>
   );
 });
-
-/**
- * The card's two quick actions, in their own component so the card stays
- * inside its frozen length. Each icon's words are one variable shared by its
- * accessible name and its tooltip, so the two cannot drift.
- */
-function ItemCardQuickActions({
-  item,
-  consumingId,
-  onConsume,
-  onOpenActions,
-}: {
-  item: Item;
-  consumingId: string | null;
-  onConsume: (itemId: string) => void;
-  onOpenActions: (item: Item) => void;
-}) {
-  const { t } = useTranslation("items");
-  const remove = removeTriggerWords(t, item);
-  const actionsLabel = t("items:actions.itemActions");
-  // Six cards give six buttons: the name each carries must tell them apart.
-  // It still starts with the visible tooltip text (WCAG 2.5.3).
-  const actionsName = t("items:actions.itemActionsFor", { name: item.name });
-  return (
-    <div className="flex flex-col gap-1 flex-shrink-0">
-      {/* The words live in a tooltip on hover and on focus, opening to the
-          left: the swipe layer clips anything above. On a touch screen the
-          row's menu carries these words instead. */}
-      <Button
-        size="icon"
-        variant="ghost"
-        onClick={(e) => {
-          e.stopPropagation();
-          onConsume(item.id);
-        }}
-        disabled={
-          consumingId === item.id || (toAmount(item.quantity) ?? 0) <= 0
-        }
-        className="relative group/tooltip rounded-xl shadow-none bg-surface-raised text-on-secondary hover:bg-surface-inset hover:text-on"
-        aria-label={remove.name}
-      >
-        {consumingId === item.id ? (
-          <span className="text-[10px] font-medium">…</span>
-        ) : (
-          <Minus size={16} />
-        )}
-        <Tooltip label={remove.label} side="left" />
-      </Button>
-      <Button
-        size="icon"
-        variant="ghost"
-        onClick={(e) => {
-          e.stopPropagation();
-          onOpenActions(item);
-        }}
-        className="relative group/tooltip rounded-xl shadow-none text-on-muted hover:bg-surface-inset hover:text-on"
-        aria-label={actionsName}
-      >
-        <MoreVertical size={16} />
-        <Tooltip label={actionsLabel} side="left" />
-      </Button>
-    </div>
-  );
-}

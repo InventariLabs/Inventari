@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen } from "@/test/utils";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { StorageItemsTable } from "./StorageItemsTable";
 import { StorageItemsCards } from "./StorageItemsCards";
@@ -35,23 +35,21 @@ const props = {
   t,
   filteredItems: [item],
   onItemClick: vi.fn(),
-  onConsumeItem: vi.fn(),
-  onEditItem: vi.fn(),
-  onDeleteItem: vi.fn(),
-  isConsumePending: false,
-  consumePendingId: undefined,
-  isDeletePending: false,
   getCategoryName: () => "",
 };
 
-describe("taking a unit off at a location", () => {
+describe("a product's row at a location", () => {
   it.each([
     ["table", StorageItemsTable],
     ["cards", StorageItemsCards],
-  ])("wears the product list's minus icon in the %s", (_view, View) => {
+  ])("has no buttons and links its name in the %s", (_view, View) => {
     render(<View {...props} />);
-    const button = screen.getByRole("button", { name: "Remove" });
-    expect(button.querySelector("svg")).toHaveClass("lucide-minus");
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Apple Juice" })).toHaveAttribute(
+      "href",
+      "/inventory/items/item-1",
+    );
   });
 });
 
@@ -158,7 +156,7 @@ describe("the location table reads at the products list size", () => {
   it("names the record at the record-name step, not base size", () => {
     render(<StorageItemsTable {...props} />);
 
-    expect(screen.getByText("Apple Juice")).toHaveClass(
+    expect(screen.getByText("Apple Juice").closest("p")).toHaveClass(
       "text-sm",
       "font-semibold",
       "text-on",
@@ -192,13 +190,13 @@ describe("the location table reads at the products list size", () => {
     expect(amounts).toEqual(["0.9", "0.9"]);
   });
 
-  it("keeps a long card name readable beside the row's action", () => {
+  it("keeps a long card name readable beside the quantity", () => {
     const long = { ...item, name: "N".repeat(80) };
     render(<StorageItemsCards {...props} filteredItems={[long]} />);
 
     // The card's name wraps in the room the quantity badge leaves; the
     // class is the shared rule that also lets it break an unbroken run.
-    expect(screen.getByText(long.name)).toHaveClass("row-name");
+    expect(screen.getByText(long.name).closest("h3")).toHaveClass("row-name");
   });
 
   it("sets the quantity as data with tabular figures", () => {
@@ -221,7 +219,7 @@ describe("the location table reads at the products list size", () => {
   });
 
   // Beside the location tree a column each for the category and the shelf
-  // pushed the row's actions out of the card.
+  // pushed the last columns out of the card.
   it("names the category and the shelf under the product, not in columns", () => {
     render(
       <StorageItemsTable
@@ -236,7 +234,7 @@ describe("the location table reads at the products list size", () => {
 
     expect(
       screen.getAllByRole("columnheader").map((header) => header.textContent),
-    ).toEqual(["Product", "Quantity", "Added", "Expiry", "Actions"]);
+    ).toEqual(["Product", "Quantity", "Added", "Expiry"]);
     const [shelved, loose] = screen
       .getAllByRole("cell")
       .filter((cell) => cell.textContent?.includes("Juice"));
@@ -279,11 +277,11 @@ describe("StorageItemsTable beside the location tree", () => {
   };
 
   it.each([
-    [1280, ["Product", "Quantity", "Added", "Expiry", "Actions"]],
-    [1279, ["Product", "Quantity", "Actions"]],
-    [1024, ["Product", "Quantity", "Actions"]],
-    [1023, ["Product", "Actions"]],
-  ])("at %ipx keeps every fact and action", (width, columns) => {
+    [1280, ["Product", "Quantity", "Added", "Expiry"]],
+    [1279, ["Product", "Quantity"]],
+    [1024, ["Product", "Quantity"]],
+    [1023, ["Product"]],
+  ])("at %ipx keeps every fact", (width, columns) => {
     screenWide(width);
     render(<StorageItemsTable {...props} filteredItems={[dated]} />);
 
@@ -298,6 +296,5 @@ describe("StorageItemsTable beside the location tree", () => {
     expect(name.textContent?.includes("Added:")).toBe(width < 1280);
     expect(name.textContent?.includes("Expiry:")).toBe(width < 1280);
     expect(name.textContent?.includes("Quantity:3")).toBe(width < 1024);
-    expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
   });
 });

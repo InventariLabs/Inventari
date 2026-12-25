@@ -1,10 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { onePage } from "@/test/mocks/page";
 import { render, screen, within } from "@/test/utils";
 import { server } from "@/test/mocks/server";
+import { signInWith, signOut } from "@/test/auth";
 import { makeStorageSummary } from "@/test/factories/storage";
 import type { StorageLocation } from "@/types";
 import { StorageProductsTab } from "./StorageProductsTab";
@@ -107,7 +108,30 @@ const tableRow = async (name: string) =>
     name: new RegExp(name),
   });
 
+async function openCard(name: string) {
+  await userEvent.click(
+    within(await tableRow(name)).getByRole("link", { name }),
+  );
+  return screen.findByRole("dialog", { name });
+}
+
+async function removeThroughCard(name: string) {
+  const card = await openCard(name);
+  await userEvent.click(
+    within(card).getByRole("button", { name: /^Remove 1/ }),
+  );
+  const dialog = await screen.findByRole("alertdialog");
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: /^Remove( 1.*)?$/ }),
+  );
+}
+
 describe("a location's products with the locations inside", () => {
+  beforeEach(() =>
+    signInWith(["locations:read", "items:read", "items:write", "items:delete"]),
+  );
+  afterEach(() => signOut());
+
   it("says it is still reading instead of showing its own rows as the whole list", async () => {
     let answer = () => undefined as void;
     serveShelf(new Promise<void>((done) => (answer = done)));
@@ -130,7 +154,7 @@ describe("a location's products with the locations inside", () => {
     const row = await tableRow("Boxed screws");
     expect(within(row).getByText("41")).toBeInTheDocument();
 
-    await userEvent.click(within(row).getByRole("button", { name: "Remove" }));
+    await removeThroughCard("Boxed screws");
 
     expect(
       await within(await tableRow("Boxed screws")).findByText("40"),
@@ -142,11 +166,8 @@ describe("a location's products with the locations inside", () => {
     renderTab();
     await includeInside();
 
-    await userEvent.click(
-      within(await tableRow("Boxed screws")).getByRole("button", {
-        name: "Delete",
-      }),
-    );
+    const card = await openCard("Boxed screws");
+    await userEvent.click(within(card).getByRole("button", { name: "Delete" }));
     const reasonDialog = await screen.findByRole("alertdialog");
     await userEvent.selectOptions(
       within(reasonDialog).getByTestId("deletion-reason"),
@@ -169,11 +190,7 @@ describe("a location's products with the locations inside", () => {
     renderTab();
     await includeInside();
 
-    await userEvent.click(
-      within(await tableRow("Boxed screws")).getByRole("button", {
-        name: "Remove",
-      }),
-    );
+    await removeThroughCard("Boxed screws");
 
     await vi.waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(

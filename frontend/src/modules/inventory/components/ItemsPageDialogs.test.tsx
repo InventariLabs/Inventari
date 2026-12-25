@@ -1,5 +1,5 @@
 /**
- * The products list's bulk delete asks for a reason once, in the dialog the
+ * The products list's bulk delete asks for a reason once, in the dialog a
  * single delete uses. Its `onBulkDelete` runs the action and keeps the
  * promise, so a refused delete does not close the dialog with no word, and the
  * console gets no unhandled rejection.
@@ -12,9 +12,6 @@ import { ItemsPageDialogs } from "./ItemsPageDialogs";
 function renderDialogs(onBulkDelete: () => Promise<void>) {
   return render(
     <ItemsPageDialogs
-      deleteReasonItem={null}
-      onDelete={vi.fn()}
-      onDeleteCancel={vi.fn()}
       bulkDeleteIds={["a", "b"]}
       onBulkDelete={onBulkDelete}
       onBulkDeleteCancel={vi.fn()}

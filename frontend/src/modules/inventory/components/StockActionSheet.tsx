@@ -78,6 +78,8 @@ interface Props {
   onConsume: (itemId?: string) => void;
   onAddOne: (itemId: string) => void;
   onAdd: () => void;
+  /** Open the card of a record the window lists. */
+  onOpenRecord: (itemId: string) => void;
   onAddToShoppingList?: () => void;
   /** Open a package, or say how much of an open one is left. */
   onUsePartially?: (itemId: string, amount: LeftAmount) => Promise<void>;
@@ -121,7 +123,7 @@ interface StockItemRowProps {
   } | null;
   onConsume: (itemId?: string) => void;
   onAddOne: (itemId: string) => void;
-  /** Open the record's own page. */
+  /** Open the record's card. */
   onOpen: (itemId: string) => void;
 }
 
@@ -161,6 +163,7 @@ function StockItemRow({
           type="button"
           variant="ghost"
           size="row"
+          aria-haspopup="dialog"
           onClick={() => onOpen(item.id)}
           className="min-h-11 flex-col items-stretch gap-0 px-0 py-1 font-normal"
         >
@@ -310,6 +313,7 @@ export default function StockActionSheet({
   onConsume,
   onAddOne,
   onAdd,
+  onOpenRecord,
   onAddToShoppingList,
   onUsePartially,
   canWrite = true,
@@ -461,7 +465,7 @@ export default function StockActionSheet({
                   partlyUse={partlyUseFor(item.id)}
                   onConsume={onConsume}
                   onAddOne={onAddOne}
-                  onOpen={openRecord}
+                  onOpen={onOpenRecord}
                 />
               ))}
             </div>

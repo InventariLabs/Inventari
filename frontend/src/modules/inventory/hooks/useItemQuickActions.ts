@@ -1,7 +1,15 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Minus, Move, Package, RotateCcw, Trash2 } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Bell,
+  Edit2,
+  Minus,
+  Plus,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import { useCanReadLocations, useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useStockExit } from "./useStockExit";
@@ -16,13 +24,12 @@ import {
   oneUnitOf,
   useAddOneUnit,
 } from "@/modules/inventory/hooks/useAddOneUnit";
+import { removeTriggerLabel } from "@/modules/inventory/lib/removeAmount";
 
 export interface ItemQuickAction {
   id: string;
   label: string;
   icon: React.ElementType;
-  color: string;
-  accentBorder: string;
   onClick: () => void;
   isLoading?: boolean;
   disabled?: boolean;
@@ -32,8 +39,12 @@ export interface ItemQuickAction {
 interface Options {
   /** Called after an action that finished with the record changed. */
   onDone: () => void;
-  /** Opens the move dialog — the one thing the actions cannot do alone. */
+  /** Opens the move dialog, which the actions cannot do alone. */
   onMove: () => void;
+  /** Opens the form on the record. */
+  onEdit: () => void;
+  /** Opens the low-stock level of the record. */
+  onStockAlert: () => void;
   /**
    * Called instead of `onDone` once the record is gone. The sheet closes
    * either way; the record's own page has to leave, because the address it
@@ -49,16 +60,15 @@ interface Options {
 }
 
 /**
- * What a reader can do to a product without opening the edit form.
+ * What a reader can do to a product.
  *
- * The sheet over the list had these; the product's own page had "Edit" and
- * nothing else, so the shortcut could do more than the record's own address.
- * Both read this hook, which is what keeps "consume" meaning the same thing
- * in the two places.
+ * The product card a list opens and the header of the product's own page both
+ * read this hook, which keeps each action's words and rules the same in the
+ * two places.
  *
  * Every one of them changes the record, so an account holding `items:read`
  * alone is offered none. Asking here rather than in the two consumers is what
- * keeps them from disagreeing: a sheet and a detail page that answer the same
+ * keeps them from disagreeing: a card and a detail page that answer the same
  * question differently is how a reader learns that the answer is arbitrary.
  *
  * Delete asks a second question, because the API does: `PUT` and the quantity
@@ -69,7 +79,14 @@ interface Options {
  */
 export function useItemQuickActions(
   item: Item,
-  { onDone, onMove, onDeleted, inVirtualPlace = false }: Options,
+  {
+    onDone,
+    onMove,
+    onEdit,
+    onStockAlert,
+    onDeleted,
+    inVirtualPlace = false,
+  }: Options,
 ) {
   // Without "equipment": naming it would fetch that module's catalog for every
   // record, switched on or not. An asset's one key asks for it itself.
@@ -87,8 +104,8 @@ export function useItemQuickActions(
   const canBringBack = inVirtualPlace && emptiedFromId(item) !== null;
 
   // One question for taking stock off a record, wherever the button stands:
-  // the list row and the product page both open the amount-and-reason
-  // dialog, so the reader can say how much leaves and why.
+  // the amount-and-reason dialog, so the reader can say how much leaves and
+  // why.
   const [isConsumeDialogOpen, setConsumeDialogOpen] = React.useState(false);
   const consume = () => setConsumeDialogOpen(true);
 
@@ -110,8 +127,7 @@ export function useItemQuickActions(
     onDone();
   };
 
-  /** The same operation the row's bin performs, so the reason dialog they
-   *  both open describes what actually happens: the record is deleted. */
+  /** The record is deleted, and the reason dialog says so. */
   const confirmDelete = async (reason: string, notes: string) => {
     // Awaited rather than fired: the dialog closes on the way out of a delete
     // that happened, and stays put — reason and note intact — on one that did
@@ -141,10 +157,9 @@ export function useItemQuickActions(
           // Non-equipment only: consume
           !isEquipmentItem && {
             id: "consume",
-            label: t("items:quickActions.consume", { amount: oneUnit }),
+            // Names one unit only where the dialog opens on one.
+            label: removeTriggerLabel(t, item),
             icon: Minus,
-            color: "text-accent-600",
-            accentBorder: "border-l-accent-500",
             onClick: consume,
             isLoading: stockExit.isPending,
             disabled: (toAmount(item.quantity) ?? 0) <= 0,
@@ -158,8 +173,6 @@ export function useItemQuickActions(
               id: "bring_back",
               label: t("items:quickActions.bringBack"),
               icon: RotateCcw,
-              color: "text-primary-600",
-              accentBorder: "border-l-primary-500",
               onClick: () => bringBack(item, onDone),
               isLoading: isBringingBack,
             },
@@ -168,9 +181,7 @@ export function useItemQuickActions(
             !item.serial_number && {
               id: "add_one",
               label: t("items:quickActions.addOne", { amount: oneUnit }),
-              icon: Package,
-              color: "text-primary-600",
-              accentBorder: "border-l-primary-500",
+              icon: Plus,
               onClick: () => addOne(item.id, onDone),
               isLoading: isAdding,
             },
@@ -178,10 +189,20 @@ export function useItemQuickActions(
           canReadLocations && {
             id: "move",
             label: t("items:quickActions.move"),
-            icon: Move,
-            color: "text-primary-600",
-            accentBorder: "border-l-blue-400",
+            icon: ArrowLeftRight,
             onClick: onMove,
+          },
+          {
+            id: "stock_alert",
+            label: t("items:setStockAlert"),
+            icon: Bell,
+            onClick: onStockAlert,
+          },
+          {
+            id: "edit",
+            label: t("common:actions.edit"),
+            icon: Edit2,
+            onClick: onEdit,
           },
           // Adding to a shopping list belongs to the shopping_lists module, which
           // contributes it through the `quick_action_extra` slot. Core kept its own
@@ -197,11 +218,9 @@ export function useItemQuickActions(
               ? t("equipment:actions.dispose")
               : t("items:quickActions.delete"),
             icon: Trash2,
-            color: "text-red-600",
-            accentBorder: "border-l-red-500",
             danger: true,
-            // The same dialog the list row and the edit modal open: taking
-            // something off the shelf is one question, and it has one answer sheet.
+            // The same dialog the list and the edit modal open: taking
+            // something off the shelf is one question, with one answer sheet.
             onClick: () => setDeleteDialogOpen(true),
             isLoading: deleteItemMutation.isPending,
           },

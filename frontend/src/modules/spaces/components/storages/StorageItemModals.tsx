@@ -1,34 +1,40 @@
-import { useState } from "react";
 import { TypedSlot } from "@/components/Slot";
-import { MoveItemModal, QuickActionSheet } from "@/modules/inventory/moduleApi";
+import { ProductCard } from "@/modules/inventory/moduleApi";
 import type { Item } from "@/types";
+
+/** From this width the list keeps its columns readable beside the location
+ * tree and the card together. */
+const DOCK_FROM = "(min-width: 1536px)";
 
 interface StorageItemModalsProps {
   editingItemId: string | null;
   setEditingItemId: (id: string | null) => void;
-  actionItem: Item | null;
-  setActionItem: (item: Item | null) => void;
+  openItem: Item | null;
+  onCloseItem: () => void;
 }
 
 /**
- * The windows a product row opens on a location's page: edit, quick actions,
- * move. A location's own editor is not one of them any more — its settings
+ * What a product row opens on a location's page: the product's card, and the
+ * edit form over it. A location's own editor is not one of them — its settings
  * live on the page beside the tree.
- *
- * "Move" over a product opens the move dialog, the same one the items list
- * opens for the same action; this dialog does not open the product form, so the
- * reader is handed the move instead of product details.
  */
 export default function StorageItemModals({
   editingItemId,
   setEditingItemId,
-  actionItem,
-  setActionItem,
+  openItem,
+  onCloseItem,
 }: StorageItemModalsProps) {
-  const [movingItem, setMovingItem] = useState<Item | null>(null);
-
   return (
     <>
+      {openItem && (
+        <ProductCard
+          item={openItem}
+          onClose={onCloseItem}
+          onEdit={() => setEditingItemId(openItem.id)}
+          dockFrom={DOCK_FROM}
+        />
+      )}
+
       {editingItemId && (
         <TypedSlot
           name="storage_item_edit_modal"
@@ -36,29 +42,6 @@ export default function StorageItemModals({
             itemId: editingItemId,
             onClose: () => setEditingItemId(null),
           }}
-        />
-      )}
-
-      {actionItem && (
-        <QuickActionSheet
-          item={actionItem}
-          onClose={() => setActionItem(null)}
-          onViewDetails={() => {
-            setEditingItemId(actionItem.id);
-            setActionItem(null);
-          }}
-          onMove={() => {
-            setMovingItem(actionItem);
-            setActionItem(null);
-          }}
-        />
-      )}
-
-      {movingItem && (
-        <MoveItemModal
-          item={movingItem}
-          onClose={() => setMovingItem(null)}
-          onSuccess={() => setMovingItem(null)}
         />
       )}
     </>

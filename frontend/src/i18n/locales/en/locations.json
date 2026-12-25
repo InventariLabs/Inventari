@@ -47,8 +47,7 @@
       "freezeDate": "Freezing Date",
       "storageDate": "Added",
       "expiryDate": "Expiry",
-      "location": "Shelf/Drawer",
-      "actions": "Actions"
+      "location": "Shelf/Drawer"
     },
     "empty": "This location is empty",
     "emptySubtitle": "Add your first product to this location",

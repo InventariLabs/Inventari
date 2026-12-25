@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, act, within } from "@/test/utils";
+import { render, screen, fireEvent, act } from "@/test/utils";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
@@ -11,8 +11,9 @@ vi.mock("sonner", () => ({
 }));
 
 /**
- * The card's text block is a real button named after the product it opens,
- * so keyboards reach it and screen readers announce it as one.
+ * The card's name is a link to the product's page, so keyboards reach it, and
+ * a press anywhere on the card opens the product's card. It carries no action
+ * buttons of its own.
  */
 
 const makeItem = (overrides: Partial<Item> = {}): Item =>
@@ -32,30 +33,21 @@ const baseProps = () => ({
   categories: [],
   onItemClick: vi.fn(),
   onConsume: vi.fn(),
-  onOpenActions: vi.fn(),
-  consumingId: null,
   isSelected: false,
   onToggleSelect: vi.fn(),
   onSwipeExit: vi.fn(),
 });
 
-describe("ItemMobileCard — row as a button", () => {
-  it("exposes the product name as a button", () => {
-    const props = baseProps();
-    render(<ItemMobileCard item={makeItem()} {...props} />);
+describe("ItemMobileCard — the card opens the product", () => {
+  const name = () => screen.getByRole("link", { name: "Rack 42U Open Frame" });
 
-    expect(
-      screen.getByRole("button", { name: /^Rack 42U Open Frame/ }),
-    ).toBeInTheDocument();
-  });
-
-  it("fires onItemClick exactly once on Enter", async () => {
+  it("names the product as a link to its page that Enter opens as a card", async () => {
     const user = userEvent.setup();
     const props = baseProps();
     render(<ItemMobileCard item={makeItem()} {...props} />);
 
-    const target = screen.getByRole("button", { name: /^Rack 42U Open Frame/ });
-    target.focus();
+    expect(name()).toHaveAttribute("href", "/inventory/items/item-1");
+    name().focus();
     await user.keyboard("{Enter}");
 
     expect(props.onItemClick).toHaveBeenCalledTimes(1);
@@ -64,143 +56,34 @@ describe("ItemMobileCard — row as a button", () => {
     );
   });
 
-  it("shows the quantity as a figure that opens nothing", async () => {
+  // What a press elsewhere on the card lands on is layout, which jsdom does
+  // not have: the link's overlay is what takes it, over a positioned card.
+  it("stretches the name's link over the card", async () => {
     const user = userEvent.setup();
     const props = baseProps();
     render(<ItemMobileCard item={makeItem()} {...props} />);
 
-    await user.click(screen.getByText("3"));
+    expect(name()).toHaveClass("after:absolute", "after:inset-0");
+    expect(screen.getByTestId("item-row")).toHaveClass("relative");
+    await user.click(name());
 
-    expect(
-      screen.queryByRole("button", { name: /set stock alert/i }),
-    ).not.toBeInTheDocument();
-    expect(props.onItemClick).not.toHaveBeenCalled();
-  });
-
-  it("still fires onItemClick on a plain tap of the text block", () => {
-    const props = baseProps();
-    render(<ItemMobileCard item={makeItem()} {...props} />);
-
-    fireEvent.click(
-      screen.getByRole("button", { name: /^Rack 42U Open Frame/ }),
-    );
     expect(props.onItemClick).toHaveBeenCalledTimes(1);
   });
-});
 
-describe("ItemMobileCard — actions trigger", () => {
-  it("opens the actions sheet instead of replaying the row tap", async () => {
-    const user = userEvent.setup();
-    const props = baseProps();
-    render(<ItemMobileCard item={makeItem()} {...props} />);
-
-    await user.click(
-      screen.getByRole("button", {
-        name: "Product actions: Rack 42U Open Frame",
-      }),
-    );
-
-    expect(props.onOpenActions).toHaveBeenCalledTimes(1);
-    expect(props.onOpenActions).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "item-1" }),
-    );
-    expect(props.onItemClick).not.toHaveBeenCalled();
-  });
-});
-
-describe("ItemMobileCard — the actions button names its product", () => {
-  it("tells two cards' buttons apart", () => {
-    render(
-      <>
-        <ItemMobileCard item={makeItem()} {...baseProps()} />
-        <ItemMobileCard
-          item={makeItem({ id: "item-2", name: "Hex nut 120" })}
-          {...baseProps()}
-        />
-      </>,
-    );
-
-    expect(
-      screen.getByRole("button", { name: "Product actions: Hex nut 120" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", {
-        name: "Product actions: Rack 42U Open Frame",
-      }),
-    ).toBeInTheDocument();
-  });
-});
-
-describe("ItemMobileCard — quick actions keep their own touch targets", () => {
-  it("offers no Remove 1 unit on a product used up to zero", () => {
-    render(
-      <ItemMobileCard item={makeItem({ quantity: "0" })} {...baseProps()} />,
-    );
-
-    expect(
-      screen.getByRole("button", {
-        name: "Remove 1 of Rack 42U Open Frame",
-      }),
-    ).toBeDisabled();
-  });
-
-  // The remove sheet opens empty for a record counted in grams; the card's
-  // button that opens it says so instead of promising one gram.
-  it("names no amount on the remove button of a record counted in grams", () => {
-    render(
-      <ItemMobileCard
-        item={makeItem({
-          quantity: "800",
-          uom_id: "uom-g",
-          uom: {
-            id: "uom-g",
-            name: "g",
-            symbol: "g",
-            category_name: "Weight",
-            rounding: "0.001000",
-          },
-        })}
-        {...baseProps()}
-      />,
-    );
-
-    expect(
-      screen.getByRole("button", {
-        name: "Remove some of Rack 42U Open Frame",
-      }),
-    ).toBeEnabled();
-    expect(screen.queryByRole("button", { name: /Remove 1/ })).toBeNull();
-  });
-
-  // jsdom has no layout, so this pins the classes that make the geometry:
-  // two full 44 px buttons in one column, spaced by a gap, with nothing that
-  // grows a hit area past its box (a pseudo-element inset, a negative margin).
-  // Measured in a browser at 390, 360 and 320 px: 44x44 each, no overlap
-  // between the buttons of a row or of neighbouring rows.
-  it("gives each action a 44 px box and spaces them instead of overlapping them", () => {
+  it("carries no action buttons", () => {
     render(<ItemMobileCard item={makeItem()} {...baseProps()} />);
 
-    const remove = screen.getByRole("button", {
-      name: "Remove 1 of Rack 42U Open Frame",
-    });
-    const more = screen.getByRole("button", {
-      name: "Product actions: Rack 42U Open Frame",
-    });
-
-    for (const button of [remove, more]) {
-      expect(button.className).toContain("h-11");
-      expect(button.className).toContain("w-11");
-      expect(button.className).not.toMatch(/after:|-m[trblxy]?-/);
-    }
-    expect(remove.parentElement).toBe(more.parentElement);
-    expect(remove.parentElement?.className).toMatch(/\bflex-col\b/);
-    expect(remove.parentElement?.className).toMatch(/\bgap-/);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("offers no add action on the phone card, so a tap cannot add stock", () => {
+  it("draws the app's focus ring on the name", () => {
     render(<ItemMobileCard item={makeItem()} {...baseProps()} />);
 
-    expect(screen.queryByRole("button", { name: /add 1/i })).toBeNull();
+    expect(name()).toHaveClass(
+      "focus-visible:after:ring-2",
+      "focus-visible:after:ring-ring",
+      "focus-visible:outline-none",
+    );
   });
 });
 
@@ -244,15 +127,11 @@ describe("ItemMobileCard — selection mode", () => {
       screen.getByRole("checkbox", { name: /rack 42u/i }),
     ).toBeInTheDocument();
     expect(screen.queryByText("3")).toBeNull();
-    // …and the quick actions stand down so the models never share the card.
-    expect(
-      screen.queryByRole("button", { name: /product actions/i }),
-    ).toBeNull();
+    // …and the link stands down so the two models never share the card.
+    expect(screen.queryByRole("link")).toBeNull();
 
     // The row tap toggles selection instead of opening the product.
-    await user.click(
-      screen.getByRole("button", { name: /^Rack 42U Open Frame/ }),
-    );
+    await user.click(screen.getByText("Rack 42U Open Frame"));
     expect(props.onToggleSelect).toHaveBeenCalledTimes(1);
     expect(props.onToggleSelect).toHaveBeenCalledWith("item-1");
     expect(props.onItemClick).not.toHaveBeenCalled();
@@ -290,50 +169,6 @@ describe("ItemMobileCard — low stock speaks in a word", () => {
     );
     expect(screen.queryByText("Low")).toBeNull();
     expect(container.querySelector('[class*="border-l-amber"]')).toBeNull();
-  });
-});
-
-/**
- * `aria-label={item.name}` replaced the name computed from the
- * content, so location, barcode, SKU, the expiry badge and the "Low" badge
- * added by stopped being announced — the badge spoke to the eye only.
- */
-describe("ItemMobileCard — the row name carries its metadata", () => {
-  it("announces the low-stock word as part of the row name", () => {
-    const props = baseProps();
-    render(
-      <ItemMobileCard
-        item={makeItem({
-          quantity: "1",
-          min_quantity: 2,
-          template: { sku: "SKU-9001" } as Item["template"],
-        })}
-        {...props}
-      />,
-    );
-
-    const row = screen.getByRole("button", { name: /low/i });
-    expect(row).toHaveAccessibleName(/Rack 42U Open Frame/);
-    expect(row).toHaveAccessibleName(/SKU-9001/);
-  });
-
-  it("still opens the product exactly once on click and on Enter", async () => {
-    const user = userEvent.setup();
-    const props = baseProps();
-    render(
-      <ItemMobileCard
-        item={makeItem({ quantity: "1", min_quantity: 2 })}
-        {...props}
-      />,
-    );
-
-    const row = screen.getByRole("button", { name: /^Rack 42U Open Frame/ });
-    await user.click(row);
-    expect(props.onItemClick).toHaveBeenCalledTimes(1);
-
-    row.focus();
-    await user.keyboard("{Enter}");
-    expect(props.onItemClick).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -524,74 +359,6 @@ describe("ItemMobileCard — swiping a record off asks what happened to it", () 
   });
 });
 
-/**
- * the row button drew Chrome's default outline instead of the
- * app's ring, and the quantity badge — which opens the threshold dialog —
- * announced itself as "3" or "3 PCS.", because a `title` names nothing that
- * already has content.
- */
-describe("ItemMobileCard — focus ring and the quantity badge's name", () => {
-  it("draws the app's focus ring on the row button", () => {
-    const props = baseProps();
-    render(<ItemMobileCard item={makeItem()} {...props} />);
-
-    const row = screen.getByRole("button", { name: /^Rack 42U Open Frame/ });
-    expect(row.className).toContain("focus-visible:ring-2");
-    expect(row.className).toContain("focus-visible:ring-ring");
-    expect(row.className).toContain("focus-visible:outline-none");
-  });
-});
-
-/**
- * The card's quick actions are icon-only — on a phone no tooltip ever
- * appears, so the words also live in the row's menu — but a pointer or a
- * keyboard reaching the card still has to read what the icons do. Same
- * mechanism as the desktop row: a tooltip of the app's own on hover and
- * focus, carrying the accessible name's words.
- */
-describe("ItemMobileCard — quick actions carry their words", () => {
-  // The tooltip carries the visible words; the accessible name may add to
-  // them (here the product), and must start with them (WCAG 2.5.3).
-  const NAMES = [
-    ["Remove 1 of Rack 42U Open Frame", "Remove 1"],
-    ["Product actions: Rack 42U Open Frame", "Product actions"],
-  ];
-
-  it("shows every icon action's words in a tooltip, the same words as its name", () => {
-    render(<ItemMobileCard item={makeItem()} {...baseProps()} />);
-
-    for (const [name, words] of NAMES) {
-      const button = screen.getByRole("button", { name });
-      const tip = within(button).getByRole("tooltip");
-      expect(tip).toHaveTextContent(words);
-      expect(button.getAttribute("aria-label")).toContain(
-        tip.textContent ?? "",
-      );
-    }
-  });
-
-  it("reveals the tooltip on hover and on focus, and keeps it clear of the card's clip", () => {
-    // The card is `overflow-hidden` (the swipe moves it), so a bubble above
-    // the button is cut at the card's edge. It opens to the left, over the
-    // card's own content, where the card lets it through.
-    render(<ItemMobileCard item={makeItem()} {...baseProps()} />);
-
-    for (const [name] of NAMES) {
-      const button = screen.getByRole("button", { name });
-      const tip = within(button).getByRole("tooltip");
-      expect(button.className).toContain("group/tooltip");
-      expect(tip.className).toContain(
-        "[@media(hover:hover)]:group-hover/tooltip:opacity-100",
-      );
-      expect(tip.className).toContain(
-        "group-focus-visible/tooltip:opacity-100",
-      );
-      expect(tip.className).toContain("pointer-events-none");
-      expect(tip.className).toContain("right-full");
-    }
-  });
-});
-
 describe("ItemMobileCard — an account that cannot write", () => {
   it.each([
     ["with a photo", { image_url: "https://example.test/rack.jpg" }],
@@ -612,18 +379,13 @@ describe("ItemMobileCard — an account that cannot write", () => {
     expect(screen.getByText("3")).toBeInTheDocument();
   });
 
-  it("offers no actions sheet and no consume — the card itself opens the product page", async () => {
+  it("offers no action buttons, and still opens the card", async () => {
     const props = baseProps();
     render(<ItemMobileCard item={makeItem()} {...props} canWrite={false} />);
 
-    expect(
-      screen.queryByRole("button", { name: /consume/i }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /product actions/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
     await userEvent.click(
-      screen.getByRole("heading", { name: "Rack 42U Open Frame" }),
+      screen.getByRole("link", { name: "Rack 42U Open Frame" }),
     );
     expect(props.onItemClick).toHaveBeenCalledTimes(1);
   });
@@ -799,9 +561,9 @@ describe("ItemMobileCard — a long name", () => {
       />,
     );
 
-    const heading = screen.getByRole("heading", { name: /Sok jabłkowy/ });
-    expect(heading).toHaveClass("line-clamp-2", "break-words");
-    expect(heading).not.toHaveClass("truncate");
+    const name = screen.getByText(/Sok jabłkowy/);
+    expect(name).toHaveClass("line-clamp-2", "break-words");
+    expect(name).not.toHaveClass("truncate");
   });
 });
 

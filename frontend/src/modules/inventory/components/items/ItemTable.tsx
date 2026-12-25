@@ -26,44 +26,14 @@ interface ItemTableProps {
   /** Group rows under per-category header rows. Off by default. */
   groupByCategory?: boolean;
   onItemClick: (item: Item) => void;
-  onConsume: (itemId: string) => void;
-  onAddOne: (itemId: string) => void;
-  onBringBack?: (itemId: string) => void;
-  onEdit: (itemId: string) => void;
-  onDelete: (itemId: string) => void;
-  onSetThreshold: (item: Item) => void;
-  /** Whether to offer the per-row actions — all of them write. */
+  /** The record whose card is open; its row is marked. */
+  openItemId?: string | null;
+  /** Whether the rows may be selected — the bulk actions all write. */
   canWrite?: boolean;
-  /** Whether the rows may offer Delete — `items:delete`, a narrower key. */
-  canDelete?: boolean;
-  consumingId: string | null;
   selectedIds: string[];
   onToggleSelect: (id: string) => void;
   onSelectAll: (ids: string[]) => void;
 }
-
-/**
- * How wide the actions column has to be, derived rather than guessed.
- *
- * Five 28px icon buttons, their 4px gaps, the 9px divider and the cell's own
- * 32px of padding. A guessed width lets the buttons overflow the column's left
- * edge into the quantity beside them, where a number and a bin icon read as
- * one cluster.
- *
- * Adding an action means changing `ACTION_BUTTONS` here, and `ItemTableRow`
- * has a test that fails if the two stop agreeing.
- */
-export const ACTION_BUTTONS = 5;
-const ACTION_BUTTON_PX = 28; // size="icon"
-const ACTION_GAP_PX = 4; // gap-1
-const ACTION_DIVIDER_PX = 9; // w-px + mx-1, before the destructive action
-const ACTIONS_CELL_PADDING_PX = 32; // px-4 on both sides
-const ACTIONS_COLUMN_PX =
-  ACTION_BUTTONS * ACTION_BUTTON_PX +
-  (ACTION_BUTTONS - 1) * ACTION_GAP_PX +
-  ACTION_DIVIDER_PX +
-  ACTIONS_CELL_PADDING_PX;
-const ACTIONS_COLUMN_WIDTH = `${ACTIONS_COLUMN_PX}px`;
 
 export default memo(function ItemTable({
   items,
@@ -75,18 +45,11 @@ export default memo(function ItemTable({
   onSortChange,
   groupByCategory = false,
   onItemClick,
-  onConsume,
-  onAddOne,
-  onBringBack,
-  onEdit,
-  onDelete,
-  onSetThreshold,
-  consumingId,
+  openItemId,
   selectedIds,
   onToggleSelect,
   onSelectAll,
   canWrite = true,
-  canDelete = canWrite,
 }: ItemTableProps) {
   const { t } = useTranslation(["items", "categories", "common"]);
 
@@ -156,7 +119,6 @@ export default memo(function ItemTable({
       ...(showFreezeDate ? ["1fr"] : []),
       ...(showExpiryDate ? ["1.2fr"] : []),
       ...extraBeforeActions.map((c) => c.width ?? "1fr"),
-      ...(canWrite ? [ACTIONS_COLUMN_WIDTH] : []),
     ];
     const frOf = (spec: string) =>
       spec.endsWith("fr") ? parseFloat(spec) || 1 : null;
@@ -205,16 +167,8 @@ export default memo(function ItemTable({
 
   const rowCommonProps = {
     canWrite,
-    canDelete,
     onItemClick,
-    onConsume,
-    onAddOne,
-    onBringBack,
-    onEdit,
-    onDelete,
-    onSetThreshold,
     onToggleSelect,
-    consumingId,
     showFreezeDate,
     showExpiryDate,
     extraBeforeName,
@@ -303,11 +257,6 @@ export default memo(function ItemTable({
                 {t(c.label)}
               </Th>
             ))}
-            {canWrite && (
-              <Th className={`${headerCellClass} text-right`}>
-                {t("table.actions")}
-              </Th>
-            )}
           </tr>
         </thead>
         <tbody ref={listRef}>
@@ -337,6 +286,7 @@ export default memo(function ItemTable({
                     key={item.id}
                     item={item}
                     isSelected={selectedIds.includes(item.id)}
+                    isOpen={item.id === openItemId}
                     {...rowCommonProps}
                   />
                 ))}
@@ -357,6 +307,7 @@ export default memo(function ItemTable({
                   key={items[index].id}
                   item={items[index]}
                   isSelected={selectedIds.includes(items[index].id)}
+                  isOpen={items[index].id === openItemId}
                   rowProps={rowProps}
                   {...rowCommonProps}
                 />

@@ -109,22 +109,14 @@
     "inlineCount_other": "Скрыто {{count}} позиции, потому что отображение данных модулей выключено."
   },
   "actions": {
-    "edit": "Изменить",
     "delete": "Удалить",
     "confirmDelete": "Вы уверены, что хотите удалить этот товар?",
     "save": "Сохранить изменения",
     "cancel": "Отмена",
     "consume1unit": "Списать {{amount}}",
-    "itemActions": "Действия с товаром",
-    "itemActionsFor": "Действия с товаром «{{name}}»",
     "selectItems": "Выбрать товары",
     "select": "Выбрать: {{name}}",
-    "addOneUnit": "Добавить {{amount}}",
     "consume": "Списать",
-    "consume1unitFor": "Списать {{amount}} товара «{{name}}»",
-    "addOneUnitFor": "Добавить {{amount}} к товару «{{name}}»",
-    "editFor": "Изменить: {{name}}",
-    "deleteFor": "Удалить: {{name}}",
     "openAssetPage": "Открыть страницу актива"
   },
   "import": {

@@ -79,16 +79,24 @@ function render(
 ) {
   const onDone = vi.fn();
   const onMove = vi.fn();
+  const onEdit = vi.fn();
+  const onStockAlert = vi.fn();
   const view = renderHook(() =>
-    useItemQuickActions(record, { onDone, onMove, ...opts }),
+    useItemQuickActions(record, {
+      onDone,
+      onMove,
+      onEdit,
+      onStockAlert,
+      ...opts,
+    }),
   );
   const action = (id: string) =>
     view.result.current.actions.find((a) => a.id === id);
-  return { ...view, onDone, onMove, action };
+  return { ...view, onDone, onMove, onEdit, onStockAlert, action };
 }
 
 /**
- * The quick actions shared by the list's sheet and the product page: what
+ * The quick actions shared by the product card and the product page: what
  * each one is offered on, what it sends, what it says on success and on
  * failure, and that the delete dialog closes only on a delete that happened.
  * A wrong permission check offers erasing to a reader who may only top up; a
@@ -124,12 +132,14 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
     expect(result.current.actions).toEqual([]);
   });
 
-  it("offers consume, +1, move and delete on a product, delete only with items:delete", () => {
+  it("offers consume, +1, move, the alert, edit and delete on a product, delete only with items:delete", () => {
     const { result } = render(item());
     expect(result.current.actions.map((a) => a.id)).toEqual([
       "consume",
       "add_one",
       "move",
+      "stock_alert",
+      "edit",
       "discard",
     ]);
     expect(result.current.vocabularyNote).toBeNull();
@@ -149,6 +159,8 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
     );
     expect(result.current.actions.map((a) => a.id)).toEqual([
       "move",
+      "stock_alert",
+      "edit",
       "discard",
     ]);
     expect(result.current.vocabularyNote).toEqual(expect.any(String));
@@ -164,6 +176,8 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
     );
     expect(result.current.actions.map((a) => a.id)).toEqual([
       "move",
+      "stock_alert",
+      "edit",
       "discard",
     ]);
     expect(result.current.vocabularyNote).toEqual(expect.any(String));
@@ -190,6 +204,8 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
       "consume",
       "add_one",
       "move",
+      "stock_alert",
+      "edit",
       "discard",
     ]);
     expect(result.current.vocabularyNote).toBeNull();
@@ -313,6 +329,15 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
     expect(toast.error).toHaveBeenCalledTimes(1);
     // The unit, not the shopping list: this button adds to stock.
     expect(toast.error).toHaveBeenCalledWith("Failed to add the unit");
+  });
+
+  it("hands the alert and the edit to the caller", () => {
+    const { action, onEdit, onStockAlert } = render(item());
+    action("stock_alert")!.onClick();
+    expect(onStockAlert).toHaveBeenCalledTimes(1);
+    expect(onEdit).not.toHaveBeenCalled();
+    action("edit")!.onClick();
+    expect(onEdit).toHaveBeenCalledTimes(1);
   });
 
   it("hands the move to the caller", () => {

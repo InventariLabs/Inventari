@@ -95,6 +95,22 @@ says what the release does rather than what changed since them.
   done with a round mark, so it is not mistaken for the box that selects a
   dispatch, and the bar for selected dispatches is inside the list. Where the
   window is too narrow for both, the day's activity moves below the list.
+- A product opens the same way from the product list, from a place's contents
+  and after a scan: as a card with its quantity, place, batch and date and its
+  actions in words. The rows carry no action buttons any more. On a wide
+  computer screen the card stays docked at the right and the list beside it
+  stays usable: a click on another row swaps the card, and Escape or the close
+  button closes it. On a narrower screen it opens as a sheet, and on a phone as
+  a sheet from the bottom, with removing and adding first, then moving, the
+  stock alert, editing, the product's page and deleting. A scanned product's
+  barcode still lists every place it stands in and takes a new delivery there; a
+  tap on one of them now opens its card over the list. In the list the codes
+  are one quiet line under the name, and the name is a link, so a middle or
+  Ctrl click opens the product's page in a new tab. Removing from a place's
+  contents asks for the amount and the reason, and deleting from there takes
+  the permission to delete products. The product's page offers the stock alert
+  on a computer too. For a module: `DockedPanel` in `@/module-sdk` docks such
+  a card beside its own list.
 - On a phone, the start screens of the warehouse, Sales and Rentals look alike.
   The four warehouse actions are lower tiles, and the work is one list: what a
   task is, its date, number and line count, and one button that says the step.
@@ -202,10 +218,9 @@ says what the release does rather than what changed since them.
   three times as many records. The header is one row, and every filter and the
   sorting are in one sheet, opened by the button at the end of the search field,
   which shows how many filters are on. Records are rows in one frame: a product
-  has its quantity and a remove button, a document its amount, its status and
-  its menu. A product's code and menu are no longer on its row. Search still
-  finds the code, and what the menu did is on the product's page, where setting
-  a stock alert is new. The note about hidden products is now a short count
+  has its quantity, a document its amount, its status and its menu. A product's
+  code and menu are no longer on its row, and search still finds the code. The
+  note about hidden products is now a short count
   beside the number of records; tap it for the explanation. On the document
   list, selecting and opening stock are under the three dots. For a module:
   `PhoneListTop`, `PhoneList`, `PhoneListRow` and `Switch` in `@/module-sdk`

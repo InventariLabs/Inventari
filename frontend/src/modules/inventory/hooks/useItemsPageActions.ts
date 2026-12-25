@@ -7,9 +7,7 @@ import {
   showExportProgress,
 } from "@/modules/shared/lib/exportProgress";
 import { ReadableError, extractApiError } from "@/lib/errors";
-import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import {
-  useDeleteItem,
   useDeleteItems,
   type ItemDeleteFailure,
 } from "@/modules/inventory/hooks/useItemMutations";
@@ -19,8 +17,6 @@ import { getTodayFilename } from "@/utils/formatters";
 import type { Item, StorageLocationSummary } from "@/types";
 import type { ItemAggregatesParams } from "./useItems";
 import { useStockExit } from "./useStockExit";
-import { useAddOneUnit } from "./useAddOneUnit";
-import { useBringBackItem } from "./useBringBackItem";
 import type { SwipeExit } from "../components/items/useSwipeExit";
 
 /** How many refused rows a result names before counting the rest. */
@@ -59,13 +55,12 @@ interface UseItemsPageActionsParams {
   exportParams: ItemAggregatesParams;
   storages?: StorageLocationSummary[];
   setConsumeDialogItem: (item: Item | null) => void;
-  setDeleteReasonItem: (item: Item | null) => void;
 }
 
 /**
- * Action handlers + mutations for the Items page (delete, consume, stock
- * quick-actions, export). Extracted from ItemsPage.tsx to keep the page
- * component focused on rendering.
+ * Action handlers + mutations for the Items page (bulk delete, the swipes,
+ * export). Extracted from ItemsPage.tsx to keep the page component focused on
+ * rendering.
  */
 export function useItemsPageActions({
   items,
@@ -73,32 +68,8 @@ export function useItemsPageActions({
   exportParams,
   storages,
   setConsumeDialogItem,
-  setDeleteReasonItem,
 }: UseItemsPageActionsParams) {
   const { t } = useTranslation(["items", "labels", "common"]);
-
-  const deleteItemMutation = useDeleteItem();
-  const deleteMutation = useMemo(
-    () => ({
-      // For the reason dialog, which has to know whether the delete happened:
-      // the rejection keeps it open with the reason and note still typed in,
-      // instead of closing over a delete that never took place.
-      mutateAsync: async (itemId: string, reason?: string, notes?: string) => {
-        await deleteItemMutation.mutateAsync({ itemId, reason, notes });
-        const record = items.find((entry) => entry.id === itemId);
-        toast.success(
-          t(
-            record && isEquipmentRecord(record)
-              ? "items:messages.assetDisposed"
-              : "messages.itemDeleted",
-          ),
-        );
-      },
-      isPending: deleteItemMutation.isPending,
-      variables: deleteItemMutation.variables,
-    }),
-    [deleteItemMutation, items, t],
-  );
 
   const consumeMutation = useStockExit();
 
@@ -108,17 +79,6 @@ export function useItemsPageActions({
       if (item) setConsumeDialogItem(item);
     },
     [items, setConsumeDialogItem],
-  );
-
-  /** One way to delete a record, and it asks why. Every delete path asks, so
-   * the reasons on file say what happened to the things, not which button was
-   * pressed. */
-  const handleDelete = useCallback(
-    (id: string) => {
-      const item = items.find((i) => i.id === id);
-      if (item) setDeleteReasonItem(item);
-    },
-    [items, setDeleteReasonItem],
   );
 
   /** A card's left swipe, once its question is answered and the Undo window
@@ -202,28 +162,6 @@ export function useItemsPageActions({
     [bulk, t, deleteItems, deleteItemsPending],
   );
 
-  const { addOne } = useAddOneUnit();
-  /** The counterpart of "Remove 1 unit", offered beside it rather than one
-   *  click deeper in the actions sheet. */
-  const handleAddOne = useCallback(
-    (id: string) => {
-      if (!items.some((i) => i.id === id)) return;
-      addOne(id);
-    },
-    [items, addOne],
-  );
-
-  const { bringBack } = useBringBackItem();
-  /** The way back from "used up": the record returns to the shelf it left,
-   *  using the shelf the server kept instead of asking the reader for it. */
-  const handleBringBack = useCallback(
-    (id: string) => {
-      const item = items.find((i) => i.id === id);
-      if (item) bringBack(item);
-    },
-    [items, bringBack],
-  );
-
   // The params object is rebuilt every render; the page mounts this handler
   // in the header inside an effect, so a handler that changed with the
   // params would re-set the header on every render, without end.
@@ -259,12 +197,8 @@ export function useItemsPageActions({
   );
 
   return {
-    deleteMutation,
     consumeMutation,
     handleConsume,
-    handleAddOne,
-    handleBringBack,
-    handleDelete,
     handleSwipeExit,
     handleBulkDelete,
     bulkDelete,
