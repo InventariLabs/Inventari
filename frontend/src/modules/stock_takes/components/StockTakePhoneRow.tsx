@@ -115,6 +115,7 @@ function RowNote({
         size="content"
         className="min-h-11 px-0 text-sm text-on-primary hover:bg-transparent"
         onClick={() => setAsked(true)}
+        aria-label={t("item.addNoteFor", { name: productName })}
       >
         {t("item.addNote")}
       </Button>
@@ -307,7 +308,7 @@ function OpenRow({
             {/* Leaving the box saves it, so a saved number may still be on
                 its way here: the button then only moves on. */}
             <Button
-              className="h-11 shrink-0 px-3"
+              className="shrink-0 px-3"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => onSaveAndNext(itemId)}
               disabled={saveIsDisabled(false, counted)}
@@ -346,6 +347,7 @@ function OpenRow({
               className="min-h-11 px-0 text-sm text-on-primary hover:bg-transparent"
               leftIcon={<RotateCcw size={16} />}
               onClick={() => onRequestRecount(itemId)}
+              aria-label={t("item.countAgainFor", { name: productName })}
             >
               {t("item.countAgainShort")}
             </Button>

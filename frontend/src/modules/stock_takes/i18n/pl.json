@@ -133,7 +133,9 @@
     "countedShort": "policzono",
     "countPlaceholder": "Ile jest?",
     "addNote": "Dodaj notatkę",
+    "addNoteFor": "Dodaj notatkę: {{name}}",
     "countAgainShort": "Policz ponownie",
+    "countAgainFor": "Policz ponownie: {{name}}",
     "reasonNeeded": "Podaj powód"
   },
   "actions": {

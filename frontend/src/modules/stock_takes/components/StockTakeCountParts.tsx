@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { SCANNER_KEEP_ATTRIBUTE } from "@/hooks/useScannerInput";
 import { cn } from "@/lib/utils";
+import { formatQuantityLocale } from "@/utils/formatters";
 import { ReasonCodeField } from "@/modules/shared/components/ReasonCodeField";
 import {
   blindUnitDescription,
@@ -13,6 +14,7 @@ import {
 } from "@/modules/stock_takes/countField";
 import {
   DISCREPANCY_REASON_CODES,
+  DISCREPANCY_REASON_KEYS,
   type StockTakeDiscrepancyCode,
 } from "@/modules/stock_takes/discrepancyCodes";
 
@@ -186,7 +188,7 @@ export function CountPasses({
         .map((pass) =>
           t("item.countedPass", {
             sequence: pass.sequence,
-            quantity: pass.quantity,
+            quantity: formatQuantityLocale(pass.quantity),
             name: pass.counted_by_name ?? t("item.someone"),
           }),
         )
@@ -220,7 +222,7 @@ export function CountReasonField({
       testId="discrepancy-reason"
       label={t("reasons.discrepancy.label")}
       codes={DISCREPANCY_REASON_CODES}
-      labelFor={(code) => t(`reasons.discrepancy.codes.${code}`)}
+      labelFor={(code) => t(DISCREPANCY_REASON_KEYS[code])}
       code={reasonCode}
       onCodeChange={(code) =>
         onReasonChange(itemId, { code, note: reasonNote })

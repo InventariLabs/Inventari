@@ -62,7 +62,7 @@ export default function StockTakeScanCamera({
             onClick={toggle}
             aria-expanded={open}
             aria-label={label}
-            className="h-11 w-11 shrink-0 rounded-l-none border-l-0"
+            className="shrink-0 rounded-l-none border-l-0"
           >
             <Camera size={18} aria-hidden="true" />
           </Button>

@@ -39,6 +39,11 @@ export function PhonePricesTop({
   const { t } = useTranslation("sales");
   const orgCurrency = useOrganizationCurrency();
   const shownCurrency = currency ?? orgCurrency;
+  const scopeName = {
+    base: t("prices.scopes.base"),
+    list: t("prices.scopes.list"),
+    customer: t("prices.scopes.customer"),
+  }[scope];
   return (
     <>
       <PhoneListTop
@@ -55,7 +60,7 @@ export function PhonePricesTop({
           {scope === "customer" && partnerId ? (
             <CustomerPricesOf partnerId={partnerId} />
           ) : (
-            (listName ?? t(`prices.scopes.${scope}`))
+            (listName ?? scopeName)
           )}
         </span>
         <span className="shrink-0">

@@ -143,9 +143,12 @@ beforeEach(() => {
         isCameraRunning: true,
         setIsCameraActive: vi.fn(),
         restartCamera: vi.fn(),
+        startCamera: vi.fn(),
+        resumeCamera: vi.fn(),
+        pauseCamera: vi.fn(),
         toggleTorch: vi.fn(),
         isTorchOn: false,
-      } as unknown as ReturnType<typeof scanCamera.useScanCamera>;
+      };
     },
   );
 });
@@ -270,7 +273,9 @@ describe("counting on a phone", () => {
     expect(screen.queryByPlaceholderText(/note/i)).not.toBeInTheDocument();
 
     await user.type(boxOf("01"), "8");
-    await user.click(screen.getByRole("button", { name: "Add a note" }));
+    await user.click(
+      screen.getByRole("button", { name: "Add a note: Product 01" }),
+    );
     expect(screen.getByPlaceholderText(/note/i)).toHaveFocus();
     await user.keyboard("dented");
     await user.click(within(row("01")).getByRole("button", { name: /save/i }));

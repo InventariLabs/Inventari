@@ -27,9 +27,9 @@ export default function StockTakeOutsideItemsBar({
   const title = (
     <span className="flex items-center gap-2 text-sm font-medium text-amber-700 dark:text-amber-400">
       <AlertTriangle size={16} className="shrink-0" />
-      {t(folded ? "outsideItems.short" : "outsideItems.title", {
-        count: items.length,
-      })}
+      {folded
+        ? t("outsideItems.short", { count: items.length })
+        : t("outsideItems.title", { count: items.length })}
     </span>
   );
   const list = (

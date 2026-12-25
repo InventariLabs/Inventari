@@ -127,7 +127,9 @@
     "countedShort": "contado",
     "countPlaceholder": "Quanto?",
     "addNote": "Adicionar uma observação",
+    "addNoteFor": "Adicionar uma observação: {{name}}",
     "countAgainShort": "Contar novamente",
+    "countAgainFor": "Contar novamente: {{name}}",
     "reasonNeeded": "Falta o motivo"
   },
   "actions": {

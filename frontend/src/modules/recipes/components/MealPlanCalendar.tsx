@@ -72,6 +72,8 @@ export function MealPlanCalendar({
   // who cannot see it, or does not know what it stands for.
   const todayLabel = t("common:datePresets.today");
   const activeSlots = SLOT_ORDER.filter((s) => plan.enabled_slots.includes(s));
+  const slotLabelOf = (slot: MealSlot) =>
+    t(`meal_planner.slots.${slot.toLowerCase()}`);
 
   const entriesBySlotAndDate = new Map<string, MealPlanEntry[]>();
   for (const entry of plan.entries) {
@@ -156,6 +158,7 @@ export function MealPlanCalendar({
         <MealPlanDayList
           days={days}
           slots={activeSlots}
+          slotLabelOf={slotLabelOf}
           entriesOf={(date, slot) =>
             entriesBySlotAndDate.get(`${date}::${slot}`) ?? []
           }
@@ -220,7 +223,7 @@ export function MealPlanCalendar({
           })}
 
           {activeSlots.map((slot) => {
-            const slotLabel = t(`meal_planner.slots.${slot.toLowerCase()}`);
+            const slotLabel = slotLabelOf(slot);
             return (
               <Fragment key={slot}>
                 <div className="sticky left-0 z-10 bg-surface shadow-[1px_0_0_0_rgb(var(--border-default))] flex items-center justify-end pr-2">

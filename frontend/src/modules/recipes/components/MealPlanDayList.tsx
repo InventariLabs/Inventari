@@ -26,6 +26,7 @@ type Translate = (key: string, opts?: Record<string, unknown>) => string;
 interface MealPlanDayListProps {
   days: Date[];
   slots: MealSlot[];
+  slotLabelOf: (slot: MealSlot) => string;
   entriesOf: (date: string, slot: MealSlot) => MealPlanEntry[];
   canWrite: boolean;
   onAdd: (date: string, slot: MealSlot) => void;
@@ -41,6 +42,7 @@ interface MealPlanDayListProps {
 export function MealPlanDayList({
   days,
   slots,
+  slotLabelOf,
   entriesOf,
   canWrite,
   onAdd,
@@ -110,6 +112,7 @@ export function MealPlanDayList({
                 key={slot}
                 date={date}
                 slot={slot}
+                slotLabel={slotLabelOf(slot)}
                 entries={entriesOf(date, slot)}
                 isPast={isBefore(day, today)}
                 canWrite={canWrite}
@@ -133,6 +136,7 @@ export function MealPlanDayList({
 function MealRow({
   date,
   slot,
+  slotLabel,
   entries,
   isPast,
   canWrite,
@@ -145,6 +149,7 @@ function MealRow({
 }: {
   date: string;
   slot: MealSlot;
+  slotLabel: string;
   entries: MealPlanEntry[];
   isPast: boolean;
   canWrite: boolean;
@@ -155,7 +160,6 @@ function MealRow({
   onCook: (entryId: string) => void;
   t: Translate;
 }) {
-  const slotLabel = t(`recipes:meal_planner.slots.${slot.toLowerCase()}`);
   const { setNodeRef, locked, highlighted, addLabel } = useMealSlotDrop({
     date,
     slot,
