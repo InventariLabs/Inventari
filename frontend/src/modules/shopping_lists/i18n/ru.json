@@ -68,7 +68,8 @@
     "purchasedCount_few": "Куплено: {{count}}",
     "purchasedCount_many": "Куплено: {{count}}",
     "purchasedCount_other": "Куплено: {{count}}",
-    "markPurchasedNamed": "Отметить покупку: {{name}}"
+    "purchasedNamed": "Куплено: {{name}}",
+    "toBuyNamed": "К покупке: {{name}}"
   },
   "addItem": {
     "title": "Добавить в список",
