@@ -246,13 +246,15 @@ test.describe("long names stay inside their row", () => {
       const nameBox = await name.boundingBox();
       expect(nameBox!.height).toBeGreaterThan(20);
 
-      const serial = page.getByText(`SN: SN-${LONG_NAME}`, { exact: true });
+      // The serial may share its line with the category, so the match is on
+      // part of the text; the whole line has to fit its box.
+      const serial = page.getByText(`SN: SN-${LONG_NAME}`);
       await expect(serial).toBeVisible();
       const serialClip = await laidOut(serial);
       expect(serialClip.scroll).toBeLessThanOrEqual(serialClip.client);
 
       const row = name.locator(
-        "xpath=ancestor::div[contains(@class,'group')][1]",
+        "xpath=ancestor::*[self::li or contains(@class,'group')][1]",
       );
       expectInside((await row.boundingBox())!, width);
       const ret = page.getByRole("button", {
@@ -440,7 +442,7 @@ test.describe("long names stay inside their row", () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/recipes/${recipeId}`);
 
-      const row = page.getByTestId("ingredient-name").first();
+      const row = page.getByTestId("ingredient-line").first();
       await expect(row).toBeVisible({ timeout: 15000 });
       const amount = row.getByText("123 g", { exact: true });
       await expect(amount).toBeVisible();

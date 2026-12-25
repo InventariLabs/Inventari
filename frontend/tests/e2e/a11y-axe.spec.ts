@@ -357,7 +357,22 @@ test.describe("Accessibility — axe scan of the first screens", () => {
             .locator("visible=true")
             .first(),
         ).toBeVisible({ timeout: 15000 });
-        await expect(page.getByRole("checkbox").first()).toBeVisible();
+        // The checkbox is the target to measure. Rows that carry one only
+        // while selecting need "Select" pressed; cards that always carry one
+        // do not. Without such cards the two clicks need no condition.
+        const checkbox = page.getByRole("checkbox", {
+          name: `Select asset E2E-Axe-Asset-${stamp}`,
+        });
+        if (!(await checkbox.isVisible())) {
+          await page
+            .getByRole("button", { name: "More actions", exact: true })
+            .click();
+          await page
+            .getByRole("dialog")
+            .getByRole("button", { name: "Select", exact: true })
+            .click();
+        }
+        await expect(checkbox).toBeVisible();
         await scan(page, "phone-asset-list", { wcag22: true });
       } finally {
         await api.deleteItem(token, asset.id).catch(() => {});

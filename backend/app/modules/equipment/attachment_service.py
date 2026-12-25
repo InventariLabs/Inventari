@@ -13,6 +13,7 @@ from app.core.public_api import core_api
 from app.core.upload_validation import (
     ATTACHMENT_CONTENT_TYPES,
     CONTENT_TYPE_TO_EXT,
+    AcceptedUpload,
     UploadMessages,
     UploadPolicy,
     format_size_limit,
@@ -58,7 +59,7 @@ def _refusals(policy: UploadPolicy) -> UploadMessages:
     )
 
 
-def _served_address(org_id: UUID, file_path: str) -> str:
+def served_address(org_id: UUID, file_path: str) -> str:
     """The address a client loads the file from: the app's own ``/uploads/``.
 
     Never the storage backend's: on S3 that is a bare bucket URL, which
@@ -66,6 +67,15 @@ def _served_address(org_id: UUID, file_path: str) -> str:
     and goes stale when the files move.
     """
     return str(served_url(f'{org_id}/equipment/{file_path}'))
+
+
+def check_file(content: bytes, content_type: str) -> AcceptedUpload:
+    """The file's validated type, or the refusal the reader is told."""
+    return ATTACHMENT_POLICY.check(
+        content,
+        declared_type=content_type,
+        messages=_refusals(ATTACHMENT_POLICY),
+    )
 
 
 async def upload_attachment(
@@ -85,11 +95,7 @@ async def upload_attachment(
     if file_type not in VALID_FILE_TYPES:
         raise ServiceRejectionError('attachment_file_type_invalid', file_type=file_type)
 
-    accepted = ATTACHMENT_POLICY.check(
-        file_content,
-        declared_type=content_type,
-        messages=_refusals(ATTACHMENT_POLICY),
-    )
+    accepted = check_file(file_content, content_type)
 
     # The row keeps the path without the organization; every storage call adds
     # the ``<org>/equipment/`` prefix.
@@ -100,7 +106,7 @@ async def upload_attachment(
     await core_api.file_storage.save_for_org_async(
         org_id, 'equipment', file_path, file_content, accepted.stored_type
     )
-    url = _served_address(org_id, file_path)
+    url = served_address(org_id, file_path)
 
     attachment = EquipmentAttachment(
         organization_id=org_id,
@@ -174,7 +180,7 @@ async def list_attachments(
                 file_type=row.file_type,
                 content_type=row.content_type,
                 size_bytes=row.size_bytes,
-                url=_served_address(org_id, row.file_path),
+                url=served_address(org_id, row.file_path),
                 uploaded_by=row.uploaded_by,
                 created_at=row.created_at,
             )

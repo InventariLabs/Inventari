@@ -26,7 +26,7 @@ async def list_equipment_assets(
     status: str | None = Query(
         None,
         description='Filter by meta_data.equipment.equipment_status '
-        '(AVAILABLE / DEPLOYED / MAINTENANCE / RETIRED)',
+        '(AVAILABLE / DEPLOYED / MAINTENANCE / OUT_OF_USE / RETIRED)',
     ),
     checked_out: bool = Query(
         False,

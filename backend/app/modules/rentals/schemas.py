@@ -22,7 +22,14 @@ BlockSource = Literal['MANUAL', 'SERVICE']
 #: A bookings list read as still to come (reserved or out) or as history.
 BookingsWhen = Literal['upcoming', 'past']
 BarKind = Literal[
-    'reserved', 'out', 'late', 'returned', 'block', 'maintenance', 'buffer'
+    'reserved',
+    'out',
+    'late',
+    'returned',
+    'block',
+    'maintenance',
+    'out_of_use',
+    'buffer',
 ]
 BorrowerKind = Literal['partner', 'user', 'external']
 

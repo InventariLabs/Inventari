@@ -36,6 +36,7 @@ from app.core.contracts import API_KEY_HEADER
 from app.core.module_sdk import (
     AppException,
     ServiceRejectionError,
+    assistant_is_acting,
     audit_actor_scope,
     current_actor,
     get_current_lang,
@@ -160,6 +161,7 @@ async def authenticate_api_key(
         organization_id=context.organization_id,
         user_id=context.id,
         key_prefix=(actor or {}).get('key_prefix', ''),
+        is_assistant=assistant_is_acting(),
     )
 
 

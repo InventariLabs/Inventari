@@ -178,7 +178,9 @@ async def get_current_user(
         # And name the credential to the journal: an entry written through
         # this request is the key's work, not its owner's, and once the key is
         # revoked the entry is the only thing that still ties the two.
-        set_api_key_actor(identity.key_prefix, identity.name)
+        set_api_key_actor(
+            identity.key_prefix, identity.name, is_assistant=user.is_assistant
+        )
         _note_request_country(user)
         return user
 

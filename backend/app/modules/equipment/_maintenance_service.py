@@ -15,6 +15,8 @@ from app.i18n import Language
 from app.i18n.service import get_current_lang, get_error_message
 
 from ._assets_service import get_asset_async
+from ._inspection_service import refuse_a_future_date_async
+from ._inspection_state import sync_use_state_async
 from ._unit_identity import audit_identity
 from .models import EquipmentAssignment, EquipmentMaintenanceLog
 from .schemas import MaintenanceLogCreate, MaintenanceLogSchema, MaintenanceLogUpdate
@@ -74,6 +76,7 @@ def _log_snapshot(
         'cost': str(log.cost) if log.cost is not None else None,
         'currency': log.currency,
         'performed_at': log.performed_at.isoformat() if log.performed_at else None,
+        'inspection_result': log.inspection_result,
     }
 
 
@@ -356,9 +359,14 @@ async def update_log(
         db, org_id, data.service_partner_id, get_current_lang()
     )
     before = _log_snapshot(log)
-    for field, value in data.model_dump(exclude_unset=True).items():
+    changes = data.model_dump(exclude_unset=True)
+    if log.inspection_result and changes.get('performed_at'):
+        await refuse_a_future_date_async(db, org_id, changes['performed_at'])
+    for field, value in changes.items():
         setattr(log, field, value)
     await db.flush()
+    if log.inspection_result:
+        await sync_use_state_async(db, org_id, log.item_id, user_id)
     after = _log_snapshot(log)
     moved = {key for key, value in after.items() if before[key] != value}
     if moved:
@@ -398,5 +406,8 @@ async def delete_log(
         target_id=log.id,
         snapshot=_log_snapshot(log),
     )
+    item_id, was_inspection = log.item_id, log.inspection_result is not None
     await db.delete(log)
     await db.flush()
+    if was_inspection:
+        await sync_use_state_async(db, org_id, item_id, user_id)

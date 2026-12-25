@@ -66,7 +66,11 @@ from app.core._interceptor_base import (
 from app.core._module_declarations import ModuleMetadata
 from app.core._require_module import require_module
 from app.core.api_key_auth import register_api_key_scope
-from app.core.audit_actor import audit_actor_scope, current_actor
+from app.core.audit_actor import (
+    assistant_is_acting,
+    audit_actor_scope,
+    current_actor,
+)
 from app.core.context import ModuleContext
 from app.core.contracts import ModuleModelBase
 from app.core.contributions import (
@@ -87,8 +91,10 @@ from app.core.db_utils import (
 )
 from app.core.define_module import ModuleScheduledTask, define_module
 from app.core.deps import (
+    Idempotency,
     get_async_db,
     get_current_user_context,
+    idempotency,
     read_only_post,
     require_any_permission,
     require_org,
@@ -240,6 +246,7 @@ __all__ = [
     'GrocyShoppingListEntry',
     'Gs1Code',
     'parse_gs1',
+    'Idempotency',
     'InterceptorError',
     'InterceptorPipeline',
     'ItemInterceptor',
@@ -274,6 +281,7 @@ __all__ = [
     'UploadPolicy',
     'UomResolverAsync',
     'ValidationException',
+    'assistant_is_acting',
     'audit_actor_scope',
     'catalogue_status_refusal',
     'cell_text',
@@ -302,6 +310,7 @@ __all__ = [
     'get_unit_label',
     'hidden_module_tags_async',
     'hit_constraint',
+    'idempotency',
     'if_match_holds',
     'interceptor_pipeline',
     'is_marked_open',

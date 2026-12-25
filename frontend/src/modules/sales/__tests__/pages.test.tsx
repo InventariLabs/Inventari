@@ -2634,8 +2634,11 @@ describe("the prices screen", () => {
       const card = await screen.findByTestId("price-card");
       const price = within(card).getByLabelText("Price of Raspberry syrup");
       expect(price).toHaveValue("");
-      expect(within(card).getByText("Price before tax")).toBeInTheDocument();
-      expect(card).toHaveTextContent("PLN");
+      expect(price).toHaveAttribute("placeholder", "no price");
+      // One line names the prices shown and their currency for every row.
+      expect(
+        screen.getByTestId("prices-shown").parentElement,
+      ).toHaveTextContent("Base pricesPrice before tax (PLN)");
     } finally {
       vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
     }
@@ -2671,7 +2674,7 @@ describe("the prices screen", () => {
     });
   });
 
-  it("shows each price as a card on a phone, with VAT, cost and margin in view", async () => {
+  it("shows each price as a row on a phone, with tax and source behind its name", async () => {
     signInWith(["sales:read", "sales:write", "sales:manage", "sales:margin"]);
     server.use(
       http.get("/api/v1/sales/prices", () =>
@@ -2697,17 +2700,18 @@ describe("the prices screen", () => {
     const realMatchMedia = vi.mocked(window.matchMedia).getMockImplementation();
     mockPhoneViewport();
     try {
-      renderPage(<PricesPage />, "/sales/prices");
-      expect(await screen.findByText("Raspberry syrup")).toBeInTheDocument();
+      const user = renderPage(<PricesPage />, "/sales/prices");
+      const name = await screen.findByRole("button", {
+        name: "Raspberry syrup",
+      });
 
       expect(screen.queryByRole("table")).not.toBeInTheDocument();
       const card = screen.getByTestId("price-card");
-      expect(within(card).getByText("Price before tax")).toBeInTheDocument();
+      expect(card).toHaveTextContent(/cost PLN\s5\.00 · profit 56\.5%/);
+      expect(within(card).queryByText("Tax")).not.toBeInTheDocument();
+      await user.click(name);
       expect(within(card).getByText("Tax")).toBeInTheDocument();
       expect(within(card).getByText("23%")).toBeInTheDocument();
-      expect(within(card).getByText("Cost")).toBeInTheDocument();
-      expect(within(card).getByText("Profit (% of price)")).toBeInTheDocument();
-      expect(within(card).getByText("56.5%")).toBeInTheDocument();
       expect(within(card).getByText("base price")).toBeInTheDocument();
       expect(
         within(card).getByLabelText("Price of Raspberry syrup"),
@@ -2738,13 +2742,135 @@ describe("the prices screen", () => {
     mockPhoneViewport();
     try {
       await withLanguage("pl", async () => {
-        renderPage(<PricesPage />, "/sales/prices");
+        const user = renderPage(<PricesPage />, "/sales/prices");
         const card = await screen.findByTestId("price-card");
+        await user.click(
+          within(card).getByRole("button", { name: "Raspberry syrup" }),
+        );
         expect(within(card).getByText("cennik: Kawiarnie")).toBeInTheDocument();
       });
     } finally {
       vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
     }
+  });
+
+  it("says at the row why a phone's price was refused, until it is typed again", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
+      http.put("/api/v1/sales/prices/base/:productId", () =>
+        HttpResponse.json(
+          { detail: "Someone else changed this price." },
+          { status: 409 },
+        ),
+      ),
+    );
+    mockPhoneViewport();
+    const user = renderPage(<PricesPage />, "/sales/prices");
+    const price = await screen.findByLabelText("Price of Raspberry syrup");
+
+    await user.clear(price);
+    await user.type(price, "9{Enter}");
+
+    await waitFor(() =>
+      expect(price).toHaveAccessibleDescription(
+        "Someone else changed this price.",
+      ),
+    );
+    expect(screen.getByTestId("price-card")).toHaveTextContent(
+      "Someone else changed this price.",
+    );
+    // The stored price stands again, as it does on a wide screen.
+    expect(price).toHaveValue("11.50");
+    await user.click(price);
+    expect(price).not.toHaveAccessibleDescription();
+  });
+
+  it("chooses a price list in a phone's filter sheet and names it over the rows", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    const asked: string[] = [];
+    server.use(
+      http.get("/api/v1/sales/price-lists", () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: "list-1",
+              name: "Cafés",
+              rule_percent: null,
+              version: 1,
+              rows: [],
+              customer_ids: [],
+              customer_names: [],
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/sales/prices", ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get("scope_id") ?? "");
+        return HttpResponse.json(prices);
+      }),
+    );
+    mockPhoneViewport();
+    const user = renderPage(<PricesPage />, "/sales/prices");
+    await screen.findByTestId("price-card");
+
+    await user.click(screen.getByTestId("list-filters"));
+    await user.selectOptions(screen.getByLabelText("Show"), "list");
+    await user.selectOptions(
+      await screen.findByLabelText("Price list"),
+      await screen.findByRole("option", { name: "Cafés" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Show" }));
+
+    expect(screen.getByTestId("prices-shown")).toHaveTextContent("Cafés");
+    expect(screen.getByTestId("list-filters")).toHaveTextContent("1");
+    await waitFor(() => expect(asked).toContain("list-1"));
+  });
+
+  it("prints the whole table from a phone too", async () => {
+    signInWith(["sales:read", "sales:margin"]);
+    let printed = "";
+    const print = vi.spyOn(window, "print").mockImplementation(() => {
+      printed =
+        document.querySelector('[data-testid="prices-print"] table')
+          ?.textContent ?? "";
+    });
+    server.use(
+      http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
+    );
+    mockPhoneViewport();
+    const user = renderPage(<PricesPage />, "/sales/prices");
+    await screen.findByTestId("price-card");
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(await screen.findByRole("button", { name: "Print" }));
+
+    await waitFor(() => expect(printed).toContain("23%"));
+    print.mockRestore();
+  });
+
+  it("opens where orders ship from in the phone's menu", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    mockPhoneViewport();
+    const user = renderPage(<PricesPage />, "/sales/prices");
+    await screen.findByTestId("price-card");
+    expect(screen.queryByText("Goods ship from")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Where orders ship from" }),
+    );
+
+    expect(await screen.findByText("Goods ship from")).toBeInTheDocument();
   });
 
   it("keeps the price lists in a fold above the product table", async () => {
@@ -3124,5 +3250,111 @@ describe("sales screens for an account that cannot write", () => {
     expect(screen.getByRole("note")).toHaveTextContent(
       "You can view this, not change it",
     );
+  });
+});
+
+describe("an order on a phone", () => {
+  const renderOrder = () =>
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+
+  it("draws the order as rows, a line's edit and remove behind a press", async () => {
+    mockPhoneViewport();
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          lines: [
+            line,
+            {
+              ...line,
+              id: "line-2",
+              line_number: 2,
+              name: "Cherry syrup",
+              quantity_shipped: "0",
+              quantity_returned: "0",
+              quantity_reserved: "10.000",
+            },
+          ],
+          payments: [
+            {
+              id: "payment-1",
+              paid_on: "2026-12-02",
+              amount: "20.00",
+              method: "cash",
+              note: "advance",
+            },
+          ],
+        }),
+      ),
+    );
+    const user = renderOrder();
+
+    const lines = within(await screen.findByTestId("order-lines"));
+    const [shipped, untouched] = lines.getAllByTestId("order-line");
+    expect(shipped).toHaveTextContent("Raspberry syrup");
+    expect(shipped).toHaveTextContent("€123.00");
+    // What went out stays in sight; the controls wait for a press.
+    expect(lines.getByText(/shipped 5, held 5/)).toBeInTheDocument();
+    expect(lines.queryByRole("button", { name: /^Edit/ })).toBeNull();
+    await user.click(within(shipped!).getByRole("button"));
+    expect(
+      lines.getByRole("button", { name: "Edit line Raspberry syrup" }),
+    ).toBeInTheDocument();
+    // Part of the first line has gone out, so only the second can go.
+    expect(lines.queryByRole("button", { name: /^Remove/ })).toBeNull();
+    await user.click(within(untouched!).getByRole("button"));
+    await user.click(
+      lines.getByRole("button", { name: "Remove line Cherry syrup" }),
+    );
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(lines.getByTestId("order-total")).toHaveTextContent("€100.00");
+    await user.click(lines.getByRole("button", { name: "Add lines" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("keeps the money, the documents and the empty details in frames", async () => {
+    mockPhoneViewport();
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          payments: [
+            {
+              id: "payment-1",
+              paid_on: "2026-12-02",
+              amount: "20.00",
+              method: "cash",
+              note: "advance",
+            },
+          ],
+        }),
+      ),
+    );
+    const user = renderOrder();
+
+    const payments = within(await screen.findByTestId("order-payments"));
+    expect(payments.getByTestId("order-payment")).toHaveTextContent(
+      /Cash · advance.*€20\.00/,
+    );
+    // Owed now is a figure at the top, said once.
+    expect(payments.queryByText("Owed now")).toBeNull();
+    expect(screen.getAllByText("Owed now")).toHaveLength(1);
+    expect(
+      within(screen.getByTestId("order-documents")).getByRole("link", {
+        name: /WZ\/2026\/0001/,
+      }),
+    ).toHaveAttribute(
+      "href",
+      "/warehouse/documents/66666666-6666-4666-8666-666666666666",
+    );
+    const details = within(screen.getByTestId("order-fields"));
+    expect(details.queryByText("Delivery address")).toBeNull();
+    await user.click(details.getByRole("button", { name: /empty fields/ }));
+    expect(details.getByText("Delivery address")).toBeInTheDocument();
   });
 });

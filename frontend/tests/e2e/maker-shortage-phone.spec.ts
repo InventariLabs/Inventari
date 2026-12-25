@@ -178,7 +178,8 @@ for (const viewport of VIEWPORTS) {
       try {
         await page.goto("/maker/production");
         await page
-          .getByRole("button", { name: /new batch/i })
+          // Beside a phone's title the button may say "New" alone.
+          .getByRole("button", { name: /^new( batch)?$/i })
           .first()
           .click();
 

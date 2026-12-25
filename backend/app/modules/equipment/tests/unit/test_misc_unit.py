@@ -348,6 +348,9 @@ class TestServicesHelpers:
         log.performed_by = 'Technician'
         log.service_partner_id = None
         log.next_maintenance_at = None
+        log.plan_id = None
+        log.inspection_result = None
+        log.attachment = None
         log.created_by = uuid4()
         log.created_at = datetime.now(UTC)
 

@@ -7,6 +7,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { Receipt, Truck } from "lucide-react";
 import { server } from "@/test/mocks/server";
+import { mockPhoneViewport } from "@/test/viewport";
 import {
   PageHeaderContext,
   type PageHeaderData,
@@ -287,5 +288,50 @@ describe("PartnerPage", () => {
     expect(await screen.findByRole("note")).toHaveTextContent(
       "You can view this, not change it",
     );
+  });
+
+  it("draws a phone's partner as rows, folding what is empty", async () => {
+    mockPhoneViewport();
+    server.use(
+      http.get("/api/v1/partners/:id/stock", () =>
+        HttpResponse.json({
+          places: [{ id: "shelf", name: "Café shelf", full_path: null }],
+          lines: [
+            {
+              product_template_id: "jam",
+              product_name: "Plum jam",
+              uom_symbol: null,
+              quantity: "6.000",
+              value: "15.00",
+            },
+          ],
+          total_value: "15.00",
+          currency: "EUR",
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    const fields = within(await screen.findByTestId("partner-fields"));
+    expect(
+      fields.getByRole("link", { name: "marta@lipowa.example" }),
+    ).toHaveAttribute("href", "mailto:marta@lipowa.example");
+    expect(fields.getByText("CUS-014")).toBeInTheDocument();
+    // The count of documents is a figure above the fields.
+    expect(screen.getByText("12")).toBeInTheDocument();
+
+    // Phone, address, website, tax id, notes and last activity.
+    expect(fields.queryByText("Tax ID / VAT")).toBeNull();
+    await user.click(
+      fields.getByRole("button", { name: "Show 6 empty fields" }),
+    );
+    expect(fields.getByText("Tax ID / VAT")).toBeInTheDocument();
+
+    const goods = within(await screen.findByTestId("partner-goods"));
+    expect(goods.getByText("Café shelf")).toBeInTheDocument();
+    const row = goods.getByTestId("partner-goods-row");
+    expect(row).toHaveTextContent("Plum jam");
+    expect(row).toHaveTextContent("€15.00");
   });
 });

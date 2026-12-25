@@ -60,15 +60,15 @@ export default function NutritionCard({ data, servings, onEditRecipe }: Props) {
   const hasAnyMicro = microRows.some((r) => (n[r.key] ?? 0) > 0);
 
   return (
-    <Card className="p-0 shadow-sm">
-      <div className="px-5 py-3 border-b border-border flex items-center justify-between">
+    <Card className="p-0 shadow-sm max-md:rounded-none max-md:border-0 max-md:shadow-none">
+      <div className="px-5 py-3 border-b border-border flex items-center justify-between max-md:px-0 max-md:py-2">
         {/* No duplicate heading — the accordion header above owns the
             "Nutrition" title; keep only the per-serving hint here. */}
         <span className="text-xs text-on-muted">
           {t("nutrition.per_serving")}
         </span>
       </div>
-      <div className="px-5 py-4 space-y-3">
+      <div className="px-5 py-4 space-y-3 max-md:px-0">
         {/* Kcal hero */}
         <div className="flex items-center gap-2">
           <Flame size={18} className="text-amber-500 shrink-0" />

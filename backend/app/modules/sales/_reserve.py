@@ -50,6 +50,8 @@ class DocumentRead:
     held_by: str | None
     #: A return of the order's goods, not a WZ that takes them.
     brings_back: bool = False
+    #: The receipt of goods made for the order; it ships nothing.
+    made: bool = False
 
     @property
     def blocks_reserving(self) -> bool:
@@ -58,9 +60,17 @@ class DocumentRead:
         return self.status == 'DRAFT' and not self.brings_back
 
     @property
+    def undecided(self) -> bool:
+        """A WZ back in draft or waiting for approval: its decision comes first."""
+
+        return self.status in {'DRAFT', 'PENDING_APPROVAL'} and not self.brings_back
+
+    @property
     def state(self) -> str:
         if self.brings_back and self.status != 'CANCELLED':
             return 'returned' if self.status == 'COMPLETED' else 'return_expected'
+        if self.made and self.status == 'COMPLETED':
+            return 'made'
         if self.status == 'COMPLETED':
             return 'shipped'
         if self.status == 'PENDING_APPROVAL':
@@ -174,6 +184,7 @@ def document_reads(
             status=state.status,
             held_by=state.held_by,
             brings_back=state.type == 'IN',
+            made=state.type == 'INTERNAL_IN',
         )
         for link in order.documents
         if (state := states.get(link.document_id)) is not None
@@ -253,6 +264,7 @@ async def recompute(db: AsyncSession, org_id: UUID, order: SalesOrder) -> None:
             row.document_completed_at
             for row in rows
             if row.document_completed_at is not None
+            and (row.meta_data.get(MODULE) or {}).get('order_line_id')
             and (row.returns_line_id is not None) == back
         ]
         if completed:
@@ -344,7 +356,7 @@ async def short_dated(
 Grain = tuple[UUID, UUID | None, UUID | None, UUID | None]
 
 
-async def _allocate_lines(
+async def allocate_lines(
     db: AsyncSession,
     org_id: UUID,
     order: SalesOrder,
@@ -463,7 +475,7 @@ async def reserve(
             continue
         wanted[line.id] = need
         any_wanted = True
-    planned = await _allocate_lines(db, org_id, order, place, wanted)
+    planned = await allocate_lines(db, org_id, order, place, wanted)
     document_lines: list[DocumentLineCreate] = []
     for line in order.lines:
         draws = planned.get(line.id)
@@ -547,7 +559,7 @@ async def _lines_taken_since(
 ) -> list[str]:
     """The names of the lines whose plan has changed since it was drawn."""
 
-    now = await _allocate_lines(db, org_id, order, place, wanted)
+    now = await allocate_lines(db, org_id, order, place, wanted)
     names = [
         line.name
         for line in order.lines

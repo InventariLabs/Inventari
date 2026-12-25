@@ -18,6 +18,7 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { FrozenListNotice } from "../components/FrozenListNotice";
 import { ShoppingListItemCard } from "../components/ShoppingListItemCard";
+import { ShoppingListRows } from "../components/ShoppingListRows";
 import { useModules } from "@/contexts/ModulesContext";
 import AddFromRecipesModal from "../components/AddFromRecipesModal";
 import { invalidation } from "@/lib/api/invalidation";
@@ -29,7 +30,7 @@ import {
   useConvertToPO,
   useUpdateShoppingList,
 } from "../hooks/useShoppingLists";
-import { PageActions, type PageAction } from "@/module-sdk";
+import { PageActions, useRecordOnPhone, type PageAction } from "@/module-sdk";
 import type { ShoppingListWithItems } from "../types/shopping";
 
 const isFrozen = (status: string | undefined) =>
@@ -111,6 +112,7 @@ export default function ShoppingListDetailPage() {
   const recipesEnabled = isModuleEnabled("recipes");
   const poEnabled = isModuleEnabled("purchase_orders");
   const queryClient = useQueryClient();
+  const isPhone = useRecordOnPhone();
 
   const {
     data: list,
@@ -310,7 +312,7 @@ export default function ShoppingListDetailPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <ReadOnlyNotice module="shopping_lists" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       {frozen && (
@@ -353,54 +355,69 @@ export default function ShoppingListDetailPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {pendingItems.map((item) => (
-          <ShoppingListItemCard
-            key={item.id}
-            canWrite={canWrite}
-            item={item}
-            currency={currency}
-            onToggle={() => handleTogglePurchased(item.id, item.is_purchased)}
-            onDelete={() => handleDeleteItem(item.id)}
-          />
-        ))}
-        {purchasedItems.map((item) => (
-          <ShoppingListItemCard
-            key={item.id}
-            canWrite={canWrite}
-            item={item}
-            currency={currency}
-            onToggle={() => handleTogglePurchased(item.id, item.is_purchased)}
-            onDelete={() => handleDeleteItem(item.id)}
-          />
-        ))}
+      {isPhone ? (
+        <ShoppingListRows
+          pending={pendingItems}
+          purchased={purchasedItems}
+          currency={currency}
+          canWrite={canWrite}
+          recipesEnabled={recipesEnabled}
+          onToggle={(item) =>
+            void handleTogglePurchased(item.id, item.is_purchased)
+          }
+          onDelete={(item) => void handleDeleteItem(item.id)}
+          onAdd={() => setShowAddModal(true)}
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {pendingItems.map((item) => (
+            <ShoppingListItemCard
+              key={item.id}
+              canWrite={canWrite}
+              item={item}
+              currency={currency}
+              onToggle={() => handleTogglePurchased(item.id, item.is_purchased)}
+              onDelete={() => handleDeleteItem(item.id)}
+            />
+          ))}
+          {purchasedItems.map((item) => (
+            <ShoppingListItemCard
+              key={item.id}
+              canWrite={canWrite}
+              item={item}
+              currency={currency}
+              onToggle={() => handleTogglePurchased(item.id, item.is_purchased)}
+              onDelete={() => handleDeleteItem(item.id)}
+            />
+          ))}
 
-        {list.items?.length === 0 && (
-          <div className="col-span-full bg-surface-card rounded-3xl p-12 text-center border border-dashed border-border">
-            <ShoppingCart size={48} className="mx-auto mb-4 text-on-muted" />
-            <h3 className="text-xl font-semibold text-on mb-2">
-              {t("detail.empty")}
-            </h3>
-            {canWrite && (
-              <p className="text-on-secondary mb-8">
-                {recipesEnabled
-                  ? t("detail.emptySubtitleRecipes", {
-                      defaultValue: "Add items manually or from a recipe.",
-                    })
-                  : t("detail.emptySubtitle", {
-                      defaultValue: "Add items manually.",
-                    })}
-              </p>
-            )}
-            {canWrite && (
-              <Button onClick={() => setShowAddModal(true)} className="gap-2">
-                <Plus size={20} />
-                {t("detail.addItem")}
-              </Button>
-            )}
-          </div>
-        )}
-      </div>
+          {list.items?.length === 0 && (
+            <div className="col-span-full bg-surface-card rounded-3xl p-12 text-center border border-dashed border-border">
+              <ShoppingCart size={48} className="mx-auto mb-4 text-on-muted" />
+              <h3 className="text-xl font-semibold text-on mb-2">
+                {t("detail.empty")}
+              </h3>
+              {canWrite && (
+                <p className="text-on-secondary mb-8">
+                  {recipesEnabled
+                    ? t("detail.emptySubtitleRecipes", {
+                        defaultValue: "Add items manually or from a recipe.",
+                      })
+                    : t("detail.emptySubtitle", {
+                        defaultValue: "Add items manually.",
+                      })}
+                </p>
+              )}
+              {canWrite && (
+                <Button onClick={() => setShowAddModal(true)} className="gap-2">
+                  <Plus size={20} />
+                  {t("detail.addItem")}
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {showAddModal && (
         <TypedSlot

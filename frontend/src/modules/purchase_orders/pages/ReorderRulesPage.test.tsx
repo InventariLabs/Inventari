@@ -5,6 +5,7 @@ import {
   fireEvent,
   waitFor,
   act,
+  within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
@@ -18,6 +19,7 @@ import {
 } from "@/hooks/useModulePageHeader";
 import ReorderRulesPage from "./ReorderRulesPage";
 import { signInWith, signOut } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
 import { onePage } from "@/test/mocks/page";
 import { serveLocations } from "@/test/serveLocations";
 
@@ -180,6 +182,24 @@ describe("ReorderRulesPage edit form state", () => {
     expect(
       locationRequests.some((r) => r.getAll("ids").includes("loc-1")),
     ).toBe(true);
+  });
+
+  it("keeps the place filter behind the button beside a phone's search", async () => {
+    mockPhoneViewport();
+    render(<PageHost />, { wrapper: createWrapper() });
+
+    expect(
+      await screen.findByRole("button", { name: "Latte cups" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("1 rule")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: "Location" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("list-filters"));
+    const sheet = await screen.findByRole("dialog");
+    expect(within(sheet).getByText("Location")).toBeInTheDocument();
+    expect(within(sheet).getByText("All locations")).toBeInTheDocument();
   });
 
   it("disables the add-rule CTA and shows the hint on an empty catalog", async () => {

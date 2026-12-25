@@ -15,7 +15,12 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeftRight, ArrowUpRight } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Pagination } from "@/module-sdk";
+import {
+  LinkRow,
+  Pagination,
+  RecordFrame,
+  useRecordOnPhone,
+} from "@/module-sdk";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { InlineQueryError, QueryFailure } from "@/components/ui/QueryResult";
 import { useStockMoves } from "../../hooks/useStockMoves";
@@ -39,6 +44,8 @@ interface RecentStockMovesProps {
   showProduct?: boolean;
   emptyTitle: string;
   emptyDescription: string;
+  /** On a phone, one frame of rows, under this title where one is given. */
+  phoneFrame?: { title?: string };
 }
 
 export function RecentStockMoves({
@@ -48,8 +55,10 @@ export function RecentStockMoves({
   showProduct = true,
   emptyTitle,
   emptyDescription,
+  phoneFrame,
 }: RecentStockMovesProps) {
   const { t } = useTranslation("inventory");
+  const isPhone = useRecordOnPhone();
   const paging = useKeysetPaging(filters);
 
   const { data, isLoading, isError, error, isPlaceholderData, refetch } =
@@ -74,15 +83,53 @@ export function RecentStockMoves({
   }
   if (isLoading) return <LoadingSpinner />;
 
+  const staleNotice = stale && (
+    <InlineQueryError
+      error={error}
+      message={t("moves.staleNotice")}
+      onRetry={() => void refetch()}
+    />
+  );
+  const pages = total > PAGE_SIZE && (
+    <Pagination
+      skip={paging.page * PAGE_SIZE}
+      limit={PAGE_SIZE}
+      total={total}
+      totalCapped={totalCapped}
+      keyset={{
+        rows: moves.length,
+        hasNext: Boolean(data?.next_cursor),
+      }}
+      onPrev={paging.goPrev}
+      // The cursor on screen belongs to the page it came with; while
+      // the next page loads the old rows are still shown, and their
+      // cursor must not be taken for the new page's.
+      onNext={() => !isPlaceholderData && paging.goNext(data?.next_cursor)}
+    />
+  );
+
+  if (isPhone && phoneFrame) {
+    return (
+      <RecordFrame title={phoneFrame.title} data-testid="record-moves">
+        {staleNotice && <div className="py-3">{staleNotice}</div>}
+        <p className="py-3 text-sm text-on-muted">{caption}</p>
+        {moves.length === 0 ? (
+          <div className="py-3 text-sm">
+            <p className="font-medium text-on">{emptyTitle}</p>
+            <p className="text-on-muted">{emptyDescription}</p>
+          </div>
+        ) : (
+          <StockMoveCards moves={moves} showProduct={showProduct} asRows />
+        )}
+        {pages && <div className="py-3">{pages}</div>}
+        {seeAll && <LinkRow title={seeAll.label} to={seeAll.to} />}
+      </RecordFrame>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      {stale && (
-        <InlineQueryError
-          error={error}
-          message={t("moves.staleNotice")}
-          onRetry={() => void refetch()}
-        />
-      )}
+      {staleNotice}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <p className="text-sm text-on-secondary">{caption}</p>
         {seeAll && (
@@ -108,25 +155,7 @@ export function RecentStockMoves({
             table={<StockMovesTable moves={moves} showProduct={showProduct} />}
             cards={<StockMoveCards moves={moves} showProduct={showProduct} />}
           />
-          {total > PAGE_SIZE && (
-            <Pagination
-              skip={paging.page * PAGE_SIZE}
-              limit={PAGE_SIZE}
-              total={total}
-              totalCapped={totalCapped}
-              keyset={{
-                rows: moves.length,
-                hasNext: Boolean(data?.next_cursor),
-              }}
-              onPrev={paging.goPrev}
-              // The cursor on screen belongs to the page it came with; while
-              // the next page loads the old rows are still shown, and their
-              // cursor must not be taken for the new page's.
-              onNext={() =>
-                !isPlaceholderData && paging.goNext(data?.next_cursor)
-              }
-            />
-          )}
+          {pages}
         </>
       )}
     </div>

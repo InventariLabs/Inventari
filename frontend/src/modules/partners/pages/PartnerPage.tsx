@@ -20,10 +20,12 @@ import {
   useCanWrite,
   useModulePageHeader,
   useQueuedSearchParams,
+  useRecordOnPhone,
   StaleRecordNotice,
   PageActions,
 } from "@/module-sdk";
 import PartnerFormModal from "@/modules/partners/components/PartnerFormModal";
+import { PartnerDataPhone } from "@/modules/partners/components/PartnerDataPhone";
 import {
   PartnerBadges,
   PartnerDetailRows,
@@ -211,13 +213,26 @@ function PartnerDataTab({
   onToggleActive: () => void;
 }) {
   const { t } = useTranslation("partners");
+  const isPhone = useRecordOnPhone();
+  if (isPhone) {
+    return (
+      <div className="space-y-4">
+        <PartnerDataPhone partner={partner} />
+        <PartnerGoodsSection
+          partnerId={partner.id}
+          partnerName={partner.name}
+          asFrame
+        />
+      </div>
+    );
+  }
   return (
     <Card className="p-5 space-y-5">
       <PartnerDetailRows partner={partner} />
       <PartnerStats partner={partner} />
       <PartnerGoodsSection partnerId={partner.id} partnerName={partner.name} />
       {canWrite && (
-        <div className="flex justify-end max-md:hidden">
+        <div className="flex justify-end">
           <Button
             variant={partner.is_active ? "ghostDanger" : "outline"}
             leftIcon={

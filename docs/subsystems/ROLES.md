@@ -148,6 +148,15 @@ effective permissions are what that carries **and**
 - **Never an approver.** The approvals module refuses to name one in a stage and
   refuses its decision.
 
+- **Never the one who changes stock.** Holding `items:write` or
+  `warehouse:write`, an assistant still prepares only:
+  `services/assistant_stock_guard.py` is asked by the writers every stock
+  change ends in, so a new door refuses it without knowing about it. The guard
+  reads the request (`audit_actor.assistant_is_acting`). The warehouse also
+  asks who a step is recorded under, because scheduled work runs with no
+  request around it. Nothing plugs into the guard, on purpose: a module that
+  could let an assistant through would make the rule no rule.
+
 ## Where the pieces live
 
 - `backend/app/api/roles.py` — the endpoints and their permission gates

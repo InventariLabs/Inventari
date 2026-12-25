@@ -507,6 +507,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `ids_named_like_async` | `(db: AsyncSession, org_id: uuid.UUID, term: str) -> list[uuid.UUID]` | READ | Ids of the partners whose name contains *term*, for one query. |
 | `list_async` | `(db: AsyncSession, org_id: uuid.UUID, partner_type: str \| None=None, is_active: bool=True, limit: int=1000) -> list[PartnerDTO]` | READ | Async: list partners for *org_id* with optional filters. |
 | `list_by_email_async` | `(db: AsyncSession, org_id: uuid.UUID, email: str) -> list[PartnerDTO]` | READ | — |
+| `list_identified_by_async` | `(db: AsyncSession, org_id: uuid.UUID, text: str) -> list[PartnerDTO]` | READ | The active partners whose whole name, code or tax number is *text*. |
 | `update_async` | `(db: AsyncSession, organization_id: uuid.UUID, partner_id: uuid.UUID, data: PartnerUpdateDTO, *, user_id: uuid.UUID \| None=None) -> PartnerDTO \| None` | WRITE | Partial update (PATCH-style). Returns None if partner not found. |
 
 ---
@@ -631,9 +632,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 348
+- **Total methods:** 349
 - **Namespaces:** 33
-- **Documented methods:** 348 (100%)
-- **READ methods:** 248 (71%)
+- **Documented methods:** 349 (100%)
+- **READ methods:** 249 (71%)
 - **WRITE methods:** 100 (29%)
 

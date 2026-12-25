@@ -42,6 +42,10 @@ as a movement of its own.
 A record that changes shelves takes its stock with it through one call,
 `_stock_relocation.carry_record_stock_async`, whichever door wrote the shelf.
 
+An assistant account changes none of this: the writers of a record's quantity,
+of its shelf and of the movements refuse it (`services/assistant_stock_guard.py`;
+`ROLES.md`, "What an assistant may hold").
+
 No negative stock at the DB level (`CHECK quantity >= 0` on items) —
 stricter than Odoo's default, and deliberate.
 

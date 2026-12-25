@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import type { StockTakeItem } from "@/modules/stock_takes/types/stock-takes";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { expectedOnPlace } from "@/modules/stock_takes/countField";
 
 interface Props {
   stockTakeItem: StockTakeItem;
@@ -34,11 +35,7 @@ export default function StockTakeItemFigures({
   const unit = stockTakeItem.uom_symbol?.trim() || null;
   const withUnit = (value: number | string | null | undefined) =>
     formatQuantityLocalized(t, value, unit, stockTakeItem.uom_rounding);
-  // A unit found away from its location: on this one nothing of it was
-  // expected, as the report states it.
-  const expectedHere = stockTakeItem.expected_location_id
-    ? 0
-    : stockTakeItem.system_quantity;
+  const expectedHere = expectedOnPlace(stockTakeItem);
   const difference =
     savedCount === null ? null : savedCount - Number(expectedHere);
 

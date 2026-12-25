@@ -104,6 +104,48 @@ MAINTENANCE_CONTENT: dict[str, str] = {
 }
 
 #: When the assignment or the log points at a missing item.
+INSPECTION_AHEAD_TITLE: dict[str, str] = {
+    'en': 'Inspection due: {item}',
+    'pl': 'Zbliża się przegląd: {item}',
+    'de': 'Prüfung fällig: {item}',
+    'fr': 'Contrôle à prévoir : {item}',
+    'es': 'Revisión próxima: {item}',
+    'pt': 'Revisão próxima: {item}',
+}
+INSPECTION_AHEAD_CONTENT: dict[str, str] = {
+    'en': '{plan} for {item} is due in {days}, on {date}.',
+    'pl': '{plan}, {item}: termin za {days}, {date}.',
+    'de': '{plan} für {item} ist in {days} fällig, am {date}.',
+    'fr': '{plan} pour {item} est à faire dans {days}, le {date}.',
+    'es': '{plan} de {item} vence en {days}, el {date}.',
+    'pt': '{plan} de {item} vence em {days}, em {date}.',
+}
+#: Instead of "in 0 days".
+INSPECTION_TODAY_CONTENT: dict[str, str] = {
+    'en': '{plan} for {item} is due today, {date}.',
+    'pl': '{plan}, {item}: termin mija dziś, {date}.',
+    'de': '{plan} für {item} ist heute fällig, {date}.',
+    'fr': '{plan} pour {item} est à faire aujourd’hui, le {date}.',
+    'es': '{plan} de {item} vence hoy, {date}.',
+    'pt': '{plan} de {item} vence hoje, {date}.',
+}
+INSPECTION_OVERDUE_TITLE: dict[str, str] = {
+    'en': 'Inspection overdue: {item}',
+    'pl': 'Przegląd po terminie: {item}',
+    'de': 'Prüfung überfällig: {item}',
+    'fr': 'Contrôle en retard : {item}',
+    'es': 'Revisión vencida: {item}',
+    'pt': 'Revisão atrasada: {item}',
+}
+INSPECTION_OVERDUE_CONTENT: dict[str, str] = {
+    'en': '{plan} for {item} was due on {date} and has not been recorded.',
+    'pl': '{plan}, {item}: termin minął {date}, przeglądu nie zapisano.',
+    'de': '{plan} für {item} war am {date} fällig und wurde noch nicht erfasst.',
+    'fr': '{plan} pour {item} était à faire le {date} et n’a pas été enregistré.',
+    'es': '{plan} de {item} vencía el {date} y no se ha registrado.',
+    'pt': '{plan} de {item} venceu em {date} e não foi registrada.',
+}
+
 UNKNOWN_ITEM: dict[str, str] = {
     'en': 'Unknown item',
     'pl': 'Nieznany sprzęt',

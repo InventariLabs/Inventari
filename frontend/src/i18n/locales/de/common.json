@@ -792,7 +792,12 @@
         "seller_email_language": "Sprache der E-Mail",
         "contact_phone": "Telefon auf der Seite",
         "contact_email": "E-Mail auf der Seite",
-        "typed_unit_price": "Eingetragener Preis"
+        "typed_unit_price": "Eingetragener Preis",
+        "first_due_date": "Erster Termin",
+        "inspection_result": "Prüfergebnis",
+        "interval_months": "Intervall (Monate)",
+        "reminder_days": "Erinnerung (Tage vorher)",
+        "usual_performer": "Wer es meist macht"
       },
       "showWholeChange": "Ganze Änderung anzeigen",
       "showLess": "Weniger anzeigen",
@@ -858,6 +863,7 @@
         "stock_lot": "Charge",
         "equipment_assignment": "Geräteausgabe",
         "equipment_asset": "Gerät",
+        "equipment_inspection_plan": "Prüfplan",
         "equipment_maintenance": "Wartungsprotokoll",
         "product_template": "Produktvorlage",
         "equipment_attestation": "Attestierung",

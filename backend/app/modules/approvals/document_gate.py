@@ -6,10 +6,11 @@ check with it. At confirmation the check raises the request and answers
 got. A decision moves the document through ``warehouse_api``, and a document
 cancelled or deleted withdraws its open request.
 
-One rule says whether a document needs approval. Somebody the workflow does not
-hold is exempt. Otherwise the warehouse's profile decides, by document type or
-value threshold, and the workflow only says who approves. Only when the profile
-names nothing does an active workflow hold every document.
+One rule says whether a document needs approval. One an assistant account
+submits always does. Somebody the workflow does not hold is exempt. Otherwise
+the warehouse's profile decides, by document type or value threshold, and the
+workflow only says who approves. Only when the profile names nothing does an
+active workflow hold every document.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from app.core.contracts import DocumentToPostDTO
 from app.core.exceptions import ServiceRejectionError
 from app.core.logging import get_logger
 from app.core.module_sdk import InterceptorError
+from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
 from ._audit import as_reason
@@ -52,6 +54,15 @@ def warehouse_documents() -> WarehouseAPI:
     return warehouse_api
 
 
+async def is_assistant_async(
+    db: AsyncSession, org_id: UUID, user_id: UUID | None
+) -> bool:
+    if user_id is None:
+        return False
+    user = await core_api.users.get_by_id_in_org_async(db, user_id, org_id)
+    return user is not None and user.is_assistant
+
+
 async def document_needs_approval_async(
     db: AsyncSession,
     org_id: UUID,
@@ -68,6 +79,8 @@ async def document_needs_approval_async(
     document a draft is about to become. ``requester_exempt`` is a caller's
     cached answer to the exemption, for many documents of one person.
     """
+    if await is_assistant_async(db, org_id, requester_id):
+        return True
     if requester_exempt is None:
         requester_exempt = await approvals_api.requester_exempt(
             db, org_id, _TARGET, requester_id
@@ -91,6 +104,10 @@ async def documents_needing_approval_async(
 
     The batch form of ``document_needs_approval_async``; the two must agree.
     """
+    assistants = {
+        assistant.id
+        for assistant in await core_api.users.list_assistants_async(db, org_id)
+    }
     exemptions: dict[UUID | None, bool] = {}
     for _, requester_id in documents:
         if requester_id not in exemptions:
@@ -100,7 +117,7 @@ async def documents_needing_approval_async(
     covered = [
         document_id
         for document_id, requester_id in documents
-        if not exemptions[requester_id]
+        if requester_id not in assistants and not exemptions[requester_id]
     ]
     sign_offs = await warehouse_documents().documents_sign_off_async(
         db, org_id, covered
@@ -121,7 +138,11 @@ async def documents_needing_approval_async(
         and await approvals_api.get_active_workflow(db, org_id, _TARGET) is not None
     ):
         required |= left_to_workflow
-    return required
+    return required | {
+        document_id
+        for document_id, requester_id in documents
+        if requester_id in assistants
+    }
 
 
 async def gate_document_async(

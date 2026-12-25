@@ -134,4 +134,45 @@ describe("PhoneListRow", () => {
     expect(within(name).queryByRole("button")).not.toBeInTheDocument();
     expect(within(name).queryByRole("link")).not.toBeInTheDocument();
   });
+
+  it("opens in place, says so, and keeps what it holds out of the way when closed", () => {
+    const row = (expanded: boolean) => (
+      <PhoneList>
+        <PhoneListRow
+          title="Milk"
+          onOpen={() => {}}
+          expanded={expanded}
+          panel={<p>The box to count in</p>}
+        />
+      </PhoneList>
+    );
+    const { rerender } = render(row(false));
+    const name = screen.getByRole("button", { name: "Milk" });
+    expect(name).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("The box to count in")).not.toBeInTheDocument();
+
+    rerender(row(true));
+
+    expect(name).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("The box to count in")).toBeInTheDocument();
+  });
+
+  it("cuts a long name at two lines only while the row is closed", () => {
+    const row = (expanded: boolean) => (
+      <PhoneList>
+        <PhoneListRow
+          title={<>Wholemeal rye flour</>}
+          onOpen={() => {}}
+          expanded={expanded}
+        />
+      </PhoneList>
+    );
+    const { rerender } = render(row(false));
+    const name = screen.getByText("Wholemeal rye flour");
+    expect(name).toHaveClass("line-clamp-2");
+
+    rerender(row(true));
+
+    expect(name).not.toHaveClass("line-clamp-2");
+  });
 });

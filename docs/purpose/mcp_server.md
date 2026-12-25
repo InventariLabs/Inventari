@@ -13,7 +13,8 @@ request in its own envelope, and revision 2025-11-25 for one that opens with the
 handshake, at one endpoint (`/api/v1/mcp-server/mcp`). A request authenticates with an API key from
 **API Keys**, acts only in
 the key's organization, and sees what that key's permission list allows: `items:read` for stock,
-batches and expiry, `locations:read` for the location tree, `items:write` for the two writes. A key
+batches and expiry, `locations:read` for the location tree, `items:write` for the two writes, `warehouse:write` and
+`warehouse:read` for a receipt. A key
 is offered only the tools it may call, described in the request's language. The
 seven read tools (`search_items`, `get_item`, `list_locations`, `get_location_tree`,
 `get_stock_levels`, `list_lots`, `get_expiring_soon`) and the two resources (workspace overview,
@@ -24,6 +25,9 @@ guarded writes go through the Core too: `create_item` opens a record through the
 service, with its opening movement and history reason, and `correct_stock` follows the stock-take
 posting path — the group locked, one quantity write that posts the movement, the register's copy
 through **Warehouse**, the reason in the history and the organization journal.
+Neither is offered to an assistant account, and the stock writers refuse it. What an assistant
+writes is `prepare_receipt`: one supplier document as one receipt in **Warehouse**, which moves no
+stock and waits for a person, and `get_receipt_status` reads the decision back.
 
 The host and origin allow-list is part of the boundary: an organization names the deployed hosts it
 answers on, and the SDK's transport security refuses every other `Host`/`Origin`.
@@ -42,10 +46,10 @@ identity the tool handlers read.
 and the SDK's transport security.
 
 ## Deliberately not done
-- **No document writes.** A receipt, an issue or a transfer is a document with its own screen,
-  approval and printout, and it stays in **Warehouse**. The two writes here are the smallest pair
-  that lets an agent correct what it was asked about: a new record and a counted quantity with a
-  reason. They are not a second document workflow.
+- **No document is confirmed, received or posted here.** A receipt can be prepared, because reading
+  a supplier's paper is the work an agent saves; deciding about it and counting the goods in happen
+  on the document's own screen in **Warehouse**. Issues and transfers are not prepared here.
+- **No model of its own.** The agent reads the photo or the PDF; the tool takes what it read.
 - **No administrative tools.** A key cannot list users, change settings, manage modules or issue
   other keys through MCP, so a leaked key cannot escalate through the endpoint.
 - **No OAuth in phase 1.** The bearer API key is the documented deviation for a self-hosted

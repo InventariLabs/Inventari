@@ -21,7 +21,7 @@ from mcp_types import Tool as MCPTool
 
 from app.core.module_sdk import get_current_lang, get_module_error_message
 
-from ._identity import MODULE_NAME, may
+from ._identity import MODULE_NAME, is_assistant, may
 
 TOOL_PERMISSIONS: dict[str, str] = {
     'search_items': 'items:read',
@@ -33,7 +33,13 @@ TOOL_PERMISSIONS: dict[str, str] = {
     'get_expiring_soon': 'items:read',
     'create_item': 'items:write',
     'correct_stock': 'items:write',
+    'prepare_receipt': 'warehouse:write',
+    'get_receipt_status': 'warehouse:read',
 }
+
+#: The tools that change stock at the call. A person's key has them; an
+#: assistant prepares a document instead and a person approves it.
+CHANGE_STOCK_AT_ONCE = frozenset({'create_item', 'correct_stock'})
 
 RESOURCE_PERMISSIONS: dict[str, str] = {
     'inventari://org/overview': 'items:read',
@@ -45,18 +51,26 @@ def _text(key: str) -> str:
     return get_module_error_message(MODULE_NAME, key, get_current_lang())
 
 
+def _is_offered(tool: str) -> bool:
+    if is_assistant() and tool in CHANGE_STOCK_AT_ONCE:
+        return False
+    return may(TOOL_PERMISSIONS[tool])
+
+
 def offered_tools(tools: list[MCPTool]) -> list[MCPTool]:
     """The tools the caller may use, described in the caller's language."""
     offered = []
     for tool in tools:
-        if not may(TOOL_PERMISSIONS[tool.name]):
+        if not _is_offered(tool.name):
             continue
         prefix = f'tool_{tool.name}'
         # The SDK hands out the one schema it registered; the words of this
         # request go into a copy.
         schema: dict[str, Any] = copy.deepcopy(tool.input_schema)
-        for argument, declared in schema.get('properties', {}).items():
-            declared['description'] = _text(f'{prefix}_arg_{argument}')
+        described = [schema, *schema.get('$defs', {}).values()]
+        for part in described:
+            for argument, declared in part.get('properties', {}).items():
+                declared['description'] = _text(f'{prefix}_arg_{argument}')
         offered.append(
             tool.model_copy(
                 update={
@@ -89,10 +103,10 @@ def offered_resources(resources: list[MCPResource]) -> list[MCPResource]:
 
 def instructions() -> str:
     """How to use the server, naming no tool the caller's key cannot call."""
-    needed = dict.fromkeys(TOOL_PERMISSIONS.values())
+    needed = dict.fromkeys(
+        permission for tool, permission in TOOL_PERMISSIONS.items() if _is_offered(tool)
+    )
     parts = ['instructions'] + [
-        f'instructions_{permission.replace(":", "_")}'
-        for permission in needed
-        if may(permission)
+        f'instructions_{permission.replace(":", "_")}' for permission in needed
     ]
     return ' '.join(_text(part) for part in parts)

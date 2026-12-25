@@ -229,6 +229,41 @@ async def list_equipment_assets_async(
     return items, total, assigned
 
 
+async def list_all_equipment_assets_async(
+    db: AsyncSession,
+    org_id: UUID,
+    *,
+    search: str | None = None,
+    category_id: UUID | None = None,
+    hide_retired: bool = False,
+    item_ids: Collection[UUID] | None = None,
+) -> tuple[list[Item], dict[UUID, Holder]]:
+    """Every asset the filters match, with each one's holder.
+
+    For an answer about the whole fleet: stopping at one page would silently
+    leave the rest of it out.
+    """
+    items: list[Item] = []
+    holders: dict[UUID, Holder] = {}
+    offset = 0
+    while True:
+        found, total, held = await list_equipment_assets_async(
+            db,
+            org_id,
+            search=search,
+            category_id=category_id,
+            hide_retired=hide_retired,
+            item_ids=item_ids,
+            limit=1000,
+            offset=offset,
+        )
+        items.extend(found)
+        holders.update(held)
+        offset += len(found)
+        if not found or offset >= total:
+            return items, holders
+
+
 async def get_asset_async(
     db: AsyncSession, org_id: UUID, item_id: UUID, *, include_archived: bool = False
 ) -> ItemDTO | None:

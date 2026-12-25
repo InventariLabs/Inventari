@@ -11,6 +11,7 @@ from ._router_bulk import router as bulk_router
 from ._router_campaigns import router as campaigns_router
 from ._router_dashboard import router as dashboard_router
 from ._router_import import router as import_router
+from ._router_inspections import router as inspections_router
 from ._router_maintenance import router as maintenance_router
 from ._router_models import router as models_router
 from ._router_my_assets import router as my_assets_router
@@ -33,6 +34,7 @@ router.include_router(approvals_router, dependencies=_MODULE_DEPS)
 router.include_router(my_assets_router, dependencies=_MODULE_DEPS)
 router.include_router(models_router, dependencies=_MODULE_DEPS)
 router.include_router(maintenance_router, dependencies=_MODULE_DEPS)
+router.include_router(inspections_router, dependencies=_MODULE_DEPS)
 router.include_router(dashboard_router, dependencies=_MODULE_DEPS)
 router.include_router(import_router, dependencies=_MODULE_DEPS)
 router.include_router(protocols_router, dependencies=_MODULE_DEPS)

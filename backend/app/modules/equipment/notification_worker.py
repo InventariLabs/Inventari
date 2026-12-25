@@ -1,9 +1,11 @@
-"""Scheduled in-app alerts: ending warranties, overdue returns, maintenance due."""
+"""Scheduled in-app alerts: ending warranties, overdue returns, maintenance and
+inspections due."""
 
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import NotificationDedupKey
@@ -13,7 +15,12 @@ from app.core.public_api import core_api
 
 from . import _notification_labels as _labels
 from ._holder import PLACE, holder_of_assignment
-from .models import EquipmentAssignment, EquipmentMaintenanceLog
+from ._inspection_terms import Term, load_terms_async
+from .models import (
+    EquipmentAssignment,
+    EquipmentInspectionReminder,
+    EquipmentMaintenanceLog,
+)
 
 logger = get_logger(__name__)
 
@@ -94,8 +101,13 @@ async def run_equipment_notification_check_async(db: AsyncSession) -> None:
                 db, org.id, days=warranty_days, country=org.country
             )
             await _check_overdue(db, org.id)
+            planned = await _check_inspections(db, org.id, country=org.country)
             await _check_maintenance(
-                db, org.id, days=maintenance_days, country=org.country
+                db,
+                org.id,
+                days=maintenance_days,
+                country=org.country,
+                planned=planned,
             )
             await db.commit()
         except Exception:  # worker loop must never crash
@@ -234,8 +246,110 @@ async def _get_equipment_item_ids(db: AsyncSession, org_id: UUID) -> set[UUID]:
     return {item.id for item in items}
 
 
+async def _claim_reminders(
+    db: AsyncSession, org_id: UUID, keys: list[tuple[UUID, UUID, date, str]]
+) -> list[tuple[UUID, UUID, date, str]]:
+    """The *keys* nobody has been reminded of yet, now marked as sent.
+
+    The unique index decides, so two runs at once remind of a term once.
+    """
+    if not keys:
+        return []
+    marker = EquipmentInspectionReminder
+    claimed = await db.execute(
+        insert(marker)
+        .values(
+            [
+                {
+                    'organization_id': org_id,
+                    'plan_id': plan_id,
+                    'item_id': item_id,
+                    'due_date': due_date,
+                    'kind': kind,
+                }
+                for plan_id, item_id, due_date, kind in keys
+            ]
+        )
+        .on_conflict_do_nothing(
+            index_elements=['plan_id', 'item_id', 'due_date', 'kind']
+        )
+        .returning(marker.plan_id, marker.item_id, marker.due_date, marker.kind)
+    )
+    fresh = {tuple(row) for row in claimed}
+    return [key for key in keys if key in fresh]
+
+
+async def _check_inspections(
+    db: AsyncSession, org_id: UUID, *, country: str | None = None
+) -> set[tuple[UUID, date]]:
+    """Remind of each term once ahead, by its plan's lead, and once overdue.
+
+    Returns the (asset, day) pairs a plan covers, so the service log does not
+    remind of the same date a second time. A failed term has no reminder: its
+    asset is already out of use.
+    """
+    terms = await load_terms_async(db, org_id)
+    if not terms:
+        return set()
+    today = await core_api.organizations.today_async(db, org_id)
+    due: dict[tuple[UUID, UUID, date, str], Term] = {}
+    for term in terms:
+        if term.failed:
+            continue
+        days_left = (term.due_date - today).days
+        if days_left < 0:
+            kind = 'OVERDUE'
+        elif days_left <= term.plan.reminder_days:
+            kind = 'AHEAD'
+        else:
+            continue
+        due[(term.plan.id, term.item.id, term.due_date, kind)] = term
+    for key in await _claim_reminders(db, org_id, list(due)):
+        term, kind = due[key], key[3]
+        days_left = (term.due_date - today).days
+        if kind == 'OVERDUE':
+            titles = _labels.INSPECTION_OVERDUE_TITLE
+            texts = _labels.INSPECTION_OVERDUE_CONTENT
+        else:
+            titles = _labels.INSPECTION_AHEAD_TITLE
+            texts = (
+                _labels.INSPECTION_AHEAD_CONTENT
+                if days_left
+                else _labels.INSPECTION_TODAY_CONTENT
+            )
+        notifications = await core_api.notifications.notify_org_admins_async(
+            db,
+            org_id,
+            title=core_api.notifications.localize(titles, item=term.item.name),
+            content={
+                lang: text.format(
+                    plan=term.plan.name,
+                    item=term.item.name,
+                    days=_labels.counted_days(days_left, lang),
+                    date=format_date_for(lang, term.due_date, country=country),
+                )
+                for lang, text in texts.items()
+            },
+            notification_type='warning',
+            link=f'/equipment/{term.item.id}?tab=maintenance',
+            meta_data={
+                'type': 'equipment_inspection',
+                'plan_id': str(term.plan.id),
+                'item_id': str(term.item.id),
+                'days_left': days_left,
+            },
+        )
+        await core_api.notifications.publish_async(db, notifications)
+    return {(term.item.id, term.due_date) for term in terms}
+
+
 async def _check_maintenance(
-    db: AsyncSession, org_id: UUID, days: int, *, country: str | None = None
+    db: AsyncSession,
+    org_id: UUID,
+    days: int,
+    *,
+    country: str | None = None,
+    planned: set[tuple[UUID, date]] | None = None,
 ) -> None:
     today = await core_api.organizations.today_async(db, org_id)
     window = today + timedelta(days=days)
@@ -256,6 +370,8 @@ async def _check_maintenance(
         if next_date_raw is None:
             continue
         next_date = _as_date(next_date_raw)
+        if planned and (log.item_id, next_date) in planned:
+            continue
         if today <= next_date <= window:
             if await _already_notified_today(
                 db,

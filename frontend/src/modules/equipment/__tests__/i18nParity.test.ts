@@ -100,7 +100,8 @@ describe("equipment i18n parity", () => {
       // module's own keys, which is why it is a catalog namespace and not
       // shell copy.
       // removed `_vocabulary` — dev-only SSOT notes, not UI strings.
-      expect(Object.keys(catalog).length).toBe(36);
+      // `inspections` carries the inspection plans and their due list.
+      expect(Object.keys(catalog).length).toBe(37);
     },
   );
 

@@ -1,5 +1,5 @@
 import { extractApiError } from "@/lib/errors";
-import { useState, useMemo } from "react";
+import { useState, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2, RefreshCw, ShoppingCart, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
@@ -12,7 +12,12 @@ import IngredientRow, { statusDot } from "./IngredientRow";
 import { Button } from "@/components/ui/Button";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { useCanWrite } from "@/hooks/useCanWrite";
-import { useLocalStorage } from "@/module-sdk";
+import {
+  FoldRow,
+  RecordFrame,
+  useLocalStorage,
+  useRecordOnPhone,
+} from "@/module-sdk";
 import ServingsSelector from "./ServingsSelector";
 import { Card } from "@/components/ui/Card";
 import { useModules } from "@/contexts/ModulesContext";
@@ -125,9 +130,12 @@ function LegendEntry({
         ? `${t("availability.missing")}: ${shortages.join(", ")}`
         : `${t(`availability.${status}`)} ${count}`;
   return (
-    <span className="flex items-center gap-1" title={tooltip}>
+    <span
+      className="flex min-w-0 items-center gap-1 [overflow-wrap:anywhere]"
+      title={tooltip}
+    >
       <span
-        className={`w-1.5 h-1.5 rounded-full inline-block ${
+        className={`inline-block size-1.5 shrink-0 rounded-full ${
           statusDot[status === "shortage" ? "missing" : status] ??
           statusDot.unknown
         }`}
@@ -140,22 +148,17 @@ function LegendEntry({
 /** The shopping list the reader last picked on a recipe card. */
 const PICKED_LIST_STORAGE_KEY = "recipes:shopping-list-target";
 
-interface RecipeAvailabilityCheckerProps {
-  recipeId: string;
-  activeServings: number;
-  onServingsChange: (n: number) => void;
-}
-
-export default function RecipeAvailabilityChecker({
+/** Puts what the recipe lacks on a shopping list, the chosen one if several. */
+function AddMissingToList({
   recipeId,
   activeServings,
-  onServingsChange,
-}: RecipeAvailabilityCheckerProps) {
+  hasMissing,
+}: {
+  recipeId: string;
+  activeServings: number;
+  hasMissing: boolean;
+}) {
   const { t } = useTranslation("recipes");
-
-  const availabilityQuery = useRecipeAvailability(recipeId, activeServings);
-  const avail = availabilityQuery.data;
-
   const addToShoppingListMutation = useAddToShoppingList(recipeId);
   const {
     data: openLists = [],
@@ -225,6 +228,127 @@ export default function RecipeAvailabilityChecker({
     }
   };
 
+  if (!shoppingListsEnabled || !canWrite) return null;
+
+  return (
+    <div className="flex flex-wrap items-end gap-2 max-md:w-full">
+      {openLists.length > 1 && (
+        <NativeSelect
+          label={t("shopping.target_list_label")}
+          value={targetListId}
+          onChange={(event) => setPickedListId(event.target.value)}
+          wrapperClassName="min-w-0 sm:max-w-56"
+        >
+          {openLists.map((list) => (
+            <option key={list.id} value={list.id}>
+              {list.name}
+            </option>
+          ))}
+        </NativeSelect>
+      )}
+      {listsFailed && (
+        <p role="alert" className="text-xs text-on-muted">
+          {t("shopping.lists_unavailable")}
+        </p>
+      )}
+      <Button
+        variant="secondary"
+        size="sm"
+        // As tall as the list select beside it.
+        className="shrink-0 max-md:min-w-full md:h-10"
+        onClick={handleAddToShoppingList}
+        // Until the open lists are known the target is unknown: a click
+        // now would omit the list id and start a new list.
+        disabled={
+          !hasMissing || addToShoppingListMutation.isPending || listsLoading
+        }
+        title={
+          !hasMissing
+            ? t("availability.add_missing_disabled_tooltip")
+            : undefined
+        }
+      >
+        {addToShoppingListMutation.isPending ? (
+          <Loader2 size={16} className="animate-spin" />
+        ) : (
+          <ShoppingCart size={16} />
+        )}
+        {t("shopping.add_missing_button")}
+      </Button>
+    </div>
+  );
+}
+
+/** The ingredients on a phone: a frame with a line each. */
+function IngredientFrame({
+  recipeId,
+  loading,
+  empty,
+  main,
+  spices,
+  servings,
+  footer,
+}: {
+  recipeId: string;
+  loading: boolean;
+  empty: boolean;
+  main: IngredientAvailability[];
+  spices: IngredientAvailability[];
+  servings: ReactNode;
+  footer: ReactNode;
+}) {
+  const { t } = useTranslation("recipes");
+  const lineOf = (ing: IngredientAvailability) => (
+    <IngredientRow
+      key={ing.ingredient_id}
+      ingredient={ing}
+      recipeId={recipeId}
+      asLine
+    />
+  );
+  return (
+    <RecordFrame title={t("recipe.ingredients")} aside={servings}>
+      {loading && (
+        <div className="flex justify-center py-4">
+          <Loader2 size={18} className="animate-spin text-on-muted" />
+        </div>
+      )}
+      {empty && (
+        <p className="py-3 text-sm text-on-muted">
+          {t("recipe.no_ingredients")}
+        </p>
+      )}
+      {main.map(lineOf)}
+      {spices.length > 0 && (
+        <FoldRow
+          title={`${t("recipe.spices_section")} (${spices.length})`}
+          data-testid="recipe-spices"
+        >
+          <div className="divide-y divide-border">{spices.map(lineOf)}</div>
+        </FoldRow>
+      )}
+      {footer}
+    </RecordFrame>
+  );
+}
+
+interface RecipeAvailabilityCheckerProps {
+  recipeId: string;
+  activeServings: number;
+  onServingsChange: (n: number) => void;
+}
+
+export default function RecipeAvailabilityChecker({
+  recipeId,
+  activeServings,
+  onServingsChange,
+}: RecipeAvailabilityCheckerProps) {
+  const { t } = useTranslation("recipes");
+  const isPhone = useRecordOnPhone();
+
+  const availabilityQuery = useRecipeAvailability(recipeId, activeServings);
+  const avail = availabilityQuery.data;
+
   // Live exactly when the backend would put a line on the list: the same
   // statuses, and the "Always at home" flag closes the last gap — the backend
   // skips those lines after the predicate, and with it the door stayed open
@@ -260,6 +384,58 @@ export default function RecipeAvailabilityChecker({
     return { mainIngredients: main, spiceIngredients: spices };
   }, [avail?.ingredients]);
 
+  const servings = (
+    <ServingsSelector
+      value={activeServings}
+      onChange={onServingsChange}
+      unit={t("recipe.servings_unit", { count: activeServings })}
+      size="lg"
+    >
+      <Button
+        size="icon"
+        variant="ghost"
+        onClick={() => availabilityQuery.refetch()}
+        disabled={availabilityQuery.isFetching}
+        className="ml-1"
+        aria-label={t("a11y.refresh_availability")}
+        title={t("a11y.refresh_availability")}
+      >
+        <RefreshCw
+          size={16}
+          className={availabilityQuery.isFetching ? "animate-spin" : ""}
+        />
+      </Button>
+    </ServingsSelector>
+  );
+  const footer = avail && avail.ingredients.length > 0 && (
+    <div className="flex flex-wrap items-center justify-between gap-2 max-md:py-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-muted">
+        {legendEntries(avail.ingredients, shortages).map((entry) => (
+          <LegendEntry key={entry.status} entry={entry} t={t} />
+        ))}
+      </div>
+      <AddMissingToList
+        recipeId={recipeId}
+        activeServings={activeServings}
+        hasMissing={hasMissing ?? false}
+      />
+    </div>
+  );
+
+  if (isPhone) {
+    return (
+      <IngredientFrame
+        recipeId={recipeId}
+        loading={availabilityQuery.isLoading}
+        empty={avail?.ingredients.length === 0}
+        main={mainIngredients}
+        spices={spiceIngredients}
+        servings={servings}
+        footer={footer}
+      />
+    );
+  }
+
   return (
     <Card className="p-0 shadow-sm">
       {/* Header: title + serving adjuster */}
@@ -267,27 +443,7 @@ export default function RecipeAvailabilityChecker({
         <h2 className="text-sm font-semibold text-on-secondary">
           {t("recipe.ingredients")}
         </h2>
-        <ServingsSelector
-          value={activeServings}
-          onChange={onServingsChange}
-          unit={t("recipe.servings_unit", { count: activeServings })}
-          size="lg"
-        >
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={() => availabilityQuery.refetch()}
-            disabled={availabilityQuery.isFetching}
-            className="ml-1"
-            aria-label={t("a11y.refresh_availability")}
-            title={t("a11y.refresh_availability")}
-          >
-            <RefreshCw
-              size={16}
-              className={availabilityQuery.isFetching ? "animate-spin" : ""}
-            />
-          </Button>
-        </ServingsSelector>
+        {servings}
       </div>
 
       {/* Ingredient rows */}
@@ -342,66 +498,10 @@ export default function RecipeAvailabilityChecker({
       </div>
 
       {/* Legend + shopping list */}
-      {avail && avail.ingredients.length > 0 && (
+      {footer && (
         <div className="px-5 pb-3 pt-1 flex flex-col gap-2">
           {/* Subtle stock legend (only statuses present on the list) + compact CTA */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-muted">
-              {legendEntries(avail.ingredients, shortages).map((entry) => (
-                <LegendEntry key={entry.status} entry={entry} t={t} />
-              ))}
-            </div>
-
-            {shoppingListsEnabled && canWrite && (
-              <div className="flex flex-wrap items-end gap-2">
-                {openLists.length > 1 && (
-                  <NativeSelect
-                    label={t("shopping.target_list_label")}
-                    value={targetListId}
-                    onChange={(event) => setPickedListId(event.target.value)}
-                    wrapperClassName="min-w-0 sm:max-w-56"
-                  >
-                    {openLists.map((list) => (
-                      <option key={list.id} value={list.id}>
-                        {list.name}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                )}
-                {listsFailed && (
-                  <p role="alert" className="text-xs text-on-muted">
-                    {t("shopping.lists_unavailable")}
-                  </p>
-                )}
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  // As tall as the list select beside it.
-                  className="shrink-0 md:h-10"
-                  onClick={handleAddToShoppingList}
-                  // Until the open lists are known the target is unknown: a click
-                  // now would omit the list id and start a new list.
-                  disabled={
-                    !hasMissing ||
-                    addToShoppingListMutation.isPending ||
-                    listsLoading
-                  }
-                  title={
-                    !hasMissing
-                      ? t("availability.add_missing_disabled_tooltip")
-                      : undefined
-                  }
-                >
-                  {addToShoppingListMutation.isPending ? (
-                    <Loader2 size={16} className="animate-spin" />
-                  ) : (
-                    <ShoppingCart size={16} />
-                  )}
-                  {t("shopping.add_missing_button")}
-                </Button>
-              </div>
-            )}
-          </div>
+          {footer}
         </div>
       )}
     </Card>

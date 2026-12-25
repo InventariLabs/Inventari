@@ -35,6 +35,7 @@ from .services import (
     _to_assignment_schema,
     _update_equipment_status,
 )
+from .status_machine import OUT_OF_USE
 
 logger = get_logger(__name__)
 
@@ -254,7 +255,12 @@ async def checkin(
     assignment.checkin_notes = data.checkin_notes
     assignment.checkin_condition = data.checkin_condition
 
-    if data.checkin_condition in SERVICE_CONDITIONS:
+    held = await core_api.items.get_async(db, org_id, assignment.item_id)
+    was = (held.meta_data or {}).get('equipment', {}) if held else {}
+    if was.get('equipment_status') == OUT_OF_USE:
+        # A return does not make a failed asset fit to use.
+        new_status = OUT_OF_USE
+    elif data.checkin_condition in SERVICE_CONDITIONS:
         new_status = 'MAINTENANCE'
     else:
         new_status = 'AVAILABLE'

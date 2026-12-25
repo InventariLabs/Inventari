@@ -2,14 +2,13 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
+import { FoldRow, useRecordOnPhone } from "@/module-sdk";
 
 interface CollapsibleDetailSectionProps {
   title: string;
   open: boolean;
   onToggle: () => void;
   children: React.ReactNode;
-  /** Padding around the body. Off for a body that brings its own. */
-  padded?: boolean;
   className?: string;
 }
 
@@ -21,15 +20,24 @@ interface CollapsibleDetailSectionProps {
  * `text-on-secondary`; one had a transition, the others did not; all three
  * hand-rolled `bg-surface-card rounded-2xl border` instead of `<Card>`, at the
  * 2xl radius that belongs to modals rather than the xl that belongs to cards.
+ *
+ * On a phone it is a row of the frame the page puts the sections in.
  */
 export function CollapsibleDetailSection({
   title,
   open,
   onToggle,
   children,
-  padded = true,
   className,
 }: CollapsibleDetailSectionProps) {
+  const isPhone = useRecordOnPhone();
+  if (isPhone) {
+    return (
+      <FoldRow title={title} open={open} onOpenChange={onToggle}>
+        {open && children}
+      </FoldRow>
+    );
+  }
   return (
     <Card className={cn("p-0 shadow-sm overflow-hidden", className)}>
       <Button
@@ -46,7 +54,7 @@ export function CollapsibleDetailSection({
           <ChevronDown size={16} aria-hidden="true" className="text-on-muted" />
         )}
       </Button>
-      {open && <div className={cn(padded && "px-5 pb-4")}>{children}</div>}
+      {open && <div className="px-5 pb-4">{children}</div>}
     </Card>
   );
 }

@@ -1,14 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  ChefHat,
-  Clock,
-  Flame,
-  Camera,
-  Trash2,
-  Loader2,
-  Edit2,
-  AlertTriangle,
-} from "lucide-react";
+import { ChefHat, Clock, Flame, Edit2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -16,6 +6,9 @@ import { Input } from "@/components/ui/Input";
 import type { Recipe } from "@/modules/recipes/types/core";
 import type { RecipeCost } from "@/modules/recipes/types/nutrition";
 import { formatMoney, formatNumberLocale } from "@/utils/formatters";
+import { useRecordOnPhone } from "@/module-sdk";
+import { RecipeCover } from "./RecipeCover";
+import { RecipeFactsPhone } from "./RecipeFactsPhone";
 
 interface RecipeHeroCardProps {
   recipe: Recipe;
@@ -93,98 +86,50 @@ export function RecipeHeroCard({
   canWrite = true,
   t,
 }: RecipeHeroCardProps) {
-  const imageInputRef = useRef<HTMLInputElement>(null);
-  // A cover that will not load leaves a frame with nothing in it and no
-  // reason given. Covers are the app's own files now, so this is rare — but
-  // a file can still be missing, and an empty frame explains nothing.
-  const [coverBroken, setCoverBroken] = useState(false);
-  useEffect(() => setCoverBroken(false), [recipe.image_url]);
-  const hasCover = Boolean(recipe.image_url) && !coverBroken;
+  const isPhone = useRecordOnPhone();
+  const allergenBadges = recipe.allergens?.map((key) => (
+    <Badge key={key} variant="warning">
+      {t(`recipes:allergens.${key}`)}
+    </Badge>
+  ));
+  if (isPhone) {
+    return (
+      <RecipeFactsPhone
+        recipe={recipe}
+        nutritionCalories={nutritionCalories}
+        cost={cost}
+        currency={currency}
+        canWrite={canWrite}
+        photo={
+          <RecipeCover
+            asRow
+            recipe={recipe}
+            canWrite={canWrite}
+            uploading={uploadImageMutation.isPending}
+            deleting={deleteImageMutation.isPending}
+            onUpload={onImageUpload}
+            onDelete={onDeleteImage}
+          />
+        }
+        allergenBadges={allergenBadges}
+        onEditRequest={onEditRequest}
+        tagInput={tagInput}
+        onTagInputChange={onTagInputChange}
+        onAddTag={onAddTag}
+      />
+    );
+  }
 
   return (
     <Card className="p-0 overflow-hidden shadow-sm">
-      <div className="relative">
-        {hasCover ? (
-          <img
-            src={recipe.image_url ?? ""}
-            alt={recipe.name}
-            loading="lazy"
-            onError={() => setCoverBroken(true)}
-            // A photo's shape, not a strip. A fixed 176px band on a wide card
-            // is nearer 3:1 than anything a camera produces, so every cover
-            // was shown as a slice through its middle — which is how one
-            // picture came to look like two side by side.
-            className="w-full aspect-[16/9] max-h-72 object-cover"
-          />
-        ) : (
-          <div className="w-full">
-            {coverBroken && (
-              <p className="flex items-center justify-center gap-1.5 px-3 pt-3 text-xs text-on-muted">
-                <AlertTriangle size={12} className="shrink-0" />
-                {t("recipes:image.unavailable")}
-              </p>
-            )}
-            {canWrite && (
-              <Button
-                size="content"
-                type="button"
-                variant="secondary"
-                onClick={() => imageInputRef.current?.click()}
-                disabled={uploadImageMutation.isPending}
-                className="w-full h-24 bg-surface-inset/60 hover:bg-surface-inset text-on-secondary hover:text-on text-sm font-medium"
-              >
-                {uploadImageMutation.isPending ? (
-                  <Loader2 size={16} className="animate-spin" />
-                ) : (
-                  <Camera size={16} />
-                )}
-                {t("recipes:image.upload")}
-              </Button>
-            )}
-          </div>
-        )}
-        {hasCover && canWrite && (
-          <div className="absolute top-2 right-2 flex gap-1">
-            <Button
-              size="icon"
-              variant="ghost"
-              onClick={() => imageInputRef.current?.click()}
-              disabled={uploadImageMutation.isPending}
-              className="bg-surface-card/80 backdrop-blur-sm"
-              title={t("recipes:image.upload")}
-              aria-label={t("recipes:image.upload")}
-            >
-              {uploadImageMutation.isPending ? (
-                <Loader2 size={16} className="animate-spin" />
-              ) : (
-                <Camera size={16} />
-              )}
-            </Button>
-            <Button
-              size="icon"
-              variant="ghostDanger"
-              onClick={onDeleteImage}
-              disabled={deleteImageMutation.isPending}
-              className="bg-surface-card/80 backdrop-blur-sm"
-              title={t("recipes:image.delete")}
-              aria-label={t("recipes:image.delete")}
-            >
-              {deleteImageMutation.isPending ? (
-                <Loader2 size={16} className="animate-spin" />
-              ) : (
-                <Trash2 size={16} />
-              )}
-            </Button>
-          </div>
-        )}
-        <input
-          ref={imageInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={onImageUpload}
-        />
-      </div>
+      <RecipeCover
+        recipe={recipe}
+        canWrite={canWrite}
+        uploading={uploadImageMutation.isPending}
+        deleting={deleteImageMutation.isPending}
+        onUpload={onImageUpload}
+        onDelete={onDeleteImage}
+      />
       <div className="p-5">
         <div className="flex items-center gap-3 text-xs text-on-secondary">
           {nutritionCalories != null && nutritionCalories > 0 && (
@@ -223,11 +168,7 @@ export function RecipeHeroCard({
               <AlertTriangle size={11} className="text-amber-600" />
               {t("recipes:allergens.title")}:
             </span>
-            {recipe.allergens.map((key) => (
-              <Badge key={key} variant="warning">
-                {t(`recipes:allergens.${key}`)}
-              </Badge>
-            ))}
+            {allergenBadges}
             <p className="basis-full text-xs text-on-muted">
               {t("recipes:allergens.note")}
             </p>

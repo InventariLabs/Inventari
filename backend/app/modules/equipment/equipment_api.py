@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import ItemDTO
 from app.core.public_api import core_api
 
-from ._assets_service import list_equipment_assets_async
+from ._assets_service import list_all_equipment_assets_async
 from ._schemas_assignment import AssignmentCheckin, AssignmentCreate, AssignmentSchema
 from .models import EquipmentAssignment
 
@@ -137,26 +137,16 @@ class EquipmentAPI:
         """
         if not await EquipmentAPI.is_enabled_async(db, org_id):
             return []
-        # Walk every page: stopping at one would silently make the rest of the
-        # fleet unbookable.
+        found, _holders = await list_all_equipment_assets_async(
+            db,
+            org_id,
+            search=search,
+            category_id=category_id,
+            hide_retired=not include_retired,
+            item_ids=item_ids,
+        )
         items: list[Any] = []
-        offset = 0
-        page = 1000
-        while True:
-            found, total, _holders = await list_equipment_assets_async(
-                db,
-                org_id,
-                search=search,
-                category_id=category_id,
-                hide_retired=not include_retired,
-                item_ids=item_ids,
-                limit=page,
-                offset=offset,
-            )
-            items.extend(found)
-            offset += len(found)
-            if not found or offset >= total:
-                break
+        items.extend(found)
         ids = [item.id for item in items]
         open_assignments: dict[UUID, EquipmentAssignment] = {}
         if ids:

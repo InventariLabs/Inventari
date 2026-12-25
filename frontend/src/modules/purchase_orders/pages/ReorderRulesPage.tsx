@@ -12,9 +12,14 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { InlineQueryError, QueryFailure } from "@/components/ui/QueryResult";
 import { usePartnerPicker } from "@/hooks/usePartnerPicker";
-import { SUPPLIER_ROLE_TYPES, PageActions } from "@/module-sdk";
-import { LocationCombobox } from "@/module-sdk";
-import { useLocationsById } from "@/module-sdk";
+import {
+  LocationCombobox,
+  PageActions,
+  PhoneListTop,
+  SUPPLIER_ROLE_TYPES,
+  useLocationsById,
+  useRecordOnPhone,
+} from "@/module-sdk";
 import { extractApiError } from "@/lib/errors";
 import {
   documentsProductsApi,
@@ -36,6 +41,78 @@ import {
   emptyForm,
   type RuleFormState,
 } from "../components/ReorderRuleFormModal";
+
+/**
+ * The search, the place filter and the count: one bar over the table, and on
+ * a phone the search with the filter in its sheet.
+ */
+function RulesTop({
+  search,
+  onSearch,
+  location,
+  onLocation,
+  shown,
+  total,
+}: {
+  search: string;
+  onSearch: (value: string) => void;
+  location: string;
+  onLocation: (id: string) => void;
+  shown: number;
+  total: number;
+}) {
+  const { t } = useTranslation("purchase_orders");
+  const onPhone = useRecordOnPhone();
+  const searchProps = {
+    value: search,
+    onChange: onSearch,
+    placeholder: t("reorderRules.searchPlaceholder"),
+  };
+  const countLabel = t("reorderRules.count", { count: total });
+  const place = {
+    creatable: false,
+    value: location,
+    onChange: onLocation,
+    placeholder: t("reorderRules.allLocations"),
+    title: t("reorderRules.location"),
+    clearable: true,
+    clearLabel: t("reorderRules.allLocations"),
+  };
+  if (onPhone) {
+    return (
+      <PhoneListTop
+        search={searchProps}
+        sheet={{
+          activeCount: location ? 1 : 0,
+          onClear: () => onLocation(""),
+          children: (
+            <LocationCombobox {...place} label={t("reorderRules.location")} />
+          ),
+        }}
+        summary={`${shown} ${countLabel}`}
+      />
+    );
+  }
+  return (
+    <ListControlBar
+      search={searchProps}
+      resultCount={shown}
+      resultCountLabel={countLabel}
+      primaryAction={
+        <>
+          <RowLabel>{t("reorderRules.location")}</RowLabel>
+          <div className="w-52">
+            <LocationCombobox
+              {...place}
+              singleLine
+              aria-label={t("reorderRules.location")}
+            />
+          </div>
+        </>
+      }
+    />
+  );
+}
 
 export default function ReorderRulesPage() {
   const { t } = useTranslation("purchase_orders");
@@ -276,42 +353,18 @@ export default function ReorderRulesPage() {
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="purchase_orders" />
-      {/* One bar, not a bar beside a second row of its own controls: the
-          search field stretches, the location filter sits at its far end, and
-          the create action is where every other page in this module puts it —
-          in the shell header. Before, the search kept its intrinsic width in a
-          flex row and floated alone at the left. */}
       {/* The count and the search belong to a list. When the list could not
           be read they describe nothing — and "0 rules" beside "11 products
           below minimum stock" reads as a fact about the organization rather
           than as one half of the page having failed. */}
       {!rulesFailed && (
-        <ListControlBar
-          search={{
-            value: search,
-            onChange: setSearch,
-            placeholder: t("reorderRules.searchPlaceholder"),
-          }}
-          resultCount={filtered.length}
-          resultCountLabel={t("reorderRules.count", { count: rules.length })}
-          primaryAction={
-            <>
-              <RowLabel>{t("reorderRules.location")}</RowLabel>
-              <div className="w-52">
-                <LocationCombobox
-                  singleLine
-                  creatable={false}
-                  value={locationFilter}
-                  onChange={setLocationFilter}
-                  placeholder={t("reorderRules.allLocations")}
-                  title={t("reorderRules.location")}
-                  aria-label={t("reorderRules.location")}
-                  clearable
-                  clearLabel={t("reorderRules.allLocations")}
-                />
-              </div>
-            </>
-          }
+        <RulesTop
+          search={search}
+          onSearch={setSearch}
+          location={locationFilter}
+          onLocation={setLocationFilter}
+          shown={filtered.length}
+          total={rules.length}
         />
       )}
 

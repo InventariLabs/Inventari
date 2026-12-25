@@ -88,6 +88,7 @@ const STATUS_LABEL_KEYS = {
   AVAILABLE: "status.available",
   DEPLOYED: "status.deployed",
   MAINTENANCE: "status.maintenance",
+  OUT_OF_USE: "status.out_of_use",
   RETIRED: "status.retired",
 } as const satisfies Record<(typeof ASSET_STATUSES)[number], string>;
 

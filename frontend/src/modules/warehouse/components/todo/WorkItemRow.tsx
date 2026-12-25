@@ -4,7 +4,6 @@ import { MapPin, Trash2, User } from "lucide-react";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import type { WorkItem } from "@/modules/warehouse/types";
@@ -141,8 +140,18 @@ function DueText({ item, short }: { item: WorkItem; short?: boolean }) {
   );
 }
 
+/** How a badge with no colour of its own is drawn: framed in a phone's line of
+ * facts, filled beside a desktop row's sentence. */
+type NeutralBadge = "outline" | "secondary";
+
 /** Whether the stock a backorder waits for is on the shelves, as the server read it. */
-function StockCoverBadge({ cover }: { cover: WorkItem["stock_cover"] }) {
+function StockCoverBadge({
+  cover,
+  neutral,
+}: {
+  cover: WorkItem["stock_cover"];
+  neutral: NeutralBadge;
+}) {
   const { t } = useTranslation("warehouse");
   switch (cover) {
     case "full":
@@ -150,7 +159,7 @@ function StockCoverBadge({ cover }: { cover: WorkItem["stock_cover"] }) {
     case "partial":
       return <Badge variant="warning">{t("todo.stockCover.partial")}</Badge>;
     case "none":
-      return <Badge variant="outline">{t("todo.stockCover.none")}</Badge>;
+      return <Badge variant={neutral}>{t("todo.stockCover.none")}</Badge>;
     default:
       return null;
   }
@@ -162,9 +171,8 @@ function canChooseAssignee(
   canWrite: boolean,
   canAssign: boolean,
   done: boolean,
-  onTake: unknown,
 ): boolean {
-  return canWrite && canAssign && !done && item.kind !== "draft" && !onTake;
+  return canWrite && canAssign && !done && item.kind !== "draft";
 }
 
 /** The task in words; a link to its record where no button opens it. */
@@ -206,11 +214,17 @@ function mayDiscard(item: WorkItem, canWrite: boolean): boolean {
   );
 }
 
-function StageBadge({ item }: { item: WorkItem }) {
+function StageBadge({
+  item,
+  neutral,
+}: {
+  item: WorkItem;
+  neutral: NeutralBadge;
+}) {
   const { t } = useTranslation("warehouse");
   if (item.state !== "in_progress") return null;
   return (
-    <Badge variant="outline">
+    <Badge variant={neutral}>
       {item.stage_holder_name
         ? t("todo.stageWithHolder", {
             stage: t("todo.stage.in_progress"),
@@ -218,39 +232,6 @@ function StageBadge({ item }: { item: WorkItem }) {
           })
         : t("todo.stage.in_progress")}
     </Badge>
-  );
-}
-
-/** The way out of a draft the reader started: asks the page to confirm it. */
-function DraftDiscard({
-  item,
-  sentence,
-  canWrite,
-  onDiscard,
-}: {
-  item: WorkItem;
-  sentence: string;
-  canWrite: boolean;
-  onDiscard?: (item: WorkItem) => void;
-}) {
-  const { t } = useTranslation("warehouse");
-  if (!mayDiscard(item, canWrite) || !onDiscard) return null;
-  return (
-    <>
-      <span
-        aria-hidden="true"
-        className="hidden h-5 w-px shrink-0 bg-border sm:block"
-      />
-      <Button
-        variant="ghostDanger"
-        className="max-sm:w-full"
-        leftIcon={<Trash2 size={16} />}
-        aria-label={t("todo.discardDraftAria", { task: sentence })}
-        onClick={() => onDiscard(item)}
-      >
-        {t("todo.discardDraft")}
-      </Button>
-    </>
   );
 }
 
@@ -264,22 +245,25 @@ function rowVerb(t: TranslateFn, item: WorkItem, compact: boolean) {
     : actionLabel(t, item);
 }
 
-/** The boxes that stand before a task: done, for one's own, and the pick tick. */
-function RowCheckboxes({
-  item,
-  sentence,
-  canWrite,
-  selected,
-  onToggleSelect,
-  onToggleDone,
-}: {
+interface RowMarkProps {
   item: WorkItem;
   sentence: string;
   canWrite: boolean;
   selected?: boolean;
   onToggleSelect?: (id: string) => void;
   onToggleDone: (item: WorkItem, done: boolean) => void;
-}) {
+}
+
+/** The boxes that stand before a phone's task: done, for one's own, and the pick
+ * tick. */
+function PhoneCheckboxes({
+  item,
+  sentence,
+  canWrite,
+  selected,
+  onToggleSelect,
+  onToggleDone,
+}: RowMarkProps) {
   const { t } = useTranslation("warehouse");
   return (
     <>
@@ -308,10 +292,136 @@ function RowCheckboxes({
   );
 }
 
+/** A desktop row's first column: a round mark for one's own task done, a square
+ * box for a dispatch to pick with others. It keeps its width while empty, so
+ * the sentences start at one edge under every filter. */
+function RowMark({
+  item,
+  sentence,
+  canWrite,
+  selected,
+  onToggleSelect,
+  onToggleDone,
+}: RowMarkProps) {
+  const { t } = useTranslation("warehouse");
+  if (!canWrite) return null;
+  return (
+    <div className="col-start-1 flex w-8 items-center">
+      {item.kind === "custom" && (
+        <Checkbox
+          shape="round"
+          checked={item.state === "done"}
+          onChange={(e) => onToggleDone(item, e.target.checked)}
+          aria-label={t("todo.markDone", { task: sentence })}
+        />
+      )}
+      {onToggleSelect && (
+        <Checkbox
+          checked={!!selected}
+          onChange={() => onToggleSelect(item.source_id)}
+          aria-label={t("bulk.selectAriaLabel", {
+            number: workItemNumber(t, item),
+          })}
+          className="accent-primary-700"
+        />
+      )}
+    </div>
+  );
+}
+
+/** The person column's cell. The picker reaches into the gap before the column
+ * by its own padding, so its icon stands on the column's edge. */
+const PERSON_CELL = "col-start-3 pl-6";
+const PERSON_PICKER = "-ml-2 max-w-80";
+
+/** Holds the person column at the width of the longest name any row offers, so
+ * that it does not move when somebody is chosen. Not seen, focused or read. */
+export function PersonColumnWidth({ names }: { names: string[] }) {
+  const { t } = useTranslation("warehouse");
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(PERSON_CELL, "invisible row-start-1 h-0 overflow-hidden")}
+    >
+      <NativeSelect
+        disabled
+        aria-label={t("todo.person")}
+        rowIcon={<User size={16} />}
+        wrapperClassName={PERSON_PICKER}
+        className="[field-sizing:fixed]"
+      >
+        {names.map((name) => (
+          <option key={name}>{name}</option>
+        ))}
+      </NativeSelect>
+    </div>
+  );
+}
+
+/** Who a desktop row is for, or the way out of a draft its reader started. */
+function RowPerson({
+  item,
+  sentence,
+  members,
+  onAssign,
+  onDiscard,
+}: {
+  item: WorkItem;
+  sentence: string;
+  /** The people to choose from; none where nobody is chosen on this row. */
+  members: Member[] | null;
+  onAssign: (item: WorkItem, assigneeId: string | null) => void;
+  /** Set on a draft that may be thrown away; the page confirms it. */
+  onDiscard?: () => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  if (onDiscard) {
+    return (
+      <div className={PERSON_CELL}>
+        <Button
+          variant="ghostDanger"
+          className="-ml-2 px-2"
+          leftIcon={<Trash2 size={16} />}
+          aria-label={t("todo.discardDraftAria", { task: sentence })}
+          onClick={onDiscard}
+        >
+          {t("todo.discardDraft")}
+        </Button>
+      </div>
+    );
+  }
+  if (!members) return null;
+  return (
+    <div className={PERSON_CELL}>
+      <NativeSelect
+        aria-label={t("todo.assignTo", { task: sentence })}
+        rowIcon={
+          <User
+            size={16}
+            className={item.assignee_id ? "text-on-primary" : "text-on-muted"}
+          />
+        }
+        wrapperClassName={PERSON_PICKER}
+        className={item.assignee_id ? undefined : "text-on-secondary"}
+        value={item.assignee_id ?? ""}
+        onChange={(e) => onAssign(item, e.target.value || null)}
+      >
+        <option value="">{t("todo.unassigned")}</option>
+        {members.map((member) => (
+          <option key={member.id} value={member.id}>
+            {member.name}
+          </option>
+        ))}
+      </NativeSelect>
+    </div>
+  );
+}
+
 /**
  * One task: the sentence, when it is due, who it is for, and the one button
  * that moves it on. Everything on it is read from the server's task; the row
- * keeps no state of its own.
+ * keeps no state of its own. On a desktop its cells stand in the columns of the
+ * list's grid, each in a named one because most of them can be missing.
  */
 export function WorkItemRow({
   item,
@@ -353,9 +463,7 @@ export function WorkItemRow({
   onReplenish: (item: WorkItem) => void;
   /**
    * On a phone, opens the task after taking it for the reader. Left out on a
-   * desktop, where a task is opened without changing who it is for. Where it
-   * is set, the row shows who holds the task and leaves the choosing of a
-   * person to the desktop: a tap is the whole gesture.
+   * desktop, where a task is opened without changing who it is for.
    */
   onTake?: (item: WorkItem, open: () => void) => void;
   /**
@@ -390,16 +498,16 @@ export function WorkItemRow({
   const record = actionable ? null : workItemRecord(item);
   const press = () =>
     onTake && !item.assignee_id ? onTake(item, open) : open();
-  const checkboxes = (
-    <RowCheckboxes
-      item={item}
-      sentence={sentence}
-      canWrite={canWrite}
-      selected={selected}
-      onToggleSelect={onToggleSelect}
-      onToggleDone={onToggleDone}
-    />
-  );
+  const marks = {
+    item,
+    sentence,
+    canWrite,
+    selected,
+    onToggleSelect,
+    onToggleDone,
+  };
+  const discard =
+    onDiscard && mayDiscard(item, canWrite) ? () => onDiscard(item) : undefined;
 
   if (compact) {
     return (
@@ -408,108 +516,83 @@ export function WorkItemRow({
         leafPlace={compact.leafPlace}
         userId={compact.userId}
         record={record}
-        checkboxes={checkboxes}
+        checkboxes={<PhoneCheckboxes {...marks} />}
         due={<DueText item={item} short />}
         badges={
           <>
-            <StockCoverBadge cover={item.stock_cover} />
-            <StageBadge item={item} />
+            <StockCoverBadge cover={item.stock_cover} neutral="outline" />
+            <StageBadge item={item} neutral="outline" />
           </>
         }
         action={actionable ? { label: verb, onPress: press } : null}
         onGiveBack={onGiveBack && (() => onGiveBack(item))}
-        onDiscard={
-          onDiscard && mayDiscard(item, canWrite)
-            ? () => onDiscard(item)
-            : undefined
-        }
+        onDiscard={discard}
         onDelete={isCustom && canWrite ? () => onDelete(item) : undefined}
       />
     );
   }
 
   return (
-    <Card className="p-3 sm:p-4" data-testid="work-item">
-      <div className="flex flex-wrap items-center gap-3">
-        {checkboxes}
-        {/* The basis keeps the sentence readable: a wide list of people moves
-            to the next line rather than squeeze it. */}
-        <div className="flex-1 min-w-0 basis-56">
-          <div className="flex items-center gap-2 flex-wrap">
-            <TaskSentence sentence={sentence} record={record} done={done} />
-            <StockCoverBadge cover={item.stock_cover} />
-            <StageBadge item={item} />
-          </div>
-          <div className="flex items-center gap-x-3 gap-y-0.5 text-xs text-on-secondary mt-0.5 flex-wrap">
-            <DueText item={item} />
-            {item.number && !isCustom && (
-              <span className="break-all">{workItemNumber(t, item)}</span>
-            )}
-            {item.place && (
-              <span className="inline-flex items-center gap-1 min-w-0">
-                <MapPin size={13} className="text-on-muted shrink-0" />
-                <span className="break-words">{item.place}</span>
-              </span>
-            )}
-            {(!canWrite || onTake) && item.assignee_name && (
-              <span className="inline-flex items-center gap-1 min-w-0">
-                <User size={13} className="text-on-muted shrink-0" />
-                <span className="truncate">{item.assignee_name}</span>
-              </span>
-            )}
-          </div>
+    <li
+      className="col-span-full grid grid-cols-subgrid items-center py-3.5"
+      data-testid="work-item"
+    >
+      <RowMark {...marks} />
+      <div className="col-start-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <TaskSentence sentence={sentence} record={record} done={done} />
+          <StockCoverBadge cover={item.stock_cover} neutral="secondary" />
+          <StageBadge item={item} neutral="secondary" />
         </div>
-        {canChooseAssignee(item, canWrite, canAssign, done, onTake) && (
-          <label className="flex w-full items-center gap-2 text-xs text-on-secondary sm:w-auto sm:shrink-0">
-            {t("todo.person")}
-            <NativeSelect
-              aria-label={t("todo.assignTo", { task: sentence })}
-              // As wide as the longest name it offers, so the holder reads whole.
-              wrapperClassName="min-w-0 flex-1 sm:min-w-44 sm:max-w-96"
-              value={item.assignee_id ?? ""}
-              onChange={(e) => onAssign(item, e.target.value || null)}
-            >
-              <option value="">{t("todo.unassigned")}</option>
-              {assignableMembers(item, byPermission).map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-        )}
-        {onGiveBack && (
-          <Button
-            variant="secondary"
-            className="max-sm:w-full"
-            aria-label={t("todo.giveBackTask", { task: sentence })}
-            onClick={() => onGiveBack(item)}
-          >
-            {t("todo.giveBack")}
-          </Button>
-        )}
-        {actionable && (
-          <Button className="max-sm:w-full" onClick={press}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-on-secondary">
+          <DueText item={item} />
+          {item.number && !isCustom && (
+            <span className="break-all">{workItemNumber(t, item)}</span>
+          )}
+          {item.place && (
+            <span className="inline-flex min-w-0 items-center gap-1">
+              <MapPin size={13} className="shrink-0 text-on-muted" />
+              <span className="break-words">{item.place}</span>
+            </span>
+          )}
+          {!canWrite && item.assignee_name && (
+            <span className="inline-flex min-w-0 items-center gap-1">
+              <User size={13} className="shrink-0 text-on-muted" />
+              <span className="truncate">{item.assignee_name}</span>
+            </span>
+          )}
+        </div>
+      </div>
+      <RowPerson
+        item={item}
+        sentence={sentence}
+        members={
+          canChooseAssignee(item, canWrite, canAssign, done)
+            ? assignableMembers(item, byPermission)
+            : null
+        }
+        onAssign={onAssign}
+        onDiscard={discard}
+      />
+      {actionable && (
+        <div className="col-start-4 pl-3">
+          <Button variant="outline" className="w-full text-on" onClick={press}>
             {verb}
           </Button>
-        )}
-        <DraftDiscard
-          item={item}
-          sentence={sentence}
-          canWrite={canWrite}
-          onDiscard={onDiscard}
-        />
-        {isCustom && canWrite && (
+        </div>
+      )}
+      {isCustom && canWrite && (
+        <div className="col-start-4 justify-self-end pl-3">
           <Button
             variant="ghost"
-            size="sm"
+            size="icon"
             aria-label={t("todo.deleteTask", { task: sentence })}
             onClick={() => onDelete(item)}
           >
             <Trash2 size={16} />
           </Button>
-        )}
-      </div>
-    </Card>
+        </div>
+      )}
+    </li>
   );
 }

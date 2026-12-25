@@ -18,7 +18,9 @@ from sqlalchemy.orm import InstrumentedAttribute, selectinload
 from app.core.contracts import (
     CountDifferenceDTO,
     DocumentStateDTO,
+    PreparedReceiptDTO,
     ReceiptLineFromPODTO,
+    ReceiptToPrepareDTO,
     ReplenishmentProposalDTO,
 )
 from app.core.db_utils import in_ids
@@ -98,6 +100,7 @@ from .partner_settlement_bookers import (
 )
 from .pick_order_strategies import register_pick_order_strategy
 from .pre_post_checks import register_pre_post_check
+from .prepared_receipt_service import prepare_receipt_async, prepared_receipt_async
 from .putaway_criteria import register_putaway_criterion
 from .schemas import (
     DocumentCreate,
@@ -430,9 +433,10 @@ class WarehouseAPI:
         module: str,
         user_id: UUID,
     ) -> Document:
-        """Complete a confirmed dispatch your module created, shipping what it holds.
+        """Complete a confirmed document your module created, as it was planned.
 
-        Every line ships the quantity its confirmation held, through the same
+        Every line of a dispatch ships the quantity its confirmation held, and
+        every line of a receipt brings in the quantity it names, through the same
         stock posting as completing it in the warehouse. Refused, with nothing
         changed, as ``DocumentChangeRefusedError`` for a document your module
         did not create, one not confirmed (a draft, waiting for approval, already
@@ -516,6 +520,35 @@ class WarehouseAPI:
 
         places = await settled_places_async(db, org_id, partner_id, location_id)
         return await records_on_places_async(db, org_id, places)
+
+    async def prepare_receipt_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        data: ReceiptToPrepareDTO,
+        user_id: UUID,
+    ) -> PreparedReceiptDTO:
+        """Write a supplier's document down as one receipt a person checks.
+
+        Moves no stock. A line whose product is not named by id, barcode or
+        SKU stays without one, and the answer offers the closest products. An
+        assistant's receipt with every line settled is submitted for approval
+        where approvals hold documents; any other receipt stays a draft. The
+        same supplier's document prepared twice is answered with the first
+        receipt. The caller's transaction commits it.
+        """
+
+        return await prepare_receipt_async(db, org_id, data, user_id)
+
+    async def get_prepared_receipt_async(
+        self, db: AsyncSession, org_id: UUID, document_id: UUID
+    ) -> PreparedReceiptDTO | None:
+        """What a person decided about a receipt, and why when they refused it.
+
+        ``None`` for an id that names no receipt of the organization.
+        """
+
+        return await prepared_receipt_async(db, org_id, document_id)
 
     async def create_document_draft_async(
         self,
@@ -1197,7 +1230,9 @@ class WarehouseAPI:
     ) -> None:
         """Take back a hold with nothing decided: the document is confirmed again.
 
-        Nothing is announced — the document was confirmed when it was held.
+        Nothing is announced — the document was confirmed when it was held. One
+        an assistant submitted goes back to a draft, since no person has
+        confirmed it.
         A document ``module`` does not hold is left as it is.
         """
 

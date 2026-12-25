@@ -298,6 +298,7 @@
     "shippedValue": "Shipped value",
     "paid": "Paid",
     "owedNow": "Owed now",
+    "leftToPay": "Left to pay on the whole order",
     "balanceToReturn": "Balance to return",
     "dueOn": "Due on",
     "documents": "Delivery documents",
@@ -326,7 +327,8 @@
     "shipped": "Shipped",
     "cancelled": "Cancelled",
     "return_expected": "Return expected",
-    "returned": "Returned"
+    "returned": "Returned",
+    "made": "Made for the order"
   },
   "invoice": {
     "title": "Invoice",
@@ -404,8 +406,13 @@
       "removeNamed": "Remove the list {{name}}",
       "removeRowNamed": "Remove the row for {{name}}",
       "removeRowTitle": "Remove the price for {{name}}?",
-      "removeRowHint": "Later orders are priced without it. Orders already made keep their prices."
-    }
+      "removeRowHint": "Later orders are priced without it. Orders already made keep their prices.",
+      "hintShort": "Own prices for customers and from a quantity"
+    },
+    "perUnit": "per {{unit}}",
+    "costOf": "cost {{cost}}",
+    "marginOf": "profit {{percent}}",
+    "none": "no price"
   },
   "settings": {
     "title": "Where orders ship from",
@@ -607,6 +614,20 @@
     "save": "Promise",
     "order": "Order {{quantity}} from a supplier",
     "orderNamed": "Order from a supplier: {{name}}"
+  },
+  "made": {
+    "action": "Made, hand over",
+    "hint": "What you made is recorded as received, and then the whole order goes out. Both are written at once as warehouse documents, or neither is.",
+    "comesIn": "Comes in: made for this order",
+    "goesOut": "Goes out to the customer",
+    "expiry": "Expiry date: {{name}}",
+    "confirm": "Record and hand over",
+    "hasRecipe": "{{name}} has a recipe. Plan a run for it, so that its ingredients leave stock too. When the run is done, the order can be handed over.",
+    "planRun": "Plan a run: {{name}}",
+    "planRunByOthers": "A person with access to production has to plan the run.",
+    "waitsFor": "{{name}}, {{quantity}}: the order waits for these goods",
+    "afterTheRest": "Waits for the rest of the order",
+    "afterTheRestHint": "When the rest is ready, choose “{{action}}” here again. It records these goods as made and hands over the whole order."
   },
   "message": {
     "button": "From a message",

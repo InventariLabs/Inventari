@@ -34,8 +34,16 @@ ACTOR_TYPE_API_KEY = 'api_key'
 
 _actor: ContextVar[dict[str, str] | None] = ContextVar('audit_actor', default=None)
 
+#: Whether the key belongs to an assistant account. Beside the actor and not in
+#: it: the actor is written into the journal as it stands. Work the request
+#: starts in the background (an import) keeps the answer, because a task copies
+#: the context it was created in.
+_assistant: ContextVar[bool] = ContextVar('assistant_is_acting', default=False)
 
-def set_api_key_actor(key_prefix: str, key_name: str = '') -> None:
+
+def set_api_key_actor(
+    key_prefix: str, key_name: str = '', *, is_assistant: bool = False
+) -> None:
     """Record that the request in flight authenticated with an API key.
 
     Called once, where the key is resolved and its prefix and name are in hand.
@@ -46,6 +54,12 @@ def set_api_key_actor(key_prefix: str, key_name: str = '') -> None:
     if key_name:
         actor['key_name'] = key_name
     _actor.set(actor)
+    _assistant.set(is_assistant)
+
+
+def assistant_is_acting() -> bool:
+    """Whether the work in flight was asked for with an assistant's key."""
+    return _assistant.get()
 
 
 def current_actor() -> dict[str, str] | None:
@@ -77,7 +91,9 @@ async def audit_actor_scope() -> AsyncGenerator[None]:
     request would be attributed to whatever the next one did.
     """
     token = _actor.set(None)
+    assistant_token = _assistant.set(False)
     try:
         yield
     finally:
+        _assistant.reset(assistant_token)
         _actor.reset(token)

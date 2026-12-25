@@ -2,7 +2,7 @@ import * as React from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { SlidersHorizontal } from "lucide-react";
+import { ChevronRight, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -212,6 +212,14 @@ export type PhoneListRowProps = Omit<
     /** A checkbox before the row, while the list is selecting. A row that is a
      *  link then ticks it instead of leaving the list. */
     selection?: { checked: boolean; onChange: () => void; label: string };
+    /**
+     * A row that opens in place: whether it is open now. The row then ends in an
+     * arrow, unless a control stands there, and a long name is cut after two
+     * lines until the row is open.
+     */
+    expanded?: boolean;
+    /** What the open row holds, under the row and as wide as it. */
+    panel?: React.ReactNode;
     /** What a swipe uncovers, and how far the row has moved over it. */
     underlay?: React.ReactNode;
     contentStyle?: React.CSSProperties;
@@ -224,9 +232,14 @@ const ROW_TARGET =
 function RowName({
   to,
   onOpen,
+  expanded,
   children,
-}: Pick<PhoneListRowProps, "to" | "onOpen" | "children">) {
-  const name = <span className="row-name">{children}</span>;
+}: Pick<PhoneListRowProps, "to" | "onOpen" | "expanded" | "children">) {
+  const name = (
+    <span className={cn("row-name", expanded === false && "line-clamp-2")}>
+      {children}
+    </span>
+  );
   if (to) {
     return (
       <Link to={to} className={ROW_TARGET}>
@@ -236,7 +249,12 @@ function RowName({
   }
   if (onOpen) {
     return (
-      <button type="button" onClick={onOpen} className={ROW_TARGET}>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-expanded={expanded}
+        className={ROW_TARGET}
+      >
         {name}
       </button>
     );
@@ -256,6 +274,8 @@ export function PhoneListRow({
   action,
   leading,
   selection,
+  expanded,
+  panel,
   underlay,
   contentStyle,
   className,
@@ -299,6 +319,7 @@ export function PhoneListRow({
               <RowName
                 to={selection ? undefined : to}
                 onOpen={to && selection ? selection.onChange : onOpen}
+                expanded={expanded}
               >
                 {title}
               </RowName>
@@ -331,7 +352,18 @@ export function PhoneListRow({
         {action && (
           <div className="relative z-10 shrink-0 self-center">{action}</div>
         )}
+        {expanded !== undefined && !action && (
+          <ChevronRight
+            size={16}
+            aria-hidden="true"
+            className={cn(
+              "shrink-0 self-center text-on-muted transition-transform",
+              expanded && "rotate-90",
+            )}
+          />
+        )}
       </div>
+      {expanded && panel && <div className="px-3 pb-3">{panel}</div>}
     </li>
   );
 }

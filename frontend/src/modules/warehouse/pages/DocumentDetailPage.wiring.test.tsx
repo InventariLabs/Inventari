@@ -17,6 +17,7 @@ import {
 import type { PageHeaderData } from "@/hooks/useModulePageHeader";
 import * as documentHooks from "@/modules/warehouse/hooks/useDocuments";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
+import { tFor } from "@/test/mocks/i18n";
 import { documentLine, warehouseDocument } from "@/test/factories/documents";
 import DocumentDetailPage from "./DocumentDetailPage";
 
@@ -99,6 +100,7 @@ vi.mock("@/modules/warehouse/hooks/useDocumentApproval", () => ({
     isPending: false,
   }),
   useRejectDocument: () => ({ mutateAsync: m.reject, isPending: false }),
+  useTakeBackDocument: () => ({ mutate: vi.fn(), isPending: false }),
   useDocumentApproval: () => ({ data: null }),
   useDocumentApprovalRequirement: () => ({
     data: { approval_required: false, workflow_configured: false },
@@ -468,6 +470,46 @@ describe("DocumentDetailPage — header actions open what they name", () => {
     act(() => onCancel());
     expect(seen.props.execution).toBeUndefined();
     expect(m.complete).not.toHaveBeenCalled();
+  });
+});
+
+describe("DocumentDetailPage — a receipt an assistant prepared", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    for (const key of Object.keys(seen.props)) delete seen.props[key];
+  });
+
+  const press = (key: string) =>
+    userEvent.click(
+      screen.getByRole("button", {
+        name: tFor("warehouse")(`preparedReceipt.${key}`),
+      }),
+    );
+
+  it("asks for the decision on the page and opens what each answer needs", async () => {
+    givenDocument({
+      created_by_assistant: true,
+      lines: [documentLine({ id: "line-1", product_template_id: "p-1" })],
+    });
+    renderPage();
+    expect(headerProps().decidedOnThePage).toBe(true);
+
+    await press("approve");
+    expect(modals().confirmAction).toBe("confirm");
+    await press("reject");
+    expect(modals().confirmAction).toBe("cancel");
+    await press("correct");
+    expect(modals().editOpen).toBe(true);
+  });
+
+  it("asks nothing over a draft a person typed, or once it was approved", () => {
+    givenDocument();
+    renderPage();
+    expect(screen.queryByTestId("prepared-receipt")).toBeNull();
+    expect(headerProps().decidedOnThePage).toBe(false);
+    givenDocument({ created_by_assistant: true, status: "CONFIRMED" });
+    renderPage();
+    expect(screen.queryByTestId("prepared-receipt")).toBeNull();
   });
 });
 

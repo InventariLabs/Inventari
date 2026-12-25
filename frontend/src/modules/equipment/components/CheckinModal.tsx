@@ -42,6 +42,8 @@ export interface CheckinTarget {
   holder_kind?: "person" | "location" | null;
   /** The server's answer to whether the viewer holds it. */
   held_by_viewer?: boolean | null;
+  /** The asset's status now: one out of use stays so when it comes back. */
+  equipment_status?: string | null;
 }
 
 interface CheckinModalProps {
@@ -103,7 +105,10 @@ export function CheckinModal({
         onSuccess: () => {
           // A return that sent the asset to the workshop says so: the status
           // it lands in is the consequence the person chose.
-          const status = statusAfterCheckin(condition);
+          const status = statusAfterCheckin(
+            condition,
+            assignment.equipment_status,
+          );
           toast.success(
             status === "AVAILABLE"
               ? t("assignments.checkin_done", { asset: assignment.item_name })
@@ -165,7 +170,7 @@ export function CheckinModal({
             layout="grid"
             value={condition}
             onChange={(id) => setCondition(id as CheckinCondition)}
-            options={checkinConditionOptions(t)}
+            options={checkinConditionOptions(t, assignment.equipment_status)}
           />
 
           {/* Offered where the asset's home is known — the asset page. The

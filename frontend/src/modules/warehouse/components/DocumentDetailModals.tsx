@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { preparedReceiptDialog } from "@/modules/warehouse/lib/preparedReceipt";
 import { useNavigate } from "react-router-dom";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Textarea } from "@/components/ui/Textarea";
@@ -90,6 +91,65 @@ function ReceiptLotQuestion({ ask }: { ask: ReceiptExpiryPrompt }) {
   );
 }
 
+/** What the confirm dialog asks and what its two buttons are called; an action
+ * without words of its own takes the dialog's defaults. */
+function dialogWords(
+  action: ConfirmAction,
+  doc: WarehouseDocument,
+  sendsForApproval: boolean,
+  asked: { title: string; message: string },
+  t: (key: string) => string,
+): { title: string; message: string; confirm?: string; keep?: string } {
+  const prepared = preparedReceiptDialog(action, doc, sendsForApproval, t);
+  if (prepared) return prepared;
+  if (action === "cancel") {
+    return {
+      ...asked,
+      confirm: t("confirmDialog.cancelConfirm"),
+      keep: t("confirmDialog.cancelKeep"),
+    };
+  }
+  if (action === "delete") {
+    return {
+      ...asked,
+      confirm: t("confirmDialog.deleteConfirm"),
+      keep: t("confirmDialog.deleteKeep"),
+    };
+  }
+  if (action === "undo") {
+    return {
+      ...asked,
+      confirm: t("confirmDialog.undoConfirm"),
+      keep: t("confirmDialog.undoKeep"),
+    };
+  }
+  if (action === "applyCorrection") {
+    return {
+      ...asked,
+      confirm: t("confirmDialog.applyCorrectionConfirm"),
+      keep: t("confirmDialog.applyCorrectionKeep"),
+    };
+  }
+  if (action !== "postNow") return asked;
+  const keep = t("confirmDialog.postNowKeep");
+  if (sendsForApproval) {
+    return {
+      ...asked,
+      confirm: t("confirmDialog.postNowApprovalConfirm"),
+      keep,
+    };
+  }
+  // A write-off is not "posting a document": the question names the act.
+  return doc.type === "SCRAP"
+    ? {
+        ...asked,
+        title: t("confirmDialog.postNowScrapTitle"),
+        confirm: t("actions.postNowScrap"),
+        keep,
+      }
+    : { ...asked, confirm: t("confirmDialog.postNowConfirm"), keep };
+}
+
 export default function DocumentDetailModals({
   doc,
   editOpen,
@@ -122,42 +182,13 @@ export default function DocumentDetailModals({
   useEffect(() => {
     if (confirmAction !== "cancel") setCancelReason("");
   }, [confirmAction]);
-  const confirmLabels =
-    confirmAction === "cancel"
-      ? {
-          confirm: t("confirmDialog.cancelConfirm"),
-          keep: t("confirmDialog.cancelKeep"),
-        }
-      : confirmAction === "delete"
-        ? {
-            confirm: t("confirmDialog.deleteConfirm"),
-            keep: t("confirmDialog.deleteKeep"),
-          }
-        : confirmAction === "postNow"
-          ? {
-              confirm: postNowSendsForApproval
-                ? t("confirmDialog.postNowApprovalConfirm")
-                : doc.type === "SCRAP"
-                  ? t("actions.postNowScrap")
-                  : t("confirmDialog.postNowConfirm"),
-              keep: t("confirmDialog.postNowKeep"),
-            }
-          : confirmAction === "undo"
-            ? {
-                confirm: t("confirmDialog.undoConfirm"),
-                keep: t("confirmDialog.undoKeep"),
-              }
-            : confirmAction === "applyCorrection"
-              ? {
-                  confirm: t("confirmDialog.applyCorrectionConfirm"),
-                  keep: t("confirmDialog.applyCorrectionKeep"),
-                }
-              : null;
-  // A write-off is not "posting a document": the question names the act.
-  const writesOff =
-    confirmAction === "postNow" &&
-    !postNowSendsForApproval &&
-    doc.type === "SCRAP";
+  const words = dialogWords(
+    confirmAction,
+    doc,
+    !!postNowSendsForApproval,
+    { title: confirmTitle, message: confirmMessage },
+    t,
+  );
   return (
     <>
       <HomeShelvesAfterPosting
@@ -208,15 +239,13 @@ export default function DocumentDetailModals({
       {confirmAction && (
         <ConfirmDialog
           open={!!confirmAction}
-          title={
-            writesOff ? t("confirmDialog.postNowScrapTitle") : confirmTitle
-          }
-          message={confirmMessage}
+          title={words.title}
+          message={words.message}
           variant={confirmVariant}
           // Cancel and delete name what the button does and what the other
           // one keeps; "Cancel" beside "Cancel document" read as opposites.
-          confirmLabel={confirmLabels?.confirm}
-          cancelLabel={confirmLabels?.keep}
+          confirmLabel={words.confirm}
+          cancelLabel={words.keep}
           onConfirm={() => {
             if (confirmAction === "cancel") {
               onConfirmAction(cancelReason.trim() || undefined);

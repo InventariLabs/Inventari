@@ -34,11 +34,14 @@ const STYLES: Record<CheckinCondition, string> = {
 /**
  * Where the asset goes when it comes back in this condition — the backend's
  * `SERVICE_CONDITIONS` rule: a damaged or needs-repair return opens a repair
- * entry and moves the asset to Maintenance.
+ * entry and moves the asset to Maintenance. An asset out of use stays so:
+ * handing it back does not make it pass an inspection.
  */
 export function statusAfterCheckin(
   condition: CheckinCondition,
+  current?: string | null,
 ): EquipmentStatus {
+  if (current === "OUT_OF_USE") return "OUT_OF_USE";
   return condition === "GOOD" ? "AVAILABLE" : "MAINTENANCE";
 }
 
@@ -49,11 +52,20 @@ export function statusAfterCheckin(
  * entry, and the dialog said so nowhere: the person learnt it afterwards,
  * from the asset's page.
  */
-export function checkinConditionOptions(t: TFunction): ChoiceOption[] {
+export function checkinConditionOptions(
+  t: TFunction,
+  current?: string | null,
+): ChoiceOption[] {
+  const effect = (c: CheckinCondition) => {
+    if (current !== "OUT_OF_USE") return EFFECT_KEYS[c];
+    return c === "GOOD"
+      ? "equipment:assignments.condition_effect_stays_out"
+      : "equipment:assignments.condition_effect_stays_out_repair";
+  };
   return CHECKIN_CONDITIONS.map((c) => ({
     id: c,
     label: t(LABEL_KEYS[c]),
-    description: t(EFFECT_KEYS[c]),
+    description: t(effect(c)),
     selectedClassName: STYLES[c],
   }));
 }

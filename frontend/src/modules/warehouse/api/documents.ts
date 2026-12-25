@@ -622,6 +622,10 @@ export const documentApprovalApi = {
     );
     return response.data;
   },
+  /** Turns an assistant's waiting document back into a draft to correct. */
+  takeBack: async (docId: string): Promise<void> => {
+    await api.post(`/approvals/documents/${docId}/take-back`);
+  },
   get: async (docId: string): Promise<TargetApprovalRequest | null> => {
     const response = await api.get<TargetApprovalRequest | null>(
       `/approvals/documents/${docId}/approval`,

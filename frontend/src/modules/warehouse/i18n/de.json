@@ -1812,7 +1812,6 @@
     "title": "Zu erledigen",
     "taken": "Diese Aufgabe gehört jetzt Ihnen.",
     "giveBack": "Zurückgeben",
-    "giveBackTask": "Zurückgeben: {{task}}",
     "today": "Heute",
     "overdue": "Überfällig seit {{date}}",
     "receive": "Annehmen",
@@ -2648,5 +2647,22 @@
     "settled": "Verkauf als {{number}} gebucht",
     "failed": "Die Abrechnung konnte nicht gebucht werden"
   },
-  "newShort": "Neu"
+  "newShort": "Neu",
+  "preparedReceipt": {
+    "title": "Vorbereitet von {{name}}",
+    "titleUnnamed": "Von einem Assistenten vorbereitet",
+    "checkIt": "Vergleichen Sie ihn mit dem Beleg des Lieferanten. Ihre Entscheidung gilt für den ganzen Wareneingang, und der Bestand ändert sich erst, wenn die Ware angenommen ist.",
+    "withApprover": "Er wartet auf Genehmigung. Beim Korrigieren wird er wieder zum Entwurf und muss danach erneut genehmigt werden.",
+    "unmatched_one": "{{count}} Position hat kein Produkt. Korrigieren Sie den Wareneingang und wählen Sie eines, bevor Sie ihn genehmigen.",
+    "unmatched_other": "{{count}} Positionen haben kein Produkt. Korrigieren Sie den Wareneingang und wählen Sie die Produkte, bevor Sie ihn genehmigen.",
+    "noProduct": "Kein Produkt zugeordnet",
+    "approve": "Genehmigen",
+    "correct": "Korrigieren",
+    "reject": "Ablehnen",
+    "approveTitle": "Diesen Wareneingang genehmigen?",
+    "approveMessage": "Er kann danach angenommen werden. Der Bestand ändert sich, wenn die Ware erfasst wird.",
+    "rejectTitle": "Diesen Wareneingang ablehnen?",
+    "rejectMessage": "Er wird storniert, der Bestand bleibt unverändert. Der Assistent kann den angegebenen Grund lesen.",
+    "keep": "Zurück"
+  }
 }

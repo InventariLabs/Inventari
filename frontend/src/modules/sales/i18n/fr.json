@@ -298,6 +298,7 @@
     "shippedValue": "Valeur expédiée",
     "paid": "Payé",
     "owedNow": "Dû maintenant",
+    "leftToPay": "Reste à payer sur toute la commande",
     "balanceToReturn": "À rembourser",
     "dueOn": "Échéance",
     "documents": "Documents de livraison",
@@ -326,7 +327,8 @@
     "shipped": "Expédié",
     "cancelled": "Annulé",
     "return_expected": "Retour attendu",
-    "returned": "Retourné"
+    "returned": "Retourné",
+    "made": "Fabriqué pour la commande"
   },
   "invoice": {
     "title": "Facture",
@@ -404,8 +406,13 @@
       "removeNamed": "Retirer la liste {{name}}",
       "removeRowNamed": "Retirer la ligne de {{name}}",
       "removeRowTitle": "Supprimer le prix de {{name}} ?",
-      "removeRowHint": "Les commandes suivantes seront chiffrées sans lui. Les commandes déjà passées gardent leurs prix."
-    }
+      "removeRowHint": "Les commandes suivantes seront chiffrées sans lui. Les commandes déjà passées gardent leurs prix.",
+      "hintShort": "Prix propres aux clients et par quantité"
+    },
+    "perUnit": "par {{unit}}",
+    "costOf": "coût {{cost}}",
+    "marginOf": "bénéfice {{percent}}",
+    "none": "sans prix"
   },
   "settings": {
     "title": "D'où partent les commandes",
@@ -607,6 +614,20 @@
     "save": "Promettre",
     "order": "Commander {{quantity}} au fournisseur",
     "orderNamed": "Commander au fournisseur : {{name}}"
+  },
+  "made": {
+    "action": "C'est prêt, remettre",
+    "hint": "Ce que vous avez fabriqué est enregistré en réception, puis toute la commande sort. Les deux documents de stock sont créés ensemble, ou aucun.",
+    "comesIn": "Entre : fabriqué pour cette commande",
+    "goesOut": "Sort pour le client",
+    "expiry": "Date d'expiration : {{name}}",
+    "confirm": "Enregistrer et remettre",
+    "hasRecipe": "{{name}} a une recette. Planifiez un lot pour que ses ingrédients sortent aussi du stock. Une fois le lot terminé, la commande pourra être remise.",
+    "planRun": "Planifier un lot : {{name}}",
+    "planRunByOthers": "Une personne ayant accès à la production doit planifier le lot.",
+    "waitsFor": "{{name}}, {{quantity}} : la commande attend ces articles",
+    "afterTheRest": "Attend le reste de la commande",
+    "afterTheRestHint": "Une fois le reste prêt, choisissez de nouveau « {{action}} » ici. Ces articles seront alors enregistrés comme fabriqués et toute la commande sera remise."
   },
   "message": {
     "button": "Depuis un message",

@@ -13,6 +13,7 @@ import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import type { ReorderRule, ReplenishmentAlert } from "../api/reorder-rules";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { ReorderRuleRows } from "./ReorderRuleRows";
 
 interface ReorderRulesTableProps {
   rules: ReorderRule[];
@@ -105,15 +106,11 @@ export function ReorderRulesTable({
   const amount = (rule: ReorderRule, quantity: ReorderRule["min_quantity"]) =>
     formatQuantityLocalized(t, quantity, rule.uom_symbol);
 
-  // On a phone the buttons are `icon` (44 px) with room between them; the
-  // table keeps the compact size.
-  const actions = (rule: ReorderRule, touch = false) => (
-    <div
-      className={touch ? "flex justify-end gap-2" : "flex justify-end gap-1"}
-    >
+  const actions = (rule: ReorderRule) => (
+    <div className="flex justify-end gap-1">
       <Button
         variant="ghost"
-        size={touch ? "icon" : "iconSm"}
+        size="iconSm"
         aria-label={`${t("common:actions.edit")} ${rowName(rule)}`}
         title={t("common:actions.edit")}
         onClick={() => onEdit(rule)}
@@ -122,7 +119,7 @@ export function ReorderRulesTable({
       </Button>
       <Button
         variant="ghostDanger"
-        size={touch ? "icon" : "iconSm"}
+        size="iconSm"
         aria-label={`${t("common:actions.delete")} ${rowName(rule)}`}
         title={t("common:actions.delete")}
         onClick={() => onDelete(rule)}
@@ -132,71 +129,18 @@ export function ReorderRulesTable({
     </div>
   );
 
-  // A phone gets one card per rule: the seven columns of the table pushed
-  // safety stock, the supplier and the edit and delete buttons off the right
-  // edge, announced only by a scrollbar.
   if (isPhone) {
     return (
-      <Card>
-        <CardContent className="p-0">
-          <ul className="divide-y divide-surface-inset/60">
-            {rules.map((rule) => {
-              const alert = alertByRule.get(rule.id);
-              return (
-                <li key={rule.id} className="flex items-start gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="text-sm font-medium text-on">
-                      {rowName(rule)}
-                      {alert && (
-                        <span className="ml-2 inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
-                          <AlertTriangle size={10} />
-                          {t("reorderRules.low")}
-                        </span>
-                      )}
-                    </p>
-                    <p className="text-xs text-on-secondary">
-                      {locationName(rule.location_id)}
-                    </p>
-                    <dl className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
-                      <div>
-                        <dt className="text-on-muted">
-                          {t("reorderRules.min")}
-                        </dt>
-                        <dd className="text-on">
-                          {amount(rule, rule.min_quantity)}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-on-muted">
-                          {t("reorderRules.max")}
-                        </dt>
-                        <dd className="text-on">
-                          {amount(rule, rule.max_quantity)}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-on-muted">
-                          {t("reorderRules.safety")}
-                        </dt>
-                        <dd className="text-on">
-                          {amount(rule, rule.safety_stock)}
-                        </dd>
-                      </div>
-                    </dl>
-                    <p className="text-xs text-on-secondary">
-                      {t("reorderRules.preferredPartner")}:{" "}
-                      {partnerName(rule.preferred_partner_id)}
-                    </p>
-                  </div>
-                  {!readOnly && (
-                    <div className="shrink-0">{actions(rule, true)}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </CardContent>
-      </Card>
+      <ReorderRuleRows
+        rules={rules}
+        alertByRule={alertByRule}
+        ruleName={rowName}
+        locationName={locationName}
+        partnerName={partnerName}
+        onEdit={onEdit}
+        onDelete={onDelete}
+        readOnly={readOnly}
+      />
     );
   }
 

@@ -80,6 +80,13 @@ describe("DocumentActionButtons permission gating", () => {
     expect(screen.getByText("Delete")).toBeInTheDocument();
   });
 
+  it("leaves correcting and refusing to the page that asks for the decision", () => {
+    render(<DocumentActionButtons {...baseProps} decidedOnThePage />);
+    expect(screen.queryByText("Edit")).not.toBeInTheDocument();
+    expect(screen.queryByText("Cancel document")).not.toBeInTheDocument();
+    expect(screen.getByText("Receive stock")).toBeInTheDocument();
+  });
+
   it("does not offer delete on a numbered draft, only cancel", () => {
     render(<DocumentActionButtons {...baseProps} number="IN/2026/0007" />);
     expect(screen.getByText("Cancel document")).toBeInTheDocument();

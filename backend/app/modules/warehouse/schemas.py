@@ -606,6 +606,9 @@ class DocumentSchema(BaseModel):
     cancelled_by: UUID | None = None
     cancelled_by_name: str | None = None
     created_by_name: str | None = None
+    #: True when an assistant account prepared the document: a person checks
+    #: it before anything is received.
+    created_by_assistant: bool = False
     created_at: datetime
     updated_at: datetime
     #: The number of the document's last write, the one its ETag carries:

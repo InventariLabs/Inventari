@@ -1,26 +1,41 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CircleCheckBig, Pencil, Send, Wallet, XCircle } from "lucide-react";
+import {
+  CircleCheckBig,
+  PackageCheck,
+  Pencil,
+  Send,
+  Wallet,
+  XCircle,
+} from "lucide-react";
 
 import {
+  AddRow,
   Badge,
   Button,
   Card,
   ConfirmDialog,
+  FieldRows,
+  LineRow,
+  LinkRow,
   LoadingSpinner,
   PageActions,
   type PageAction,
   QueryError,
   ReadOnlyNotice,
+  RecordFrame,
   RecordNotFound,
   StaleRecordNotice,
+  StatStrip,
   formatDateInZone,
   formatDateTime,
   formatQuantityLocalized,
   isNotFoundError,
   useCanWrite,
+  useHasPermission,
   useModulePageHeader,
+  useRecordOnPhone,
 } from "@/module-sdk";
 
 import type { Order, OrderLine } from "../api/sales";
@@ -35,6 +50,7 @@ import {
   PaymentSheet,
 } from "../components/OrderSheets";
 import { OrderHistory } from "../components/OrderHistory";
+import { OrderTotalRow } from "../components/OrderTotalRow";
 import {
   DocumentStateLabel,
   LineStateBadge,
@@ -44,6 +60,7 @@ import {
   PaymentStateBadge,
   PriceSource,
 } from "../components/OrderStateBadge";
+import { MadeSheet } from "../components/MadeSheet";
 import { LinePromises, PromiseSheet } from "../components/Promises";
 import { LinkNoEmailHint } from "../components/LinkNoEmailHint";
 import { ReturnSheet, canComeBack } from "../components/ReturnSheet";
@@ -67,6 +84,7 @@ type Dialog =
   | { kind: "addLines" }
   | { kind: "confirm" }
   | { kind: "return" }
+  | { kind: "made" }
   | { kind: "line"; line: OrderLine }
   | { kind: "promise"; line: OrderLine; quantity: number }
   | { kind: "end"; action: "cancel" | "close" | "refuse" };
@@ -77,7 +95,7 @@ export default function OrderDetailPage() {
   const order = useOrder(id);
   const retry = () => void order.refetch();
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 max-md:gap-4">
       <ReadOnlyNotice module="sales" />
       <StaleRecordNotice
         error={order.data ? order.error : null}
@@ -122,7 +140,30 @@ function handoverAvailable(order: Order): boolean {
   );
 }
 
-type Step = "confirm" | "send" | "refuse" | "handover" | "reserve" | "payment";
+/**
+ * The step that says the order's goods were made. It is offered while a line
+ * lacks goods that neither a run nor a delivery is to bring, and due once
+ * pressing it leads somewhere: to the hand-over, or to planning a run. In
+ * between it only shows what the order waits for.
+ */
+function useMadeStep(order: Order): { canMake: boolean; makeDue: boolean } {
+  const mayReceive = useHasPermission("warehouse:write");
+  const mayPlan = useHasPermission("maker:write");
+  const blocks = order.lines.flatMap((line) =>
+    line.to_make ? [line.to_make.blocked ?? null] : [],
+  );
+  return {
+    canMake: mayReceive && blocks.some((blocked) => blocked !== "promise"),
+    makeDue:
+      mayReceive &&
+      blocks.length > 0 &&
+      (blocks.every((blocked) => blocked === null) ||
+        (mayPlan && blocks.includes("recipe"))),
+  };
+}
+
+type Step =
+  "confirm" | "send" | "refuse" | "handover" | "made" | "reserve" | "payment";
 
 /**
  * The step that is due in the order's state, and the one beside it: what a
@@ -131,21 +172,23 @@ type Step = "confirm" | "send" | "refuse" | "handover" | "reserve" | "payment";
 function dueSteps(
   order: Order,
   canHandOver: boolean,
+  makeDue: boolean,
   waiting: boolean,
 ): { next?: Step; second?: Step } {
   if (order.status === "OFFER") return { next: "confirm", second: "send" };
   if (order.status === "AWAITING") {
     return { next: "confirm", second: "refuse" };
   }
+  if (canHandOver && makeDue) return { next: "handover", second: "made" };
   if (canHandOver) {
     return { next: "handover", second: waiting ? "reserve" : undefined };
   }
+  if (makeDue) return { next: "made" };
   if (waiting) return { next: "reserve" };
   return Number(order.money.owed_now) > 0 ? { next: "payment" } : {};
 }
 
 function OrderBody({ order }: { order: Order }) {
-  const { t } = useTranslation("sales");
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("sales");
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -166,7 +209,8 @@ function OrderBody({ order }: { order: Order }) {
   const waiting =
     confirmed && !sentBack && order.lines.some((l) => l.goods_available);
   const canHandOver = handoverAvailable(order);
-  const due = dueSteps(order, canHandOver, waiting);
+  const { canMake, makeDue } = useMadeStep(order);
+  const due = dueSteps(order, canHandOver, makeDue, waiting);
   const { handleRefusal, refusalSheet } = useOrderRefusal(order.partner_id);
   const handleConfirm = useCallback(
     (vars: { id: string; version?: number; validUntil?: string }) => {
@@ -201,6 +245,8 @@ function OrderBody({ order }: { order: Order }) {
           open={open}
           confirmed={confirmed}
           canHandOver={canHandOver}
+          canMake={canMake}
+          makeDue={makeDue}
           waiting={waiting}
           onReserve={handleReserve}
           reserving={reserving}
@@ -222,6 +268,8 @@ function OrderBody({ order }: { order: Order }) {
     open,
     confirmed,
     canHandOver,
+    canMake,
+    makeDue,
     waiting,
     handleConfirm,
     handleHandover,
@@ -234,27 +282,13 @@ function OrderBody({ order }: { order: Order }) {
 
   return (
     <>
-      <StateCard order={order} />
-      <LinkNoEmailHint order={order} />
-      {sentBack ? (
-        <Card className="p-4">
-          <p className="m-0 text-sm">{t("detail.sentBackBlocks")}</p>
-        </Card>
-      ) : null}
-      {waiting && canWrite ? (
-        <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <p className="m-0 text-sm">{t("detail.goodsArrived")}</p>
-          {/* On a phone the step stands in the bar at the bottom. */}
-          <Button
-            variant="primary"
-            className="max-md:hidden"
-            isLoading={reserving}
-            onClick={handleReserve}
-          >
-            {t("detail.reserveNow")}
-          </Button>
-        </Card>
-      ) : null}
+      <OrderState
+        order={order}
+        sentBack={sentBack}
+        goodsArrived={waiting && canWrite}
+        reserving={reserving}
+        onReserve={handleReserve}
+      />
       <LinesCard order={order} canWrite={canWrite} onDialog={setDialog} />
       {open ? null : (
         <MoneyCard
@@ -283,12 +317,12 @@ function OrderBody({ order }: { order: Order }) {
       {dialog?.kind === "return" ? (
         <ReturnSheet order={order} onClose={() => setDialog(null)} />
       ) : null}
-      {dialog?.kind === "promise" ? (
-        <PromiseSheet
+      {dialog ? (
+        <SourceDialog
           order={order}
-          line={dialog.line}
-          quantity={dialog.quantity}
-          onClose={() => setDialog(null)}
+          dialog={dialog}
+          canMake={canMake}
+          onDialog={setDialog}
         />
       ) : null}
       {dialog?.kind === "line" ? (
@@ -310,11 +344,49 @@ function OrderBody({ order }: { order: Order }) {
   );
 }
 
+/** The sheets that say where goods the order lacks come from. */
+function SourceDialog({
+  order,
+  dialog,
+  canMake,
+  onDialog,
+}: {
+  order: Order;
+  dialog: Dialog;
+  canMake: boolean;
+  onDialog: (dialog: Dialog | null) => void;
+}) {
+  if (dialog.kind === "made" && canMake) {
+    return (
+      <MadeSheet
+        order={order}
+        onFindSource={(line, quantity) =>
+          onDialog({ kind: "promise", line, quantity })
+        }
+        onClose={() => onDialog(null)}
+      />
+    );
+  }
+  if (dialog.kind === "promise") {
+    return (
+      <PromiseSheet
+        order={order}
+        line={dialog.line}
+        quantity={dialog.quantity}
+        onClose={() => onDialog(null)}
+      />
+    );
+  }
+  return null;
+}
+
 function HeaderActions({
   order,
   open,
   confirmed,
   canHandOver,
+  canMake,
+  makeDue,
   waiting,
   onDialog,
   onConfirm,
@@ -329,6 +401,8 @@ function HeaderActions({
   open: boolean;
   confirmed: boolean;
   canHandOver: boolean;
+  canMake: boolean;
+  makeDue: boolean;
   waiting: boolean;
   onDialog: (dialog: Dialog) => void;
   onConfirm: () => void;
@@ -343,7 +417,7 @@ function HeaderActions({
   const ended = order.status === "CLOSED" || order.status === "CANCELLED";
   // Confirming an expired offer asks for the new date it stands until.
   const expired = order.shipping_state === "expired";
-  const due = dueSteps(order, canHandOver, waiting);
+  const due = dueSteps(order, canHandOver, makeDue, waiting);
   const roleOf = (step: Step): PageAction["role"] => {
     if (due.next === step) return "next";
     return due.second === step ? "second" : undefined;
@@ -369,6 +443,13 @@ function HeaderActions({
         variant: "primary",
         isLoading: handingOver,
         onSelect: onHandover,
+      }),
+    canMake &&
+      step("made", {
+        label: t("made.action"),
+        menuIcon: <PackageCheck size={16} />,
+        variant: due.next === "made" ? "primary" : "outline",
+        onSelect: () => onDialog({ kind: "made" }),
       }),
     order.status === "AWAITING" &&
       step("refuse", {
@@ -431,10 +512,105 @@ function HeaderActions({
   );
 }
 
-function StateCard({ order }: { order: Order }) {
+/** Where the order stands, and what holds it up. */
+function OrderState({
+  order,
+  sentBack,
+  goodsArrived,
+  reserving,
+  onReserve,
+}: {
+  order: Order;
+  sentBack: boolean;
+  goodsArrived: boolean;
+  reserving: boolean;
+  onReserve: () => void;
+}) {
+  const { t } = useTranslation("sales");
+  if (useRecordOnPhone()) {
+    return (
+      <StatePhone
+        order={order}
+        sentBack={sentBack}
+        goodsArrived={goodsArrived}
+      />
+    );
+  }
+  return (
+    <>
+      <Card className="flex flex-wrap items-center gap-3 p-4">
+        <StateWords order={order} />
+      </Card>
+      <LinkNoEmailHint order={order} />
+      {sentBack ? (
+        <Card className="p-4">
+          <p className="m-0 text-sm">{t("detail.sentBackBlocks")}</p>
+        </Card>
+      ) : null}
+      {goodsArrived ? (
+        <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <p className="m-0 text-sm">{t("detail.goodsArrived")}</p>
+          <Button variant="primary" isLoading={reserving} onClick={onReserve}>
+            {t("detail.reserveNow")}
+          </Button>
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * Where the order stands on a phone, with what holds it up, then its figures.
+ * The step each notice asks for is in the bar at the bottom.
+ */
+function StatePhone({
+  order,
+  sentBack,
+  goodsArrived,
+}: {
+  order: Order;
+  sentBack: boolean;
+  goodsArrived: boolean;
+}) {
+  const { t } = useTranslation("sales");
+  const money = useMoney();
+  const open = order.status === "OFFER" || order.status === "AWAITING";
+  const figures = [
+    {
+      key: "gross",
+      label: t("detail.gross"),
+      value: money(order.money.total_gross, order.currency),
+    },
+    {
+      key: "owed",
+      label: t("detail.owedNow"),
+      value: money(order.money.owed_now, order.currency),
+    },
+  ];
+  return (
+    <>
+      <RecordFrame data-testid="order-state">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+          <StateWords order={order} />
+        </div>
+        {sentBack ? (
+          <p className="py-3 text-sm">{t("detail.sentBackBlocks")}</p>
+        ) : null}
+        {goodsArrived ? (
+          <p className="py-3 text-sm">{t("detail.goodsArrived")}</p>
+        ) : null}
+      </RecordFrame>
+      <LinkNoEmailHint order={order} />
+      <StatStrip items={open ? figures.slice(0, 1) : figures} />
+    </>
+  );
+}
+
+/** The customer, the badges and the dates that say where the order stands. */
+function StateWords({ order }: { order: Order }) {
   const { t } = useTranslation("sales");
   return (
-    <Card className="flex flex-wrap items-center gap-3 p-4">
+    <>
       {order.partner_name ? (
         <span className="min-w-0 break-words text-sm font-semibold text-on sm:hidden">
           {order.partner_name}
@@ -472,7 +648,7 @@ function StateCard({ order }: { order: Order }) {
           {order.ended_reason ? ` — ${order.ended_reason}` : ""}
         </span>
       ) : null}
-    </Card>
+    </>
   );
 }
 
@@ -489,17 +665,75 @@ function LinesCard({
   const money = useMoney();
   const remove = useRemoveLine();
   const [removing, setRemoving] = useState<OrderLine | null>(null);
-  /** A quantity with the unit the line is counted in: 3 packs read unlike 3 kg. */
-  const qty = (line: OrderLine, value: string | null | undefined) =>
-    formatQuantityLocalized(t, value, line.unit);
+  const onPhone = useRecordOnPhone();
   const editable =
     canWrite && ["OFFER", "AWAITING", "CONFIRMED"].includes(order.status);
+  const canReturn = canWrite && order.lines.some(canComeBack);
+  const removal = (
+    <ConfirmDialog
+      open={removing !== null}
+      title={t("lines.removeTitle", { name: removing?.name ?? "" })}
+      message={t("lines.removeHint")}
+      confirmLabel={t("common.remove")}
+      onConfirm={async () => {
+        if (!removing) return;
+        await remove.mutateAsync({
+          id: order.id,
+          lineId: removing.id,
+          version: order.version,
+        });
+        setRemoving(null);
+      }}
+      onCancel={() => setRemoving(null)}
+    />
+  );
+
+  if (onPhone) {
+    return (
+      <RecordFrame
+        title={t("detail.lines")}
+        aside={
+          canReturn ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onDialog({ kind: "return" })}
+            >
+              {t("detail.return")}
+            </Button>
+          ) : undefined
+        }
+        data-testid="order-lines"
+      >
+        {order.lines.map((line) => (
+          <LinePhone
+            key={line.id}
+            order={order}
+            line={line}
+            canWrite={canWrite}
+            editable={editable}
+            onDialog={onDialog}
+            onRemove={() => setRemoving(line)}
+          />
+        ))}
+        {editable ? (
+          <AddRow
+            label={t("detail.addLines")}
+            onClick={() => onDialog({ kind: "addLines" })}
+          />
+        ) : null}
+        <OrderTotalRow order={order} />
+        {removal}
+      </RecordFrame>
+    );
+  }
+
   return (
     <Card className="p-0">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
         <h2 className="m-0 text-base font-semibold">{t("detail.lines")}</h2>
         <div className="flex flex-wrap gap-2">
-          {canWrite && order.lines.some(canComeBack) ? (
+          {canReturn ? (
             <Button
               variant="outline"
               onClick={() => onDialog({ kind: "return" })}
@@ -529,47 +763,9 @@ function LinesCard({
             <span className="min-w-0 flex-[1_1_220px]">
               <span className="block text-sm font-semibold">{line.name}</span>
               <span className="block text-sm text-on-muted">
-                {t("detail.unitPrice", {
-                  quantity: qty(line, line.quantity),
-                  price: money(line.unit_price, order.currency),
-                })}
-                {line.price_source ? (
-                  <>
-                    {" · "}
-                    <PriceSource
-                      source={line.price_source}
-                      name={line.price_source_name}
-                    />
-                  </>
-                ) : null}
+                <LinePrice order={order} line={line} />
               </span>
-              {line.is_stock && order.status === "CONFIRMED" ? (
-                <span className="block text-sm text-on-secondary">
-                  {isPickup(order.fulfillment)
-                    ? t("detail.progressPickup", {
-                        shipped: qty(line, line.quantity_shipped),
-                        reserved: qty(line, line.quantity_reserved),
-                      })
-                    : t("detail.progress", {
-                        shipped: qty(line, line.quantity_shipped),
-                        reserved: qty(line, line.quantity_reserved),
-                      })}
-                </span>
-              ) : null}
-              {Number(line.quantity_returned) > 0 ? (
-                <span className="block text-sm text-on-secondary">
-                  {t("detail.returned", {
-                    returned: qty(line, line.quantity_returned),
-                  })}
-                </span>
-              ) : null}
-              {line.short_dated ? (
-                <span className="block text-sm text-on-warning">
-                  {t("detail.shortDated", {
-                    quantity: qty(line, line.short_dated),
-                  })}
-                </span>
-              ) : null}
+              <LineNotes order={order} line={line} />
             </span>
             {order.status === "CONFIRMED" && lineStateOf(line) ? (
               <LineStateBadge
@@ -586,8 +782,7 @@ function LinesCard({
                 >
                   {t("common.edit")}
                 </Button>
-                {Number(line.quantity_shipped) === 0 &&
-                Number(line.quantity_returned) === 0 ? (
+                {isUntouched(line) ? (
                   <>
                     <span
                       aria-hidden="true"
@@ -635,23 +830,145 @@ function LinesCard({
           {money(order.money.total_gross, order.currency)}
         </dd>
       </dl>
-      <ConfirmDialog
-        open={removing !== null}
-        title={t("lines.removeTitle", { name: removing?.name ?? "" })}
-        message={t("lines.removeHint")}
-        confirmLabel={t("common.remove")}
-        onConfirm={async () => {
-          if (!removing) return;
-          await remove.mutateAsync({
-            id: order.id,
-            lineId: removing.id,
-            version: order.version,
-          });
-          setRemoving(null);
-        }}
-        onCancel={() => setRemoving(null)}
-      />
+      {removal}
     </Card>
+  );
+}
+
+/** Nothing of the line has gone out or come back, so it can still go. */
+const isUntouched = (line: OrderLine) =>
+  Number(line.quantity_shipped) === 0 && Number(line.quantity_returned) === 0;
+
+/** One line on a phone. What it waits for stays on screen; the edit opens. */
+function LinePhone({
+  order,
+  line,
+  canWrite,
+  editable,
+  onDialog,
+  onRemove,
+}: {
+  order: Order;
+  line: OrderLine;
+  canWrite: boolean;
+  editable: boolean;
+  onDialog: (dialog: Dialog) => void;
+  onRemove: () => void;
+}) {
+  const { t } = useTranslation("sales");
+  const money = useMoney();
+  const state = order.status === "CONFIRMED" ? lineStateOf(line) : null;
+  return (
+    <div>
+      <LineRow
+        testId="order-line"
+        lead={
+          <span className="w-6 shrink-0 text-sm text-on-muted">
+            {line.line_number}
+          </span>
+        }
+        name={line.name}
+        detail={<LinePrice order={order} line={line} />}
+        amount={money(line.line_gross, order.currency)}
+      >
+        {editable ? (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              aria-label={t("lines.editNamed", { name: line.name })}
+              onClick={() => onDialog({ kind: "line", line })}
+            >
+              {t("common.edit")}
+            </Button>
+            {isUntouched(line) ? (
+              <Button
+                variant="ghostDanger"
+                aria-label={t("lines.removeNamed", { name: line.name })}
+                onClick={onRemove}
+              >
+                {t("common.remove")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </LineRow>
+      <div className="space-y-2 pb-3 has-[>:first-child:empty:last-child]:hidden">
+        <div className="pl-8 empty:hidden">
+          {state ? (
+            <LineStateBadge state={state} fulfillment={order.fulfillment} />
+          ) : null}
+          <LineNotes order={order} line={line} />
+        </div>
+        <LinePromises
+          order={order}
+          line={line}
+          canWrite={canWrite}
+          onFind={(quantity) => onDialog({ kind: "promise", line, quantity })}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** How much of what at what price, and where the price came from. */
+function LinePrice({ order, line }: { order: Order; line: OrderLine }) {
+  const { t } = useTranslation("sales");
+  const money = useMoney();
+  return (
+    <>
+      {t("detail.unitPrice", {
+        quantity: formatQuantityLocalized(t, line.quantity, line.unit),
+        price: money(line.unit_price, order.currency),
+      })}
+      {line.price_source ? (
+        <>
+          {" · "}
+          <PriceSource
+            source={line.price_source}
+            name={line.price_source_name}
+          />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** What went out, came back or runs short of a line. */
+function LineNotes({ order, line }: { order: Order; line: OrderLine }) {
+  const { t } = useTranslation("sales");
+  /** A quantity with the unit the line is counted in: 3 packs read unlike 3 kg. */
+  const qty = (value: string | null | undefined) =>
+    formatQuantityLocalized(t, value, line.unit);
+  return (
+    <>
+      {line.is_stock && order.status === "CONFIRMED" ? (
+        <span className="block text-sm max-md:text-xs text-on-secondary">
+          {isPickup(order.fulfillment)
+            ? t("detail.progressPickup", {
+                shipped: qty(line.quantity_shipped),
+                reserved: qty(line.quantity_reserved),
+              })
+            : t("detail.progress", {
+                shipped: qty(line.quantity_shipped),
+                reserved: qty(line.quantity_reserved),
+              })}
+        </span>
+      ) : null}
+      {Number(line.quantity_returned) > 0 ? (
+        <span className="block text-sm max-md:text-xs text-on-secondary">
+          {t("detail.returned", {
+            returned: qty(line.quantity_returned),
+          })}
+        </span>
+      ) : null}
+      {line.short_dated ? (
+        <span className="block text-sm max-md:text-xs text-on-warning">
+          {t("detail.shortDated", {
+            quantity: qty(line.short_dated),
+          })}
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -669,17 +986,72 @@ function MoneyCard({
   const { t } = useTranslation("sales");
   const money = useMoney();
   const totals = order.money;
+  const onPhone = useRecordOnPhone();
   const rows: Array<[string, string]> = [
     [t("detail.shippedValue"), money(totals.shipped_gross, order.currency)],
     [t("detail.paid"), money(totals.paid, order.currency)],
     [t("detail.owedNow"), money(totals.owed_now, order.currency)],
   ];
+  if (Number(totals.left_to_pay) !== Number(totals.owed_now)) {
+    rows.push([
+      t("detail.leftToPay"),
+      money(totals.left_to_pay, order.currency),
+    ]);
+  }
   if (Number(totals.balance_to_return) > 0) {
     rows.push([
       t("detail.balanceToReturn"),
       money(totals.balance_to_return, order.currency),
     ]);
   }
+
+  if (onPhone) {
+    return (
+      <RecordFrame title={t("detail.payments")} data-testid="order-payments">
+        <p className="py-3 text-sm text-on-muted">{t("detail.paymentsHint")}</p>
+        <FieldRows
+          fields={[
+            // What is owed now is one of the figures at the top.
+            ...rows
+              .filter(([label]) => label !== t("detail.owedNow"))
+              .map(([label, value]) => ({ key: label, label, value })),
+            {
+              key: "due",
+              label: t("detail.dueOn"),
+              value:
+                totals.due_on && formatDateInZone(totals.due_on, undefined),
+            },
+          ]}
+        />
+        {order.payments.map((payment) => (
+          <LineRow
+            key={payment.id}
+            testId="order-payment"
+            name={formatDateInZone(payment.paid_on, undefined)}
+            detail={
+              payment.method || payment.note ? (
+                <>
+                  {payment.method ? (
+                    <PaymentMethodLabel method={payment.method} />
+                  ) : null}
+                  {payment.method && payment.note ? " · " : ""}
+                  {payment.note}
+                </>
+              ) : undefined
+            }
+            amount={money(payment.amount, order.currency)}
+          />
+        ))}
+        {canWrite && !paymentInBar ? (
+          <AddRow
+            label={t("payment.record")}
+            onClick={() => onDialog({ kind: "payment" })}
+          />
+        ) : null}
+      </RecordFrame>
+    );
+  }
+
   return (
     <Card className="p-0">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
@@ -687,7 +1059,6 @@ function MoneyCard({
         {canWrite ? (
           <Button
             variant="primary"
-            className={paymentInBar ? "max-md:hidden" : undefined}
             onClick={() => onDialog({ kind: "payment" })}
           >
             {t("payment.record")}
@@ -743,7 +1114,35 @@ function MoneyCard({
 
 function DocumentsCard({ order }: { order: Order }) {
   const { t } = useTranslation("sales");
+  const onPhone = useRecordOnPhone();
   if (order.documents.length === 0) return null;
+  const state = (doc: Order["documents"][number]) => (
+    <Badge
+      variant={
+        doc.state === "shipped" ||
+        doc.state === "returned" ||
+        doc.state === "made"
+          ? "success"
+          : "info"
+      }
+    >
+      <DocumentStateLabel state={doc.state} />
+    </Badge>
+  );
+  if (onPhone) {
+    return (
+      <RecordFrame title={t("detail.documents")} data-testid="order-documents">
+        {order.documents.map((doc) => (
+          <LinkRow
+            key={doc.document_id}
+            title={doc.number ?? <DocumentStateLabel state={doc.state} />}
+            amount={state(doc)}
+            to={`/warehouse/documents/${doc.document_id}`}
+          />
+        ))}
+      </RecordFrame>
+    );
+  }
   return (
     <Card className="p-0">
       <h2 className="m-0 px-4 pt-4 text-base font-semibold">
@@ -761,15 +1160,7 @@ function DocumentsCard({ order }: { order: Order }) {
             >
               {doc.number ?? <DocumentStateLabel state={doc.state} />}
             </Link>
-            <Badge
-              variant={
-                doc.state === "shipped" || doc.state === "returned"
-                  ? "success"
-                  : "info"
-              }
-            >
-              <DocumentStateLabel state={doc.state} />
-            </Badge>
+            {state(doc)}
           </li>
         ))}
       </ul>
@@ -779,6 +1170,7 @@ function DocumentsCard({ order }: { order: Order }) {
 
 function HeaderCard({ order }: { order: Order }) {
   const { t } = useTranslation("sales");
+  const onPhone = useRecordOnPhone();
   const termsDays = order.payment_terms_days;
   const facts: Array<[string, string | null | undefined]> = [
     [
@@ -807,6 +1199,21 @@ function HeaderCard({ order }: { order: Order }) {
     ],
     [t("new.note"), order.note],
   ];
+  if (onPhone) {
+    return (
+      <RecordFrame title={t("detail.details")} data-testid="order-fields">
+        <FieldRows
+          fields={facts.map(([label, value]) => ({
+            key: label,
+            label,
+            value: value && (
+              <span className="whitespace-pre-line">{value}</span>
+            ),
+          }))}
+        />
+      </RecordFrame>
+    );
+  }
   return (
     <Card className="p-4">
       <h2 className="m-0 mb-2 text-base font-semibold">

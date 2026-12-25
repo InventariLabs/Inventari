@@ -16,6 +16,17 @@ says what the release does rather than what changed since them.
 
 - `@/module-sdk` exports `typedDecimal`, which reads a number typed into a
   text box the way the reader's language writes it.
+- Equipment has **Inspections**: plans that repeat every few months, for one
+  asset or a whole category, a list of what is overdue and coming up, and a
+  record of each inspection with its result, cost, performer, note and file.
+  Several assets can be recorded from one visit. A failed inspection takes the
+  asset **Out of Use**: it cannot be checked out or booked until a passing one
+  is recorded. Administrators are reminded ahead of a date and when it is
+  overdue.
+- For a module: `app.core.module_sdk` exports `Idempotency` and `idempotency`, so
+  a write sent again after its answer was lost gets the first answer.
+  text box the way the reader's language writes it, and `readSessionJson` and
+  `writeSessionJson`, which remember a value for the browser tab.
 - A shipment with Hermes links to the parcel's tracking page without any setup.
 - Assistants: an account for an AI agent or an automation, with its own name,
   what it may do and its own keys, and no e-mail or password. With the API Keys
@@ -24,6 +35,14 @@ says what the release does rather than what changed since them.
   as an assistant. It can never be an administrator, approve or reject. What it
   may hold is a fixed list, so a permission a module brings is closed to it
   until listed.
+- An assistant prepares a goods receipt from a supplier's delivery note or
+  invoice, through the new MCP tool `prepare_receipt`, and a person decides
+  about it. The document page says who prepared it and takes one answer for
+  the whole receipt: approve, correct, or reject with a reason, which the
+  assistant can read back. A line it could not match to a product is marked
+  for you, and the same supplier document prepared twice is one receipt. Where
+  an approval workflow for documents is active, the receipt waits for its
+  approver.
 - The customer's page behind an Order link says from which day a product that
   is not in stock can come: the first planned batch or open purchase that
   nobody was promised yet. Without one it stays "on order". A confirmed line
@@ -57,9 +76,25 @@ says what the release does rather than what changed since them.
 - The search box finds an order by its number and by the customer's name.
 - The installer names where to write when something is unclear or does not
   work, at the end of an installation and of an update.
+- An order for goods made to order is finished in one step. **Made, hand over**
+  shows what will be recorded as made and what goes out, then writes the
+  receipt and the goods issue together. Only what is missing is added to what
+  is on the shelf, and a product with a recipe is sent to production instead.
+  The rest of the order is listed beside it, and is finished when the run is
+  done.
+- An order says what is left to pay on the whole of it. With 50 paid ahead on
+  an order of 200 it says 150 before anything is handed over.
 
 ### Changed
 
+- From a tablet up, the warehouse list **To do** lines up. Its rows stand in one
+  frame with thin lines between them, everyone's name starts at the same place,
+  and the step buttons share one width and are outlined. The person is chosen
+  by pressing the name, which no longer has a frame or a label, and a draft's
+  **Discard** stands where other rows name the person. An own task is ticked
+  done with a round mark, so it is not mistaken for the box that selects a
+  dispatch, and the bar for selected dispatches is inside the list. Where the
+  window is too narrow for both, the day's activity moves below the list.
 - On a phone, the start screens of the warehouse, Sales and Rentals look alike.
   The four warehouse actions are lower tiles, and the work is one list: what a
   task is, its date, number and line count, and one button that says the step.
@@ -84,6 +119,14 @@ says what the release does rather than what changed since them.
   its number, shows its cost and date side by side and lists what went into it
   right below; the ready part, stock changes, photos, notes and the produced
   item are one row each. Wider screens look as before.
+- On a phone, a product, a stock batch, a partner, a rental booking, a sales
+  order, a kitchen recipe and a shopping list read as rows too. The figures
+  that matter stand side by side at the top: stock and value, the two dates of
+  a booking, what an order costs and what is owed. Empty fields fold behind one
+  line. An ingredient, an order line or an invoice is a row, and a tap opens
+  its buttons; what a line still waits for stays in sight. On a return you tick
+  a unit, and a tap on it sets its condition and note. An order's history is
+  one row that opens. Wider screens look as before.
 - On a phone, Order link moves between **Links** and **Settings** from the bar
   at the bottom, as other modules do, instead of a row of links above each
   page. The Rentals bar also holds **Kits**, which stood under **More**.
@@ -138,6 +181,23 @@ says what the release does rather than what changed since them.
   keep the tree and the map. A shelf without any limit no longer says that a
   part of it is not counted. For a module: a page's header takes `parent`, a
   link naming the screen one level up.
+- On a phone, counting stock, sales prices, the meal plan and the reorder rules
+  are rows, and only the one you tap opens.
+  - Counting shows progress in one line and the search beside the camera. Only
+    the product being counted has its field open; **Save** opens the next
+    uncounted one with the cursor in its field, and a difference is visible on
+    the row. The place filter, adding a product and cancelling are in the `⋯`
+    menu, finishing is the button at the bottom. An amount that was not saved
+    is still there when the browser reloads the page. **Count a place** lists
+    its places the same way.
+  - Prices have the price field at the end of each product's row. Tax and where
+    the price comes from open with a tap on the name, a refused price says why
+    on its row, and the line above the rows names the price list shown. The
+    place orders ship from is in the `⋯` menu.
+  - The meal plan is a frame per day with a row per meal, and it opens on today.
+    A tap on a dish shows cooking, removing and moving it.
+  - A reorder rule shows its minimum and maximum on the row, and the rest with
+    a tap.
 - On a phone the product list and the document list start higher and show about
   three times as many records. The header is one row, and every filter and the
   sorting are in one sheet, opened by the button at the end of the search field,
@@ -162,7 +222,8 @@ says what the release does rather than what changed since them.
   `ActionMenu`, the menu a row carries.
 - On a phone, a long name in a list row wraps whole instead of ending in an
   ellipsis after two lines, so similar names can be told apart. Products and
-  documents included.
+  documents included. A row that opens in place, as in counting and prices,
+  shows the whole name once it is open.
 - The button that takes stock off has a plain minus, on a phone and on a
   computer. The minus in a circle read as "not allowed" or "delete".
 - On an iPhone the top bar, the bar at the bottom, sheets and full screens
@@ -194,6 +255,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The customer's order page no longer warns that not everything comes at once
+  about a product with none in stock, which is made to order. The warning stays
+  where some is in stock and more is asked for.
+- **Add as a new product** on a line of a goods receipt scrolls the form to the
+  panel it opens, whose button could start hidden below the edge of the form.
+  Closing the form while that panel is open asks before it discards what the
+  panel holds.
 - **Late** in the filter on the Sales start screen lists every order its tile
   counts, also one whose next step is something else, such as goods that have
   arrived or a changed delivery. The note about confirming customers' orders

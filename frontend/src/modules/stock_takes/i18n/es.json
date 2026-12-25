@@ -12,7 +12,9 @@
     "discrepanciesDetected_one": "1 discrepancia detectada",
     "discrepanciesDetected_other": "{{count}} discrepancias detectadas",
     "unsaved_one": "1 línea con cambios sin guardar",
-    "unsaved_other": "{{count}} líneas con cambios sin guardar"
+    "unsaved_other": "{{count}} líneas con cambios sin guardar",
+    "counted": "Contados",
+    "countedShort": "{{counted}} de {{total}}"
   },
   "differencesBadge_one": "{{count}} diferencia",
   "differencesBadge_other": "{{count}} diferencias",
@@ -92,7 +94,8 @@
     "here": "En este inventario",
     "elsewhere": "En otros lugares de la organización",
     "failed": "La búsqueda ha fallado, por eso no aparece nada aquí. Inténtalo de nuevo.",
-    "noMatch": "Nada coincide con «{{query}}». Revise el código o el nombre, o añada un producto nuevo abajo."
+    "noMatch": "Nada coincide con «{{query}}». Revise el código o el nombre, o añada un producto nuevo abajo.",
+    "placeholderShort": "Nombre o código…"
   },
   "item": {
     "barcode": "Código de barras",
@@ -118,7 +121,16 @@
     "increaseCountInUnit": "Un {{unit}} más: {{name}}",
     "lot": "Lote {{lot}}",
     "record": "Registro {{position}} de {{of}}",
-    "added": "añadido el {{date}}"
+    "added": "añadido el {{date}}",
+    "expectedShort": "esperado",
+    "expectedAmount": "esperado {{amount}}",
+    "countedShort": "contado",
+    "countPlaceholder": "¿Cuánto?",
+    "addNote": "Añadir una nota",
+    "addNoteFor": "Añadir una nota: {{name}}",
+    "countAgainShort": "Contar otra vez",
+    "countAgainFor": "Contar otra vez: {{name}}",
+    "reasonNeeded": "Falta el motivo"
   },
   "actions": {
     "cancel": "Cancelar",
@@ -206,7 +218,9 @@
   "outsideItems": {
     "title_one": "1 producto fuera del inventario está en esta ubicación",
     "title_other": "{{count}} productos fuera del inventario están en esta ubicación",
-    "add": "Añadir como excedente"
+    "add": "Añadir como excedente",
+    "short_one": "{{count}} producto fuera de la lista",
+    "short_other": "{{count}} productos fuera de la lista"
   },
   "addNewItemForm": {
     "nameLabel": "Nombre",
@@ -300,7 +314,9 @@
     "lastCounted_other": "Contada por última vez hace {{count}} días",
     "underWay": "En recuento",
     "noPlacesTitle": "Aún no hay ubicaciones que contar",
-    "noPlacesDescription": "Añade una ubicación y coloca artículos en ella; después podrás contarla aquí."
+    "noPlacesDescription": "Añade una ubicación y coloca artículos en ella; después podrás contarla aquí.",
+    "searchOrLabel": "Ubicación o código de etiqueta",
+    "chosen": "elegida"
   },
   "posting": {
     "adjusted": "Las diferencias se registraron como ajuste de existencias",

@@ -8,6 +8,7 @@ import { http, HttpResponse } from "msw";
 
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
 import { withModules } from "@/test/moduleList";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import {
@@ -737,5 +738,61 @@ describe("the start screen with a customer's order waiting", () => {
     expect(
       screen.queryByRole("option", { name: "To confirm" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("a customer's waiting order on a phone", () => {
+  it("draws the order as rows, with the choices of a short line in sight", async () => {
+    mockPhoneViewport();
+    const sent = serve({
+      ...waiting,
+      asked: {
+        ...waiting.asked,
+        lines: [
+          ...waiting.asked.lines,
+          {
+            line_id: "line-gone",
+            product_template_id: "product-gone",
+            name: "Plum jam",
+            quantity: "3",
+            unit: "pcs",
+            price_from_quantity: null,
+          },
+        ],
+      },
+    });
+    const user = renderOrder();
+
+    const fields = within(await screen.findByTestId("incoming-fields"));
+    expect(fields.getByText("3 Linden Street")).toBeInTheDocument();
+    expect(fields.getByText("Before nine, please.")).toBeInTheDocument();
+    expect(fields.getByLabelText("Delivery date")).toBeInTheDocument();
+
+    const lines = within(screen.getByTestId("incoming-lines"));
+    expect(lines.getByText("Plum jam")).toBeInTheDocument();
+    expect(lines.getByText("removed")).toBeInTheDocument();
+    expect(
+      await lines.findByRole("button", { name: "Only 12 pcs." }),
+    ).toBeInTheDocument();
+
+    // The quantity opens with the line and is saved as it is left.
+    const label = `You confirm: ${PRODUCTS[0]!.name}`;
+    expect(lines.queryByLabelText(label)).toBeNull();
+    const first = within(lines.getAllByTestId("incoming-line")[0]!);
+    await user.click(first.getByRole("button"));
+    const quantity = first.getByRole("textbox");
+    await user.clear(quantity);
+    await user.type(quantity, "2");
+    await user.tab();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({
+      path: `/lines/line-${PRODUCTS[0]!.key}`,
+      body: { quantity: "2" },
+    });
+
+    // The history is one row until it is opened.
+    expect(screen.getByTestId("order-history")).not.toHaveAttribute("open");
+    await user.click(screen.getByTestId("order-history-toggle"));
+    expect(screen.getByTestId("order-history")).toHaveAttribute("open");
   });
 });

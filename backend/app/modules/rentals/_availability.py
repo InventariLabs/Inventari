@@ -47,6 +47,8 @@ from .schemas import (
 )
 
 ACTIVE_STATUSES = ('RESERVED', 'PICKED_UP')
+#: Holds the register's own status puts on a unit: nobody has said when they end.
+REGISTER_HOLDS = ('maintenance', 'out_of_use')
 #: How far the sheet may look for a free window of the same length.
 NEAREST_HORIZON_DAYS = 60
 
@@ -354,6 +356,7 @@ async def load_world(
     _add_block_slots(world, blocks)
     _add_manual_handouts(world, bookings, ends_at, now)
     await _add_maintenance_holds(db, world, now)
+    _add_out_of_use_holds(world, now)
 
     for slots in world.slots_by_item.values():
         slots.sort(key=lambda slot: slot.starts_at)
@@ -690,6 +693,25 @@ async def _add_maintenance_holds(db: AsyncSession, world: World, now: datetime) 
         world.slots_by_item.setdefault(item_id, []).append(
             Slot(
                 kind='maintenance',
+                starts_at=now,
+                ends_at=max(now, world.ends_at),
+                open_ended=True,
+            )
+        )
+
+
+def _add_out_of_use_holds(world: World, now: datetime) -> None:
+    """A unit that failed its inspection is held from now until it passes one.
+
+    The register refuses to hand it out. A service block says when a repair is
+    over, not that the unit passed, so it does not stand in for this hold.
+    """
+    for asset in world.assets:
+        if asset.status != 'OUT_OF_USE':
+            continue
+        world.slots_by_item.setdefault(asset.id, []).append(
+            Slot(
+                kind='out_of_use',
                 starts_at=now,
                 ends_at=max(now, world.ends_at),
                 open_ended=True,
@@ -1325,7 +1347,7 @@ def slot_detail(slot: Slot, asset: EquipmentAssetDTO | None = None) -> ConflictD
         kind=slot.kind,
         label=slot.label,
         starts_at=slot.starts_at,
-        ends_at=None if slot.kind == 'maintenance' else slot.ends_at,
+        ends_at=None if slot.kind in REGISTER_HOLDS else slot.ends_at,
         booking_id=slot.booking_id,
         reason=slot.reason,
         # A slot starts when the unit really left: the booked window when
@@ -1755,7 +1777,7 @@ def _unit_rows(world: World, units: list[EquipmentAssetDTO]) -> list[CalendarUni
             # with no end in sight is drawn across the whole timeline ahead.
             displayed_end = (
                 world.now
-                if slot.open_ended and slot.kind != 'maintenance'
+                if slot.open_ended and slot.kind not in REGISTER_HOLDS
                 else slot.ends_at
             )
             clipped = _clip(slot.starts_at, displayed_end, world)

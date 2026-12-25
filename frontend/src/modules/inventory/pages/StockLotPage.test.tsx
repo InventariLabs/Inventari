@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/utils";
 import { serveLocations } from "@/test/serveLocations";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { signInWith, signOut } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
 import StockLotPage from "./StockLotPage";
 
 const navigateSpy = vi.hoisted(() => vi.fn());
@@ -116,6 +117,7 @@ describe("StockLotPage", () => {
   });
 
   it("names the product on the page, linked to its stock", () => {
+    mockPhoneViewport();
     renderPage();
 
     // The product is only the shell's subtitle, and the phone layout drops
@@ -216,6 +218,46 @@ describe("StockLotPage", () => {
     expect(screen.getByText("supplier notice 41/26")).toBeInTheDocument();
     expect(screen.getByText("released after the check")).toBeInTheDocument();
     expect(screen.getByText("Keeper Two")).toBeInTheDocument();
+  });
+
+  it("draws a phone's batch as rows: state, fields, places, decisions, moves", async () => {
+    mockPhoneViewport();
+    signInWith(["items:read", "items:write"]);
+    lot = {
+      ...(lot as object),
+      locations: [
+        {
+          location_id: "l1",
+          location_name: "Aisle 1",
+          quantity: "6.000",
+          reserved_quantity: "0",
+        },
+      ],
+    };
+    const user = userEvent.setup();
+    renderPage();
+
+    const fields = within(screen.getByTestId("lot-fields"));
+    const status = within(fields.getByTestId("lot-status"));
+    expect(status.getByText("Recalled")).toBeInTheDocument();
+    expect(status.getByText("Glass found in jar 12")).toBeInTheDocument();
+    expect(status.getByRole("button")).toBeInTheDocument();
+    // The use-by date is missing, so it waits behind the fold.
+    expect(fields.queryByText("Use by")).toBeNull();
+    await user.click(fields.getByRole("button", { name: /empty field/ }));
+    expect(fields.getByText("Use by")).toBeInTheDocument();
+
+    const places = within(screen.getByTestId("lot-places"));
+    expect(places.getByText("Aisle 1")).toBeInTheDocument();
+    expect(places.getByText("6 kg")).toBeInTheDocument();
+
+    const decisions = within(screen.getByTestId("lot-decisions"));
+    expect(
+      decisions.getByText("supplier notice 41/26 · Keeper Two"),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("lot-trace")).toBeInTheDocument();
+    expect(screen.getByTestId("record-moves")).toBeInTheDocument();
+    signOut();
   });
 
   it("keeps quiet about decisions when there were none", () => {

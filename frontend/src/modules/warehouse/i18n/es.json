@@ -1812,7 +1812,6 @@
     "title": "Por hacer",
     "taken": "Esta tarea ahora es suya.",
     "giveBack": "Devolver",
-    "giveBackTask": "Devolver: {{task}}",
     "today": "Hoy",
     "overdue": "Atrasado desde {{date}}",
     "receive": "Recibir",
@@ -2648,5 +2647,22 @@
     "settled": "Venta registrada como {{number}}",
     "failed": "No se pudo registrar la liquidación"
   },
-  "newShort": "Nuevo"
+  "newShort": "Nuevo",
+  "preparedReceipt": {
+    "title": "Preparada por {{name}}",
+    "titleUnnamed": "Preparada por un asistente",
+    "checkIt": "Compárala con el documento del proveedor. Tu decisión vale para toda la recepción y las existencias solo cambian cuando se recibe la mercancía.",
+    "withApprover": "Está pendiente de aprobación. Al corregirla vuelve a ser un borrador que después hay que aprobar de nuevo.",
+    "unmatched_one": "{{count}} línea no tiene producto. Corrige la recepción y elige uno antes de aprobarla.",
+    "unmatched_other": "{{count}} líneas no tienen producto. Corrige la recepción y elígelos antes de aprobarla.",
+    "noProduct": "Sin producto asignado",
+    "approve": "Aprobar",
+    "correct": "Corregir",
+    "reject": "Rechazar",
+    "approveTitle": "¿Aprobar esta recepción?",
+    "approveMessage": "Quedará lista para recibirse. Las existencias cambian cuando se cuenta la mercancía.",
+    "rejectTitle": "¿Rechazar esta recepción?",
+    "rejectMessage": "Se cancela y las existencias no cambian. El asistente puede leer el motivo que indiques.",
+    "keep": "Volver"
+  }
 }

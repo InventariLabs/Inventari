@@ -10,6 +10,7 @@ import {
   useDocumentApprovalRequirement,
   useRejectDocument,
   useRequestDocumentApproval,
+  useTakeBackDocument,
 } from "./useDocumentApproval";
 
 function setup() {
@@ -50,6 +51,7 @@ describe("document approval decisions — the document and the queue both refres
     ["request", useRequestDocumentApproval, "request-approval"],
     ["approve", useApproveDocument, "approve"],
     ["reject", useRejectDocument, "reject"],
+    ["take back", useTakeBackDocument, "take-back"],
   ] as const)(
     "%s goes through the document's route and refreshes its entry",
     async (_label, useHook, route) => {
@@ -57,9 +59,9 @@ describe("document approval decisions — the document and the queue both refres
       const { invalidated, wrapper } = setup();
       const { result } = renderHook(() => useHook(), { wrapper });
 
-      await act(() =>
-        result.current.mutateAsync({ docId: "doc-1", notes: "ok" }),
-      );
+      await act(async () => {
+        await result.current.mutateAsync({ docId: "doc-1", notes: "ok" });
+      });
 
       // The note travels in the body: nothing free-typed in the address.
       expect(seen).toEqual([`POST /approvals/documents/doc-1/${route}`]);

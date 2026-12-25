@@ -354,6 +354,11 @@ class Document(CoreModelBase):
         return None
 
     @property
+    def created_by_assistant(self) -> bool:
+        """Whether an assistant account prepared the document."""
+        return bool(self.creator and self.creator.is_assistant)
+
+    @property
     def completed_by_name(self) -> str | None:
         if self.completer:
             return cast(str | None, self.completer.full_name or self.completer.email)

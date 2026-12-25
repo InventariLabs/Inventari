@@ -31,27 +31,24 @@ export default function RecipeNutritionSection({
       title={t("nutrition.title")}
       open={showNutrition}
       onToggle={() => setShowNutrition((v) => !v)}
-      padded={false}
     >
       <>
         {nutritionQuery.isLoading && (
-          <div className="py-4 flex justify-center">
+          <div className="pt-4 flex justify-center">
             <Loader2 size={18} className="animate-spin text-on-muted" />
           </div>
         )}
         {nutritionQuery.data && (
-          <div className="px-5 pb-4">
-            <NutritionCard
-              data={nutritionQuery.data}
-              servings={activeServings}
-              onEditRecipe={onEditRecipe}
-            />
-          </div>
+          <NutritionCard
+            data={nutritionQuery.data}
+            servings={activeServings}
+            onEditRecipe={onEditRecipe}
+          />
         )}
         {!nutritionQuery.isLoading &&
           !nutritionQuery.data &&
           nutritionQuery.isFetched && (
-            <div className="flex flex-col items-start gap-2 px-5 pb-4">
+            <div className="flex flex-col items-start gap-2">
               <p className="text-sm text-on-muted">{t("nutrition.no_data")}</p>
               {onEditRecipe && (
                 <Button

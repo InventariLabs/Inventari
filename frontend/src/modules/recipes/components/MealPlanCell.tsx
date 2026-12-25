@@ -1,10 +1,7 @@
-import { useDroppable } from "@dnd-kit/core";
-import { format, parseISO } from "date-fns";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
-import { dateFnsLocale } from "@/modules/recipes/dateFnsLocale";
-import { DND_LABEL } from "@/lib/dndA11y";
+import { useMealSlotDrop } from "@/modules/recipes/hooks/useMealSlotDrop";
 import { MealPlanEntryCard } from "./MealPlanEntryCard";
 import type {
   MealPlanEntry,
@@ -38,34 +35,12 @@ export function MealPlanCell({
   onCook,
   t,
 }: MealPlanCellProps) {
-  // A cell nobody can put a meal in: past, or an account that may not plan.
-  // The two produce the same inert cell, so they share one name here — but
-  // only here, because "you missed it" and "you may not" are different
-  // sentences and the entry card still tells them apart.
-  const locked = isPast || !canWrite;
-
-  const { setNodeRef, isOver } = useDroppable({
-    id: `${date}::${slot}`,
-    data: {
-      type: "meal-plan-cell",
-      date,
-      slot,
-      isPast,
-      [DND_LABEL]: `${slotLabel}, ${format(parseISO(date), "EEEE d MMM", { locale: dateFnsLocale() })}`,
-    },
-    disabled: locked,
-  });
-
-  // Drop zone highlight — only for valid targets (future/present cells).
-  const highlightDrop = isOver && !locked;
-
-  // Twenty-one buttons in this grid, each naming its own slot: "Add a meal to
-  // this slot" would be one name for all of them. Which slot is exactly what a
-  // reader who cannot see the grid needs to be told.
-  const addLabel = t("recipes:meal_planner.add_to_slot_named", {
-    slot: slotLabel,
-    day: format(parseISO(date), "EEEE d MMM", { locale: dateFnsLocale() }),
-  });
+  const {
+    setNodeRef,
+    locked,
+    highlighted: highlightDrop,
+    addLabel,
+  } = useMealSlotDrop({ date, slot, slotLabel, isPast, canWrite, t });
 
   if (entries.length === 0) {
     return (
@@ -132,7 +107,7 @@ export function MealPlanCell({
           aria-label={addLabel}
           title={addLabel}
           onClick={() => onAdd(date, slot)}
-          className="w-full p-0.5 rounded border border-dashed border-border/50 hover:border-accent min-h-11 md:min-h-8"
+          className="w-full p-0.5 rounded border border-dashed border-border/50 hover:border-accent min-h-8"
         >
           <Plus size={16} aria-hidden="true" className="text-on-muted" />
         </Button>

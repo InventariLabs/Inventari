@@ -19,6 +19,7 @@ from app.schemas.validators import QUANTITY_MAX
 from app.services._stock_draw import free_in_grain_async, records_by_grain_async
 from app.services._stock_quant_ops import _refuse, lock_stock_async
 from app.services._stock_quant_query import assert_lot_consumable_async
+from app.services.assistant_stock_guard import refuse_stock_change_by_assistant
 from app.services.storage._defaults import get_virtual_location_async
 from app.services.uom_service import STOCK_PLACES
 
@@ -578,6 +579,8 @@ async def apply_quantity_change_async(
         db, item, read_again=['quantity'] if old_quantity is None else []
     )
     old = old_quantity if old_quantity is not None else item.quantity
+    if new_quantity != (old or Decimal('0')):
+        refuse_stock_change_by_assistant()
     item.quantity = new_quantity
     # A batch the caller counted and names is not the record's grain: the
     # count corrects that batch, and counting is not taking.

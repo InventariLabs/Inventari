@@ -2,8 +2,13 @@ import { useTranslation } from "react-i18next";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { NativeSelect } from "@/components/ui/NativeSelect";
+import { StockTakePhoneFilters } from "./StockTakePhoneTop";
 
 interface Props {
+  /** Two chips, with the level of the place in a sheet the page opens. */
+  phone?: boolean;
+  levelSheetOpen?: boolean;
+  onLevelSheetClose?: () => void;
   showDiscrepancies: boolean;
   onShowAll: () => void;
   onShowDiscrepancies: () => void;
@@ -16,6 +21,9 @@ interface Props {
 }
 
 export default function StockTakeFilters({
+  phone = false,
+  levelSheetOpen = false,
+  onLevelSheetClose = () => {},
   showDiscrepancies,
   onShowAll,
   onShowDiscrepancies,
@@ -27,6 +35,21 @@ export default function StockTakeFilters({
   onLocationLevelFilterChange,
 }: Props) {
   const { t } = useTranslation(["stock_takes"]);
+  if (phone) {
+    return (
+      <StockTakePhoneFilters
+        showDiscrepancies={showDiscrepancies}
+        onShowDiscrepancies={(on) => (on ? onShowDiscrepancies() : onShowAll())}
+        totalCount={totalCount}
+        discrepanciesCount={discrepanciesCount}
+        locationLevels={locationLevels}
+        locationLevelFilter={locationLevelFilter}
+        onLocationLevelFilterChange={onLocationLevelFilterChange}
+        levelSheetOpen={levelSheetOpen}
+        onLevelSheetClose={onLevelSheetClose}
+      />
+    );
+  }
   return (
     <div className="flex gap-2 flex-wrap items-center">
       <Button

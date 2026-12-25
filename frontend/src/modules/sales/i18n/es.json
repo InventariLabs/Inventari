@@ -298,6 +298,7 @@
     "shippedValue": "Valor enviado",
     "paid": "Pagado",
     "owedNow": "Se debe ahora",
+    "leftToPay": "Queda por pagar de todo el pedido",
     "balanceToReturn": "A devolver",
     "dueOn": "Vence el",
     "documents": "Documentos de entrega",
@@ -326,7 +327,8 @@
     "shipped": "Enviado",
     "cancelled": "Cancelado",
     "return_expected": "Devolución prevista",
-    "returned": "Devuelto"
+    "returned": "Devuelto",
+    "made": "Hecho para el pedido"
   },
   "invoice": {
     "title": "Factura",
@@ -404,8 +406,13 @@
       "removeNamed": "Quitar la lista {{name}}",
       "removeRowNamed": "Quitar la fila de {{name}}",
       "removeRowTitle": "¿Quitar el precio de {{name}}?",
-      "removeRowHint": "Los pedidos posteriores se valoran sin él. Los pedidos ya hechos conservan sus precios."
-    }
+      "removeRowHint": "Los pedidos posteriores se valoran sin él. Los pedidos ya hechos conservan sus precios.",
+      "hintShort": "Precios propios por cliente y desde una cantidad"
+    },
+    "perUnit": "por {{unit}}",
+    "costOf": "coste {{cost}}",
+    "marginOf": "ganancia {{percent}}",
+    "none": "sin precio"
   },
   "settings": {
     "title": "Desde dónde salen los pedidos",
@@ -607,6 +614,20 @@
     "save": "Prometer",
     "order": "Pedir {{quantity}} a un proveedor",
     "orderNamed": "Pedir a un proveedor: {{name}}"
+  },
+  "made": {
+    "action": "Hecho, entregar",
+    "hint": "Lo que ha hecho se registra como recibido y después sale todo el pedido. Los dos documentos de almacén se crean a la vez, o ninguno.",
+    "comesIn": "Entra: hecho para este pedido",
+    "goesOut": "Sale para el cliente",
+    "expiry": "Fecha de caducidad: {{name}}",
+    "confirm": "Registrar y entregar",
+    "hasRecipe": "{{name}} tiene una receta. Planifique un lote para que también salgan sus ingredientes. Cuando el lote esté listo, el pedido se podrá entregar.",
+    "planRun": "Planificar un lote: {{name}}",
+    "planRunByOthers": "El lote debe planificarlo una persona con acceso a producción.",
+    "waitsFor": "{{name}}, {{quantity}}: el pedido espera estos artículos",
+    "afterTheRest": "Espera al resto del pedido",
+    "afterTheRestHint": "Cuando el resto esté listo, vuelva a elegir aquí «{{action}}». Entonces estos artículos se registran como hechos y se entrega todo el pedido."
   },
   "message": {
     "button": "Desde un mensaje",

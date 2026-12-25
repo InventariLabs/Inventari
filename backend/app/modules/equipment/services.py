@@ -8,7 +8,9 @@ from app.core.db_utils import get_org_owned_or_404_async
 from app.core.logging import get_logger
 
 from ._holder import holder_of_parts
+from ._schemas_maintenance import MaintenanceAttachment
 from ._unit_identity import unit_identifiers
+from .attachment_service import served_address
 from .models import EquipmentAssignment, EquipmentMaintenanceLog
 from .schemas import AssignmentSchema, MaintenanceLogSchema
 
@@ -98,6 +100,17 @@ def _to_maintenance_schema(log: EquipmentMaintenanceLog) -> MaintenanceLogSchema
         performed_by=log.performed_by,
         service_partner_id=log.service_partner_id,
         next_maintenance_at=log.next_maintenance_at,
+        plan_id=log.plan_id,
+        inspection_result=log.inspection_result,
+        attachment=(
+            MaintenanceAttachment(
+                id=log.attachment.id,
+                original_name=log.attachment.original_name,
+                url=served_address(log.organization_id, log.attachment.file_path),
+            )
+            if log.attachment
+            else None
+        ),
         created_by=log.created_by,
         created_at=log.created_at,
     )

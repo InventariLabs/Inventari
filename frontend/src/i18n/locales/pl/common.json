@@ -796,7 +796,12 @@
         "seller_email_language": "Język e-maila",
         "contact_phone": "Telefon na stronie",
         "contact_email": "E-mail na stronie",
-        "typed_unit_price": "Cena wpisana"
+        "typed_unit_price": "Cena wpisana",
+        "first_due_date": "Pierwszy termin",
+        "inspection_result": "Wynik przeglądu",
+        "interval_months": "Co ile miesięcy",
+        "reminder_days": "Przypomnienie (dni wcześniej)",
+        "usual_performer": "Kto zwykle wykonuje"
       },
       "showWholeChange": "Pokaż całą zmianę",
       "showLess": "Pokaż mniej",
@@ -862,6 +867,7 @@
         "stock_lot": "Partia",
         "equipment_assignment": "Wydanie sprzętu",
         "equipment_asset": "Zasób",
+        "equipment_inspection_plan": "Plan przeglądów",
         "equipment_maintenance": "Wpis serwisowy",
         "product_template": "Szablon produktu",
         "equipment_attestation": "Atestacja",

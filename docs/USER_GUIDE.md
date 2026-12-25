@@ -1015,6 +1015,7 @@ their book value. The **Rentals** module on top of it books assets ahead (9.6).
   Selected**, **Archive** or **Print labels**; on a phone, choose **Select**
   behind the three dots first.
 - **My Assets** — what is checked out to you.
+- **Inspections** — what is due again and when (9.7).
 - **Locations** and **Categories** — where equipment stands, and the kinds of
   equipment, each with its own fields.
 - **Templates** — handover and return protocol layouts, and **Equipment Models**
@@ -1047,7 +1048,7 @@ over the useful life — and **Attachments** such as invoices and manuals),
 | **Check Out** | Hands an available asset to a person — from the partner directory, or by name and email — with an expected return date. |
 | **Return** | Takes it back (the button is labelled **Return**). **Return Condition** *Damaged* or *Needs Repair* puts the asset into maintenance. |
 | **Request Approval** | Shown when the Approvals module holds checkouts of this kind. An approved request covers one checkout, shown as *Approved for the next checkout*. |
-| **Change status** | Between **Available** and **Maintenance**. It is the way out of maintenance. |
+| **Change status** | Between **Available** and **Maintenance**. It is the way out of maintenance, not out of **Out of Use** (9.7). |
 | **Edit asset** | Opens the form that changes the asset's fields. |
 | **Retire** | The asset stays in the register but can no longer be checked out. Not while it is checked out. |
 | **Archive** | Moves it to **Archived**, from where **Restore** brings it back and, when permanent deletion is allowed in **Settings**, **Delete Permanently** removes it. |
@@ -1061,6 +1062,8 @@ line names a free one; the refusal names the unit the draw would take.
 Give a person's **email** when you check something out to them: it is how the
 asset appears under their **My Assets** and how an attestation reaches them.
 
+**Maintenance** shows the inspection plans that cover the asset (9.7) and, under
+them, one history of inspections and repairs.
 **Maintenance → Add Entry** records a repair, cleaning, upgrade or inspection
 with its date, cost and technician, and the next scheduled maintenance. An
 entry does not change the asset's status; use **Change status** when work
@@ -1165,6 +1168,39 @@ stick a label on them, to know which is which on the shelf.
 - **Service blocks** keeps a unit out of bookings for a time you set, and
   **Settings** holds **Buffer time**, which keeps hours free before and after
   every booking of a model or a category.
+
+### 9.7 Inspections
+
+For what comes round again: a boiler service, smoke alarms, the car's roadworthiness
+test, a ladder or a fire extinguisher at work.
+
+**Plans → Add plan** asks what it **applies to** — a **Category** or **One
+asset** — then the **Plan name**, **How often** in months, the **First due
+date**, how many days to **Remind ahead** and **Who usually does it**. A plan
+for a category gives every asset in it a due date of its own, assets added to
+the category later included. A plan can be edited; an asset's page adds a plan
+for that asset alone under **Maintenance**.
+
+**Due** lists one row for each asset and plan, the overdue ones first, with a
+search, a category filter and **All**, **Overdue**, **Within 30 days** and
+**Later**.
+
+**Record inspection** takes the result (**Passed** or **Failed**), the date, the
+cost, who performed it, a note and a file or photo, and shows the next due date
+before you save. That date counts from the day of the inspection, not from the
+day it was due. Tick several rows to record one visit in one form: each asset
+gets its own history entry and its own next due date, and the cost of the whole
+visit is split evenly between them. Record one that failed on its own. If some
+entries cannot be saved, the form says which and why, and saving again does not
+record the others twice.
+
+A **failed** inspection takes the asset **Out of Use**. Until a passing one is
+recorded it cannot be checked out or booked, here or in Rentals; it can still
+be retired.
+
+The organization's administrators are notified of each date once ahead, by the
+plan's days, and once when it is overdue. A date a plan reminds of is not also
+announced for the next maintenance of a service entry.
 
 ---
 
@@ -2478,6 +2514,8 @@ same step.
 - **Its keys** follow it: narrow what the assistant may do and every key is
   narrowed at once. Each can be replaced or revoked, and **New key** adds
   another.
+- **It never changes stock.** Every door refuses it: a quantity, a move, a
+  count, confirming or completing a document. It prepares, a person decides.
 - **Its name** carries the mark *(assistant)*, so the history, documents and
   the audit log say who did something and that it was not a person.
 - **Switch off** stops all its keys from their next request. What it did stays
@@ -2498,6 +2536,24 @@ described in the language it asks for, and a quantity it writes in an unclear
 form or finer than three decimals is refused instead of rounded. An
 administrator lists the hosts the address answers on under **Settings → MCP
 Server**.
+
+**A receipt prepared by an assistant.** Give the agent a photo or a PDF of a
+supplier's document and it writes one receipt in **Warehouse**: the supplier,
+the document's number, and each line with its quantity, unit, batch and date.
+Inventari reads no image itself; your agent does. No stock changes. Open the
+receipt and the page says who prepared it and asks for one answer:
+
+- **Approve** makes it ready to receive. Stock grows when the goods are
+  received, as with any receipt.
+- **Correct** opens it for editing. A line marked *No product matched* needs a
+  product chosen before the receipt can be approved.
+- **Reject** cancels it. The reason you give is what the agent reads.
+
+Where an approval workflow for documents is active, the receipt waits for its
+approver instead, whoever the workflow names under **Who it applies to**. A
+receipt with a line that has no product stays a draft until somebody corrects
+it. The same supplier document prepared again is answered with the receipt that
+is already there.
 
 ![The demo's module store: seventeen of the nineteen modules switched on — API keys, approvals, equipment tracking, label printing, MCP server, nutrition info, order link, partners, production, purchase orders, recipes, rentals, sales, shopping lists, statistics, stock takes and the warehouse — with photo recognition and webhooks left off; label printing and statistics marked core and always on, every other module official; each with its version and what it uses: the database, files, background tasks or internet access](images/app-store.webp)
 
@@ -2656,6 +2712,18 @@ clears the note about one that was cancelled or brought too little.
   to go, and the order reads **Partly shipped**, or **Partly picked up** when
   the customer collects. Press it again when the rest is there. Once everything
   has left, it reads **Shipped**, or **Picked up**.
+- **Made to order.** Goods you make for an order, such as a cake baked the day
+  it is collected, never have to be counted into stock first. **Made, hand
+  over** shows what is missing and will be recorded as received, and what goes
+  out; **Record and hand over** writes both documents at once and finishes the
+  order. What is already on the shelf is used first. It asks for an expiry date
+  when the product goes out by date or the customer asks for shelf life. A
+  product with a recipe in production is sent there instead, so that its
+  ingredients leave stock too. While production or a delivery is still to
+  bring part of the order, the step lists what the order waits for and what it
+  will record as made once the rest is ready. The button shows to people who
+  may change stock, and not when everything missing is already promised from a
+  run or a delivery.
 - **From the warehouse.** The delivery is an ordinary warehouse document,
   listed on the order under **Delivery documents**. Open it to pick, pack and
   ship it as chapter 10 describes. Picking less than the document asks for
@@ -2681,6 +2749,10 @@ keeps the number that program gave it.
 - **Owed now** — the shipped value less what was paid. Money taken before the
   goods leave is an advance: it lowers what will be owed and is never shown as
   too much;
+- **Left to pay on the whole order** — what the whole order still costs the
+  customer after what was paid, whether or not the goods have left. It shows
+  while it differs from **Owed now**; an order of 200 with 50 paid ahead says
+  150;
 - **Due on** — the day it has to be paid by, counted from the shipment;
 - **Balance to return** — what the customer paid too much. It shows on an
   order you closed or cancelled, and on one with goods returned once everything

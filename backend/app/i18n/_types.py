@@ -84,6 +84,11 @@ class ErrorMessages(TypedDict):
     sales_payment_amount_zero: str
     sales_payment_method_unknown: str
     sales_no_dispatch_location: str
+    sales_made_changed: str
+    sales_made_has_recipe: str
+    sales_made_promised: str
+    sales_made_needs_approval: str
+    sales_made_not_covered: str
     sales_promise_not_found: str
     sales_promise_needs_confirmed: str
     sales_promise_over_line: str
@@ -602,6 +607,14 @@ class ErrorMessages(TypedDict):
     assistant_cannot_be_removed: str
     approval_assistant_approver: str
     approval_assistant_cannot_decide: str
+    assistant_cannot_change_stock: str
+    document_assistant_cannot_commit: str
+    document_take_back_not_assistant: str
+    receipt_supplier_unknown: str
+    receipt_supplier_unknown_similar: str
+    receipt_supplier_ambiguous: str
+    receipt_line_product_unknown: str
+    receipt_line_unit_unknown: str
     module_not_found: str
     notification_not_found: str
     partner_not_found: str
@@ -635,6 +648,15 @@ class ErrorMessages(TypedDict):
     maintenance_log_not_found: str
     equipment_cannot_checkout_retired: str
     equipment_cannot_checkout_in_maintenance: str
+    inspection_plan_not_found: str
+    equipment_cannot_checkout_out_of_use: str
+    equipment_status_out_of_use: str
+    equipment_status_out_of_use_by_inspection: str
+    equipment_inspection_date_in_future: str
+    equipment_inspection_too_many: str
+    equipment_inspection_no_term: str
+    equipment_inspection_entry_invalid: str
+    equipment_inspection_plan_target: str
     equipment_assignment_needs_person_or_location: str
     equipment_bulk_scope_too_large: str
     equipment_assignment_already_active: str

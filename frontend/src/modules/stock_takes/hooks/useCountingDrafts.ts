@@ -6,6 +6,12 @@ import {
   countedAmount,
   countedText,
 } from "@/modules/stock_takes/countingQuantity";
+import {
+  dropKeptDrafts,
+  keepDrafts,
+  readKeptDrafts,
+  type KeptDraft,
+} from "@/modules/stock_takes/keptDrafts";
 
 /** What one row holds in its boxes: a code from the list and the note. */
 export interface DraftReason {
@@ -48,6 +54,15 @@ function changedKeys<T>(prev: Record<string, T>, next: Record<string, T>) {
   return [...keys].filter((key) => prev[key] !== next[key]);
 }
 
+/** Whether two boxes say the same count, however it is written. */
+function sameCount(a: string, b = ""): boolean {
+  const amount = countedAmount(a);
+  return amount === null ? a.trim() === b.trim() : amount === countedAmount(b);
+}
+
+const sameReason = (a: DraftReason, b?: DraftReason): boolean =>
+  a.code === (b?.code ?? "") && a.note.trim() === (b?.note ?? "").trim();
+
 /**
  * What the reader has typed, and how it is kept in step with the server.
  *
@@ -74,8 +89,14 @@ function changedKeys<T>(prev: Record<string, T>, next: Record<string, T>) {
  * was sent. Everything that adds, compares or posts reads the number out of
  * the text with `countedAmount`; an empty box is no count at all, which is a
  * different answer from a count of none.
+ *
+ * With `keepInTab` the unsaved fields also outlive a reload of the page. They
+ * are dropped when the screen is left, where its guard has asked about them.
  */
-export function useCountingDrafts(stockTake: StockTake | undefined) {
+export function useCountingDrafts(
+  stockTake: StockTake | undefined,
+  keepInTab = false,
+) {
   const [countedQuantities, setCountedQuantitiesRaw, countedRef] =
     useRecordState<Record<string, string>>({});
   const [notes, setNotesRaw, notesRef] = useRecordState<Record<string, string>>(
@@ -226,10 +247,38 @@ export function useCountingDrafts(stockTake: StockTake | undefined) {
           };
         }
       });
+      const initialDirty: Record<string, DirtyFields> = {};
+      if (keepInTab && stockTake.status === "in_progress") {
+        // A field the server already holds as it was typed was saved before
+        // the page went away: kept as an edit, it would later be written back
+        // over another counter's number.
+        for (const [itemId, kept] of readKeptDrafts(stockTake.id)) {
+          const restored: DirtyFields = {};
+          if (
+            kept.quantity !== undefined &&
+            !sameCount(kept.quantity, initialQuantities[itemId])
+          ) {
+            initialQuantities[itemId] = kept.quantity;
+            restored.quantity = true;
+          }
+          if (
+            kept.note !== undefined &&
+            kept.note !== (initialNotes[itemId] ?? "")
+          ) {
+            initialNotes[itemId] = kept.note;
+            restored.note = true;
+          }
+          if (kept.reason && !sameReason(kept.reason, initialReasons[itemId])) {
+            initialReasons[itemId] = kept.reason;
+            restored.reason = true;
+          }
+          if (Object.keys(restored).length > 0) initialDirty[itemId] = restored;
+        }
+      }
       setCountedQuantitiesRaw(initialQuantities);
       setNotesRaw(initialNotes);
       setReasonsRaw(initialReasons);
-      setDirty({});
+      setDirty(initialDirty);
       seededRef.current = stockTake.id;
       return;
     }
@@ -295,7 +344,38 @@ export function useCountingDrafts(stockTake: StockTake | undefined) {
     setReasonsRaw,
     dirtyRef,
     setDirty,
+    keepInTab,
   ]);
+
+  // Declared after the seeding, which reads what the tab kept.
+  const stockTakeId = stockTake?.id;
+  useEffect(() => {
+    if (!keepInTab || !stockTakeId || seededRef.current !== stockTakeId) return;
+    const drafts: Record<string, KeptDraft> = {};
+    for (const [itemId, fields] of Object.entries(dirtyRef.current)) {
+      drafts[itemId] = {
+        quantity: fields.quantity ? countedRef.current[itemId] : undefined,
+        note: fields.note ? notesRef.current[itemId] : undefined,
+        reason: fields.reason ? reasonsRef.current[itemId] : undefined,
+      };
+    }
+    keepDrafts(stockTakeId, drafts);
+  }, [
+    keepInTab,
+    stockTakeId,
+    countedQuantities,
+    notes,
+    reasons,
+    dirty,
+    countedRef,
+    notesRef,
+    reasonsRef,
+    dirtyRef,
+  ]);
+  useEffect(() => {
+    if (!keepInTab || !stockTakeId) return;
+    return () => dropKeptDrafts(stockTakeId);
+  }, [keepInTab, stockTakeId]);
 
   /** What the box now holds, exactly as it was typed. A scan is answered
    * after a round trip, and the render its handler was made in may already be

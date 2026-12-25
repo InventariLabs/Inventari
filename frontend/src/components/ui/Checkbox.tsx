@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface CheckboxProps extends Omit<
@@ -14,10 +15,26 @@ export interface CheckboxProps extends Omit<
    * its row heights do not move. Ignored when `label` already wraps it.
    */
   touchTarget?: boolean;
+  /**
+   * `round` marks a piece of work as done, so that it does not read as the
+   * square box that selects a row for an action on several.
+   */
+  shape?: "square" | "round";
 }
 
 const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
-  ({ className, label, indeterminate, touchTarget, id, ...props }, ref) => {
+  (
+    {
+      className,
+      label,
+      indeterminate,
+      touchTarget,
+      shape = "square",
+      id,
+      ...props
+    },
+    ref,
+  ) => {
     const localRef = React.useRef<HTMLInputElement>(null);
     const generatedId = React.useId();
     // The touch-target label points at its box by id, so the pair is wired
@@ -32,7 +49,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
       }
     }, [indeterminate]);
 
-    const checkbox = (
+    const input = (
       <input
         type="checkbox"
         id={inputId}
@@ -41,11 +58,28 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
           // Native checkboxes take their tick and fill from `accent-color`,
           // not `text-*`; the app's green keeps them off the browser's blue.
           "h-4 w-4 shrink-0 rounded border-border accent-emerald-600 focus:ring-primary-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all",
+          shape === "round" &&
+            "peer h-[18px] w-[18px] appearance-none rounded-full border border-current text-on-muted checked:border-transparent checked:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:checked:bg-primary-800",
           className,
         )}
         {...props}
       />
     );
+
+    const checkbox =
+      shape === "round" ? (
+        <span className="relative inline-flex shrink-0">
+          {input}
+          <Check
+            size={12}
+            strokeWidth={3}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 m-auto hidden text-white peer-checked:block"
+          />
+        </span>
+      ) : (
+        input
+      );
 
     if (label) {
       return (

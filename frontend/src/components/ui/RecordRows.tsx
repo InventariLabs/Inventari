@@ -335,6 +335,8 @@ export function FoldRow({
   title,
   hint,
   defaultOpen,
+  open: givenOpen,
+  onOpenChange,
   children,
   "data-testid": testId,
 }: {
@@ -342,10 +344,15 @@ export function FoldRow({
   /** One line under the title that says what is inside. */
   hint?: string;
   defaultOpen?: boolean;
+  /** Held by the caller, for a part it reads only once opened. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
   "data-testid"?: string;
 }) {
-  const [open, setOpen] = useKeptOpen(testId ?? title, defaultOpen);
+  const [keptOpen, keepOpen] = useKeptOpen(testId ?? title, defaultOpen);
+  const open = givenOpen ?? keptOpen;
+  const setOpen = onOpenChange ?? keepOpen;
   return (
     <details
       className="group/fold"

@@ -143,6 +143,39 @@ describe("the asset's actions on a phone", () => {
     ).toBeInTheDocument();
   });
 
+  it("fills Record inspection for a failed asset, and says why its status waits", async () => {
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    const onRecordInspection = vi.fn();
+    renderActions({ status: "OUT_OF_USE", onRecordInspection });
+
+    const bar = within(screen.getByTestId("action-bar"));
+    expect(bar.queryByText("Check Out")).not.toBeInTheDocument();
+    await user.click(bar.getByRole("button", { name: "Record inspection" }));
+    expect(onRecordInspection).toHaveBeenCalled();
+
+    const menu = await openMenu();
+    expect(menu.getByRole("button", { name: /^Change status/ })).toBeDisabled();
+    expect(
+      menu.getByText("An inspection with a passed result brings it back."),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps Return beside the inspection while a failed asset is still held", () => {
+    mockPhoneViewport();
+    renderActions({
+      ...held,
+      status: "OUT_OF_USE",
+      onRecordInspection: vi.fn(),
+    });
+
+    const bar = within(screen.getByTestId("action-bar"));
+    expect(
+      bar.getByRole("button", { name: "Record inspection" }),
+    ).toBeInTheDocument();
+    expect(bar.getByRole("button", { name: "Return" })).toBeInTheDocument();
+  });
+
   it("sets the status chosen in the sheet", async () => {
     mockPhoneViewport();
     const user = userEvent.setup();

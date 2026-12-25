@@ -134,6 +134,8 @@ class OrderMoney:
     paid: Decimal
     shipped_gross: Decimal
     owed_now: Decimal
+    #: What the customer still pays on the whole order, whatever has shipped so far.
+    left_to_pay: Decimal
     balance_to_return: Decimal
     payment_state: str
     due_on: date | None
@@ -264,6 +266,10 @@ def returned_value(order: SalesOrder) -> Decimal:
 def order_money(order: SalesOrder) -> OrderMoney:
     """Paid against the whole value, owed now against what shipped.
 
+    What is left to pay is on the whole order: an advance on goods not yet handed over
+    leaves the rest of their price. Once everything has shipped, or the order has ended,
+    it is what is owed now.
+
     An advance before anything shipped is not an overpayment; only an order that is
     closed or cancelled with more paid than shipped shows a balance to return, and a
     refund is a negative payment. The payment term counts from the shipment. An
@@ -283,9 +289,10 @@ def order_money(order: SalesOrder) -> OrderMoney:
     all_shipped = bool(stock) and all(fully_shipped(line) for line in stock)
     ended = order.status in {'CLOSED', 'CANCELLED'} or (returned > ZERO and all_shipped)
     payable = shipped_gross if ended or all_shipped else total_gross - returned
+    left_to_pay = max(ZERO, payable - paid)
     if paid <= ZERO:
         payment_state = 'unpaid'
-    elif paid >= payable and total_gross > ZERO:
+    elif not left_to_pay and total_gross > ZERO:
         payment_state = 'paid'
     elif shipped_gross <= ZERO:
         payment_state = 'advance'
@@ -301,6 +308,7 @@ def order_money(order: SalesOrder) -> OrderMoney:
         paid=quantise(paid),
         shipped_gross=quantise(shipped_gross),
         owed_now=quantise(owed),
+        left_to_pay=quantise(left_to_pay),
         balance_to_return=quantise(over if ended else ZERO),
         payment_state=payment_state,
         due_on=due_on,

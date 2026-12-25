@@ -11,6 +11,7 @@ import { DocumentDetailLineCards } from "@/modules/warehouse/components/Document
 import { landedElsewhere } from "@/modules/warehouse/landedLocation";
 import { LineTargetPicker } from "@/modules/warehouse/components/LineTargetPicker";
 import { LineProductName } from "@/modules/warehouse/components/LineProductName";
+import { UnmatchedLineBadge } from "@/modules/warehouse/components/UnmatchedLineBadge";
 import { PlannedPutawayLine } from "./PlannedPutawayLine";
 import { ProductCode } from "./ProductCode";
 import {
@@ -442,6 +443,7 @@ function LineNameCell({
           templateId={line.product_template_id}
         />
       </div>
+      <UnmatchedLineBadge document={document} line={line} />
       <ProductCode code={line.product_code} />
       {place && (
         <div className="mt-1 text-xs text-on-secondary">

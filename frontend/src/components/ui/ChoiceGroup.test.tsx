@@ -27,3 +27,26 @@ describe("ChoiceGroup grid", () => {
     expect(renderGrid()).toHaveClass("grid-cols-3");
   });
 });
+
+describe("ChoiceGroup pair", () => {
+  it("keeps two short answers side by side on a phone too", () => {
+    render(
+      <ChoiceGroup
+        label="Result"
+        layout="pair"
+        value=""
+        onChange={vi.fn()}
+        options={[
+          { id: "a", label: "Passed" },
+          { id: "b", label: "Failed" },
+        ]}
+      />,
+    );
+
+    const group = screen.getByRole("radiogroup", { name: "Result" });
+    expect(group).toHaveClass("grid", "grid-cols-2");
+    expect(screen.getByRole("radio", { name: "Passed" })).not.toHaveClass(
+      "rounded-full",
+    );
+  });
+});

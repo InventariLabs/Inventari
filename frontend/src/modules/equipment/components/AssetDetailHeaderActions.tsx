@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   LogOut,
   LogIn,
+  ClipboardCheck,
   RefreshCw,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/Button";
@@ -71,6 +72,8 @@ interface AssetDetailHeaderActionsProps {
   bulkEditPending: boolean;
   onCheckout: () => void;
   onCheckin: (assignment: EquipmentAssignment) => void;
+  /** Given while a failed inspection holds the asset out of use. */
+  onRecordInspection?: () => void;
   onRestore: () => void;
   onPurge: () => void;
   /** False hides Delete Permanently: the organization or the account does not allow it. */
@@ -231,6 +234,7 @@ function PhoneAssetActions({
   bulkEditPending,
   onCheckout,
   onCheckin,
+  onRecordInspection,
   onRestore,
   onPurge,
   canPurge,
@@ -259,6 +263,15 @@ function PhoneAssetActions({
   }
 
   const actions: PageAction[] = [];
+  if (onRecordInspection) {
+    actions.push({
+      id: "record-inspection",
+      label: t("inspections.record"),
+      icon: <ClipboardCheck size={16} />,
+      role: "next",
+      onSelect: onRecordInspection,
+    });
+  }
   if (checkoutOfferable(status) && !activeAssignment) {
     actions.push({
       id: "checkout",
@@ -275,7 +288,7 @@ function PhoneAssetActions({
         ? t("assignments.checkin_modal.submit_holder")
         : t("actions.checkin"),
       icon: <LogIn size={16} />,
-      role: "next",
+      role: onRecordInspection ? "second" : "next",
       onSelect: () => onCheckin(activeAssignment),
     });
   }
@@ -289,17 +302,21 @@ function PhoneAssetActions({
     });
   }
   const handedOut = Boolean(activeAssignment);
+  const statusBlocked =
+    status === "OUT_OF_USE"
+      ? t("detail.cannot_change_status_out_of_use")
+      : !handedOut
+        ? undefined
+        : rules.holdsIt
+          ? t("detail.cannot_change_status_deployed_holder")
+          : t("detail.cannot_change_status_deployed");
   actions.push(
     {
       id: "status",
       label: t("actions.change_status", "Change status"),
       icon: <RefreshCw size={16} />,
-      disabled: bulkEditPending || handedOut,
-      description: !handedOut
-        ? undefined
-        : rules.holdsIt
-          ? t("detail.cannot_change_status_deployed_holder")
-          : t("detail.cannot_change_status_deployed"),
+      disabled: bulkEditPending || statusBlocked !== undefined,
+      description: statusBlocked,
       onSelect: onOpenStatus,
     },
     {
@@ -340,6 +357,7 @@ function WideAssetActions({
   bulkEditPending,
   onCheckout,
   onCheckin,
+  onRecordInspection,
   onRestore,
   onPurge,
   canPurge,
@@ -394,6 +412,14 @@ function WideAssetActions({
 
   return (
     <div className="flex flex-wrap items-center gap-1">
+      {onRecordInspection && (
+        <Button
+          leftIcon={<ClipboardCheck size={16} />}
+          onClick={onRecordInspection}
+        >
+          {t("inspections.record")}
+        </Button>
+      )}
       {checkoutOfferable(status) && !activeAssignment && (
         <Button leftIcon={<LogOut size={16} />} onClick={onCheckout}>
           {t("actions.checkout")}

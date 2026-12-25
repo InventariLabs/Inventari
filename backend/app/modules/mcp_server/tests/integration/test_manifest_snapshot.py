@@ -63,4 +63,6 @@ async def test_the_catalogue_is_deterministic() -> None:
         'get_expiring_soon',
         'create_item',
         'correct_stock',
+        'prepare_receipt',
+        'get_receipt_status',
     ]

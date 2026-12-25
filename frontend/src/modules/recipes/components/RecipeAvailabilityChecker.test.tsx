@@ -7,8 +7,9 @@ import {
   afterEach,
   type Mock,
 } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { signInWith, signOut } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
 import RecipeAvailabilityChecker from "./RecipeAvailabilityChecker";
 import { toast } from "sonner";
 import type { IngredientAvailability } from "@/modules/recipes/types/core";
@@ -912,6 +913,25 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
     expect(
       screen.queryByRole("button", { name: /add missing/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("opens an ingredient's controls behind a press of its row on a phone", () => {
+    mockPhoneViewport();
+    render(
+      <RecipeAvailabilityChecker
+        recipeId="r1"
+        activeServings={4}
+        onServingsChange={vi.fn()}
+      />,
+    );
+    const line = screen.getByTestId("ingredient-line");
+    expect(line).toHaveTextContent("Tomatoes");
+    expect(line).toHaveTextContent("2 kg");
+    const link = /link to product/i;
+    expect(screen.queryByRole("button", { name: link })).toBeNull();
+
+    fireEvent.click(within(line).getByRole("button", { name: /Tomatoes/ }));
+    expect(screen.getByRole("button", { name: link })).toBeInTheDocument();
   });
 });
 

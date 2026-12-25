@@ -117,23 +117,32 @@ function IconPair({
   );
 }
 
+/** The partner's address on one line, or null when none is kept. */
+export function partnerAddress(partner: Partner, lang: string): string | null {
+  const { address } = partner;
+  if (!address) return null;
+  const parts = [
+    address.street,
+    address.postal_code,
+    address.city,
+    address.country ? countryLabel(address.country, lang) : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(", ") : null;
+}
+
+/** A website typed without its scheme still opens. */
+export function websiteHref(website: string): string {
+  return website.startsWith("http") ? website : `https://${website}`;
+}
+
 /** The partner's own fields, one row each; an empty field has no row. */
 export function PartnerDetailRows({ partner }: { partner: Partner }) {
   const { t, i18n } = useTranslation("partners");
   const lang = i18n.language?.substring(0, 2) ?? "en";
   const { code, tax_id, email, phone, website, contact_person } = partner;
-  const { address, notes, created_at, updated_at } = partner;
+  const { notes, created_at, updated_at } = partner;
 
-  const addressText = address
-    ? [
-        address.street,
-        address.postal_code,
-        address.city,
-        address.country ? countryLabel(address.country, lang) : null,
-      ]
-        .filter(Boolean)
-        .join(", ")
-    : null;
+  const addressText = partnerAddress(partner, lang);
 
   return (
     <div className="divide-y divide-border">
@@ -161,7 +170,7 @@ export function PartnerDetailRows({ partner }: { partner: Partner }) {
       {website && (
         <DetailRow label={t("fields.website")}>
           <a
-            href={website.startsWith("http") ? website : `https://${website}`}
+            href={websiteHref(website)}
             target="_blank"
             rel="noopener noreferrer"
             className={cn(ICON_PAIR_CLASS, LINK_CLASS)}

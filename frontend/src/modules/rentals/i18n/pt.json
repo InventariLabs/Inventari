@@ -91,6 +91,7 @@
       "returned": "Devolvido",
       "block": "Serviço (bloqueio)",
       "maintenance": "Manutenção (sem data)",
+      "outOfUse": "Fora de uso",
       "buffer": "Tempo de margem",
       "now": "Agora"
     },
@@ -152,6 +153,7 @@
     "doesNotFit": "Só {{available}} de {{requested}} estão livres neste período",
     "blocked": "Em serviço até {{date}} · {{reason}}",
     "inMaintenance": "Em reparação, sem data de regresso",
+    "outOfUse": "Fora de uso: não passou na revisão",
     "heldOpen": "{{name}}, desde {{from}} até à devolução",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Reduzir para {{count}} unidade",
@@ -177,6 +179,8 @@
     "bookAgainHint": "Copiado da reserva de {{name}}. Escolha novas datas e confirme as linhas antes de guardar.",
     "openRepair": "Abrir a reparação",
     "openRepairNamed": "Abrir a reparação de {{name}}",
+    "openInspections": "Abrir as revisões",
+    "openInspectionsNamed": "Abrir as revisões de {{name}}",
     "needLine": "Escolha o que é emprestado"
   },
   "detail": {

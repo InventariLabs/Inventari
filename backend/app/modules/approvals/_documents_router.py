@@ -21,6 +21,7 @@ from app.core.deps import (
 from app.core.exceptions import (
     ConflictException,
     NotFoundException,
+    ServiceRejectionError,
     refusal_code,
     rejection_code,
 )
@@ -31,6 +32,7 @@ from .approvals_api import approvals_api
 from .document_gate import (
     MODULE,
     document_needs_approval_async,
+    is_assistant_async,
     warehouse_documents,
 )
 from .exceptions import ApprovalError
@@ -173,6 +175,35 @@ async def reject_document(
     try:
         return await approvals_api.reject_request(
             db, org_id, active.id, current_user.id, notes=body.notes
+        )
+    except ApprovalError as exc:
+        raise ConflictException(
+            code=refusal_code(exc, 'APPROVAL_ERROR'), message=str(exc)
+        ) from exc
+
+
+@router.post('/{doc_id}/take-back', status_code=204)
+async def take_document_back(
+    doc_id: UUID,
+    current_user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> None:
+    """Take a document an assistant submitted back to a draft, to correct it.
+
+    Nothing is decided: the request is withdrawn, and whoever corrects the
+    draft confirms it under their own name. A document a person submitted is
+    theirs to withdraw, so it is refused here.
+    """
+    org_id = require_org(current_user)
+    doc = await _document(db, org_id, doc_id)
+    if not await is_assistant_async(db, org_id, doc.confirmed_by):
+        raise ServiceRejectionError('document_take_back_not_assistant')
+    active = await approvals_api.find_active_request(db, org_id, 'document', doc_id)
+    if active is None:
+        raise _no_pending_request()
+    try:
+        await approvals_api.cancel_request(
+            db, org_id, active.id, current_user.id, cascade=True
         )
     except ApprovalError as exc:
         raise ConflictException(

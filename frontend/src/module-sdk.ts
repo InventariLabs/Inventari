@@ -58,8 +58,14 @@ export { cn } from "@/lib/utils";
 export { makeTDynamic } from "@/lib/i18nHelpers";
 export { copyTextOrExplain } from "@/lib/clipboard";
 // A value a screen remembers in the browser between visits, read and written
-// as JSON, with a fallback when it is missing or unreadable.
-export { readJson, writeJson } from "@/lib/localStorage";
+// as JSON, with a fallback when it is missing or unreadable. The session pair
+// keeps it for this tab only, until the tab closes.
+export {
+  readJson,
+  readSessionJson,
+  writeJson,
+  writeSessionJson,
+} from "@/lib/localStorage";
 // The same remembered value as state a screen renders: `useState` kept in step
 // with the stored copy.
 export { useLocalStorage } from "@/hooks/useLocalStorage";

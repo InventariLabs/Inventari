@@ -46,6 +46,7 @@ const ASSET_STATUSES = [
   "AVAILABLE",
   "DEPLOYED",
   "MAINTENANCE",
+  "OUT_OF_USE",
   "RETIRED",
 ] as const;
 type AssetStatus = (typeof ASSET_STATUSES)[number];
