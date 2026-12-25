@@ -3126,3 +3126,109 @@ describe("sales screens for an account that cannot write", () => {
     );
   });
 });
+
+describe("an order on a phone", () => {
+  const renderOrder = () =>
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+
+  it("draws the order as rows, a line's edit and remove behind a press", async () => {
+    mockPhoneViewport();
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          lines: [
+            line,
+            {
+              ...line,
+              id: "line-2",
+              line_number: 2,
+              name: "Cherry syrup",
+              quantity_shipped: "0",
+              quantity_returned: "0",
+              quantity_reserved: "10.000",
+            },
+          ],
+          payments: [
+            {
+              id: "payment-1",
+              paid_on: "2026-12-02",
+              amount: "20.00",
+              method: "cash",
+              note: "advance",
+            },
+          ],
+        }),
+      ),
+    );
+    const user = renderOrder();
+
+    const lines = within(await screen.findByTestId("order-lines"));
+    const [shipped, untouched] = lines.getAllByTestId("order-line");
+    expect(shipped).toHaveTextContent("Raspberry syrup");
+    expect(shipped).toHaveTextContent("€123.00");
+    // What went out stays in sight; the controls wait for a press.
+    expect(lines.getByText(/shipped 5, held 5/)).toBeInTheDocument();
+    expect(lines.queryByRole("button", { name: /^Edit/ })).toBeNull();
+    await user.click(within(shipped!).getByRole("button"));
+    expect(
+      lines.getByRole("button", { name: "Edit line Raspberry syrup" }),
+    ).toBeInTheDocument();
+    // Part of the first line has gone out, so only the second can go.
+    expect(lines.queryByRole("button", { name: /^Remove/ })).toBeNull();
+    await user.click(within(untouched!).getByRole("button"));
+    await user.click(
+      lines.getByRole("button", { name: "Remove line Cherry syrup" }),
+    );
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(lines.getByTestId("order-total")).toHaveTextContent("€100.00");
+    await user.click(lines.getByRole("button", { name: "Add lines" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("keeps the money, the documents and the empty details in frames", async () => {
+    mockPhoneViewport();
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          payments: [
+            {
+              id: "payment-1",
+              paid_on: "2026-12-02",
+              amount: "20.00",
+              method: "cash",
+              note: "advance",
+            },
+          ],
+        }),
+      ),
+    );
+    const user = renderOrder();
+
+    const payments = within(await screen.findByTestId("order-payments"));
+    expect(payments.getByTestId("order-payment")).toHaveTextContent(
+      /Cash · advance.*€20\.00/,
+    );
+    // Owed now is a figure at the top, said once.
+    expect(payments.queryByText("Owed now")).toBeNull();
+    expect(screen.getAllByText("Owed now")).toHaveLength(1);
+    expect(
+      within(screen.getByTestId("order-documents")).getByRole("link", {
+        name: /WZ\/2026\/0001/,
+      }),
+    ).toHaveAttribute(
+      "href",
+      "/warehouse/documents/66666666-6666-4666-8666-666666666666",
+    );
+    const details = within(screen.getByTestId("order-fields"));
+    expect(details.queryByText("Delivery address")).toBeNull();
+    await user.click(details.getByRole("button", { name: /empty fields/ }));
+    expect(details.getByText("Delivery address")).toBeInTheDocument();
+  });
+});

@@ -8,6 +8,7 @@ import { http, HttpResponse } from "msw";
 
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
 import { withModules } from "@/test/moduleList";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import {
@@ -345,5 +346,33 @@ describe("the sales guide", () => {
     expect(page).toContain("GET /api/v1/sales/invoice-records/");
     expect(page).toContain("/outcome");
     expect(page).toContain('"invoice_number"');
+  });
+});
+
+describe("the invoices of an order on a phone", () => {
+  it("keeps the number and the failure in sight, the hand-off behind a press", async () => {
+    mockPhoneViewport();
+    const user = showOrder([
+      record("WZ/2026/0001", "invoiced", {
+        invoice_number: "FV/118",
+        invoice_url: "https://invoices.example/118",
+      }),
+      record("WZ/2026/0002", "failed", {
+        failure_reason: "No tax number",
+        retry_may_help: false,
+      }),
+    ]);
+
+    const frame = within(await screen.findByTestId("order-invoices"));
+    expect(frame.getByRole("link", { name: "FV/118" })).toHaveAttribute(
+      "href",
+      "https://invoices.example/118",
+    );
+    expect(frame.getByText("No tax number")).toBeInTheDocument();
+    expect(frame.queryByRole("button", { name: /CSV/ })).toBeNull();
+    const [, failed] = frame.getAllByTestId("order-invoice");
+    await user.click(within(failed!).getByRole("button"));
+    expect(frame.getAllByRole("button", { name: /CSV/ })).toHaveLength(1);
+    expect(frame.getAllByRole("button", { name: /JSON/ })).toHaveLength(1);
   });
 });
