@@ -231,6 +231,11 @@ function agreementResidues(
  */
 const AGREES_WITH_OWN_NOUN = new Map([
   ["modules/maker/i18n/pl.json catalog.default", "'Główna' is the receptura"],
+  ["modules/maker/i18n/pl.json catalog.newShort", "'Nowa' is the receptura"],
+  [
+    "modules/maker/i18n/pl.json productionList.newShort",
+    "'Nowa' is the partia",
+  ],
   [
     "modules/maker/i18n/pl.json batches.card.state.quarantined",
     "'Wstrzymana' is the partia",
