@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -15,18 +15,23 @@ import {
   Card,
   EmptyState,
   NativeSelect,
+  PHONE_QUERY,
   PageActions,
-  type PageAction,
   QueryResult,
   ReadOnlyNotice,
+  StatStrip,
   formatDateInZone,
   formatDateTime,
   useCanWrite,
+  useMediaQuery,
   useModulePageHeader,
+  type PageAction,
+  type StatItem,
 } from "@/module-sdk";
 
 import type { Start, StartTodo } from "../api/sales";
 import { PromiseText } from "../components/Promises";
+import { PhoneTodoRow } from "../components/PhoneTodoRow";
 import { UrgentBadge } from "../components/Urgent";
 import { useDraftInputs, useStart } from "../hooks/useSales";
 import { useMoney } from "../lib/money";
@@ -64,6 +69,7 @@ function startActions(
   t: TFunction<"sales">,
   canWrite: boolean,
   canDraft: boolean,
+  isPhone: boolean,
 ): PageAction[] {
   const guide: PageAction = {
     id: "guide",
@@ -92,7 +98,8 @@ function startActions(
     },
     {
       id: "new",
-      label: t("start.newOrder"),
+      // Beside the title and the menu a phone has room for one word.
+      label: isPhone ? t("start.newShort") : t("start.newOrder"),
       icon: <Plus size={16} aria-hidden="true" />,
       role: "create",
       variant: "primary",
@@ -109,6 +116,7 @@ export default function StartPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const inputs = useDraftInputs();
   const canDraft = inputs.text || inputs.photo;
+  const isPhone = useMediaQuery(PHONE_QUERY);
 
   useEffect(() => {
     setHeader({
@@ -117,11 +125,11 @@ export default function StartPage() {
       actions: (
         <PageActions
           size="default"
-          actions={startActions(t, canWrite, canDraft)}
+          actions={startActions(t, canWrite, canDraft, isPhone)}
         />
       ),
     });
-  }, [setHeader, t, canWrite, canDraft]);
+  }, [setHeader, t, canWrite, canDraft, isPhone]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -133,6 +141,7 @@ export default function StartPage() {
             filter={filter}
             onFilter={setFilter}
             canWrite={canWrite}
+            isPhone={isPhone}
           />
         )}
       </QueryResult>
@@ -145,11 +154,13 @@ function StartBody({
   filter,
   onFilter,
   canWrite,
+  isPhone,
 }: {
   data: Start;
   filter: Filter;
   onFilter: (filter: Filter) => void;
   canWrite: boolean;
+  isPhone: boolean;
 }) {
   const { t } = useTranslation("sales");
   const money = useMoney();
@@ -162,33 +173,7 @@ function StartBody({
     standing.length === 0 && data.todo.length === 0 && data.owed.length === 0;
   return (
     <>
-      <div
-        className={`grid grid-cols-2 gap-3 ${toConfirm ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}
-      >
-        {toConfirm ? (
-          <Counter
-            label={t("start.toConfirm")}
-            value={toConfirm}
-            note={t("start.toConfirmNote")}
-          />
-        ) : null}
-        <Counter label={t("start.late")} value={data.counts.late} />
-        <Counter label={t("start.ready")} value={data.counts.ready_to_ship} />
-        <Counter
-          label={t("start.waiting")}
-          value={data.counts.waiting_for_goods}
-          note={
-            data.counts.goods_arrived > 0
-              ? t("start.goodsArrived", { arrived: data.counts.goods_arrived })
-              : undefined
-          }
-        />
-        <Counter
-          label={t("start.owedNow")}
-          value={money(data.counts.owed_now, null)}
-          note={t("start.owedCustomers", { orders: data.counts.owed_orders })}
-        />
-      </div>
+      <Counters counts={data.counts} phone={isPhone} />
 
       {nothingAtAll ? (
         <EmptyState
@@ -230,20 +215,23 @@ function StartBody({
       {data.todo.length > 0 ? (
         <Card className="p-0">
           {/* The hint stays under its heading: the filter stands beside the
-              two, so its height moves neither. */}
-          <div className="flex flex-wrap items-start justify-between gap-3 px-4 pb-2 pt-4">
-            <div className="min-w-0 flex-[1_1_240px]">
-              <h2 className="m-0 text-base font-semibold">
+              two, so its height moves neither. A phone has the heading and the
+              filter on one line, and the hint under both. */}
+          <div className="flex flex-wrap items-start justify-between gap-3 px-4 pb-2 pt-4 max-md:items-center max-md:gap-y-0">
+            <div className="min-w-0 flex-[1_1_240px] max-md:contents">
+              <h2 className="m-0 text-base font-semibold max-md:flex-1 max-md:whitespace-nowrap">
                 {t("start.todo")}{" "}
                 <span className="text-on-muted">{data.todo.length}</span>
               </h2>
-              <p className="m-0 mt-1 text-sm text-on-muted">
+              <p className="m-0 mt-1 text-sm text-on-muted max-md:order-last max-md:basis-full">
                 {t("start.todoHint")}
               </p>
             </div>
-            <div className="w-48">
+            <div className={isPhone ? "ml-auto" : "w-48"}>
               <NativeSelect
-                label={t("start.filter")}
+                label={isPhone ? undefined : t("start.filter")}
+                aria-label={isPhone ? t("start.filter") : undefined}
+                plain={isPhone}
                 value={shown}
                 onChange={(event) => onFilter(event.target.value as Filter)}
               >
@@ -264,12 +252,14 @@ function StartBody({
                   key={`${item.order_id}-confirm`}
                   item={item}
                   canWrite={canWrite}
+                  phone={isPhone}
                 />
               ) : (
                 <TodoRow
                   key={`${item.order_id}-${item.kind}-${item.document_number}`}
                   item={item}
                   canWrite={canWrite}
+                  phone={isPhone}
                 />
               ),
             )}
@@ -297,7 +287,9 @@ function StartBody({
                   to={`/sales/orders/${row.order_id}`}
                   className="flex flex-wrap items-center gap-3 px-4 py-3 text-inherit no-underline hover:bg-surface-raised"
                 >
-                  <span className="min-w-0 flex-1">
+                  {/* The basis sends the money to its own line on a narrow
+                      phone rather than break the order's number apart. */}
+                  <span className="min-w-0 flex-1 basis-32">
                     <span className="block text-sm font-semibold">
                       {row.partner_name ?? "—"}
                     </span>
@@ -308,7 +300,7 @@ function StartBody({
                         : ""}
                     </span>
                   </span>
-                  <span className="text-sm font-semibold tabular-nums">
+                  <span className="text-sm font-semibold tabular-nums max-md:ml-auto">
                     {money(row.owed_now, row.currency)}
                   </span>
                   {canWrite && (
@@ -326,14 +318,72 @@ function StartBody({
   );
 }
 
+/** The figures over the list: cards from `md` up, one strip on a phone, where
+ * a late order is red only while there is one. */
+function Counters({
+  counts,
+  phone,
+}: {
+  counts: Start["counts"];
+  phone: boolean;
+}) {
+  const { t } = useTranslation("sales");
+  const money = useMoney();
+  const toConfirm = counts.to_confirm;
+  const figures: StatItem[] = [
+    ...(toConfirm
+      ? [
+          {
+            key: "confirm",
+            label: t("start.toConfirm"),
+            value: toConfirm,
+            note: t("start.toConfirmNote"),
+          },
+        ]
+      : []),
+    {
+      key: "late",
+      label: t("start.late"),
+      value: counts.late,
+      tone: counts.late > 0 ? "danger" : "default",
+    },
+    { key: "ready", label: t("start.ready"), value: counts.ready_to_ship },
+    {
+      key: "waiting",
+      label: t("start.waiting"),
+      value: counts.waiting_for_goods,
+      note:
+        counts.goods_arrived > 0
+          ? t("start.goodsArrived", { arrived: counts.goods_arrived })
+          : undefined,
+    },
+    {
+      key: "owed",
+      label: t("start.owedNow"),
+      value: money(counts.owed_now, null),
+      note: t("start.owedCustomers", { orders: counts.owed_orders }),
+    },
+  ];
+  if (phone) return <StatStrip items={figures} />;
+  return (
+    <div
+      className={`grid grid-cols-2 gap-3 ${toConfirm ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}
+    >
+      {figures.map(({ key, label, value, note }) => (
+        <Counter key={key} label={label} value={value} note={note} />
+      ))}
+    </div>
+  );
+}
+
 function Counter({
   label,
   value,
   note,
 }: {
   label: string;
-  value: number | string;
-  note?: string;
+  value: ReactNode;
+  note?: ReactNode;
 }) {
   return (
     <Card className="p-4">
@@ -344,7 +394,15 @@ function Counter({
   );
 }
 
-function TodoRow({ item, canWrite }: { item: StartTodo; canWrite: boolean }) {
+function TodoRow({
+  item,
+  canWrite,
+  phone,
+}: {
+  item: StartTodo;
+  canWrite: boolean;
+  phone: boolean;
+}) {
   const { t } = useTranslation("sales");
   const kind = Object.hasOwn(TODO_KEYS, item.kind)
     ? (item.kind as keyof typeof TODO_KEYS)
@@ -356,6 +414,48 @@ function TodoRow({ item, canWrite }: { item: StartTodo; canWrite: boolean }) {
         ? t("todo.readyPickup", { who: item.partner_name ?? "—" })
         : t(TODO_KEYS[kind].title, { who: item.partner_name ?? "—" });
   const badge = t(TODO_KEYS[kind].badge);
+  const tone =
+    kind === "late" || kind === "invoice_failed"
+      ? "danger"
+      : kind === "changed"
+        ? "warning"
+        : "info";
+  const meta = [
+    item.number,
+    item.document_number,
+    item.promised_date
+      ? t("start.promised", {
+          date: formatDateInZone(item.promised_date, undefined),
+        })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const warnings = (
+    <>
+      {item.waiting && (kind === "ready" || kind === "late") ? (
+        <span className="block text-sm text-on-warning">
+          {t("todo.partlyShort")}
+        </span>
+      ) : null}
+      {(item.promises ?? []).map((promise) => (
+        <PromiseText key={promise.id} promise={promise} />
+      ))}
+    </>
+  );
+  if (phone)
+    return (
+      <PhoneTodoRow
+        orderId={item.order_id}
+        title={title}
+        meta={meta}
+        status={badge}
+        tone={tone}
+        urgent={item.urgent}
+      >
+        {warnings}
+      </PhoneTodoRow>
+    );
   return (
     <li className="border-t border-border">
       <Link
@@ -365,33 +465,12 @@ function TodoRow({ item, canWrite }: { item: StartTodo; canWrite: boolean }) {
         <span className="min-w-0 flex-[1_1_240px]">
           <span className="block text-sm font-semibold">{title}</span>
           <span className="block text-sm text-on-muted break-words">
-            {item.number}
-            {item.document_number ? ` · ${item.document_number}` : ""}
-            {item.promised_date
-              ? ` · ${t("start.promised", { date: formatDateInZone(item.promised_date, undefined) })}`
-              : ""}
+            {meta}
           </span>
-          {item.waiting && (kind === "ready" || kind === "late") ? (
-            <span className="block text-sm text-on-warning">
-              {t("todo.partlyShort")}
-            </span>
-          ) : null}
-          {(item.promises ?? []).map((promise) => (
-            <PromiseText key={promise.id} promise={promise} />
-          ))}
+          {warnings}
         </span>
         {item.urgent ? <UrgentBadge /> : null}
-        <Badge
-          variant={
-            kind === "late" || kind === "invoice_failed"
-              ? "danger"
-              : kind === "changed"
-                ? "warning"
-                : "info"
-          }
-        >
-          {badge}
-        </Badge>
+        <Badge variant={tone}>{badge}</Badge>
       </Link>
     </li>
   );
@@ -401,13 +480,50 @@ function TodoRow({ item, canWrite }: { item: StartTodo; canWrite: boolean }) {
 function ConfirmRow({
   item,
   canWrite,
+  phone,
 }: {
   item: StartTodo;
   canWrite: boolean;
+  phone: boolean;
 }) {
   const { t } = useTranslation("sales");
   const who = item.partner_name ?? "—";
   const count = item.line_count ?? 0;
+  const meta = [
+    item.number,
+    // A phone's title ends at the customer; the line count stands here.
+    phone ? t("start.lines", { count }) : null,
+    formatDateTime(item.received_at),
+    item.wanted_date
+      ? t("start.wants", {
+          date: formatDateInZone(item.wanted_date, undefined),
+        })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const warnings = (item.short_lines ?? []).map((product, index) => (
+    <span key={index} className="block text-sm text-on-warning">
+      {t("start.lessThanAsked", { product })}
+    </span>
+  ));
+  if (phone)
+    return (
+      <PhoneTodoRow
+        orderId={item.order_id}
+        title={
+          canWrite
+            ? t("start.confirmTitle", { who })
+            : t("start.confirmTitleReadOnly", { who })
+        }
+        meta={meta}
+        status={t("todoBadge.confirm")}
+        tone="warning"
+        urgent={item.urgent}
+      >
+        {warnings}
+      </PhoneTodoRow>
+    );
   return (
     <li className="border-t border-border">
       <Link
@@ -421,23 +537,9 @@ function ConfirmRow({
               : t("start.confirmFromReadOnly", { who, count })}
           </span>
           <span className="block text-sm text-on-muted break-words">
-            {[
-              item.number,
-              formatDateTime(item.received_at),
-              item.wanted_date
-                ? t("start.wants", {
-                    date: formatDateInZone(item.wanted_date, undefined),
-                  })
-                : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            {meta}
           </span>
-          {(item.short_lines ?? []).map((product, index) => (
-            <span key={index} className="block text-sm text-on-warning">
-              {t("start.lessThanAsked", { product })}
-            </span>
-          ))}
+          {warnings}
         </span>
         {item.urgent ? <UrgentBadge /> : null}
         <Badge variant="warning">{t("todoBadge.confirm")}</Badge>

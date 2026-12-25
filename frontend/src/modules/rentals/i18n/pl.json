@@ -62,7 +62,11 @@
     "handOutNamed": "Wydaj: {{name}}",
     "expiredTitle": "Rezerwacje po terminie",
     "expiredHint": "Nie można ich już wydać. Przedłuż jedną na nowe okno, jeśli sprzęt jest wolny.",
-    "repairNoDate": "W naprawie, bez daty powrotu"
+    "repairNoDate": "W naprawie, bez daty powrotu",
+    "newShort": "Nowa",
+    "pickupsShort": "Do wydania",
+    "returnsShort": "Do zwrotu",
+    "quiet": "Dziś nic nie wychodzi i nic nie wraca."
   },
   "bookings": {
     "search": "Szukaj",

@@ -13,20 +13,23 @@ import {
 import {
   Card,
   EmptyState,
+  PHONE_QUERY,
+  PageActions,
   QueryResult,
   ReadOnlyNotice,
+  StatStrip,
   buttonVariants,
   formatDateInZone,
   useCanWrite,
+  useMediaQuery,
   useModulePageHeader,
   useOrganizationTimezone,
-  PageActions,
 } from "@/module-sdk";
 
 import { BookingStateBadge } from "../components/BookingStateBadge";
 import { useToday } from "../hooks/useRentals";
 import { useUnitNames } from "../hooks/useUnitNames";
-import type { TodayItem } from "../api/rentals";
+import type { Today, TodayItem } from "../api/rentals";
 
 export default function TodayPage() {
   const { t } = useTranslation("rentals");
@@ -35,10 +38,12 @@ export default function TodayPage() {
   const canWrite = useCanWrite("rentals");
   const today = useToday();
   const units = useUnitNames();
+  const isPhone = useMediaQuery(PHONE_QUERY);
 
   useEffect(() => {
     setHeader({
-      title: t("title"),
+      // A phone's module bar already names the module.
+      title: isPhone ? t("tabs.today") : t("title"),
       subtitle: today.data
         ? formatDateInZone(today.data.date, timezone)
         : undefined,
@@ -57,7 +62,11 @@ export default function TodayPage() {
               ? [
                   {
                     id: "new",
-                    label: t("today.newBooking"),
+                    // Beside the title and the menu a phone has room for one
+                    // word.
+                    label: isPhone
+                      ? t("today.newShort")
+                      : t("today.newBooking"),
                     icon: <Plus size={16} aria-hidden="true" />,
                     role: "create" as const,
                     variant: "primary" as const,
@@ -69,7 +78,7 @@ export default function TodayPage() {
         />
       ),
     });
-  }, [setHeader, t, today.data, timezone, canWrite]);
+  }, [setHeader, t, today.data, timezone, canWrite, isPhone]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -77,25 +86,22 @@ export default function TodayPage() {
       <QueryResult query={today}>
         {(data) => (
           <div className="flex flex-col gap-5">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <CounterCard
-                label={t("today.pickupsCount")}
-                value={data.pickups_count}
-              />
-              <CounterCard
-                label={t("today.returnsCount")}
-                value={data.returns_count}
-              />
-              <CounterCard
-                label={t("today.lateCount")}
-                value={data.late_count}
-                danger={data.late_count > 0}
-              />
-            </div>
+            <Counters counts={data} phone={isPhone} />
+
+            {/* A phone draws only the sections that hold something, and says a
+                quiet day once. */}
+            {isPhone && !data.pickups.length && !data.returns.length ? (
+              <Card className="px-4 py-3.5 text-sm text-on-secondary">
+                {t("today.quiet")}
+              </Card>
+            ) : null}
 
             <div className="flex flex-wrap items-start gap-5">
               <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
-                <Section title={t("today.lateTitle")}>
+                <Section
+                  title={t("today.lateTitle")}
+                  hidden={isPhone && !data.late.length}
+                >
                   {data.late.length === 0 ? (
                     <EmptyState
                       variant="compact"
@@ -179,7 +185,10 @@ export default function TodayPage() {
                   </Section>
                 ) : null}
 
-                <Section title={t("today.pickupsTitle")}>
+                <Section
+                  title={t("today.pickupsTitle")}
+                  hidden={isPhone && !data.pickups.length}
+                >
                   {data.pickups.length === 0 ? (
                     <EmptyState
                       variant="compact"
@@ -215,7 +224,10 @@ export default function TodayPage() {
                   )}
                 </Section>
 
-                <Section title={t("today.returnsTitle")}>
+                <Section
+                  title={t("today.returnsTitle")}
+                  hidden={isPhone && !data.returns.length}
+                >
                   {data.returns.length === 0 ? (
                     <EmptyState
                       variant="compact"
@@ -254,9 +266,12 @@ export default function TodayPage() {
               </div>
 
               <aside className="min-w-0 flex-1 basis-72">
-                <Section title={t("today.inServiceTitle")}>
-                  {data.in_service.length === 0 &&
-                  (data.in_repair ?? []).length === 0 ? (
+                <Section
+                  title={t("today.inServiceTitle")}
+                  hidden={isPhone && !serviced(data)}
+                  count={isPhone ? serviced(data) : undefined}
+                >
+                  {serviced(data) === 0 ? (
                     <EmptyState
                       variant="compact"
                       className="rounded-none border-0 shadow-none"
@@ -317,6 +332,58 @@ export default function TodayPage() {
   );
 }
 
+/** How many units a service window or an open repair keeps back. */
+function serviced(data: Today): number {
+  return data.in_service.length + (data.in_repair ?? []).length;
+}
+
+/** The day in three figures: cards from `md` up, one strip on a phone. Late is
+ * red only while something is. */
+function Counters({ counts, phone }: { counts: Today; phone: boolean }) {
+  const { t } = useTranslation("rentals");
+  if (phone)
+    return (
+      <StatStrip
+        phoneRow
+        items={[
+          {
+            key: "pickups",
+            label: t("today.pickupsShort"),
+            value: counts.pickups_count,
+          },
+          {
+            key: "returns",
+            label: t("today.returnsShort"),
+            value: counts.returns_count,
+          },
+          {
+            key: "late",
+            label: t("today.lateCount"),
+            value: counts.late_count,
+            tone: counts.late_count > 0 ? "danger" : "default",
+          },
+        ]}
+      />
+    );
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <CounterCard
+        label={t("today.pickupsCount")}
+        value={counts.pickups_count}
+      />
+      <CounterCard
+        label={t("today.returnsCount")}
+        value={counts.returns_count}
+      />
+      <CounterCard
+        label={t("today.lateCount")}
+        value={counts.late_count}
+        danger={counts.late_count > 0}
+      />
+    </div>
+  );
+}
+
 function CounterCard({
   label,
   value,
@@ -350,15 +417,21 @@ function CounterCard({
 
 function Section({
   title,
+  count,
+  hidden,
   children,
 }: {
   title: string;
+  count?: number;
+  hidden?: boolean;
   children: React.ReactNode;
 }) {
+  if (hidden) return null;
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
       <h2 className="border-b border-border px-4 py-3.5 text-base font-semibold">
         {title}
+        {count ? <span className="ml-2 text-on-muted">{count}</span> : null}
       </h2>
       {children}
     </section>

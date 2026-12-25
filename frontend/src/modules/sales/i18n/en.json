@@ -104,7 +104,12 @@
     "confirmFrom_one": "Confirm the order from {{who}} — {{count}} line",
     "confirmFrom_other": "Confirm the order from {{who}} — {{count}} lines",
     "confirmFromReadOnly_one": "Order from {{who}} — {{count}} line",
-    "confirmFromReadOnly_other": "Order from {{who}} — {{count}} lines"
+    "confirmFromReadOnly_other": "Order from {{who}} — {{count}} lines",
+    "newShort": "New",
+    "confirmTitle": "Confirm the order from {{who}}",
+    "confirmTitleReadOnly": "Order from {{who}}",
+    "lines_one": "{{count}} line",
+    "lines_other": "{{count}} lines"
   },
   "todo": {
     "late": "{{who}}: delivery date has passed",

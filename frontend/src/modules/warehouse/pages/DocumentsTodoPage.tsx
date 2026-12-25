@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -6,6 +12,7 @@ import {
   Boxes,
   Camera,
   CheckCheck,
+  ChevronRight,
   ClipboardCheck,
   Inbox,
   PackageCheck,
@@ -15,8 +22,9 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FilterChip } from "@/components/ui/ListControlBar";
 import { PageActions, type PageAction } from "@/module-sdk";
-import { QueryError } from "@/components/ui/QueryResult";
+import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import LoadingSpinner from "@/components/LoadingSpinner";
@@ -29,6 +37,7 @@ import { isForbiddenError } from "@/lib/errors";
 import { useModules } from "@/contexts/ModulesContext";
 import { useAuthStore } from "@/store/authStore";
 import { ApprovalsQueueBadge } from "@/modules/warehouse/components/ApprovalsQueueBadge";
+import { useAwaitingApprovalDocuments } from "@/modules/warehouse/hooks/useAwaitingApprovalDocuments";
 import { StartActions } from "@/modules/warehouse/components/start/StartActions";
 import { TodayActivity } from "@/modules/warehouse/components/start/TodayActivity";
 import { WarehouseSelect } from "@/modules/warehouse/components/start/WarehouseSelect";
@@ -182,6 +191,74 @@ function shownFilter(choice: Filter | null): Filter {
   return choice ?? "all";
 }
 
+/** The way to hand a task back, for one the reader holds on a phone: theirs,
+ * open, and not a draft they started. */
+function giveBackOf(
+  task: WorkItem,
+  userId: string | undefined,
+  take: unknown,
+  release: (row: WorkItem) => void,
+): ((row: WorkItem) => void) | undefined {
+  const held =
+    task.kind !== "draft" &&
+    task.state !== "done" &&
+    task.assignee_id === userId;
+  return take && held ? release : undefined;
+}
+
+/** The tasks themselves, or what a filter that finds none says. */
+function TaskRows({
+  filter,
+  phone,
+  rows,
+}: {
+  filter: Filter;
+  phone: boolean;
+  rows: ReactNode[];
+}) {
+  const { t } = useTranslation("warehouse");
+  if (rows.length === 0) {
+    return (
+      <p className="px-4 py-3 text-sm text-on-secondary">
+        {emptyFilterText(t, filter)}
+      </p>
+    );
+  }
+  if (phone) return <ul className="divide-y divide-border">{rows}</ul>;
+  return <div className="space-y-2 p-2 sm:p-3">{rows}</div>;
+}
+
+/** What the list has not loaded yet, and the button that asks for more. */
+function MoreTasks({
+  shown,
+  total,
+  limit,
+  onMore,
+}: {
+  shown: number;
+  total: number;
+  limit: number;
+  onMore: (limit: number) => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  if (total <= shown) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+      <span className="text-sm text-on-secondary">
+        {t("todo.showing", { shown, total })}
+      </span>
+      {limit < MAX_TASKS && (
+        <Button
+          variant="outline"
+          onClick={() => onMore(Math.min(limit + PAGE_SIZE, MAX_TASKS))}
+        >
+          {t("todo.showMore")}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 /** Whether the day holds nothing at all: no task, and no hold to decide. */
 function nothingWaiting(
   filter: Filter,
@@ -214,24 +291,126 @@ function useReplenishmentSheet(
   useOpenReplenishmentLink(tasks, total, openAllowed, loadAll);
 }
 
-/**
- * The task card's heading. The desktop names the queue and lets it be
- * narrowed; the phone names the list it is showing and says the order aloud
- * instead of counting a queue.
- */
+/** The task card's heading on a desktop: it names the queue, counts it and lets
+ * it be narrowed. */
 function TaskListHeader({
-  phone,
   filter,
   onFilterChange,
   shown,
   total,
-  quarantine,
-  locationChosen,
 }: {
-  phone: boolean;
   filter: Filter;
   onFilterChange: (filter: Filter) => void;
   shown: number;
+  total: number;
+}) {
+  const { t } = useTranslation("warehouse");
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+      <h2 className="text-base font-semibold text-on">{t("todo.title")}</h2>
+      <span className="text-sm text-on-secondary">
+        {t("start.todo.count", { shown, total })}
+      </span>
+      <span className="flex-1" />
+      <Tabs
+        defaultValue="all"
+        value={filter}
+        onValueChange={(value) => onFilterChange(value as Filter)}
+        panels={false}
+      >
+        <TabsList aria-label={t("todo.filter.label")}>
+          <TabsTrigger value="all" size="sm">
+            {t("todo.filter.all")}
+          </TabsTrigger>
+          <TabsTrigger value="mine" size="sm">
+            {t("todo.filter.mine")}
+          </TabsTrigger>
+          <TabsTrigger value="overdue" size="sm">
+            {t("todo.filter.overdue")}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+    </div>
+  );
+}
+
+/** Over a phone's list: the filters, the list it is showing and in what order,
+ * and the warehouse it is narrowed to. */
+function PhoneListHead({
+  approvals,
+  filter,
+  onFilterChange,
+  filtered,
+  warehouse,
+}: {
+  /** Whether the approvals queue is offered to this account. */
+  approvals: boolean;
+  filter: Filter;
+  onFilterChange: (filter: Filter) => void;
+  /** Whether there is a list to narrow; an empty day offers the warehouse only. */
+  filtered: boolean;
+  warehouse: ReactNode;
+}) {
+  const { t } = useTranslation("warehouse");
+  const chips: [Filter, string][] = [
+    ["all", t("todo.filter.all")],
+    ["mine", t("todo.filter.mine")],
+    ["overdue", t("todo.filter.overdue")],
+  ];
+  const head = (filtered || warehouse) && (
+    <div>
+      {filtered && (
+        <div
+          role="group"
+          aria-label={t("todo.filter.label")}
+          className="flex flex-wrap gap-2"
+        >
+          {chips.map(([key, label]) => (
+            <FilterChip
+              key={key}
+              filter={{
+                key,
+                label,
+                active: filter === key,
+                onToggle: () => onFilterChange(key),
+              }}
+            />
+          ))}
+        </div>
+      )}
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
+        {filtered && (
+          <div className="flex flex-wrap items-baseline gap-x-1.5 text-xs text-on-secondary">
+            <h2 className="text-xs font-medium text-on">
+              {phoneTasksTitle(t, filter)}
+            </h2>
+            <span>{t("start.phone.tasksOrder")}</span>
+          </div>
+        )}
+        {/* The choice takes what the line has left: a long warehouse name
+            among the options must not push it off the screen. */}
+        <div className="flex min-w-0 flex-1 basis-48 justify-end">
+          {warehouse}
+        </div>
+      </div>
+    </div>
+  );
+  return (
+    <>
+      {approvals && <WaitingApprovals />}
+      {head}
+    </>
+  );
+}
+
+/** What the list says about itself before its first row. */
+function ListNotes({
+  filter,
+  total,
+  quarantine,
+  locationChosen,
+}: {
+  filter: Filter;
   total: number;
   /** Quarantine holds waiting: the launcher badge adds them to the tasks. */
   quarantine: { total: number } | undefined;
@@ -242,35 +421,6 @@ function TaskListHeader({
   const holds = quarantine?.total ?? 0;
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
-        <h2 className="text-base font-semibold text-on">
-          {phone ? phoneTasksTitle(t, filter) : t("todo.title")}
-        </h2>
-        <span className="text-sm text-on-secondary">
-          {phone
-            ? t("start.phone.tasksOrder")
-            : t("start.todo.count", { shown, total })}
-        </span>
-        <span className="flex-1" />
-        <Tabs
-          defaultValue="all"
-          value={filter}
-          onValueChange={(value) => onFilterChange(value as Filter)}
-          panels={false}
-        >
-          <TabsList aria-label={t("todo.filter.label")}>
-            <TabsTrigger value="all" size="sm">
-              {t("todo.filter.all")}
-            </TabsTrigger>
-            <TabsTrigger value="mine" size="sm">
-              {t("todo.filter.mine")}
-            </TabsTrigger>
-            <TabsTrigger value="overdue" size="sm">
-              {t("todo.filter.overdue")}
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-      </div>
       {locationChosen && (
         <p className="border-b border-border px-4 py-2 text-sm text-on-secondary">
           {t("start.warehouse.scopeNote")}
@@ -284,6 +434,42 @@ function TaskListHeader({
         </p>
       )}
     </>
+  );
+}
+
+/** On a phone the approvals queue stands behind the header's menu, so a queue
+ * with something in it is also said on the screen. */
+function WaitingApprovals() {
+  const { t } = useTranslation("warehouse");
+  const { data, isError, error, refetch } = useAwaitingApprovalDocuments({
+    enabled: true,
+  });
+  // A queue that could not be read is not an empty one.
+  if (isError && !data) {
+    return (
+      <InlineQueryError
+        error={error}
+        message={t("errors.loadApprovalsFailed")}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
+  const count = data?.total ?? data?.items?.length ?? 0;
+  if (count <= 0) return null;
+  return (
+    <Link
+      to="/warehouse/approvals"
+      className="flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface-card px-3 text-sm font-medium text-on hover:bg-surface-raised"
+    >
+      <Inbox size={16} aria-hidden="true" />
+      {t("navigation.approvalsQueue")}
+      <ApprovalsQueueBadge />
+      <ChevronRight
+        size={16}
+        aria-hidden="true"
+        className="ml-auto text-on-muted"
+      />
+    </Link>
   );
 }
 
@@ -560,9 +746,10 @@ export default function DocumentsTodoPage() {
         warehouses={warehouses}
         value={warehouseId}
         onChange={setWarehouseId}
+        compact={isPhone}
       />
     ) : null;
-  }, [storageTreeFailed, warehouses, warehouseId, setWarehouseId, t]);
+  }, [storageTreeFailed, warehouses, warehouseId, setWarehouseId, isPhone, t]);
   const headerActions = useMemo(() => {
     const choice = isPhone ? null : warehouse;
     if (!approvalsEnabled && !choice) return undefined;
@@ -627,6 +814,47 @@ export default function DocumentsTodoPage() {
   // A filter that finds nothing keeps its tabs; only the whole list is "done".
   const empty = nothingWaiting(filter, total, quarantine?.total);
 
+  const rows = tasks.map((task) => (
+    <WorkItemRow
+      key={task.key}
+      item={byPath(task)}
+      byPermission={byPermission}
+      canWrite={canWrite}
+      canAssign={!membersFailed}
+      selected={selectedIds.has(task.source_id)}
+      onToggleSelect={
+        canWrite && isPickableTask(task) ? toggleSelect : undefined
+      }
+      onAssign={(row, assigneeId) =>
+        assign.mutate({
+          sourceKind: row.source_kind,
+          sourceId: row.source_id,
+          assigneeId,
+        })
+      }
+      onToggleDone={(row, done) => setDone.mutate({ id: row.source_id, done })}
+      onDelete={(row) => remove.mutate(row.source_id)}
+      onDiscard={setDiscarding}
+      onStartCount={(row) =>
+        startCount.mutate(row.source_id, {
+          onSuccess: (stockTake) =>
+            navigate(`/inventory/stock-takes/${stockTake.id}/counting`),
+        })
+      }
+      onPutAway={setPuttingAway}
+      onReplenish={setReplenishing}
+      onTake={take}
+      onGiveBack={giveBackOf(task, userId, take, (row) =>
+        assign.mutate({
+          sourceKind: row.source_kind,
+          sourceId: row.source_id,
+          assigneeId: null,
+        }),
+      )}
+      compact={isPhone ? { leafPlace: task.place ?? null, userId } : undefined}
+    />
+  ));
+
   return (
     <div className="space-y-3 md:space-y-6">
       <ReadOnlyNotice module="warehouse" />
@@ -648,7 +876,15 @@ export default function DocumentsTodoPage() {
           })
         }
       />
-      {isPhone && <div className="flex empty:hidden">{warehouse}</div>}
+      {isPhone && (
+        <PhoneListHead
+          approvals={approvalsEnabled}
+          filter={filter}
+          onFilterChange={setFilterChoice}
+          filtered={!isLoading && !isError && !empty}
+          warehouse={warehouse}
+        />
+      )}
       {isLoading ? (
         <LoadingSpinner />
       ) : isError ? (
@@ -671,11 +907,16 @@ export default function DocumentsTodoPage() {
               />
             ) : (
               <Card className="overflow-hidden p-0">
-                <TaskListHeader
-                  phone={isPhone}
+                {!isPhone && (
+                  <TaskListHeader
+                    filter={filter}
+                    onFilterChange={setFilterChoice}
+                    shown={tasks.length}
+                    total={total}
+                  />
+                )}
+                <ListNotes
                   filter={filter}
-                  onFilterChange={setFilterChoice}
-                  shown={tasks.length}
                   total={total}
                   quarantine={quarantine}
                   locationChosen={warehouseId !== null}
@@ -685,82 +926,13 @@ export default function DocumentsTodoPage() {
                     {t("todo.membersFailed")}
                   </p>
                 )}
-                {tasks.length === 0 ? (
-                  <p className="px-4 py-3 text-sm text-on-secondary">
-                    {emptyFilterText(t, filter)}
-                  </p>
-                ) : (
-                  <div className="space-y-2 p-2 sm:p-3">
-                    {tasks.map((task) => (
-                      <WorkItemRow
-                        key={task.key}
-                        item={byPath(task)}
-                        byPermission={byPermission}
-                        canWrite={canWrite}
-                        canAssign={!membersFailed}
-                        selected={selectedIds.has(task.source_id)}
-                        onToggleSelect={
-                          canWrite && isPickableTask(task)
-                            ? toggleSelect
-                            : undefined
-                        }
-                        onAssign={(row, assigneeId) =>
-                          assign.mutate({
-                            sourceKind: row.source_kind,
-                            sourceId: row.source_id,
-                            assigneeId,
-                          })
-                        }
-                        onToggleDone={(row, done) =>
-                          setDone.mutate({ id: row.source_id, done })
-                        }
-                        onDelete={(row) => remove.mutate(row.source_id)}
-                        onDiscard={setDiscarding}
-                        onStartCount={(row) =>
-                          startCount.mutate(row.source_id, {
-                            onSuccess: (stockTake) =>
-                              navigate(
-                                `/inventory/stock-takes/${stockTake.id}/counting`,
-                              ),
-                          })
-                        }
-                        onPutAway={setPuttingAway}
-                        onReplenish={setReplenishing}
-                        onTake={take}
-                        onGiveBack={
-                          take &&
-                          task.kind !== "draft" &&
-                          task.state !== "done" &&
-                          task.assignee_id === userId
-                            ? (row) =>
-                                assign.mutate({
-                                  sourceKind: row.source_kind,
-                                  sourceId: row.source_id,
-                                  assigneeId: null,
-                                })
-                            : undefined
-                        }
-                      />
-                    ))}
-                  </div>
-                )}
-                {total > tasks.length && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                    <span className="text-sm text-on-secondary">
-                      {t("todo.showing", { shown: tasks.length, total })}
-                    </span>
-                    {limit < MAX_TASKS && (
-                      <Button
-                        variant="outline"
-                        onClick={() =>
-                          setLimit(Math.min(limit + PAGE_SIZE, MAX_TASKS))
-                        }
-                      >
-                        {t("todo.showMore")}
-                      </Button>
-                    )}
-                  </div>
-                )}
+                <TaskRows filter={filter} phone={isPhone} rows={rows} />
+                <MoreTasks
+                  shown={tasks.length}
+                  total={total}
+                  limit={limit}
+                  onMore={setLimit}
+                />
                 <p className="border-t border-border px-4 py-3 text-sm text-on-secondary">
                   {t("start.todo.footnote")}
                 </p>

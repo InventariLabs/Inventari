@@ -1957,7 +1957,14 @@
       "awaitingApproval": "{{number}} attend une approbation ; la marchandise bouge une fois approuvée",
       "failed": "Le transfert n'a pas pu être comptabilisé.",
       "loadFailed": "Impossible de charger la proposition de réapprovisionnement."
-    }
+    },
+    "phone": {
+      "delivery": "Livraison de {{subject}}",
+      "dispatch": "Expédition pour {{subject}}"
+    },
+    "rowMenu": "Actions pour {{task}}",
+    "lines_one": "{{count}} ligne",
+    "lines_other": "{{count}} lignes"
   },
   "shipping": {
     "title": "Expédition",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@/test/utils";
 import { DocumentExecutionSection } from "./DocumentExecutionSection";
+import { mockPhoneViewport } from "@/test/viewport";
 import type {
   DocumentLine,
   WarehouseDocument,
@@ -76,6 +77,36 @@ function snapshotValue(label: string): string {
     .closest("div.rounded-xl");
   return tile?.lastElementChild?.textContent ?? "";
 }
+
+describe("DocumentExecutionSection on a phone", () => {
+  function figure(label: string): Element | null {
+    return within(
+      screen.getByTestId("document-operational-snapshot"),
+    ).getByText(label).nextElementSibling;
+  }
+
+  it("shows the line states in the shared strip, exceptions warning above zero", () => {
+    mockPhoneViewport();
+    const { rerender } = render(
+      <DocumentExecutionSection
+        document={document_([line()])}
+        isCorrection={false}
+      />,
+    );
+    expect(figure("Pending")).toHaveTextContent("1");
+    expect(figure("Exception")).toHaveTextContent("0");
+    expect(figure("Exception")).not.toHaveClass("text-on-warning");
+
+    rerender(
+      <DocumentExecutionSection
+        document={document_([line({ line_status: "EXCEPTION" })])}
+        isCorrection={false}
+      />,
+    );
+    expect(figure("Exception")).toHaveTextContent("1");
+    expect(figure("Exception")).toHaveClass("text-on-warning");
+  });
+});
 
 describe("DocumentExecutionSection — the summary names what it counted", () => {
   it("counts the quantities without claiming they are pieces", () => {

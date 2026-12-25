@@ -104,7 +104,12 @@
     "confirmFrom_one": "Auftrag von {{who}} bestätigen — {{count}} Position",
     "confirmFrom_other": "Auftrag von {{who}} bestätigen — {{count}} Positionen",
     "confirmFromReadOnly_one": "Auftrag von {{who}} — {{count}} Position",
-    "confirmFromReadOnly_other": "Auftrag von {{who}} — {{count}} Positionen"
+    "confirmFromReadOnly_other": "Auftrag von {{who}} — {{count}} Positionen",
+    "newShort": "Neu",
+    "confirmTitle": "Auftrag von {{who}} bestätigen",
+    "confirmTitleReadOnly": "Auftrag von {{who}}",
+    "lines_one": "{{count}} Position",
+    "lines_other": "{{count}} Positionen"
   },
   "todo": {
     "late": "{{who}}: zugesagter Termin überschritten",

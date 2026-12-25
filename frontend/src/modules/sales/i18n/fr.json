@@ -104,7 +104,12 @@
     "confirmFrom_one": "Confirmer la commande de {{who}} — {{count}} ligne",
     "confirmFrom_other": "Confirmer la commande de {{who}} — {{count}} lignes",
     "confirmFromReadOnly_one": "Commande de {{who}} — {{count}} ligne",
-    "confirmFromReadOnly_other": "Commande de {{who}} — {{count}} lignes"
+    "confirmFromReadOnly_other": "Commande de {{who}} — {{count}} lignes",
+    "newShort": "Nouveau",
+    "confirmTitle": "Confirmer la commande de {{who}}",
+    "confirmTitleReadOnly": "Commande de {{who}}",
+    "lines_one": "{{count}} ligne",
+    "lines_other": "{{count}} lignes"
   },
   "todo": {
     "late": "{{who}} : la date promise est dépassée",

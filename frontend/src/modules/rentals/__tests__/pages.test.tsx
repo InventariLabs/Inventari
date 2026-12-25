@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 
 import { server } from "@/test/mocks/server";
+import { mockPhoneViewport } from "@/test/viewport";
 import { formatDateInZone } from "@/utils/formatters";
 import { signInWith, signOut } from "@/test/auth";
 import { withModules } from "@/test/moduleList";
@@ -370,6 +371,73 @@ describe("rentals screens", () => {
 
     const tile = await screen.findByText("Late", { selector: "span" });
     expect(tile.className).not.toContain("text-on-danger");
+  });
+
+  it("Today on a phone says a quiet day once and draws no empty section", async () => {
+    mockPhoneViewport();
+    server.use(
+      http.get("/api/v1/rentals/today", () =>
+        HttpResponse.json({
+          ...today,
+          pickups_count: 0,
+          returns_count: 0,
+          late_count: 0,
+          late: [],
+          pickups: [],
+          returns: [],
+          in_service: [],
+          in_repair: [],
+        }),
+      ),
+    );
+    renderPage(<TodayPage />);
+
+    expect(
+      await screen.findByText("Nothing goes out or comes back today."),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    const late = screen.getByText("Late", { selector: "span" });
+    expect(late.nextElementSibling).not.toHaveClass("text-on-danger");
+    expect(screen.getByText("To hand out")).toBeVisible();
+    expect(screen.getByText("To take back")).toBeVisible();
+  });
+
+  it("Today on a phone draws the sections that hold something", async () => {
+    mockPhoneViewport();
+    renderPage(<TodayPage />);
+
+    expect(await screen.findByRole("heading", { name: "Late" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "To hand out today" }),
+    ).toBeVisible();
+    // Nothing comes back today, so there is no section saying so.
+    expect(
+      screen.queryByRole("heading", { name: "To take back today" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /^In service\s*2$/ }),
+    ).toBeVisible();
+    expect(
+      screen.queryByText("Nothing goes out or comes back today."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Late", { selector: "span" }).nextElementSibling,
+    ).toHaveClass("text-on-danger");
+  });
+
+  it("Today on a phone keeps the guide in the menu and New beside the title", async () => {
+    mockPhoneViewport();
+    const user = renderPage(<TodayPage />, "/rentals", undefined, {
+      headerActions: true,
+    });
+
+    expect(screen.getByRole("button", { name: "New" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    expect(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "How it works",
+      }),
+    ).toBeVisible();
   });
 
   it("the bookings list searches and shows the state", async () => {

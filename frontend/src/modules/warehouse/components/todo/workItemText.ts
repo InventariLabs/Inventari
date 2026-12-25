@@ -117,22 +117,37 @@ export function workItemNumber(t: TranslateFn, item: WorkItem): string {
  * them all and each language orders its own words. */
 export function workItemSentence(t: TranslateFn, item: WorkItem): string {
   if (item.sentence) return item.sentence;
-  const subject = item.subject ?? "";
-  const number = workItemNumber(t, item);
-  const lead = leadSentence(t, item, subject, number);
-  const lines = Number(item.count ?? 0);
-  const showsLines =
-    item.source_kind === "document" || item.source_kind === "purchase_order";
-  if (!showsLines || lines <= 0) return lead;
+  const lead = leadSentence(t, item, item.subject ?? "");
+  const lines = workItemLineCount(item);
+  if (lines === 0) return lead;
   return t("warehouse:todo.task.withItems", { lead, count: lines });
 }
 
-function leadSentence(
-  t: TranslateFn,
-  item: WorkItem,
-  subject: string,
-  number: string,
-): string {
+/** How many lines the task's document or order holds; 0 where the task's
+ * ``count`` measures something else. */
+export function workItemLineCount(item: WorkItem): number {
+  const lines = Number(item.count ?? 0);
+  const showsLines =
+    item.source_kind === "document" || item.source_kind === "purchase_order";
+  return showsLines && lines > 0 ? lines : 0;
+}
+
+/** The task as a row's title on a phone: what it is and who it is for, the
+ * line count left to the line under it. */
+export function workItemHeadline(t: TranslateFn, item: WorkItem): string {
+  if (item.sentence) return item.sentence;
+  const subject = item.subject ?? "";
+  const isDelivery =
+    item.kind === "receive" || item.kind === "expected_delivery";
+  if (subject && isDelivery)
+    return t("warehouse:todo.phone.delivery", { subject });
+  if (subject && item.kind === "ship" && item.document_type !== "INT")
+    return t("warehouse:todo.phone.dispatch", { subject });
+  return leadSentence(t, item, subject);
+}
+
+function leadSentence(t: TranslateFn, item: WorkItem, subject: string): string {
+  const number = workItemNumber(t, item);
   switch (item.kind) {
     case "receive":
     case "expected_delivery":
