@@ -48,8 +48,8 @@ class _Goods:
 class Answer(NamedTuple):
     """What a save said about one row."""
 
-    #: A number that was not there before, or a recount: what was captured
-    #: and answered about the number it replaces no longer stands.
+    #: The save counts the row anew (a changed number, or a recount): what
+    #: was captured and answered about the number it replaces is dropped.
     new_count: bool = False
     #: Whether the held goods were among those counted; None when not said.
     held_counted: bool | None = None
