@@ -836,22 +836,25 @@ back to the whole location. Without a shelf scan the screen counts as
 described above.
 
 **Goods rightly away from the shelf.** A count knows what the books still hold
-but is not there, so that it is not written off as a shortage. What it adds to
-your number never takes the line above what the books hold:
+but is not there, so that it is not written off as a shortage:
 
 - **Picked for a delivery.** What a picking records as taken for a delivery
   that is not completed yet is added to your count by itself, and the line says
-  how much and for which document. Count what is on the shelf.
+  how much and for which document. Count what is on the shelf. All of it is
+  added even when that puts the line above the books: you found more than was
+  expected, and completing the delivery takes the picked goods off. A unit with
+  its own serial number and an opened package are not taken above the books.
 - **Reserved by a confirmed delivery, not picked in the app.** Only you know
   whether those goods still stand there. A count below the books on such a line
   says what is reserved and for which documents, and asks **Did you count
-  them?** *No, not counted* adds them to your count; *Yes, I counted them* keeps
+  them?** *No, not counted* adds all of them to your count, above the books if
+  you also found more than expected; *Yes, I counted them* keeps
   your number as it is, so the rest is a shortage. **Change answer** takes an
   answer back, and a new number asks again. A count that matches the books asks
   nothing.
 - **Equipment that is out** — issued to a person, deployed to a place or lent
   through Rentals. The line says who or where has it. It is not a missing
-  piece: you can leave it uncounted, even in a count that requires every line,
+  piece, and it is added only as far as your number falls short of the books: you can leave it uncounted, even in a count that requires every line,
   and closing its location leaves it alone. If you find it on the shelf after
   all, count it; checking it in is still done in Equipment or Rentals.
 
