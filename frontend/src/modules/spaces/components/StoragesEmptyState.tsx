@@ -33,7 +33,7 @@ export function StoragesEmptyState({
   const archivedLink = (
     <Link
       to="/inventory/locations/archived"
-      className="inline-flex min-h-11 items-center gap-1.5 px-1 text-sm text-on-muted hover:text-on"
+      className="inline-flex min-h-touch items-center gap-1.5 px-1 text-sm text-on-muted hover:text-on"
     >
       <Archive size={14} aria-hidden="true" />
       {t("locations:tree.archivedLink")}

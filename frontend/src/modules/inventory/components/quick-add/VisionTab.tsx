@@ -173,7 +173,7 @@ export function VisionTab({
                 type="button"
                 variant="outline"
                 onClick={addPhoto}
-                className="aspect-square w-full flex-col rounded-xl border border-dashed border-border bg-transparent text-on-muted hover:bg-surface min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+                className="aspect-square w-full flex-col rounded-xl border border-dashed border-border bg-transparent text-on-muted hover:bg-surface min-h-control md:min-h-0 min-w-touch md:min-w-0"
               >
                 <Plus size={20} />
                 <span className="text-[10px] font-medium uppercase mt-1">

@@ -69,7 +69,7 @@ function BulkAction({
       size="contentSm"
       onClick={onClick}
       // The height is stated here: a `content` size declares none.
-      className={cn("min-h-11 py-1 sm:min-h-8", BULK_ACTION_CLASS)}
+      className={cn("min-h-control-sm py-1 sm:min-h-8", BULK_ACTION_CLASS)}
     >
       {icon}
       {label}
@@ -209,7 +209,7 @@ export function AssetBulkActionsBar({
         <SendToPrinterButton
           target={printTarget}
           size="contentSm"
-          className={cn("min-h-11 py-1 sm:min-h-8", BULK_ACTION_CLASS)}
+          className={cn("min-h-control-sm py-1 sm:min-h-8", BULK_ACTION_CLASS)}
           onSent={onClearSelection}
         />
       )}

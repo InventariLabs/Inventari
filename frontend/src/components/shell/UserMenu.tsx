@@ -46,7 +46,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         // The initial is brand-tinted, but the letter itself stays on the
         // neutral text token: `primary-700` on `primary-100` measured 1.7:1 in
         // dark mode, because both steps flip to the ramp's dark end there.
-        className="h-11 w-11 md:h-8 md:w-8 p-0 bg-primary-100 text-on font-semibold text-sm hover:bg-primary-200"
+        className="h-control-sm w-control-sm md:h-8 md:w-8 p-0 bg-primary-100 text-on font-semibold text-sm hover:bg-primary-200"
         aria-label={user?.full_name ?? user?.email ?? t("user")}
         aria-expanded={open}
         aria-haspopup="menu"
@@ -71,7 +71,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
               to="/settings/profile"
               onClick={() => setOpen(false)}
               role="menuitem"
-              className="flex items-center gap-2.5 px-4 py-2 touch:min-h-11 text-sm text-on-secondary hover:bg-surface-raised transition-colors"
+              className="flex items-center gap-2.5 px-4 py-2 touch:min-h-touch text-sm text-on-secondary hover:bg-surface-raised transition-colors"
             >
               <UserRound size={15} />
               {t("settings.tabs.profile")}
@@ -83,7 +83,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
               to="/settings"
               onClick={() => setOpen(false)}
               role="menuitem"
-              className="flex items-center gap-2.5 px-4 py-2 touch:min-h-11 text-sm text-on-secondary hover:bg-surface-raised transition-colors"
+              className="flex items-center gap-2.5 px-4 py-2 touch:min-h-touch text-sm text-on-secondary hover:bg-surface-raised transition-colors"
             >
               <Settings size={15} />
               {t("navigation.settings", "Settings")}
@@ -109,7 +109,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
               to="/settings/about"
               onClick={() => setOpen(false)}
               role="menuitem"
-              className="flex items-center gap-2.5 px-4 py-2 touch:min-h-11 text-sm text-on-secondary hover:bg-surface-raised transition-colors"
+              className="flex items-center gap-2.5 px-4 py-2 touch:min-h-touch text-sm text-on-secondary hover:bg-surface-raised transition-colors"
             >
               <Info size={15} />
               {t("settings.tabs.about")}
@@ -120,7 +120,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
               rel="noopener noreferrer"
               onClick={() => setOpen(false)}
               role="menuitem"
-              className="flex items-center gap-2.5 px-4 py-2 touch:min-h-11 text-sm text-on-secondary hover:bg-surface-raised transition-colors"
+              className="flex items-center gap-2.5 px-4 py-2 touch:min-h-touch text-sm text-on-secondary hover:bg-surface-raised transition-colors"
             >
               <BookOpen size={15} />
               {t("navigation.userGuide")}
@@ -133,7 +133,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
             onClick={onLogout}
             variant="ghost"
             size="contentSm"
-            className="flex w-full px-4 py-2 touch:min-h-11 justify-start text-left gap-2.5 text-sm text-red-600 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+            className="flex w-full px-4 py-2 touch:min-h-touch justify-start text-left gap-2.5 text-sm text-red-600 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
           >
             <LogOut size={15} />
             {t("actions.logout", "Log out")}

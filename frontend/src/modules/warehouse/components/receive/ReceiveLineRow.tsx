@@ -199,7 +199,7 @@ export function ReceiveLineRow({
               className="text-right tabular-nums"
               {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}
             />
-            <span className="flex h-11 items-center text-xs text-on-secondary md:h-10">
+            <span className="flex h-control items-center text-xs text-on-secondary md:h-10">
               {unitLabel(t, line.uomSymbol)}
             </span>
           </div>

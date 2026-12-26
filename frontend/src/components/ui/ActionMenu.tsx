@@ -199,7 +199,7 @@ function SheetMenu({ actions, label, triggerClassName }: ActionMenuProps) {
           <MenuRows
             actions={actions}
             onClose={close}
-            rowClassName="h-auto min-h-12 gap-3 px-3 py-2 text-base font-normal [&>svg]:size-5 [&>svg]:shrink-0"
+            rowClassName="h-auto min-h-control-lg gap-3 px-3 py-2 text-base font-normal [&>svg]:size-5 [&>svg]:shrink-0"
           />
         </SheetBody>
       </Sheet>

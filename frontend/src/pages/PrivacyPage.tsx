@@ -41,7 +41,7 @@ export default function PrivacyPage() {
         </QueryResult>
         <Link
           to={signedIn ? "/" : "/login"}
-          className={`mt-8 inline-flex min-h-11 items-center md:min-h-0 text-xs ${LINK_CLASS}`}
+          className={`mt-8 inline-flex min-h-touch items-center md:min-h-0 text-xs ${LINK_CLASS}`}
         >
           {signedIn ? t("privacy.backToApp") : t("privacy.backToSignIn")}
         </Link>

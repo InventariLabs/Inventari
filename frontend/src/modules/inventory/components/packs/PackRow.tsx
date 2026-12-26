@@ -48,7 +48,7 @@ export function PackRow({
     </>
   );
   const shape = cn(
-    "flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left",
+    "flex min-h-record-row w-full items-center gap-3 px-3 py-2 text-left",
     eatFirst && "bg-amber-50",
   );
 

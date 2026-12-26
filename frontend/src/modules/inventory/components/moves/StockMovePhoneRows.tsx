@@ -32,7 +32,7 @@ function RouteLine({ route }: { route: MoveRouteReading }) {
 }
 
 const PANEL_LINK =
-  "inline-flex min-h-11 items-center break-words font-medium text-on-primary hover:underline";
+  "inline-flex min-h-touch items-center break-words font-medium text-on-primary hover:underline";
 
 /** What a movement says beyond its row, and the records it leads to. */
 function MovePanel({

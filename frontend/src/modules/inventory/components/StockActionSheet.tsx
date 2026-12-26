@@ -165,7 +165,7 @@ function StockItemRow({
           size="row"
           aria-haspopup="dialog"
           onClick={() => onOpen(item.id)}
-          className="min-h-11 flex-col items-stretch gap-0 px-0 py-1 font-normal"
+          className="min-h-touch flex-col items-stretch gap-0 px-0 py-1 font-normal"
         >
           <span className="flex items-start gap-1.5 text-xs font-medium text-on-secondary">
             <MapPin

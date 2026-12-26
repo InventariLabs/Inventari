@@ -57,7 +57,7 @@ export default function StockTakeFilters({
         onClick={onShowAll}
         variant="outline"
         size="contentSm"
-        className={`min-h-11 md:min-h-8 px-4 py-2 font-medium text-sm ${
+        className={`min-h-control-sm md:min-h-8 px-4 py-2 font-medium text-sm ${
           !showDiscrepancies
             ? "bg-primary-50 hover:bg-primary-50 text-primary-700 dark:text-primary-500 dark:bg-primary-500/10 dark:hover:bg-primary-500/10 border border-primary-500/40"
             : "bg-surface-card hover:bg-surface-card text-on-secondary border border-border"
@@ -70,7 +70,7 @@ export default function StockTakeFilters({
         onClick={onShowDiscrepancies}
         variant="outline"
         size="contentSm"
-        className={`flex min-h-11 md:min-h-8 items-center gap-2 px-4 py-2 font-medium text-sm ${
+        className={`flex min-h-control-sm md:min-h-8 items-center gap-2 px-4 py-2 font-medium text-sm ${
           showDiscrepancies
             ? "bg-amber-50 hover:bg-amber-50 text-on-warning dark:bg-amber-500/10 dark:hover:bg-amber-500/10 border border-amber-500/40"
             : "bg-surface-card hover:bg-surface-card text-on-secondary border border-border"
@@ -92,7 +92,7 @@ export default function StockTakeFilters({
           value={locationLevelFilter}
           onChange={(e) => onLocationLevelFilterChange(e.target.value)}
           aria-label={t("filters.locationLevel")}
-          className="h-auto min-h-11 md:min-h-8 py-2 text-sm"
+          className="h-auto min-h-control-sm md:min-h-8 py-2 text-sm"
         >
           <option value="">{t("filters.allLevels")}</option>
           {locationLevels.map((level) => (

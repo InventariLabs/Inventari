@@ -159,7 +159,7 @@ export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
               className="text-center text-lg"
               autoFocus
             />
-            <span className="flex h-11 md:h-10 items-center text-sm font-semibold text-on-muted shrink-0">
+            <span className="flex h-control md:h-10 items-center text-sm font-semibold text-on-muted shrink-0">
               {unitLabel(t, item.uom?.symbol)}
             </span>
           </div>
@@ -171,7 +171,7 @@ export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
             size="content"
             variant="link"
             onClick={() => setValue(String(measuredQuantity))}
-            className="w-full text-xs text-amber-600 font-medium px-0 py-2 min-h-11 md:min-h-10"
+            className="w-full text-xs text-amber-600 font-medium px-0 py-2 min-h-touch md:min-h-10"
           >
             ← {t("threshold.setToCurrent")} (
             {formatQuantityLocalized(

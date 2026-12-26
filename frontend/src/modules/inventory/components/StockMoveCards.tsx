@@ -77,7 +77,7 @@ export function StockMoveCards({
                 ) : move.product_name ? (
                   <Link
                     to={`/inventory/stock?template=${move.product_template_id}`}
-                    className="inline-flex min-h-11 items-center text-on-primary hover:underline md:min-h-0"
+                    className="inline-flex min-h-touch items-center text-on-primary hover:underline md:min-h-0"
                   >
                     {move.product_name}
                   </Link>

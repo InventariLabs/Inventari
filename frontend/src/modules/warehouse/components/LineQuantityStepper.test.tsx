@@ -61,14 +61,14 @@ describe("LineQuantityStepper", () => {
     // the classes the screen sizes them by.
     for (const name of [/decrease/i, /increase/i]) {
       expect(screen.getByRole("button", { name })).toHaveClass(
-        "h-11",
-        "w-11",
+        "h-control",
+        "w-control",
         "md:h-10",
         "shrink-0",
       );
     }
     expect(screen.getByRole("spinbutton", { name: "Quantity" })).toHaveClass(
-      "h-11",
+      "h-control",
       "md:h-10",
     );
   });

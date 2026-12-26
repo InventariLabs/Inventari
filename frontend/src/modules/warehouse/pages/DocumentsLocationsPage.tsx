@@ -802,7 +802,7 @@ function LocationsEmpty({
                 key={row.id}
                 variant="outline"
                 size="contentSm"
-                className="py-2 min-h-11 md:min-h-10"
+                className="py-2 min-h-control-sm md:min-h-10"
                 onClick={() => onOpenElsewhere(row.id)}
               >
                 {row.full_path ?? row.name}
@@ -982,7 +982,7 @@ function LocationsTable({
                 <Button
                   variant="ghost"
                   size="content"
-                  className="h-auto min-h-11 flex-1 justify-start px-1 py-0.5 text-left"
+                  className="h-auto min-h-touch flex-1 justify-start px-1 py-0.5 text-left"
                   onClick={() => onOpen(storage)}
                 >
                   <span className="block font-medium text-on">

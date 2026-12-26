@@ -296,7 +296,7 @@ const FoodAndHealthExtra: React.FC<Props> = ({ data }) => {
                 onClick={() => setShowFullIngredients(!showFullIngredients)}
                 variant="link"
                 size="contentSm"
-                className="min-h-11 md:min-h-0 min-w-11 md:min-w-0 px-0 mt-1 text-[10px] font-medium uppercase"
+                className="min-h-touch md:min-h-0 min-w-touch md:min-w-0 px-0 mt-1 text-[10px] font-medium uppercase"
               >
                 {showFullIngredients
                   ? t("common:actions.lessOptions")

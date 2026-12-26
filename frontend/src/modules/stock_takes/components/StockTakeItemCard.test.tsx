@@ -77,11 +77,11 @@ describe("StockTakeItemCard — 390px structural guard", () => {
     expect(controls).not.toBeNull();
     expect(String(controls?.className)).toContain("w-full");
 
-    // Minus / plus / save all get 44 px (h-11) touch targets.
+    // Minus / plus / save all get the named size.
     const buttons = screen.getAllByRole("button");
     expect(buttons.length).toBe(3);
     for (const button of buttons) {
-      expect(String(button.className)).toContain("h-11");
+      expect(String(button.className)).toContain("h-control");
     }
 
     // Quantity field stretches on mobile, fixed w-16 from xs up. The widths
@@ -89,7 +89,7 @@ describe("StockTakeItemCard — 390px structural guard", () => {
     // the row lays out, and an input narrowed inside a full-width box leaves
     // the row unchanged.
     const input = screen.getByRole("textbox", { name: /counted quantity/i });
-    expect(String(input.className)).toContain("h-11");
+    expect(String(input.className)).toContain("h-control");
 
     // input → the `relative` box that positions the icons → the field's box.
     const field = input.closest("div")?.parentElement;

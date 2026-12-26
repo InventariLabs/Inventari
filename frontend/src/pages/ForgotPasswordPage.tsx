@@ -92,7 +92,7 @@ export default function ForgotPasswordPage() {
       <Card className="p-6 sm:p-8 shadow-lg">
         <Link
           to="/login"
-          className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-on-muted hover:text-primary-600 transition-colors mb-4 md:min-h-0 md:mb-6"
+          className="inline-flex min-h-touch items-center gap-1 text-xs font-medium text-on-muted hover:text-primary-600 transition-colors mb-4 md:min-h-0 md:mb-6"
         >
           <ArrowLeft size={14} />
           {t("reset.backToLogin", { defaultValue: "Back to login" })}
@@ -141,7 +141,7 @@ export default function ForgotPasswordPage() {
                 }}
                 placeholder="name@example.com"
                 leftIcon={<Mail size={16} />}
-                className="h-12 font-semibold"
+                className="h-control-lg font-semibold"
               />
 
               <div className="pt-2">
@@ -150,7 +150,7 @@ export default function ForgotPasswordPage() {
                   type="submit"
                   disabled={isLoading}
                   isLoading={isLoading}
-                  className="w-full h-12 text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
+                  className="w-full h-control-lg text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
                 >
                   {t("reset.submitButton", {
                     defaultValue: "Send reset link",

@@ -64,7 +64,7 @@ export default function StockTakeShelfBar({
           type="button"
           size="contentSm"
           variant="primary"
-          className="min-h-11 md:min-h-8 shrink-0"
+          className="min-h-control-sm md:min-h-8 shrink-0"
           data-testid="stock-take-close-shelf"
           disabled={counting.isClosing}
           onClick={() => void counting.closeShelf()}
@@ -75,7 +75,7 @@ export default function StockTakeShelfBar({
           type="button"
           size="contentSm"
           variant="outline"
-          className="min-h-11 md:min-h-8 shrink-0"
+          className="min-h-control-sm md:min-h-8 shrink-0"
           onClick={() => counting.setShelf(null)}
         >
           {t("shelf.leave")}

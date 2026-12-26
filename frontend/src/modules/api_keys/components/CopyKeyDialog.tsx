@@ -65,7 +65,7 @@ export default function CopyKeyDialog({ apiKey, onClose }: CopyKeyDialogProps) {
 
         {/* Key display */}
         <div className="space-y-2">
-          <div className="w-full rounded-xl bg-surface-inset border border-border px-3 sm:px-4 py-3 min-h-[56px] flex items-center">
+          <div className="w-full rounded-xl bg-surface-inset border border-border px-3 sm:px-4 py-3 min-h-record-row flex items-center">
             {/* The smaller size below `sm` fits the whole key on one line
                 of a phone: split in two, its tail reads as a separate
                 value. */}

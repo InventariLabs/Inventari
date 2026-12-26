@@ -119,7 +119,7 @@ function FilterSheetButton({
         aria-expanded={open}
         data-testid="list-filters"
         className={cn(
-          "relative flex h-11 w-11 shrink-0 items-center justify-center border transition-colors",
+          "relative flex h-control w-touch shrink-0 items-center justify-center border transition-colors",
           joined ? "rounded-r-lg border-l-0" : "rounded-lg",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
           activeCount > 0
@@ -172,7 +172,7 @@ function CountLine({
               type="button"
               aria-expanded={shown}
               onClick={() => setShown((v) => !v)}
-              className="-my-2 inline-flex min-h-11 min-w-11 items-center rounded underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              className="-my-2 inline-flex min-h-touch min-w-touch items-center rounded underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             >
               {hidden.label}
             </button>

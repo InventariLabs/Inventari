@@ -130,7 +130,7 @@ export function SearchField({
             type="button"
             onClick={() => search.onChange("")}
             // The target is 44px for a finger; the icon keeps its size.
-            className="flex h-11 w-11 md:h-auto md:w-auto items-center justify-center text-on-muted hover:text-on transition-colors"
+            className="flex h-touch w-touch md:h-auto md:w-auto items-center justify-center text-on-muted hover:text-on transition-colors"
             aria-label={t("common:actions.clearSearch")}
           >
             <X size={15} />
@@ -152,7 +152,7 @@ function FilterButton({ button }: { button: ListControlBarFilterButtonProps }) {
       aria-hidden={button.held || undefined}
       tabIndex={button.held ? -1 : undefined}
       className={cn(
-        "flex shrink-0 items-center gap-1.5 h-11 md:h-10 px-3 rounded-lg border text-sm font-medium transition-colors whitespace-nowrap",
+        "flex shrink-0 items-center gap-1.5 h-control md:h-10 px-3 rounded-lg border text-sm font-medium transition-colors whitespace-nowrap",
         button.held && "invisible",
         // Active state: brand tint + brand border carry the signal, the label
         // stays on the neutral text token. Brand-coloured text on a brand tint
@@ -201,7 +201,7 @@ function ViewToggle({ toggle }: { toggle: ListControlBarViewToggleProps }) {
           aria-label={label}
           className={cn(
             // 44x44 for a finger: the pair sits in a thumb's reach.
-            "inline-flex items-center justify-center p-1.5 rounded-lg transition-colors min-h-11 min-w-11 md:min-h-0 md:min-w-0",
+            "inline-flex items-center justify-center p-1.5 rounded-lg transition-colors min-h-control min-w-touch md:min-h-0 md:min-w-0",
             toggle.mode === mode
               ? "bg-surface-card shadow-sm text-on"
               : "text-on-muted hover:text-on",
@@ -324,7 +324,7 @@ export function FilterChip({
         // 44 px for a finger, a compact chip for a mouse. `shrink-0` keeps a
         // long label from being squashed under its own text when the row runs
         // out of width.
-        "inline-flex shrink-0 items-center justify-center h-11 min-w-11 md:h-7 md:min-w-0 px-3 text-xs",
+        "inline-flex shrink-0 items-center justify-center h-control-sm min-w-touch md:h-7 md:min-w-0 px-3 text-xs",
         "rounded-full transition-colors whitespace-nowrap",
         // No outline on the chips: a filter bar of six outlined pills above an
         // outlined list is where the screen's border count runs away. The state
@@ -461,7 +461,7 @@ export function ListControlBar({
                   wraps to a line of its own instead. */}
               {viewToggle && (
                 // Centred on a control's height, wherever the row's bottom is.
-                <div className="flex h-11 md:h-10 items-center">
+                <div className="flex h-control md:h-10 items-center">
                   <ViewToggle toggle={viewToggle} />
                 </div>
               )}

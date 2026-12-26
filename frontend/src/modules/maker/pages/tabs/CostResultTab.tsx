@@ -279,7 +279,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
           the lines it sums. */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Card className="p-4">
-          <p className="flex min-h-11 items-center text-xs text-on-muted uppercase tracking-widest font-medium md:min-h-10">
+          <p className="flex min-h-control items-center text-xs text-on-muted uppercase tracking-widest font-medium md:min-h-10">
             {/* Layer rates today, not a measurement of a run — the card
                 above this tab names the same figure "estimated". */}
             {t("catalog.unitCostEstimated")}
@@ -405,7 +405,7 @@ function PriceCard({
   return (
     <Card className="p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex min-h-11 items-center text-xs text-on-muted uppercase tracking-widest font-medium md:min-h-10">
+        <p className="flex min-h-control items-center text-xs text-on-muted uppercase tracking-widest font-medium md:min-h-10">
           {priceWord.label}
         </p>
         {editor ||
@@ -509,7 +509,7 @@ function PhoneCostSummary({
                 onClick={onEditPrice}
                 data-testid="maker-ref-price-edit"
                 leftIcon={<Pencil size={16} aria-hidden="true" />}
-                className="flex min-h-12 w-full justify-start gap-2 rounded-none px-0 text-left text-sm text-on-primary hover:bg-transparent"
+                className="flex min-h-control-lg w-full justify-start gap-2 rounded-none px-0 text-left text-sm text-on-primary hover:bg-transparent"
               >
                 {priceWord.edit}
               </Button>

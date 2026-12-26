@@ -189,7 +189,7 @@ function TaskSentence({
     "font-medium break-words",
     done && "line-through",
     record
-      ? "inline-flex min-h-11 items-center text-on-primary hover:underline md:min-h-0"
+      ? "inline-flex min-h-touch items-center text-on-primary hover:underline md:min-h-0"
       : done
         ? "text-on-secondary"
         : "text-on",
@@ -276,7 +276,7 @@ function PhoneCheckboxes({
       )}
       {onToggleSelect && (
         // The label is the 44 px target; the box inside stays 16 px.
-        <label className="-m-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center sm:m-0 sm:h-auto sm:w-auto touch:-m-3">
+        <label className="-m-3 flex h-touch w-touch shrink-0 cursor-pointer items-center justify-center sm:m-0 sm:h-auto sm:w-auto touch:-m-3">
           <input
             type="checkbox"
             checked={!!selected}

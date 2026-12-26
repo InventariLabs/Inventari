@@ -277,7 +277,7 @@ export default function DocumentsPage() {
               for one job. */}
           {selectAllShown && (
             <div className="flex items-center justify-between">
-              <label className="flex min-h-11 items-center gap-2 text-xs text-on-secondary cursor-pointer select-none md:min-h-0">
+              <label className="flex min-h-touch items-center gap-2 text-xs text-on-secondary cursor-pointer select-none md:min-h-0">
                 <input
                   type="checkbox"
                   checked={

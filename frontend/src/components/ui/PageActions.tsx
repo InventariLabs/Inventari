@@ -199,7 +199,7 @@ function CreateButton({
       ref={ref}
       size="sm"
       variant={action.variant}
-      className="group/create shrink-0 whitespace-nowrap transition data-[short]:w-11 data-[short]:px-0"
+      className="group/create shrink-0 whitespace-nowrap transition data-[short]:w-control-sm data-[short]:px-0"
       leftIcon={action.icon}
       disabled={action.disabled}
       isLoading={action.isLoading}

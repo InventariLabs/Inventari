@@ -157,7 +157,7 @@ export function ChoiceGroup({
               onClick={() => onChange(option.id)}
               className={cn(
                 // 44px on a phone, as a chip's `py-1` alone is 26.
-                "min-h-11 transition-colors md:min-h-0",
+                "min-h-control-sm transition-colors md:min-h-0",
                 layout === "wrap"
                   ? "rounded-full px-3 py-1"
                   : "rounded-lg px-3 py-2",

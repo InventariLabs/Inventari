@@ -79,7 +79,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
           aria-describedby={describedByIds}
           className={cn(
             // 44px touch target below `md:`, desktop density above it.
-            "w-full h-11 md:h-10 pl-3 pr-10 rounded-lg",
+            "w-full h-control md:h-10 pl-3 pr-10 rounded-lg",
             // A chosen option longer than the field ends in an ellipsis, not
             // in half a letter; the open list shows it whole.
             "appearance-none truncate",

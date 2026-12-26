@@ -265,7 +265,7 @@ export default function SettingsEmailTab() {
         size="content"
         variant="ghost"
         onClick={() => setIsOpen(!isOpen)}
-        className="min-h-11 md:min-h-0 min-w-11 md:min-w-0 w-full px-0 justify-between gap-4 text-left"
+        className="min-h-touch md:min-h-0 min-w-touch md:min-w-0 w-full px-0 justify-between gap-4 text-left"
       >
         {/* min-w-0: the text yields to the chevron, which must stay on a
             phone screen. */}

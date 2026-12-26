@@ -104,7 +104,7 @@ function WithdrawnEvents({
       {events.map((value) => (
         <label
           key={value}
-          className="flex min-h-11 items-center gap-2 cursor-pointer hover:bg-surface px-2 py-1 rounded md:min-h-0"
+          className="flex min-h-touch items-center gap-2 cursor-pointer hover:bg-surface px-2 py-1 rounded md:min-h-0"
         >
           <Checkbox checked onChange={() => onToggle(value)} />
           <span className="text-xs font-mono text-on-warning">{value}</span>
@@ -127,7 +127,7 @@ function EventRow({
   const { t } = useTranslation("webhooks");
   const moduleLabels = useModuleLabels();
   return (
-    <label className="flex min-h-11 items-start gap-2 cursor-pointer hover:bg-surface px-2 py-1 rounded md:min-h-0">
+    <label className="flex min-h-touch items-start gap-2 cursor-pointer hover:bg-surface px-2 py-1 rounded md:min-h-0">
       <Checkbox
         className="mt-0.5 shrink-0"
         checked={checked}

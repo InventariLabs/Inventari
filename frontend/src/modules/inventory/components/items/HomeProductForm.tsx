@@ -263,7 +263,7 @@ function MoreDetails({
         type="button"
         variant="ghost"
         size="content"
-        className="min-h-11 w-full justify-between gap-3 px-0 py-3 text-left"
+        className="min-h-touch w-full justify-between gap-3 px-0 py-3 text-left"
         aria-expanded={open}
         onClick={onToggle}
       >

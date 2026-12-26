@@ -156,8 +156,8 @@ describe("RecipeIngredientRow — the unit beside a number", () => {
     );
 
     expect(screen.getByRole("button", { expanded: false })).toHaveClass(
-      "min-h-11",
-      "min-w-11",
+      "min-h-touch",
+      "min-w-touch",
       "md:min-h-0",
       "md:min-w-0",
     );
@@ -207,8 +207,8 @@ describe("RecipeIngredientRow — the name row on a phone", () => {
     renderRow();
 
     expect(screen.getByRole("button", { name: /^remove$/i })).toHaveClass(
-      "min-h-11",
-      "min-w-11",
+      "min-h-touch",
+      "min-w-touch",
       "md:min-h-0",
       "md:min-w-0",
     );

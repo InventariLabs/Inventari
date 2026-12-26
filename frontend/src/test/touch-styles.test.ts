@@ -88,22 +88,35 @@ describe("styles on a touch screen", () => {
     expect(mediaOf(rule)).toContain(HOVER);
   });
 
-  it("keeps a 44px control at 44px under a finger, whatever the width", () => {
-    const height = rules((r) => r.selector.includes(':is([class~="h-11"]'));
-    const width = rules((r) => r.selector.includes('[class~="w-11"]'));
+  it("holds each named size as a floor under a finger, whatever the width", () => {
+    for (const name of ["control", "control-sm", "touch"]) {
+      const height = rules((r) =>
+        r.selector.includes(`[class~="min-h-${name}"]`),
+      );
+      const width = rules((r) => r.selector.includes(`[class~="w-${name}"]`));
 
-    expect(height.map(mediaOf)).toEqual([["(pointer: coarse)"]]);
-    expect(width.map(mediaOf)).toEqual([["(pointer: coarse)"]]);
-    expect(height[0].toString()).toContain("min-height: 2.75rem");
-    expect(width[0].toString()).toContain("min-width: 2.75rem");
-    // A button takes the width only as an icon alone. With a label it would
-    // lose the automatic minimum, and a tight row would cut the label.
-    expect(width[0].selector.match(/button\S*/g)).toEqual([
-      'button[class~="h-11"][aria-label]:has(>',
-    ]);
-    // `:root` in front outranks the `md:` step for a mouse.
-    for (const floor of [...height, ...width])
-      expect(floor.selector).toMatch(/^:root\s/);
+      expect(height.map(mediaOf)).toEqual([["(pointer: coarse)"]]);
+      expect(width.map(mediaOf)).toEqual([["(pointer: coarse)"]]);
+      expect(height[0].toString()).toContain(`min-height: var(--${name})`);
+      expect(width[0].toString()).toContain(`min-width: var(--${name})`);
+      // A button takes the width only as an icon alone. With a label it would
+      // lose the automatic minimum, and a tight row would cut the label.
+      const [button, ...others] = width[0].selector.match(/button.*/s) ?? [];
+      expect(others).toEqual([]);
+      expect(button).toContain(`[class~="h-${name}"]`);
+      expect(button?.replace(/\s+/g, " ")).toMatch(/\[aria-label\]:has\( ?>/);
+      // `:root` in front outranks the `md:` step for a mouse.
+      for (const floor of [...height, ...width])
+        expect(floor.selector).toMatch(/^:root\s/);
+    }
+  });
+
+  it("keeps the touch size for a module that writes it as a number", () => {
+    const [height] = rules((r) => r.selector.includes('[class~="min-h-11"]'));
+    const [width] = rules((r) => r.selector.includes('[class~="min-w-11"]'));
+
+    expect(height.toString()).toContain("min-height: var(--touch)");
+    expect(width.toString()).toContain("min-width: var(--touch)");
   });
 
   it("holds a table row at the height of the square around its box", () => {
@@ -114,7 +127,7 @@ describe("styles on a touch screen", () => {
     expect(others).toEqual([]);
     expect(mediaOf(rule)).toEqual(["(pointer: coarse)"]);
     expect(rule.selector).toContain(":is(td, th):has(");
-    expect(rule.toString()).toContain("height: 2.75rem");
+    expect(rule.toString()).toContain("height: var(--touch)");
   });
 
   it("adjusts the room around such a control for a finger alone", () => {

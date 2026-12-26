@@ -47,7 +47,7 @@ export function CardHeader({
           "shrink-0",
           phone && !docked
             ? "sr-only focus-visible:not-sr-only"
-            : "touch:-m-1.5 touch:min-h-11 touch:min-w-11",
+            : "touch:-m-1.5 touch:min-h-touch touch:min-w-touch",
         )}
       >
         <X size={18} />

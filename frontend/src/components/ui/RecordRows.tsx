@@ -37,7 +37,7 @@ export function RecordFrame({
       )}
     >
       {(title || aside) && (
-        <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 border-b border-border px-4 py-1">
+        <div className="flex min-h-control-lg flex-wrap items-center justify-between gap-x-3 border-b border-border px-4 py-1">
           {title && (
             <h2 className="min-w-0 text-base font-semibold text-on [overflow-wrap:anywhere]">
               {title}
@@ -100,7 +100,7 @@ export function FieldRow({
   return (
     <div
       data-testid={testId}
-      className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-0.5 py-2 text-sm"
+      className="flex min-h-control-lg flex-wrap items-center gap-x-4 gap-y-0.5 py-2 text-sm"
     >
       <dt className="min-w-0 grow text-on-muted">{label}</dt>
       <dd className="min-w-0 max-w-full text-on [overflow-wrap:anywhere]">
@@ -148,7 +148,7 @@ export function FieldRows({ fields }: { fields: readonly RecordField[] }) {
           size="content"
           aria-expanded={all}
           onClick={() => setAll(!all)}
-          className="min-h-12 w-full justify-start rounded-none border-t border-border px-0 text-left text-sm text-on-primary hover:bg-transparent"
+          className="min-h-control-lg w-full justify-start rounded-none border-t border-border px-0 text-left text-sm text-on-primary hover:bg-transparent"
         >
           {all
             ? t("recordFields.hideEmpty")
@@ -247,7 +247,7 @@ export function LineRow({
             onClick={() => setOpen((was) => !was)}
             className={cn(
               box,
-              "min-h-14 justify-start px-0 py-2.5 hover:bg-transparent",
+              "min-h-record-row justify-start px-0 py-2.5 hover:bg-transparent",
             )}
           >
             {face}
@@ -261,7 +261,7 @@ export function LineRow({
             />
           </Button>
         ) : (
-          <div className={cn(box, "min-h-14 py-2.5")}>{face}</div>
+          <div className={cn(box, "min-h-record-row py-2.5")}>{face}</div>
         )}
       </div>
       {opens && open && <div className="space-y-2 pb-3">{children}</div>}
@@ -290,7 +290,7 @@ export function AddRow({
       onClick={onClick}
       data-testid={testId}
       leftIcon={<Plus size={16} aria-hidden="true" />}
-      className="flex min-h-12 w-full justify-start gap-2 rounded-none px-0 text-left text-sm text-on-primary hover:bg-transparent"
+      className="flex min-h-control-lg w-full justify-start gap-2 rounded-none px-0 text-left text-sm text-on-primary hover:bg-transparent"
     >
       {label}
     </Button>
@@ -315,7 +315,7 @@ export function LinkRow({
     <Link
       to={to}
       data-testid={testId}
-      className="flex min-h-14 items-center justify-between gap-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+      className="flex min-h-record-row items-center justify-between gap-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
     >
       <RowFace name={title} detail={hint} amount={amount} />
       <ChevronRight
@@ -365,7 +365,7 @@ export function FoldRow({
       data-testid={testId}
     >
       <summary
-        className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 [&::-webkit-details-marker]:hidden"
+        className="flex min-h-record-row cursor-pointer list-none items-center justify-between gap-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 [&::-webkit-details-marker]:hidden"
         data-testid={testId && `${testId}-toggle`}
       >
         <span className="flex min-w-0 flex-col gap-0.5">

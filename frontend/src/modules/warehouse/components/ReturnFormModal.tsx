@@ -234,7 +234,7 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
             </div>
 
             <div className="flex items-start gap-2">
-              <span className="flex h-11 md:h-10 items-center text-xs text-on-secondary w-24 shrink-0">
+              <span className="flex h-control md:h-10 items-center text-xs text-on-secondary w-24 shrink-0">
                 {t("returns.lineQuantity")}
               </span>
               <LineQuantityStepper

@@ -193,7 +193,7 @@ export default function LoginPage() {
                         ? `/register?invite=${encodeURIComponent(inviteCode)}`
                         : "/register"
                     }
-                    className="inline-flex min-h-11 items-center md:min-h-0 text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 transition-colors underline decoration-2 underline-offset-4"
+                    className="inline-flex min-h-touch items-center md:min-h-0 text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 transition-colors underline decoration-2 underline-offset-4"
                   >
                     {inviteCode || isUninitialized
                       ? t("createAccount")
@@ -221,7 +221,7 @@ export default function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
                 leftIcon={<Mail size={16} />}
-                className="h-12 font-semibold"
+                className="h-control-lg font-semibold"
               />
               <Input
                 id="password"
@@ -233,13 +233,13 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 leftIcon={<Lock size={16} />}
-                className="h-12 font-semibold"
+                className="h-control-lg font-semibold"
               />
 
               <div className="flex justify-end">
                 <Link
                   to="/forgot-password"
-                  className="inline-flex min-h-11 items-center md:min-h-0 text-xs font-medium text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 transition-colors underline decoration-2 underline-offset-4"
+                  className="inline-flex min-h-touch items-center md:min-h-0 text-xs font-medium text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 transition-colors underline decoration-2 underline-offset-4"
                 >
                   {t("login.forgotPassword", {
                     defaultValue: "Forgot password?",
@@ -253,7 +253,7 @@ export default function LoginPage() {
                   type="submit"
                   disabled={isLoading}
                   isLoading={isLoading}
-                  className="w-full h-12 text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
+                  className="w-full h-control-lg text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
                 >
                   {t("login.submitButton", { defaultValue: "Log in" })}
                 </Button>

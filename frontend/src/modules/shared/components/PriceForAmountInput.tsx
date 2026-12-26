@@ -68,7 +68,9 @@ function FieldSlot({ children }: { children: ReactNode }) {
       <span aria-hidden="true" className={`${FIELD_LABEL_CLASS} invisible`}>
         &nbsp;
       </span>
-      <span className="flex h-11 items-center gap-1 md:h-10">{children}</span>
+      <span className="flex h-control items-center gap-1 md:h-10">
+        {children}
+      </span>
     </span>
   );
 }

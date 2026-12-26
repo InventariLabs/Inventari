@@ -52,7 +52,7 @@ export function AttachmentLink({
       rel="noopener noreferrer"
       title={name}
       className={cn(
-        "inline-flex min-h-11 min-w-0 max-w-full items-center gap-2 text-sm font-medium text-on-primary hover:underline md:min-h-0",
+        "inline-flex min-h-touch min-w-0 max-w-full items-center gap-2 text-sm font-medium text-on-primary hover:underline md:min-h-0",
         className,
       )}
     >

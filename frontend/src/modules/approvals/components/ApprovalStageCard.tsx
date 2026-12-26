@@ -46,7 +46,7 @@ export function ApprovalStageCard({
     <div className="rounded-lg border border-border p-4">
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto]">
         <div className="contents" data-testid={`stage-header-${stage.order}`}>
-          <div className="col-start-1 row-start-1 flex h-11 items-center gap-2 self-end text-on-muted md:h-10">
+          <div className="col-start-1 row-start-1 flex h-control items-center gap-2 self-end text-on-muted md:h-10">
             <GripVertical size={18} />
             <span className="w-5 text-center text-sm font-medium tabular-nums">
               {stage.order}

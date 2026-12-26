@@ -50,7 +50,7 @@ class ErrorBoundary extends Component<Props, State> {
               size="content"
               variant="link"
               onClick={() => this.setState({ hasError: false, error: null })}
-              className="mt-2 min-h-11 md:min-h-0 min-w-11 md:min-w-0 text-xs text-red-700 underline underline-offset-4 hover:text-red-900"
+              className="mt-2 min-h-touch md:min-h-0 min-w-touch md:min-w-0 text-xs text-red-700 underline underline-offset-4 hover:text-red-900"
             >
               {i18next.t("common:errors.tryAgain")}
             </Button>

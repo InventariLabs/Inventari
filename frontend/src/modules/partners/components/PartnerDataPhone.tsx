@@ -15,7 +15,7 @@ import { formatDate } from "@/utils/formatters";
 import type { Partner } from "@/types";
 
 const LINK_CLASS =
-  "inline-flex min-h-11 items-center text-on-primary hover:underline";
+  "inline-flex min-h-touch items-center text-on-primary hover:underline";
 
 /** The partner's own data on a phone: its figures, then a row for each field. */
 export function PartnerDataPhone({ partner }: { partner: Partner }) {

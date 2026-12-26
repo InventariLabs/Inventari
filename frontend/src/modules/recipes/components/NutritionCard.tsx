@@ -148,7 +148,7 @@ export default function NutritionCard({ data, servings, onEditRecipe }: Props) {
                 variant="ghost"
                 size="contentSm"
                 onClick={onEditRecipe}
-                className="px-0 text-xs text-on-warning hover:text-on-warning min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+                className="px-0 text-xs text-on-warning hover:text-on-warning min-h-touch md:min-h-0 min-w-touch md:min-w-0"
               >
                 {t("common:form.edit")}
               </Button>

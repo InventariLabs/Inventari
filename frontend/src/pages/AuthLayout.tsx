@@ -121,7 +121,7 @@ export function AuthLayout({
                 to read what this installation keeps about them. */}
             <NavLink
               to="/privacy"
-              className="inline-flex min-h-11 items-center md:min-h-0 text-xs font-medium text-on-muted hover:text-on underline decoration-2 underline-offset-4 transition-colors"
+              className="inline-flex min-h-touch items-center md:min-h-0 text-xs font-medium text-on-muted hover:text-on underline decoration-2 underline-offset-4 transition-colors"
             >
               {t("privacy.link")}
             </NavLink>

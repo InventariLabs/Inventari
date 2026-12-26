@@ -1,4 +1,10 @@
-import { classNameOf, lineAt, openingTags, withoutComments } from "./lib.mjs";
+import {
+  classNameOf,
+  lineAt,
+  NAMED_SIZE,
+  openingTags,
+  withoutComments,
+} from "./lib.mjs";
 
 /** The one size a disclosure indicator is drawn at (UI_GUIDELINES §2.10). */
 const INDICATOR_SIZE = 18;
@@ -10,7 +16,9 @@ const DESIGN_SYSTEM = /^components\/ui\//;
  * The heights §2.10 allows a control: the shared scale, the one compact
  * variant, and a `calc()` of them for a control whose border sits on a wrapper.
  */
-const CONTROL_HEIGHT = /(?:min-)?h-(?:9|10|11|\[calc\()/;
+const CONTROL_HEIGHT = new RegExp(
+  `(?:min-)?h-(?:9|10|11|\\[calc\\(|${NAMED_SIZE})`,
+);
 
 /** How far back a chevron's own control can be. */
 const LOOKBEHIND = 1200;

@@ -155,7 +155,7 @@ export function OrderLinesEditor({
               columns.row,
             )}
           >
-            <span className="col-start-1 row-start-1 mt-[1.375rem] flex h-11 w-6 shrink-0 items-start text-sm text-on-muted md:col-start-1 md:row-start-1 md:h-10">
+            <span className="col-start-1 row-start-1 mt-[1.375rem] flex h-control w-6 shrink-0 items-start text-sm text-on-muted md:col-start-1 md:row-start-1 md:h-10">
               {index + 1}
             </span>
             <div className="col-start-2 row-start-1 min-w-0 md:col-start-2 md:row-start-1">
@@ -237,7 +237,7 @@ export function OrderLinesEditor({
                     <span className="block text-xs font-medium uppercase tracking-wide text-on-secondary">
                       {t("lines.netPrice")}
                     </span>
-                    <span className="flex h-11 items-center text-sm tabular-nums text-on md:h-10">
+                    <span className="flex h-control items-center text-sm tabular-nums text-on md:h-10">
                       {money(line.product.price, currency)}
                     </span>
                   </div>

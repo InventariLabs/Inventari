@@ -144,7 +144,7 @@ function HtmlBodyField({
             type="button"
             variant="link"
             onClick={onTogglePreview}
-            className="px-0 text-xs text-on-primary gap-1 active:scale-100 min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+            className="px-0 text-xs text-on-primary gap-1 active:scale-100 min-h-touch md:min-h-0 min-w-touch md:min-w-0"
           >
             <Eye size={12} />
             {showPreview

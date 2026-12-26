@@ -108,7 +108,7 @@ export function LivePage({
           <div className="flex flex-wrap gap-x-4 text-sm">
             {seller.phone ? (
               <a
-                className="flex min-h-11 items-center gap-2 text-primary-700 md:min-h-0"
+                className="flex min-h-touch items-center gap-2 text-primary-700 md:min-h-0"
                 href={`tel:${seller.phone.replace(/\s+/g, "")}`}
               >
                 <Phone size={16} aria-hidden />
@@ -117,7 +117,7 @@ export function LivePage({
             ) : null}
             {seller.email ? (
               <a
-                className="flex min-h-11 items-center gap-2 break-all text-primary-700 md:min-h-0"
+                className="flex min-h-touch items-center gap-2 break-all text-primary-700 md:min-h-0"
                 href={`mailto:${seller.email}`}
               >
                 <Mail size={16} aria-hidden />

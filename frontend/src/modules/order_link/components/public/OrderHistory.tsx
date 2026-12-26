@@ -505,7 +505,7 @@ export function OrderHistory({
                 <>
                   {changed(order) ? <Changes order={order} /> : null}
                   <details className="group text-sm" open={changed(order)}>
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-on-muted md:min-h-0 [&::-webkit-details-marker]:hidden">
+                    <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-2 text-on-muted md:min-h-0 [&::-webkit-details-marker]:hidden">
                       {t("orders.details")}
                       <ChevronDown
                         size={18}

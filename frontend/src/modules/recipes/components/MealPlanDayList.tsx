@@ -177,7 +177,7 @@ function MealRow({
         highlighted && "bg-accent/10 ring-1 ring-inset ring-accent/40",
       )}
     >
-      <p className="flex min-h-11 w-24 shrink-0 items-center break-words pr-2 text-xs text-on-secondary">
+      <p className="flex min-h-touch w-24 shrink-0 items-center break-words pr-2 text-xs text-on-secondary">
         {slotLabel}
       </p>
       <div className="min-w-0 flex-1">
@@ -316,7 +316,7 @@ function DishLine({
           size="content"
           aria-expanded={open}
           onClick={onToggle}
-          className="min-h-11 w-full justify-start rounded px-0 py-1 text-left hover:bg-transparent"
+          className="min-h-touch w-full justify-start rounded px-0 py-1 text-left hover:bg-transparent"
         >
           {words}
           {done}
@@ -330,7 +330,7 @@ function DishLine({
           />
         </Button>
       ) : (
-        <div className="flex min-h-11 items-center gap-2 py-1 pr-3">
+        <div className="flex min-h-touch items-center gap-2 py-1 pr-3">
           {words}
           {done}
         </div>

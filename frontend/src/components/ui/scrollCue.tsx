@@ -116,7 +116,7 @@ export function ScrollArrows({
               className={cn(
                 // As tall as the row, and never under the 44px a thumb needs:
                 // a shorter row has the arrow reach past it above and below.
-                "absolute top-1/2 z-10 flex h-full min-h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center text-on-secondary hover:text-on",
+                "absolute top-1/2 z-10 flex h-full min-h-touch w-touch -translate-y-1/2 cursor-pointer items-center justify-center text-on-secondary hover:text-on",
                 edge === "start" ? "left-0" : "right-0",
               )}
             >

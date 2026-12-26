@@ -202,7 +202,7 @@ const TabsTrigger = React.forwardRef<
         "data-[state=inactive]:text-on-secondary data-[state=inactive]:hover:text-on data-[state=inactive]:hover:bg-surface-card/50",
         // 44px touch target, both axes — a short label like "All" clears the
         // height but not the width. The compact tab above `md:` is for a mouse.
-        "h-11 min-w-11 md:h-auto md:min-w-0",
+        "h-control-sm min-w-touch md:h-auto md:min-w-0",
         size === "sm"
           ? "px-3 md:py-1.5 text-xs gap-1 rounded-lg data-[state=active]:ring-1 data-[state=active]:ring-border/60"
           : "px-3 sm:px-6 md:py-2.5 text-xs sm:text-sm data-[state=active]:ring-1 data-[state=active]:ring-gray-200 dark:data-[state=active]:ring-border",

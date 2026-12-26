@@ -491,7 +491,7 @@ describe("ApprovalDecisionButtons", () => {
 
   it("keeps a thumb-sized target and lets the row wrap on a phone", async () => {
     // the actions were 95x36 and the last label broke across two lines
-    // and ran past the card edge on a 390px screen. `h-11` is the 44px
+    // and ran past the card edge on a 390px screen. `h-control` is the
     // touch height below `md:`, `flex-wrap` moves the row down whole, and
     // `whitespace-nowrap` keeps each label on one line. Only the classes are
     // checkable here — jsdom has no layout — so a measurement in a real
@@ -502,7 +502,7 @@ describe("ApprovalDecisionButtons", () => {
     const approve = screen.getByText("Approve").closest("button");
     const reject = screen.getByText("Reject").closest("button");
     for (const button of [approve, reject]) {
-      expect(button).toHaveClass("h-11");
+      expect(button).toHaveClass("h-control-sm");
       expect(button).toHaveClass("whitespace-nowrap");
     }
     expect(approve?.parentElement).toHaveClass("flex-wrap");

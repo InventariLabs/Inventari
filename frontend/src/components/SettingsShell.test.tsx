@@ -312,8 +312,8 @@ describe("SettingsShell access", () => {
       "Back",
     );
 
-    expect(back.className).toContain("h-11");
-    expect(back.className).toContain("w-11");
+    expect(back.className).toContain("h-touch");
+    expect(back.className).toContain("w-touch");
   });
 
   it("lines the phone header up with the cards below it", () => {
@@ -370,8 +370,8 @@ describe("SettingsShell — the mobile nav sheet", () => {
 
     await user.click(screen.getByRole("button", { name: "General" }));
     const close = within(screen.getByRole("dialog")).getByLabelText("Close");
-    expect(close.className).toContain("h-11");
-    expect(close.className).toContain("w-11");
+    expect(close.className).toContain("h-touch");
+    expect(close.className).toContain("w-touch");
   });
 });
 

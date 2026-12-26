@@ -118,7 +118,7 @@ function RowNote({
         type="button"
         variant="ghost"
         size="content"
-        className="min-h-11 px-0 text-sm text-on-primary hover:bg-transparent"
+        className="min-h-touch px-0 text-sm text-on-primary hover:bg-transparent"
         onClick={() => setAsked(true)}
         aria-label={t("item.addNoteFor", { name: productName })}
       >
@@ -367,7 +367,7 @@ function OpenRow({
               type="button"
               variant="ghost"
               size="content"
-              className="min-h-11 px-0 text-sm text-on-primary hover:bg-transparent"
+              className="min-h-touch px-0 text-sm text-on-primary hover:bg-transparent"
               leftIcon={<RotateCcw size={16} />}
               onClick={() => onRequestRecount(itemId)}
               aria-label={t("item.countAgainFor", { name: productName })}

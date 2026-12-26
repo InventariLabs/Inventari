@@ -71,7 +71,7 @@ export default function StatsTabs({
               to={tab.to}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex shrink-0 items-center gap-2 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px touch:min-h-11",
+                "flex shrink-0 items-center gap-2 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px touch:min-h-touch",
                 active
                   ? "font-semibold text-primary-700 border-primary-600"
                   : "text-on-secondary hover:text-on hover:bg-surface-raised/50 border-transparent",
@@ -90,7 +90,7 @@ export default function StatsTabs({
           // tabs one and a half in view, the third one off the screen.
           aria-label={t("common:settings.moduleSettings.open")}
           title={t("common:settings.moduleSettings.open")}
-          className="ml-auto inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap text-sm text-on-secondary hover:text-on sm:-mb-px sm:h-auto sm:min-w-0 sm:justify-start sm:border-b-2 sm:border-transparent sm:py-2 sm:pl-2"
+          className="ml-auto inline-flex h-touch min-w-touch shrink-0 items-center justify-center gap-1 whitespace-nowrap text-sm text-on-secondary hover:text-on sm:-mb-px sm:h-auto sm:min-w-0 sm:justify-start sm:border-b-2 sm:border-transparent sm:py-2 sm:pl-2"
         >
           <Settings size={14} />
           <span className="hidden sm:inline">

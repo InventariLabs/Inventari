@@ -26,7 +26,7 @@ describe("StockTakeFilters — touch targets", () => {
 
     for (const label of ["All (8)", "Discrepancies (3)"]) {
       const chip = screen.getByRole("button", { name: label });
-      expect(String(chip.className)).toContain("min-h-11");
+      expect(String(chip.className)).toContain("min-h-control-sm");
       expect(String(chip.className)).toContain("md:min-h-8");
     }
   });

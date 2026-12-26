@@ -37,6 +37,9 @@ describe("button-size-override", () => {
       detector.run(file(`<Button className="min-h-[3rem]" />`)).findings,
     ).toEqual(["Fixture.tsx:1"]);
     expect(
+      detector.run(file(`<Button className="h-control-lg" />`)).findings,
+    ).toHaveLength(1);
+    expect(
       detector.run(file(`<Button className="max-h-10" />`)).findings,
     ).toEqual(["Fixture.tsx:1"]);
   });

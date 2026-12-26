@@ -69,7 +69,7 @@ export function PageHeader({
             event.preventDefault();
             guardNavigate(parent.onSelect);
           }}
-          className="-ml-1.5 inline-flex min-h-11 max-w-full items-center gap-1 pr-2 text-sm font-medium text-on-primary hover:underline"
+          className="-ml-1.5 inline-flex min-h-touch max-w-full items-center gap-1 pr-2 text-sm font-medium text-on-primary hover:underline"
         >
           <ChevronLeft size={18} aria-hidden="true" className="shrink-0" />
           <span className="sr-only">{t("actions.back")}: </span>
@@ -94,7 +94,7 @@ export function PageHeader({
               // on mobile the AppShell bar already renders the back
               // button — showing a second identical arrow here doubles the
               // control. Desktop keeps this one (shell back is mobile-only).
-              className="hidden sm:inline-flex p-1.5 -ml-1.5 rounded-lg text-on-muted hover:text-on hover:bg-surface-raised transition-colors shrink-0 touch:-my-[7px] touch:-ml-[13px] touch:-mr-[7px] touch:min-h-11 touch:min-w-11 touch:items-center touch:justify-center"
+              className="hidden sm:inline-flex p-1.5 -ml-1.5 rounded-lg text-on-muted hover:text-on hover:bg-surface-raised transition-colors shrink-0 touch:-my-[7px] touch:-ml-[13px] touch:-mr-[7px] touch:min-h-touch touch:min-w-touch touch:items-center touch:justify-center"
               aria-label={t("actions.back")}
             >
               <ArrowLeft size={18} />

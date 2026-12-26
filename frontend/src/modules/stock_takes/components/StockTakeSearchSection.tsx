@@ -237,7 +237,7 @@ export default function StockTakeSearchSection({
       size="content"
       variant="ghost"
       onClick={onToggleAddNewItem}
-      className="mt-2 px-0 text-primary-700 hover:underline hover:bg-transparent active:bg-transparent active:scale-100 min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+      className="mt-2 px-0 text-primary-700 hover:underline hover:bg-transparent active:bg-transparent active:scale-100 min-h-touch md:min-h-0 min-w-touch md:min-w-0"
     >
       <Plus size={16} />
       {t("addNewItem")}

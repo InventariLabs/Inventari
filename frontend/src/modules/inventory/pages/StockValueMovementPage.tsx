@@ -192,7 +192,7 @@ function ValueHidden() {
           {isAdmin ? (
             <Link
               to="/settings/modules/stats"
-              className="inline-flex min-h-11 items-center font-medium text-on-primary underline md:min-h-6"
+              className="inline-flex min-h-touch items-center font-medium text-on-primary underline md:min-h-6"
             >
               {t("inventory:valueMovement.openStatsSettings")}
             </Link>

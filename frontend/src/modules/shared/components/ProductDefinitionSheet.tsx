@@ -116,7 +116,7 @@ export function ProductDefinitionSheet({
             to={`/inventory/items?search=${encodeURIComponent(
               template.data.name,
             )}${onHand ? "" : "&filter=used-up"}`}
-            className="inline-flex min-h-11 md:min-h-0 items-center font-medium text-primary-700 underline"
+            className="inline-flex min-h-touch md:min-h-0 items-center font-medium text-primary-700 underline"
           >
             {t("productDefinition.openList")}
           </Link>

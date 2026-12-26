@@ -256,7 +256,7 @@ a hairline across a stack, a rule beside a row.
               }
               wrapperClassName="w-auto min-w-0 flex-1 basis-48 sm:w-64"
             />
-            <div className="flex h-11 items-center gap-2 sm:mt-[1.375rem] md:h-10">
+            <div className="flex h-control items-center gap-2 sm:mt-[1.375rem] md:h-10">
               {/* ui-pattern: filled-destructive — this row is the confirmation
                   step itself rather than a dialog, so rejecting is what the row
                   exists for and the reason field beside it says so */}

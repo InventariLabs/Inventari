@@ -159,19 +159,19 @@ describe("CostResultTab's typed price", () => {
 
     const costTitle = screen.getByText("Estimated unit cost");
     const priceTitle = screen.getByText("Shop price");
-    expect(costTitle).toHaveClass("min-h-11", "md:min-h-10");
-    expect(priceTitle).toHaveClass("min-h-11", "md:min-h-10");
+    expect(costTitle).toHaveClass("min-h-control", "md:min-h-10");
+    expect(priceTitle).toHaveClass("min-h-control", "md:min-h-10");
   });
 
   it("sizes the reference price editor like its fields", () => {
     renderTab();
 
     const edit = screen.getByTestId("maker-ref-price-edit");
-    expect(edit).toHaveClass("w-11");
+    expect(edit).toHaveClass("w-touch");
     fireEvent.click(edit);
 
     const input = screen.getByTestId("maker-ref-price-input");
-    expect(input).toHaveClass("h-11", "md:h-10");
+    expect(input).toHaveClass("h-control", "md:h-10");
     expect(input).not.toHaveClass("h-8");
   });
 
@@ -180,11 +180,11 @@ describe("CostResultTab's typed price", () => {
     fireEvent.click(screen.getByTestId("maker-ref-price-edit"));
 
     const input = screen.getByTestId("maker-ref-price-input");
-    expect(input).toHaveClass("h-11", "md:h-10");
+    expect(input).toHaveClass("h-control", "md:h-10");
     expect(input).not.toHaveClass("h-8");
     for (const name of ["Save", "Cancel"]) {
       const button = screen.getByRole("button", { name });
-      expect(button).toHaveClass("h-11", "md:h-10");
+      expect(button).toHaveClass("h-touch", "md:h-10");
       expect(button).not.toHaveClass("md:h-8");
     }
   });

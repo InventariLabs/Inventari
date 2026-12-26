@@ -26,8 +26,8 @@ describe("controls that appear only when filtering", () => {
 
     // Measured at 15x15 before the fix — the bare icon, with no box of its own.
     const clear = screen.getByRole("button", { name: /clear/i });
-    expect(clear.className).toContain("h-11");
-    expect(clear.className).toContain("w-11");
+    expect(clear.className).toContain("h-touch");
+    expect(clear.className).toContain("w-touch");
     expect(clear.className).toContain("md:h-auto");
   });
 
@@ -46,7 +46,7 @@ describe("controls that appear only when filtering", () => {
     // is a minimum, not a height: a chosen name that wraps grows the trigger
     // by a line instead of clipping it.
     const trigger = screen.getByRole("combobox", { name: "All storages" });
-    expect(trigger.className).toContain("min-h-11");
+    expect(trigger.className).toContain("min-h-control");
     expect(trigger.className).toContain("md:min-h-10");
   });
 });
@@ -54,7 +54,7 @@ describe("controls that appear only when filtering", () => {
 /**
  * One rule for the controls a 390px phone puts under a thumb — a control
  * is at least 44px in its shorter dimension, the
- * floor `Button size="icon"` already gives (`h-11 md:h-10`), and the height
+ * floor `Button size="icon"` already gives (`h-touch md:h-10`), and the height
  * a link in a row is given by padding. jsdom lays nothing out, so the class
  * is what is asserted here; the real sizes were measured with
  * `getBoundingClientRect` on 390x844 and 320x568 screens.
@@ -71,8 +71,8 @@ describe("the dialog and the sheet close with the same target", () => {
 
     // 16x16: the glyph and nothing around it (Dialog.tsx).
     const close = screen.getByRole("button", { name: "Close" });
-    expect(close.className).toContain("h-11");
-    expect(close.className).toContain("w-11");
+    expect(close.className).toContain("h-touch");
+    expect(close.className).toContain("w-touch");
     expect(close.className).toContain("md:h-10");
   });
 
@@ -85,8 +85,8 @@ describe("the dialog and the sheet close with the same target", () => {
     );
 
     const close = screen.getByRole("button", { name: "Close" });
-    expect(close.className).toContain("h-11");
-    expect(close.className).toContain("w-11");
+    expect(close.className).toContain("h-touch");
+    expect(close.className).toContain("w-touch");
     expect(close.className).toContain("md:h-10");
   });
 });
@@ -111,7 +111,7 @@ describe("the date sheet below md has a way out", () => {
     ).toBeInTheDocument();
 
     const close = screen.getByRole("button", { name: "Close" });
-    expect(close.className).toContain("h-11");
+    expect(close.className).toContain("h-touch");
     fireEvent.click(close);
 
     expect(screen.queryByRole("dialog")).toBeNull();

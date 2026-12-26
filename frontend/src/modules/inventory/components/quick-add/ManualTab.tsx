@@ -95,7 +95,7 @@ export function ManualTab({
               type="button"
               variant="link"
               onClick={onClearCarriedOver}
-              className="text-xs shrink-0 min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+              className="text-xs shrink-0 min-h-touch md:min-h-0 min-w-touch md:min-w-0"
             >
               {t("common:actions.clear")}
             </Button>

@@ -92,7 +92,7 @@ export function ColorSwatchPicker({
           aria-checked={value === null}
           onClick={() => onChange(null)}
           className={cn(
-            "flex h-11 items-center justify-center rounded-full border px-2.5 text-xs font-medium transition-colors md:h-6",
+            "flex h-touch items-center justify-center rounded-full border px-2.5 text-xs font-medium transition-colors md:h-6",
             value === null
               ? "border-accent-600 bg-accent-100 text-accent-700 ring-2 ring-accent-200"
               : "border-border bg-surface text-on-secondary hover:bg-surface-raised",
@@ -114,7 +114,7 @@ export function ColorSwatchPicker({
             role="radio"
             aria-checked={isActive}
             onClick={() => onChange(key)}
-            className="group flex h-11 w-11 items-center justify-center rounded-full md:h-6 md:w-6"
+            className="group flex h-touch w-touch items-center justify-center rounded-full md:h-6 md:w-6"
             aria-label={name}
             title={name}
           >

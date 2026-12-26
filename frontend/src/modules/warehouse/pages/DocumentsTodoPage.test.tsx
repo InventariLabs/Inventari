@@ -839,7 +839,7 @@ describe("DocumentsTodoPage", () => {
     );
     // As tall as the warehouse select that shares its row.
     expect(screen.getByRole("link", { name: /To approve/ })).toHaveClass(
-      "h-11",
+      "h-control",
       "md:h-10",
     );
   });
@@ -2171,7 +2171,7 @@ describe("DocumentsTodoPage", () => {
       render(<DocumentsTodoPage />);
 
       const label = screen.getByLabelText("Select WZ/1").closest("label");
-      expect(label).toHaveClass("h-11", "w-11");
+      expect(label).toHaveClass("h-touch", "w-touch");
     });
 
     it("forgets a tick whose row the list no longer shows", async () => {

@@ -90,7 +90,7 @@ export default function InviteLinkDialog({
         </p>
 
         <div className="space-y-2">
-          <div className="w-full rounded-xl bg-surface-inset border border-border px-4 py-3 min-h-[56px] flex items-center">
+          <div className="w-full rounded-xl bg-surface-inset border border-border px-4 py-3 min-h-record-row flex items-center">
             <code className="text-sm font-mono text-on break-words select-all leading-relaxed">
               <BreakableLink link={link} />
             </code>

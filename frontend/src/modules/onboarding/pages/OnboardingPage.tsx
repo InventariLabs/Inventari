@@ -401,7 +401,7 @@ export default function OnboardingPage() {
       <div className="flex items-center justify-end gap-1 px-4 pt-4 sm:px-8 sm:pt-8">
         <LanguageSelector align="right" />{" "}
         <Button
-          className="min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+          className="min-h-touch md:min-h-0 min-w-touch md:min-w-0"
           variant="ghost"
           size="contentSm"
           onClick={() => void logout()}

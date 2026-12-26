@@ -319,7 +319,7 @@ export default function StockTakesPage() {
                     aria-hidden="true"
                     className={cn(
                       buttonVariants({ variant: "primary", size: "contentSm" }),
-                      "h-10 touch:min-h-11 px-5",
+                      "h-control md:h-10 px-5",
                     )}
                   >
                     {t("continue")}
@@ -332,7 +332,7 @@ export default function StockTakesPage() {
                     aria-hidden="true"
                     className={cn(
                       buttonVariants({ variant: "primary", size: "contentSm" }),
-                      "h-10 touch:min-h-11 px-5",
+                      "h-control md:h-10 px-5",
                     )}
                   >
                     {t("start")}
@@ -345,7 +345,7 @@ export default function StockTakesPage() {
                     aria-hidden="true"
                     className={cn(
                       buttonVariants({ variant: "outline", size: "contentSm" }),
-                      "h-10 touch:min-h-11 px-5",
+                      "h-control md:h-10 px-5",
                     )}
                   >
                     {t("report.title")}

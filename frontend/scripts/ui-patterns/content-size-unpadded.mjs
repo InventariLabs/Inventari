@@ -3,6 +3,7 @@ import {
   classNameOf,
   lineAt,
   openingTags,
+  NAMED_SIZE,
   sizeOf,
   withoutResponsive,
 } from "./lib.mjs";
@@ -17,9 +18,8 @@ const UNSIZED = new Set(["content", "contentSm"]);
  * `auto` is not a value: `content` is already `h-auto`. A zero counts in any
  * spelling: `0`, `0.0`, `[.0px]`, `py-0!`.
  */
-const ZERO =
-  "(?:0(?:\\.0+)?|\\[(?:0|0?\\.0+)[a-z%]*\\])(?=!?(?:$|[\\s\"'`}]))";
-const VALUE = `(?!${ZERO})(?:full|screen|fit|min|max|\\d+(?:\\.5)?|\\[[^\\]]+\\])`;
+const ZERO = "(?:0(?:\\.0+)?|\\[(?:0|0?\\.0+)[a-z%]*\\])(?=!?(?:$|[\\s\"'`}]))";
+const VALUE = `(?!${ZERO})(?:${NAMED_SIZE}|full|screen|fit|min|max|\\d+(?:\\.5)?|\\[[^\\]]+\\])`;
 const HEIGHT = new RegExp(`(?:^|[\\s"'\`{])(?:min-h|h|py|p)-${VALUE}`);
 
 export default {
@@ -30,7 +30,7 @@ export default {
     "height of the controls beside it and well under the 44px touch floor " +
     "UI_GUIDELINES §2.10 asks for.",
   advice:
-    "State the rhythm at the call site — `py-2 min-h-11 md:min-h-10` for a\n" +
+    "State the rhythm at the call site — `py-2 min-h-control md:min-h-10` for a\n" +
     "row of text — or ask for a size that carries its own height. This is\n" +
     "the mirror image of `button-size-override`: there the call site says a\n" +
     "dimension the variant already pins, here the variant pins none and the\n" +

@@ -38,7 +38,7 @@ export function BulkActionBar({
       <Button
         variant="ghostDanger"
         size="content"
-        className="min-h-11 py-2 md:min-h-0"
+        className="min-h-control py-2 md:min-h-0"
         onClick={onDeleteSelected}
         disabled={bulkDeleteMutation.isPending}
         leftIcon={
@@ -54,7 +54,7 @@ export function BulkActionBar({
       <Button
         variant="ghost"
         size="content"
-        className="min-h-11 py-2 md:min-h-0"
+        className="min-h-control py-2 md:min-h-0"
         onClick={onPreviewSelected}
         leftIcon={<Eye size={16} />}
       >
@@ -64,7 +64,7 @@ export function BulkActionBar({
         target={{ labelIds: selectedIds }}
         variant="ghost"
         size="content"
-        className="min-h-11 py-2 md:min-h-0"
+        className="min-h-control py-2 md:min-h-0"
         onSent={onClearSelection}
       />
     </SelectionToolbar>

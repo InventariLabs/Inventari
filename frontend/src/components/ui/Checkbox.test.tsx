@@ -65,8 +65,8 @@ describe("Checkbox", () => {
     const box = screen.getByRole("checkbox", { name: "Pick" });
     const hit = box.closest("label");
     expect(hit).not.toBeNull();
-    expect(hit?.className).toContain("min-h-11");
-    expect(hit?.className).toContain("min-w-11");
+    expect(hit?.className).toContain("min-h-touch");
+    expect(hit?.className).toContain("min-w-touch");
     expect(hit?.className).toContain("md:min-h-0");
 
     await userEvent.click(hit as HTMLElement);
@@ -79,7 +79,7 @@ describe("Checkbox", () => {
     const row = screen
       .getByRole("checkbox", { name: "Read the team list" })
       .closest("label");
-    expect(row?.className).toContain("min-h-11");
+    expect(row?.className).toContain("min-h-touch");
     expect(row?.className).toContain("md:min-h-0");
   });
 
