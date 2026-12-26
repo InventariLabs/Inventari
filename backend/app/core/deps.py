@@ -1,8 +1,7 @@
 """FastAPI dependency helpers.
 
-Modules should import from here for DI helpers (``Depends(...)`` factories,
-current-user context, permission guards).  DB primitives (``Base``,
-``SessionLocal`` …) live in :mod:`app.core.db_facade` — the path for modules
+Modules import DI helpers from here. DB primitives (``Base``,
+``SessionLocal`` …) live in :mod:`app.core.db_facade`, the path for modules
 the import lint keeps out of ``app.database`` and ``app.models``; modules on
 ``TRUSTED_CORE_MODULES`` may import them directly.
 """
@@ -29,13 +28,9 @@ from app.services.identity_service import (
 def _refuse_borrowed_permission(permission: str) -> None:
     """A community module guards only its own permission namespace.
 
-    ``require_permission`` takes any key, so an endpoint of a third-party
-    module could enforce ``items:read``: a grant made for the core UI then
-    authorized the module's endpoint as a side effect, and the roles matrix
-    showed a key no module can meaningfully own. A module the repository
-    ships is reviewed code and may guard core resources (equipment guards
-    ``items:write``); a dropped/installed community module may not. Core
-    endpoints carry no identity and are never refused.
+    Otherwise a grant made for the core UI (``items:read``) would authorize its
+    endpoint too. Modules the repository ships are reviewed and may guard core
+    resources; core endpoints carry no identity and are never refused.
     """
     caller = current_module()
     if caller is None:
@@ -62,24 +57,12 @@ def require_permission(
 
     Usage::
 
-        @router.delete('/items/{item_id}')
-        async def delete_item(
-            ...,
-            _: None = Depends(require_permission(SystemPermission.ITEMS_DELETE)),
-            current_user: UserContextDTO = Depends(get_current_user_context),
-        ): ...
+        _: None = Depends(require_permission(SystemPermission.ITEMS_DELETE)),
 
-    Raises HTTP 403 when the resolved user context does not satisfy the
-    required permission.  Admins bypass all checks (UserContextDTO.has_permission).
-
-    A module endpoint may only guard permissions in its own ``<module>:``
-    namespace; a module the repository ships may guard core ones (equipment
-    guards ``items:write``). The caller's identity is read at request time
-    from ``app.core.module_identity``; core endpoints carry none and are
-    never refused.
-
-    ``message_key`` names the error message the refusal carries, for a guard
-    whose refusal says more than "you may not" (approvals: who configures).
+    403 when the user context lacks the permission; admins pass every check. A
+    community module may guard only its own ``<module>:`` namespace
+    (:func:`_refuse_borrowed_permission`). ``message_key`` names a refusal
+    message that says more than "you may not".
     """
 
     async def _check(
@@ -94,7 +77,7 @@ def require_permission(
         if not user_context.has_permission(permission):
             raise ForbiddenException(get_error_message(message_key, get_current_lang()))
 
-    # Preserve a readable name for FastAPI's OpenAPI schema and for debugging.
+    # A readable name for the OpenAPI schema and debugging.
     perm_label = (
         permission.value
         if isinstance(permission, SystemPermission)
@@ -112,11 +95,9 @@ def require_any_permission(
 ) -> Any:
     """Like ``require_permission``, admitting a caller who holds any of these.
 
-    For a route two screens share under different grants: the print queue
-    serves the Labels screen (``items:read``) and a location card
-    (``locations:read``); a workflow's definition is read by its readers and
-    by those who configure it. A key of a scope covering any of them is
-    admitted to the route, and the guard decides.
+    For a route two screens share under different grants (the print queue serves
+    ``items:read`` and ``locations:read``). A key scoped to any of them reaches
+    the route, and the guard decides.
     """
     labels = tuple(
         p.value if isinstance(p, SystemPermission) else str(p) for p in permissions
@@ -143,12 +124,9 @@ def module_scopes_held(
 ) -> set[str]:
     """The modules whose read, among *module_reads*, this caller holds.
 
-    A Core route that admits a module's read beside its own key names those
-    reads in one tuple; a role may hold more than one of them. Where the
-    route serves one module's records rather than a register of the whole
-    organization, it bounds the answer to the names this returns: the
-    module's read takes the module's records, never everything the Core key
-    would have served.
+    For a Core route that admits a module's read beside its own key: where the
+    route serves one module's records, bound the answer to these names, so the
+    module's read never yields all the Core key would.
     """
     return {
         read.partition(':')[0]
@@ -161,11 +139,9 @@ _SAFE_METHODS = frozenset({'GET', 'HEAD', 'OPTIONS'})
 
 
 def read_only_post(endpoint: Any) -> Any:
-    """Mark a ``POST`` endpoint that changes nothing, for ``require_read_write``.
-
-    A preview or a search is a ``POST`` only because it carries a body; the
-    guard then asks for *read* instead of *write*. Mark the handler, not the
-    router, so the exemption cannot spread to a sibling route.
+    """Mark a ``POST`` endpoint that changes nothing (preview, search), so
+    ``require_read_write`` asks for *read*. Mark the handler, not the router, so
+    it cannot spread to a sibling route.
     """
     endpoint.__read_only_post__ = True
     return endpoint
@@ -174,22 +150,18 @@ def read_only_post(endpoint: Any) -> Any:
 def require_read_write(read_permission: str, write_permission: str) -> Any:
     """Router-level guard: safe methods need *read*, mutating ones need *write*.
 
-       Usage::
+    Usage::
 
-           router = APIRouter(
-               dependencies=[
-                   Depends(require_module('warehouse')),
-                   require_read_write('warehouse:read', 'warehouse:write'),
-               ]
-           )
+        router = APIRouter(
+            dependencies=[
+                Depends(require_module('warehouse')),
+                require_read_write('warehouse:read', 'warehouse:write'),
+            ]
+        )
 
-       Mounted once on a module's top-level router it covers every endpoint of
-       every sub-router, including the ones added later — which is the point.
-       Declaring the pair per endpoint is how a module ends up with a manifest
-    permission that guards three routes out of eighty.
-
-       Only use it where the HTTP method tells the truth about the effect; a
-       ``POST`` that merely reads is marked with ``read_only_post``.
+    Mounted on a module's top-level router it covers every endpoint, later ones
+    included. Use it only where the HTTP method tells the truth; a ``POST`` that
+    merely reads is marked with ``read_only_post``.
     """
 
     async def _check(
@@ -215,11 +187,9 @@ def require_read_write(read_permission: str, write_permission: str) -> Any:
 def require_org(
     current_user: UserContextDTO = Depends(get_current_user_context),
 ) -> UUID:
-    """FastAPI dependency that resolves and returns the current org id.
+    """The current org id; 403 when the user has none.
 
-    Usable both as an injected dependency (``org_id: UUID = Depends(require_org)``)
-    and as a plain helper (``org_id = require_org(current_user)``). Raises
-    HTTP 403 when the authenticated user has no organization.
+    Usable as a dependency or a plain call (``require_org(current_user)``).
     """
     if not current_user.organization_id:
         raise ForbiddenException(

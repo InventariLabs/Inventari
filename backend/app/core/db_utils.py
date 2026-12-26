@@ -1,8 +1,7 @@
 """Shared database utilities: pagination, org-scoped 404 lookups, after-commit work.
 
-Use these instead of duplicating the count/limit/offset or id+org query
-pattern. Pagination exists in sync (``Session``) and async (``AsyncSession``)
-variants; the lookup that answers 404 is for routers and modules.
+Use these instead of repeating the count/limit/offset or id+org query. The
+404 lookup is for routers and modules.
 """
 
 from collections.abc import Awaitable, Callable, Iterable
@@ -34,9 +33,7 @@ logger = get_logger(__name__)
 T = TypeVar('T')
 M = TypeVar('M', bound=Any)
 
-# Table names whose plural does not strip to the i18n resource name via
-# ``rstrip('s')`` (e.g. ``'categories'`` -> ``'categorie'``). ``resource``
-# still wins when passed explicitly.
+# Plurals that ``rstrip('s')`` gets wrong; an explicit ``resource`` still wins.
 _IRREGULAR_RESOURCES: dict[str, str] = {
     'categories': 'category',
 }
@@ -51,12 +48,9 @@ def escape_ilike(value: str) -> str:
     return value.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
 
 
-#: Below this a typed fragment is matched at the start of a value.
-#:
-#: One or two characters say how a name begins, not what it contains: "h" is
-#: inside a third of any catalogue, so matching it anywhere read every product
-#: to rank ten of them, and no trigram index can answer a fragment that short
-#: anywhere but at the start.
+#: Shorter fragments are matched at the start of a value only: one or two
+#: letters appear in a third of any catalogue, and no trigram index can answer
+#: them anywhere else.
 SUBSTRING_MIN_LENGTH = 3
 
 
@@ -73,11 +67,8 @@ def typed_fragment_pattern(text: str) -> str:
 def constraint_name_of(exc: IntegrityError) -> str | None:
     """The constraint an ``IntegrityError`` names, as the driver reports it.
 
-    psycopg puts it in ``diag.constraint_name``. SQLAlchemy's asyncpg adapter
-    re-raises asyncpg's error as its own, without ``diag``, and chains the
-    original: that one carries ``constraint_name``. A driver that gives
-    neither leaves ``None`` here and ``hit_constraint`` falls back to the
-    message.
+    psycopg has it in ``diag``; SQLAlchemy's asyncpg adapter only on the chained
+    original. ``None`` when neither does.
     """
     orig = exc.orig
     named = getattr(getattr(orig, 'diag', None), 'constraint_name', None)
@@ -87,15 +78,14 @@ def constraint_name_of(exc: IntegrityError) -> str | None:
 def hit_constraint(exc: IntegrityError, *names: str) -> bool:
     """Whether an ``IntegrityError`` is one of the named constraints.
 
-    the driver's ``constraint_name`` is what decides; the message is read only when
-    the driver names no constraint. Anything else stays unmapped:
-    a refusal must name the rule it refused, not claim a name clash for a
-    foreign key that went missing.
+    The driver's constraint name decides; the message is read only when it names
+    none. Anything else stays unmapped: a refusal must not claim a name clash for
+    a missing foreign key.
     """
     constraint = constraint_name_of(exc)
     if constraint is not None:
-        # The driver named the rule; the message also quotes the row's values,
-        # so a value spelling another constraint's name must not match here.
+        # The message also quotes the row's values, which may spell another
+        # constraint's name, so it is not consulted.
         return constraint in names
     message = str(exc.orig)
     return any(name in message for name in names)
@@ -104,32 +94,24 @@ def hit_constraint(exc: IntegrityError, *names: str) -> bool:
 def in_ids(column: Any, ids: Iterable[Any]) -> ColumnElement[bool]:
     """``column IN ids``, sent as one array parameter rather than one per id.
 
-    ``column.in_(ids)`` binds every element on its own, and the driver
-    refuses a statement of more than 32 767 parameters: a list built from an
-    organization's products or locations crossed that at a hundred thousand
-    products and the screen answered 500. ``= ANY(:ids)`` is one parameter
-    whatever the list holds, and PostgreSQL plans it as it plans the ``IN``
-    list. Use it where the list grows with the organization.
+    ``column.in_(ids)`` binds each element, and the driver refuses more than
+    32 767 parameters. Use this where the list grows with the organization.
     """
     return cast(
         ColumnElement[bool], column == any_(literal(list(ids), ARRAY(column.type)))
     )
 
 
-#: How far a list that can grow with the organization counts its rows before
-#: it says "more than this". Counting every row of a large organization on
-#: every page was most of the page's time; ten thousand rows count in a few
-#: milliseconds and are two hundred pages of fifty, more than anyone pages
-#: through — past them a reader searches or filters. ``PaginatedResponse``
-#: carries the cap as ``total_capped``.
+#: How far a list that grows with the organization counts its rows before it
+#: says "more than this": counting every row on every page costs most of the
+#: page's time, and past 200 pages of fifty a reader searches or filters.
+#: ``PaginatedResponse`` carries the cap as ``total_capped``.
 LIST_COUNT_CAP = 10_000
 
 
 def count_window(offset: int, limit: int, cap: int) -> int:
-    """How many rows a capped count covers: the cap, or as far as the page reaches.
-
-    A page past the cap still has to know whether another page follows, so
-    the window grows with it.
+    """How many rows a capped count covers: the cap, or as far as the page reaches,
+    since a page past the cap must still know whether another follows.
     """
     return max(cap, offset + limit)
 
@@ -137,9 +119,8 @@ def count_window(offset: int, limit: int, cap: int) -> int:
 def _count_stmt(stmt: Select[Any], window: int | None = None) -> Select[tuple[int]]:
     """Build a total-count statement from a row query.
 
-    The original query is wrapped as a subquery so ORDER BY / LIMIT / OFFSET
-    applied on it do not leak into the count. With a *window* the count stops
-    one row past it: a count above the window means "more than the window".
+    The query is wrapped as a subquery without ORDER BY / LIMIT / OFFSET. With a
+    *window* the count stops one row past it, meaning "more than the window".
     """
     rows = stmt.order_by(None).limit(None).offset(None)
     if window is not None:
@@ -150,22 +131,12 @@ def _count_stmt(stmt: Select[Any], window: int | None = None) -> Select[tuple[in
 async def acquire_advisory_lock(db: AsyncSession, key: str) -> None:
     """Take a transaction-scoped PostgreSQL advisory lock keyed by *key*.
 
-    The lock is hashed with ``hashtext`` so any string works as a key; it
-    releases automatically at COMMIT or ROLLBACK. Use it to serialise a
-    read-then-write sequence that a unique index cannot guard (see the
-    ``toctou_risk_baseline.txt`` entries for the cases where it is skipped
-    deliberately).
+    Released at COMMIT or ROLLBACK. Serialises a read-then-write that a unique
+    index cannot guard (``toctou_risk_baseline.txt`` lists where it is skipped on
+    purpose). The key is hashed in SQL: Python's ``hash()`` differs between
+    processes.
 
-    Async only, on purpose. ``db_utils`` already registers two sync/async
-    twins in ``app/core/sync_async_twin_baseline.txt``; adding an
-    ``acquire_advisory_lock`` / ``_async`` pair here would emit a blocking
-    architecture-lint error. Every one of the 23 call sites this replaces was
-    already async, so there is nothing to serve.
-
-    ``services/auth_service.py`` still passes a literal integer to
-    ``pg_advisory_xact_lock`` directly. That one is a fixed magic number for a
-    single critical section, so it is stable across processes; a key derived
-    from ``hash()`` is not.
+    Async only: a sync twin would fail the architecture lint.
     """
     await db.execute(text('SELECT pg_advisory_xact_lock(hashtext(:k))'), {'k': key})
 
@@ -177,15 +148,12 @@ _AFTER_COMMIT = '_after_commit_callbacks'
 def after_commit(db: AsyncSession, callback: Callable[[], Awaitable[None]]) -> None:
     """Run *callback* once the caller's transaction has committed.
 
-    For an effect no rollback can call back -- a mail queued in its own
-    transaction, a push to a browser -- raised by a service that flushes and
-    leaves the commit to its caller. The request-scoped session runs it right
-    after its commit (``dispatch_committed_events``); a rollback drops it, so
-    an operation that is refused tells nobody about what it never wrote. A
-    savepoint's rollback drops only what was deferred inside the savepoint.
+    For an effect no rollback can call back (a mail, a browser push) raised by a
+    service that only flushes. The request-scoped session runs it right after its
+    commit; a rollback drops it, a savepoint's rollback only what was deferred
+    inside the savepoint.
 
-    Best-effort, like the notices it carries: a callback that raises is
-    logged and the commit stands.
+    Best-effort: a callback that raises is logged and the commit stands.
     """
     db.info.setdefault(_AFTER_COMMIT, []).append(callback)
 
@@ -201,9 +169,8 @@ async def run_after_commit(db: AsyncSession) -> bool:
     return bool(callbacks)
 
 
-#: The ``session.info`` lists that live and die with the transaction that
-#: filled them: ``after_commit`` work and, from the event bus, the TESTING
-#: event buffer.
+#: ``session.info`` lists that live and die with the transaction: ``after_commit``
+#: work and the event bus's TESTING buffer.
 _TRANSACTION_SCOPED_INFO = [_AFTER_COMMIT]
 
 #: Where each open savepoint keeps the lengths those lists had when it began.
@@ -213,9 +180,8 @@ _SAVEPOINT_MARKS = '_savepoint_marks'
 def transaction_scoped_info(key: str) -> None:
     """Make the list in ``session.info[key]`` follow the transaction.
 
-    A rollback empties it; a savepoint's rollback cuts it back to where it
-    stood when the savepoint began, so what the caller queued before asking
-    survives a service that undid only its own part.
+    A rollback empties it; a savepoint's rollback cuts it back to its length
+    when the savepoint began.
     """
     _TRANSACTION_SCOPED_INFO.append(key)
 
@@ -233,8 +199,8 @@ def _forget_savepoint(session: Session, transaction: SessionTransaction) -> None
 
 
 def _forget_rolled_back(session: Session) -> None:
-    # During the event the savepoint being rolled back is still the session's
-    # innermost one; with none, the whole transaction went.
+    # During the event the rolled-back savepoint is still the innermost one;
+    # with none, the whole transaction went.
     savepoint = session.get_nested_transaction()
     marks = session.info.get(_SAVEPOINT_MARKS, {}).get(savepoint)
     for key in _TRANSACTION_SCOPED_INFO:
@@ -259,17 +225,16 @@ async def paginate_async(  # noqa: UP047
 ) -> tuple[list[T], int]:
     """Execute a paginated query: returns (items, total_count).
 
-    ``stmt`` must be a SQLAlchemy ``select()`` of a single entity/column;
-    ``total_count`` is computed independently of ``limit``/``offset``.
+    ``stmt`` must be a ``select()`` of a single entity or column;
+    ``total_count`` ignores ``limit``/``offset``.
 
-    With ``count_cap`` the count stops past ``count_window``: a total above
-    the window means the list holds more, and ``PaginatedResponse.from_slice``
-    given the same cap reports it that way.
+    With ``count_cap`` the count stops past ``count_window``: a total above it
+    means the list holds more, as ``PaginatedResponse.from_slice`` given the same
+    cap reports.
 
-    A hand-written ``.offset()`` beside this is one of four things: a keyset
-    page (``after``), a literal ``offset`` the planner must see as a constant,
-    a list that returns rows only (its caller counts elsewhere or not at all),
-    or a multi-column select this single-entity wrapper does not fit.
+    A hand-written ``.offset()`` elsewhere is a keyset page (``after``), a literal
+    offset the planner must see as a constant, a rows-only list, or a
+    multi-column select.
     """
     window = count_window(offset, limit, count_cap) if count_cap else None
     total = (await db.scalar(_count_stmt(stmt, window))) or 0
@@ -293,15 +258,10 @@ def paginate(  # noqa: UP047
 
 
 def _require_org_id(org_id: UUID | None) -> UUID:
-    """Reject a missing organization instead of querying for org-less rows.
+    """Reject a missing organization: ``organization_id == None`` renders as
+    ``IS NULL`` and would read system/global rows.
 
-    ``organization_id == None`` renders as ``IS NULL`` in SQL, so a caller
-    that lost its tenant on the way here would read system/global rows
-    instead of being refused. The helper is documented in
-    ``backend/AGENTS.md`` as the canonical org-owned fetch; its contract is
-    "no organization, no resource". Distinct from ``require_org()``, which
-    answers a different question (is there a tenant in the request context)
-    with a 403.
+    Unlike ``require_org()``, which answers 403 for a request with no tenant.
     """
     if org_id is None:
         raise RuntimeError(
@@ -323,15 +283,11 @@ async def get_org_owned_or_404_async(  # noqa: UP047
 ) -> M:
     """Fetch a row by ``(id, organization_id)`` or raise ``NotFoundException``.
 
-    ``resource`` names the i18n key ``<resource>_not_found`` used for the
-    error message. When omitted it is derived from the table name
-    (``'partners'`` -> ``'partner'``); known irregular plurals such as
-    ``'categories'`` -> ``'category'`` are mapped automatically.
-    ``lang`` selects the error-message language; left out, the refusal
-    speaks the request's (see ``NotFoundException``).
+    ``resource`` names the ``<resource>_not_found`` message, by default derived
+    from the table name (``'partners'`` -> ``'partner'``, ``'categories'`` ->
+    ``'category'``). Without ``lang`` the request's language is used.
 
-    Raises ``RuntimeError`` when ``org_id`` is ``None`` -- see
-    :func:`_require_org_id`.
+    Raises ``RuntimeError`` when ``org_id`` is ``None``.
     """
     org_id = _require_org_id(org_id)
     result = await db.execute(
@@ -360,21 +316,16 @@ async def ensure_org_visible_ids_async(
 ) -> None:
     """Refuse the ids among *ids* whose row this organization may not use.
 
-    A reference that arrives in a request body is not covered by the scoped
-    session: the column names whatever id the client sent, and a foreign key
-    checks existence, not the tenant. This is the batch check for those
-    references — **the row is visible when its owner is this organization or
-    when it belongs to nobody** (``owner_column IS NULL``: the built-in units
-    and the shared catalogue, which every organization is meant to use).
+    The scoped session does not cover an id sent in a request body: a foreign key
+    checks existence, not the tenant. **A row is visible when its owner is this
+    organization or nobody** (``owner_column IS NULL``: built-in units, the
+    shared catalogue).
 
-    ``owner_column`` is the column the row's tenant lives in: the row's own
-    ``organization_id``, or the one of the row it belongs to when the table
-    carries none (an order line's order). *joins* brings that owner's table
-    into the statement when it is not the id column's own table.
+    ``owner_column`` holds the tenant: the row's ``organization_id``, or that of
+    its parent (an order line's order), with *joins* bringing the parent in.
 
-    A foreign id is absent from the answer exactly as an unknown one is, so
-    the caller words one refusal for both through *not_found* and does not
-    confirm that the row exists elsewhere.
+    A foreign id raises the same *not_found* as an unknown one, so it does not
+    confirm the row exists elsewhere.
     """
     named = tuple(dict.fromkeys(ids))
     if not named:

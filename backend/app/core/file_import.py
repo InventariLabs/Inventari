@@ -32,10 +32,7 @@ PREVIEW_ROWS = 5
 def _filled_counts(df: pd.DataFrame) -> dict[str, int]:
     """Per column, how many of the file's rows carry a non-empty value.
 
-    Read over the whole frame, not the preview: a mapping step that warns
-    about the data must speak about the file, and the preview stops at
-    ``PREVIEW_ROWS`` rows — a sheet whose codes start below them is not an
-    empty-coded sheet, whatever the first rows say.
+    Over the whole frame, not the preview: a warning must speak about the file.
     """
     counts: dict[str, int] = {}
     for column in df.columns:
@@ -47,8 +44,7 @@ def _filled_counts(df: pd.DataFrame) -> dict[str, int]:
 def _not_numbers(full_df: pd.DataFrame, preview: pd.DataFrame) -> dict[str, list[int]]:
     """Per column, the preview rows whose filled cell does not read as a number.
 
-    Read as the import reads a price, the reading that accepts the most: a
-    currency beside the digits is not marked.
+    Read as a price, the most accepting reading: a currency is not marked.
     """
     sheet = SheetColumns(full_df)
     marked: dict[str, list[int]] = {}
@@ -58,8 +54,7 @@ def _not_numbers(full_df: pd.DataFrame, preview: pd.DataFrame) -> dict[str, list
                 continue
             try:
                 sheet.number(value, column, money=True)
-            # ``ArithmeticError``: digits and separators that add up to no
-            # number ("1,2.3,4").
+            # ``ArithmeticError``: "1,2.3,4" adds up to no number.
             except (ValueError, ArithmeticError):
                 marked.setdefault(column, []).append(row)
     return marked
@@ -68,14 +63,11 @@ def _not_numbers(full_df: pd.DataFrame, preview: pd.DataFrame) -> dict[str, list
 def dates_as_stored(full_df: pd.DataFrame, preview: pd.DataFrame) -> pd.DataFrame:
     """The preview with every date column written as the import will store it.
 
-    A column whose every filled cell is a numeric date ("05.11.2026") is read
-    the way the import will read it — day-first or month-first, decided from
-    the whole column — and each preview cell shows that day in words in the
-    reader's language ("5 lis 2026"), so a day swapped with its month is seen
-    before the rows are written, not after. Only the column mapped to a date
-    field should show this reading; the cells as the file writes them travel
-    beside it (:func:`analyze_import_file`), for a column the reader maps to
-    a text field such as a batch or a serial number.
+    A column whose filled cells are all numeric dates is read day- or
+    month-first from the whole column, and shown in words in the reader's
+    language ("5 lis 2026"), so a swapped day is seen before writing. Only a
+    date field should show this; the cells as written travel beside it
+    (:func:`analyze_import_file`) for a batch or serial number.
     """
     shown = preview.copy()
     sheet = SheetColumns(full_df)
@@ -104,19 +96,12 @@ async def analyze_import_file(file_content: bytes, filename: str) -> FileAnalysi
     """Return headers, a short preview, the total row count and per-column
     filled counts.
 
-    The file is parsed ONCE. The five preview rows and the count come from the
-    same pass, not from a second read in full purely to count them — and an xlsx is a ZIP, so
-    the second pass paid the decompression cost a second time on a file
-    somebody uploaded. When that second read failed the count silently
-    stayed at five, which is the other reason it is gone: a wrong total is
-    worse than a refusal, because the reader acts on it.
+    The file is parsed once: an xlsx is a ZIP, and a failed second read would
+    leave a wrong total the reader acts on.
 
-    Two readings of the preview travel together: ``preview_rows`` with a
-    date column written as the day it will be stored, and
-    ``preview_rows_as_written`` with every cell as the file writes it. The
-    mapping step shows the first for a date field and the second for
-    everything else, so a batch number that reads like a date keeps its
-    characters.
+    ``preview_rows`` shows a date column as the day it will be stored,
+    ``preview_rows_as_written`` every cell as written: the mapping step shows the
+    first for a date field, the second for everything else.
     """
     full_df = read_sheet(file_content, filename)
 
@@ -145,15 +130,10 @@ def refuse_founding_without_permission(
 ) -> None:
     """Refuse an import that would found what its caller may not create.
 
-    Founding a category or a whole location path is the work the front doors
-    (POST /categories, POST /locations) gate by permission — an import asks
-    for items:write only, and both switches default to on, so without this
-    check it would grant a permission the caller does not hold. Refused, not
-    silently downgraded: the sheet asked for creation, and quietly importing
-    without it would be a half-true answer. The sheet asks only through a
-    column the mapping names — with no category or location column nothing can
-    be founded, whatever the switches say. Every missing key is named, so an
-    account short on both reads one refusal that says the whole price.
+    The import asks only for items:write and both create switches default to on,
+    so without this it would grant what ``POST /categories`` and
+    ``POST /locations`` gate. Refused, not silently downgraded, and only when the
+    mapping names the column; every missing key is named.
     """
     named = mapping if isinstance(mapping, dict) else {}
     wanted = (
@@ -186,14 +166,11 @@ def refuse_founding_without_permission(
         )
 
 
-#: What the application itself puts between the steps of a location's path.
-#: The breadcrumb on every screen uses it, so it is what somebody copying a
-#: location out of the interface will paste into a spreadsheet. ``>`` is
-#: accepted beside it because the typographic character does not survive
-#: every keyboard.
+#: Separators between the steps of a location path: the breadcrumb's, which
+#: people paste, and ``>`` for keyboards without it.
 _PATH_SEPARATORS = ('\u203a', '>')
 
-#: How many candidates a refusal spells out before it starts counting.
+#: Candidates a refusal spells out before it cuts the list.
 _CANDIDATES_SHOWN = 5
 
 
@@ -219,8 +196,7 @@ def _full_path(location: Any, by_id: dict[UUID, Any]) -> str:
 def _path_ends_at(location: Any, segments: list[str], by_id: dict[UUID, Any]) -> bool:
     """Whether *segments* name this location and its parents, innermost last.
 
-    A partial path is enough: ``Rack A > Shelf 1`` picks out one shelf
-    without anybody having to write the site and the building above it.
+    A partial path is enough.
     """
     current = location
     for name in reversed(segments):
@@ -242,26 +218,16 @@ async def resolve_storage_location_async(
     founded: list[str] | None = None,
     context_tag: str | None = None,
 ) -> str | None:
-    """Async: look up a storage location by name or path from an import row.
+    """Look up a storage location by name or path from an import row.
 
-    A bare name is not an address. Names are unique among siblings and
-    nowhere else, so "Shelf 1" may sit under every rack in the building —
-    and since the depth limit was lifted, naming places that way is the
-    ordinary thing to do. The location is read from every row, so no first row can file a whole
-    delivery onto the wrong shelf without a word to anybody.
+    A bare name is not an address: names are unique only among siblings, so the
+    location is read from every row, never carried over from the first. A partial
+    path is enough if it picks out one place; a name picking out several is
+    refused with the candidates, never chosen for the caller.
 
-    A path resolves as far as it is given: the last step names the location,
-    the ones before it name its parents, and a partial path is enough as
-    long as it picks out one place. A name that picks out several is
-    refused, with the candidates spelled out — the caller shows the refusal
-    beside the row it came from, which is the one place a person can act on
-    it. Choosing for them is the one thing this must not do.
-
-    With a *founder*, a place the organization has not got is created in
-    their name: the steps that name an existing place are kept, the ones
-    after them are founded inside it, and each new place's path is appended
-    to *founded*. A founded place carries *context_tag*, the module's own.
-    Without a founder an unknown place resolves to ``None``.
+    With a *founder*, the missing steps are created in their name inside the
+    longest leading part that exists, carrying *context_tag*, and each new path
+    is appended to *founded*. Without one an unknown place resolves to ``None``.
     """
     from app.core.public_api import core_api
 
@@ -273,9 +239,7 @@ async def resolve_storage_location_async(
     if text in cache:
         return cache[text]
 
-    # Every location, not the first page of them: the default page size is
-    # 200 and an organization with more places than that would have had its
-    # later ones read as "no such location".
+    # Every location: the default page of 200 would hide the later ones.
     locations = await core_api.locations.list_async(db, org_id, limit=100_000)
     by_id = {loc.id: loc for loc in locations}
     segments = _split_location_path(text)
@@ -289,8 +253,8 @@ async def resolve_storage_location_async(
     if founder is None:
         return None
 
-    # The longest leading part of the path that names a place is where the
-    # rest is founded; none at all founds the whole path at the top.
+    # Found the rest under the longest leading part that names a place; if
+    # none does, the whole path goes at the top.
     kept = len(segments) - 1
     parent = None
     while kept and parent is None:
@@ -349,16 +313,14 @@ async def resolve_category_async(
     founded: list[str] | None = None,
     context_tag: str | None = None,
 ) -> str | None:
-    """Async: look up a category by code or name from an import row.
+    """Look up a category by code or name from an import row.
 
-    A seeded category answers to its code, its stored name and the names the
-    screens show for it; a stored name wins over a shown one.
+    A seeded category answers to its code, stored name and shown names; a stored
+    name wins over a shown one.
 
-    ``None`` means the row names no category. One the organization has not got
-    is created in *founder*'s name (under *context_tag*, its name appended to
-    *founded*), and without a founder the row is refused by name: a record
-    filed under no category would count as imported while its category was
-    dropped.
+    *default_id* (or ``None``) when the row names no category. An unknown one is
+    created in *founder*'s name (under *context_tag*, appended to *founded*);
+    without a founder the row is refused, so no category is silently dropped.
     """
     from app.core.public_api import core_api
 

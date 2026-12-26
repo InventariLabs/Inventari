@@ -1,28 +1,20 @@
 """Give a web worker's memory back by replacing the worker.
 
-Python does not return the memory of a large answer to the system: a worker
-that built a 700 KB tree, a zone's occupancy or a statistics page keeps the
-heap it grew to, and four workers holding 600–900 MB each fill any limit the
-host can give — the container then kills one of them, and every request it was
-answering dies with it. Replacing a worker is the one reliable way to hand the
-memory back, so a worker replaces itself:
+Python does not return the memory of a large answer to the system, so workers
+grow until the container kills one along with every request it was answering.
+A worker therefore replaces itself, between requests:
 
-- **between requests**, once it has grown more than ``max_growth_mb`` over its
-  own start-up size, and
-- **when it sits idle** for ``idle_seconds`` more than a quarter over its
-  start-up size.
+- once it has grown more than ``max_growth_mb`` over its start-up size, or
+- when it sits idle for ``idle_seconds`` more than a quarter over it.
 
-The size it is measured against is its own, read once the worker is up and
-quiet, so the rule follows the application as it grows instead of a number
-that has to be re-guessed per release. The worker leaves through the graceful stop gunicorn's arbiter itself uses
-(SIGTERM): it finishes what it is answering, and the arbiter starts a fresh one.
+The start-up size is read once the worker is up and quiet, so the rule needs
+no number re-guessed per release.
 
-The application's lifespan starts the watch (:func:`start_watch`), and
-:class:`CountRequests` tells it when a request is in flight and
-:func:`hold_until_done` when a background job is. The variables are
-``BACKEND_WORKER_MAX_GROWTH_MB`` (default 200) and
-``BACKEND_WORKER_IDLE_RECYCLE_SECONDS`` (default 120; 0 turns the idle rule
-off).
+The application's lifespan starts the watch (:func:`start_watch`);
+:class:`CountRequests` and :func:`hold_until_done` tell it what is in flight.
+The variables are ``BACKEND_WORKER_MAX_GROWTH_MB`` (200 in the production
+compose file) and ``BACKEND_WORKER_IDLE_RECYCLE_SECONDS`` (default 120; 0
+turns the idle rule off).
 """
 
 from __future__ import annotations
@@ -39,19 +31,18 @@ from app.core.logging import get_logger
 
 logger = get_logger(__name__)
 
-#: How much over its start-up size an idle worker may sit before it is replaced.
+#: An idle worker above this ratio to its start-up size is replaced.
 IDLE_GROWTH_FACTOR = 1.25
 
-#: An idle worker is not replaced for a growth this small, whatever the ratio:
-#: the replacement itself costs more than the memory it would give back.
+#: Growth too small to be worth a replacement, whatever the ratio.
 IDLE_GROWTH_FLOOR_MB = 32.0
 
-#: Seconds between looks at the worker's size.
+#: Seconds between size checks.
 CHECK_INTERVAL_SECONDS = 15.0
 
 
 def read_rss_mb() -> float:
-    """This process's resident memory in MB, from ``/proc`` (0 where there is none)."""
+    """Resident memory of this process in MB, from ``/proc`` (0 without it)."""
     try:
         with open('/proc/self/statm') as statm:
             pages = int(statm.read().split()[1])
@@ -91,11 +82,8 @@ class WorkerRecycler:
             self._last_activity = self._clock()
 
     def reason_to_replace(self) -> str | None:
-        """Why the worker should leave now, or ``None`` to stay.
-
-        Nothing is decided while a request is in flight: the worker is not
-        idle, and a request that just finished is the moment to look.
-        """
+        """Why the worker should leave now, or ``None``; never with a request in
+        flight."""
         with self._lock:
             if self._in_flight:
                 return None
@@ -104,8 +92,7 @@ class WorkerRecycler:
         if rss <= 0:
             return None
         if self.baseline_mb is None:
-            # The first quiet look: the application is loaded and nothing is
-            # being answered, which is the size the rest is measured against.
+            # First quiet look: the baseline.
             self.baseline_mb = rss
             return None
         grown = rss - self.baseline_mb
@@ -121,12 +108,12 @@ class WorkerRecycler:
         return None
 
 
-#: The recycler of the worker this process is, once :func:`start_watch` has run.
+#: This process's recycler, set by :func:`start_watch`.
 active: WorkerRecycler | None = None
 
 
 class CountRequests:
-    """ASGI middleware: tells the recycler when an HTTP request starts and ends."""
+    """ASGI middleware: reports HTTP request start and end to the recycler."""
 
     def __init__(self, app: Any) -> None:
         self.app = app
@@ -146,8 +133,7 @@ class CountRequests:
 def hold_until_done(task: asyncio.Task[Any]) -> None:
     """Count a background task as work in flight until it finishes.
 
-    A job the worker runs for a request outlives that request, and the worker
-    leaving under it would cancel it half way.
+    It can outlive its request, and the worker leaving would cancel it.
     """
     recycler = active
     if recycler is None:
@@ -159,14 +145,10 @@ def hold_until_done(task: asyncio.Task[Any]) -> None:
 def start_watch() -> asyncio.Task[None] | None:
     """Watch this worker's size from the event loop, or do nothing.
 
-    Only a process told to (``BACKEND_WORKER_MAX_GROWTH_MB`` set in its
-    environment, as the production compose file does) watches itself: a
-    development server or a test run is not a worker an arbiter replaces,
-    and a process that asked to be stopped there would simply stop.
-
-    The worker leaves by SIGTERM to itself, the signal gunicorn's arbiter
-    sends for a graceful stop: the worker finishes what it is answering,
-    and the arbiter starts a fresh one.
+    Only with ``BACKEND_WORKER_MAX_GROWTH_MB`` set: a development server or a
+    test run has no arbiter and would simply stop. The worker leaves by
+    SIGTERM to itself, gunicorn's graceful stop: it finishes its requests and
+    the arbiter starts a fresh one.
     """
     global active
     growth = os.environ.get('BACKEND_WORKER_MAX_GROWTH_MB')

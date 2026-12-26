@@ -1,48 +1,12 @@
 """
-Centralised logging helpers.
+Centralised logging: obtain loggers with ``get_logger(__name__)``, never call
+``logging.info(...)`` on the root logger.
 
-Goal: every module should obtain its logger via ``get_logger(__name__)``
-instead of calling ``logging.info(...)`` directly.  This:
-
-- Lets us swap the underlying handler/format without touching call sites
-- Gives every module a logger named after its dotted import path
-  (e.g. ``app.modules.recipes.services.picking``), which is what
-  ``logging.basicConfig`` already supports via ``%(name)s``
-- Avoids the pitfall of bare ``logging.info`` calls, which write to the
-  *root* logger and are hard to silence or filter per-module
-
-Two handlers are configured, both with the SAME format:
-
-1. **StreamHandler** (stdout) — what ``docker compose logs backend`` shows
-2. **RotatingFileHandler** (``LOG_DIR/app.log``) — rotates at 10 MB with 5
-   backups (max ~50 MB on disk)
-
-The console runs the same format as the file, ``%(asctime)s`` included, so the
-stream people actually read has a clock on it and every line can be tied to
-an incident.  One format serves both, and the timestamp is ISO-8601 in
-**UTC** — containers run UTC anyway, and an explicit ``Z`` is what log
-aggregators parse without guessing a local zone.
-
-Servers log through this configuration too.  Uvicorn and gunicorn install
-their own handlers with ``propagate = False``, so their lines (``Application
-startup complete.``) would otherwise bypass everything here; see
-:func:`adopt_server_loggers`.  Processes that never import the app — the
-``--reload`` supervisor, the gunicorn arbiter — are covered instead by
-``backend/log_config.yaml``, which builds its formatter from
-:func:`build_formatter` so there is still only one format string.
-
-Usage::
-
-    # module top
-    from app.core.logging import get_logger
-    logger = get_logger(__name__)
-
-    def do_thing():
-        logger.info('did thing')
-        try:
-            ...
-        except (OSError, ValueError):
-            logger.exception('boom')
+stdout and ``LOG_DIR/app.log`` (rotating at 10 MB, 5 backups) share one
+format with UTC timestamps. Server loggers are adopted too
+(:func:`adopt_server_loggers`); processes that never import the app (the
+``--reload`` supervisor, the gunicorn arbiter) use ``backend/log_config.yaml``,
+which builds its formatter from :func:`build_formatter`.
 """
 
 from __future__ import annotations
@@ -69,10 +33,8 @@ _NOISY_LOGGERS: Final[tuple[str, ...]] = (
     'watchfiles',
 )
 
-#: Loggers the servers configure behind our back.  Uvicorn applies its own
-#: ``dictConfig`` before importing the app and gunicorn attaches handlers in
-#: the arbiter before forking; both set ``propagate = False``, so their records
-#: never reach the root handlers configured here.
+#: Server loggers with their own handlers and ``propagate = False`` (uvicorn's
+#: ``dictConfig``, gunicorn's arbiter), so they bypass the root handlers.
 _SERVER_LOGGERS: Final[tuple[str, ...]] = (
     'uvicorn',
     'uvicorn.error',
@@ -84,11 +46,7 @@ _SERVER_LOGGERS: Final[tuple[str, ...]] = (
 
 
 class RequestIdFilter(logging.Filter):
-    """Inject ``request_id`` into every log record from the contextvar.
-
-    When no request is in flight, defaults to ``'-'`` so the format
-    string always finds the attribute.
-    """
+    """Set ``record.request_id``, ``'-'`` outside a request."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         from app.core._request_id import get_request_id
@@ -99,18 +57,15 @@ class RequestIdFilter(logging.Filter):
 
 #: What stands in for a live link key when a request path reaches a log line.
 _REDACTED = 'redacted'
-#: A path segment right after ``/attestation/`` is the equipment holder's key,
-#: on the current public route and on the paths that carried it before.
+#: The segment after ``/attestation/`` is the equipment holder's key, on the
+#: current public route and on older paths.
 _ATTESTATION_KEY_PATH = re.compile(r"""(/attestation/)[^/?#\s"']+""")
 
 
 def redact_path_secrets(text: str) -> str:
     """Replace an attestation key in *text* with ``redacted``.
 
-    The public attestation endpoints take the holder's key as a path segment,
-    so any line that names the request path would hand a live key to whoever
-    reads the log. Everything after ``/attestation/`` up to the next slash,
-    query or whitespace is that key.
+    The key is a path segment, so any line naming the path would leak it.
     """
     return _ATTESTATION_KEY_PATH.sub(rf'\g<1>{_REDACTED}', text)
 
@@ -118,10 +73,8 @@ def redact_path_secrets(text: str) -> str:
 class RedactSecretsFilter(logging.Filter):
     """Mask link keys in every log record before a handler formats it.
 
-    App handlers and the server's own access loggers (gunicorn, uvicorn) all
-    write through the handlers this is attached to. An access record carries
-    its request line in its arguments rather than its format string, so the
-    message is rendered first and rewritten only when a key is present.
+    An access record carries its request line in its arguments, so the message
+    is rendered first and rewritten only when a key is present.
     """
 
     def filter(self, record: logging.LogRecord) -> bool:
@@ -134,12 +87,7 @@ class RedactSecretsFilter(logging.Filter):
 
 
 class UtcFormatter(logging.Formatter):
-    """ISO-8601 timestamps in UTC, with milliseconds and an explicit ``Z``.
-
-    ``logging.Formatter`` renders local time with a comma before the
-    milliseconds (``2026-08-15 10:22:31,482``), which is neither ISO-8601 nor
-    unambiguous across hosts in different zones.
-    """
+    """ISO-8601 timestamps in UTC, with milliseconds and an explicit ``Z``."""
 
     converter = staticmethod(time.gmtime)
 
@@ -151,10 +99,8 @@ class UtcFormatter(logging.Formatter):
 
 
 def build_formatter() -> logging.Formatter:
-    """The one formatter every handler and every server process uses.
-
-    Referenced as a ``()`` factory from ``backend/log_config.yaml`` so the
-    server configs cannot drift away from the format used here.
+    """The one formatter every handler and server process uses; a ``()`` factory in
+    ``backend/log_config.yaml``.
     """
     return UtcFormatter(LOG_FORMAT)
 
@@ -162,8 +108,8 @@ def build_formatter() -> logging.Formatter:
 def adopt_server_loggers() -> None:
     """Route uvicorn/gunicorn records through the root handlers.
 
-    Their own handlers are dropped rather than reformatted: leaving them in
-    place next to a propagating logger prints every line twice.
+    Their own handlers are removed: kept beside propagation, every line prints
+    twice.
     """
     for name in _SERVER_LOGGERS:
         server_logger = logging.getLogger(name)
@@ -173,39 +119,18 @@ def adopt_server_loggers() -> None:
 
 
 def get_logger(name: str) -> logging.Logger:
-    """Return a logger named after the caller.
-
-    The returned object is a stdlib ``logging.Logger`` — call
-    ``.info()``, ``.warning()``, ``.error()``, etc. as usual.
-
-    Idempotent: calling ``get_logger('foo')`` twice returns the same
-    logger instance (logging.getLogger is already cached internally).
-    """
+    """Return the stdlib logger named after the caller."""
     return logging.getLogger(name)
 
 
 def configure_logging(level: int | None = None, log_dir: str | None = None) -> None:
-    """Idempotent logging configuration.
+    """Idempotent logging configuration: handlers are reset on each call.
 
-    Parameters
-    ----------
-    level:
-        Logging level.  When *None*, reads ``LOG_LEVEL`` from settings
-        (via environment) or falls back to ``logging.INFO``.
-    log_dir:
-        Directory for the rotating log file.  When *None*, reads
-        ``LOG_DIR`` from settings (via environment) or falls back to
-        ``/app/logs``.  The directory is created automatically.
+    *level* defaults to the ``LOG_LEVEL`` environment variable, then
+    ``INFO``; *log_dir* to ``LOG_DIR``, then ``/app/logs``.
 
-    The file handler is skipped when:
-
-    - ``TESTING=true`` (tests don't need persistent log files; the console
-      handler is enough for debugging)
-    - the log directory cannot be created (e.g. CI runs against a
-      read-only checkout where ``/app/logs`` is not writable)
-
-    Safe to call multiple times — handlers are reset on each call so we
-    don't duplicate log lines when the app reloads (e.g. in tests).
+    The file handler is skipped when ``TESTING=true`` or the directory cannot
+    be created (a read-only checkout).
     """
     if level is None:
         level = _resolve_level()
@@ -229,7 +154,7 @@ def configure_logging(level: int | None = None, log_dir: str | None = None) -> N
     adopt_server_loggers()
 
     if testing:
-        # Tests use the console handler only — no persistent log file.
+        # No log file in tests.
         for logger_name in _NOISY_LOGGERS:
             logging.getLogger(logger_name).setLevel(logging.WARNING)
         return
@@ -238,8 +163,8 @@ def configure_logging(level: int | None = None, log_dir: str | None = None) -> N
     try:
         log_path.mkdir(parents=True, exist_ok=True)
     except (OSError, PermissionError) as exc:
-        # Read-only checkout (e.g. CI) or sandboxed process — fall back
-        # to console-only logging rather than failing the import.
+        # Read-only checkout or sandbox: console only, rather than failing
+        # the import.
         logging.getLogger(__name__).warning(
             'Could not create log directory %s (%s) — file logging disabled',
             log_path,

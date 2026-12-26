@@ -1,25 +1,14 @@
 """The paper a printout goes on.
 
-Paper size is a property of the printer standing in the office, not of the
-document type: a warehouse receipt, an order and an equipment protocol all
-leave through the same tray. So the organization answers, not a document
-profile — the country says which paper a country's offices usually hold
-(the US, Canada and Mexico print Letter; everyone else A4), and an
-organization whose printer disagrees with its country says so explicitly
-in ``print_page_size``.
+Paper belongs to the office printer, not to the document type, so the
+organization answers: its country (US, CA, MX print Letter, others A4) unless
+``print_page_size`` says otherwise. The answer is appended to the rendered
+HTML, where the last ``@page`` rule wins, so it also overrides saved layouts
+with their own ``size``.
 
-The decision is applied to the rendered HTML, after the body exists and
-before WeasyPrint sees it. A ``@page`` rule that comes last wins the
-cascade, so a layout saved in the database back when templates baked
-``size: A4`` into their body follows the organization too, without anyone
-having to edit saved templates by hand.
-
-Reading the decision has two doors. The async one selects exactly the two
-columns it needs — ``print_page_size`` is deferred on the model, and
-touching it on an instance the caller did not load it on fires a lazy load
-no async caller survives. The sync one is for objects already carrying the
-answer: the ``OrganizationDTO`` the organization API refreshes its
-deferred columns into, or an ORM instance the caller refreshed by hand.
+``print_page_size`` is deferred on the model, and touching it unloaded fires a
+lazy load that fails in async code: use :func:`resolve_page_size_async`, or
+:func:`page_size_of` for an object that already carries it.
 """
 
 from __future__ import annotations
@@ -31,8 +20,8 @@ if TYPE_CHECKING:
 
     from sqlalchemy.ext.asyncio import AsyncSession
 
-#: What an organization may say explicitly. Stored lowercase on the
-#: ``print_page_size`` column; NULL is "no opinion — the country answers".
+#: Explicit values of ``print_page_size``, lowercase; NULL lets the country
+#: decide.
 PAGE_SIZES: frozenset[str] = frozenset({'a4', 'letter'})
 
 #: Countries whose offices print Letter by default.
@@ -52,13 +41,10 @@ def decide_page_size(override: object, country: object) -> str:
 
 
 def page_size_of(organization: Any) -> str:
-    """The paper an already-loaded organization object carries.
+    """The paper an already-loaded organization carries; not a DB read.
 
-    For the ``OrganizationDTO`` the organization API builds (its deferred
-    columns are refreshed there) or an ORM instance the caller loaded the
-    page-size column on. Not a DB read — the render paths that only have
-    a session use :func:`resolve_page_size_async`. An organization-less
-    render is an A4 render, as it always was.
+    For an ``OrganizationDTO`` or an ORM instance with the column loaded. A
+    render with no organization is A4.
     """
     if organization is None:
         return 'a4'
@@ -69,11 +55,7 @@ def page_size_of(organization: Any) -> str:
 
 
 async def resolve_page_size_async(db: AsyncSession, org_id: UUID) -> str:
-    """Which paper the organization behind *org_id* prints on.
-
-    Reads only the two columns the decision needs, so it never trips over
-    the deferred ``print_page_size`` mapping on a half-loaded instance.
-    """
+    """Which paper *org_id* prints on, reading only the two columns needed."""
     from sqlalchemy import select
 
     from app.models.organization import Organization
@@ -90,12 +72,8 @@ async def resolve_page_size_async(db: AsyncSession, org_id: UUID) -> str:
 
 
 def apply_page_size(html: str, page_size: str) -> str:
-    """State the page size after everything the body already said.
-
-    The rule lands at the end of the document, so an earlier ``size`` —
-    a built-in's leftover or one carried by a saved copy —
-    loses the cascade to the organization's answer.
-    """
+    """State the page size at the end of the document, so it wins the cascade
+    over any earlier ``size``."""
     css_name = _CSS_NAMES.get(page_size, 'A4')
     rule = f'\n<style>@page {{ size: {css_name}; }}</style>\n'
     head, sep, tail = html.rpartition('</body>')

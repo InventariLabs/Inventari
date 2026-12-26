@@ -1,9 +1,7 @@
 """Reading a spreadsheet for an import — the part every entity shares.
 
-Products and partners arrive the same way: a header row, a column mapping
-chosen by the reader, one row per record, and a report that names the row
-and the reason for each refusal. What differs per entity is what a row
-becomes; what is here is how a row is read and how a refusal is worded.
+How a row is read and how a refusal is worded; what a row becomes is the
+entity's own.
 """
 
 import re
@@ -40,59 +38,36 @@ from app.schemas.validators import normalize_sku
 
 logger = get_logger(__name__)
 
-#: The encodings an uploaded CSV may actually carry, in the order tried.
-#: Excel in most European locales writes cp1250, and ``utf-8-sig`` reads
-#: plain utf-8 and a BOM'd file with one codec. A file neither rung names
-#: comes back as the decode refusal the callers already word.
+#: Encodings tried in order: Excel in most European locales writes cp1250, and
+#: ``utf-8-sig`` reads utf-8 with or without a BOM.
 _CSV_ENCODINGS = ('utf-8-sig', 'cp1250')
 
-#: Delimiters a spreadsheet program writes into a file, in the order the
-#: reader consults them: the comma first, and a non-comma separator only
-#: when the comma cannot be right — when it leaves the whole header in one
-#: column, the shape a semicolon sheet arrives in. Ranking candidates by
-#: column count instead would let the semicolons inside a quoted header
-#: cell ("name,"opis; a; b; c"") steal the split from a comma that already
-#: worked. Sniffing the whole file instead mangles small sheets: pandas'
-#: probe invents separators a one-column header has not got.
+#: File delimiters in the order consulted: the comma first, another only when
+#: it cannot be right. Ranking by column count would let semicolons inside a
+#: quoted header cell steal a working comma split, and sniffing the whole file
+#: mangles small sheets (pandas invents separators).
 _CSV_DELIMITERS = (',', ';', '\t')
 
-#: Delimiters clipboard text carries, in the order a paste writes them:
-#: a spreadsheet paste is tabs, and the comma inside a header cell
-#: ("Name, full") is part of the name — it must not steal the split from
-#: the tab that already worked, the way a file's comma-first order reads it.
+#: Clipboard delimiters: a spreadsheet paste is tabs, and a comma inside a
+#: header cell ("Name, full") must not steal the split.
 PASTE_DELIMITERS = ('\t', ';', ',')
 
-#: How many lines the delimiter probe reads: the header plus the first
-#: data rows. A candidate must split them all into the same field count
-#: before it may win, so one line — usually the header with its quoted
-#: cells — cannot decide alone.
+#: Lines the delimiter probe reads. A candidate must split them all into the
+#: same field count, so the header alone cannot decide.
 _DELIMITER_PROBE_ROWS = 5
 
 
 def _pick_delimiter(
     lines: list[str], candidates: tuple[str, ...] = _CSV_DELIMITERS
 ) -> str:
-    """The candidate the sheet's first lines honestly agree on.
+    """The candidate the sheet's first lines agree on.
 
-    A candidate qualifies when walking every probed line with it gives the
-    same field count, the count is more than one — a sheet that never
-    splits has no delimiter to detect — and the walk is HONEST: every
-    quote character sits where it opens or closes a quoted field, never
-    inside a field's text. A quote in a field's text means the candidate
-    treated structure as content — the semicolons inside
-    'nazwa,"opis; a; b; c",ilosc' split that comma line four ways
-    precisely because under a semicolon the quote does not open the
-    field. Among the qualifying candidates the widest split wins; the
-    candidates' order breaks a tie, and the order each caller passes IS
-    that caller's decision (a file is comma-first, clipboard text is
-    tab-first).
-
-    The agreement across lines is what a quoted cell in the header can no
-    longer buy by itself: 'nazwa;"cena, netto";ilosc' splits two ways
-    under the comma but three under the semicolon, and when the data rows
-    hold three fields under the semicolon and one under the comma, the
-    comma does not qualify at all. No qualifying candidate
-    leaves the comma the reader always assumed.
+    A candidate qualifies when every probed line gives the same field count,
+    above one, with every quote character opening or closing a quoted field: a
+    quote inside a field's text means the candidate read content as structure
+    (the semicolons in 'nazwa,"opis; a; b; c",ilosc'). The widest split wins,
+    the caller's order breaks a tie (a file is comma-first, clipboard tab-first).
+    No qualifying candidate leaves the comma.
     """
     probe = [line for line in lines if line.strip()]
     best: str | None = None
@@ -108,11 +83,9 @@ def _pick_delimiter(
 
 
 def _probe_fields(line: str, delimiter: str) -> int | None:
-    """How many fields the line splits into under the delimiter, or
-    ``None`` when the walk is not honest: a quote character met anywhere
-    but at a field's start (or inside a quoted field, where a doubled
-    quote is the escaped content) means this parse took a quote for
-    content. A trailing carriage return is line furniture.
+    """How many fields the line splits into, or ``None`` when a quote sits
+    anywhere but at a field's start or inside a quoted field (doubled quote =
+    escaped), or never closes. A trailing carriage return is ignored.
     """
     fields = 1
     in_quotes = False
@@ -146,22 +119,16 @@ def _probe_fields(line: str, delimiter: str) -> int | None:
 def _header_is_text(header_line: str) -> bool:
     """A sheet's header is text, not control bytes.
 
-    The test is for control characters (category ``Cc``) — the bytes a
-    binary blob scatters — and nothing else. Everything a text header can
-    legitimately carry stays welcome: a no-break space or a soft hyphen
-    pasted from a web page is text (``isprintable`` said otherwise, and a
-    legal sheet got a bare refusal for it), and so is a zero-width space —
-    format characters decode cleanly, and sending the ladder down to
-    cp1250 over them turned a correct utf-8 sheet into quiet mojibake
-    under a 200. The tab is allowed as a delimiter and a trailing carriage
-    return is line furniture.
+    Only control characters (``Cc``) disqualify, bar tab and carriage return. A
+    no-break space, soft hyphen or zero-width space is text (``isprintable``
+    disagrees), and falling to cp1250 over one turns a correct utf-8 sheet into
+    mojibake under a 200.
     """
     return all(ch in ('\t', '\r') or category(ch) != 'Cc' for ch in header_line)
 
 
-#: The ``attrs`` key of a frame read from delimited text: every value in it
-#: is the text as typed. A workbook's number cell arrives as a float's text
-#: instead, which reading a number has to tell apart from typed text.
+#: The ``attrs`` key of a frame read from delimited text: every value is the
+#: text as typed, unlike a workbook's number cell, a float's text.
 _TEXT_SHEET = 'typed_text'
 
 #: The ``attrs`` key naming the delimiter a delimited upload was read with.
@@ -173,28 +140,16 @@ def read_csv_sheet(
 ) -> pd.DataFrame:
     """A CSV upload as a DataFrame, tolerant of how the spreadsheet saved it.
 
-    A comma-and-utf-8-only reader turned the shortest path a user knows —
-    save as CSV, upload — into one column named after the whole header row,
-    or a codec traceback. The delimiter is picked from the header row
-    (``delimiters`` names the candidates and the order they are consulted —
-    a file is comma-first, clipboard text is tab-first) and the encoding
-    ladder tries utf-8-with-BOM before the codepage Excel writes at home.
-
-    Every cell is read as the text it is (``dtype=str``): left to its own
-    inference, pandas types an all-digit column as int64 — or float64 the
-    moment one cell under it is blank — and a leading zero is gone before
-    any door sees the cell. '007' is a serial number, not a seven, and no
-    post-processing can put the zero back; the doors map cells to text
-    through :func:`cell_text`, which reads a text frame as-is. Keyword
-    arguments pass through to pandas (``nrows`` keeps the header-only read
-    cheap).
+    The delimiter is picked from the first lines among ``delimiters``, the
+    encoding from ``_CSV_ENCODINGS``. Every cell is read as text (``dtype=str``):
+    inferred, a digit column loses its leading zeros ('007' is a serial number)
+    for good. Keyword arguments pass through to pandas (``nrows`` keeps a
+    header-only read cheap).
     """
     last_decode_error: UnicodeDecodeError | None = None
     for encoding in _CSV_ENCODINGS:
-        # The probe lines ride one decoding rung with the header: the
-        # delimiter reads the first rows, not the header alone, and a
-        # later row this rung cannot name leaves the probe with whatever
-        # decoded before it — pd.read_csv still owns the full-file refusal.
+        # A later probe row this encoding cannot decode only shortens the
+        # probe; pd.read_csv still owns the full-file refusal.
         parts = content.split(b'\n', _DELIMITER_PROBE_ROWS)
         probe_sources = parts[:-1] if len(parts) > _DELIMITER_PROBE_ROWS else parts
         try:
@@ -209,19 +164,13 @@ def read_csv_sheet(
             except UnicodeDecodeError:
                 break
         if not _header_is_text(header_line):
-            # cp1250 names 251 of 256 bytes, so the ladder decodes almost
-            # any blob and a binary file would reach the mapping step as
-            # one garbage column. A header carrying control characters
-            # means this rung is naming noise; the first rung's refusal
-            # names the file.
+            # cp1250 decodes 251 of 256 bytes, so a binary file would pass as
+            # one garbage column: control characters in the header reject this
+            # encoding.
             if last_decode_error is None:
-                # No rung failed on decoding, so the refusal is this
-                # guard's. Point it at the first control character rather
-                # than fabricating position 0: whoever reads the refusal is
-                # looking for the byte that broke the file, and 0 is a lie
-                # that names an innocent one. (The offset counts characters
-                # of the decoded header; for the single-byte rungs that is
-                # the byte position too.)
+                # Point the refusal at the first control character, not a made-up
+                # position 0 (the offset counts characters, which is bytes for
+                # the single-byte encodings).
                 stop = next(
                     index
                     for index, ch in enumerate(header_line)
@@ -248,8 +197,7 @@ def read_csv_sheet(
             frame.attrs[CSV_DELIMITER_ATTR] = delimiter
             return frame
         except UnicodeDecodeError as e:
-            # The header decoded but a later row did not: the next rung
-            # names the file.
+            # The header decoded but a later row did not: try the next one.
             last_decode_error = e
     assert last_decode_error is not None
     raise last_decode_error
@@ -257,47 +205,29 @@ def read_csv_sheet(
 
 def read_sheet(content: bytes, filename: str, **kwargs: Any) -> pd.DataFrame:
     """The raw frame: every data row of the upload, every cell typed as the
-    text it is — both branches read ``dtype=str``.
+    text it is (``dtype=str``), so leading zeros survive.
 
-    The one place that knows how a spreadsheet turns into a frame — CSV
-    through the tolerant reader (the extension names the format, upper- or
-    lower-case), anything else through Excel. Left to its
-    own inference pandas types a digit column int64 — or float64 the moment
-    one cell under it is blank — and a leading zero is gone before any door
-    sees the cell, on either branch: '007' is a serial number, not a seven,
-    and no post-processing can put the zero back. A cell the workbook typed
-    as a number arrives as its digits, one it typed as text stays the text
-    it typed. Keyword arguments pass through to pandas on the Excel branch
-    (``sheet_name`` names one sheet of a multi-sheet workbook). Callers
-    that show a preview read this; callers that turn rows into records read
-    :func:`read_rows`, which adds the blanks and the row cap on top.
+    The one place a spreadsheet turns into a frame: ``.csv`` (any case) through
+    the tolerant reader, anything else through Excel, where keyword arguments go
+    to pandas (``sheet_name``). A preview reads this; turning rows into records
+    reads :func:`read_rows`, which adds blanks and the row cap.
 
-    Cells the NA vocabulary catches ('NA', 'N/A', 'NULL') read as missing
-    on both branches — pandas' answer, and the one the items and partners
-    doors have always given. The equipment door reads them through the same shared reader, which cannot
-    carry both answers, so a row whose only name is 'NA' is refused at the door as missing —
-    loudly, at import time — rather than imported as the string.
+    'NA', 'N/A' and 'NULL' read as missing on both branches, for every door: an
+    equipment row whose only name is 'NA' is refused at import as missing.
     """
     try:
         if filename.lower().endswith('.csv'):
             return read_csv_sheet(content)
         return pd.read_excel(BytesIO(content), dtype=str, **kwargs)
     except (BadZipFile, pd.errors.ParserError, ValueError, OSError) as e:
-        # BadZipFile is what a workbook truncated mid-download raises before
-        # pandas says anything, and it subclasses none of the parse errors —
-        # left out, it escapes the reader and answers an unimportable file
-        # with an unhandled 500 instead of a refusal.
+        # A workbook truncated mid-download raises BadZipFile, no subclass of
+        # the parse errors: unlisted, it would answer 500.
         logger.warning('Spreadsheet unreadable: %s', e)
         raise ServiceRejectionError('sheet_unreadable') from e
 
 
 def refuse_beyond_row_cap(count: int) -> None:
-    """Refuse a row count past the import cap, worded once for every door.
-
-    Every import door — products, partners, order lines, documents, the
-    clipboard paste — owes its refusals the same sentence, so the raise
-    lives here and nowhere else.
-    """
+    """Refuse a row count past the import cap, worded once for every import door."""
     if count > MAX_IMPORT_ROWS:
         raise ServiceRejectionError(
             'import_too_many_rows', count=count, limit=MAX_IMPORT_ROWS
@@ -315,14 +245,8 @@ def read_rows(content: bytes, filename: str) -> pd.DataFrame:
 def cell_text(raw: Any) -> str | None:
     """A cell as the reader typed it, or None when it is blank.
 
-    Both branches type the sheet as text — ``read_csv_sheet`` on the CSV
-    side, ``dtype=str`` on the workbook side of :func:`read_sheet` — so a
-    leading zero the sheet typed survives the read and a cell the workbook
-    typed as a number arrives as its digits. The float branch is the belt
-    for a frame that reached the caller without the reader: pandas left to
-    its own inference types an all-digit column int64 — or float64 the
-    moment one cell under it is blank — and a whole float goes back to its
-    digits, so a barcode column with one blank survives.
+    The reader types sheets as text; the float branch is for a frame that came
+    without it, where one blank turns a digit column (a barcode) into floats.
     """
     if raw is None:
         return None
@@ -343,10 +267,8 @@ def row_text(row: pd.Series, col: str | None) -> str | None:
 
 
 def sku_from_cell(text: str, column: str) -> str:
-    """A sheet's code in the shape every door keeps a SKU, or a refusal.
-
-    The forms accept the same shape, so a product founded from a sheet can
-    still be saved in its form.
+    """A sheet's code in the shape every door keeps a SKU (the forms' shape too),
+    or a refusal.
     """
     try:
         return cast(str, normalize_sku(text))
@@ -369,14 +291,10 @@ def explained_row(
 ) -> dict[str, Any]:
     """One refused row of an import: *where* it is, why, and the refusal's code.
 
-    The sentence is for the reader, never a Python repr. Whatever the
-    importer did not foresee is logged with its traceback and reported as just
-    that; the repr of an exception is not a reason. What the importer *does*
-    foresee is reported as itself: a validation, an application exception, a
-    module's interceptor refusing the write — and the quota gate's refusal,
-    which a reader can act on and which the form and the scan already answer
-    with this very sentence. ``code`` is left out for a sentence raised
-    without one.
+    The sentence is for the reader, never a repr. Foreseen refusals (validation,
+    application exception, interceptor veto, quota) are reported as themselves;
+    anything else is logged with its traceback and reported only as a failed row.
+    ``code`` is left out when there is none.
     """
     code: str | None = None
     if isinstance(exc, EntityNotFoundError):
@@ -397,10 +315,8 @@ def explained_row(
     elif isinstance(exc, QuotaExceededError | InterceptorError) or (
         isinstance(exc, ValueError) and is_reader_facing_value_error(exc)
     ):
-        # The quota is an expected refusal, not a fault: the organization
-        # stands at its limit. It never reaches the traceback logger below, so
-        # a sheet of five hundred rows cannot bury five hundred stacks of a
-        # refusal that was decided before the row ran.
+        # The quota is an expected refusal: kept out of the traceback logger,
+        # so a 500-row sheet cannot log 500 stacks.
         sentence = str(exc)
         code = refusal_code_of(exc)
     elif isinstance(exc, AppException):
@@ -432,10 +348,8 @@ class UnreadableCellError(ValueError):
     """
 
 
-#: What may stand beside a price without being part of the number, in any
-#: case: ISO codes ("PLN", "eur") and the short words a till writes ("zł",
-#: "Kč", "Ft"). Only beside a price: "3 ft" is also three feet and "2 cup"
-#: two cups, so in any other cell the word stays and the cell is not a number.
+#: What may stand beside a price, in any case: ISO codes and till words ("zł",
+#: "Ft"). Only beside a price: "3 ft" is also three feet and "2 cup" two cups.
 _CURRENCY_CODES = frozenset(list_currencies())
 _CURRENCY_WORDS = frozenset(
     {
@@ -473,7 +387,7 @@ _REAL_SYMBOL = re.compile(r'(?<![^\W\d_])R\$')
 
 
 def _strip_currency(text: str, money: bool) -> str:
-    """The text without a currency symbol and, in a price, a code or word at either end."""
+    """The text without a currency symbol and, in a price, a code or word at an end."""
     text = _REAL_SYMBOL.sub('', text)
     text = ''.join(ch for ch in text if category(ch) != 'Sc').strip()
     if not money:
@@ -492,25 +406,19 @@ def parse_sheet_number(
 ) -> Decimal:
     """A number cell as a ``Decimal``, read the way the sheet's country writes it.
 
-    Raises ``UnreadableCellError`` (a ``ValueError``) when the cell is not a number. Currency
-    symbols, spaces (no-break and narrow no-break included) and an
-    apostrophe between digit groups are not part of the number. Neither is a
-    currency code or a till's word ("PLN", "zł") when the cell is a price
-    (*money*); elsewhere a word beside the digits refuses the cell. A value
-    carrying both separators says which is the decimal mark — the last one
-    ("1.234,50", "1,234.50"); the same separator repeated is a thousands
-    separator ("1.234.567"); a lone comma is a decimal mark ("12,5"), except
-    that exactly three digits after it read as a thousands group where the
-    column says the comma groups, or, undecided, for a language that writes
-    the decimal mark as a dot ("1,250" in English is 1250).
+    Raises ``UnreadableCellError`` when the cell is not a number. Currency
+    symbols, spaces (no-break and narrow included) and apostrophes between digit
+    groups are dropped, as is a currency code or word in a price (*money*);
+    elsewhere a word refuses the cell. With both separators the last is the
+    decimal mark; a repeated one groups thousands; a lone comma is decimal
+    ("12,5"), except before exactly three digits, where it groups if the column
+    says so or, undecided, in a dot-decimal language ("1,250" in English).
 
-    A lone dot or comma before exactly three digits ("1.234", "1,250") is the
-    one cell no value settles: *dot_thousands* says what its column decided
-    (:meth:`SheetColumns.number`). Without a decision it is the decimal mark
-    a workbook's number cell writes ("2.125"), except that for a language
-    that writes a decimal comma a group ending in 0 ("1.200") is thousands —
-    a float's text never ends in 0 after the dot. Any other lone dot is a
-    decimal mark.
+    A lone dot or comma before exactly three digits is the one cell no value
+    settles: *dot_thousands* is its column's decision (:meth:`SheetColumns.number`).
+    Undecided, a dot is the decimal mark a workbook writes ("2.125"), except in a
+    comma-decimal language for a group ending in 0 ("1.200"), which a float's
+    text never does. Any other lone dot is decimal.
     """
     text = cell_text(raw)
     if text is None:
@@ -540,8 +448,7 @@ def _signed_digits(text: str, raw: Any, money: bool) -> tuple[str, str]:
 def _lone_group(text: str, mark: str) -> tuple[str, str] | None:
     """The two parts of ``1.234`` / ``12,345`` — one mark before exactly three digits.
 
-    None for any other shape: more than one mark, a fraction of another
-    length, or a whole that cannot be a thousands group ("0.125", "1234.567").
+    None for any other shape, or a whole that cannot be a group ("0.125").
     """
     if text.count(mark) != 1:
         return None
@@ -578,14 +485,10 @@ def _normalize_separators(text: str, dot_thousands: bool | None) -> str:
 def _is_thousands_group(mark: str, fraction: str, dot_thousands: bool | None) -> bool:
     """Whether one separator before exactly three digits is a thousands mark.
 
-    When the column decided which mark is its decimal one, that settles both
-    marks: a dot that groups thousands means the comma is the decimal mark
-    ("1,250" is 1.25 next to "12,5"), a decimal dot means the comma groups
-    ("1,250" is 1250 next to "1,234.50"). Undecided, a comma is thousands
-    for a language that writes its decimal mark as a dot ("1,250" in
-    English), and a dot is thousands for a language that writes a decimal
-    comma ("1.200 kg" in German) when the group ends in 0, the only ending a
-    workbook's float text cannot have.
+    A column that decided its decimal mark settles both marks. Undecided, a
+    comma groups for a dot-decimal language, and a dot groups for a
+    comma-decimal one only when the group ends in 0, which a workbook's float
+    text cannot.
     """
     if dot_thousands is not None:
         return dot_thousands if mark == '.' else not dot_thousands
@@ -605,11 +508,9 @@ def _is_grouped(text: str, separator: str) -> bool:
 def _dot_evidence(raw: Any) -> bool | None:
     """What one value says about the dot of its column.
 
-    True when the value writes its decimals with a comma ("12,5",
-    "1.234,50"), or groups with repeated dots ("1.234.567"): the dot is a
-    thousands mark. False when it writes a decimal dot ("2.5", "1289.00",
-    "0.125", "1,234.50", "1e-05"). None for a value that says nothing about
-    it, the lone group "1.234" included.
+    True when it shows the dot groups thousands (a decimal comma, repeated dots),
+    False when it writes a decimal dot, None when it says nothing (the lone group
+    "1.234" included).
     """
     text = cell_text(raw)
     if text is None:
@@ -617,8 +518,8 @@ def _dot_evidence(raw: Any) -> bool | None:
     if _FLOAT_TEXT.match(text):
         return False
     try:
-        # Read as a price whatever the column holds: a word beside the digits
-        # does not change what the cell says about its separators.
+        # Read as a price whatever the column: a word beside the digits does
+        # not change what the separators say.
         _, text = _signed_digits(text, raw, money=True)
     except UnreadableCellError:
         return None
@@ -637,8 +538,8 @@ def _dot_evidence(raw: Any) -> bool | None:
 
 
 _AM_PM = r'[AaPp]\.?[Mm]\.?'
-#: The time a date may carry: "10:30", "10:30:15.5", "10h30", "10h" or "10 AM",
-#: after a space, a comma or a "T", with an optional AM/PM and UTC offset.
+#: The time a date may carry ("10:30", "10h", "10 AM"), after a space, comma or
+#: "T", with an optional AM/PM and UTC offset.
 _TIME_TAIL = (
     r'(?:(?:T|,\s*|\s+)'
     r'(?:\d{1,2}(?::\d{2}(?::\d{2}(?:[.,]\d+)?)?|[Hh](?:\d{2})?)'
@@ -696,9 +597,7 @@ def column_day_first(values: Iterable[Any]) -> bool:
 class SheetColumns:
     """What each column of one sheet decides, from the whole of it.
 
-    Built from the whole frame, so a row is read by what its column says:
-    the one row of a file that reads "05.11.2026" follows the "28.02.2027"
-    below it, and a "1.234" follows the "2,5" or the "1.289,00" beside it.
+    So an ambiguous "05.11.2026" or "1.234" follows the other rows of its column.
     Each column is decided once, on first use.
     """
 
@@ -720,20 +619,15 @@ class SheetColumns:
         return self._day_first[column]
 
     def date(self, raw: Any, column: str | None) -> date:
-        """The cell as a date, or ``UnreadableCellError`` (a ``ValueError``) when it is not one."""
+        """The cell as a date, or ``UnreadableCellError`` when it is not one."""
         return parse_sheet_date(raw, self.day_first(column))
 
     def dot_thousands(self, column: str | None) -> bool | None:
         """Whether the column's lone dot before three digits is a thousands mark.
 
-        A value with a decimal comma, or a dot repeated, settles it as
-        thousands; one with a decimal dot ("2.5", "1289.00") settles it as
-        the decimal mark; the side with more values wins. A column with no
-        such value is decided by the file: delimited text is typed as it is
-        read, so for a language that writes a decimal comma the dot is
-        thousands there; a workbook's number cell reads as float text, which
-        no value of this column can settle, and is left to
-        :func:`parse_sheet_number`.
+        The column's values vote (decimal comma or repeated dot against decimal
+        dot). With no majority, delimited text in a comma-decimal language reads
+        it as thousands; otherwise it is left to :func:`parse_sheet_number`.
         """
         if not self._known(column):
             return None
@@ -751,7 +645,7 @@ class SheetColumns:
         return None
 
     def number(self, raw: Any, column: str | None, *, money: bool = False) -> Decimal:
-        """The cell as a number, or ``UnreadableCellError`` (a ``ValueError``) when it is not one.
+        """The cell as a number, or ``UnreadableCellError`` when it is not one.
 
         *money* says the cell is a price, which may name its currency.
         """
@@ -760,13 +654,12 @@ class SheetColumns:
         return parse_sheet_number(raw, self.dot_thousands(column), money=money)
 
     def restate(self, raw: Any, column: str) -> str | None:
-        """A cell of *column* rewritten to read, in any other sheet, as the
-        column read it here; ``None`` when it may stay as typed.
+        """A cell of *column* rewritten to read, in any other sheet, as the column
+        read it here; ``None`` when it may stay as typed.
 
-        Only a column that was read as dates or numbers has anything to keep:
-        a few rows taken out of the file do not say whether the day comes
-        first, or whether a dot groups thousands. A cell that reads the same
-        on its own, or that does not read at all, stays.
+        For rows taken out of the file, which alone do not say whether the day
+        comes first or a dot groups thousands. A cell that reads the same on its
+        own, or not at all, stays.
         """
         if column not in self._day_first and column not in self._dot_thousands:
             return None
@@ -796,16 +689,13 @@ def _unambiguous(number: Decimal) -> str:
 
 
 def parse_sheet_date(raw: Any, day_first: bool) -> date:
-    """A date cell as a ``date``; ``UnreadableCellError`` (a ``ValueError``) when it is not one.
+    """A date cell as a ``date``; ``UnreadableCellError`` when it is not one.
 
-    A cell the workbook typed as a date arrives as a date or a datetime and
-    is taken as it is. A year-first text ("2026-11-05") is read as written.
-    A text of three numeric parts with the year last is read day-first or
-    month-first by *day_first* unless one of its own parts settles it (a
-    day above 12); the time after it (:data:`_TIME_TAIL`) belongs to the day.
-    A year-last date with anything else around it is refused: only the column
-    says which of its parts is the month. Any other text ("5 Nov 2026") goes
-    to pandas, which reads English month names; "end of March" is refused.
+    A typed date or datetime is taken as is, a year-first text as written. A
+    year-last numeric date follows *day_first* unless a part above 12 settles it;
+    a time after it is allowed (:data:`_TIME_TAIL`), anything else around it
+    refused. Other text ("5 Nov 2026") goes to pandas, which reads English month
+    names; "end of March" is refused.
     """
     if isinstance(raw, pd.Timestamp):
         if pd.isna(raw):

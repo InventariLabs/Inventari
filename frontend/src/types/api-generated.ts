@@ -27744,13 +27744,12 @@ export interface components {
          * PlaceholderInfo
          * @description A field a template author can print in a user template.
          *
-         *     ``key`` is the literal Jinja2 expression (e.g. ``{{partner.name}}``),
-         *     ``example`` a representative rendered value, ``possibly_empty`` marks
-         *     fields that are absent for some documents, and ``document_types`` names
-         *     the document types the field belongs to (``None`` = any type). A category
-         *     custom field also carries its ``custom_field_label`` and the
+         *     ``key`` is the Jinja2 expression (e.g. ``{{partner.name}}``), ``example`` a
+         *     rendered value, ``possibly_empty`` marks a field absent from some documents,
+         *     and ``document_types`` names the types that have it (``None`` = any). A
+         *     category custom field also has ``custom_field_label`` and the
          *     ``custom_field_categories`` that define it, apart from the English
-         *     ``description``, so a client can phrase the sentence in its own language.
+         *     ``description``, so a client can phrase it in its own language.
          */
         PlaceholderInfo: {
             /** Key */

@@ -20,16 +20,9 @@ async def is_module_enabled_async(
 ) -> bool:
     """Is *module_name* enabled for *org_id*?
 
-    Exposed so cross-module APIs (e.g. ``shopping_lists_api``) can guard
-    their writes against a disabled module without importing a private
-    symbol. It reads the column, which is the same answer
-    ``core_api.organizations`` gives — the two read one column, so an endpoint
-    cannot see a module on while another sees it off.
-
-    ``_check_module_enabled`` keeps its cache, because it answers a
-    different question: a per-request HTTP guard that would otherwise put a
-    query in front of every routed call. Its cache is invalidated wherever
-    the enabled set is written.
+    For cross-module APIs to guard writes. It reads the column uncached, as
+    ``core_api.organizations`` does; ``_check_module_enabled`` is the cached
+    per-request HTTP guard.
     """
     from app.services._org_reads import is_module_enabled_async as read_column
 

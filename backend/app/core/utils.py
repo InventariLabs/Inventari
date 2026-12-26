@@ -18,16 +18,9 @@ def pick_by_lang[T](
 ) -> T:
     """Pick the *lang* variant of a value, falling back to English.
 
-    i18n-lite dispatch for the PDF layer, which carries its label tables as
-    plain module-level dicts instead of going through ``get_error_message``.
-    Matching is by prefix, so ``pl``, ``pl-PL`` and ``pl_PL`` all resolve to
-    the ``pl`` variant.
-
-    A variant that is missing **or empty** falls back to *en*. The emptiness
-    check is not incidental: ``PdfServiceBase`` declares ``labels_pl`` and
-    friends as ``{}`` by default, so a subclass shipping English-only labels
-    must get English back rather than an empty dict. Call sites that only
-    have an EN/PL pair simply leave the rest unset.
+    Matches by prefix (``pl``, ``pl-PL``, ``pl_PL``). A missing **or empty**
+    variant falls back to *en*, since ``PdfServiceBase`` declares ``labels_pl``
+    and friends as ``{}``.
     """
     for prefix, variant in (
         ('pl', pl),
@@ -57,12 +50,7 @@ def safe_get_loaded_attr(
 
 
 def isoformat_or_none(value: date | datetime | None) -> str | None:
-    """ISO-8601 string for *value*, or ``None`` when it is unset.
-
-    Replaces the ``x.isoformat() if x else None`` conditional that payload and
-    audit builders repeat for every nullable timestamp — six occurrences before
-    this helper, several of which the formatter had wrapped across three lines.
-    """
+    """ISO-8601 string for *value*, or ``None`` when it is unset."""
     return value.isoformat() if value is not None else None
 
 
@@ -78,14 +66,9 @@ def content_disposition(
 ) -> str:
     """Build a ``Content-Disposition`` value that survives the name it carries.
 
-    The name is whatever the uploader typed. Interpolated straight into
-    ``filename="..."`` a quote ends the parameter early and a CR or LF ends
-    the header, so the value decided how the rest of the response was parsed.
-
-    RFC 6266/5987: an ASCII-only ``filename`` for old clients, with every
-    awkward character replaced rather than escaped, plus ``filename*`` in
-    percent-encoded UTF-8, which every current browser prefers and which has
-    no quoting problem to begin with.
+    The name is the uploader's: a quote or CR/LF in it could end the parameter or
+    the header. RFC 6266/5987: an ASCII ``filename`` with awkward characters
+    replaced, plus ``filename*`` in percent-encoded UTF-8.
     """
     if not display_name:
         return disposition

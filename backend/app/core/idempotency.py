@@ -1,26 +1,18 @@
 """Client-supplied ``Idempotency-Key`` for the writes a weak connection repeats.
 
-A phone on a weak connection loses the answer to a write more often than the
-write itself: the record was created, the stock was taken, and the screen
-shows an error. Pressing again writes a second time. A client that sends an
-``Idempotency-Key`` with the write (one key per intent of its user: a form
-saved, a scan) gets the first answer back for every request sent again under
-it, and the write runs once.
-
-The key is the client's and only the client's. Nothing is derived from the
-content: two identical scans of two units under two keys are two writes.
-The answer is kept in the transaction of the write, so a write that is refused
-keeps nothing, and its retry runs again. The same key with another request
-(another body, path, query or user) is refused with 422
+When the answer to a write is lost, pressing again writes twice. A client that
+sends an ``Idempotency-Key`` (one key per intent of its user) gets the first
+answer for every repeat, and the write runs once. Nothing is derived from the
+content: identical scans under two keys are two writes. The answer is kept in
+the write's transaction, so a refused write keeps nothing and its retry runs
+again. The same key with another body, path, query or user is refused with 422
 ``IDEMPOTENCY_KEY_REUSED``. Kept answers expire after :data:`KEPT_FOR`.
 
-An endpoint takes ``once: Idempotency = Depends(idempotency)`` with the same
-``get_async_db`` its write uses and runs its whole body through
-``once.run(...)``: a replay is answered before anything is checked against
-the current state, which the first write already changed.
-
-Where a module plugs in: here. A module's write endpoint takes the same
-dependency from :mod:`app.core.deps`, as the warehouse scan endpoints do.
+An endpoint takes ``once: Idempotency = Depends(idempotency)``, with the same
+``get_async_db`` its write uses, and runs its whole body through
+``once.run(...)``: a replay is answered before any check against state the
+first write changed. A module's write endpoint takes the same dependency from
+:mod:`app.core.deps`.
 """
 
 import hashlib
@@ -45,8 +37,7 @@ from app.i18n.service import get_current_lang, get_error_message
 from app.models.idempotency_key import IdempotencyKey
 from app.services.identity_service import get_current_user_context
 
-#: How long an answer is kept for its key. Long enough for any retry a person
-#: makes after a lost answer; the daily table retention deletes older rows.
+#: How long an answer is kept; table retention deletes older rows daily.
 KEPT_FOR = timedelta(hours=24)
 
 
@@ -64,10 +55,9 @@ class Idempotency:
     async def run[T](self, write: Callable[[], Awaitable[T]]) -> T | JSONResponse:
         """Answer from the kept row under this key, or write and keep the answer.
 
-        Without a key, or without an organization to keep it in, the write
-        just runs. The advisory lock makes a second request under the key
-        wait for the first to commit rather than race it; it holds until the
-        transaction ends, so the row is written before anyone else looks.
+        Without a key or an organization the write just runs. The advisory lock,
+        held to the transaction's end, makes a second request under the key wait
+        for the first to commit.
         """
         if self.key is None or self.organization_id is None:
             return await write()
@@ -126,9 +116,7 @@ async def idempotency(
 ) -> Idempotency:
     """The request's ``Idempotency-Key`` and what it names, for ``run``.
 
-    The fingerprint covers the user, the method, the path with its query and
-    the body as sent: a retry sends the same bytes, and anything else under
-    the key is a different request.
+    The fingerprint covers the user, method, path, query and body as sent.
     """
     digest = hashlib.sha256()
     for part in (

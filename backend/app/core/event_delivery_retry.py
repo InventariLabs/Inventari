@@ -1,16 +1,13 @@
 """Retry worker for event handlers that failed on a stream delivery.
 
-The bus writes an ``event_deliveries`` row when a handler raises (or outlasts
-its bound) instead of acknowledging the event and forgetting it. This worker
-runs each due row's handler again — that handler alone, never the event's
-other subscribers — and either marks it ``succeeded``, schedules the next
-attempt with doubling backoff, or, after ``MAX_HANDLER_ATTEMPTS``, parks it
-as ``dead`` (the dead-letter queue) and warns the organization's admins —
-or, for an event of no organization, the instance's superusers.
+A handler that raises or outlasts its bound leaves an ``event_deliveries``
+row. This runs each due row's handler again, never the event's other
+subscribers, and marks it ``succeeded``, reschedules it with doubling backoff,
+or after ``MAX_HANDLER_ATTEMPTS`` parks it as ``dead`` and warns the
+organization's admins (superusers for an event of no organization).
 
-Registered as a frequent local scheduled task next to the outbox relay; the
-rows are claimed with ``FOR UPDATE SKIP LOCKED``, so two nodes never run the
-same retry at once.
+A scheduled task like the outbox relay; rows are claimed with ``FOR UPDATE
+SKIP LOCKED``, so two nodes never run one retry at once.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -37,8 +34,8 @@ logger = get_logger(__name__)
 
 RETRY_BATCH_LIMIT = 50
 
-#: One unread alert per handler per day: a handler that is broken for good
-#: fails on every event, and each of them would otherwise ring the bell.
+#: One unread alert per handler per day, or a broken handler rings on every
+#: event.
 _ALERT_DEDUP_WINDOW = timedelta(days=1)
 
 _DEAD_TITLE: dict[str, str] = {
@@ -61,13 +58,9 @@ def _payload_of(row: EventDelivery) -> EventPayload:
 async def _alert_admins(db: AsyncSession, row: EventDelivery) -> list[Any]:
     """Warn whoever administers the event's owner that a handler was given up on.
 
-    An organization's event goes to that organization's admins. An event of
-    no organization — one of the installation itself — goes to the instance's
-    superusers: it is not only recorded and logged, because a log line is
-    read by nobody who could act on it.
-
-    Returns the notifications written, for the caller to publish once its
-    commit has made them real.
+    The organization's admins, or the instance's superusers for an event of no
+    organization. Returns the notifications, for the caller to publish after its
+    commit.
     """
     from app.core.public_api import core_api
     from app.services.notification_service import notification_service
@@ -85,8 +78,8 @@ async def _alert_admins(db: AsyncSession, row: EventDelivery) -> list[Any]:
         handler=row.handler,
         event=row.event,
         attempts=row.attempts,
-        # The column holds 1000 characters, and a traceback's message
-        # can be longer; the row keeps it whole.
+        # The notification column holds 1000 characters; the row keeps the
+        # whole error.
         error=(row.last_error or '—')[:300],
     )
     meta_data = {
@@ -133,9 +126,8 @@ async def _retry_one(db: AsyncSession, bus: EventBus, row: EventDelivery) -> lis
         str(row.organization_id) if row.organization_id else None,
     )
     if callback is None:
-        # Unsubscribed since (a module switched off or uninstalled): nothing
-        # will ever run it again, so waiting out the attempts only delays
-        # the alert.
+        # Unsubscribed since (module off or uninstalled): waiting out the
+        # attempts would only delay the alert.
         row.last_error = f'No handler named {row.handler} is subscribed any more'
         return await _give_up(db, row)
 
@@ -163,10 +155,9 @@ async def retry_failed_deliveries(
 ) -> int:
     """Run every due failed handler once; return how many were run.
 
-    Each row gets a session and a transaction of its own — claimed with
-    ``FOR UPDATE SKIP LOCKED``, committed as soon as its handler has run —
-    so a crash mid-batch keeps the attempts already counted, and a slow
-    handler holds one row's lock, not the batch's.
+    Each row has its own session and transaction, committed once its handler
+    has run, so a crash keeps the attempts counted and a slow handler locks one
+    row only.
     """
     from app.core.public_api import core_api
 
@@ -220,6 +211,6 @@ async def retry_failed_deliveries_once() -> None:
         if ran:
             logger.info('[EventDelivery] Retried %d failed handler(s)', ran)
     except (SQLAlchemyError, OSError) as exc:
-        # Handler failures are caught per handler; what reaches here is the
-        # log itself being unreachable, and the next tick tries again.
+        # Handler failures are caught per handler; this is the log itself
+        # being unreachable, and the next tick retries.
         logger.error('[EventDelivery] Retry batch failed: %s', exc)

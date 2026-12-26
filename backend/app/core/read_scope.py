@@ -1,19 +1,14 @@
 """Reference data read once while a document posts, not once per line.
 
-Posting a 200-line receipt asked the database for the same organization row,
-the same unit of measure and the same shelf's type again for every line: the
-database answered in microseconds, and the round trips and the ORM's work
-around each took the other twelve seconds. Inside :func:`reference_reads` a
-``SELECT`` over the tables below is answered once per distinct statement and
-parameters; every later identical one is served from what the first returned.
+Per-line reads made a 200-line receipt slow, so inside :func:`reference_reads`
+a ``SELECT`` over the tables below is answered once per distinct statement and
+parameters.
 
-Only tables a posting reads and does not write are listed, and the cache is
-dropped the moment the session writes one of them (a flush that carries a
-row of a listed table, or a bulk ``UPDATE`` / ``DELETE`` on it), when the
-transaction ends, and when the block does. A ``SELECT ... FOR UPDATE`` and a
-refresh always reach the database. The scope speaks for one session, which is
-one request's unit of work, so what it hands out are that session's own
-instances.
+Only tables a posting reads and does not write are listed. The cache is
+dropped when the session writes one (a flush of its row, or a bulk ``UPDATE``
+/ ``DELETE``), when the transaction ends, and when the block does.
+``SELECT ... FOR UPDATE`` and refreshes always reach the database. The scope
+serves one session, so it returns that session's own instances.
 """
 
 from __future__ import annotations
@@ -26,9 +21,7 @@ from sqlalchemy import event
 from sqlalchemy.orm import ORMExecuteState, Session, SessionTransaction
 from sqlalchemy.sql import ClauseElement, TableClause, visitors
 
-#: The tables whose rows a document posting reads over and over and never
-#: changes: who the organization is, what a unit converts to, what a shelf
-#: and its type are, what a product card says.
+#: Tables a posting reads repeatedly and never changes.
 _REFERENCE_TABLES: frozenset[str] = frozenset(
     {
         'organizations',
@@ -66,13 +59,10 @@ def reference_reads(db: Any) -> Iterator[None]:
 
 
 def keep_loaded(db: Any, rows: Iterable[Any]) -> None:
-    """Keep *rows* alive until the block ends, so ``db.get`` finds them without a query.
+    """Keep *rows* alive until the block ends, so ``db.get`` needs no query.
 
-    The session's identity map holds its instances weakly: a row loaded for
-    its id and dropped is forgotten, and the next ``get`` asks the database
-    again. A posting that loads the products of all its lines at once keeps
-    them here, and each line's lookup of its own product is then answered by
-    the session. Outside a block this does nothing.
+    The identity map is weak, so a row nothing holds is loaded again. Outside a
+    block this does nothing.
     """
     info = (db.sync_session if hasattr(db, 'sync_session') else db).info
     if _KEY in info:
@@ -85,8 +75,7 @@ _LAST_TABLES = 'tables_of_the_last_statement'
 def tables_of(state: ORMExecuteState) -> set[str]:
     """The names of every table the statement touches, subqueries included.
 
-    Asked by two listeners about the same statement, one after the other, so
-    the answer is kept, with the session, for the statement that is current.
+    Two listeners ask in turn, so the last answer is kept on the session.
     """
     last: tuple[ORMExecuteState, set[str]] | None = state.session.info.get(_LAST_TABLES)
     if last is not None and last[0] is state:
@@ -137,8 +126,7 @@ def _serve_repeated_reads(state: ORMExecuteState) -> Any:
     key = _cache_key(state)
     if not key:
         return None
-    # A cached answer is returned before the session's own autoflush would
-    # write a pending edit, so the edit has to drop it here.
+    # A cache hit returns before autoflush, so a pending edit drops it here.
     if _holds_a_reference_edit(state.session):
         cache.clear()
     frozen = cache.get(key)
@@ -165,9 +153,8 @@ def _drop_on_write(session: Session, _flush_context: Any, _instances: Any) -> No
 
 @event.listens_for(Session, 'after_transaction_end')
 def _drop_at_transaction_end(session: Session, transaction: SessionTransaction) -> None:
-    # A savepoint that is released keeps what it wrote, so only the end of the
-    # outermost transaction drops the answers; one that is rolled back is
-    # caught by ``_drop_on_rollback``.
+    # Only the outermost transaction's end clears: a released savepoint keeps
+    # its writes, and rollbacks go to ``_drop_on_rollback``.
     if transaction.parent is None:
         cache = session.info.get(_KEY)
         if cache:

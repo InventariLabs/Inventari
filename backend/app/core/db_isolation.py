@@ -1,30 +1,15 @@
 """Throwaway databases for migration tests, without the teardown bill.
 
-Migration tests need to upgrade into an empty database. Creating one per test
-class and dropping it afterwards is the obvious way to get that, and it was the
-single most expensive thing in the suite.
+``DROP DATABASE`` waits for a checkpoint, which under ``pytest -n auto``
+made teardowns take minutes. So each xdist worker gets one long-lived
+database, emptied on the way in with ``DROP SCHEMA public CASCADE``.
 
-``DROP DATABASE`` issues an immediate checkpoint and waits for it. Under
-``pytest -n auto`` that means every teardown blocks until Postgres has flushed
-whatever all the other workers just wrote, so the cost scales with worker count
-rather than with the test: teardowns of up to 411s on 24 workers, against 2s
-when the same file ran alone.
+Emptied rather than recreated, ``search_path`` stays ``public``: historical
+migrations name tables ``public.<name>``, so another schema would split their
+existence guards from their DDL.
 
-So this hands out one long-lived database per xdist worker and empties it
-before each use instead. ``DROP SCHEMA public CASCADE`` forces no checkpoint —
-measured at 279ms even on a badly bloated database — and because the wipe
-happens on the way *in*, teardown costs nothing at all.
-
-Emptying rather than recreating also keeps ``search_path`` pointing at
-``public``, which matters more than it looks: a dozen historical migrations
-resolve tables as ``public.<name>``, so a schema-scoped connection would make
-their existence guards inspect one namespace while their DDL wrote to another.
-
-The database also belongs to the run that made it: the name wears the run id
-(``run_scoped_db_name``) and ``drop_run_databases`` removes it when the run
-ends. A run killed outright leaves one orphan per worker, but under a name no
-later run can pick up — and the sweep that clears such an orphan has to name
-the run it means, so it cannot delete a suite that is still running.
+The name carries the run id, so a killed run's leftover is never reused and
+``drop_run_databases`` cannot hit another run.
 """
 
 from __future__ import annotations
@@ -38,14 +23,11 @@ from sqlalchemy import create_engine, text
 
 from app.config import settings
 
-# Databases this process has already created. Worker-local by construction:
-# each xdist worker is its own process, and pytest runs one test at a time
-# within a worker, so a single scratch database per worker is enough.
+# Created by this process; a worker runs one test at a time, so one scratch
+# database is enough.
 _created: set[str] = set()
 
-# Base name of the scratch databases. It lives here because the name this
-# module hands out and the sweep in ``drop_run_databases`` that removes it have
-# to agree on it — a disagreement is a leaked database.
+# Shared with the sweep in ``drop_run_databases``: a mismatch leaks databases.
 _SCRATCH_BASE = 'test_scratch'
 
 
@@ -80,19 +62,13 @@ def _ensure_database(name: str) -> None:
 def isolated_db_url(prefix: str = 'test') -> Iterator[str]:
     """Yield a URL to an empty database, reused across calls in this worker.
 
-    *prefix* is accepted for readability at call sites; the database name comes
-    from the worker id and the run id, since one scratch database per worker is
-    all a sequential worker can use at a time — and a name that wears the run
-    id cannot be mistaken for, or inherited from, another run's leftover.
+    *prefix* is only for readability: the name comes from the worker and run ids.
     """
     name = _scratch_db_name()
     _ensure_database(name)
     url = f'{settings.DATABASE_URL.rsplit("/", 1)[0]}/{name}'
 
-    # Wipe on the way in: DROP SCHEMA forces no checkpoint, so emptying costs
-    # 279ms even on a bloated database, while a DROP DATABASE here would block
-    # on every other worker's writes. What is left behind is this run's own
-    # database under this run's own name, which pytest_sessionfinish drops.
+    # Wipe on the way in; pytest_sessionfinish drops the database.
     engine = create_engine(url, isolation_level='AUTOCOMMIT')
     try:
         with engine.connect() as conn:
@@ -109,27 +85,13 @@ _run_started = False
 
 
 def controller_run_id(*, mint: bool = False) -> str:
-    """This run's identity: minted by the controller, worn by every database
-    it creates.
+    """This run's identity, worn by every database it creates.
 
-    The controller asks with ``mint=True`` before xdist spawns the workers,
-    and the workers inherit its environment, so every process of one run
-    reads the same id and every process of another run a different one. A
-    worker database built on this id can therefore never share its name with
-    a database another run created on the same server — which is the
-    collision the recovery sweeps feed on: the documented remedy for a
-    poisoned run is dropping the run's test databases, and such a sweep
-    landing on a server while a suite is still running deletes that suite's
-    databases under it, read live as dozens of "ERROR at setup — database
-    does not exist" under a summary that still counts its passed tests as
-    green.
-
-    Minting overwrites whatever the environment already holds: an
-    ``INVENTARI_TEST_RUN_ID`` exported in the shell — natural while looking
-    at orphaned databases — would otherwise be inherited through ``setdefault``, and
-    every run started from that shell would share one id. A second mint in
-    the same process (a test that imports the configuration again) keeps the
-    id it made.
+    The controller asks with ``mint=True`` before xdist spawns workers, which
+    inherit it, so a sweep for one run's databases cannot delete those of a
+    running suite. Minting overwrites an ``INVENTARI_TEST_RUN_ID`` exported in
+    the shell, or every run from it would share one id; a second mint in the
+    process keeps the first.
     """
     global _run_started
     if mint and not _run_started:
@@ -139,11 +101,9 @@ def controller_run_id(*, mint: bool = False) -> str:
 
 
 def run_scoped_db_name(base: str, worker_id: str | None) -> str:
-    """A test database name that dies with its run.
+    """A test database name unique to its run.
 
-    *worker_id* is the xdist worker suffix, or ``None`` for the single-process
-    path; either way the name is unique to one run, so a leftover from a
-    killed run is inert and a sweep aimed at another run's names is harmless.
+    *worker_id* is the xdist worker suffix, ``None`` for a single process.
     """
     if worker_id:
         return f'{base}_r{controller_run_id()}_{worker_id}'
@@ -151,16 +111,10 @@ def run_scoped_db_name(base: str, worker_id: str | None) -> str:
 
 
 def drop_run_databases(database_url: str, base: str, run_id: str) -> list[str]:
-    """Drop every database wearing this run's id, and name what was dropped.
+    """Drop every database wearing this run's id (worker and scratch ones), and
+    name what was dropped.
 
-    Two families carry a run id: the worker databases built on *base* and the
-    migration scratch databases beside them. Both are this run's to remove —
-    the scratch ones were the ones nobody removed, which is how a server
-    accumulates a database per worker per suite.
-
-    Only names carrying exactly this run's id can match, so the sweep cannot
-    reach a concurrent run's databases. ``WITH (FORCE)`` because a killed
-    worker leaves connections behind that an ordinary DROP would refuse.
+    ``WITH (FORCE)`` because a killed worker leaves connections behind.
     """
     admin_url = f'{database_url.rsplit("/", 1)[0]}/postgres'
     prefixes = (f'{base}_r{run_id}', f'{_SCRATCH_BASE}_r{run_id}')

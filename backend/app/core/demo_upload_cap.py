@@ -1,15 +1,12 @@
 """What a public demo lets strangers put on its disk.
 
-Between two resets nothing else bounds the uploads: each endpoint has a
-per-file limit, none has a total. On a demo (``INVENTARI_DEMO``) the storage
-facade asks here before every write, so the cap holds for every module that
-stores a file without each one learning about demos. Local storage only —
-the demo's compose file uses it; elsewhere the check is a no-op.
+Uploads have per-file limits but no total, so on a demo (``INVENTARI_DEMO``)
+the storage facade asks here before every write, for every module. Local
+storage only; elsewhere a no-op.
 
-Asking and writing are one step. A check made apart from the write lets every
-upload that arrives together see the same free room, and the production
-backend runs several worker processes, so the step is serialised with a file
-lock in the storage directory, which every worker shares.
+Asking and writing are one step under a file lock in the storage directory,
+shared by all worker processes, or concurrent uploads would see the same free
+room.
 """
 
 from __future__ import annotations
@@ -48,8 +45,7 @@ def _is_capped() -> bool:
 def enforce_demo_upload_cap(size: int) -> None:
     """Refuse (413) a write of *size* bytes that a demo should not accept.
 
-    Only a verdict on the room there is now: callers that go on to write hold
-    :func:`demo_upload_admission`, which keeps the room from being taken
+    A writer holds :func:`demo_upload_admission`, or the room can be taken
     between this answer and the write.
     """
     if not _is_capped():
@@ -76,10 +72,10 @@ def enforce_demo_upload_cap(size: int) -> None:
 
 
 async def _take_the_lock() -> int:
-    """Hold the instance-wide lock, waiting without parking a thread.
+    """Take the instance-wide lock without parking a thread.
 
     A blocking ``flock`` in the thread pool would let waiting uploads fill it
-    and leave the holder without a thread to write with.
+    and leave the holder no thread to write with.
     """
     root = settings.FILE_STORAGE_LOCAL_PATH
     os.makedirs(root, exist_ok=True)
@@ -98,10 +94,10 @@ async def _take_the_lock() -> int:
 
 @asynccontextmanager
 async def demo_upload_admission(size: int) -> AsyncIterator[None]:
-    """Admit a write of *size* bytes and keep the room until the write is done.
+    """Admit a write of *size* bytes and hold the room until it is done.
 
-    Raises the 413 of :func:`enforce_demo_upload_cap` without writing anything.
-    The lock is the open file's, so it goes with the process if one dies.
+    Raises the 413 of :func:`enforce_demo_upload_cap` before any write. The
+    lock belongs to the open file, so it goes with a dying process.
     """
     if not _is_capped():
         yield

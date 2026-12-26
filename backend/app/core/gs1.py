@@ -1,23 +1,20 @@
 """What a GS1 code says about the goods it is printed on.
 
-A supplier's label carries the product's GTIN and, often, the lot and its
-dates, in one of two syntaxes:
+Two syntaxes are read:
 
-* an **element string** — GS1-128, GS1 DataMatrix, GS1 QR — either as printed
-  under the symbol, ``(01)09506000134352(17)261231(10)AB12``, or as a reader
-  sends it: ``010950600013435217261231`` + ``10AB12``, where a variable-length
-  field followed by another ends with FNC1 (ASCII 29), sometimes behind a
-  symbology identifier (``]C1``, ``]d2``, ``]Q3``);
-* a **GS1 Digital Link** — an address on any domain with ``/01/{gtin}`` in its
+* an **element string** (GS1-128, DataMatrix, QR), either as printed under the
+  symbol, ``(01)09506000134352(17)261231(10)AB12``, or as a reader sends it,
+  ``010950600013435217261231`` + ``10AB12``, where a variable-length field
+  followed by another ends with FNC1 (ASCII 29), sometimes behind a symbology
+  identifier (``]C1``, ``]d2``, ``]Q3``);
+* a **GS1 Digital Link**: an address on any domain with ``/01/{gtin}`` in its
   path, the lot as ``/10/{lot}`` and the dates in its query.
 
-A lot has no fixed length, so a string with no separator, no brackets and no
-address cannot show where one ends: a lot that reads as running into a date
-is then left out, not guessed.
+A lot has no fixed length: with no separator, brackets or address, one that
+reads as running into a date is left out, not guessed.
 
-Four elements are read: the GTIN (01), the lot (10), the best-before date (15)
-and the expiry date (17). Every other one is stepped over. The address of a
-Digital Link is read as text; nothing is ever fetched from it.
+Only the GTIN (01), lot (10), best-before (15) and expiry (17) are read. A
+Digital Link is parsed as text and never fetched.
 """
 
 from __future__ import annotations
@@ -31,19 +28,17 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from app.core.barcode import gtin_check_digit, is_carton_gtin
 
-#: FNC1 as a reader transmits it between two elements.
+#: FNC1 as a reader transmits it.
 SEPARATOR = '\x1d'
 
-#: What a reader set to name the symbology puts in front of a GS1 code.
+#: Symbology identifiers a reader may put in front of a GS1 code.
 _SYMBOLOGY_IDENTIFIERS = (']C1', ']d2', ']Q3')
 
-#: The longest lot number AI 10 holds. A longer one is two fields run into
-#: each other by a reader that dropped the separator.
+#: AI 10's limit; a longer lot is two fields a reader ran together.
 _MAX_LOT_LENGTH = 20
 
-#: The elements whose length GS1 predefines, by the first two digits of the
-#: identifier: the length of identifier and data together. Any other element
-#: runs to the next separator.
+#: Predefined lengths (identifier plus data) by the identifier's first two
+#: digits; other elements run to the next separator.
 _PREDEFINED_LENGTHS = {
     '00': 20,
     '01': 16,
@@ -87,29 +82,28 @@ class Gs1Code:
 
     @property
     def is_carton(self) -> bool:
-        """Whether the GTIN names a pack of a product, or a variable-measure
-        item, rather than the product itself."""
+        """Whether the GTIN names a pack or a variable-measure item, not the
+        product itself."""
         return is_carton_gtin(self.gtin)
 
     @property
     def product_code(self) -> str:
-        """The GTIN as a product stores it: a GTIN-14 that only pads a
-        shorter number with a leading zero is that GTIN-13."""
+        """The GTIN as a product stores it: a zero-padded GTIN-14 is its
+        GTIN-13."""
         return self.gtin[1:] if self.gtin.startswith('0') else self.gtin
 
     @property
     def lot_date(self) -> date | None:
-        """The date the lot is kept under: its expiry, and without one its
-        best-before."""
+        """The lot's date: the expiry, else the best-before."""
         return self.expiry or self.best_before
 
 
 def parse_gs1(code: str, *, today: date | None = None) -> Gs1Code | None:
     """Read *code* as a GS1 element string or Digital Link.
 
-    ``None`` for anything else, and for a code whose GTIN is absent or fails
-    its check digit: such a code names no product, so it is looked up as the
-    text it is. *today* decides the century of the two-digit years.
+    ``None`` for anything else, and when the GTIN is absent or fails its check
+    digit, so the code is looked up as plain text. *today* decides the century
+    of two-digit years.
     """
     text = code.strip(' \t\r\n')
     link = text[:8].lower().startswith(('http://', 'https://'))
@@ -137,16 +131,16 @@ def parse_gs1(code: str, *, today: date | None = None) -> Gs1Code | None:
 
 
 def _shows_field_ends(text: str) -> bool:
-    """Whether an element string says where its variable-length fields end:
-    by brackets, or by a separator past the one a symbol may open with."""
+    """Whether brackets, or a separator other than a leading one, show where
+    variable-length fields end."""
     if text.startswith(_SYMBOLOGY_IDENTIFIERS):
         text = text[3:]
     return text.startswith('(') or SEPARATOR in text.lstrip(SEPARATOR)
 
 
 def _runs_into_a_date(lot: str, today: date) -> bool:
-    """Whether *lot* ends in what reads as a best-before or expiry element. A
-    lot of exactly that length is a lot: none is empty."""
+    """Whether *lot* ends in what reads as a date element. An exact element's
+    length is a lot, since a lot is never empty."""
     return (
         len(lot) > 8
         and lot[-8:-6] in ('15', '17')
@@ -175,9 +169,8 @@ def _element_string_elements(text: str) -> Iterable[tuple[str, str]]:
             if parts[0] == ''
             else []
         )
-    # With nothing to say it is GS1 — no identifier, no separator — only a
-    # string that opens with a GTIN and is longer than any plain barcode is
-    # read as one.
+    # With neither identifier nor separator, only a string that opens with 01
+    # and is long enough for a GTIN element is read as GS1.
     if not (
         marked
         or SEPARATOR in text
@@ -199,8 +192,8 @@ def _raw_elements(text: str) -> Iterable[tuple[str, str]]:
             end = len(text) if end < 0 else end
         else:
             end = at + length
-        # The identifiers read here are two digits long, so a longer one
-        # (240, 3103…) leaves its own digits in a value nothing looks up.
+        # The identifiers read here have two digits; a longer one (240, 3103…)
+        # leaves digits in a value nothing looks up.
         yield text[at : at + 2], text[at + 2 : end]
         at = end
 
@@ -211,8 +204,8 @@ def _digital_link_elements(text: str) -> Iterable[tuple[str, str]]:
     except ValueError:
         return []
     segments = [unquote(segment) for segment in parts.path.split('/')]
-    # The path may start with anything the domain's owner likes; the GTIN's
-    # own segment opens the identification, and qualifiers follow in pairs.
+    # The domain owner's path may precede; 01 with a valid GTIN opens the
+    # identification, then qualifiers come in pairs.
     start = next(
         (
             index
@@ -231,10 +224,10 @@ def _digital_link_elements(text: str) -> Iterable[tuple[str, str]]:
 
 
 def _date(value: str | None, today: date) -> date | None:
-    """A YYMMDD element as a date; day 00 is the last day of the month.
+    """A YYMMDD element as a date; day 00 is the month's last day.
 
-    The century is the one GS1 General Specifications 7.12 gives: the year
-    lands no more than 49 years ahead of this one and no more than 50 behind.
+    Century per GS1 General Specifications 7.12: at most 49 years ahead of this
+    year and 50 behind.
     """
     if not value or len(value) != 6 or not (value.isascii() and value.isdigit()):
         return None

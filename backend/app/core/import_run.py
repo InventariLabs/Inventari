@@ -1,11 +1,9 @@
 """The file import in flight, so that what it writes can say so.
 
-A row an import creates or changes goes through the same writers a form, an
-API call and an assistant go through. The import therefore travels beside the
-call rather than through it, the way the API key does (``audit_actor``): the
-importer opens :func:`import_run`, and the history, the journal and the
-movement writer ask :func:`current_import`. A background job runs the importer
-in its own task, so the run it opens is its own.
+Imports use the same writers as forms, the API and assistants, so the import
+travels beside the call, like the API key in ``audit_actor``: the importer
+opens :func:`import_run`, and the history, journal and movement writer ask
+:func:`current_import`. A background job's run is its own task's.
 """
 
 from __future__ import annotations

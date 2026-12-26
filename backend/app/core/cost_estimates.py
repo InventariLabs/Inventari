@@ -1,8 +1,8 @@
 """Supplier-price port for indicative costs; accounting still uses layers.
 
-The owning feature registers the provider at import, like the period guard.
-Without it the Core estimate has only cost layers to ask. Providers return
-rates per stock unit in the requesting organization's currency.
+The owning feature registers the provider at import; without one the estimate
+has only cost layers. Providers return rates per stock unit in the
+organization's currency.
 """
 
 from collections.abc import Awaitable, Callable
@@ -55,9 +55,7 @@ _typed_provider: TypedPriceProvider | None = None
 def register_typed_price_provider(provider: TypedPriceProvider) -> None:
     """Register the feature-owned reader of prices typed on a product.
 
-    The last answer the estimate policy asks, after the cost layers, a
-    supplier's quote and the last purchase. A feature that prices products by hand owns the table
-    and registers the reader; Core keeps the order of the answers.
+    Asked last, after cost layers, a supplier's quote and the last purchase.
     """
     global _typed_provider
     _typed_provider = provider

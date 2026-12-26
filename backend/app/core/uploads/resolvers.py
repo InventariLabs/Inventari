@@ -1,11 +1,8 @@
 """Core-owned upload path resolvers.
 
-The single serving route ``GET /uploads/{filepath}`` verifies ownership before
-serving any file. Each upload family (item cover, item attachment, recipe cover,
-equipment attachment, …) records ownership differently, so resolution is
-delegated to :class:`UploadPathResolver` contributions. This module holds the
-two resolvers owned by Core; modules register their own via the
-``upload_path_resolvers`` contribution point.
+``GET /uploads/{filepath}`` verifies ownership before serving, through
+:class:`UploadPathResolver` contributions. These are Core's; modules add theirs
+at the ``upload_path_resolvers`` contribution point.
 """
 
 from uuid import UUID
@@ -17,7 +14,7 @@ from app.core.contributions import OwnedFileMeta, UploadPathResolver
 from app.core.public_api import core_api
 from app.models.item import Item
 
-# file extension → MIME type, for cover images that have no DB content_type.
+# Cover images have no content_type in the database.
 _EXT_TO_MIME: dict[str, str] = {
     'jpg': 'image/jpeg',
     'jpeg': 'image/jpeg',
@@ -29,24 +26,15 @@ _EXT_TO_MIME: dict[str, str] = {
 
 
 class ItemCoverResolver(UploadPathResolver):
-    """Resolve ``<org_id>/items/<item_id>/cover.<digest>.<ext>`` — the item cover image.
+    """Resolve ``<org_id>/items/<item_id>/cover.<digest>.<ext>``, the item cover.
 
-    Cover uploads (_items_images.py) write the file and set ``item.image_url``
-    but never create an attachment row, so ownership is verified by finding
-    the item's id in the asking organization — one query, not the record with
-    its relations, since a list of cards asks this once per picture. The
-    read reaches archived records too: an archive is a soft delete, the record
-    keeps its cover, and its card still renders it. Removing the cover stays
-    live-only on its own route. The
-    ``<org>`` segment is checked hard: a path that does not name the asking
-    organization as its first segment is never resolved here, whatever the
-    rest of it looks like.
+    A cover has no attachment row, so ownership is the item's id in the asking
+    organization: one query, as a list asks once per picture. Archived items
+    resolve too, since their cards still show the cover; removing one stays
+    live-only on its own route.
 
-    A cover URL stored before the org-scoped move lacks that segment
-    (``items/<item_id>/cover.<digest>.<ext>``) and is deliberately unresolved: the
-    record is not migrated — dev/demo stores reset with their stacks — so
-    the screen shows no cover rather than this route reaching for a path
-    outside the caller's namespace.
+    A path not starting with the asking organization is never resolved, including
+    URLs stored without the segment, which are deliberately not migrated.
     """
 
     async def resolve(
@@ -83,13 +71,11 @@ class ItemCoverResolver(UploadPathResolver):
 
 
 class AttachmentResolver(UploadPathResolver):
-    """Resolve ``<org_id>/attachments/{item_id}/{file}`` — files tracked in
-    ``item_attachments``.
+    """Resolve ``<org_id>/attachments/{item_id}/{file}``, the
+    ``item_attachments`` files.
 
-    The organization segment is the storage layer's own prefix
-    (``save_for_org_async``) and is checked before anything is looked up; the row
-    is then found by its file_path, org-filtered through the item's storage
-    location, which is where the type and the display name come from.
+    The organization segment is checked first; the row is found by file_path,
+    org-filtered through the item's storage location.
     """
 
     async def resolve(
@@ -118,13 +104,7 @@ class AttachmentResolver(UploadPathResolver):
 
 
 class OrganizationLogoResolver(UploadPathResolver):
-    """Resolve ``<org_id>/organizations/logo.<ext>`` — the organization logo.
-
-       The path is org-prefixed by the storage layer itself (``save_for_org_async``),
-       so ownership is verified by loading the organization (``get_async`` is
-       already org-scoped). Without this resolver the logo could not be served
-    back to the settings UI.
-    """
+    """Resolve ``<org_id>/organizations/logo.<ext>``, for the settings UI."""
 
     async def resolve(
         self,
@@ -155,7 +135,7 @@ class OrganizationLogoResolver(UploadPathResolver):
         )
 
 
-# Ordered: core resolvers consulted first, then any module contributions.
+# Core resolvers are consulted first, then module contributions.
 CORE_RESOLVERS: list[UploadPathResolver] = [
     ItemCoverResolver(),
     AttachmentResolver(),

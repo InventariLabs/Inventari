@@ -1,11 +1,7 @@
-"""The one way a location's path is written: ``Main Warehouse › Zone A › Shelf 1``.
+"""The one way a location path is written: ``Main Warehouse › Zone A › Shelf 1``.
 
-The screens, the exports, the sentences a refusal prints and the picking
-sheets all name a place by the chain of names above it, and the chain is
-joined with one character everywhere. It is not ``→``: that arrow says a
-document's goods went *from* one place *to* another, and a path written with
-it read as a journey. The frontend writes the same separator
-(``LOCATION_PATH_SEPARATOR`` in ``utils/helpers``).
+Not ``→``, which means goods moved from one place to another. The frontend
+uses the same separator (``LOCATION_PATH_SEPARATOR`` in ``utils/helpers``).
 """
 
 from collections.abc import Iterable

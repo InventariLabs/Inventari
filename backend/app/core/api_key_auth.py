@@ -1,19 +1,9 @@
 """API-key resolution registry — inversion of the Core → api_keys dependency.
 
-API keys are owned by the ``api_keys`` module: the table, the hashing, the
-expiry and revocation rules, the last-used debounce. Core authentication still
-has to accept them, but Core must not import a feature module.
-
-The module registers its resolver here; Core asks who the key belongs to and
-which key it is. Deliberately narrow: the registry hands back an
-:class:`ApiKeyIdentity` — the owner's id, what the key may do, and the key's
-prefix and name — rather than letting a module ORM object cross the boundary,
-where it would become an implicit contract. The journal needs the prefix and
-the name for the one question the table cannot answer once a key is revoked:
-what did this key do.
-
-Absence is a no-op: with the module gone there are no API keys to honour, so
-resolution returns ``None`` and the caller rejects the credential as invalid.
+The ``api_keys`` module owns keys; Core authentication must accept them
+without importing a feature module. The module registers here and hands back
+an :class:`ApiKeyIdentity`, not an ORM object, so no implicit contract
+crosses the boundary. Without the module every key is invalid.
 """
 
 from __future__ import annotations
@@ -34,17 +24,16 @@ if TYPE_CHECKING:
 class ApiKeyIdentity:
     """What Core authentication needs from a resolved key.
 
-    ``key_prefix`` is the start of the raw key (``inv_live_`` and six characters,
-    the same string the API Keys screen shows), never the key itself — the raw
-    value is not stored anywhere and must not travel.
+    ``key_prefix`` is the start of the raw key, as the API Keys screen shows it;
+    the raw value is never stored and must not travel.
     """
 
     user_id: UUID
     key_prefix: str
     #: What its owner called the key, for the journal to name it by.
     name: str = ''
-    #: The permission keys the key was issued with — the whole of what it may
-    #: do, whatever its owner may.
+    #: The permission keys the key was issued with: all it may do, whatever its
+    #: owner may.
     permissions: frozenset[str] = field(default_factory=frozenset)
     #: Empty for an ordinary key; otherwise the scopes the key was issued for,
     #: which confine it to the endpoints that guard their permissions.
@@ -69,11 +58,8 @@ def clear_api_key_resolver() -> None:
 
 
 async def resolve_api_key(db: AsyncSession, raw_key: str) -> ApiKeyIdentity | None:
-    """Return the identity a valid API key carries, else ``None``.
-
-    ``None`` covers both "no such key" and "the api_keys module is not
-    installed" — from the caller's side those are the same answer: this
-    credential does not authenticate anyone.
+    """Return the identity a valid API key carries, else ``None`` (also without
+    the api_keys module).
     """
     identity = None if _resolver is None else await _resolver(db, raw_key)
     # Only a key accepted here may count as a client of its own; see
@@ -82,10 +68,8 @@ async def resolve_api_key(db: AsyncSession, raw_key: str) -> ApiKeyIdentity | No
     return identity
 
 
-#: Says why a refused key was refused — ``'unknown'``, ``'expired'`` or
-#: ``'revoked'`` — or ``None`` when the refusal has no reason worth a sentence
-#: of its own (the organization lost the module, the owner moved on). The
-#: module answers from its own table; Core only turns the answer into a message.
+#: Says why a key was refused (``'unknown'``, ``'expired'``, ``'revoked'``), or
+#: ``None`` for no reason worth a sentence (module lost, owner moved on).
 ApiKeyRefusalFn = Callable[['AsyncSession', str], Awaitable['str | None']]
 
 _refusal_explainer: ApiKeyRefusalFn | None = None
@@ -98,20 +82,15 @@ def register_api_key_refusal_explainer(fn: ApiKeyRefusalFn) -> None:
 
 
 async def explain_api_key_refusal(db: AsyncSession, raw_key: str) -> str | None:
-    """Why ``raw_key`` was refused, for the script on the other side of the 401.
-
-    A typo, a key past its date and a key taken away call for three different
-    next steps, and one sentence for all of them left the caller guessing.
-    """
+    """Why ``raw_key`` was refused, for the script on the other side of the 401."""
     if _refusal_explainer is None:
         return None
     return await _refusal_explainer(db, raw_key)
 
 
 #: Loads, in one query, a check telling an issued, active key from any other
-#: value. The rate limiter asks it in place of a lookup per key once a sender
-#: has spent its lookups (``app.core.limiter``); the check closes over the
-#: module's own hashing, which stays on its side of the boundary.
+#: value; the rate limiter uses it after a sender has spent its lookups
+#: (``app.core.limiter``). The hashing stays in the module.
 IssuedApiKeysFn = Callable[['AsyncSession'], Awaitable[Callable[[str], bool]]]
 
 _issued_api_keys: IssuedApiKeysFn | None = None
@@ -136,29 +115,20 @@ async def load_issued_api_keys(db: AsyncSession) -> Callable[[str], bool]:
 
 # --- Key scopes ---------------------------------------------------------------
 #
-# A scoped key is issued for one job — a print agent on a Raspberry Pi next to
-# the printer — and must not be able to do anything else. Its permission list
-# alone cannot say that: the reads every member needs (the shell, one's own
-# account, the units of measure) ask for no permission at all, so a key
-# holding nothing still reads them. A scope is therefore a list of
-# permissions, registered by the module that guards them, and a key issued for
-# it reaches only the endpoints that guard one of those permissions; every
-# other endpoint, including the ones that guard nothing, refuses it. Deny by
-# default: a scope nobody registered (its module gone) admits no endpoint.
-#
-# A list of URL prefixes would let a renamed route silently change what a
-# scoped key reaches. A permission is the name the endpoint itself declares,
-# so the route and the scope cannot drift apart.
+# A scoped key does one job (e.g. a print agent). Its permission list alone
+# cannot confine it: reads every member needs (shell, account, units) ask for
+# no permission. So a scope is a list of permissions, and its key reaches only
+# endpoints guarding one of them; all others, unguarded ones included, refuse
+# it, and an unregistered scope admits nothing. Permissions rather than URL
+# prefixes, so a renamed route cannot change what a key reaches.
 
-#: The attribute a permission guard carries naming the permissions it checks
-#: (set by ``require_permission`` and ``require_read_write``), which is how a
-#: route is read for the permissions it guards.
+#: Attribute of a permission guard naming the permissions it checks (set by
+#: ``require_permission`` and ``require_read_write``).
 GUARDED_PERMISSIONS_ATTR = '__guarded_permissions__'
 
 _scopes: dict[str, tuple[str, ...]] = {}
 
-#: Where a route keeps what it guards once read: the route table is built
-#: once, and walking a dependency tree on every request would not be.
+#: Per-route cache, so the dependency tree is not walked on every request.
 _GUARDED_CACHE_ATTR = '_api_key_guarded_permissions'
 
 
@@ -173,11 +143,10 @@ def api_key_scopes() -> dict[str, tuple[str, ...]]:
 
 
 def api_key_permission_catalog() -> dict[str, object]:
-    """Every permission a key could name: the catalogue the roles editor offers.
+    """Every permission a key could name: the roles editor's catalogue.
 
-    The same catalogue, so a key and a role name and label a permission alike.
-    Grouped as the roles editor groups it — system first, then per module —
-    so the issuing module can leave out the modules an organization has off.
+    Grouped system first, then per module, so the issuing module can leave out
+    modules the organization has off.
     """
     from app.core.module_registry import module_registry
 
@@ -200,9 +169,8 @@ def _guarded_permissions(dependant: Any) -> frozenset[str]:
 def api_key_scopes_admit(scopes: Iterable[str], route: Any) -> bool:
     """Whether a key of ``scopes`` may call ``route``.
 
-    True when the route guards at least one permission of those scopes; the
-    guard itself then decides whether the key holds it. A request with no
-    route resolved, or a route that guards nothing, admits no scoped key.
+    True when the route guards a permission of those scopes; the guard then
+    decides. No route, or an unguarded one, admits no scoped key.
     """
     dependant = getattr(route, 'dependant', None)
     if dependant is None:

@@ -18,9 +18,8 @@ from app.core.contracts import API_KEY_HEADER, API_KEY_PREFIX
 def _jwt_subject(token: str) -> str | None:
     """Extract the subject from a signed JWT without a DB lookup.
 
-    The signature is verified (cheap HMAC) so a forged token cannot claim an
-    arbitrary user bucket; expiry is ignored — an expired-but-authentic token
-    still identifies the client for rate limiting.
+    The signature is verified so a forged token cannot claim a user's bucket;
+    expiry is ignored, as an expired token still identifies the client.
     """
     try:
         payload = jwt.decode(
@@ -40,17 +39,12 @@ def _api_key_bucket(raw_key: str) -> str:
     return f'apikey:{hashlib.sha256(raw_key.encode()).hexdigest()[:16]}'
 
 
-# The buckets of the API keys authentication has accepted, the most recent
-# last, each with the moment it stops counting. A key header taken on trust is
-# a new client per made-up value: rotating unissued keys met a fresh count on
-# each one. A key therefore earns a bucket of its own only once
-# ``resolve_api_key`` has accepted it — the rate-limit middleware asks it
-# before counting a key-shaped credential this process does not know yet
-# (``unverified_api_key``), so an issued key has its own allowance from its
-# first request on any worker. A refusal forgets the key at once; an accepted
-# one is asked about again after the time-to-live, so a revoked or expired key
-# stops counting as a client of its own even on routes that never
-# authenticate it.
+# Buckets of API keys authentication has accepted, most recent last, each with
+# its expiry. A key header taken on trust would give every made-up value a
+# fresh count, so a key earns a bucket only once ``resolve_api_key`` accepted
+# it (the middleware asks first for unknown ones, ``unverified_api_key``). A
+# refusal forgets it at once; the TTL stops a revoked key counting on routes
+# that never authenticate it.
 _ISSUED_API_KEYS_REMEMBERED = 10_000
 _ISSUED_API_KEY_TTL_SECONDS = 60.0
 _issued_api_key_buckets: OrderedDict[str, float] = OrderedDict()
@@ -68,15 +62,11 @@ def record_api_key_verdict(raw_key: str, *, issued: bool) -> None:
         _issued_api_key_buckets.popitem(last=False)
 
 
-# The database check above is work a sender can ask for with nothing but a
-# header, and a refusal is never remembered, so a sender over its allowance
-# could keep it going by repeating — or rotating — forged keys. Each sender
-# (by address) therefore gets a fixed number of lookups per window, spent when
-# one starts and returned if the key proves to be issued; past it, only a key
-# on the issued-key list the rate-limit middleware keeps is looked up
-# (``app.core.limiter_middleware``), and any other key-shaped credential
-# counts under whoever sent it, as any unissued key does. An accepted lookup
-# costs nothing of it.
+# A sender can ask for that database check with nothing but a header, and a
+# refusal is not remembered. So each address gets a fixed number of lookups
+# per window, returned when the key proves issued; past it only keys on the
+# middleware's issued-key list are looked up (``app.core.limiter_middleware``)
+# and others count under the sender.
 _FORGED_LOOKUPS_PER_WINDOW = 20
 _FORGED_LOOKUP_WINDOW_SECONDS = 60.0
 _FORGED_LOOKUP_SENDERS_REMEMBERED = 10_000
@@ -86,10 +76,8 @@ _forged_lookups: OrderedDict[str, tuple[float, int]] = OrderedDict()
 def reserve_api_key_lookup(request: Request) -> bool:
     """Spend one of the sender's lookups, if it has any left.
 
-    The lookup is charged when it starts, not when it is refused: requests
-    that are all in flight before the first answer comes back would otherwise
-    all pass the check. :func:`refund_api_key_lookup` gives it back when the
-    key turns out to be issued.
+    Charged at the start, or concurrent requests would all pass;
+    :func:`refund_api_key_lookup` returns it for an issued key.
     """
     sender = get_remote_address(request)
     now = time.monotonic()
@@ -131,8 +119,7 @@ def _presented_api_key(request: Request) -> tuple[str, str]:
 def unverified_api_key(request: Request) -> str | None:
     """A key-shaped credential this process has no current verdict on.
 
-    Only a value with the issued prefix can be a key at all, so anything else
-    is never looked up and simply counts as whoever sent it.
+    A value without the issued prefix is never looked up.
     """
     api_key, _ = _presented_api_key(request)
     if api_key.startswith(API_KEY_PREFIX) and not _is_known_issued(api_key):
@@ -143,9 +130,8 @@ def unverified_api_key(request: Request) -> str | None:
 def get_client_key(request: Request) -> str:
     """Rate-limit bucket key: issued API key > JWT user > client IP.
 
-    Behind a reverse proxy the client IP is only correct if the server trusts
-    proxy headers — prod gunicorn runs with ``--forwarded-allow-ips`` so
-    ``request.client.host`` is the real client, not the Caddy peer.
+    Behind a reverse proxy the client IP is right only if the server trusts proxy
+    headers (prod gunicorn: ``--forwarded-allow-ips``).
     """
     api_key, token = _presented_api_key(request)
     if api_key and _is_known_issued(api_key):
@@ -157,23 +143,16 @@ def get_client_key(request: Request) -> str:
     return f'ip:{get_remote_address(request)}'
 
 
-# Initialize limiter with Redis backend if available, otherwise memory.
-# Eviction-critical: prefers the dedicated noeviction instance so an
-# allkeys-lru cache flush can never drop rate-limit counters.
+# Redis if configured, else memory; the dedicated noeviction instance is
+# preferred so an allkeys-lru flush cannot drop counters.
 #
-# The default limit is a provider that takes no argument, read from settings on
-# every request. slowapi only feeds a request to a callable limit provider on
-# decorated routes; from the middleware, which is where default limits are
-# applied, the provider is called without one and a provider taking a ``key``
-# argument raises on every request. Per-client differentiation belongs in
-# ``key_func`` (the bucket) and in ``@limiter.limit`` on individual endpoints
-# (the value). Reading the setting late is also what lets a test set a ceiling
-# of its own.
+# The default limit is a provider with no argument: from the middleware
+# slowapi calls it without one, so a ``key`` argument would raise on every
+# request. Per-client keys belong in ``key_func``, per-endpoint values in
+# ``@limiter.limit``. Read per request, so a test can set its own ceiling.
 #
-# ``key_style='endpoint'`` makes a bucket the client and the handler function,
-# not the client and the URL. With the default (``'url'``) every value of a path
-# parameter was a URL of its own, so a token or code guessed one value at a time
-# met a fresh count on each guess and never reached the ceiling.
+# ``key_style='endpoint'``: with ``'url'`` every path-parameter value is its
+# own bucket, so guessing tokens one by one never reaches the ceiling.
 def _default_limit() -> str:
     return settings.RATE_LIMIT_PER_IP
 
@@ -188,26 +167,13 @@ limiter = Limiter(
 
 
 def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded) -> Response:
-    """Answer a refused request in the envelope every other error uses.
+    """Answer a refused request in the usual envelope:
+    ``{"detail": {"code", "message", "limit", "lang"}}``, ``limit`` being the
+    ceiling hit (``10 per 1 minute``), with the limiter's headers.
 
-    slowapi's stock handler answers ``{"error": "Rate limit exceeded: ..."}``
-    — the only error in the API with a top-level key of its own, so a client
-    had to look under two keys to find a refusal's message. The refusal is
-    ordinary now: ``{"detail": {"code", "message", "limit"}}``, where ``limit``
-    is the ceiling that was hit (``10 per 1 minute``), kept as a field rather
-    than only inside the sentence. Whatever headers the limiter is configured
-    to add are still added to the refusal.
-
-    Deliberately synchronous: the default limits are enforced from
-    ``RouterAwareSlowAPIMiddleware``, whose ``sync_check_limits`` falls back
-    to slowapi's own handler for a coroutine handler. An ``async def`` here
-    would cover the decorator paths only and leave the middleware answering
-    the old shape.
-
-    The language is read from the request, not from ``get_current_lang()``:
-    the middleware is the outermost one, so a default limit refuses before
-    ``LanguageMiddleware`` has set the request language, and a Polish reader
-    past the default ceiling was answered in English.
+    Synchronous on purpose: ``RouterAwareSlowAPIMiddleware`` falls back to
+    slowapi's handler for a coroutine. The language comes from the request: the
+    middleware refuses before ``LanguageMiddleware`` has set it.
     """
     from app.i18n.service import get_error_message, get_language_from_accept_header
 

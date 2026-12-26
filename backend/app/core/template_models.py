@@ -12,11 +12,11 @@ from app.database import Base
 
 
 class DocumentTemplate(Base):
-    """User-configurable document templates stored in the database.
+    """User-configurable document templates.
 
-    Each template belongs to a module (``equipment``, ``warehouse``, ``purchase_orders``)
-    and has a ``document_type`` discriminator that is module-specific (plain string, no enum).
-    The ``is_default`` field is constrained to one default per ``(organization_id, module, document_type)``.
+    ``module`` is one of ``equipment``, ``warehouse``, ``purchase_orders``;
+    ``document_type`` is a module-specific plain string. One ``is_default`` per
+    ``(organization_id, module, document_type)``.
     """
 
     __tablename__ = 'document_templates'
@@ -57,11 +57,9 @@ class DocumentTemplate(Base):
         default=1,
         nullable=False,
     )
-    # Where a copied built-in came from, and what it looked like at the
-    # time. A copy belongs to the organization and is never touched by an
-    # upgrade — but an organization that copied a layout in 2026 and has been
-    # printing it ever since had no way to find out that the built-in it came
-    # from has moved on. ``None`` on a template written from scratch.
+    # The built-in a copy came from and its checksum then, to tell when the
+    # built-in has moved on; upgrades never touch the copy. ``None`` if
+    # written from scratch.
     source_builtin: Mapped[str | None] = mapped_column(
         String(255),
         nullable=True,
@@ -80,11 +78,8 @@ class DocumentTemplate(Base):
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        # Stamped in Python, not by ``now()``: Postgres' now() is the
-        # transaction's start, so templates created in one transaction (the
-        # built-in seeding, which is one by design now) would all carry the
-        # same instant and the newest-first list would have no order to sort
-        # by. Microseconds from datetime.now separate them.
+        # Stamped in Python: Postgres ``now()`` is the transaction's start, so
+        # built-ins seeded together would tie in the newest-first list.
         default=lambda: datetime.now(UTC),
         server_default=func.now(),
     )

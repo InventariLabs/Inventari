@@ -1,46 +1,26 @@
 """Central retry for serialization failures and deadlocks.
 
-The database answers a deadlock (SQLSTATE ``40P01``) or a serialization
-conflict (``40001``) by killing the transaction, and before this module
-that answer went straight to the client as a 500. The architecture keeps
-concurrency conflicts out with careful locks (ADR-020 and its siblings),
-but no lock discipline can exclude two paths that lock the same rows in
-opposite orders — for those, the caller has to try again. Odoo retries
-every RPC up to five times on exactly these two codes; this is the same
-net under the paths the locks do not cover.
+The database kills a transaction on a deadlock (``40P01``) or serialization
+conflict (``40001``). Locks (ADR-020 and siblings) cannot exclude every two
+paths locking the same rows in opposite orders, so the request is replayed.
 
-The retry is a pure ASGI middleware, not a route wrapper, because the
-route tree cannot be walked: from FastAPI 0.141 on, an
-``include_router`` parks a lazy ``_IncludedRouter`` in the parent and
-materialises its own route copies at match time, so touching the
-original route objects covers nothing that was included. The middleware
-sees every request the app sees, whatever the router does underneath.
+A pure ASGI middleware, not a route wrapper: from FastAPI 0.141,
+``include_router`` materialises route copies at match time, so wrapping the
+original routes covers nothing included.
 
-Retrying a request is only safe when the failed transaction had no
-effects the rollback cannot undo: a mail already sent, a webhook already
-delivered, a file already written, an LLM already billed, an event
-already published to the stream. Outbox rows are exempt — they only
-leave the database after the commit succeeds, so a rolled-back attempt
-never publishes them. That rule is enforced by mechanism, not by
-convention: the choke points that perform external effects
-(:meth:`EventBus.emit`, the email entry points, the file-storage writes,
-the LLM clients, webhook delivery) call :func:`mark_external_effect`,
-and the middleware below refuses a replay once anything has marked the
-attempt. Nothing marks it, the transaction rolls back whole, and the
-replay is indistinguishable from a first attempt.
+A replay is safe only if the failed attempt did nothing a rollback cannot
+undo (mail, webhook, file, LLM bill, published event). Outbox rows are
+exempt: they leave only after the commit. The places performing such effects
+(:meth:`EventBus.emit`, email, file-storage writes, LLM clients, webhook
+delivery) call :func:`mark_external_effect`, and a marked attempt is not
+replayed.
 
-The replay re-enters only the app: one request keeps one request id, one
-rate-limit count and one performance record, and the outer middlewares
-build their headers once. Two further gates, both mechanical:
+Two more gates:
 
-* **A started response.** The replay only ever happens before the first
-  byte; once ``http.response.start`` left, the caller holds half an
-  answer and the failure stands.
-* **A replayable body.** The body is recorded as the first attempt reads
-  it, under a byte cap from settings — an upload is never buffered just
-  so it could be retried, and what is not buffered cannot be replayed.
-  A handler that never read the body leaves the original channel
-  intact, and the retry takes it as is.
+* **A started response** is never replayed: the caller holds half an answer.
+* **A replayable body**: it is recorded as the first attempt reads it, under
+  a byte cap from settings. A handler that never read it leaves the original
+  channel intact for the retry.
 """
 
 from __future__ import annotations
@@ -57,40 +37,32 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-#: The only two error codes worth a retry. Everything else — constraint
-#: violations, connection loss, syntax — either cannot succeed on a second
-#: attempt or must not be papered over here.
+#: The only codes worth a retry; anything else cannot succeed a second time or
+#: must not be papered over.
 RETRYABLE_SQLSTATES = frozenset({'40001', '40P01'})
 
-#: What a stale write is logged and retried as. Not a SQLSTATE: the ORM
-#: raises ``StaleDataError`` itself when a versioned row's UPDATE matched
-#: nothing because somebody wrote the row after it was read
-#: (``app.core.edit_version``). The replay reads the row again: an edit that
-#: named the copy it was made on is then refused with the record's current
-#: version, and one that named none is applied, as it was before rows were
-#: versioned.
+#: How a stale write is logged and retried. Not a SQLSTATE: the ORM raises
+#: ``StaleDataError`` when a versioned row changed after it was read
+#: (``app.core.edit_version``). On replay, an edit naming the copy it was made
+#: on is refused with the current version; one naming none is applied.
 STALE_WRITE = 'stale-write'
 
 #: Every failure the middleware replays.
 RETRYABLE_CODES = RETRYABLE_SQLSTATES | {STALE_WRITE}
 
-#: Response header naming how many attempts a retried request took. Present
-#: only when a retry actually happened, so a normal response carries nothing.
+#: Response header naming the number of attempts, sent only after a retry.
 RETRY_ATTEMPTS_HEADER = 'x-db-retry-attempts'
 
-#: Indirection for tests: the backoff must be observable without waiting.
+#: Indirection for tests, so backoff is observable without waiting.
 _sleep = asyncio.sleep
 
 
 def sqlstate_of(exc: BaseException) -> str | None:
     """The SQLSTATE of *exc*, found through the wrapper chain.
 
-    SQLAlchemy wraps the driver's error twice over (``DBAPIError`` around
-    the asyncpg ``PostgresError``), and the driver hides the code under
-    ``sqlstate`` where psycopg calls it ``pgcode`` — both names are read,
-    on every link of the chain, because where the chain stops depends on
-    which layer raised. An exception whose ``orig``/``__cause__`` points back
-    at an earlier link ends the walk instead of spinning the event loop.
+    Every link is read for ``sqlstate`` (asyncpg) and ``pgcode`` (psycopg),
+    since where the chain stops depends on the raising layer. A cycle ends the
+    walk.
     """
     seen: BaseException | None = exc
     visited: set[int] = set()
@@ -111,10 +83,8 @@ def _stale_write_code(exc: BaseException) -> str | None:
 
 
 class _RetryState:
-    """One attempt's view of what must keep it from being repeated.
-
-    ``tainted`` is the decision the middleware makes; ``taint_reason`` is
-    the evidence it logs when the answer is no.
+    """One attempt's view of what forbids repeating it; ``taint_reason`` is
+    logged when the answer is no.
     """
 
     __slots__ = ('taint_reason',)
@@ -135,12 +105,8 @@ _retry_state: ContextVar[_RetryState | None] = ContextVar(
 def mark_external_effect(reason: str) -> None:
     """Say that the running request has done something a rollback cannot undo.
 
-    Called from the choke points that perform external effects (mail,
-    webhook/event publication, file storage, LLM calls). Outside a retried
-    request — in a worker, a script, a plain test — there is no state to
-    mark and this is a no-op. Inside a thread the context was copied into,
-    the mark still lands: contexts are copied by reference to the state
-    object, so a mutation is seen by whoever awaits the thread.
+    A no-op outside a retried request (worker, script, test). A mark made in a
+    thread with a copied context still lands: the state object is shared.
     """
     state = _retry_state.get()
     if state is not None and not state.tainted:
@@ -148,13 +114,9 @@ def mark_external_effect(reason: str) -> None:
 
 
 def _retry_delay_seconds(attempt: int) -> float:
-    """Backoff for the *attempt*-th retry, with jitter.
+    """Linear backoff plus jitter, so colliding requests do not meet again.
 
-    Linear backoff plus uniform jitter: two colliding requests should not
-    meet again at the same instant, which is what a fixed sleep would
-    arrange. The scale is milliseconds — Postgres already made the first
-    contender wait out its ``deadlock_timeout`` before reporting, so the
-    collision is over by the time the rollback finishes.
+    Milliseconds suffice: Postgres has already waited out ``deadlock_timeout``.
     """
     from app.config import settings
 
@@ -166,11 +128,9 @@ def _retry_delay_seconds(attempt: int) -> float:
 class _RequestBody:
     """The request body, read once and replayed to every attempt.
 
-    The first attempt reads through :meth:`live`, which records what goes
-    by; later attempts read from :meth:`replay`. Recording stops being
-    worth it past the byte cap — an upload is not buffered just so it
-    could be retried — and a body the handler never touched leaves the
-    original channel untouched, which the retry reuses instead.
+    The first attempt reads through :meth:`live`, which records it up to the byte
+    cap; later ones read :meth:`replay`, or the original channel if the body was
+    never touched.
     """
 
     def __init__(self, receive: Receive, cap: int) -> None:
@@ -191,10 +151,8 @@ class _RequestBody:
                 self._consumed_any = True
                 self._bytes_seen += len(message.get('body', b''))
                 if self._bytes_seen > self._cap:
-                    # The cap does not just refuse the replay — it stops
-                    # the recording: an upload is never buffered (past the
-                    # capped prefix) just so it could be retried. The body
-                    # itself still flows to the handler unchanged.
+                    # Past the cap: stop recording and refuse replay. The body still
+                    # flows to the handler unchanged.
                     self._unreplayable = True
                 else:
                     self._messages.append(message)
@@ -232,21 +190,16 @@ class _RequestBody:
     def replayable(self) -> bool:
         if self._unreplayable:
             return False
-        # A partially read body cannot be reconstructed: the unread part is
-        # still upstream of us, and there is no second copy of the read one.
+        # A partially read body cannot be reconstructed.
         return self._complete or not self._consumed_any
 
 
 class TransactionRetryMiddleware:
     """Replays a request the database aborted with 40001/40P01, or a stale write.
 
-    Registered in ``app.main`` right outside the body-size gate: what it
-    buffers has already passed that gate, and its own byte cap is far
-    below it. Inside the decorators (CORS, security headers, the
-    performance log) on purpose: a replay re-enters only the app, so one
-    request keeps one request id, one rate-limit count and one
-    performance record, and the headers a response carries are built
-    once.
+    Registered in ``app.main`` right outside the body-size gate, and inside CORS,
+    security headers and the performance log on purpose: a request keeps one
+    request id, rate-limit count, performance record and set of headers.
     """
 
     def __init__(self, app: ASGIApp) -> None:

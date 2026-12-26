@@ -1,10 +1,4 @@
-"""Shared Redis Streams plumbing.
-
-Both the EventBus and the TaskScheduler reclaim stale pending entries via
-XAUTOCLAIM and tidy their consumer group — same call shapes, same redis-py
-response unpacking. Kept here so the two only implement their own message
-handling.
-"""
+"""Redis Streams plumbing shared by the EventBus and the TaskScheduler."""
 
 from typing import Any
 
@@ -24,9 +18,8 @@ async def ensure_consumer_group(
     """Create ``group`` at the start of ``stream`` when it is missing.
 
     ``id='0'`` lets a group recreated after the stream key disappeared deliver
-    the entries already in the stream, including those written while the group
-    was absent. Returns True when this call created the group and False when
-    another worker created it first (Redis answers BUSYGROUP).
+    entries already there. Returns False when another worker created it first
+    (BUSYGROUP).
     """
     try:
         await redis_client.xgroup_create(stream, group, id='0', mkstream=True)
@@ -54,10 +47,9 @@ async def xautoclaim_messages(
 ) -> list[tuple[str, dict[str, Any]]]:
     """XAUTOCLAIM up to ``count`` stale pending entries to ``consumer``.
 
-    Returns ``[(message_id, data), ...]``; entries with empty ``data`` were
-    trimmed from the stream and only need an ACK to drop the pending
-    reference. On Redis errors logs and returns an empty list (the next
-    reaper tick retries).
+    Returns ``[(message_id, data), ...]``; an entry with empty ``data`` was
+    trimmed and only needs an ACK. Redis errors are logged and give an empty
+    list.
     """
     try:
         result = await redis_client.xautoclaim(
@@ -92,13 +84,10 @@ async def prune_consumers(
 ) -> int:
     """XGROUP DELCONSUMER the consumers of ``group`` that hold nothing.
 
-    A consumer name is a process's node id, so every restart or crash leaves
-    one behind; Redis never forgets it. A consumer is removed only when it
-    has **no pending entries** (DELCONSUMER would silently drop them, and
-    they are exactly what reclaim exists to recover) and has been idle for
-    ``min_idle_ms``. ``keep`` is never removed; with ``only`` set, no other
-    consumer is looked at. Returns how many were removed; Redis errors are
-    logged and end the pass (the next one retries).
+    Every restart leaves a consumer behind. One is removed only with no pending
+    entries (DELCONSUMER would drop them) and idle for ``min_idle_ms``.
+    ``keep`` is never removed; with ``only``, no other is looked at. Returns the
+    count removed; Redis errors are logged and end the pass.
     """
     try:
         consumers = await redis_client.xinfo_consumers(stream, group)
@@ -112,8 +101,7 @@ async def prune_consumers(
             await redis_client.xgroup_delconsumer(stream, group, name)
             removed += 1
     except redis.ResponseError as e:
-        # A stream nobody has written to yet has no key, and a stream whose
-        # group has not been recreated yet has nothing grouped to tidy.
+        # No stream key or group yet: nothing to tidy.
         if _missing_group_error(e):
             return 0
         logger.error('[%s] Consumer cleanup failed: %s', label, e)

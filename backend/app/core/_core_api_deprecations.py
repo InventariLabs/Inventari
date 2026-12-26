@@ -1,33 +1,18 @@
 """Deprecated core_api surface with removal expiry.
 
-The public surface modules are allowed to build against is frozen in
-``contracts_snapshot.json`` and ``core_api_snapshot.json``, and versioned
-through ``inventari_min_version`` — but a floor only protects forward:
-nothing tells a module author that the platform had REMOVED what they
-used. Events had the full machinery (``_event_deprecations``); this is
-the same machinery for the hundred-times-larger core_api surface.
+The counterpart of ``_event_deprecations`` for core_api: the snapshot floor
+(``inventari_min_version``) does not tell a module author that something they
+use was removed.
 
-**Removed surface that no builder outside the repository used leaves without
-a window.** The quant table's picking reads, replaced by group-and-lot reads
-while the table was still in place, left with the table (archived ``quantdrop01``),
-and so did every other method that wrote it, read it or answered with its
-row. ``CoreStockAPI.reserve_async`` went the same way: a reservation always
-belongs to a document and its call without one was refused, and no published
-release ever carried it. None of them waited for a window: a window protects
-builders outside the repository, and these had none. They are gone from the
-facade, and a unit test keeps them gone, naming what replaces each
-(``tests/unit/test_core_api_deprecations.py``).
+Removed surface that no builder outside the repository used gets no window: a
+window protects outside builders. ``tests/unit/test_core_api_deprecations.py``
+keeps such names gone and names each replacement; the register itself may be
+empty.
 
-**The register stands empty today.** The machinery below is not dead weight:
-the first deprecation registered after the platform goes public gets a real,
-dated window again.
-
-Every entry carries a ``removal_release``: a unit test compares it
-against the backend version in ``pyproject.toml`` and fails once the
-release is reached, forcing either removal or an explicit expiry bump.
-A second test reads the ``.. deprecated::`` docstrings under
-``app/core/public_api`` and fails when one of them has no entry here —
-a deprecation without a deadline is a promise nobody can keep.
+A unit test fails once an entry's ``removal_release`` is reached by the
+backend version in ``pyproject.toml``, forcing removal or a new date. Another
+fails on a ``.. deprecated::`` docstring under ``app/core/public_api`` with no
+entry here.
 """
 
 from __future__ import annotations
@@ -35,10 +20,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-#: The release a fresh entry may name as its removal deadline: two minor
-#: releases after the current one, the window CONTRACTS_STABILITY.md §2
-#: promises a stable surface. An entry carries its own date; nothing here
-#: moves when one lands.
+#: The removal release a fresh entry gets by default: two minor releases ahead,
+#: the window CONTRACTS_STABILITY.md §2 promises. Each entry carries its own.
 REMOVAL_RELEASE = '0.17.0'
 
 
@@ -60,13 +43,8 @@ def get_deprecation(qualifier: str) -> CoreApiDeprecation | None:
 def deprecated_facade_chains() -> dict[str, CoreApiDeprecation]:
     """Deprecated methods keyed by their facade chain (``file_storage.save``).
 
-    Modules do not write ``CoreFileStorageAPI.save`` — they write
-    ``core_api.file_storage.save``. The link between the two spellings is
-    the attribute name on the facade, and only the live facade knows it
-    reliably, so the map is derived from it rather than duplicated here.
-    The facade import is deferred: the register is read by tooling that
-    must not pay for the whole surface, and ``public_api`` does not import
-    this module, so there is no cycle.
+    The attribute name comes from the live facade. Its import is deferred so
+    tooling that reads the register does not load the whole surface.
     """
     from app.core.public_api import core_api
 
@@ -92,14 +70,10 @@ def _deprecation_message(chain: str, deprecation: CoreApiDeprecation) -> str:
 def install_runtime_warnings(core_api_instance: object) -> int:
     """Wrap every registered deprecated method so calling it warns.
 
-    The wrapper is bound to the *instance*, not the class: the method
-    snapshot gate (``core_api_snapshot.json``) introspects class attributes,
-    and a class-level wrapper would change what every gate and tool sees.
-    Instance attributes are invisible to it. An entry whose method has
-    already been removed is skipped — the snapshot's deprecation window
-    allows exactly that pairing to drift for one release.
-
-    Returns the number of methods wrapped.
+    The wrapper is set on the instance: the snapshot gate
+    (``core_api_snapshot.json``) reads class attributes and must not see it. An
+    entry whose method is already gone is skipped. Returns the number of methods
+    wrapped.
     """
     import warnings
     from functools import wraps
@@ -116,12 +90,8 @@ def install_runtime_warnings(core_api_instance: object) -> int:
             if original is None:
                 continue
 
-            # Synchronous wrapper, on purpose: a warning inside an async
-            # function fires when the coroutine is awaited, not when it is
-            # created — a caller that never awaited got a RuntimeWarning
-            # about their own fire-and-forget instead of the deprecation.
-            # This warns at the call site and hands the coroutine back for
-            # the caller to await exactly as before.
+            # Synchronous on purpose: it warns at the call site, not at the await,
+            # and hands the coroutine back unchanged.
             @wraps(original)
             def wrapper(
                 *args: Any,

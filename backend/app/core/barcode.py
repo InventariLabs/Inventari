@@ -1,57 +1,39 @@
-"""Barcode normalization utilities.
-
-Ensures all barcodes are stored in a canonical format (EAN-13 / GTIN-13)
-regardless of the input format (UPC-A 12-digit, EAN-8, raw scans).
-"""
+"""Barcode normalization: numeric codes are stored as EAN-13 / GTIN-13."""
 
 import re
 
 # Matches a string that is purely numeric and 8–14 digits long.
 _NUMERIC_BARCODE = re.compile(r'^\d{8,14}$')
 
-#: Whitespace between the groups of a printed number: an EAN typed as
-#: ``590 1234 567890`` is still the digits the camera reads.
+#: Whitespace between the groups of a printed number (``590 1234 567890``).
 _WHITESPACE = re.compile(r'\s+')
 
-#: The characters a scanned code may carry: letters and digits, and the
-#: punctuation a package code, a SKU, an internal number or a scan address can
-#: hold. The scan registry and the product save read this one class, so a code
-#: the save accepts is a code the scanner reads back.
+#: Characters a scanned code may carry. The scan registry and the product save
+#: share this class, so a saved code scans back.
 SCAN_CODE_PATTERN = re.compile(r'^[\w\-.:/?=&%#+@ ]+$')
 
-#: The width of a product's barcode column (``String(50)``). A longer scan is
-#: a URL somebody pointed at, not a code a product can wear.
+#: Width of a product's barcode column (``String(50)``).
 PRODUCT_CODE_MAX_LENGTH = 50
 
-#: The GS1 prefix of the codes Inventari makes for products that carry none.
-#: 20–29 is GS1's restricted-circulation range: codes a company may assign
-#: inside its own walls, which no manufacturer's GTIN will ever take. 20 is
-#: the one no country gives a meaning; 21–29 are where shops print weight and
-#: price into the code, and a till reading one of ours would look for them.
+#: GS1 prefix of the codes Inventari makes. 20–29 is restricted circulation,
+#: never a manufacturer's GTIN; 20 is the one no country gives a meaning
+#: (shops print weight and price into 21–29).
 INTERNAL_EAN_PREFIX = '20'
 
-#: The GS1 prefix ranges a company may assign to goods sold only inside its
-#: own walls: 02, 04 and 20–29. Numbers in them are not globally unique — the
-#: same digits stand for different goods at every shop that prints them — so a
-#: shared product database has no one meaning to answer with.
+#: GS1 prefixes a company assigns for itself (02, 04, 20–29): not globally
+#: unique, so a shared product database cannot answer for them.
 RESTRICTED_CIRCULATION_PREFIXES = ('02', '04') + tuple(
     str(prefix) for prefix in range(20, 30)
 )
 
 
 def is_restricted_circulation(code: str | None) -> bool:
-    """Whether *code* is a GS1 restricted-circulation number.
+    """Whether *code* is a GS1 restricted-circulation number: a GTIN-13 prefixed
+    02, 04 or 20–29, or a GTIN-8 beginning 0 or 2. Such a code must not be looked
+    up in a shared product database.
 
-    GS1 General Specifications, "Restricted circulation numbers": prefixes
-    02, 04 and 20–29 on a GTIN-13, and a GTIN-8 beginning with 0 or 2, are
-    assigned by the company that prints the code, not by GS1, and must not
-    be looked up in a shared product database.
-
-    The number is read as it was printed, because the canonical GTIN-13 form
-    hides a GTIN-8's mark behind five zeroes: a scanned ``20000004`` is
-    stored and looked up as ``0000020000004``. A GTIN-14 carries an indicator
-    digit in front of the GTIN-13 body — zero when a shorter code is padded
-    for trade-item data — so the mark sits one place to the right there.
+    Read as printed, since the GTIN-13 form hides a GTIN-8's mark behind zeroes;
+    a GTIN-14 has an indicator digit in front, shifting the mark one place.
     """
     if code is None:
         return False
@@ -72,10 +54,8 @@ def is_restricted_circulation(code: str | None) -> bool:
 
 
 def gtin_check_digit(body: str) -> str:
-    """The GS1 mod-10 check digit that completes *body* (all digits).
-
-    Weights alternate 3/1 starting from the digit next to the check digit,
-    so the same rule serves EAN-8, UPC-A, EAN-13 and GTIN-14.
+    """The GS1 mod-10 check digit completing *body* (all digits), for EAN-8, UPC-A,
+    EAN-13 and GTIN-14.
     """
     total = sum(
         int(ch) * (3 if i % 2 == 0 else 1) for i, ch in enumerate(reversed(body))
@@ -86,9 +66,7 @@ def gtin_check_digit(body: str) -> str:
 def validate_checksum(barcode: str | None) -> bool:
     """Validate the GTIN mod-10 checksum of an 8/12/13/14-digit barcode.
 
-    Returns True for non-GTIN barcodes (non-numeric, or other lengths) so that
-    internal codes are not rejected — only standard GS1 GTINs are checked.
-    Returns False when the check digit does not match (a likely typo).
+    True for anything else, so internal codes are not rejected.
     """
     if not barcode or not barcode.isdigit() or len(barcode) not in (8, 12, 13, 14):
         return True  # not a GTIN — leave internal/odd-length codes alone
@@ -96,11 +74,9 @@ def validate_checksum(barcode: str | None) -> bool:
 
 
 def is_carton_gtin(code: str | None) -> bool:
-    """Whether *code* is a GTIN-14 that names no single product.
-
-    Its first digit is the indicator: 1–8 name a pack of the product and 9 a
-    variable-measure item. Zero only pads a shorter GTIN. Such a code is
-    never offered as a product's barcode.
+    """Whether *code* is a GTIN-14 naming no single product: indicator 1–8 is a
+    pack, 9 a variable-measure item (0 only pads). Never offered as a product's
+    barcode.
     """
     if code is None or len(code) != 14 or not (code.isascii() and code.isdigit()):
         return False
@@ -123,11 +99,7 @@ def normalize_barcode(barcode: str | None) -> str | None:
     if not cleaned:
         return None
 
-    # An EAN printed in groups is the digits, not the spaces: folding them
-    # here means a typed "590 1234 567890" and the camera's "5901234567890"
-    # are one barcode, and the saved row wears the form a scan reads back.
-    # Only standard GTIN lengths fold — a shorter number, or an internal code
-    # such as "LOT 2026 A", keeps the spaces it was given.
+    # Only GTIN lengths drop inner spaces; "LOT 2026 A" keeps them.
     compact = _WHITESPACE.sub('', cleaned)
     if compact.isdigit() and len(compact) in (8, 12, 13, 14):
         cleaned = compact
@@ -140,8 +112,7 @@ def normalize_barcode(barcode: str | None) -> str | None:
     if len(cleaned) == 12:
         return cleaned.zfill(13)
 
-    # EAN-8 (8 digits) → EAN-13 via zero-padding: without this, an EAN-8
-    # and its EAN-13 form would never collide, producing duplicate items.
+    # Without this an EAN-8 and its EAN-13 form make duplicate items.
     if len(cleaned) == 8:
         return cleaned.zfill(13)
 
@@ -151,10 +122,8 @@ def normalize_barcode(barcode: str | None) -> str | None:
 def normalize_product_code(code: str | None) -> str | None:
     """The code a product would save, or ``None`` when it cannot carry one.
 
-    The scanner's character class, narrowed to the barcode column's width and
-    normalized the way a barcode is stored. The scan screen offers an unknown
-    code for adding exactly when this answers, so an offer and a save cannot
-    disagree about which codes are products.
+    The scan screen offers an unknown code for adding exactly when this answers,
+    so offer and save agree.
     """
     normalized = normalize_barcode(code)
     if normalized is None or len(normalized) > PRODUCT_CODE_MAX_LENGTH:

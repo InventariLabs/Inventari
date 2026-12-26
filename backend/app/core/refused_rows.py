@@ -1,9 +1,8 @@
 """The rows an import refused, as a file the reader corrects and uploads.
 
-The file carries the upload's own columns and one more with the reason, in
-the upload's format: a workbook comes back as a workbook, delimited text
-with the delimiter it had. A second attempt therefore maps the same way, and
-uploading the file alone adds what the first attempt did not.
+It has the upload's columns plus the reason, in the upload's format and
+delimiter, so a second attempt maps the same way and adds only what the first
+did not.
 """
 
 from __future__ import annotations
@@ -35,11 +34,9 @@ def refused_rows_file(
 ) -> dict[str, str] | None:
     """The refused rows of *df* as a :class:`RefusedRowsFile`, or ``None``.
 
-    *errors* name each row by its number among the data rows, from 1, as the
-    result screen lists them. An import that read dates or numbers by what
-    their whole column says passes the *sheet* it read them with. A
-    dictionary, so that a background job can keep it with the rest of its
-    result.
+    *errors* number the data rows from 1. An import that read dates or numbers
+    by the whole column passes the *sheet* it read them with. A dict, so a
+    background job can keep it in its result.
     """
     reasons: dict[int, list[str]] = {}
     for error in errors:
@@ -47,7 +44,7 @@ def refused_rows_file(
     if not reasons:
         return None
     reason_column = get_error_message('import_reason_column', get_current_lang())
-    # A file that already went round once has the column: it is written anew.
+    # A file that already went round has the column: write it anew.
     columns = [column for column in df.columns if str(column) != reason_column]
     header = [str(column) for column in columns] + [reason_column]
     refused = sorted(reasons)
@@ -86,8 +83,8 @@ def _cell(sheet: SheetColumns | None, column: str, value: Any) -> str | None:
 def _delimited(header: list[str], rows: list[list[Any]], delimiter: str) -> bytes:
     """*rows* as delimited text a spreadsheet opens as UTF-8.
 
-    Every cell is user text, the header included, so each is defused; the
-    import strips the tab the defusing adds.
+    Every cell, header included, is user text and defused; the import strips
+    the added tab.
     """
     buffer = io.StringIO()
     writer = csv.writer(buffer, delimiter=delimiter)

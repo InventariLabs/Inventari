@@ -1,9 +1,8 @@
 """Platform version access and semver comparison.
 
-The version SSOT is ``backend/pyproject.toml`` (``[project].version``),
-mirrored by the README and ``frontend/package.json``; ``app/main.py`` and
-the About screen read it from here. ``importlib.metadata`` is deliberately
-NOT used — installed dist metadata goes stale in long-lived containers.
+The version's source of truth is ``backend/pyproject.toml``, mirrored by the
+README and ``frontend/package.json``. ``importlib.metadata`` is not used: dist
+metadata goes stale in long-lived containers.
 """
 
 from __future__ import annotations

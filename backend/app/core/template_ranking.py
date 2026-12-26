@@ -1,18 +1,8 @@
-"""Template-ranking registry — inversion of the Core → recipes dependency.
+"""Template-ranking registry, so Core never imports the recipes module.
 
-Core can list an organization's product templates on its own. What it cannot
-do is order them by how often recipes use them: the usage count lives in the
-recipes module's ``RecipeIngredient`` table.
-
-Core importing ``recipes_api`` for that ordering would close a loop: the only
-caller is ``core_api.product_templates``, used by the recipes template
-matcher, so recipes would call Core which calls recipes. Recipes registers
-its ranker instead, and Core asks through here.
-
-Absence degrades rather than fails: with no ranker the caller falls back to the
-plain alphabetical listing. The result is less useful for prompt building but
-entirely valid, which is the right trade for a feature that only sharpens an
-ordering.
+Ordering product templates by recipe usage needs the recipes module's data,
+and recipes is the caller, so it registers its ranker here. With none, the
+caller falls back to the alphabetical listing.
 """
 
 from __future__ import annotations

@@ -1,24 +1,14 @@
 """DB primitive facade for module code.
 
-The module safety validator (``app.core.module_safety.FORBIDDEN_IMPORT_PREFIXES``)
-blocks direct ``app.database`` and ``app.models`` imports in modules that are
-not in ``TRUSTED_CORE_MODULES`` (e.g. ``equipment``, ``nutrition``).  This
-facade re-exports the small set of DB primitives those modules genuinely
-need — declarative ``Base`` for their own models, and session/engine
-factories for background workers and startup hooks. It marks which symbols
-were meant to cross from Core into module code; it confers no isolation —
-module trust is certification and the operator's responsibility, not
-containment (``docs/adr/ADR-019-modules-are-certified-not-sandboxed.md``).
+``app.core.module_safety.FORBIDDEN_IMPORT_PREFIXES`` keeps modules outside
+``TRUSTED_CORE_MODULES`` from importing ``app.database`` or ``app.models``;
+this re-exports the primitives they need. It marks what may cross into module
+code and isolates nothing (ADR-019). DI helpers live in ``app.core.deps``.
 
-DI helpers (``get_db``, ``get_async_db``, ``require_permission`` …) live in
-``app.core.deps``.  The split keeps ``deps`` minimal.
-
-Note: live re-exports.  ``init_async_engine()`` rebinds names like
-``AsyncSessionLocal`` and ``async_engine`` *inside* ``app.database`` after
-this facade is loaded.  A plain ``from app.database import X`` would freeze
-the old (None) value here forever, so we use PEP 562 ``__getattr__`` to
-forward every access to the live value.  Callers should use
-``db_facade.AsyncSessionLocal`` rather than ``from db_facade import ...``.
+``init_async_engine()`` rebinds names in ``app.database`` after this loads, so
+access is forwarded by PEP 562 ``__getattr__``. Use
+``db_facade.AsyncSessionLocal``, not ``from db_facade import ...``, which
+would freeze None.
 """
 
 from app.database import AsyncSession, Base

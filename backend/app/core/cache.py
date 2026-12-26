@@ -1,21 +1,15 @@
-"""Simple Redis-backed cache helper for rarely-changing endpoints.
+"""Redis-backed cache helper for rarely-changing endpoints.
 
 Usage::
 
-    from app.core.cache import cache_get_or_set, cache_delete
-
-    # In endpoint:
     data = await cache_get_or_set(
-        'org:{org_id}:modules', ttl=300, factory=lambda: compute_modules(org_id)
+        f'org:{org_id}:modules', ttl=300, factory=lambda: compute_modules(org_id)
     )
+    await cache_delete(f'org:{org_id}:modules')  # on write
 
-    # On write (invalidate):
-    await cache_delete(f'org:{org_id}:modules')
-
-Analytics read-models invalidate differently: they are many keys whose names
-depend on a per-organization version counter, and dropping one version's
-worth of them costs a single ``INCR`` — see :func:`org_query_key` and
-:func:`cache_invalidate_org_queries`.
+Analytics read-models are many keys named after a per-organization version;
+one ``INCR`` drops them all (:func:`org_query_key`,
+:func:`cache_invalidate_org_queries`).
 """
 
 from __future__ import annotations
@@ -45,33 +39,19 @@ def set_cache_redis(redis_instance: RedisClient) -> None:
 def org_query_version_key(org_id: UUID) -> str:
     """Cache key holding *org_id*'s current analytics query version.
 
-    One small counter per organization, written only by
-    :func:`cache_invalidate_org_queries`. It carries no TTL on purpose: an
-    expired counter would restart at an older number, and a cache entry
-    written under that number could then be found again.
-
-    Losing the counter to *eviction* does the same thing, and cannot be ruled
-    out: Redis runs ``allkeys-lru`` (docker-compose.yml, docker-compose.prod.yml),
-    which evicts keys that have no TTL too. The loss is accepted rather than
-    prevented, because it is bounded: every entry written under an old number
-    dies on its own TTL (300 s for the analytics read-models), so the worst
-    case is an answer up to one TTL stale -- exactly the staleness the cache
-    already tolerates when nothing invalidates it at all -- and the counter is
-    read on every analytics request, which keeps it the hottest key of its
-    organization. Moving it to ``redis-critical`` (``noeviction``) would remove
-    the case entirely, at the price of a second connection on the read path.
+    No TTL on purpose: an expired counter would restart lower and old entries
+    could be found again. ``allkeys-lru`` may still evict it; accepted, since old
+    entries die on their own TTL (300 s for analytics), so an answer is at most
+    that stale.
     """
     return f'org:{org_id}:query_version'
 
 
 async def _org_query_version(org_id: UUID) -> int:
-    """Version to name *org_id*'s analytics cache entries with; 0 if unknown.
+    """Version to name *org_id*'s analytics cache entries with.
 
-    Unknown means "no Redis configured" or "nothing has invalidated this org
-    yet" — the caller only needs a key, and both answer it the same way. A
-    version that cannot be *read* is also unknown: the read is guarded like
-    every other cache access, because a Redis hiccup must degrade a query to
-    recomputing, never to an error.
+    0 without Redis, before any invalidation, or when the read fails: a Redis
+    hiccup must degrade a query to recomputing, never to an error.
     """
     if _redis is None:
         return 0
@@ -90,35 +70,22 @@ async def _org_query_version(org_id: UUID) -> int:
 
 
 async def org_query_key(org_id: UUID, query_name: str) -> str:
-    """Build the canonical cache key for a per-organization analytics query.
+    """The cache key of a per-organization analytics query, under the current
+    version: ``org:{org_id}:query:v{n}:{query_name}``.
 
-    The entry is named after the organization's *current* query version —
-    ``org:{org_id}:query:v{n}:{query_name}`` — which is what lets
-    invalidation bump one counter instead of hunting for the keys.
-
-    Async because the version lives in Redis: a read now costs one extra
-    ``GET`` (this one) and in exchange an invalidation costs one ``INCR``
-    instead of a walk over the keyspace. Entries written under an older
-    version are never deleted; they become unreachable and expire on their
-    own TTL (300 s for the analytics read-models). That is the price of a
-    constant-cost invalidation, and the TTL is what bounds it.
+    Entries of older versions are not deleted; they are unreachable and expire on
+    their TTL (300 s for analytics read-models).
     """
     version = await _org_query_version(org_id)
     return f'org:{org_id}:query:v{version}:{query_name}'
 
 
 def _serialize(value: Any) -> str:
-    """JSON-encode *value*, transparently handling Pydantic models.
+    """JSON-encode *value*, handling Pydantic models.
 
-    Lists of models use ``mode='json'``: plain ``model_dump()`` leaves UUIDs
-    and datetimes as Python objects, so ``json.dumps`` raised TypeError. The
-    write is wrapped in a try/except by design — a cache failure must not break
-    an endpoint — which meant the error was swallowed and the cache simply
-    never populated. Every request recomputed, silently, and the only trace was
-    a debug line.
-
-    ``default=str`` is the backstop for anything else non-serialisable: a
-    slightly lossy cache entry beats a cache that quietly does nothing.
+    Lists of models need ``mode='json'`` for UUIDs and datetimes. An encoding
+    error would be swallowed by the guarded cache write and leave the cache
+    silently empty, hence ``default=str``: a slightly lossy entry beats none.
     """
     if hasattr(value, 'model_dump_json'):
         return value.model_dump_json()  # type: ignore[no-any-return]
@@ -128,10 +95,8 @@ def _serialize(value: Any) -> str:
 
 
 def _deserialize(raw: str) -> Any:
-    """Inverse of :func:`_serialize` — pass through to ``json.loads``.
-
-    Pydantic models are stored as plain dicts / lists and returned as such;
-    callers that need a typed DTO must ``model_validate`` themselves.
+    """Inverse of :func:`_serialize`: models come back as plain dicts and lists, to
+    ``model_validate`` by the caller.
     """
     return json.loads(raw)
 
@@ -145,17 +110,9 @@ async def cache_get_or_set(
 ) -> Any:
     """Get value from cache, or compute and store it.
 
-    Args:
-        key: Cache key (e.g. 'org:123:modules').
-        ttl: Time-to-live in seconds.
-        factory: Async callable that computes the value on cache miss.
-        deserializer: Optional callable that converts the cached JSON
-            string back into a typed object (e.g.
-            ``MyDTO.model_validate_json``). If omitted, returns the raw
-            decoded value.
-
-    Returns:
-        Cached or freshly computed value.
+    *ttl* is in seconds. *deserializer* (e.g. ``MyDTO.model_validate_json``)
+    turns the cached JSON into a typed object; without it the raw decoded value
+    is returned.
     """
     if _redis is None:
         return await factory()
@@ -190,13 +147,10 @@ async def cache_delete(*keys: str) -> None:
 async def cache_delete_standalone(*keys: str) -> None:
     """Delete cache keys from a process that never ran the app lifespan.
 
-    A CLI command writes to the database like any request does, but
-    :func:`set_cache_redis` is only called at app startup, so there
-    :func:`cache_delete` finds no client and silently does nothing -- and the
-    running app keeps serving the old answer until the TTL. This opens a
-    short-lived connection from ``REDIS_URL`` instead, and falls back to the
-    injected client when there is one. Like :func:`cache_delete`, a failure is
-    logged and swallowed: the write has already committed.
+    A CLI command has no injected client, so :func:`cache_delete` would silently
+    do nothing and the app would serve stale answers until the TTL. A short-lived
+    connection from ``REDIS_URL`` is opened then. Failures are logged and
+    swallowed: the write has committed.
     """
     if _redis is not None:
         await cache_delete(*keys)
@@ -218,19 +172,8 @@ async def cache_delete_standalone(*keys: str) -> None:
 async def cache_invalidate_org_queries(org_id: UUID) -> None:
     """Invalidate every cached analytics query of *org_id*.
 
-    One ``INCR`` on the organization's version key, so a write pays the same
-    price whether the organization holds three cached answers or three
-    thousand: the entries are not touched at all, and neither is the rest of
-    the keyspace. The previous implementation walked it (``SCAN`` for
-    ``org:{id}:query:*``, then a ``DELETE`` per key), which made every
-    journal entry cost grow with the number of cached entries — and, because
-    ``SCAN`` visits the whole database, with the keys everybody else had
-    cached too. The next read simply resolves a key under the new version
-    and recomputes; the stale entries are unreachable garbage that their own
-    TTL deletes.
-
-    Returns nothing: no caller used the count, and the honest count is no
-    longer knowable without the walk this exists to avoid.
+    One ``INCR`` of the version key, whatever the number of entries: the old ones
+    become unreachable and expire.
     """
     if _redis is None:
         return

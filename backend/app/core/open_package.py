@@ -1,10 +1,7 @@
 """Where a record keeps that it is an opened package.
 
-Opening a package splits one unit off as a record of its own and writes the
-time into that record's ``meta_data``. Several places have to read that
-mark — the stock services that write it, and cooking, which prefers an open
-pack to a sealed one — and the reading is the same everywhere, so it lives
-here rather than in either of them.
+Opening splits one unit into its own record, marked in ``meta_data``. Stock
+services write the mark and cooking reads it, preferring an open pack.
 """
 
 from __future__ import annotations
@@ -13,7 +10,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-#: The namespaced key in ``meta_data``: other modules' keys sit beside it.
+#: Namespaced key in ``meta_data``.
 OPENED_KEY = 'opened'
 
 
@@ -31,15 +28,13 @@ def is_marked_open(meta_data: dict[str, Any] | None) -> bool:
 def is_open_remainder(quantity: Decimal | None) -> bool:
     """Whether *quantity* is what is left of one opened package.
 
-    A record holding a fraction below one can only be an opened unit that
-    was partly used: sealed pieces are counted whole, so the fraction is a
-    remainder, not a fraction of a sealed piece.
+    Sealed pieces are counted whole, so a fraction below one is a remainder.
     """
     return quantity is not None and Decimal('0') < quantity < Decimal('1')
 
 
-#: The optional use-by date a person gives when opening a package. It sits in
-#: the same namespace as the opening time, never over the batch's own date.
+#: The optional use-by given on opening, kept beside the opening time and never
+#: over the batch's own date.
 USE_BY_KEY = 'use_by'
 
 
@@ -58,10 +53,9 @@ def use_by_of(meta_data: dict[str, Any] | None) -> date | None:
 def effective_expiry(
     expiry_date: date | None, meta_data: dict[str, Any] | None
 ) -> date | None:
-    """The day the goods stop being fit to use: the earlier of batch and use-by.
+    """The earlier of batch expiry and use-by; ``None`` with neither.
 
-    Opening can only shorten a shelf life, so a use-by after the batch date
-    changes nothing, and a record with neither date has none.
+    Opening can only shorten a shelf life.
     """
     use_by = use_by_of(meta_data)
     if use_by is None:

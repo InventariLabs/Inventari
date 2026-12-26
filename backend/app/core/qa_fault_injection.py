@@ -1,30 +1,17 @@
 """Makes the error state of a screen reachable on purpose.
 
-Every list, form and detail screen has a state where the request behind it
-failed, and it is the state nobody checks: reaching it means waiting for a real
-outage, or editing code. So it is the state where a screen most often has
-nothing to say — a spinner that never stops, or a blank panel.
-
-This turns it into a cookie. A browser sets ``qa_fail`` to a status code and
-every API call under it comes back with that status until the cookie is
-cleared; ``qa_fail_path`` narrows it to one endpoint, which is what makes the
-difference between "this screen handles failure" and "the whole app is down"
-visible.
+A ``qa_fail`` cookie holding a status code makes every API call under it
+answer with that status; ``qa_fail_path`` narrows it to one endpoint.
 
     document.cookie = "qa_fail=500; path=/";
     document.cookie = "qa_fail_path=/api/v1/items; path=/";
     document.cookie = "qa_fail=; path=/; max-age=0";   // back to normal
 
-Both cookies, not one. ``qa_fail_path`` is a filter and on its own it fails
-nothing, and the filter is not really optional either: an unnarrowed cookie
-also fails the call the shell makes to learn who is signed in, which the
-frontend reads as "nobody" — so the screen under test is replaced by the login
-form before anyone can look at it.
+Set both: ``qa_fail_path`` alone fails nothing, and an unnarrowed ``qa_fail``
+also fails the who-is-signed-in call, so the frontend shows the login form.
 
-It is registered only when ``QA_FAULT_INJECTION`` is set **and** ``DEBUG`` is
-on, so an installation that is neither cannot be switched into it by a cookie —
-see ``app/main.py``. Pure ASGI, like the rest of the middleware here: it must
-be able to answer before any handler starts reading the body.
+Registered only when ``QA_FAULT_INJECTION`` and ``DEBUG`` are both on (see
+``app/main.py``). Pure ASGI, so it answers before any handler reads the body.
 """
 
 from __future__ import annotations
@@ -37,8 +24,8 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 STATUS_COOKIE = 'qa_fail'
 PATH_COOKIE = 'qa_fail_path'
 
-#: Only API traffic. Failing the document request would replace the screen
-#: under test with the browser's own error page.
+#: Only API traffic: failing the document request would show the browser's own
+#: error page.
 GUARDED_PREFIX = '/api/'
 
 _MIN_STATUS = 400
@@ -106,8 +93,7 @@ class FaultInjectionMiddleware:
                 'headers': [
                     (b'content-type', b'application/json'),
                     (b'content-length', str(len(body)).encode()),
-                    # Says which layer answered, so a confusing 500 in a
-                    # screenshot can be told apart from a real one.
+                    # Tells an injected status from a real one.
                     (b'x-qa-fault-injection', b'1'),
                 ],
             }
