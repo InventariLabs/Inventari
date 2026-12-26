@@ -148,7 +148,7 @@ export default function StockTakeCountingPage() {
   const { shelf } = shelfCounting;
   const { countPath, countedPlace } = countedPaths(stockTake, shelf);
   const [levelSheetOpen, setLevelSheetOpen] = useState(false);
-  const { visibleIds } = countRows(t, {
+  const { visibleIds, twinOf } = countRows(t, {
     allItemIds,
     showDiscrepancies,
     locationLevelFilter,
@@ -338,6 +338,7 @@ export default function StockTakeCountingPage() {
         searchHere={searchHere}
         searchElsewhere={searchElsewhere}
         lines={lines}
+        twinOf={twinOf}
         searchNote={searchNote}
         onSubmitCode={(code) => void scanCounting.countByCode(code)}
         progress={t("stock_takes:progress.countedOf", {
@@ -433,6 +434,8 @@ export default function StockTakeCountingPage() {
       <StockTakeScanChooser
         rows={scanCounting.choices}
         getItemById={getItemById}
+        twinOf={twinOf}
+        blindMode={Boolean(stockTake.blind_mode)}
         onChoose={scanCounting.choose}
         onClose={scanCounting.dismissChoices}
       />
