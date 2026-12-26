@@ -106,6 +106,17 @@ describe("styles on a touch screen", () => {
       expect(floor.selector).toMatch(/^:root\s/);
   });
 
+  it("holds a table row at the height of the square around its box", () => {
+    const [rule, ...others] = rules((r) =>
+      r.selector.includes('> label > input[type="checkbox"]'),
+    );
+
+    expect(others).toEqual([]);
+    expect(mediaOf(rule)).toEqual(["(pointer: coarse)"]);
+    expect(rule.selector).toContain(":is(td, th):has(");
+    expect(rule.toString()).toContain("height: 2.75rem");
+  });
+
   it("adjusts the room around such a control for a finger alone", () => {
     const [rule] = rules((r) => r.selector.includes(".touch\\:py-0"));
 

@@ -13,7 +13,8 @@ export interface CheckboxProps extends Omit<
    * wraps it in a label that is 44×44 below `md:` — the whole square toggles
    * it — and drops back to the box itself above, so the desktop layout and
    * its row heights do not move. Under a finger the square stays there too,
-   * laid over the padding around the box, and the rows still do not move.
+   * laid over the padding around the box; a table row shorter than the square
+   * grows to hold it (`index.css`).
    * Ignored when `label` already wraps it.
    */
   touchTarget?: boolean;

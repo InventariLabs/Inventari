@@ -419,6 +419,8 @@ held sideways, are as wide as a desktop window and are pressed with a finger.
 - `touch:` is for what a grown control needs around it: a strip that gives up its inset
   (`touch:py-0`), or a negative margin that lets the press area grow over empty space while the row
   keeps its height (`touch:-my-2 touch:min-h-11`). The margin never reaches the next control's area.
+- A table row holding a bare `<Checkbox touchTarget>` is at least 44px under a finger, so the boxes of
+  two rows do not meet. `index.css` does this for every table.
 - Columns, tables and navigation follow the width as before; never use `touch:` to switch a layout.
 - Smaller on purpose: `iconSm` and `inline` as above, and a link inside a sentence or a table cell.
 

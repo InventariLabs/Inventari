@@ -63,6 +63,32 @@ function pressAreas(page: Page): Promise<Target[]> {
   });
 }
 
+/**
+ * Pairs of press areas that reach into each other. One lying wholly inside
+ * another is a button set into a field or a card, and is meant to.
+ */
+function met(targets: Target[]): string[] {
+  const within = (a: Target, b: Target) =>
+    a.x >= b.x - 0.5 &&
+    a.y >= b.y - 0.5 &&
+    a.x + a.width <= b.x + b.width + 0.5 &&
+    a.y + a.height <= b.y + b.height + 0.5;
+  const shared = (from: number, size: number, other: number, far: number) =>
+    Math.min(from + size, other + far) - Math.max(from, other);
+  return targets.flatMap((a, index) =>
+    targets
+      .slice(index + 1)
+      .filter(
+        (b) =>
+          shared(a.x, a.width, b.x, b.width) > 0.5 &&
+          shared(a.y, a.height, b.y, b.height) > 0.5 &&
+          !within(a, b) &&
+          !within(b, a),
+      )
+      .map((b) => `${a.name} and ${b.name}`),
+  );
+}
+
 async function expectFingerSized(page: Page, screen: string) {
   // The pages slide in; a box read on the way is not where it will stand.
   const settled = async () => {
@@ -83,6 +109,8 @@ async function expectFingerSized(page: Page, screen: string) {
     .map(({ name, width, height }) => `${name} ${width}x${height}`);
   expect(small, `controls under ${TARGET}px on ${screen}`).toEqual([]);
 
+  expect(met(targets), `press areas that meet on ${screen}`).toEqual([]);
+
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
@@ -93,6 +121,7 @@ async function expectFingerSized(page: Page, screen: string) {
 
 const DEVICES = {
   "a tablet": { width: 1024, height: 768 },
+  "a tablet held upright": { width: 768, height: 1024 },
   "a phone held sideways": { width: 844, height: 390 },
 };
 
@@ -120,6 +149,16 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
       const item = await api.createItemForTemplate(token, {
         name,
         template_id: template.id,
+        location_id: shelf.id,
+        quantity: 5,
+      });
+      // A second product, so that the list has two rows one above the other.
+      const other = await api.createProductTemplate(token, {
+        name: `${name}-other`,
+      });
+      const neighbour = await api.createItemForTemplate(token, {
+        name: `${name}-other`,
+        template_id: other.id,
         location_id: shelf.id,
         quantity: 5,
       });
@@ -153,6 +192,13 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
             timeout: 15000,
           },
         );
+        await expect(page.getByTestId("item-row")).toHaveCount(2);
+        // A product with no code of any kind is a row of one line, shorter
+        // than the square around its box. The server gives every product made
+        // here a code, so its line is taken out of the page.
+        await page
+          .getByTestId("item-identity")
+          .evaluateAll((lines) => lines.forEach((line) => line.remove()));
         await expectFingerSized(page, "the product list");
 
         await openReceive(page);
@@ -175,8 +221,45 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
         await api.deleteDocument(token, dispatch.id).catch(() => {});
         await api.deleteStockTake(token, count.id).catch(() => {});
         await api.deleteItem(token, item.id).catch(() => {});
+        await api.deleteItem(token, neighbour.id).catch(() => {});
         await api.deleteStorage(token, shelf.id).catch(() => {});
       }
     });
   });
 }
+
+test.describe("Receiving in German on a tablet held upright", () => {
+  test.use({
+    viewport: DEVICES["a tablet held upright"],
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test("the scan field and the buttons beside it keep clear", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    void authenticatedPage;
+    // The account's own language is shared with the other specs.
+    await page.route("**/api/v1/auth/me", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), preferred_language: "de" },
+      });
+    });
+    await page.goto("/warehouse/receive");
+    // The longest words of the row: the offer to add prices.
+    const prices = page.getByRole("button", { name: /^Preise / });
+    await expect(prices).toBeVisible({ timeout: 30000 });
+    if ((await prices.getAttribute("aria-pressed")) === "true") {
+      await prices.click();
+    }
+    await expectFingerSized(page, "receiving in German");
+
+    const field = await page
+      .getByRole("combobox", { name: "Produkt scannen oder suchen" })
+      .boundingBox();
+    expect(field?.width, "room to read what was typed").toBeGreaterThan(150);
+  });
+});

@@ -99,7 +99,10 @@ says what the release does rather than what changed since them.
   a phone held upright. They used to shrink to the size made for a mouse as
   soon as the screen was wide enough. The layout stays that of the wider
   screen, the two bars at the top are no taller, and with a mouse nothing
-  changes. For a module: `h-11 md:h-10` gives this without anything else, and
+  changes; a table row with a box to tick is a few pixels taller under a
+  finger where it was shorter than 44 px. On a narrow tablet the scan field
+  of the receiving screen moves to a line of its own instead of being
+  squeezed under the buttons beside it. For a module: `h-11 md:h-10` gives this without anything else, and
   the `touch:` variant sets what such a control needs around it under a finger.
 - **Mark as paid** on a sales order records everything still missing in one
   press, as a payment dated today, whether or not the goods have left. **Record

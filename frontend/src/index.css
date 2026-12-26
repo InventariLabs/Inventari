@@ -581,6 +581,12 @@ textarea,
     ) {
     min-width: 2.75rem;
   }
+
+  /* A bare box's 44px square is laid over the room around it. A table row
+     holds that height, or the squares of two rows meet. */
+  :is(td, th):has(> label > input[type="checkbox"]) {
+    height: 2.75rem;
+  }
 }
 
 /* An iPhone or iPad zooms the page when a field under 16px takes the focus,
