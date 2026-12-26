@@ -244,17 +244,11 @@ const subjectOf = (each: LabelUnchecked): LabelSubject => ({
 });
 
 /** What the ingredients bring and what the product may contain. That no card
- *  names an allergen is said only when every ingredient is asked about them:
- *  silence about a screw is not "contains none". */
-function Allergens({
-  label,
-  allAsked,
-}: {
-  label: RecipeLabel;
-  allAsked: boolean;
-}) {
+ *  names an allergen is said only when every ingredient has been checked: a
+ *  card nobody has answered is not "contains none". */
+function Allergens({ label }: { label: RecipeLabel }) {
   const { t } = useTranslation("maker");
-  const contains = label.allergens.length > 0 || allAsked;
+  const contains = label.allergens.length > 0 || label.unchecked.length === 0;
   if (!contains && label.may_contain.length === 0) return null;
   return (
     <Subject
@@ -343,7 +337,7 @@ export function LabelTab({ recipe }: { recipe: MakerRecipe }) {
         )}
         <Doubts unchecked={asked} unweighed={label.unweighed} />
       </Subject>
-      <Allergens label={label} allAsked={allAsked} />
+      <Allergens label={label} />
       {(label.nutrition || allAsked || asked.length > 0) && (
         <Subject title={t("labelling.tab.nutrition")}>
           <NutritionTable label={label} />
