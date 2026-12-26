@@ -139,6 +139,13 @@ _LABELS = {
     'Shelf life': ('items', 'shelfLife.title'),
     'Edit product': ('items', 'editItem'),
     'Ingredients and allergens': ('labels', 'composition.label'),
+    'How many does one batch make?': ('maker', 'newRecipe.piecesLabel'),
+    'Processing loss': ('maker', 'processingLoss.label'),
+    'Make it the main recipe': ('maker', 'detail.setAsDefault'),
+    'Shop price': ('maker', 'detail.cost.shopPrice'),
+    'How much came out': ('maker', 'detail.completeConfirm.actualQtyLabel'),
+    'Output batch': ('maker', 'closing.batch'),
+    'Declared on this product': ('maker', 'labelling.card.ownAllergens'),
 }
 
 #: Bold spans that are headings of the guide's own prose, not labels a screen

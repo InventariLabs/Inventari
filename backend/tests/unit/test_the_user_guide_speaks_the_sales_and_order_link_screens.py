@@ -42,6 +42,7 @@ _CATALOGS = {
     'warehouse': _FRONTEND / 'modules/warehouse/i18n/en.json',
     'partners': _FRONTEND / 'modules/partners/i18n/en.json',
     'common': _FRONTEND / 'i18n/locales/en/common.json',
+    'partners': _FRONTEND / 'modules/partners/i18n/en.json',
 }
 
 #: Labels the two chapters quote from a screen of another module.
@@ -52,6 +53,7 @@ _ELSEWHERE = {
     'Purchase Orders': ('purchase_orders', 'launcher.title'),
     'AI connections': ('common', 'settings.tabs.ai'),
     'Save': ('common', 'actions.save'),
+    'Add customer': ('partners', 'actions.addCustomer'),
 }
 
 #: Bold words that open a paragraph of the guide's own prose.
