@@ -7,6 +7,7 @@ import { isOut } from "@/modules/stock_takes/countField";
 import type { StockTakeItem } from "@/modules/stock_takes/types/stock-takes";
 import type { TranslateFn } from "@/types/i18n";
 import { toAmount } from "@/utils/formatters";
+import { LOCATION_PATH_SEPARATOR } from "@/utils/helpers";
 import StockTakeAway from "./StockTakeAway";
 
 interface Props {
@@ -160,6 +161,18 @@ export function ReportLineCard({ item, marks, reason }: Props) {
   );
 }
 
+/** A line's place as told from the counted one, which is named over the
+ * list; null for the counted place itself. */
+function placeWithin(
+  path: string | null | undefined,
+  countedPlace: string | null | undefined,
+): string | null {
+  if (!path) return null;
+  const names = path.split(LOCATION_PATH_SEPARATOR);
+  const counted = names.indexOf(countedPlace ?? "");
+  return names.slice(counted + 1).join(LOCATION_PATH_SEPARATOR) || null;
+}
+
 /** The same line on a phone: what was counted, over what was expected. */
 export function ReportLineRow({
   item,
@@ -176,7 +189,7 @@ export function ReportLineRow({
   // One run of words: a line each for the place, the marks and the reason
   // makes the row too tall for six of them to fit a screen.
   const quiet = [
-    item.shelf_location === countedPlace ? null : item.shelf_location,
+    placeWithin(item.shelf_location, countedPlace),
     ...marks,
     explanationOf(item, reason),
   ]
@@ -192,7 +205,7 @@ export function ReportLineRow({
       })}
     >
       {quiet && (
-        <p className="mt-0.5 whitespace-pre-wrap break-words text-xs text-on-muted">
+        <p className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-tight text-on-muted">
           {quiet}
         </p>
       )}

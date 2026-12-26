@@ -283,7 +283,7 @@ export default function StockTakeReportPage() {
   );
 
   return (
-    <div className="space-y-3 md:space-y-6">
+    <div className="space-y-2 md:space-y-6">
       <StaleRecordNotice error={error} onRetry={refetch} />
       {/* A phone keeps only the place and the figures over the rows, so that
           six of them fit; when and what came of it follow the list. */}

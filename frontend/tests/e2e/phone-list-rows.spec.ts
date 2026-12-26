@@ -207,6 +207,12 @@ const STOCK_LISTS: {
     languages: ["de", "pl"],
   },
   {
+    name: "report of a count over shelves",
+    path: ({ overShelves }) => `/inventory/stock-takes/${overShelves}/report`,
+    testId: "report-phone-list",
+    languages: ["de", "pl"],
+  },
+  {
     name: "stock on a date",
     path: () => "/inventory/stock/as-of",
     search: "Barley",
@@ -220,6 +226,8 @@ interface Seeded {
   depot: string;
   /** The stock take whose lines were all counted. */
   finished: string;
+  /** The same, of a place whose stock lies on the shelves below it. */
+  overShelves: string;
 }
 
 test.describe("Phone lists of stock: six ordinary records on one screen", () => {
@@ -276,6 +284,31 @@ test.describe("Phone lists of stock: six ordinary records on one screen", () => 
     };
     const shelves = await Promise.all(HOW_MANY.map(seedOne));
 
+    // A report's line names the shelf it lay on where that is not the place
+    // the count was of.
+    const store = await api.createStorage(token, {
+      name: `Dry goods store ${tag}`,
+    });
+    cleanup.push(() => api.deleteStorage(token, store.id));
+    await Promise.all(
+      HOW_MANY.map(async (n) => {
+        const bin = await api.createStorage(token, {
+          name: `Shelf ${tag} B${n}`,
+          parent_id: store.id,
+        });
+        const rye = await api.createItem(token, {
+          name: `Rye ${tag} ${n}`,
+          quantity: 10,
+          location_id: bin.id,
+          expiry_date: EXPIRY,
+        });
+        cleanup.push(
+          () => api.deleteStorage(token, bin.id),
+          () => api.removeItemForGood(token, rye.id),
+        );
+      }),
+    );
+
     const labels = await api.generateLabels(token, HOW_MANY.length, tag);
     cleanup.push(
       ...labels.map((label) => () => api.deleteLabel(token, label.id)),
@@ -303,9 +336,9 @@ test.describe("Phone lists of stock: six ordinary records on one screen", () => 
     await api.confirmDocument(token, receipt.id);
     await api.completeDocument(token, receipt.id);
 
-    // A place is counted once at a time: the depot, and six shelves.
+    // A place is counted once at a time: the depot, the store, five shelves.
     const takes = await Promise.all(
-      [depot.id, ...shelves.slice(1)].map((place, n) =>
+      [depot.id, store.id, ...shelves.slice(2)].map((place, n) =>
         api.createStockTake(token, {
           name: `Count ${tag} ${n}`,
           location_id: place,
@@ -315,19 +348,27 @@ test.describe("Phone lists of stock: six ordinary records on one screen", () => 
     cleanup.push(
       ...takes.map((take) => () => api.deleteStockTake(token, take.id)),
     );
-    const lines = await api.getStockTakeItems(token, takes[0].id);
-    await api.bulkCountStockTakeItems(
-      token,
-      takes[0].id,
-      lines.map((line) => ({
-        item_id: String(line.id),
-        counted_quantity: 9,
-        // The longest reason in Polish.
-        discrepancy_reason_code: "MISCOUNT",
-      })),
-    );
-    await api.completeStockTake(token, takes[0].id, false);
-    seeded = { tag, depot: depot.id, finished: takes[0].id };
+    const [finished, overShelves] = takes;
+    for (const take of [finished, overShelves]) {
+      const lines = await api.getStockTakeItems(token, take.id);
+      await api.bulkCountStockTakeItems(
+        token,
+        take.id,
+        lines.map((line) => ({
+          item_id: String(line.id),
+          counted_quantity: 9,
+          // The longest reason in Polish.
+          discrepancy_reason_code: "MISCOUNT",
+        })),
+      );
+      await api.completeStockTake(token, take.id, false);
+    }
+    seeded = {
+      tag,
+      depot: depot.id,
+      finished: finished.id,
+      overShelves: overShelves.id,
+    };
   });
 
   test.afterAll(async () => {

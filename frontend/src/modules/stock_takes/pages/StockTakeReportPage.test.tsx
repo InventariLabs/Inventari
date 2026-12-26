@@ -231,6 +231,28 @@ describe("StockTakeReportPage", () => {
     expect(screen.getByText(/^Count location: Kitchen/)).toBeInTheDocument();
   });
 
+  it("tells a phone line's place from the counted one down", async () => {
+    mockPhoneViewport();
+    const [butter, milk] = mockReport.discrepancy_items;
+    server.use(
+      http.get("/api/v1/stock-takes/st-1/report", () =>
+        HttpResponse.json({
+          ...mockReport,
+          discrepancy_items: [
+            { ...milk, shelf_location: "House › Kitchen › Drawer › Tray" },
+            { ...butter, shelf_location: "House › Kitchen" },
+          ],
+          tolerated_items: [],
+        }),
+      ),
+    );
+    renderPage();
+
+    const list = await screen.findByTestId("report-phone-list");
+    expect(within(list).getByText(/^Drawer › Tray( ·|$)/)).toBeInTheDocument();
+    expect(within(list).queryByText(/Kitchen/)).not.toBeInTheDocument();
+  });
+
   it("puts the times and what the count posted under a phone's rows", async () => {
     mockPhoneViewport();
     server.use(
