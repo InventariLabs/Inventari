@@ -156,6 +156,7 @@ export function RecipePickerModal({
                   the two states, which is exactly the jump this removes. */}
               <div className="flex min-w-0 flex-col gap-3">
                 <Input
+                  data-search-field
                   leftIcon={<Search size={14} />}
                   aria-label={t("meal_planner.search_recipes")}
                   placeholder={t("meal_planner.search_recipes")}

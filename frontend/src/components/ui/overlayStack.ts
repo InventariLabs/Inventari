@@ -19,15 +19,21 @@
  * press belongs to one layer, the highest one, so every sheet registers here
  * and asks {@link OverlaySheetHandle.isTopmost} before it acts.
  *
- * A form standing in a `ModalShell` is a layer of the same stack
- * ({@link registerFormLayer}): a sheet it was opened over stands idle, and the
- * form answers the press itself.
+ * A form standing in a `ModalShell` or a Radix dialog is a layer of the same
+ * stack ({@link registerFormLayer}): a sheet it was opened over stands idle,
+ * and the form answers the press itself.
+ *
+ * The phone's back button reads the same stack ({@link getTopmostLayer}).
  */
 
 interface OpenLayer {
   kind: "sheet" | "form";
   /** The panel this layer renders, for focus fallbacks. */
   panel: HTMLElement | null;
+  /** Closes the layer; absent where an accidental exit must not. */
+  close?: () => void;
+  /** Non-zero while the form in it puts its own question before closing. */
+  asks: number;
 }
 
 const openLayers: OpenLayer[] = [];
@@ -63,13 +69,36 @@ export interface OverlaySheetHandle {
  */
 export function registerOverlaySheet(
   panel: HTMLElement | null = null,
+  close?: () => void,
 ): OverlaySheetHandle {
-  return push({ kind: "sheet", panel });
+  return push({ kind: "sheet", panel, close, asks: 0 });
 }
 
 /** Call when a full-screen form opens; call the result when it closes. */
-export function registerFormLayer(): () => void {
-  return push({ kind: "form", panel: null }).release;
+export function registerFormLayer(
+  panel: HTMLElement | null = null,
+  close?: () => void,
+): () => void {
+  return push({ kind: "form", panel, close, asks: 0 }).release;
+}
+
+/** The highest sheet or form open, if any. */
+export function getTopmostLayer(): Readonly<OpenLayer> | undefined {
+  return openLayers[openLayers.length - 1];
+}
+
+/**
+ * Says the highest layer asks before it throws typed work away, so nobody asks
+ * on its behalf. Call while the form is dirty, which is while it is on top;
+ * call the result once it is clean again.
+ */
+export function markTopmostLayerAsks(): () => void {
+  const layer = openLayers[openLayers.length - 1];
+  if (!layer) return () => {};
+  layer.asks += 1;
+  return () => {
+    layer.asks -= 1;
+  };
 }
 
 /**
@@ -165,4 +194,11 @@ export function hasListboxOpen(): boolean {
  */
 export function hasAlertDialogOpen(): boolean {
   return document.querySelector('[role="alertdialog"]') !== null;
+}
+
+/** Whether any sheet, dialog or question is on the screen. */
+export function hasOverlayOpen(): boolean {
+  return (
+    document.querySelector('[role="dialog"], [role="alertdialog"]') !== null
+  );
 }

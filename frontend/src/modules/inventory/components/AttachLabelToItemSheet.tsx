@@ -105,6 +105,7 @@ export function AttachLabelToItemSheet({
           <span className="font-mono font-semibold">{labelCode}</span>
         </p>
         <Input
+          data-search-field
           autoFocus
           aria-label={t("labels:attachToItem.searchPlaceholder")}
           placeholder={t("labels:attachToItem.searchPlaceholder")}

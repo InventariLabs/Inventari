@@ -196,6 +196,7 @@ export default function StockTakeSearchSection({
 
   const field = (
     <Input
+      data-search-field
       ref={searchInputRef}
       data-testid="stock-take-counting-input"
       type="text"

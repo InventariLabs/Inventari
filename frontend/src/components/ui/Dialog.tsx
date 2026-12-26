@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
-import { isSheetOnTop } from "./overlayStack";
+import { isSheetOnTop, registerFormLayer } from "./overlayStack";
 
 const Dialog = DialogPrimitive.Root;
 
@@ -30,6 +30,23 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
+/** Holds the dialog's place in the overlay stack while its panel is up. */
+function DialogLayer({
+  closeRef,
+}: {
+  closeRef: React.RefObject<HTMLButtonElement | null>;
+}) {
+  const marker = React.useRef<HTMLSpanElement>(null);
+  React.useEffect(
+    () =>
+      registerFormLayer(marker.current?.parentElement ?? null, () =>
+        closeRef.current?.click(),
+      ),
+    [closeRef],
+  );
+  return <span ref={marker} hidden />;
+}
+
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
@@ -50,6 +67,7 @@ const DialogContent = React.forwardRef<
     // to hand focus back to and a keyboard user would restart from the top of
     // the page. The element focused when the dialog opens is the one to return to.
     const opener = React.useRef<HTMLElement | null>(null);
+    const closeRef = React.useRef<HTMLButtonElement>(null);
     return (
       <DialogPortal>
         <DialogOverlay />
@@ -85,6 +103,7 @@ const DialogContent = React.forwardRef<
           )}
           {...props}
         >
+          <DialogLayer closeRef={closeRef} />
           {children}
           {/* One shell, one close target. Sheet has always closed with a 44px
             icon button below `md:`; Dialog closed with the glyph itself —
@@ -93,6 +112,7 @@ const DialogContent = React.forwardRef<
             Button, same size, same accessible name as the sheet's. */}
           <DialogPrimitive.Close asChild>
             <Button
+              ref={closeRef}
               type="button"
               variant="ghost"
               size="icon"

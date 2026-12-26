@@ -287,6 +287,7 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
             size={16}
           />
           <input
+            data-search-field
             type="text"
             enterKeyHint="search"
             aria-label={searchPlaceholder ?? t("common:actions.search")}

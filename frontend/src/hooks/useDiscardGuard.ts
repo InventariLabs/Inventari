@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { useAsksBeforeClosing } from "@/hooks/useAsksBeforeClosing";
 import { useFormGuard } from "@/hooks/useFormGuard";
 
 /**
@@ -21,6 +22,7 @@ export function useDiscardGuard(
   label: string,
 ) {
   useFormGuard(isDirty, label);
+  useAsksBeforeClosing(isDirty);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const requestClose = useCallback(() => {

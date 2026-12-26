@@ -352,6 +352,9 @@ under each release's tag:
 - When a delivery is received on a phone, the lot and expiry date typed on a
   product's card cover its whole count. Pieces scanned before the lot was typed
   were booked without one. Goods already counted under another lot keep theirs.
+- The back button of a phone or a browser closes the open sheet or window and
+  stays on the screen, and asks first where typed text would be lost. It used
+  to leave the screen without a word. A page with unsaved changes asks too.
 - A line of a shopping list ticked by mistake and unticked again returns to its
   place instead of moving to another one, also after a reload. The API reads
   the lines in the same order, most urgent first and then oldest first, and a

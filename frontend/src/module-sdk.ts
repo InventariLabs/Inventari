@@ -161,6 +161,9 @@ export { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
 // or its close button throws that away; the dialog renders the question.
 export { useDiscardGuard } from "@/hooks/useDiscardGuard";
 export { DiscardDraftDialog } from "@/components/ui/DiscardDraftDialog";
+// For a sheet or dialog that puts a question of its own before it closes, so
+// the back button does not ask a second one.
+export { useAsksBeforeClosing } from "@/hooks/useAsksBeforeClosing";
 // A list read that stays quiet while its module is switched off, or while the
 // organization's module set is still loading.
 export { useModuleQuery } from "@/hooks/queries/useModuleQuery";

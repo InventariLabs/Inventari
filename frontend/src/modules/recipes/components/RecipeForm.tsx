@@ -33,6 +33,7 @@ import type { IngredientDefaultLookupResponse } from "@/modules/recipes/types/nu
 import RecipeIngredientsSection, {
   type IngredientDraft,
 } from "./RecipeIngredientsSection";
+import { useAsksBeforeClosing } from "@/module-sdk";
 
 interface Props {
   initial?: Partial<Recipe>;
@@ -483,6 +484,7 @@ function RecipeFormContent({
   // typed recipe registers — `requestLeave` below covers only this form's
   // own exits.
   useFormGuard(isDirty, t("recipes:form.guardName"));
+  useAsksBeforeClosing(isDirty);
 
   /**
    * Every way out of this form goes through here, so a recipe being typed is

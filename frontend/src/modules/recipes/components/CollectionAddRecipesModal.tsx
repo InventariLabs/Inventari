@@ -67,6 +67,7 @@ export function CollectionAddRecipesModal({
         </SheetTitle>
 
         <Input
+          data-search-field
           leftIcon={<Search size={14} />}
           aria-label={t("collections.add_search_placeholder")}
           placeholder={t("collections.add_search_placeholder")}

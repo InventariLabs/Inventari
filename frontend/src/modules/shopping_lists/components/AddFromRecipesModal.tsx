@@ -126,6 +126,7 @@ export default function AddFromRecipesModal({
         </div>
 
         <Input
+          data-search-field
           wrapperClassName="mb-4"
           leftIcon={<Search size={14} />}
           aria-label={t("addFromRecipes.search")}
