@@ -28,12 +28,12 @@ class CoreUomsAPI:
         *,
         include_global: bool = False,
     ) -> UomDTO | None:
-        """Async: return the UOM DTO whose ``symbol`` matches *symbol* exactly, or ``None``.
+        """Async: return the UOM DTO whose ``symbol`` matches *symbol* exactly, or
+        ``None``.
 
-        Searches UOMs owned by *organization_id* plus system UOMs
-        (``organization_id IS NULL``), preferring the org-specific row.
-        Pass ``include_global=True`` (admin/tooling paths only) to match
-        UOMs owned by any organization.
+        Searches the organization's own units plus system ones (``organization_id IS
+        NULL``), preferring the org's. ``include_global=True`` (admin/tooling paths
+        only) matches units of any organization.
         """
         from app.services.uom_service import get_uom_by_symbol_async
 
@@ -48,10 +48,8 @@ class CoreUomsAPI:
     ) -> UomDTO | None:
         """Return the UOM row for *uom_id*, or ``None``.
 
-        Only a unit owned by *organization_id* or a system unit
-        (``organization_id IS NULL``) is returned; another organization's
-        unit reads as absent. The org is required — a method addressed by an
-        id alone leaves isolation to whichever caller remembers it.
+        Only a unit of *organization_id* or a system unit (``organization_id IS NULL``)
+        is returned; another organization's reads as absent.
         """
         from app.services.uom_service import get_uom_async
 
@@ -73,8 +71,8 @@ class CoreUomsAPI:
     ) -> tuple[Decimal, bool]:
         """Convert *qty* from *source* to *target* UoM (factor-ratio, same category).
 
-        Pure computation (no I/O) — hence sync. Returns ``(qty, False)`` when
-        conversion is impossible (None UoM, different category, zero factor).
+        Returns ``(qty, False)`` when conversion is impossible (None UoM, different
+        category, zero factor).
         """
         from app.services.uom_service import convert_quantity
 
@@ -89,12 +87,10 @@ class CoreUomsAPI:
         product: ProductTemplateDTO | None,
         uoms_by_id: Mapping[UUID, UomDTO],
     ) -> tuple[Decimal, bool]:
-        """:meth:`convert_quantity`, reading across kinds of unit through
-        *product*: grams of something kept in litres or pieces, where its card
-        states what one stock unit weighs or holds. *uoms_by_id* must hold the
-        stock unit and the units those measures are stated in.
-
-        Pure computation (no I/O) — hence sync.
+        """:meth:`convert_quantity`, reading across kinds of unit through *product*:
+        grams of something kept in litres or pieces, where its card states what one
+        stock unit weighs or holds. *uoms_by_id* must hold the stock unit and the units
+        those measures are stated in.
         """
         from app.services.uom_service import convert_quantity_for_product
 
@@ -102,10 +98,8 @@ class CoreUomsAPI:
 
     @reads
     def quantity_step(self, uom: UomDTO | None) -> Decimal:
-        """The step quantities in *uom* are counted in — its own ``rounding``,
-        floored at the scale the quantity columns keep.
-
-        Pure computation (no I/O) — hence sync.
+        """The step quantities in *uom* are counted in — its own ``rounding``, floored
+        at the scale the quantity columns keep.
         """
         from app.services.uom_service import quantity_step
 
@@ -115,10 +109,7 @@ class CoreUomsAPI:
     def quantize(self, qty: Decimal, uom: UomDTO | None) -> Decimal:
         """*qty* on the nearest step of *uom* — the rounding a measurement takes.
 
-        Pass ``uom=None`` to ask only for the scale the quantity columns keep,
-        which is the honest answer where no unit's step applies.
-
-        Pure computation (no I/O) — hence sync.
+        ``uom=None`` rounds only to the scale the quantity columns keep.
         """
         from app.services.uom_service import quantize_to_uom
 
@@ -126,10 +117,8 @@ class CoreUomsAPI:
 
     @reads
     def round_up(self, qty: Decimal, uom: UomDTO | None) -> Decimal:
-        """*qty* on the next step of *uom* at or above it — the rounding a
-        requirement takes, so that needing part of a step never reads as zero.
-
-        Pure computation (no I/O) — hence sync.
+        """*qty* on the next step of *uom* at or above it — the rounding a requirement
+        takes, so that needing part of a step never reads as zero.
         """
         from app.services.uom_service import round_up_to_uom
 
@@ -137,14 +126,8 @@ class CoreUomsAPI:
 
     @reads
     def is_on_step(self, qty: Decimal, uom: UomDTO | None) -> bool:
-        """Whether *qty* already sits on a step of *uom*.
-
-        The counterpart of :meth:`round_up`: a requirement it hands back
-        unchanged was on its step, so no rounding happened and a card has
-        nothing to explain. A quotient's last-place noise does not count
-        against the answer.
-
-        Pure computation (no I/O) — hence sync.
+        """Whether *qty* already sits on a step of *uom*, so :meth:`round_up` would
+        leave it unchanged. A quotient's last-place noise does not count against it.
         """
         from app.services.uom_service import is_on_uom_step
 
@@ -174,8 +157,8 @@ class CoreUomsAPI:
     ) -> tuple[Decimal, str] | None:
         """A quantity in its canonical unit, from units the caller has listed.
 
-        :meth:`to_canonical_measure_async` without its read, for code
-        restating many quantities. Pure computation (no I/O) — hence sync.
+        :meth:`to_canonical_measure_async` without its read, for code restating many
+        quantities.
         """
         measure = uom_service.canonical_measure(qty, uom, uoms)
         return (measure.amount, measure.symbol) if measure else None
@@ -210,13 +193,13 @@ class CoreUomsAPI:
         *,
         allow_open_remainder: bool = False,
     ) -> None:
-        """Async: raise ValueError if quantity violates the precision rules of the given UoM.
+        """Async: raise ValueError if quantity violates the precision rules of the given
+        UoM.
 
-        The unit must be owned by *organization_id* or be a system unit;
-        another organization's unit is refused like an unknown one.
-        *allow_open_remainder* lets a counted unit hold the fraction below
-        one that is left of an opened package, for a caller that holds the
-        record; a sealed number keeps the whole-number rule.
+        Another organization's unit is refused like an unknown one.
+        *allow_open_remainder* lets a counted unit hold the fraction below one left of
+        an opened package, for a caller that holds the record; a sealed number keeps the
+        whole-number rule.
         """
         from app.services.uom_service import validate_quantity_precision_async
 

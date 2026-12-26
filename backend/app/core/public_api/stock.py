@@ -62,41 +62,27 @@ class CoreStockAPI:
     ) -> list[QuantConsumptionDTO]:
         """Take ``quantity`` off the records the draw plan names, one write each.
 
-        The draw: planned from the records under the anchors, in the removal
-        strategy's order (*removal_strategy* overrides the product's), each
-        named record written once. A named ``lot_id`` takes that batch and no
-        other — on ``require_active_lot=False`` terms for the door that must
-        reach a held batch it already confirmed (a scrap of a recalled batch).
-        ``user_id``, ``source_document_id`` and ``history_changes`` travel
-        onto each record the plan writes, as the record's own history.
+        The order is *removal_strategy*'s, the product's own by default. A named
+        *lot_id* takes that batch and no other; ``require_active_lot=False`` also
+        reaches a held batch (a scrap of a recalled one). *user_id*,
+        *source_document_id* and *history_changes* go into each record's history.
 
-        The owner scope follows the one rule every door answers by (the
-        owner comes from the document line — ``docs/subsystems/STOCK.md``):
-        a named ``owner_id`` takes only that owner's goods, ``any_owner``
-        takes whose goods stand there, and the default (neither) is the
-        organization's own — a production run asks with ``any_owner``
-        because it consumes what is physically there. With
-        *storage_location_id* None it takes from every shelf of the product
-        — an ingredient, not an ingredient in a particular place.
+        *owner_id* takes only that owner's goods, *any_owner* whatever stands there, and
+        neither only the organization's own (``docs/subsystems/STOCK.md``).
+        *storage_location_id* None takes from every shelf of the product. *expires_from*
+        is read as in :meth:`plan_draw_async`.
 
-        *expires_from* takes only records that last to that day, as
-        :meth:`plan_draw_async` reads it.
+        Nothing is written unless the whole quantity can be. On one shelf the refusal is
+        a ``StockUnavailableError`` (a ``ValueError``) with a ``code``: ``NO_STOCK``,
+        ``ALL_HELD`` or ``NOT_ENOUGH``; the message is translated, so branch on the
+        code. On every shelf it is a plain ``ValueError``.
 
-        On one shelf a refusal is a ``StockUnavailableError`` (a
-        ``ValueError``) whose ``code`` says which: ``NO_STOCK``, ``ALL_HELD``
-        or ``NOT_ENOUGH`` — branch on the code, the message is a translated
-        sentence. On every shelf it is a ``ValueError`` naming what was asked
-        for and what there is. Nothing is written unless the whole of it can
-        be.
+        The movements are written in the same call, one per shelf, batch and owner,
+        naming *reference_type* and *reference_id*: a caller writes none of its own.
+        Returns what was taken, by the same grain.
 
-        The movements off the shelf are written in the same call, one per
-        shelf, batch and owner taken, naming ``reference_type`` and
-        ``reference_id``; a caller writes none of its own. Returns what was
-        taken, grain by grain — the shelf, the batch and the owner.
-
-        *file_when_emptied* is for a door that uses stock up (a production
-        run): a record the draw takes to nothing is filed under the Consumed
-        place and leaves the products list, like one used up by hand.
+        *file_when_emptied* files a record the draw empties under the Consumed place,
+        for a caller that uses stock up (a production run).
         """
         from app.services._stock_quant_ops import take_from_the_records_async
 
@@ -140,10 +126,7 @@ class CoreStockAPI:
         organization_id: UUID,
         questions: Sequence[DrawQuestionDTO],
     ) -> list[Decimal]:
-        """What :meth:`plan_draw_async` could draw, asked many times at once.
-
-        The answers come back in the order of *questions*.
-        """
+        """What :meth:`plan_draw_async` could draw, for many questions, in order."""
         return await _stock_draw.free_for_draws_async(db, organization_id, questions)
 
     @reads
@@ -169,26 +152,18 @@ class CoreStockAPI:
     ) -> list[QuantConsumptionDTO]:
         """Plan the draw ``take_from_the_records_async`` would make, read-only.
 
-        Same candidates, same order, same owner and batch rules as the
-        taking call, ``removal_strategy`` None included — it follows the
-        template's own strategy, exactly as the taking call does — and the
-        only difference is that no record changes, so a
-        caller can say where a draw *would* come from before the door that
-        cannot be undone is opened. A plan that falls short is not refused
-        here: it names what there is, and the caller decides what a short
-        plan means. *quantity* None plans everything free. A document asking
-        what its own hold can still be served from passes itself as
-        *except_document_id*: its reservation rows are then not counted
-        against it, every other document's still are.
+        Same candidates, order (the product's own strategy when *removal_strategy* is
+        None), owner and batch rules as the taking call. A plan that falls short is not
+        refused: it names what there is. *quantity* None plans everything free.
+        *except_document_id* does not count that document's own reservations against it.
 
-        Returns the take summed per (shelf, batch, owner), in the order
-        first drawn on — or, with *by_record*, one entry per stock record in
-        the order drawn, each naming its ``record_id``: the record a line
-        that must name one would name. *expires_from* passes over the records
-        that expire before that day, and those with no expiry date — for goods
-        that must still have some shelf life left. The plan takes no anchors: it is a
-        forecast of the moment it was read, not a reservation — a shelf it
-        names can give its stock to someone else before the taking call runs.
+        Returns the take summed per (shelf, batch, owner), in the order first drawn on,
+        or with *by_record* one entry per stock record, naming its ``record_id``.
+        *expires_from* passes over records that expire before that day and those with no
+        expiry date.
+
+        Nothing is locked or reserved: the stock may go to someone else before the
+        taking call runs.
         """
         from app.services._stock_draw import plan_draw_async
         from app.services._stock_quant_ops import _by_grain
@@ -236,13 +211,11 @@ class CoreStockAPI:
     async def posting_scope_async(self, db: AsyncSession) -> AsyncIterator[None]:
         """The scope an operation that posts many lines runs in.
 
-        Inside it, what every line asks again (the organization, a unit, a
-        shelf and its type) is read once, and the rows the posting appends —
-        movements, cost layers, record history, the journal — are written as
-        sets when the block ends, or earlier if something reads them. The
-        block must end before the caller commits. Nesting joins the outer
-        block. A document's lines, a count, a production run's draws are the
-        callers; a single record's write needs none of it.
+        What every line asks again (the organization, a unit, a shelf and its type) is
+        read once, and the rows the posting appends (movements, cost layers, record
+        history, the journal) are written as sets when the block ends, or earlier if
+        something reads them. The block must end before the caller commits. Nesting
+        joins the outer block.
         """
         from app.core.posting_batch import posting_batch
         from app.core.read_scope import reference_reads
@@ -256,16 +229,13 @@ class CoreStockAPI:
     async def ask_what_each_grain_has_free_once_async(
         self, db: AsyncSession, organization_id: UUID
     ) -> AsyncIterator[None]:
-        """A block in which ``post_movement_async`` writes and asks its shortage question once, at the end.
+        """Defer the shortage check of ``post_movement_async`` to the end of the block.
 
-        A pass that moves stock off many lines (a correction, an adjustment)
-        has each movement checked, as it is written, that the grain it left
-        still covers its reservations. Inside this block the checks wait and
-        are answered together, in one read, when it ends normally; the
-        refusal is the same ``StockUnavailableError``, raised from the end of
-        the block. The block must be left before the caller commits, and a
-        grain a later line brought back above zero is not refused for having
-        dipped. Nesting joins the outer block.
+        Each movement is otherwise checked as it is written: the grain it left must
+        still cover its reservations. Here one read answers for all of them when the
+        block ends normally, raising the same ``StockUnavailableError``, and a grain
+        that a later line brought back is not refused. Leave the block before
+        committing. Nesting joins the outer block.
         """
         from app.services._stock_quant_ops import ask_what_each_grain_has_free_once
 
@@ -283,15 +253,14 @@ class CoreStockAPI:
     ) -> None:
         """Lock every group of stock an operation will write, before the first write.
 
-        An operation that writes more than one group — a document's lines,
-        the two ends of a move — calls this first, so that two of them taking
-        the same groups in different orders wait for each other instead of
-        deadlocking. *keys* are ``(product_template_id, storage_location_id)``;
-        a location of ``None`` is every shelf of the product.
-        *reserved_for_document_id* adds the groups that document's
-        reservations hold. What is locked is each group's anchor, created
-        here for a named shelf that has none yet. The lock lasts until the
-        transaction ends.
+        Call it first when writing more than one group (a document's lines, both ends of
+        a move): two operations taking the same groups in different orders would
+        otherwise deadlock. *keys* are ``(product_template_id, storage_location_id)``; a
+        location of ``None`` is every shelf of the product. *reserved_for_document_id*
+        adds the groups that document's reservations hold.
+
+        The lock is on each group's anchor, created here for a named shelf that has
+        none, and lasts until the transaction ends.
         """
         from app.services._stock_quant_ops import lock_stock_async
 
@@ -322,23 +291,20 @@ class CoreStockAPI:
     ) -> list[QuantConsumptionDTO]:
         """State the records a movement is and write the movement, together.
 
-        ``stock_moves.create_async`` records a movement and states no
-        record. A module that moves stock itself instead of going through the
-        record's own posting calls this, so the two cannot disagree.
+        For a module that moves stock itself: ``stock_moves.create_async`` writes a
+        movement without touching a record, so the two could disagree.
 
-        *to* alone receives, *from* alone issues, both transfer — the grain
-        the caller names: ``lot_id`` (the batch-less stock when None) and
-        ``owner_id`` (a consignor's, or without it the organization's own),
-        one movement. ``require_active_lot=False`` lets a held batch be
-        carried rather than consumed. ``records`` are the records this
-        movement is, stated inside the same locks beside the movement; the
-        history of a record an inflow tops up says ``purchase: True`` when
-        the caller bought the goods, and the reports of what was spent count
-        the added quantity in the window it happened. Valuation stays with
-        the caller. Raises ``StockUnavailableError``
-        (a ``ValueError``) when what leaves would leave the grain's
-        reservations uncovered — the caller's transaction then takes it all
-        back — and ``TypeError`` when neither location is given.
+        *to* alone receives, *from* alone issues, both transfer; neither is a
+        ``TypeError``. *lot_id* None is the stock without a batch, *owner_id* None the
+        organization's own. ``require_active_lot=False`` lets a held batch be carried
+        rather than consumed.
+
+        *records* are stated inside the same locks. The history of a record topped up
+        with goods the caller bought must say ``purchase: True``, which the reports of
+        what was spent count. Valuation stays with the caller.
+
+        Raises ``StockUnavailableError`` (a ``ValueError``) when what leaves would leave
+        the grain's reservations uncovered; the caller must then roll back.
         """
         from app.services._stock_quant_ops import post_movement_async
 
@@ -405,15 +371,15 @@ class CoreStockAPI:
         drawable_only: bool = False,
         hidden_tags: set[str] | None = None,
     ) -> list[StockQuantDTO]:
-        """The quants of the shelves; ``drawable_only`` leaves out the batches a
-        draw would refuse (held, quarantined, recalled, expired).
+        """The quants of the shelves.
 
-        ``hidden_tags`` (``module_sdk.hidden_module_tags_async``) leaves out
-        the products a general report hides."""
+        ``drawable_only`` leaves out the batches a draw would refuse (held, quarantined,
+        recalled, expired). ``hidden_tags`` (``module_sdk.hidden_module_tags_async``)
+        leaves out the products a general report hides.
+        """
         from app.services._stock_quant_query import list_quants_async
 
-        # The rows speak the view's columns; the DTO speaks the API's name for
-        # the shelf.
+        # The rows use the view's column name for the shelf, the DTO the API's.
         return [
             StockQuantDTO.model_validate(
                 {**q._mapping, 'location_id': q.storage_location_id}
@@ -440,11 +406,10 @@ class CoreStockAPI:
     ) -> dict[UUID, dict[UUID, Decimal]]:
         """Shelf -> product -> quantity, batches and owners summed together.
 
-        What a shelf's fill is computed from, summed in the database rather
-        than by the caller over ``list_quants_async``: an organization's
-        overview has hundreds of thousands of groups. ``storage_location_ids``
-        narrows to those shelves; ``None`` reads the whole organization.
-        ``hidden_tags`` leaves out products as in ``list_quants_async``.
+        Summed in the database: an organization can have hundreds of thousands of
+        groups, too many to add up over ``list_quants_async``. ``storage_location_ids``
+        None reads the whole organization; ``hidden_tags`` works as in
+        ``list_quants_async``.
         """
         from app.services._stock_quant_query import quantities_by_shelf_async
 
@@ -461,12 +426,9 @@ class CoreStockAPI:
     ) -> list[ShelfContentsDTO]:
         """What stands on every shelf, told in one row per shelf.
 
-        How many products stand there, the one when it is one, and the
-        quantities of *product_template_ids*.
-
-        For a reader of a whole floor, which needs a tile per shelf rather
-        than every product group on it: ``list_quants_async`` over a floor of
-        hundreds of thousands of groups is seconds of rows nobody draws.
+        How many products stand there, the one when it is one, and the quantities of
+        *product_template_ids*. For a reader of a whole floor, where
+        ``list_quants_async`` would return hundreds of thousands of groups.
         """
         from app.services._stock_quant_query import shelf_contents_async
 
@@ -511,12 +473,10 @@ class CoreStockAPI:
         product_template_id: UUID | None = None,
         product_template_ids: Collection[UUID] | None = None,
     ) -> list[StockLotDTO]:
-        """Every batch of the organization, or of the products named, in one list.
+        """Every batch of the organization, or of the products named.
 
-        That is each product's whole batch history, which grows with every run
-        it makes. A caller that knows which batch it needs asks
-        ``get_lot_async`` by id, ``get_lot_by_name_async`` by the name on its
-        label, or ``get_lots_by_ids_async`` for several at once.
+        A product's batch history grows without limit. To find a known batch use
+        ``get_lot_async``, ``get_lot_by_name_async`` or ``get_lots_by_ids_async``.
         """
         from app.services._stock_lot_ops import list_lots_async as svc_list_lots_async
 
@@ -534,12 +494,7 @@ class CoreStockAPI:
         organization_id: UUID,
         lot_id: UUID,
     ) -> StockLotDTO | None:
-        """One batch by its id, or None when this organization has none of it.
-
-        For a caller that knows which batch it needs: reading the product's
-        batches to find it costs the product's whole batch history, which a
-        receipt, a dispatch and a scan paid per line.
-        """
+        """One batch by its id, or None when this organization has none of it."""
         from app.services._stock_lot_ops import get_lot_async as svc_get_lot_async
 
         lot = await svc_get_lot_async(db, organization_id, lot_id)
@@ -553,12 +508,7 @@ class CoreStockAPI:
         product_template_id: UUID,
         name: str,
     ) -> StockLotDTO | None:
-        """One batch of a product by the name its label carries, or None.
-
-        The name the (organization, product, name) key holds, so the read is
-        one row through that index. A caller that has a code off a label and
-        not the batch's id asks this instead of listing the product.
-        """
+        """One batch of a product by the name its label carries, or None."""
         from app.services._stock_lot_ops import (
             get_lot_by_name_async as svc_get_lot_by_name_async,
         )
@@ -577,10 +527,7 @@ class CoreStockAPI:
     ) -> list[StockLotDTO]:
         """The batches those ids name, read in one statement.
 
-        A draw names the batches it took (``QuantConsumptionDTO.lot_id``) and
-        the line it fed needs their names and dates: that is this read, not
-        every batch of each product drawn on. An id of another
-        organization's, or one no batch carries, is simply absent.
+        An id of another organization's, or one no batch carries, is absent.
         """
         from app.services._stock_lot_ops import (
             get_lots_by_ids_async as svc_get_lots_by_ids_async,
@@ -694,13 +641,7 @@ class CoreStockAPI:
         template: object | None,
         override: str | None = None,
     ) -> str:
-        """Pick FIFO/FEFO for a (template, override) pair.
-
-        Thin passthrough to the single implementation in
-        ``app.services.stock_strategy`` (the duplicated
-        public_api layer is gone). Exposed here so callers can use
-        ``core_api.stock.resolve_removal_strategy`` without an extra import.
-        """
+        """Pick FIFO/FEFO: *override*, then the product's strategy, then the default."""
         from app.services.stock_strategy import resolve_removal_strategy
 
         return resolve_removal_strategy(cast(Any, template), override=override)
@@ -717,12 +658,9 @@ class CoreStockAPI:
     ) -> StockLotDTO | None:
         """Set a lot's status to QUARANTINED — blocks consumption/reservation.
 
-        Stock linked to a quarantined lot physically exists but cannot be
-        consumed, reserved, or picked until released. Used for quality holds
-        (HACCP recall, pharma compliance, safety holds).
-
-        Optionally records the reason in lot ``meta_data``. The hold is
-        journalled with the reason, under *user_id* when a person asked for it.
+        Its stock still exists but cannot be consumed, reserved or picked until
+        released. The reason goes into the lot's ``meta_data`` and the journal, the
+        latter under *user_id*.
         """
         from app.services._stock_lot_ops import quarantine_lot_async as svc
 
@@ -740,8 +678,7 @@ class CoreStockAPI:
     ) -> StockLotDTO | None:
         """Release a quarantined/held lot back to ACTIVE status.
 
-        After release, the lot's stock can be consumed, reserved, and picked
-        again. The release is journalled under *user_id*.
+        The release is journalled under *user_id*.
         """
         from app.services._stock_lot_ops import release_lot_async as svc
 
@@ -767,14 +704,11 @@ class CoreStockAPI:
     ) -> ReservationResultDTO:
         """Atomically reserve stock for one document, under the groups' anchors.
 
-        Returns a ReservationResultDTO whose slices name a lot, an owner, a
-        quantity and the reservation row that records them. Each grain drawn
-        on gets that row for the document, naming the group, batch and owner
-        it holds, so ``release_for_document_async`` releases this document's
-        holds and nobody else's. *removal_strategy* left out follows the
-        product's own, the order the draw will take the stock in. *lot_id*
-        holds the batch the line names alone; *require_active_lot* False lets that batch be held whatever
-        its status, for the door that takes a held batch out by name.
+        Each grain drawn on gets a reservation row of this document, named in the
+        result's slices, so ``release_for_document_async`` releases nobody else's hold.
+        *removal_strategy* None follows the product's own. *lot_id* reserves that batch
+        alone; ``require_active_lot=False`` allows it whatever its status, for a line
+        that takes a held batch out by name.
         """
         from app.services._stock_reservation import (
             reserve_for_document_async as reserve,
@@ -807,11 +741,8 @@ class CoreStockAPI:
     ) -> Decimal:
         """How much of this product on this shelf the named documents hold.
 
-        Sums the group's reservation rows, narrowed to one shelf and — when
-        *document_ids* is given — to the holds those documents own. Read
-        only: a caller telling its own kind of hold (a receipt's quarantine
-        hold) apart from the promises other documents made on the same goods
-        changes nothing by asking.
+        Without *document_ids*, every document's holds. A caller uses it to tell its own
+        kind of hold (a receipt's quarantine) from other documents' promises.
         """
         from app.services._stock_reservation import held_quantity_async
 
@@ -832,9 +763,8 @@ class CoreStockAPI:
     ) -> list[ReservationDTO]:
         """Every reservation row *document_id* holds, with its line named.
 
-        Per-line rows rather than a per-product sum: the receipt detail reads
-        what each line still holds in quarantine — after a transfer released
-        it or a write-off disposed of it — from the rows that remain.
+        One row per hold, not a sum per product: the receipt detail shows what each line
+        still holds in quarantine.
         """
         return await document_reservations_async(db, organization_id, document_id)
 
@@ -845,11 +775,7 @@ class CoreStockAPI:
         organization_id: UUID,
         location_ids: Collection[UUID],
     ) -> list[ReservationDTO]:
-        """Every reservation row on the named shelves, with its document named.
-
-        What a reader of the shelf itself asks: a count has to know which of
-        the goods the books hold there some document is holding.
-        """
+        """Every reservation row on the named shelves, with its document named."""
         return await shelf_reservations_async(db, organization_id, location_ids)
 
     @writes
@@ -865,16 +791,11 @@ class CoreStockAPI:
     ) -> Decimal:
         """Release only the hold the remaining stock cannot cover.
 
-        A group of stock is shared by every record of one product at one
-        place, and the reservations on it belong to documents, so stock
-        leaving is not a reason to release anything on its own — what stays
-        behind usually still covers every hold. Only the part left without
-        stock behind it goes, newest hold first.
+        The reservations on a group belong to documents, and what stays behind usually
+        still covers them. Only the uncovered part is released, newest hold first.
 
-        *document_ids* narrows the rows that may be released to the holds
-        those documents own; every other document's reservation stands, and
-        what is free of all of them still decides how much the leaving
-        quantity uncovers.
+        *document_ids* narrows what may be released to those documents' holds; stock
+        free of every document's hold still decides how much is uncovered.
 
         Returns how much was released.
         """
@@ -896,11 +817,7 @@ class CoreStockAPI:
         organization_id: UUID,
         document_id: UUID,
     ) -> None:
-        """Release all reservations for a specific document.
-
-        Deletes the document's reservation rows. Safe for multi-document
-        scenarios — only the target document's reservations are released.
-        """
+        """Release all reservations of one document, and no other's."""
         from app.services._stock_reservation import release_for_document_async
 
         await release_for_document_async(db, organization_id, document_id)
@@ -917,10 +834,9 @@ class CoreStockAPI:
     ) -> Decimal:
         """Release one document line's hold down to *keep*, newest rows first.
 
-        *keep* is in the product's stock unit; ``0`` releases the line's whole
-        hold. Every other line's and every other document's reservation
-        stands, and nothing is reserved when the line holds *keep* or less.
-        Returns how much was released.
+        *keep* is in the product's stock unit; ``0`` releases the whole hold. Other
+        lines' and documents' reservations stand, and nothing is reserved when the line
+        holds *keep* or less. Returns how much was released.
         """
         from app.services._stock_reservation import (
             release_for_document_line_async,
@@ -941,14 +857,12 @@ class CoreStockAPI:
         *,
         except_document_id: UUID | None = None,
     ) -> PickGroupDTO | None:
-        """The group and lot to plan a picking line from, in the product's removal order.
+        """The group and lot to plan a picking line from, in the product's removal
+        order.
 
-        Reads availability from the records, names the shelf's anchor and
-        the batch, and answers None when no shelf of that product has stock.
-        Owner-aware: ``owner_id=None`` (default) considers own stock only.
-        A document planning its own picking passes itself as
-        *except_document_id*: the stock it holds for its own confirmed lines
-        is available to it, every other document's still is not.
+        None when no shelf of the product has stock available. ``owner_id=None``
+        considers own stock only. *except_document_id* does not count that document's
+        own reservations against it.
         """
         from app.services._stock_quant_query import (
             find_best_pick_group_for_picking_async,

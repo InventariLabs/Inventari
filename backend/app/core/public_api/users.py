@@ -1,9 +1,6 @@
-"""
-CoreUsersAPI — module-safe read/write access to user data.
+"""CoreUsersAPI — module-safe read/write access to user data.
 
-DTO-only surface: ORM-level user access stays inside Core —
-``UserService`` is used directly by ``app/api/organizations.py`` and other
-Core-internal callers.
+DTO-only: ORM-level user access stays inside Core, on ``UserService``.
 """
 
 from __future__ import annotations
@@ -48,8 +45,8 @@ def _to_full_dto(user: User) -> UserDTO:
 def _in_org(user: User, organization_id: UUID | None) -> bool:
     """True when *user* is visible from *organization_id*.
 
-    ``None`` means the caller deliberately asked for the cross-org view
-    (superuser tooling, bootstrap before any organization exists).
+    ``None`` is the deliberate cross-org view (superuser tooling, bootstrap before any
+    organization exists).
     """
     return organization_id is None or user.organization_id == organization_id
 
@@ -63,10 +60,8 @@ class CoreUsersAPI:
     ) -> UserProfileDTO | None:
         """Load a user profile, scoped to *organization_id*.
 
-        ``organization_id=None`` is the deliberate cross-org path (superuser
-        tooling, bootstrap). It has no default, so a module cannot slip into
-        it by omission — which is exactly how this method would otherwise let a
-        module read a user from another organization by id alone.
+        ``organization_id=None`` is the deliberate cross-org path (superuser tooling,
+        bootstrap). It has no default, so a module cannot slip into it by omission.
         """
         from app.services.user_service import UserService
 
@@ -79,12 +74,10 @@ class CoreUsersAPI:
     async def get_by_ids_async(
         self, db: AsyncSession, organization_id: UUID | None, user_ids: list[UUID]
     ) -> list[UserProfileDTO]:
-        """Batch-load user profiles by id list (single IN-query).
+        """Batch-load user profiles by id list, in one query.
 
-        Use for enrichment paths that reference many users (e.g. approval
-        requests with N decisions each having an approver). Avoids the N+1
-        query pattern of calling ``get_async`` per id. Returns an empty
-        list for empty input.
+        Scoped like :meth:`get_async`; ids not visible from *organization_id* are left
+        out.
         """
         from app.services.user_service import UserService
 
@@ -106,9 +99,8 @@ class CoreUsersAPI:
     async def get_first_system_user_async(self, db: AsyncSession) -> UserDTO | None:
         """Return the oldest user across ALL organizations (org-less global read).
 
-        Reserved for startup/bootstrap repair paths that run before any
-        organization context exists (``bootstrap_service``). Never use in
-        tenant-scoped request handlers — use :meth:`get_first_by_created_at_async`.
+        Only for startup repair that runs before any organization context exists
+        (``bootstrap_service``), never in a tenant-scoped request handler.
         """
         from app.services.user_service import UserService
 
@@ -144,10 +136,7 @@ class CoreUsersAPI:
     ) -> list[UserDTO]:
         """The organization's people, and its assistants when asked for.
 
-        ``offset``/``limit``/``search`` are passed through to
-        ``UserService``. When ``limit`` is ``None`` the full list is
-        returned (kept for callers like ``cloud_service.py`` that still
-        need unscoped reads).
+        ``limit=None`` returns the full list.
         """
         from app.services.user_service import UserService
 
@@ -167,10 +156,9 @@ class CoreUsersAPI:
     ) -> UserDTO | None:
         """Get a user DTO by email, scoped to *organization_id*.
 
-        An email is far easier to guess than a UUID, so an unscoped lookup
-        here was user enumeration across organizations, not just a leak of
-        one record. ``None`` remains available for the bootstrap path, where
-        no organization exists yet.
+        An email is far easier to guess than a UUID, so an unscoped lookup allows user
+        enumeration across organizations. ``None`` is for the bootstrap path, where no
+        organization exists yet.
         """
         from app.services.user_service import UserService
 
@@ -253,7 +241,7 @@ class CoreUsersAPI:
 
     @reads
     async def count_async(self, db: AsyncSession, organization_id: UUID) -> int:
-        """Async: count users in an organization (used by list_all_organizations)."""
+        """Async: count users in an organization."""
         from app.services.user_service import UserService
 
         return await UserService.count_async(db, organization_id)
@@ -276,12 +264,8 @@ class CoreUsersAPI:
         after: dict[str, object],
         reason: str | None = None,
     ) -> None:
-        """Record a status change on a member, in the write's transaction.
-
-        The entry rides the caller's transaction with the change
-        ``UserService`` flushes, so the two stand or fall together. An account
-        without an organization
-        has no tenant to write the entry into.
+        """Record a status change on a member, in the caller's transaction with the
+        change itself.
         """
         from app.core.contracts import AuditAction, AuditTargetType
         from app.services.audit_service import log_action_async
@@ -309,8 +293,7 @@ class CoreUsersAPI:
     ) -> UserDTO | None:
         """Toggle a user's ``is_active`` flag. Returns updated user, or None.
 
-        Without the org parameter this mutated accounts in any
-        organization on nothing but a user id.
+        An account outside *organization_id* is not touched.
         """
         from app.services.user_service import UserService
 
@@ -342,8 +325,7 @@ class CoreUsersAPI:
     ) -> UserDTO | None:
         """Block a user with optional reason. Returns updated user, or None.
 
-        Blocking an already blocked account changes nothing, so neither the
-        write nor the journal gains a second entry for it.
+        Blocking an already blocked account adds no journal entry.
         """
         from app.services.user_service import UserService
 
@@ -379,8 +361,7 @@ class CoreUsersAPI:
     ) -> UserDTO | None:
         """Unblock a user. Returns updated user, or None.
 
-        Unblocking an account that is not blocked changes nothing, so no
-        entry is written for it.
+        Unblocking an account that is not blocked adds no journal entry.
         """
         from app.services.user_service import UserService
 

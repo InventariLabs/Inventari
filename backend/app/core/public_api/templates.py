@@ -1,11 +1,6 @@
 """Module-safe access to DocumentTemplate management.
 
-Replaces direct ``app.services.template_crud`` imports in module routers
-which the architecture lint refuses.
-
-Transaction semantics: like the rest of CoreAPI, the write methods flush
-and return — the caller owns the commit, so a template write composes with
-whatever else the caller is writing.
+The write methods flush and return; the caller owns the commit.
 """
 
 from __future__ import annotations
@@ -34,9 +29,8 @@ class CoreTemplatesAPI:
     ) -> list[DocumentTemplateSchema]:
         """The organization's own templates.
 
-        Pass ``built_ins`` to have each copy told apart from the built-in it
-        came from: the flag says the built-in has moved on since,
-        which is the one thing the copy itself cannot know.
+        With ``built_ins``, each copy also says whether its built-in has changed since
+        it was copied, and whether the copy differs from it.
         """
         from app.services import template_crud
 
@@ -68,9 +62,8 @@ class CoreTemplatesAPI:
     ) -> DocumentTemplateSchema:
         """Copy the current built-in next to the organization's own copy.
 
-        Never over it — an organization's edits are not something an upgrade
-        gets to discard, so the refreshed layout arrives as a second template
-        and does not become the default.
+        Never over it, so an upgrade does not discard the organization's edits. The new
+        template does not become the default.
         """
         from app.services import template_crud
 
@@ -186,9 +179,8 @@ class CoreTemplatesAPI:
     ) -> DocumentTemplateSchema:
         """Raises ``NotFoundException`` when the template does not exist.
 
-        *user_id* names who made the change for the organization log. It is
-        optional because a template can also be rewritten by a migration or
-        a seeding pass, where there is nobody to name.
+        *user_id* names who made the change in the organization log; None when nobody
+        did (a migration, a seeding pass).
         """
         from app.services import template_crud
 

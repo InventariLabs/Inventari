@@ -1,9 +1,4 @@
-"""
-Module-safe access to global announcements (read and write).
-
-Modules should not query ``Announcement`` directly — they should use this API
-to stay within the public contract.
-"""
+"""Module-safe access to global announcements (read and write)."""
 
 from __future__ import annotations
 

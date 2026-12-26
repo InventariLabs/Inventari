@@ -13677,8 +13677,7 @@ export interface components {
          * AiConnectionCreateDTO
          * @description Input DTO for CoreAIConnectionsAPI.create — mirrors AiConnectionCreate.
          *
-         *     ``provider`` uses ``str`` (not ``LlmProvider`` enum) to stay contracts-legal;
-         *     validated against the known set of LLM provider values.
+         *     ``provider`` is a ``str``, validated against the known provider values.
          */
         AiConnectionCreateDTO: {
             /** Name */
@@ -13774,13 +13773,9 @@ export interface components {
          * AiPurposeDTO
          * @description Read shape for AI purposes — mirrors AiPurposeSchema.
          *
-         *     Two questions, two fields: ``bound_connection_id`` is the raw choice
-         *     the organization made (what the binding select renders and the
-         *     deletion guard protects), ``usable`` is the verdict on whether the
-         *     purpose will actually run — the only field the promise sentences
-         *     branch on. ``server_default`` says whether the server's own default
-         *     model would serve the purpose with nothing chosen, which is what the
-         *     select's empty option stands for.
+         *     ``bound_connection_id`` is the organization's choice, ``usable`` whether the purpose
+         *     will actually run. ``server_default`` says whether the server's own default model
+         *     would serve the purpose with nothing chosen.
          */
         AiPurposeDTO: {
             /** Key */
@@ -13847,8 +13842,8 @@ export interface components {
          * AnnouncementCreateDTO
          * @description Input DTO for CoreAnnouncementsAPI.create — mirrors AnnouncementCreate fields.
          *
-         *     ``type`` uses ``str`` (not the internal ``AnnouncementType`` enum) to stay
-         *     contracts-legal; validated against the allowed set.
+         *     ``type`` is a ``str`` because contracts may not import the internal enum; it is
+         *     validated against the allowed set.
          */
         AnnouncementCreateDTO: {
             /** Title */
@@ -16641,9 +16636,8 @@ export interface components {
          * CategoryCreateDTO
          * @description Input DTO for CoreCategoriesAPI.create — mirrors CategoryCreate fields.
          *
-         *     ``field_definitions`` uses ``list[dict[str, Any]]`` (not the internal
-         *     ``FieldDefinitionCreate`` model) to stay contracts-legal; the CoreAPI
-         *     maps to the internal schema which applies per-type validators.
+         *     ``field_definitions`` are plain dicts; the CoreAPI maps them to the internal schema,
+         *     which applies per-type validators.
          */
         CategoryCreateDTO: {
             /** Name */
@@ -16894,8 +16888,7 @@ export interface components {
          * CategoryUpdateDTO
          * @description Input DTO for CoreCategoriesAPI.update — all fields optional (PATCH-style).
          *
-         *     Mirrors CategoryUpdate; unset fields are excluded from the update via
-         *     ``model_dump(exclude_unset=True)`` inside CoreAPI.
+         *     Unset fields are left as they are.
          */
         CategoryUpdateDTO: {
             /** Name */
@@ -22888,23 +22881,18 @@ export interface components {
          * LotStatus
          * @description Status values for ``StockLotDTO.status`` / ``StockLot.status``.
          *
-         *     Only ``ACTIVE`` stock may be consumed, reserved or picked. Every other
-         *     value means the goods physically exist but are operationally held.
+         *     Only ``ACTIVE`` stock may be consumed, reserved or picked; under any other value the
+         *     goods exist but are held.
          *
-         *     Lives here rather than in ``app.models`` so that modules — which the
-         *     import lint keeps out of ``app.models`` — can name the values of a field
-         *     the contract already hands them. Re-exported from
-         *     ``app.models.stock_lot`` for callers on that import path.
+         *     Declared here because modules may not import ``app.models``;
+         *     ``app.models.stock_lot`` re-exports it.
          * @enum {string}
          */
         LotStatus: "active" | "quarantined" | "held" | "expired" | "recalled";
         /**
          * LotStatusEventDTO
-         * @description One decision about a batch, as a person reads it.
-         *
-         *     The entry in ``meta_data['status_history']`` stores the author as a bare
-         *     UUID and the moment as an ISO string; the reader gets the name resolved
-         *     and the moment typed.
+         * @description One decision about a batch, as a person reads it: an entry of
+         *     ``meta_data['status_history']`` with the author's name resolved.
          */
         LotStatusEventDTO: {
             /** Status */
@@ -22937,12 +22925,11 @@ export interface components {
         };
         /**
          * LotTraceDTO
-         * @description A batch's trace for a recall: the batch first, then what was made of it.
+         * @description A batch's trace for a recall.
          *
-         *     ``lots`` is breadth-first: the batch asked about, then every batch a
-         *     production run made from it, then theirs. ``truncated`` says the walk
-         *     stopped at its limit — the reader is told rather than handed a trace that
-         *     looks complete.
+         *     ``lots`` is breadth-first: the batch asked about, then every batch a production run
+         *     made from it, then theirs. ``truncated`` says the walk stopped at its limit and the
+         *     trace is incomplete.
          */
         LotTraceDTO: {
             /**
@@ -22962,10 +22949,9 @@ export interface components {
          * LotTraceEntryDTO
          * @description One source that brought the batch in or sent it out, netted.
          *
-         *     Every movement of the batch under one reference is summed: a run undone
-         *     nets to nothing and is not listed, and a delivery picked from three shelves
-         *     is one line. Movements between two shelves of the organization are not
-         *     here at all — the goods stayed in the house.
+         *     Every movement of the batch under one reference is summed; a source that nets to
+         *     nothing is not listed. Movements between two shelves of the organization are left
+         *     out.
          */
         LotTraceEntryDTO: {
             /** Direction */
@@ -32101,11 +32087,6 @@ export interface components {
         /**
          * ReplenishmentAlertDTO
          * @description Stock-shortage alert for one (product, location) reorder rule.
-         *
-         *     Produced by ``purchase_orders.replenishment_service`` and exposed to
-         *     the documents stock router via ``purchase_orders_api`` so callers
-         *     never import internal module code. Its fields are the ones the UI
-         *     reads for a replenishment alert.
          */
         ReplenishmentAlertDTO: {
             /**
@@ -32215,10 +32196,6 @@ export interface components {
         /**
          * ReplenishmentMoveLineDTO
          * @description One record a reserve replenishment would carry to a pick face.
-         *
-         *     The proposal is read by the warehouse module's To do action through
-         *     ``purchase_orders_api``: it names the stock records, their shelf and
-         *     batch, so the transfer can be opened with its lines already prepared.
          */
         ReplenishmentMoveLineDTO: {
             /**
@@ -33704,10 +33681,8 @@ export interface components {
          * StockAsOfReportDTO
          * @description What the warehouse held on a date, and what it was worth.
          *
-         *     ``complete_from`` is the boundary the ledger can answer from — the
-         *     oldest movement it holds. A date before it is refused rather than
-         *     answered: calm numbers for a year nothing was recorded in are more
-         *     dangerous than a refusal.
+         *     ``complete_from`` is the oldest movement the ledger holds. A date before it is
+         *     refused, not answered.
          */
         StockAsOfReportDTO: {
             /**
@@ -33853,9 +33828,8 @@ export interface components {
          * StockLotDetailDTO
          * @description A batch with the two things a recall asks for beyond its own fields.
          *
-         *     ``on_hand`` and ``locations`` come from the records, not from replaying
-         *     the ledger: the shelf is its own record, and the point of putting the
-         *     two next to each other is that a reader can see whether they agree.
+         *     ``on_hand`` and ``locations`` come from the records, not from the ledger, so a
+         *     reader can see whether the two agree.
          */
         StockLotDetailDTO: {
             /**
@@ -33929,14 +33903,9 @@ export interface components {
          * @description A movement as a person reads it, not as five identifiers.
          *
          *     The names are read in the same statement as the row (see
-         *     ``stock_moves_service.list_rows_for_org_async``): resolving them per row
-         *     would cost five lookups a row on a page of up to five hundred.
-         *
-         *     Every one of them is optional because the movement it describes may not
-         *     have that end at all — a delivery from outside has no origin, a product
-         *     without batches has no batch, and a row written by a background path has
-         *     nobody's name on it. What the source *is* stays ``reference_type`` and
-         *     ``reference_id``; its number is the owning module's to give, in
+         *     ``stock_moves_service.list_rows_for_org_async``). Each is optional: a delivery from
+         *     outside has no origin, a product without batches no batch, a background write no
+         *     person. The source is ``reference_type`` and ``reference_id``, its number
          *     ``reference_label``.
          */
         StockMoveRowDTO: {
@@ -34022,13 +33991,9 @@ export interface components {
          * StockQuantRowDTO
          * @description A shelf as a person reads it, not as five identifiers.
          *
-         *     Deliberately not a subclass of :class:`StockQuantDTO`: that one carries
-         *     ``available_quantity`` as a Python property, which a response model does
-         *     not serialise, and the whole point of this row is that the promise is a
-         *     column of its own.
-         *
-         *     The names are read in the same statement as the row — resolving them per
-         *     row would cost four lookups a row on a page of five hundred.
+         *     Not a subclass of :class:`StockQuantDTO`, whose ``available_quantity`` is a Python
+         *     property that a response model does not serialise. The names are read in the same
+         *     statement as the row.
          */
         StockQuantRowDTO: {
             /**
@@ -34719,18 +34684,14 @@ export interface components {
         };
         /**
          * StockValueMovementDTO
-         * @description What the stock was worth when a period opened, what moved it, and what
-         *     it was worth when it closed.
+         * @description What the stock was worth when a period opened, what moved it, and what it was
+         *     worth when it closed.
          *
-         *     Every movement is signed as it changes the value: what came in is
-         *     positive, what left is negative, so ``opening_value`` plus every
-         *     movement field is ``closing_value`` to the cent. ``other_changes``
-         *     is what is left to make that true — the part of the closing that the
-         *     layers' own receipts and issues do not account for, such as a cost
-         *     added to a receipt after it was posted; it is 0.00 when nothing of the
-         *     kind happened. All of the figures are None where the organization keeps
-         *     no cost history (``value_source`` is None): there is nothing to state,
-         *     and zeros would state it.
+         *     Every movement is signed as it changes the value, so ``opening_value`` plus every
+         *     movement field is ``closing_value`` to the cent. ``other_changes`` is the rest that
+         *     receipts and issues do not account for, such as a cost added to a receipt after it
+         *     was posted; 0.00 when there was none. All figures are None, not zero, where the
+         *     organization keeps no cost history (``value_source`` is None).
          */
         StockValueMovementDTO: {
             /**
@@ -35363,9 +35324,8 @@ export interface components {
          * StorageTypeCreateDTO
          * @description Input DTO for CoreStorageTypesAPI.create — mirrors StorageTypeCreate fields.
          *
-         *     ``field_definitions`` uses ``list[dict[str, Any]]`` (not the internal
-         *     ``CategoryFieldDefinition`` model) to stay contracts-legal; the CoreAPI maps
-         *     to the internal schema which coerces dicts to typed FieldDefinitions.
+         *     ``field_definitions`` are plain dicts; the CoreAPI coerces them to the internal
+         *     schema.
          */
         StorageTypeCreateDTO: {
             /** Name */
@@ -35447,8 +35407,7 @@ export interface components {
          * StorageTypeUpdateDTO
          * @description Input DTO for CoreStorageTypesAPI.update — all fields optional (PATCH-style).
          *
-         *     Mirrors StorageTypeUpdate; unset fields are excluded from the update via
-         *     ``model_dump(exclude_unset=True)`` inside CoreAPI.
+         *     Unset fields are left as they are.
          */
         StorageTypeUpdateDTO: {
             /** Name */
@@ -36152,12 +36111,9 @@ export interface components {
          * UomInfoDTO
          * @description The compact unit a response embeds beside a quantity.
          *
-         *     ``rounding`` travels with the symbol because precision belongs to the
-         *     unit and to nothing else: quantity is stored in ``numeric(10,3)``, so a
-         *     piece serializes as "1.000", and a reader printing that string has no
-         *     way to know a piece does not divide unless the step comes with it. The
-         *     shape is the one a document line carries; ``UomDTO`` is the full unit a
-         *     lookup returns.
+         *     ``rounding`` travels with it because quantities are stored in ``numeric(10,3)``: a
+         *     piece serializes as "1.000", and only the step says a piece does not divide.
+         *     ``UomDTO`` is the full unit.
          */
         UomInfoDTO: {
             /**

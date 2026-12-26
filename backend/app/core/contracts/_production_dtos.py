@@ -32,15 +32,13 @@ class LabelStatementDTO(BaseModel):
 class LabelRulesDTO(BaseModel):
     """What a trade module says about the label of the products it makes.
 
-    A provider registered through ``maker_api.register_label_rules`` answers
-    this for a made product, and production composes the product's label
-    with it: ``order`` is how the ingredient list is ordered (``weight``,
-    heaviest first, is the food regulation's own and the default; ``recipe``
-    keeps the order the recipe lists them in; ``name`` sorts them by name),
-    ``exclude_template_ids`` are recipe lines that are no ingredient of the
-    label (the lye and the packaging of a soap), and ``statements`` are
-    sentences added after the list ("Prepared with 55 g of fruit per 100 g").
-    A rule that says nothing leaves the label as production composes it.
+    Answered by a provider registered through ``maker_api.register_label_rules``.
+    ``order`` sorts the ingredient list: ``weight``, heaviest first, is the food
+    regulation's own and the default; ``recipe`` keeps the recipe's order; ``name``
+    sorts by name. ``exclude_template_ids`` are recipe lines that are no ingredient (the
+    lye and the packaging of a soap), ``statements`` sentences added after the list
+    ("Prepared with 55 g of fruit per 100 g"). What is left unset stays as production
+    composes it.
     """
 
     order: Literal['weight', 'recipe', 'name'] | None = None
@@ -97,9 +95,9 @@ class BatchBaseDTO(BaseModel):
 class BatchInputDTO(BaseModel):
     """A batch (a draft production run) a module creates.
 
-    Size it one way: ``planned_qty`` of the product, or ``base`` — the recipe
-    is scaled so that ingredient is as much as stated and every other line
-    follows. ``meta_data`` is the module's own fields for the batch.
+    Size it one way: ``planned_qty`` of the product, or ``base``, which scales the
+    recipe so that ingredient is as much as stated. ``meta_data`` is the module's own
+    fields for the batch.
     """
 
     output_template_id: UUID

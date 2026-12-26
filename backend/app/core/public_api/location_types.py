@@ -1,9 +1,4 @@
-"""
-Module-safe access to location types.
-
-Modules should not query ``StorageType`` directly — they should use this API
-to stay within the public contract.
-"""
+"""Module-safe access to location types."""
 
 from __future__ import annotations
 
@@ -28,12 +23,9 @@ logger = get_logger(__name__)
 
 
 def _validate_lang(lang: str | None) -> Language | None:
-    """Validate a language code against the supported set.
+    """Return *lang* as a ``Language``, or None for None.
 
-    Raises ``ContractViolationError`` for unsupported codes so community modules get a
-    clear error instead of silently falling through. Returns the code as
-    the internal ``Language`` Literal for the service layer — the
-    membership check above guarantees the cast is sound.
+    Raises ``ContractViolationError`` for an unsupported code.
     """
     if lang is None:
         return None
@@ -54,10 +46,8 @@ class CoreStorageTypesAPI:
     ) -> list[StorageTypeDTO]:
         """Return the storage types *organization_id* owns, in a stable order.
 
-        Only the organization's own rows come back: every type has an owner
-        (seeded by its profile, by a module it enabled, or created by hand).
-        It does not include unowned system-wide rows. Sorted by name
-        (case-folded), then name, then id.
+        Unowned system-wide rows are not included. Sorted by name (case-folded), then
+        name, then id.
         """
         types_ = await StorageTypeService.list_for_org_async(db, organization_id)
         return [StorageTypeDTO.model_validate(t) for t in types_]
@@ -73,10 +63,9 @@ class CoreStorageTypesAPI:
     ) -> StorageTypeDTO | None:
         """Return a single storage type by ID, or ``None``.
 
-        By default only returns the type if it belongs to *organization_id*
-        or is a system type (``organization_id IS NULL``). Pass
-        ``include_global=True`` (admin/tooling paths only) to also match
-        types owned by other organizations.
+        Only a type of *organization_id* or a system type (``organization_id IS NULL``)
+        is returned. ``include_global=True`` (admin/tooling paths only) also matches
+        types of other organizations.
         """
         storage_type = await StorageTypeService.get_by_id_async(
             db,

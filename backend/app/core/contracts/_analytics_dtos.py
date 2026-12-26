@@ -1,13 +1,7 @@
 """Analytics read-model DTOs for the CoreAPI queries layer.
 
-These are domain-neutral aggregate read-models (counts, sums, GROUP BY
-results) exposed via ``core_api.queries``. They pass the 3-Vertical Test
-(food, equipment, warehouse) and contain no business opinions — just the
-aggregated facts that modules build dashboards and reports on.
-
-Field names are kept compatible with the existing stats API responses so
-the migration from module-local escape hatches to ``core_api.queries``
-does not change the public JSON contract.
+Domain-neutral aggregates exposed via ``core_api.queries``. Their field names are the
+public JSON contract of the stats API.
 """
 
 from __future__ import annotations
@@ -31,9 +25,9 @@ class LowStockProductDTO(BaseModel):
     #: What stands on the shelves, summed over every record of the product.
     on_hand: float
     minimum: float
-    #: A record of the product the reader can open: one on the shelves when
-    #: there is one, otherwise the last record it left behind, so a used-up
-    #: product keeps its details. ``None`` only for a product with no record.
+    #: A record of the product the reader can open: one on the shelves when there is
+    #: one, otherwise the last one it left behind. ``None`` only for a product with no
+    #: record.
     item_id: UUID | None = None
     uom_symbol: str | None = None
 
@@ -49,44 +43,33 @@ class OverviewDTO(BaseModel):
     expiring_soon: int
     expired: int
     low_stock: int
-    #: Stock value, summed over the items themselves rather than over
-    #: per-category subtotals — an organization whose products carry no
-    #: category still has stock, and still has a value for it.
+    #: Summed over the items themselves, so products without a category count.
     total_value: float = 0.0
-    #: The part of ``total_value`` that belongs to no record on a shelf: what
-    #: production runs under way took off the shelves and have not put back.
-    #: Zero when nothing is in progress; the tile states it whenever the total
-    #: includes some, so the figure can be reconciled with the rows.
+    #: The part of ``total_value`` that belongs to no record on a shelf: what production
+    #: runs under way took and have not put back. Zero when nothing is in progress.
     work_in_progress_value: float = 0.0
-    #: False when the value is read off the records and none of them carries
-    #: a price: ``total_value`` is then the sum of no prices, and a screen
-    #: shows the value as unknown, not as 0.00.
+    #: False when the value is read off the records and none of them carries a price:
+    #: show the value as unknown, not as 0.00.
     value_known: bool = True
-    #: Where ``total_value`` came from: the valuation layers, or the
-    #: catalogue price on the records. A screen that cannot say which is a
-    #: screen whose number cannot be checked.
+    #: Where ``total_value`` came from: the valuation layers, or the price on the
+    #: records.
     value_source: str = 'purchase_price'
     #: Rows left out of ``total_value`` because their currency is neither the
-    #: organization's nor unstated. Two currencies do not add, and leaving
-    #: them out silently turns "we cannot total this" into "0.00".
+    #: organization's nor unstated.
     excluded_other_currency_count: int = 0
-    #: Whom ``total_value`` is about: ``organization`` when it comes from the
-    #: cost ledger, which knows products and not shelves, or ``locations``
-    #: when it was summed over the records in the locations the counts use.
-    #: The storage filter applies on both branches, so the tile counts one
-    #: population and values the same one.
+    #: Whom ``total_value`` is about: ``organization`` when it comes from the cost
+    #: ledger, which knows products and not shelves, or ``locations`` when it was summed
+    #: over the records in the locations the counts use. The storage filter applies on
+    #: both branches.
     value_scope: str = 'locations'
-    #: Receipts on the shelf that were posted at no cost (nobody priced
-    #: them). They add nothing to ``total_value``, so a tile that shows the
-    #: figure without this count presents a lower bound as a total.
+    #: Receipts on the shelf posted at no cost (nobody priced them). They add nothing to
+    #: ``total_value``, so a non-zero count makes it a lower bound.
     unvalued_stock_count: int = 0
-    #: Records on the shelves with no price, when the value is read off the
-    #: records (no cost ledger). They add nothing to ``total_value``, so the
-    #: figure beside a non-zero count is a lower bound.
+    #: Records on the shelves with no price, when the value is read off the records (no
+    #: cost ledger). A non-zero count makes it a lower bound.
     unpriced_item_count: int = 0
-    #: Whether any record in this organization carries an expiry date. The
-    #: other half of the question is what the storage types declare; a screen
-    #: that asks only one of the two contradicts the screen next to it.
+    #: Whether any record in this organization carries an expiry date. The storage types
+    #: declare the other half of the answer; ask both.
     tracks_expiry: bool = False
 
 
@@ -115,13 +98,10 @@ class CategoryStatsDTO(BaseModel):
     category_icon: str | None
     items_count: int
     total_value: float
-    #: A category lives on the record, not in the cost ledger — a layer
-    #: carries a product template and nothing else — so a per-category value
-    #: can only be read off the records' own prices. Said here rather than
-    #: left to be guessed from the number.
+    #: Read off the records' own prices: a cost layer carries a product template and no
+    #: category.
     value_source: str = 'purchase_price'
-    #: Records in this category that carry no price and so add nothing to
-    #: ``total_value``. Zero of them means the figure is complete.
+    #: Records in this category with no price, which add nothing to ``total_value``.
     unpriced_count: int = 0
 
 
@@ -189,8 +169,8 @@ class WastedProductDTO(BaseModel):
     category_code: str | None = None
     #: One amount per unit the product's records are counted in.
     quantities: list[WastedQuantityDTO]
-    #: ``None`` where neither the unit nor the product's unit weight says it
-    #: for all of the amount.
+    #: ``None`` where neither the unit nor the product's unit weight says it for all of
+    #: the amount.
     weight_kg: float | None = None
     volume_l: float | None = None
     #: What it cost; ``None`` where nobody priced any of it.
@@ -218,21 +198,15 @@ class WasteReportDTO(BaseModel):
 
 
 class ConsumptionStatsDTO(BaseModel):
-    """Usage and disposal aggregates over a time window.
+    """Usage and disposal aggregates over a time window."""
 
-    Field names mirror the existing stats API response so the migration
-    to ``core_api.queries`` is transparent to the frontend.
-    """
-
-    #: The ten largest by quantity, then by name: a tie at the tenth place
-    #: names the same product on every reading.
+    #: The ten largest by quantity, then by name.
     most_consumed: list[ConsumptionItemDTO]
     #: The ten largest by value, then by name.
     most_wasted: list[ConsumptionItemDTO]
-    #: Share of outflow events that were disposals — counted per event,
-    #: not per money (that one is ``CostSummaryDTO.waste_value_percentage``).
-    #: Counted from history, so this one is answerable whether or not the
-    #: window has valuation behind it.
+    #: Share of outflow events that were disposals — counted per event, not per money
+    #: (that one is ``CostSummaryDTO.waste_value_percentage``). Counted from history, so
+    #: it needs no valuation.
     waste_event_rate: float | None = None
     #: ``None`` where the ledger has no outgoing value for the window — see
     #: ``CostSummaryDTO.total_wasted``.
@@ -269,17 +243,14 @@ class CategoryCostDTO(BaseModel):
     """Cost breakdown for a single category."""
 
     category_name: str
-    #: The category's seed code, ``None`` for a category someone named
-    #: themselves — the reader's language names a seeded category through
-    #: it, and the name beside it is the fallback. A name alone forced every
-    #: screen to print the seed's English.
+    #: The category's seed code, by which a reader's language names it; ``None`` for a
+    #: category someone named themselves. The name is the fallback.
     category_code: str | None = None
     total_spent: float
     total_wasted: float
     items_count: int
     #: ``total_spent`` is summed off the records' prices — see
-    #: ``CategoryStatsDTO.value_source`` for why the ledger cannot answer a
-    #: per-category question. ``total_wasted`` does come from the ledger.
+    #: ``CategoryStatsDTO.value_source``. ``total_wasted`` does come from the ledger.
     value_source: str = 'purchase_price'
     #: Records in the category and window with no price to sum.
     unpriced_count: int = 0
@@ -300,25 +271,19 @@ class CostSummaryDTO(BaseModel):
     """Cost analysis: spent, wasted, trends, and savings opportunities."""
 
     total_spent: float
-    #: What the disposals cost, or ``None`` when the ledger has nothing to
-    #: say about this window.
-    #:
-    #: The two are different answers and must not read the same. An outflow is
-    #: priced when it happens; before the ledger kept outgoing value there is
-    #: no price to read, and there is no honest way to invent one afterwards —
-    #: today's average was not the average then. So the screen says it does
-    #: not know, rather than printing a confident 0.00 over a month of waste.
+    #: What the disposals cost, or ``None`` when the ledger has no outgoing value for
+    #: this window. An outflow is priced when it happens and cannot be priced
+    #: afterwards, so the answer is unknown, not 0.00.
     total_wasted: float | None
-    #: Share of spent VALUE that went to waste, in percent — the money-side
-    #: twin of ``ConsumptionStatsDTO.waste_event_rate``, which counts events.
-    #: ``None`` for the same reason: a percentage of an unknown is unknown.
+    #: Share of spent VALUE that went to waste, in percent;
+    #: ``ConsumptionStatsDTO.waste_event_rate`` counts events. ``None`` when
+    #: ``total_wasted`` is unknown.
     waste_value_percentage: float | None = None
-    #: Priced records the sum could not include because their price is in a
-    #: currency this organization does not keep its books in. Without it, a
-    #: total of zero is indistinguishable from having bought nothing.
+    #: Priced records left out of the sum because their currency is not the
+    #: organization's.
     excluded_other_currency_count: int = 0
-    #: Where ``total_spent``, ``total_wasted`` and ``monthly_trend`` come
-    #: from: the cost ledger. The per-category rows say their own source.
+    #: Where ``total_spent``, ``total_wasted`` and ``monthly_trend`` come from. The
+    #: per-category rows say their own source.
     value_source: str = 'valuation_layers'
     top_expensive_categories: list[CategoryCostDTO]
     monthly_trend: list[MonthlyTrendDTO]
@@ -354,13 +319,10 @@ class CategoryRotationDTO(BaseModel):
 
 
 class RotationAnalysisDTO(BaseModel):
-    """Stock-age metrics: how long held stock has been sitting, slow movers,
-    dead stock.
+    """Stock-age metrics: how long held stock has been sitting, slow movers, dead stock.
 
-    The age figures say how old the stock on hand is — they are not
-    inventory turnover (COGS / average stock, or DIO). Turnover is a
-    different metric and would need the COGS the valuation layers carry;
-    if it is ever built it arrives as a new field, not under these names.
+    The age figures say how old the stock on hand is. They are not inventory turnover
+    (COGS / average stock, or DIO), which would need a field of its own.
     """
 
     #: Average age, in days, of the stock currently on hand.
@@ -378,9 +340,8 @@ class RotationAnalysisDTO(BaseModel):
     dead_stock_count: int
     dead_stock_value: float
     rotation_by_category: list[CategoryRotationDTO]
-    #: Age is a property of a record on a shelf, and the ledger does not
-    #: know shelves, so the values here are price times quantity off the
-    #: records — and say so.
+    #: Price times quantity off the records: age belongs to a record on a shelf, and the
+    #: ledger does not know shelves.
     value_source: str = 'purchase_price'
 
 
@@ -390,25 +351,18 @@ class RotationAnalysisDTO(BaseModel):
 class ReconciliationDTO(BaseModel):
     """The stock reconciliation: the shelf against its ledger and its cost.
 
-    "The shelf" is the records summed per ``(template, location)``. Shelf vs
-    movement ledger: a shelf whose first quant is hydrated with its
-    full quantity while the movement records only the delta carries that
-    gap (ADR-004, superseded by ADR-022) — this measures it
-    instead of presuming it, so a gap that grows is visible. Layers vs
-    shelf: stock that arrived without a priced receipt has no cost layer
-    (the unpriced-receipt answer); the gap counts what the cost history
-    does not cover.
+    "The shelf" is the records summed per ``(template, location)``. Shelf vs movement
+    ledger: a gap between the two (see ADR-022) is measured here, so a growing one is
+    visible. Layers vs shelf: stock that arrived without a priced receipt has no cost
+    layer, and the gap counts what the cost history does not cover.
 
-    The report compared two more pairs while there was a quant table: the
-    records against it, and it against the records' view. They ended with
-    the table (ADR-022), and so did their fields. ``items_scanned`` counts
-    the live records on a product card, the rows the shelf is summed from.
+    ``items_scanned`` counts the live records on a product card, the rows the shelf is
+    summed from.
     """
 
     items_scanned: int
-    #: ``(template, location)`` combos where the shelf and the movement
-    #: ledger disagree. Populated since the ledger pair joined the report;
-    #: ``None`` in reads made before it did.
+    #: ``(template, location)`` combos where the shelf and the movement ledger disagree.
+    #: ``None`` when that pair was not measured.
     quant_move_drift_count: int | None = None
     #: Total absolute disagreement of that pair, in stock units.
     quant_move_drift_total: Decimal | None = None
@@ -421,11 +375,8 @@ class ReconciliationDTO(BaseModel):
 class PreviousMeasurementDTO(BaseModel):
     """What the scheduled reconciliation pass before this one measured.
 
-    The drift warning and the reconciliation screen read the same stored
-    pass: the figures decide whether the warning fires again, the
-    timestamp is when that measurement was taken. Four figures, the same
-    names the report itself uses, so a reader can put a row beside its
-    predecessor without translating between shapes.
+    The pass the drift warning compares against, taken at ``measured_at``. The figures
+    carry the report's own names.
     """
 
     measured_at: datetime
@@ -441,11 +392,8 @@ class PreviousMeasurementDTO(BaseModel):
 class ExpenseForecastDTO(BaseModel):
     """Predicted future spending derived from historical purchase trends.
 
-    Trend-driven prediction of spend over a forecast period
-    (week/month/quarter), plus top cost-driver categories and the waste
-    reduction potential. Field names mirror the existing stats API
-    response so the migration to ``core_api.queries`` is transparent to
-    the frontend.
+    Covers a forecast period (week/month/quarter), with the top cost-driver categories
+    and the waste reduction potential.
     """
 
     forecast_period: str
@@ -456,13 +404,11 @@ class ExpenseForecastDTO(BaseModel):
     top_cost_drivers: list[CategoryCostDTO]
     waste_reduction_potential: float
     confidence: float
-    # How much history the prediction stands on, and how much it needs. A
-    # reader who is told "not enough data" deserves to know how much is
-    # missing; a widget that simply vanishes reads as a fault.
+    # How much history the prediction stands on, and how much it needs, so a screen
+    # without enough data can say how much is missing.
     weeks_of_data: int = 0
     weeks_required: int = 0
-    #: The weekly series behind ``predicted_spending`` and ``historical_avg``
-    #: is read from the receipt layers — what arrived, at what it cost, on
-    #: its business date. ``top_cost_drivers`` are per category and say
-    #: their own, different, source.
+    #: The weekly series behind ``predicted_spending`` and ``historical_avg`` is read
+    #: from the receipt layers, by their business date. ``top_cost_drivers`` say their
+    #: own source.
     value_source: str = 'valuation_layers'

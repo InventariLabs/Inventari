@@ -1,15 +1,9 @@
-"""
-Module-safe settings API with per-module namespace isolation.
+"""Module-safe settings API with per-module namespace isolation.
 
-Settings are stored inside ``organization.settings`` (JSON field) under a
-namespaced key using the pattern ``module:<module_name>``.  This prevents
-collisions between different modules or with core settings.
-
-Secret fields (declared as ``{"type": "string", "format": "secret"}`` in
-the module's ``get_settings_schema()``) are encrypted on write and
-masked on read by :meth:`CoreSettingsAPI.get_async` so the frontend never
-sees plaintext secrets. Modules that need the real value at runtime call
-:meth:`CoreSettingsAPI.get_decrypted_async` instead.
+A module's settings live in ``organization.settings`` under ``module:<module_name>``.
+Fields its ``get_settings_schema()`` declares ``{"type": "string", "format": "secret"}``
+are encrypted on write and masked by :meth:`CoreSettingsAPI.get_async`;
+:meth:`CoreSettingsAPI.get_decrypted_async` returns the real value.
 """
 
 from __future__ import annotations
@@ -38,8 +32,6 @@ from app.services.module_settings_service import namespace
 logger = get_logger(__name__)
 
 #: Any JSON-serialisable value (string, number, bool, ``None``, list, dict).
-#: ``Any`` would also fit but this alias documents the intent at the API
-#: boundary and survives strict mypy checks for this module.
 JSONValue = Any
 JSONObject = dict[str, JSONValue]
 
@@ -47,20 +39,12 @@ JSONObject = dict[str, JSONValue]
 class CoreSettingsAPI:
     """Public Core API for module settings with namespace-per-module isolation.
 
-    Settings are stored per-module under a namespaced key::
-
-        core_api.settings.set(db, org_id, 'my_module', 'api_key', 'secret')
-        # Stored as: organization.settings['module:my_module']['api_key'] = 'secret'
-
-    SECURITY — Namespace isolation is enforced at the API boundary. The
-    caller's identity travels in a ContextVar set at the request, lifecycle,
-    scheduler and event-dispatch boundaries (``app.core.module_identity``):
-    a module may name its own namespace and nothing else, and a call that
-    names another module is refused with ``PermissionError``. Core code
-    runs with no identity bound and may speak for any module — that is the
-    settings screen and the module-management endpoints. Do NOT expose
-    ``module_name`` or ``key`` as user-controllable parameters in router
-    endpoints; a module endpoint has no business relaying either.
+    SECURITY — namespace isolation is enforced: a module may name only its own, and
+    naming another's raises ``PermissionError``. The caller's identity is a ContextVar
+    set at the request, lifecycle, scheduler and event-dispatch boundaries
+    (``app.core.module_identity``).
+    Core code runs with no identity and may speak for any module. Do NOT take
+    ``module_name`` or ``key`` from the user in a router endpoint.
     """
 
     def _namespace(self, module_name: str) -> str:
@@ -70,8 +54,8 @@ class CoreSettingsAPI:
     def public_address(self) -> str:
         """The address this installation is reached at, without a trailing slash.
 
-        What a link a module mails or copies starts with: the operator's
-        ``FRONTEND_URL``. A module page's path is appended to it.
+        The operator's ``FRONTEND_URL``: a link a module mails or copies is this plus
+        the page's path.
         """
         return str(settings.FRONTEND_URL).rstrip('/')
 
@@ -86,14 +70,9 @@ class CoreSettingsAPI:
     ) -> None:
         """Async: set multiple module settings at once (shallow merge).
 
-        The stored blob is stamped with the version of the settings schema
-        it was written against, so a later shape change can tell what each
-        organization actually saved.
-
-        A caller saving on behalf of a signed-in person passes ``user`` and
-        the journal names that person; a call from a job or an event passes
-        none and the entry says the system acted. An API-key request's key
-        is added by the journal writer.
+        The stored blob is stamped with the version of the settings schema it was
+        written against. The change is journalled: under ``user`` when a signed-in
+        person saves, as the system's act without one (a job, an event).
         """
         refuse_foreign_module(module_name, api='core_api.settings.set_bulk_async')
         from app.core.contracts import AuditAction, AuditTargetType
@@ -110,11 +89,8 @@ class CoreSettingsAPI:
         await write_module_settings_async(db, organization_id, module_name, values)
         # ``write_module_settings_async`` has refused an unknown organization.
         after = self._without_stamp(((org.settings if org else None) or {}).get(ns, {}))
-        # What a module may do is the organization's to set, and the PUT
-        # route journals it; a module writing the same namespace through
-        # this door leaves the same entry. A signed-in caller names the
-        # person who saved it; with no user the entry says the system acted,
-        # and an API-key request's key is added by the journal writer.
+        # The same entry the settings PUT route leaves. The journal writer adds an
+        # API-key request's key.
         change = changed_settings_snapshot(
             before, after, set(self._secret_paths_for(module_name))
         )
@@ -135,29 +111,19 @@ class CoreSettingsAPI:
     def encrypt_secret(module_name: str, value: str) -> str:
         """Return *value* at rest, bound to *module_name*.
 
-        For code that has to write a settings secret outside the normal
-        PUT path — a one-time migration moving a key from a pre-schema
-        location, for instance. Idempotent: an already-encrypted value is
-        returned unchanged.
+        For writing a settings secret outside the normal PUT path, such as a one-time
+        migration. An already-encrypted value is returned unchanged.
 
-        The module name is authenticated data inside the cipher, so the
-        stored text cannot be read as another module's secret and cannot
-        be edited into one. ``encrypt_value`` binds nothing: a secret written through it
-        reads back as any module's. The name is a parameter because a function that
-        cannot name the owner cannot bind to it.
-
-        Core secrets that belong to the installation rather than to a
-        module — the SMTP password, a provider API key — go through
-        :meth:`encrypt_app_secret`, which says so.
+        The module name is authenticated data inside the cipher, so the stored text
+        cannot be read as another module's secret. The installation's own secrets (the
+        SMTP password, a provider API key) go through :meth:`encrypt_app_secret`.
         """
         from app.services.crypto_service import _ENC_PREFIX, encrypt_module_secret
 
         refuse_foreign_module(module_name, api='core_api.settings.encrypt_secret')
-        # Idempotent, like the helper this replaced: callers re-save values
-        # they read back, and wrapping a ciphertext twice would make it
-        # unreadable. A value already bound to a *different* module passes
-        # through untouched — there is no way to tell without decrypting
-        # it, and decrypting it is exactly what the binding forbids.
+        # Callers re-save values they read back, and a ciphertext wrapped twice is
+        # unreadable. A value bound to a *different* module passes through too: only
+        # decrypting it could tell, which the binding forbids.
         if not value or value.startswith(_ENC_PREFIX):
             return value
         return encrypt_module_secret(module_name, value)
@@ -222,21 +188,11 @@ class CoreSettingsAPI:
     ) -> JSONValue:
         """Async: the plaintext value of one secret field for *module_name*.
 
-        ``key`` may use dotted notation for nested paths. Use this from
-        module runtime code (e.g. webhooks worker, jina scraper) where the
-        decrypted value is required. Never expose the result to the
-        frontend.
+        ``key`` may use dotted notation for nested paths. For module runtime code only:
+        never expose the result to the frontend.
 
-        One field, named -- and only that. Called without a ``key`` it used
-        to hand back the whole settings object exactly as stored, which for
-        a secret field is the ciphertext: the name promised plaintext and
-        that branch quietly did not deliver it, with nothing in the value to
-        tell the caller apart from a plaintext one. It now refuses, because
-        decrypting a whole namespace at once is the thing this method's own
-        warning says not to do. Use :meth:`get_async` for the masked object,
-        or ask for one field at a time.
-
-        :raises ContractViolationError: when called without a ``key``.
+        :raises ContractViolationError: when called without a ``key``; a whole namespace
+        is never decrypted at once.
         """
         refuse_foreign_module(module_name, api='core_api.settings.get_decrypted_async')
         if key is None:
@@ -257,9 +213,7 @@ class CoreSettingsAPI:
         path = tuple(key.split('.')) if '.' in key else (key,)
         value = _lookup_path(module_settings, path, default)
         if isinstance(value, str):
-            # Bound values verify the owner; the two legacy shapes written
-            # before binding existed are still read, so nothing stored
-            # earlier becomes unreadable the day this ships.
+            # Two legacy shapes carry no owner and are read without verifying one.
             return decrypt_module_secret(module_name, value)
         return value
 
@@ -282,8 +236,7 @@ class CoreSettingsAPI:
     ) -> tuple[str, JSONValue, datetime | None]:
         """Upsert a global system setting; invalidates the in-process cache.
 
-        Returns the persisted ``(key, value, updated_at)`` triple so callers
-        can shape response payloads without re-reading the row.
+        Returns the persisted ``(key, value, updated_at)``.
         """
         from app.services.system_settings_service import set_setting_async
 
@@ -299,11 +252,8 @@ class CoreSettingsAPI:
     ) -> int:
         """Async: the settings-schema version this organization's blob carries.
 
-        The version of the settings *shape* the blob was written against —
-        not the module's own version. A blob saved before versioning existed
-        reads as ``0``, so a module's per-organization migration pass knows
-        it is looking at the oldest shape. A stamp that is not a usable
-        positive integer reads the same way.
+        The version of the settings *shape*, not the module's own. A blob with no stamp,
+        or one that is not a positive integer, reads as ``0``, the oldest shape.
         """
         refuse_foreign_module(
             module_name, api='core_api.settings.get_schema_version_async'
@@ -326,25 +276,19 @@ class CoreSettingsAPI:
     ) -> int:
         """Async: rewrite every organization's settings blob for *module_name*.
 
-        The per-organization pass a module runs when its settings shape
-        changes. Every organization whose blob carries a version older than
-        the schema's declared ``version`` is offered to ``migrate``::
+        A module runs this when its settings shape changes. Every blob older than the
+        schema's declared ``version`` is offered to ``migrate``, which may be async::
 
             def migrate(organization_id, from_version, settings) -> dict | None
 
-        ``settings`` is the blob without core's stamp; ``from_version`` is
-        what the blob was written against (``0`` for a blob saved before
-        versioning). The callback returns the new settings, or ``None`` to
-        keep the data as it is — in-place edits of the given dict are
-        honoured too. It may be async. A blob already at the declared version
-        is skipped, so the pass is safe to run again.
+        ``settings`` is the blob without core's stamp and ``from_version`` what it was
+        written against (``0`` when unstamped). The callback returns the new settings,
+        or ``None`` to keep the given dict, in-place edits included. Secrets are passed
+        as stored ciphertext and must be returned unchanged.
 
-        The migrated blob is stamped with the declared version. Secrets stay
-        ciphertext: the pass sees them as stored and must round-trip them
-        unchanged.
-
-        Flushes; the caller owns the transaction. Returns the number of
-        blobs rewritten.
+        A rewritten blob is stamped with the declared version and skipped next time, so
+        the pass is safe to run again. Flushes; the caller owns the transaction. Returns
+        the number of blobs rewritten.
         """
         refuse_foreign_module(
             module_name, api='core_api.settings.migrate_settings_async'
@@ -372,8 +316,7 @@ class CoreSettingsAPI:
                     'migrate must return a settings dict or None, got '
                     f'{type(rewritten).__name__}'
                 )
-            # A fresh outer dict on purpose: JSON columns track change by
-            # object identity, and this is a write even when the data is not.
+            # A fresh outer dict: JSON columns track change by object identity.
             org.settings = {
                 **settings,
                 ns: {**rewritten, SCHEMA_VERSION_KEY: target},
@@ -443,11 +386,7 @@ class CoreSettingsAPI:
 
 
 def _stored_schema_version(module_settings: dict[str, Any]) -> int:
-    """The stamp on a stored blob — 0 when it has none or an unreadable one.
-
-    Version 0 means "written before versioning existed", which is what a
-    per-organization migration pass needs to see for a blob nobody stamped.
-    """
+    """The stamp on a stored blob — 0 when it has none or an unreadable one."""
     raw = module_settings.get(SCHEMA_VERSION_KEY)
     if isinstance(raw, int) and not isinstance(raw, bool) and raw > 0:
         return raw

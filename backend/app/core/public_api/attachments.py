@@ -1,9 +1,6 @@
-"""
-CoreAttachmentsAPI — module-safe access to ItemAttachment records.
+"""CoreAttachmentsAPI — module-safe access to ItemAttachment records.
 
-DTO-only surface: ORM-level access (eager-loaded relationships
-for file serving and mutations) stays inside Core — ``AttachmentService``
-is used directly by ``app/api/attachments.py`` and upload resolvers.
+DTO-only: ORM-level access and mutations stay inside Core, on ``AttachmentService``.
 """
 
 from __future__ import annotations
@@ -28,8 +25,7 @@ class CoreAttachmentsAPI:
     ) -> ItemAttachmentDTO | None:
         """Find an ItemAttachment DTO by its stored file_path.
 
-        Only returns attachments belonging to *organization_id*
-        (via item.storage_location).
+        Scoped to *organization_id* via item.storage_location.
         """
         from app.services.attachment_service import AttachmentService
 
@@ -44,8 +40,7 @@ class CoreAttachmentsAPI:
     ) -> ItemDTO | None:
         """Return an Item DTO with eager-loaded storage_location, or None.
 
-        Only returns items belonging to *organization_id*
-        (via storage_location).
+        Scoped to *organization_id* via storage_location.
         """
         from app.services.attachment_service import AttachmentService
 
@@ -58,10 +53,10 @@ class CoreAttachmentsAPI:
     async def get_attachment_with_item_async(
         self, db: AsyncSession, attachment_id: UUID, organization_id: UUID
     ) -> ItemAttachmentDTO | None:
-        """Return an ItemAttachment DTO with eager-loaded item.storage_location, or None.
+        """Return an ItemAttachment DTO with eager-loaded item.storage_location, or
+        None.
 
-        Only returns attachments belonging to *organization_id*
-        (via item.storage_location).
+        Scoped to *organization_id* via item.storage_location.
         """
         from app.services.attachment_service import AttachmentService
 

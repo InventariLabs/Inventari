@@ -1,12 +1,9 @@
 """Registry mapping event names to their payload contract types.
 
-Keys are plain strings (not ``SystemEvent`` members) to keep this module
-free of any dependency on ``app.core._event_types`` — the dependency must
-point the other way (event bus -> contracts).
+Keys are plain strings, not ``SystemEvent`` members: the event bus depends on the
+contracts, never the other way.
 
-Events without a registered type are tolerated (fail-open): validation is
-opt-in per event and unknown/custom module events pass through with the
-permissive base payload.
+An event without a registered type passes with the permissive base payload.
 """
 
 from __future__ import annotations
@@ -113,20 +110,17 @@ EVENT_PAYLOAD_TYPES: dict[str, type[EventPayload]] = {
 }
 
 
-#: Payload types registered at runtime by modules, via ``register_payload``.
-#: Kept apart from ``EVENT_PAYLOAD_TYPES`` so that a module can never shadow a
-#: core event, and so that the static table stays readable as the core contract.
+#: Payload types registered at runtime by modules, via ``register_payload``. Kept apart
+#: so that a module can never shadow a core event.
 _RUNTIME_PAYLOAD_TYPES: dict[str, type[EventPayload]] = {}
 
-#: Who registered each runtime payload. The owner is recorded rather than
-#: derived from the name's prefix because a module's namespace and its name
-#: can differ (``recipes`` owns ``recipe.created``), and because ownership is
-#: a fact the registrar stated, not a spelling to re-parse at emission time.
+#: Who registered each runtime payload. Recorded, not derived from the name's prefix: a
+#: module's namespace and its name can differ (``recipes`` owns ``recipe.created``).
 _RUNTIME_PAYLOAD_OWNERS: dict[str, str] = {}
 
-#: The module whose registration declared each event, for core-table events as
-#: well (a module re-declaring one claims it), so the webhook catalog can tell
-#: that an event only fires while its module is on.
+#: The module whose registration declared each event, core-table events a module
+#: re-declares included, so the webhook catalog can tell that an event only fires while
+#: its module is on.
 _EVENT_SOURCE_MODULES: dict[str, str] = {}
 
 #: The key, in the registering module's own i18n catalog, of each event's
@@ -181,22 +175,15 @@ def register_payload(
 ) -> None:
     """Register *model* as the payload contract for *event_name*.
 
-    *description_key* names the sentence that says what the event is, in the
-    registering module's own i18n catalog. It is what the webhook catalog
-    shows; without it the catalog shows the event's name.
+    Modules call this from ``on_startup``. *description_key* names, in the registering
+    module's own i18n catalog, the sentence the webhook catalog shows; without it the
+    catalog shows the event's name.
 
-    Modules call this from ``on_startup``. The name must be namespaced as
-    ``<module>.<event>`` — an unnamespaced name would sit in the same flat
-    space as core events and collide the moment core grows one.
-
-    Raises ``ValueError`` on a malformed name, on a name outside the
-    caller's own namespace, on redefining a core-owned name with a
-    different model, or on re-registering the same name with a different
-    model. Re-registering the identical model is a no-op, so a module
-    surviving a reload does not explode; re-declaring a core-owned name
-    with the very class from the core table is tolerated while the class
-    still lives in core (the module claims ownership ahead of the planned
-    move).
+    Raises ``ValueError`` on a name not of the form ``<module>.<event>``, on a namespace
+    of another loaded module, on redefining a core-owned name with a different model, or
+    on re-registering a name with a different model. Re-registering the identical model
+    is a no-op, and so is re-declaring a core-owned name with the very class from the
+    core table: the module claims ownership ahead of the planned move.
     """
     name = str(event_name)
     if not _EVENT_NAME_RE.match(name):
@@ -208,10 +195,8 @@ def register_payload(
         raise OperatorError(f'Payload for {name!r} must be an EventPayload subclass.')
     if name in EVENT_PAYLOAD_TYPES:
         if EVENT_PAYLOAD_TYPES[name] is model:
-            # The module re-declares its own event with the very class that
-            # still lives in the core table (the move to the module is
-            # planned). An ownership claim, not a shadowing attempt — tolerate
-            # it as a no-op and keep the core table as the single source.
+            # A module claiming its own event ahead of the move: the core table stays
+            # the single source.
             _record_source(name, description_key)
             return
         raise OperatorError(
@@ -219,13 +204,9 @@ def register_payload(
             'and cannot be redefined by a module.'
         )
 
-    # A new runtime registration is an ownership claim. A module may only
-    # claim a namespace no other loaded module answers to: without this,
-    # module foo could register ``bar.something`` and every subscriber would
-    # read it as bar's event, while the failure carried no trace of foo. The
-    # check runs here and not only in ``core_api.events`` because the
-    # registry is the seam both the public API and the module context
-    # funnel through.
+    # Without this, module foo could register ``bar.something`` and every subscriber
+    # would read it as bar's event. Checked here because both ``core_api.events`` and
+    # the module context go through the registry.
     from app.core.module_registry import module_registry
 
     known_modules = {module.metadata.name for module in module_registry.get_all()}

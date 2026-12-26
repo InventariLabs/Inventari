@@ -19,12 +19,9 @@ if TYPE_CHECKING:
 class CoreOrganizationsAPI:
     """Public Core API for module-safe organization access."""
 
-    # Columns on Organization that are marked ``deferred`` so
-    # legacy installations without the migration do not crash. Single-row
-    # paths refresh them before constructing the DTO; list paths eager-load
-    # them via ``undefer`` in ``app.services._org_reads``. The list lives
-    # with the DTO whose from_attributes read demands it (contracts),
-    # so the Public API never imports the model.
+    # Columns marked ``deferred`` on Organization: an installation without their
+    # migration must not crash. Single-row paths refresh them before building the DTO,
+    # list paths ``undefer`` them (``app.services._org_reads``).
     @property
     def deferred_dto_columns(self) -> tuple[str, ...]:
         return DEFERRED_DTO_COLUMNS
@@ -38,10 +35,8 @@ class CoreOrganizationsAPI:
     async def today_async(self, db: AsyncSession, organization_id: UUID) -> date:
         """What day it is where this organization is.
 
-        For comparisons against date columns, and for anything that decides
-        whether an operation may happen at all — a period guard reading the
-        server's day told a warehouse in Auckland the month had closed at
-        11am on the last day it was still open there.
+        For comparing against date columns and deciding whether an operation is still
+        allowed: the server's day can close a month early in Auckland.
         """
         from app.services.analytics._common import org_today_async
 
@@ -51,9 +46,8 @@ class CoreOrganizationsAPI:
     async def timezone_async(self, db: AsyncSession, organization_id: UUID) -> tzinfo:
         """The organization's own clock.
 
-        For pinning a wall-clock deadline to the end of its own day where
-        the organization lives, rather than where the server does. An
-        unusable stored zone falls back to UTC.
+        For ending a deadline with the organization's day, not the server's. An unusable
+        stored zone falls back to UTC.
         """
         from app.services.analytics._common import org_timezone_async
 
@@ -65,9 +59,7 @@ class CoreOrganizationsAPI:
     ) -> datetime:
         """The instant *days* local days ago began, as a point in time.
 
-        A bare date compared against a timestamp column is read as midnight
-        UTC, so a window measured that way starts at a moment with nothing to
-        do with the organization's morning.
+        A bare date compared against a timestamp column would be read as midnight UTC.
         """
         from app.services.analytics._common import org_window_start_async
 
@@ -197,10 +189,7 @@ class CoreOrganizationsAPI:
         country: str | None = None,
         use_country_preset: bool = False,
     ) -> OrganizationDTO:
-        """Apply a product profile to *organization* (idempotent onboarding).
-
-        Delegates to the async ``apply_onboarding_profile_async`` service.
-        """
+        """Apply a product profile to *organization* (idempotent onboarding)."""
         from app.services._org_reads import (
             get_by_id_async,
         )

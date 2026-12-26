@@ -1,16 +1,8 @@
-"""
-Module-safe notification creation API.
+"""Module-safe notification creation API.
 
-Modules should use this API to create in-app notifications instead of importing
-``NotificationService`` directly, so that the public contract remains stable
-regardless of internal refactors to the notification subsystem.
-
-Real-time fan-out
------------------
-``create_async`` and ``notify_org_admins_async`` only persist rows. To push
-the new notification through Redis Pub/Sub to the WebSocket hub, call
-``publish_async(db, notifications)`` AFTER the surrounding ``db.commit()`` so
-subscribers see the row before they refetch.
+``create_async`` and ``notify_org_admins_async`` only persist rows. To push them to open
+browsers, call ``publish_async`` AFTER the surrounding ``db.commit()``, so subscribers
+see the row when they refetch.
 """
 
 from __future__ import annotations
@@ -33,11 +25,9 @@ logger = get_logger(__name__)
 
 #: Notification copy, either as one string or as a language table.
 #:
-#: The rows are read months later by whoever opens the tray, so the text is
-#: stored translated, not translated on the way out. A plain ``str`` is written
-#: as-is; a mapping is resolved against each recipient's ``preferred_language``,
-#: falling back to English. That is what keeps one table from holding "Nowy
-#: wniosek o akceptację" next to "Receipt IN/2026/001 created".
+#: Rows are stored translated, because they are read long after they are written. A
+#: plain ``str`` is stored as-is; a mapping is resolved against each recipient's
+#: ``preferred_language``, falling back to English.
 LocalizedText = str | Mapping[str, str]
 
 
@@ -60,12 +50,9 @@ class CoreNotificationsAPI:
     ) -> NotificationDTO | None:
         """Persist a new in-app notification row.
 
-        ``title`` and ``content`` accept a language table; the recipient's
-        ``preferred_language`` decides which entry is stored.
-
-        Returns the ``NotificationDTO`` so callers can pass it to
-        ``publish_async`` after their own ``db.commit()``. The ORM object
-        stays inside the Core layer.
+        A language table in ``title`` or ``content`` is stored in the recipient's
+        ``preferred_language``. Pass the result to ``publish_async`` after
+        ``db.commit()``.
         """
         lang = await self._language_of_async(db, user_id)
         notification = await NotificationService.create_notification_async(
@@ -89,10 +76,8 @@ class CoreNotificationsAPI:
     ) -> None:
         """Publish already-committed notifications to the WS hub via Redis.
 
-        Channels are ``notifications:user:{user_id}`` so each delivery is
-        scoped to a single recipient — no cross-user leak. Failures are logged
-        but never raised; the row is already persisted and the FE will refetch
-        on its next polling cycle.
+        Each goes to its recipient's own channel. Failures are logged, never raised: the
+        row is persisted and the browser finds it on its next poll.
         """
         await NotificationService.publish_async(db, notifications)
 
@@ -109,18 +94,13 @@ class CoreNotificationsAPI:
     ) -> list[NotificationDTO]:
         """Notify every member who administers *organization_id*.
 
-        An administrator is whoever holds the authority, not whoever carries
-        the role's name: the built-in level, and any custom role carrying
-        ``admin:access`` or ``system:config:write`` — see
-        ``permissions_service.administrators_async``. Every notice "for the
-        administrators" goes through here, so they all ask the same question.
+        An administrator is whoever holds the built-in level, or a custom role with
+        ``admin:access`` or ``system:config:write``
+        (``permissions_service.administrators_async``).
 
-        ``title`` and ``content`` accept a language table; administrators are
-        then grouped by their ``preferred_language`` and each group gets the
-        text it can read.
-
-        Returns the persisted notifications so callers can pass them to
-        ``publish_async`` after their own ``db.commit()``.
+        A language table in ``title`` or ``content`` is stored in each administrator's
+        ``preferred_language``. Pass the result to ``publish_async`` after
+        ``db.commit()``.
         """
         return await NotificationService.notify_org_admins_async(
             db,
@@ -135,11 +115,10 @@ class CoreNotificationsAPI:
     @staticmethod
     @reads
     def localize(table: Mapping[str, str], /, **values: object) -> dict[str, str]:
-        """Fill one format string per language.
+        """Fill one format string per language, for copy that carries values.
 
-        Notification copy carries values — a document number, an item name — so
-        a module declares a table of format strings and calls this to turn it
-        into the table ``create_async`` / ``notify_org_admins_async`` expect.
+        The result is the language table ``create_async`` and
+        ``notify_org_admins_async`` accept.
         """
         return {lang: text.format(**values) for lang, text in table.items()}
 
@@ -159,13 +138,10 @@ class CoreNotificationsAPI:
         key: NotificationDedupKey,
         since: datetime,
     ) -> bool:
-        """Deduplication probe for periodic alert workers.
+        """Whether the org has an unread notification with this key since ``since``.
 
-        Returns True when an unread notification already exists for the org
-        matching the dedup key, created at or after ``since``. Workers
-        should call this before ``notify_org_admins_async`` to avoid
-        inserting duplicate alerts on a natural key (org + reference + type
-        + day).
+        A periodic alert worker asks this before ``notify_org_admins_async``, so it does
+        not repeat an alert.
         """
         return await NotificationService.exists_unread_by_meta_async(
             db, organization_id, key, since
@@ -229,9 +205,8 @@ class CoreNotificationsAPI:
     ) -> int:
         """Mark the org's unread notifications about one record as read.
 
-        Matches ``meta_data[ref_key] == ref_id``, so a module that settles a
-        record clears the notices that were still asking for a decision on it.
-        Returns how many notifications changed.
+        Matches ``meta_data[ref_key] == ref_id``. For a module that settles a record
+        people were asked to decide on. Returns how many notifications changed.
         """
         return await NotificationService.mark_read_by_meta_async(
             db, organization_id, ref_key, ref_id

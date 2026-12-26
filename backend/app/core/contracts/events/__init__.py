@@ -1,12 +1,4 @@
-"""Event payload contracts.
-
-Public entry points:
-
-- payload bases: ``EventPayload``, ``TenantEventPayload``
-- per-event payload models (see ``_payloads``)
-- ``EVENT_PAYLOAD_TYPES`` registry + ``validate_event_payload``
-- ``EventValidationError``
-"""
+"""Event payload contracts."""
 
 from ._base import EventPayload, EventValidationError, TenantEventPayload
 from ._payloads import (

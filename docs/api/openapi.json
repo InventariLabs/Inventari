@@ -51329,7 +51329,7 @@
           "provider"
         ],
         "title": "AiConnectionCreateDTO",
-        "description": "Input DTO for CoreAIConnectionsAPI.create \u2014 mirrors AiConnectionCreate.\n\n``provider`` uses ``str`` (not ``LlmProvider`` enum) to stay contracts-legal;\nvalidated against the known set of LLM provider values."
+        "description": "Input DTO for CoreAIConnectionsAPI.create \u2014 mirrors AiConnectionCreate.\n\n``provider`` is a ``str``, validated against the known provider values."
       },
       "AiConnectionDTO": {
         "properties": {
@@ -51590,7 +51590,7 @@
           "owner_module"
         ],
         "title": "AiPurposeDTO",
-        "description": "Read shape for AI purposes \u2014 mirrors AiPurposeSchema.\n\nTwo questions, two fields: ``bound_connection_id`` is the raw choice\nthe organization made (what the binding select renders and the\ndeletion guard protects), ``usable`` is the verdict on whether the\npurpose will actually run \u2014 the only field the promise sentences\nbranch on. ``server_default`` says whether the server's own default\nmodel would serve the purpose with nothing chosen, which is what the\nselect's empty option stands for."
+        "description": "Read shape for AI purposes \u2014 mirrors AiPurposeSchema.\n\n``bound_connection_id`` is the organization's choice, ``usable`` whether the purpose\nwill actually run. ``server_default`` says whether the server's own default model\nwould serve the purpose with nothing chosen."
       },
       "AlertItem": {
         "properties": {
@@ -51793,7 +51793,7 @@
           "content"
         ],
         "title": "AnnouncementCreateDTO",
-        "description": "Input DTO for CoreAnnouncementsAPI.create \u2014 mirrors AnnouncementCreate fields.\n\n``type`` uses ``str`` (not the internal ``AnnouncementType`` enum) to stay\ncontracts-legal; validated against the allowed set."
+        "description": "Input DTO for CoreAnnouncementsAPI.create \u2014 mirrors AnnouncementCreate fields.\n\n``type`` is a ``str`` because contracts may not import the internal enum; it is\nvalidated against the allowed set."
       },
       "AnnouncementDTO": {
         "properties": {
@@ -59716,7 +59716,7 @@
           "name"
         ],
         "title": "CategoryCreateDTO",
-        "description": "Input DTO for CoreCategoriesAPI.create \u2014 mirrors CategoryCreate fields.\n\n``field_definitions`` uses ``list[dict[str, Any]]`` (not the internal\n``FieldDefinitionCreate`` model) to stay contracts-legal; the CoreAPI\nmaps to the internal schema which applies per-type validators."
+        "description": "Input DTO for CoreCategoriesAPI.create \u2014 mirrors CategoryCreate fields.\n\n``field_definitions`` are plain dicts; the CoreAPI maps them to the internal schema,\nwhich applies per-type validators."
       },
       "CategoryDTO": {
         "properties": {
@@ -60378,7 +60378,7 @@
         },
         "type": "object",
         "title": "CategoryUpdateDTO",
-        "description": "Input DTO for CoreCategoriesAPI.update \u2014 all fields optional (PATCH-style).\n\nMirrors CategoryUpdate; unset fields are excluded from the update via\n``model_dump(exclude_unset=True)`` inside CoreAPI."
+        "description": "Input DTO for CoreCategoriesAPI.update \u2014 all fields optional (PATCH-style).\n\nUnset fields are left as they are."
       },
       "CheckoutApprovalAsk": {
         "properties": {
@@ -78348,7 +78348,7 @@
           "recalled"
         ],
         "title": "LotStatus",
-        "description": "Status values for ``StockLotDTO.status`` / ``StockLot.status``.\n\nOnly ``ACTIVE`` stock may be consumed, reserved or picked. Every other\nvalue means the goods physically exist but are operationally held.\n\nLives here rather than in ``app.models`` so that modules \u2014 which the\nimport lint keeps out of ``app.models`` \u2014 can name the values of a field\nthe contract already hands them. Re-exported from\n``app.models.stock_lot`` for callers on that import path."
+        "description": "Status values for ``StockLotDTO.status`` / ``StockLot.status``.\n\nOnly ``ACTIVE`` stock may be consumed, reserved or picked; under any other value the\ngoods exist but are held.\n\nDeclared here because modules may not import ``app.models``;\n``app.models.stock_lot`` re-exports it."
       },
       "LotStatusEventDTO": {
         "properties": {
@@ -78396,7 +78396,7 @@
           "status"
         ],
         "title": "LotStatusEventDTO",
-        "description": "One decision about a batch, as a person reads it.\n\nThe entry in ``meta_data['status_history']`` stores the author as a bare\nUUID and the moment as an ISO string; the reader gets the name resolved\nand the moment typed."
+        "description": "One decision about a batch, as a person reads it: an entry of\n``meta_data['status_history']`` with the author's name resolved."
       },
       "LotStatusUpdate": {
         "properties": {
@@ -78444,7 +78444,7 @@
           "lots"
         ],
         "title": "LotTraceDTO",
-        "description": "A batch's trace for a recall: the batch first, then what was made of it.\n\n``lots`` is breadth-first: the batch asked about, then every batch a\nproduction run made from it, then theirs. ``truncated`` says the walk\nstopped at its limit \u2014 the reader is told rather than handed a trace that\nlooks complete."
+        "description": "A batch's trace for a recall.\n\n``lots`` is breadth-first: the batch asked about, then every batch a production run\nmade from it, then theirs. ``truncated`` says the walk stopped at its limit and the\ntrace is incomplete."
       },
       "LotTraceEntryDTO": {
         "properties": {
@@ -78545,7 +78545,7 @@
           "quantity"
         ],
         "title": "LotTraceEntryDTO",
-        "description": "One source that brought the batch in or sent it out, netted.\n\nEvery movement of the batch under one reference is summed: a run undone\nnets to nothing and is not listed, and a delivery picked from three shelves\nis one line. Movements between two shelves of the organization are not\nhere at all \u2014 the goods stayed in the house."
+        "description": "One source that brought the batch in or sent it out, netted.\n\nEvery movement of the batch under one reference is summed; a source that nets to\nnothing is not listed. Movements between two shelves of the organization are left\nout."
       },
       "LotTraceLotDTO": {
         "properties": {
@@ -104719,7 +104719,7 @@
           "suggested_reorder_quantity"
         ],
         "title": "ReplenishmentAlertDTO",
-        "description": "Stock-shortage alert for one (product, location) reorder rule.\n\nProduced by ``purchase_orders.replenishment_service`` and exposed to\nthe documents stock router via ``purchase_orders_api`` so callers\nnever import internal module code. Its fields are the ones the UI\nreads for a replenishment alert."
+        "description": "Stock-shortage alert for one (product, location) reorder rule."
       },
       "ReplenishmentDraftPosCreate": {
         "properties": {
@@ -104888,7 +104888,7 @@
           "quantity"
         ],
         "title": "ReplenishmentMoveLineDTO",
-        "description": "One record a reserve replenishment would carry to a pick face.\n\nThe proposal is read by the warehouse module's To do action through\n``purchase_orders_api``: it names the stock records, their shelf and\nbatch, so the transfer can be opened with its lines already prepared."
+        "description": "One record a reserve replenishment would carry to a pick face."
       },
       "ReplenishmentProposalDTO": {
         "properties": {
@@ -108851,7 +108851,7 @@
           "complete_from"
         ],
         "title": "StockAsOfReportDTO",
-        "description": "What the warehouse held on a date, and what it was worth.\n\n``complete_from`` is the boundary the ledger can answer from \u2014 the\noldest movement it holds. A date before it is refused rather than\nanswered: calm numbers for a year nothing was recorded in are more\ndangerous than a refusal."
+        "description": "What the warehouse held on a date, and what it was worth.\n\n``complete_from`` is the oldest movement the ledger holds. A date before it is\nrefused, not answered."
       },
       "StockAsOfRowDTO": {
         "properties": {
@@ -109182,7 +109182,7 @@
           "name"
         ],
         "title": "StockLotDetailDTO",
-        "description": "A batch with the two things a recall asks for beyond its own fields.\n\n``on_hand`` and ``locations`` come from the records, not from replaying\nthe ledger: the shelf is its own record, and the point of putting the\ntwo next to each other is that a reader can see whether they agree."
+        "description": "A batch with the two things a recall asks for beyond its own fields.\n\n``on_hand`` and ``locations`` come from the records, not from the ledger, so a\nreader can see whether the two agree."
       },
       "StockMoveRowDTO": {
         "properties": {
@@ -109548,7 +109548,7 @@
           "state"
         ],
         "title": "StockMoveRowDTO",
-        "description": "A movement as a person reads it, not as five identifiers.\n\nThe names are read in the same statement as the row (see\n``stock_moves_service.list_rows_for_org_async``): resolving them per row\nwould cost five lookups a row on a page of up to five hundred.\n\nEvery one of them is optional because the movement it describes may not\nhave that end at all \u2014 a delivery from outside has no origin, a product\nwithout batches has no batch, and a row written by a background path has\nnobody's name on it. What the source *is* stays ``reference_type`` and\n``reference_id``; its number is the owning module's to give, in\n``reference_label``."
+        "description": "A movement as a person reads it, not as five identifiers.\n\nThe names are read in the same statement as the row (see\n``stock_moves_service.list_rows_for_org_async``). Each is optional: a delivery from\noutside has no origin, a product without batches no batch, a background write no\nperson. The source is ``reference_type`` and ``reference_id``, its number\n``reference_label``."
       },
       "StockQuantRowDTO": {
         "properties": {
@@ -109685,7 +109685,7 @@
           "location_id"
         ],
         "title": "StockQuantRowDTO",
-        "description": "A shelf as a person reads it, not as five identifiers.\n\nDeliberately not a subclass of :class:`StockQuantDTO`: that one carries\n``available_quantity`` as a Python property, which a response model does\nnot serialise, and the whole point of this row is that the promise is a\ncolumn of its own.\n\nThe names are read in the same statement as the row \u2014 resolving them per\nrow would cost four lookups a row on a page of five hundred."
+        "description": "A shelf as a person reads it, not as five identifiers.\n\nNot a subclass of :class:`StockQuantDTO`, whose ``available_quantity`` is a Python\nproperty that a response model does not serialise. The names are read in the same\nstatement as the row."
       },
       "StockTakeComplete": {
         "properties": {
@@ -111468,7 +111468,7 @@
           "complete_from"
         ],
         "title": "StockValueMovementDTO",
-        "description": "What the stock was worth when a period opened, what moved it, and what\nit was worth when it closed.\n\nEvery movement is signed as it changes the value: what came in is\npositive, what left is negative, so ``opening_value`` plus every\nmovement field is ``closing_value`` to the cent. ``other_changes``\nis what is left to make that true \u2014 the part of the closing that the\nlayers' own receipts and issues do not account for, such as a cost\nadded to a receipt after it was posted; it is 0.00 when nothing of the\nkind happened. All of the figures are None where the organization keeps\nno cost history (``value_source`` is None): there is nothing to state,\nand zeros would state it."
+        "description": "What the stock was worth when a period opened, what moved it, and what it was\nworth when it closed.\n\nEvery movement is signed as it changes the value, so ``opening_value`` plus every\nmovement field is ``closing_value`` to the cent. ``other_changes`` is the rest that\nreceipts and issues do not account for, such as a cost added to a receipt after it\nwas posted; 0.00 when there was none. All figures are None, not zero, where the\norganization keeps no cost history (``value_source`` is None)."
       },
       "StorageArchiveRequest": {
         "properties": {
@@ -113137,7 +113137,7 @@
           "type_code"
         ],
         "title": "StorageTypeCreateDTO",
-        "description": "Input DTO for CoreStorageTypesAPI.create \u2014 mirrors StorageTypeCreate fields.\n\n``field_definitions`` uses ``list[dict[str, Any]]`` (not the internal\n``CategoryFieldDefinition`` model) to stay contracts-legal; the CoreAPI maps\nto the internal schema which coerces dicts to typed FieldDefinitions."
+        "description": "Input DTO for CoreStorageTypesAPI.create \u2014 mirrors StorageTypeCreate fields.\n\n``field_definitions`` are plain dicts; the CoreAPI coerces them to the internal\nschema."
       },
       "StorageTypeDTO": {
         "properties": {
@@ -113360,7 +113360,7 @@
         },
         "type": "object",
         "title": "StorageTypeUpdateDTO",
-        "description": "Input DTO for CoreStorageTypesAPI.update \u2014 all fields optional (PATCH-style).\n\nMirrors StorageTypeUpdate; unset fields are excluded from the update via\n``model_dump(exclude_unset=True)`` inside CoreAPI."
+        "description": "Input DTO for CoreStorageTypesAPI.update \u2014 all fields optional (PATCH-style).\n\nUnset fields are left as they are."
       },
       "SuggestedRecipe": {
         "properties": {
@@ -115189,7 +115189,7 @@
           "name"
         ],
         "title": "UomInfoDTO",
-        "description": "The compact unit a response embeds beside a quantity.\n\n``rounding`` travels with the symbol because precision belongs to the\nunit and to nothing else: quantity is stored in ``numeric(10,3)``, so a\npiece serializes as \"1.000\", and a reader printing that string has no\nway to know a piece does not divide unless the step comes with it. The\nshape is the one a document line carries; ``UomDTO`` is the full unit a\nlookup returns."
+        "description": "The compact unit a response embeds beside a quantity.\n\n``rounding`` travels with it because quantities are stored in ``numeric(10,3)``: a\npiece serializes as \"1.000\", and only the step says a piece does not divide.\n``UomDTO`` is the full unit."
       },
       "UomInfoWithCategory": {
         "properties": {

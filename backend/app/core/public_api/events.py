@@ -1,14 +1,8 @@
 """Module-safe event bus facade.
 
-``core_api.events`` is the supported way for modules to emit and subscribe
-to events. Unlike the raw ``event_bus`` singleton, every operation goes
-through the payload registry (``app.core.contracts.events``):
-
-- payloads of registered events are validated/coerced to their contract type
-  — a bad payload is rejected with :class:`EventValidationError` at emit time
-- event names must be namespaced (``<module>.<event>``) unless they are core
-  ``SystemEvent`` values
-- ``subscribe`` supports an optional per-organization filter
+The supported way for modules to emit and subscribe to events. Unlike the raw
+``event_bus`` singleton, it checks event names and validates payloads against the
+registry (``app.core.contracts.events``).
 """
 
 from __future__ import annotations
@@ -50,15 +44,11 @@ def _event_value(event: SystemEvent | str) -> str:
 
 
 def _validate_event_name(event_name: str) -> None:
-    """Enforce the ``<module>.<event>`` namespacing convention.
+    """Enforce the ``<module>.<event>`` shape; core ``SystemEvent`` values pass.
 
-    Core ``SystemEvent`` values are always allowed; custom module events
-    must be namespaced (e.g. ``rental.reservation_created``).
-
-    Shape is all this checks. Who may *own* a name is enforced where the
-    identity is known: ``register_payload`` refuses a claim on a loaded
-    module's namespace, and ``event_bus.emit`` refuses an emission into a
-    namespace the caller does not own (``app.core.module_identity``).
+    Who may *own* a name is checked elsewhere: ``register_payload`` refuses a claim on a
+    loaded module's namespace, ``event_bus.emit`` an emission into a namespace the
+    caller does not own (``app.core.module_identity``).
     """
     if event_name in _CORE_EVENT_NAMES:
         return
@@ -87,12 +77,10 @@ class CoreEventsAPI:
     ) -> None:
         """Emit an event after validating its payload against the registry.
 
-        Tenant events carry ``organization_id`` (str) inside the payload —
-        same convention as the raw emitters. Raises
-        :class:`EventValidationError` for registered events with an invalid
-        payload, and ``ValueError`` for non-namespaced custom event names.
-        Unregistered (but well-formed) events pass through with the
-        permissive base payload.
+        Tenant events carry ``organization_id`` (str) inside the payload. Raises
+        :class:`EventValidationError` for a registered event with an invalid payload,
+        and ``ContractViolationError`` for a custom event name without a namespace.
+        Unregistered (but well-formed) events pass with the permissive base payload.
         """
         event_name = _event_value(event)
         _validate_event_name(event_name)
@@ -108,9 +96,9 @@ class CoreEventsAPI:
     ) -> None:
         """Outbox-backed emit riding the caller's transaction.
 
-        Same validation as :meth:`emit_async`. The event is published by the outbox
-        relay only after the surrounding commit (buffered + ``flush_pending_async``
-        in TESTING). Callers must NOT commit before calling this.
+        Same validation as :meth:`emit_async`. The outbox relay publishes the event only
+        after the surrounding commit (buffered + ``flush_pending_async`` in TESTING). Do
+        NOT commit before calling this.
         """
         event_name = _event_value(event)
         _validate_event_name(event_name)
@@ -132,12 +120,10 @@ class CoreEventsAPI:
     ) -> None:
         """Subscribe to an event with payload coercion and optional org filter.
 
-        The handler receives the payload coerced to the registered contract
-        type (when one exists). When ``org_filter`` is given, events
-        belonging to other organizations — or carrying no tenant — are
-        skipped at dispatch time (consumer path). Payloads that fail
-        coercion are logged and dropped (a bad message must not stall the
-        consumer group).
+        The handler receives the payload coerced to the registered contract type (when
+        one exists); one that fails coercion is logged and dropped, so a bad message
+        cannot stall the consumer group. ``org_filter`` skips events of other
+        organizations and those carrying no tenant.
         """
         event_name = _event_value(event)
         _validate_event_name(event_name)
@@ -174,34 +160,25 @@ class CoreEventsAPI:
     ) -> None:
         """Declare the payload contract for one of this module's events.
 
-        *description_key* is the key, in the module's own i18n catalog, of a
-        sentence saying what the event is. With it the event is a webhook
-        event the catalog describes in the reader's language and marks
-        unavailable while the module is off; without it the catalog shows the
-        event's name.
+        Call it from the module's ``on_startup``. From then on every emit of
+        *event_name* is validated against *model*.
 
-        Call it from the module's ``on_startup``. Once registered, every emit of
-        *event_name* is validated against *model*, so a subscriber can rely on
-        the shape instead of probing a dict.
+        *description_key* names, in the module's own i18n catalog, a sentence saying
+        what the event is. With it the webhook event catalog describes the event in the
+        reader's language and marks it unavailable while the module is off; without it
+        the catalog shows the event's name.
 
-        The name must be namespaced ``<module>.<event>``; core event names are
-        owned by the core contract and cannot be redefined with a different
-        model. Re-declaring one with the identical class is a tolerated no-op
-        for one release — that is how a module claims ownership of a contract
-        that still lives in the core table until the planned move. A new name
-        may not sit in another loaded module's namespace: the caller's identity
-        (``app.core.module_identity``) is checked at the registry, so module
-        foo cannot register ``bar.something`` and have every subscriber read
-        it as bar's event.
+        The name must be namespaced ``<module>.<event>`` and may not sit in another
+        loaded module's namespace. A core event name cannot be redefined with a
+        different model; re-declaring one with the identical class is a no-op, which is
+        how a module claims a contract that still lives in the core table.
         """
         register_payload(event_name, model, description_key)
 
     @reads
     def registered_events(self) -> dict[str, str]:
-        """Return ``{event_name: payload_type_name}`` for the event catalog.
-
-        Includes payloads registered at runtime by modules, so the catalog
-        answers "what can I subscribe to" rather than "what did core ship".
+        """Return ``{event_name: payload_type_name}`` for the event catalog, payloads
+        registered by modules at runtime included.
         """
         return {name: tp.__name__ for name, tp in sorted(registered_payloads().items())}
 

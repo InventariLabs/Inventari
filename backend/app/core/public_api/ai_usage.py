@@ -36,15 +36,9 @@ class CoreAIUsageAPI:
     ) -> None:
         """Gate a billable AI call: over the ceiling it refuses, an outage it ignores.
 
-        The refusal is a 429 whose body carries what the counter measured —
-        how much is used of what limit, which ceiling that was, and the period
-        it applies to. ``AI usage quota exceeded`` was true and useless: it
-        named no cause, no number and no period, so the reader could neither
-        act on it nor report it.
-
-        Best-effort by design: a quota service that is itself down must not
-        take the feature with it, or an organization cannot scan anything
-        because a counter could not be read.
+        The refusal is a 429 whose body says how much is used of which limit, and for
+        what period. A quota service that is itself down must not take the feature with
+        it.
         """
         from app.services.ai_usage_service import enforce_ai_limit_async
 
@@ -61,8 +55,10 @@ class CoreAIUsageAPI:
         completion_tokens: int,
         cache_read_tokens: int = 0,
     ) -> tuple[float, bool]:
-        """Async: return (estimated_cost_usd, is_estimated) for the given model and token counts.
-        cache_read_tokens: number of input tokens served from cache (cached pricing applies).
+        """Async: return (estimated_cost_usd, is_estimated) for the given model and
+        token counts.
+
+        *cache_read_tokens* are the input tokens served from cache, priced as cached.
         """
         from app.services.system_settings_service import estimate_cost_async
 
@@ -85,7 +81,7 @@ class CoreAIUsageAPI:
         estimated_cost_usd: float = 0.0,
         cost_is_estimated: bool = False,
     ) -> None:
-        """Async: log AI usage record to the database."""
+        """Async: log AI usage record to the database. Flushes; the caller commits."""
         from app.services.ai_usage_service import log_ai_usage_async
 
         await log_ai_usage_async(
@@ -112,29 +108,19 @@ class CoreAIUsageAPI:
         action_type: str,
         client: Any | None = None,
     ) -> None:
-        """Best-effort LLM usage logging shared by vision/recipes.
+        """Best-effort LLM usage logging: a failure never reaches the caller.
 
-        Never crashes the main flow. *response* is an ``LlmResponse``
-        (duck-typed to keep the facade free of core/llm imports at module
-        scope). *client* is the adapter that made the call — the ledger
-        reads from it the provider who actually answered.
+        *response* is an ``LlmResponse``, duck-typed to keep the facade free of core/llm
+        imports at module scope. *client* is the adapter that made the call; the ledger
+        reads from it the provider who answered.
 
-        The row is a bookkeeping record, not part of the business
-        transaction, so it is written and committed in its own session
-        bound to the same engine: a request that ends in an error response
-        after the provider answered (422 for an unusable answer, 503 for a
-        failed read-back) still leaves behind the tokens it was charged
-        for. A call the provider never answered still writes nothing.
-        A call without a user (connection tests, background jobs) is still
-        a call the organization pays for — the column is nullable on
-        purpose, and withholding the row would blind both the cost stats
-        and the monthly limit to real spend.
+        The row is committed in its own session, so a request that ends in an error
+        after the provider answered still records the tokens it was charged for. A call
+        without a user (connection tests, background jobs) is recorded too: the
+        organization pays for it.
 
-        The ledger session sees only data committed before the call: a
-        flow that creates the organization or user inside its own
-        uncommitted transaction and then logs usage would trip the foreign
-        key, and the best-effort wrapper would swallow it into a log line.
-        Commit first, then log.
+        That session sees only committed data: commit a new organization or user first,
+        or the foreign key fails and the row is lost to a log line.
         """
         from app.services.ai_usage_service import log_llm_usage_async
 
@@ -158,10 +144,7 @@ class CoreAIUsageAPI:
         since: datetime,
         action_type: str | None = None,
     ) -> int:
-        """Count AI usage records for an organization since a given timestamp.
-
-        Used by modules to check monthly usage against limits.
-        """
+        """Count AI usage records for an organization since a given timestamp."""
         from app.services.ai_usage_service import count_usage_async
 
         return await count_usage_async(

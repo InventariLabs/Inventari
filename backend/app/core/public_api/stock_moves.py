@@ -1,8 +1,6 @@
 """Public Core API for explicit WMS stock movement records.
 
-Wraps :mod:`app.services.stock_moves_service` to enforce the
-CoreAPI contract: ``db.flush()`` only (no commit), DTO returns,
-organization-scoped reads.
+Flushes only; the caller commits.
 """
 
 from __future__ import annotations
@@ -46,13 +44,11 @@ class CoreStockMovesAPI:
         created_by: UUID | None = None,
         completed_at: datetime | None = None,
     ) -> StockMoveDTO:
-        """Create one movement; ``owner_id`` says whose goods moved and
-        ``reason`` why a removal left.
+        """Create one movement; ``owner_id`` says whose goods moved and ``reason`` why a
+        removal left.
 
-        The one contract every door's movement writes go through
-        (``docs/subsystems/STOCK.md`` — the owner comes from the document
-        line), so the ledger can say whose goods left the way the
-        reservation row and the quant say whose goods stand.
+        The one contract every movement write goes through
+        (``docs/subsystems/STOCK.md``); the owner comes from the document line.
         """
         from app.services.stock_moves_service import create_async as _create
 
@@ -129,14 +125,13 @@ class CoreStockMovesAPI:
     ) -> tuple[list[StockMoveDTO], int]:
         """One page of the movement ledger with the full count beside it.
 
-        ``location_id`` answers for the whole subtree below it; ``direction``
-        is one of ``in`` / ``out`` / ``internal``; ``since`` and ``until`` read
-        the date the goods moved, not the date the row was written.
+        ``location_id`` answers for the whole subtree below it; ``direction`` is ``in``
+        / ``out`` / ``internal``; ``since`` and ``until`` read the date the goods moved,
+        not the date the row was written.
 
-        The next page is asked for with the last row of the previous one
-        (``after``: the date the goods moved and the id) rather than a larger
-        ``offset``, and a caller that kept the count from the first page passes
-        it back as ``known_total``.
+        For the next page pass the previous one's last row as ``after`` (the date the
+        goods moved and the id) rather than a larger ``offset``, and the first page's
+        count as ``known_total``.
         """
         from app.services.stock_moves_service import list_for_org_async as _list
 
@@ -184,12 +179,10 @@ class CoreStockMovesAPI:
     ) -> tuple[list[StockMoveRowDTO], int]:
         """The same page as :meth:`list_for_org_async`, read as sentences.
 
-        Each row carries the product, unit, both locations, the batch and the
-        person alongside the ids, read in the statement that fetched the row.
-        ``count_up_to`` stops the count one row past it; a total above it
-        means there are more. ``exclude_module_contexts`` leaves out the
-        moves of products whose every record belongs to a vertical module,
-        the way the general lists do.
+        Each row also carries the product, unit, both locations, the batch and the
+        person. ``count_up_to`` stops the count one row past it; a total above it means
+        there are more. ``exclude_module_contexts`` leaves out the moves of products
+        whose every record belongs to a vertical module.
         """
         from app.services.stock_moves_service import list_rows_for_org_async as _list
 
@@ -258,10 +251,8 @@ class CoreStockMovesAPI:
     ) -> list[StockMovePostedGroupDTO]:
         """Every group of stock one source filled, and when it last filled it.
 
-        The whole grouping, not a page of it: a document correction asks
-        whether stock a document posted has since left any of the shelves it
-        filled, and a finite page of the newest movements drops the oldest
-        group whole — the one whose goods are most likely to have been used.
+        The whole grouping, not a page: a page of the newest movements would drop the
+        oldest group, whose goods are the most likely to have been used.
         """
         from app.services.stock_moves_service import posted_groups_async as _posted
 
@@ -283,16 +274,14 @@ class CoreStockMovesAPI:
     ) -> bool:
         """Whether stock left one group after *since*, other than these moves.
 
-        The existence read a correction asks before it undoes a posted line:
-        one product, one batch and one owner, compared null-safely for batch
-        and owner, on one shelf or across every shelf when *from_location_id*
-        is omitted. ``transfers_are_departures`` decides whether a move between
-        two shelves counts as a use: document corrections count it, and a
-        caller that treats a transfer as a move rather than a use passes
-        ``False``. ``excluded_reference_ids`` names the documents that restate
-        the original — its corrections and returns — so their movements are
-        not counted as a use of the stock. ``since`` compares the moment the
-        row was recorded, the clock the document's own arithmetic runs on.
+        Asked before a correction undoes a posted line. The group is one product, batch
+        and owner (batch and owner compared null-safely), on one shelf or on every shelf
+        when *from_location_id* is omitted. ``since`` compares the moment a row was
+        recorded, not the date the goods moved.
+
+        ``transfers_are_departures`` decides whether a move between two shelves counts
+        as a use. ``excluded_reference_ids`` names the documents that restate the
+        original (its corrections and returns), whose movements are not a use.
         """
         from app.services.stock_moves_service import any_departure_async as _any
 
@@ -320,9 +309,7 @@ class CoreStockMovesAPI:
         """``any_departure_async`` for many posted groups, asked in one statement.
 
         Each group is read from where it last filled (``to_location_id``,
-        ``posted_at``), the shape ``posted_groups_async`` returns. A caller
-        undoing a document of many lines asks this once instead of once per
-        line.
+        ``posted_at``), the shape ``posted_groups_async`` returns.
         """
         from app.services.stock_moves_service import (
             any_departure_from_groups_async as _any,

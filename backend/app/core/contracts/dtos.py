@@ -1,21 +1,7 @@
-"""Contract DTOs and permissions.
+"""Contract DTOs and permissions shared between the Core and the modules.
 
-This package defines the public API contracts (Pydantic DTOs) shared between
-the Core and the modules. Split by domain to keep file sizes manageable:
-
-- :mod:`._core_dtos`       — Category, Storage, Item, ProductTemplate,
-  Partner, Organization, UoM, UoMCategory
-- :mod:`._system_dtos`     — Announcement, Notification, StorageType,
-  LabelPool, User, SystemPermission
-- :mod:`._stock_dtos`      — StockQuant (a group's records summed, with
-  ``available_quantity``), StockLot, ItemHistory
-- :mod:`._documents_dtos`  — ShoppingList + items, ReceiptLineFromPO
-- :mod:`._production_dtos` — label rules, recipes and batches a trade module
-  hands production
-- :mod:`._auth_dtos`       — UserContextDTO (authenticated user context)
-
-All DTOs are re-exported here for backward compatibility with the previous
-single-file layout (``from app.core.contracts.dtos import X``).
+They live in the ``_*_dtos`` modules beside this one, split by domain; import them from
+here.
 """
 
 from ._analytics_dtos import (
@@ -316,8 +302,5 @@ __all__ = [
 ]
 
 # Resolve string forward refs now that all DTOs are loaded.
-# - StorageDTO.storage_type → StorageTypeDTO (in _system_dtos)
-# - UserContextDTO.organization → OrganizationDTO (in _core_dtos)
-# - UserContextDTO.permissions → set[SystemPermission] (in _system_dtos)
 StorageDTO.model_rebuild()
 UserContextDTO.model_rebuild()

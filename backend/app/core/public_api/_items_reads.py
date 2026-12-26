@@ -58,11 +58,7 @@ class CoreItemsReadMixin:
     async def get_many_async(
         self, db: AsyncSession, organization_id: UUID, item_ids: Iterable[UUID]
     ) -> dict[UUID, ItemDTO]:
-        """Batch twin of ``get_async``: id -> item, missing ids absent.
-
-        A reader that weighs many document lines against their records asks
-        once, not once a line.
-        """
+        """Batch twin of ``get_async``: id -> item, missing ids absent."""
         items = await get_by_ids_async(db, organization_id, item_ids)
         return {
             item_id: ItemDTO.model_validate(item) for item_id, item in items.items()
@@ -77,9 +73,7 @@ class CoreItemsReadMixin:
     ) -> set[UUID]:
         """Return the subset of *item_ids* that exist for *organization_id* — one query.
 
-        The write-layer twin of ``get_async``'s existence question: a door
-        storing item references refuses unknown ids before the INSERT, and
-        asks once for the whole batch instead of per line.
+        For refusing unknown ids of a whole batch before the INSERT.
         """
         return await existing_item_ids_async(db, organization_id, item_ids)
 
@@ -89,10 +83,8 @@ class CoreItemsReadMixin:
     ) -> ItemDTO | None:
         """Return a single item with row-level lock (SELECT ... FOR NO KEY UPDATE).
 
-        Tier 2 CoreAPI primitive for concurrent workflows (picking scan,
-        stock adjustment) that need to prevent two callers from mutating
-        the same item at once. The lock is released when the surrounding
-        transaction commits/rolls back.
+        For concurrent workflows (picking scan, stock adjustment). The lock is held
+        until the surrounding transaction commits or rolls back.
         """
         item = await get_by_id_for_update_async(db, organization_id, item_id)
         if item is None:
@@ -105,10 +97,8 @@ class CoreItemsReadMixin:
     ) -> None:
         """Take the row locks of *item_ids* in one statement.
 
-        For a document that will ask for each of its lines' records under
-        ``get_for_update_async``: those requests are then answered from what
-        this read already holds. Ids naming no record are left for that
-        request to refuse.
+        A later ``get_for_update_async`` for each of them is answered from this read.
+        Ids naming no record are left for that request to refuse.
         """
         await lock_records_async(db, organization_id, item_ids)
 
@@ -158,11 +148,7 @@ class CoreItemsReadMixin:
         *,
         template_id: UUID,
     ) -> list[UUID | None]:
-        """Every distinct unit the items of one product carry.
-
-        The whole set, one column, no relations — the caller decides what a
-        mixture or a single value means.
-        """
+        """Every distinct unit the items of one product carry."""
         return await distinct_uom_ids_for_template_async(
             db,
             organization_id,
@@ -257,12 +243,12 @@ class CoreItemsReadMixin:
         limit: int = 50,
         hidden_tags: set[str] | None = None,
     ) -> list[tuple[ItemDTO, Decimal, bool]]:
-        """Stock rows for a picker: distinguishable ones individually,
-        interchangeable ones summed per (product, shelf).
+        """Stock rows for a picker: distinguishable ones individually, interchangeable
+        ones summed per (product, shelf).
 
-        Each triple carries the row DTO, the quantity it offers (the
-        record's own, or the group's total), and whether the row is a
-        summed group. See the core search for the grouping rule.
+        Each triple is the row, the quantity it offers (the record's own, or the group's
+        total), and whether it is a summed group. The core search holds the grouping
+        rule.
         """
         rows = await search_stock_summary_async(
             db,
@@ -288,12 +274,7 @@ class CoreItemsReadMixin:
         expiry_after: date,
         expiry_before: date,
     ) -> dict[UUID, list[ItemDTO]]:
-        """Load items expiring within a date range, grouped by template_id.
-
-        Surfaces soon-to-expire items for rotation decisions
-        (FEFO picking, planner suggestions, recall queries).
-        Returns a dict mapping template_id → list of matching ItemDTOs.
-        """
+        """Load items expiring within a date range, grouped by template_id."""
         grouped = await list_expiring_by_template_async(
             db,
             organization_id,
@@ -323,27 +304,19 @@ class CoreItemsReadMixin:
     ) -> list[ItemDTO]:
         """List active items sorted by ``expiry_date`` (FEFO picking order).
 
-        Tier 2 CoreAPI extension used by recipes picking, planner
-        suggestions, and any consumer that needs FEFO-sorted item
-        availability.
-
         Args:
             organization_id: Org scope (mandatory).
-            template_ids: Optional filter — restrict to items bound to
-                these templates.
-            location_id: Optional filter — restrict to one storage location.
-            storage_usage: Optional filter — restrict by storage location
-                ``usage`` (e.g. ``"INTERNAL"`` for cost estimation that
-                excludes customer-side stock).
-            order: ``"asc"`` for FEFO (earliest first), ``"desc"`` for LIFO.
-            expiry_after: Optional inclusive lower bound on the effective
-                expiry date; a window reader filters here so ``limit`` counts
-                the window rather than the rows before it.
-            expiry_before: Optional inclusive upper bound on the effective
-                expiry date.
+            template_ids: Restrict to items bound to these templates.
+            location_id: Restrict to one storage location.
+            storage_usage: Restrict by the location's ``usage``
+                (``"INTERNAL"`` excludes customer-side stock).
+            order: ``"asc"`` for earliest first, ``"desc"`` for latest first.
+            expiry_after: Inclusive lower bound on the effective expiry date,
+                applied before ``limit``.
+            expiry_before: Inclusive upper bound on the effective expiry date.
             limit: Safety cap (default 500).
-            hidden_tags: ``module_sdk.hidden_module_tags_async``: leaves out
-                the records a general list hides.
+            hidden_tags: ``module_sdk.hidden_module_tags_async``: leaves out the
+                records a general list hides.
         """
         items = await list_by_expiry_async(
             db,
@@ -368,7 +341,6 @@ class CoreItemsReadMixin:
     ) -> dict[UUID, list[ItemDTO]]:
         """Batch-load active items grouped by template_id.
 
-        Tier 2 CoreAPI extension used by recipes availability checks.
         Templates with no matching items map to ``[]``.
         """
         grouped = await list_with_template_async(db, organization_id, template_ids)
@@ -401,11 +373,9 @@ class CoreItemsReadMixin:
     ) -> UUID | None:
         """The category a new record of this product is filed under.
 
-        The record the caller names answers first — the transfer's source,
-        the record a receipt borrows its identity from — and with none, the
-        product answers: the category most of its records carry. See
-        ``app.services.items._query_lookup.inherited_category_async`` for
-        the full rule.
+        The category of the record the caller names (a transfer's source, the record a
+        receipt copies) answers first, then the one most of the product's records carry.
+        ``app.services.items._query_lookup.inherited_category_async`` has the full rule.
         """
         return await inherited_category_async(
             db,
@@ -421,9 +391,7 @@ class CoreItemsReadMixin:
         """Where each product's records are filed and stand: the distinct
         ``(category_id, location_id)`` pairs, used-up records among them.
 
-        For a module that judges a product by the categories and places it is
-        kept under, a product itself having neither. A product with no record
-        is absent.
+        A product with no record is absent.
         """
         return await filing_by_template_async(db, organization_id, template_ids)
 
@@ -439,11 +407,8 @@ class CoreItemsReadMixin:
     ) -> ItemDTO | None:
         """Return the first item with *barcode* in *organization_id*.
 
-        Tier 2 CoreAPI extension for barcode-based picking workflows.
-        Eager-loads ``uom`` and ``storage_location``. Set
-        ``quantity_positive=False`` to match depleted stock.
-        Pass ``for_update=True`` to acquire a row-level lock for
-        concurrent mutation flows.
+        Eager-loads ``uom`` and ``storage_location``. ``quantity_positive=False`` also
+        matches depleted stock. ``for_update=True`` takes a row-level lock.
         """
         item = await find_by_barcode_async(
             db,
@@ -473,20 +438,16 @@ class CoreItemsReadMixin:
     ) -> ItemDTO | None:
         """Return the record a delivery to this place tops up.
 
-        ``emptied_from`` asks for the record a draw used up on that shelf and
-        filed under Consumed, in place of one standing on a shelf: giving
-        stock back to it returns it to the shelf it left.
+        Serialized and module-owned records are never the answer.
+        ``app.services.items._query_lookup.find_stock_row_async`` has the full rule,
+        including why the place narrows a template-backed answer and not a
+        barcode-owning one.
 
-        ``for_update=True`` returns it under its row lock (``FOR NO KEY
-        UPDATE``), freshly read — for a delivery that is about to write the
-        record's number, so finding it and locking it is one statement.
+        ``emptied_from`` asks instead for the record a draw used up on that shelf and
+        filed under Consumed: giving stock back to it returns it to that shelf.
 
-        The question a receipt asks before it creates anything: is this
-        product already on *this shelf*, and if so, which row is it?
-        Serialized and module-owned records never answer yes. See
-        ``app.services.items._query_lookup.find_stock_row_async`` for the
-        full rule, including why the place narrows a template-backed answer
-        and not a barcode-owning one.
+        ``for_update=True`` returns the record freshly read under its row lock (``FOR NO
+        KEY UPDATE``).
         """
         item = await find_stock_row_async(
             db,

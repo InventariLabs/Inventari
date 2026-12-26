@@ -35,8 +35,8 @@ _ALLOWED_ANNOUNCEMENT_TYPES = frozenset({'info', 'warning', 'critical', 'downtim
 class AnnouncementCreateDTO(BaseModel):
     """Input DTO for CoreAnnouncementsAPI.create — mirrors AnnouncementCreate fields.
 
-    ``type`` uses ``str`` (not the internal ``AnnouncementType`` enum) to stay
-    contracts-legal; validated against the allowed set.
+    ``type`` is a ``str`` because contracts may not import the internal enum; it is
+    validated against the allowed set.
     """
 
     title: str
@@ -74,11 +74,9 @@ class NotificationDTO(BaseModel):
 class NotificationDedupKey(BaseModel):
     """Natural key for deduplicating periodic alert notifications.
 
-    Identifies one logical alert instance — which reference (item,
-    assignment, maintenance log…) of which notification type — so periodic
-    workers can probe for an existing unread copy before inserting a
-    duplicate. Bundles the (meta_type, ref_key, ref_id) triple that travels
-    through the notifications dedup API.
+    Identifies one logical alert — which reference (item, assignment…) of which
+    notification type — so a periodic worker can look for an unread copy before
+    inserting another.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -125,8 +123,8 @@ class LabelPoolDTO(BaseModel):
     assigned_item_quantity: float | None = None
     assigned_item_unit: str | None = None
     assigned_item_context_tag: str | None = None
-    #: The assigned product's expiry, which a printed caption reads as
-    #: "<name> <month>.<year>" when nothing was typed for the label.
+    #: The assigned product's expiry, for the caption printed when nothing was typed for
+    #: the label.
     assigned_item_expiry: date | None = None
 
 
@@ -148,10 +146,7 @@ class LabelPoolCreateDTO(BaseModel):
 
 
 class LabelCodeItemDTO(BaseModel):
-    """Input DTO for CoreLabelsAPI.create_from_codes — mirrors LabelCodeItem.
-
-    A single explicit short_code to register in the LabelPool.
-    """
+    """Input DTO for CoreLabelsAPI.create_from_codes — mirrors LabelCodeItem."""
 
     short_code: str = Field(min_length=1, max_length=20)
     description: str | None = None
@@ -208,11 +203,8 @@ class AuditLogDTO(BaseModel):
 class AuditAction(StrEnum):
     """Canonical audit-action verbs.
 
-    Lives here (not in app/models) so the public CoreAPI surface can
-    expose it without violating the architecture rule that says
-    ``app/core/public_api/`` files cannot import from ``app.models``.
-    Re-exported from ``app.models.audit_log`` for backward compatibility
-    with any callers that already use that import path.
+    Declared here because ``app/core/public_api/`` may not import ``app.models``;
+    ``app.models.audit_log`` re-exports it.
     """
 
     CREATE = 'CREATE'
@@ -232,17 +224,10 @@ class AuditAction(StrEnum):
 class AuditTargetType(StrEnum):
     """What an audit entry is about, and what earns one.
 
-    A ``StrEnum``, so it is interchangeable with the plain strings older call
-    sites pass. It exists because a set of hand-typed literals spread across
-    four routers is how the next one goes missing — which it did: two values
-    reached the log for months without ever appearing here.
+    A ``StrEnum``, interchangeable with the plain strings some call sites pass. The
+    screen's filter is built from the types the log actually holds, not from this list.
 
-    The screen does not read this list. Its filter is built from the target
-    types the log actually contains, which is the only list that cannot offer
-    a filter matching nothing.
-
-    **What belongs in the organization log.** Four kinds of act, plus one
-    rule that cuts across them:
+    **What belongs in the organization log:**
 
     - *Stock* — what there is and how much: quantities, moves, consumption,
       the closing of a count.
@@ -251,27 +236,16 @@ class AuditTargetType(StrEnum):
     - *Access* — who may do any of it: members, invitations, API keys,
       modules, organization settings.
     - *Custody* — who holds a thing, where it is, whether it is fit to use.
-      Handing an asset to somebody is not an edit to a note; it changes a
-      fact about an object in the world, and it is the question the log is
-      opened to answer months later.
+    - **Every irreversible deletion**, whatever the kind: the record that
+      would have explained it is gone.
 
-    And, whatever the kind: **every irreversible deletion**, because the
-    record that would have explained it is the one that just went away.
+    **What does not belong:** somebody's own working note (a recipe, a meal plan, a
+    shopping list), which would bury the rest in noise. Only its deletion is logged.
 
-    **What does not belong.** Somebody's own working note — a recipe, a meal
-    plan, a shopping list. Those change weekly, belong to the person who
-    wrote them, and would bury the four kinds above in noise. Deleting one
-    still logs, under the deletion rule: ``RECIPE``, ``MEAL_PLAN``,
-    ``RECIPE_COLLECTION`` and ``SHOPPING_LIST`` below name them, and a deletion is the only entry
-    any of them ever writes.
-
-    **The line against item history.** The two answer different questions and
-    both are needed. This log answers "what happened in this organization" —
-    one row per act, legible without opening the record it names. Item
-    history answers "what happened to this thing" — the full sequence for a
-    single record, including the small movements that would drown the log. A
-    quantity change earns a row in both: in history with its full context, in
-    the log with the reason and what caused it.
+    **The line against item history.** This log answers "what happened in this
+    organization": one row per act, legible without opening the record. Item history
+    answers "what happened to this thing": the full sequence for one record, small
+    movements included. A quantity change earns a row in both.
     """
 
     # Records
@@ -286,79 +260,60 @@ class AuditTargetType(StrEnum):
     INVENTORY_PERIOD = 'inventory_period'
     APPROVAL_REQUEST = 'approval_request'
     MAKER_PRODUCTION_ORDER = 'maker_production_order'
-    #: A *production* recipe — the formula, not the cookery note. It decides
-    #: what a run takes off the shelf and at what cost, and the run reads it
-    #: live at completion, so a line edited while an order is open changes
-    #: what that order will consume. That is the catalogue kind above, and
-    #: the exclusion of "somebody's own working note" below is about the
-    #: culinary recipe of the ``recipes`` module, which is a different table
-    #: and cannot reach production except through a one-way frozen copy.
+    #: A *production* recipe — the formula that decides what a run takes off the shelf
+    #: and at what cost. The run reads it live at completion, so an edit changes what an
+    #: open order will consume: catalogue, not the working note ``RECIPE`` below is.
     MAKER_RECIPE = 'maker_recipe'
-    # A product template and an equipment model are the same row in the same
-    # table, reached from two screens. One word for it, so the journal does
-    # not depend on which screen was open.
+    # An equipment model is the same row as a product template and is logged under this
+    # word too, whichever screen was open.
     PRODUCT_TEMPLATE = 'product_template'
-    #: Historical. Nothing writes it any more — the equipment module logged
-    #: its models under this word before they were recognised as the product
-    #: templates they are. The rows are already in organizations' journals
-    #: and the journal is immutable, so the word has to stay readable.
+    #: Historical: nothing writes it any more, but immutable journals hold it, so the
+    #: word has to stay readable.
     EQUIPMENT_MODEL = 'equipment_model'
     DOCUMENT_TEMPLATE = 'document_template'
-    # The rule a recurring count follows, not a count itself: it gets a
-    # target of its own so the journal cannot read it as a stock take that
-    # never existed (a schedule's id answers no lookup on the stock takes).
+    # The rule a recurring count follows, not a count: a schedule's id answers no lookup
+    # on the stock takes.
     CYCLE_COUNT_SCHEDULE = 'cycle_count_schedule'
-    #: A To do task's overlay: who a derived task was given to, or a task the
-    #: boss typed in. Assigning work is the manager's decision about people,
-    #: so it is journalled; the task list itself is read from other records.
+    #: A To do task's overlay: who a derived task was given to, or a task typed in by
+    #: hand. The task list itself is read from other records.
     WORK_ITEM = 'work_item'
-    #: A supplier or customer: the catalogue a delivery and an order are
-    #: written against, and the name an outsider is known by.
+    #: A supplier or customer.
     PARTNER = 'partner'
-    #: A printed code and what it is stuck on. Binding one to a product,
-    #: freeing it and deleting it change what a scan will answer; printing a
-    #: blank sheet of them only reserves codes and writes nothing here.
+    #: A printed code and what it is stuck on: binding, freeing and deleting one change
+    #: what a scan answers. Printing a blank sheet writes nothing here.
     LABEL = 'label'
 
-    #: A customer's private link to the order page, filed under the customer:
-    #: who may order in a customer's name is a matter of access.
+    #: A customer's private link to the order page, filed under the customer.
     ORDER_LINK = 'order_link'
 
-    # Working notes — the exception the docstring names. Their edits are the
-    # author's own business and write nothing; the deletion of the record is
-    # the one act that earns a row, because no other table holds a copy and
-    # after it there is nothing left to look the name up from. The name
-    # therefore travels in the snapshot.
+    # Working notes: only the deletion is logged. No other table holds a copy
+    # afterwards, so the name travels in the snapshot.
     RECIPE = 'recipe'
     MEAL_PLAN = 'meal_plan'
     RECIPE_COLLECTION = 'recipe_collection'
     SHOPPING_LIST = 'shopping_list'
 
     # Custody
-    #: Whether a batch is fit to use — held on a supplier's word, released
-    #: on the lab's. The rule above says so in as many words, and this was
-    #: the one custody act that reached no journal at all.
+    #: Whether a batch is fit to use: held or released.
     STOCK_LOT = 'stock_lot'
     EQUIPMENT_ASSIGNMENT = 'equipment_assignment'
     EQUIPMENT_ASSET = 'equipment_asset'
     EQUIPMENT_MAINTENANCE = 'equipment_maintenance'
     EQUIPMENT_ATTESTATION = 'equipment_attestation'
-    # The rule a recurring inspection follows: it decides when an asset is due
-    # and so when it is reminded about.
+    # The rule a recurring inspection follows, which decides when an asset is due.
     EQUIPMENT_INSPECTION_PLAN = 'equipment_inspection_plan'
 
     # Lending
-    #: A promise of equipment for a window, the block that keeps a unit off
-    #: the calendar, and the hours a model or category needs around a booking.
+    #: A promise of equipment for a window, the block that keeps a unit off the
+    #: calendar, and the hours a model or category needs around a booking.
     RENTAL_BOOKING = 'rental_booking'
     RENTAL_KIT = 'rental_kit'
     RENTAL_BLOCK = 'rental_block'
     RENTAL_BUFFER_RULE = 'rental_buffer_rule'
 
     # Selling
-    #: A customer's order or offer and every act on it, a price or a price
-    #: list that decides what a customer is charged, a customer's terms, and
-    #: where the module's goods are dispatched from.
+    #: A customer's order or offer, the prices and price lists a customer is charged by,
+    #: a customer's terms, and where goods are dispatched from.
     SALES_ORDER = 'sales_order'
     SALES_PRICE = 'sales_price'
     SALES_PRICE_LIST = 'sales_price_list'
@@ -367,25 +322,20 @@ class AuditTargetType(StrEnum):
 
     # Administration
     API_KEY = 'api_key'
-    #: A channel organization data leaves by, signed with a secret the
-    #: receiver may treat as proof of origin. Who opened one, where it
-    #: pointed and when it went away is not recorded anywhere -- and the delivery
-    #: history, the module's only other trace, is cascaded away with the
-    #: endpoint it belonged to.
+    #: A channel organization data leaves by. The endpoint's delivery history is deleted
+    #: with it, so the journal is the only lasting trace of who opened one and where it
+    #: pointed.
     WEBHOOK_ENDPOINT = 'webhook_endpoint'
     ORG_MEMBER = 'org_member'
-    #: A named bundle of permissions, and the catalogue it is drawn from.
-    #: `system:config:write` is administrator access precisely because the
-    #: holder can write this catalogue and then hand themselves what they
-    #: wrote (docs/subsystems/ROLES.md); the journal is what tells that act
-    #: from ordinary delegation afterwards.
+    #: A named bundle of permissions. The holder of `system:config:write` can write one
+    #: and then hand it to themselves (docs/subsystems/ROLES.md); the journal is what
+    #: tells that act from ordinary delegation.
     ROLE = 'role'
     INVITATION = 'invitation'
     MODULE = 'module'
     ORGANIZATION = 'organization'
-    #: Where organization data is sent and with whose key. Adding, editing
-    #: and removing one is an access act; which purpose uses which is an
-    #: ``ORGANIZATION`` update.
+    #: Where organization data is sent and with whose key. Which purpose uses which
+    #: connection is an ``ORGANIZATION`` update.
     AI_CONNECTION = 'ai_connection'
     PRODUCT_PROFILE = 'product_profile'
 
@@ -393,9 +343,8 @@ class AuditTargetType(StrEnum):
 class ItemAction(StrEnum):
     """Canonical item-history action verbs.
 
-    Lives here (not in ``app.models``) so the public CoreAPI surface can
-    expose it without importing from ``app.models``. Re-exported from
-    ``app.models.item_history``.
+    Declared here because the public CoreAPI may not import ``app.models``;
+    ``app.models.item_history`` re-exports it.
     """
 
     CREATED = 'CREATED'
@@ -407,12 +356,12 @@ class ItemAction(StrEnum):
     RESTORED = 'RESTORED'
     DELETED = 'DELETED'
     STATUS_CHANGED = 'STATUS_CHANGED'  # General lifecycle status change
-    #: The scan's own two verbs: a record that arrived by scanning, and a
-    #: delivery added by scanning an existing product's barcode.
+    #: A record that arrived by scanning, and a delivery added by scanning an existing
+    #: product's barcode.
     CREATED_VIA_SCAN = 'CREATED_VIA_SCAN'
     QUANTITY_INCREASED_VIA_SCAN = 'QUANTITY_INCREASED_VIA_SCAN'
-    #: A package was opened: the record is the opened unit, split off from
-    #: the sealed ones when it held several.
+    #: A package was opened: the record is the opened unit, split off from the sealed
+    #: ones when it held several.
     OPENED = 'OPENED'
 
 
@@ -427,8 +376,7 @@ class RoleDTO(BaseModel):
     permissions: list[str] = Field(default_factory=list)
     is_system: bool = False
     created_at: datetime | None = None
-    #: How many people hold this role. Shown on the roles list so an
-    #: administrator sees a deletion will be refused before trying it.
+    #: How many people hold this role; one that is held cannot be deleted.
     member_count: int = 0
 
 
@@ -457,14 +405,11 @@ class SystemPermission(StrEnum):
     CATEGORIES_READ = 'categories:read'
     CATEGORIES_WRITE = 'categories:write'
 
-    # Locations — the members keep the table's word, the keys are the contract.
+    # The members keep the table's word, the keys are the contract.
     STORAGES_READ = 'locations:read'
     STORAGES_WRITE = 'locations:write'
 
-    # Partners — a Core register, so the keys live here rather than in a
-    # manifest. Their absence is why nothing flagged the unguarded writes: the
-    # gate that fails a manifest key with no enforcement point cannot see a
-    # register that never declared a key at all.
+    # Partners are a Core register, so the keys live here, not in a manifest.
     PARTNERS_READ = 'partners:read'
     PARTNERS_WRITE = 'partners:write'
 
@@ -480,13 +425,10 @@ class SystemPermission(StrEnum):
 
 # --- What an API key carries -------------------------------------------------
 #
-# Every key carries its own permission list, chosen when it is issued from
-# what its creator holds. Declared here, in the contract layer, because the
-# authentication path, the issuing screen and the migration that gave existing
-# keys their lists must not disagree about the two sets below.
+# Every key carries its own permission list, chosen when it is issued from what its
+# creator holds.
 
-#: The set every key carried before keys had lists of their own — what the
-#: migration gave the keys that already existed.
+#: What a migration gave the keys that existed before keys had lists of their own.
 API_KEY_PERMISSIONS: frozenset[SystemPermission] = frozenset(
     {
         SystemPermission.ITEMS_READ,
@@ -497,11 +439,9 @@ API_KEY_PERMISSIONS: frozenset[SystemPermission] = frozenset(
     }
 )
 
-#: The list a new key gets when its creator names none, and the ticks the
-#: issuing dialog opens with: read only. The common uses — a dashboard, a home
-#: automation — only look, so a write is a tick somebody puts there. Reading
-#: the team list (`org:read` returns every member's name, e-mail and role) is
-#: not in it: a script that only reads products has no business with people.
+#: The list a new key gets when its creator names none, and the ticks the issuing dialog
+#: opens with: read only. `org:read` is left out because it returns every member's name,
+#: e-mail and role.
 API_KEY_DEFAULT_PERMISSIONS: frozenset[SystemPermission] = frozenset(
     {
         SystemPermission.ITEMS_READ,
@@ -510,17 +450,10 @@ API_KEY_DEFAULT_PERMISSIONS: frozenset[SystemPermission] = frozenset(
     }
 )
 
-# Never on a key, whoever issues it: an automation does not administer the
-# organization it works in.
-#
-# What stands behind `org:settings:write`, read off the live route table, is
-# administration end to end — the AI connections (who the organization's model
-# provider is, whose key pays for it, and a test that spends it), the equipment
-# document templates, the SKU naming schema, and the API key register itself.
-# None of that is a machine's work, and a key that may write the register could
-# mint its own successors. Members, roles and the installation's configuration
-# are the same door. The admin areas are also closed to a key by its role, but
-# a permission that cannot be granted cannot be granted by mistake either.
+# Never on a key, whoever issues it: an automation does not administer the organization.
+# `org:settings:write` opens the AI connections and the API key register itself, where a
+# key could mint its own successors. The admin areas are also closed to a key by its
+# role.
 API_KEY_WITHHELD_PERMISSIONS: frozenset[SystemPermission] = frozenset(
     {
         SystemPermission.ORG_SETTINGS_WRITE,
@@ -532,12 +465,11 @@ API_KEY_WITHHELD_PERMISSIONS: frozenset[SystemPermission] = frozenset(
 
 # --- What an assistant may hold ----------------------------------------------
 #
-# An assistant is an account an AI agent or an automation acts through. It
-# holds only what is listed here. A list of what is allowed, not of what is
-# forbidden: a permission nobody has judged, a new or outside module's
-# included, is refused until it is added. Left out on purpose: deciding
-# approvals and the other sign-offs, running a module's settings, purging,
-# and administration.
+# An assistant is an account an AI agent or an automation acts through. This is a list
+# of what is allowed, not of what is forbidden: a permission nobody has judged, an
+# outside module's included, is refused until it is added. Left out on purpose: deciding
+# approvals and the other sign-offs, running a module's settings, purging, and
+# administration.
 ASSISTANT_ALLOWED_PERMISSIONS: frozenset[str] = frozenset(
     {
         'items:read',
@@ -585,13 +517,11 @@ ASSISTANT_ALLOWED_PERMISSIONS: frozenset[str] = frozenset(
 #: The built-in levels an assistant may be given. The others approve.
 ASSISTANT_LEVELS: tuple[str, ...] = ('viewer', 'user')
 
-#: The header a key travels in. A key is not a session token, and sharing
-#: `Authorization: Bearer` with the JWT made the server tell them apart by
-#: their first characters.
+#: The header a key travels in, apart from the session token's `Authorization: Bearer`.
 API_KEY_HEADER = 'X-API-Key'
 
-#: How every key begins, defined once: the generator writes it, and the rate
-#: limiter and the deprecated Bearer form recognise a key by it.
+#: How every key begins: the generator writes it, and the rate limiter and the
+#: deprecated Bearer form recognise a key by it.
 API_KEY_PREFIX = 'inv_live_'
 
 
@@ -599,9 +529,7 @@ API_KEY_PREFIX = 'inv_live_'
 class UserProfileDTO:
     """User profile DTO for module consumers.
 
-    A frozen dataclass (not Pydantic) — matches the original definition
-    in ``app.core.public_api.users``. Re-exported from there for
-    backward compatibility.
+    ``app.core.public_api.users`` re-exports it.
     """
 
     id: UUID
@@ -614,10 +542,8 @@ class UserProfileDTO:
 
 # ── AI Connections ────────────────────────────────────────────────────
 #
-# These mirror app.schemas.ai_connection but use plain ``str`` for provider
-# and capabilities so community modules don't need to import LlmProvider /
-# LlmCapability from app.core.llm.enums (though those are legally importable;
-# str is simpler for the contract surface).
+# These mirror app.schemas.ai_connection, with plain ``str`` for provider and
+# capabilities so modules need no enum import.
 
 
 class AiConnectionDTO(BaseModel):
@@ -633,10 +559,9 @@ class AiConnectionDTO(BaseModel):
     max_tokens: int | None = None
     top_p: float | None = None
     capabilities: list[str] = Field(default_factory=list)
-    #: What the connection test found, per capability:
-    #: ``{"vision": {"ok": false, "at": "…", "purpose": "vision.extract"}}``.
-    #: ``capabilities`` above is the claim; this is what happened when the
-    #: model was actually asked. Absent means never asked.
+    #: What the connection test found, per capability: ``{"vision": {"ok": false, "at":
+    #: "…", "purpose": "vision.extract"}}``. ``capabilities`` above is only the claim.
+    #: Absent means never tested.
     capability_checks: dict[str, dict[str, Any]] = Field(default_factory=dict)
     created_at: datetime
     updated_at: datetime
@@ -645,13 +570,9 @@ class AiConnectionDTO(BaseModel):
 class AiPurposeDTO(BaseModel):
     """Read shape for AI purposes — mirrors AiPurposeSchema.
 
-    Two questions, two fields: ``bound_connection_id`` is the raw choice
-    the organization made (what the binding select renders and the
-    deletion guard protects), ``usable`` is the verdict on whether the
-    purpose will actually run — the only field the promise sentences
-    branch on. ``server_default`` says whether the server's own default
-    model would serve the purpose with nothing chosen, which is what the
-    select's empty option stands for.
+    ``bound_connection_id`` is the organization's choice, ``usable`` whether the purpose
+    will actually run. ``server_default`` says whether the server's own default model
+    would serve the purpose with nothing chosen.
     """
 
     key: str
@@ -667,8 +588,7 @@ class AiPurposeDTO(BaseModel):
 class AiConnectionCreateDTO(BaseModel):
     """Input DTO for CoreAIConnectionsAPI.create — mirrors AiConnectionCreate.
 
-    ``provider`` uses ``str`` (not ``LlmProvider`` enum) to stay contracts-legal;
-    validated against the known set of LLM provider values.
+    ``provider`` is a ``str``, validated against the known provider values.
     """
 
     name: str = Field(min_length=1, max_length=255)
@@ -686,22 +606,15 @@ class AiConnectionCreateDTO(BaseModel):
     def _base_url_required_where_the_client_builds_the_url(
         cls, value: str, info: ValidationInfo
     ) -> str:
-        """An OpenAI-compatible client glues its request URL out of this
-        field; saved empty, the connection looks ready and the first call
-        dies on a relative path with a transport error that never names
-        the real cause. Providers reached through an SDK (anthropic,
-        google) keep their fixed endpoints and may leave it blank. The
-        protocol map is imported lazily: contracts stay import-light.
+        """Refuse an empty base URL for an OpenAI-compatible provider.
 
-        A field validator, not a model validator, so the pydantic error's
-        ``loc`` names ``api_base_url`` — a module author debugging a
-        ``ValidationError`` sees the field, not a sentence to parse.
-        ``provider`` sits earlier in the model, so ``info.data`` has it
-        by the time this runs. Raised keyed, so pydantic's envelope
-        carries the catalog's sentence in the session's language (the
-        eager ``ServiceRejectionError`` translates before pydantic wraps
-        it as "Value error, <str>", and the 422 handler strips the
-        wrapper). The imports stay lazy: contracts stay import-light.
+        Its client builds the request URL from this field, so the first call would fail
+        with a transport error that never names the cause. Providers reached through an
+        SDK (anthropic, google) may leave it blank.
+
+        A field validator, so the error's ``loc`` names ``api_base_url``; ``provider``
+        sits earlier in the model, so ``info.data`` has it. The imports stay lazy:
+        contracts stay import-light.
         """
         from app.core.exceptions import ServiceRejectionError
         from app.core.llm.enums import LlmProtocol, protocol_for
@@ -719,12 +632,7 @@ class AiConnectionCreateDTO(BaseModel):
     @field_validator('api_base_url', 'model_name', mode='before')
     @classmethod
     def _empty_means_unset(cls, value: object) -> object:
-        """Read a form's null as "left empty", not as a type error.
-
-        The create form drafts a blank input as null, and the strict `str`
-        answered a raw 422 — "Input should be a valid string", no field
-        named — while the identical request with `''` passed.
-        """
+        """Read a form's null as "left empty", not as a type error."""
         return '' if value is None else value
 
     @field_validator('provider')

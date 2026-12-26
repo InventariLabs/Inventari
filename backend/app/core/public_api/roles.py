@@ -1,8 +1,6 @@
-"""
-Module-safe role listing and assignment.
+"""Module-safe role listing and assignment.
 
-Modules should not query ``Role`` / ``UserRole`` directly — use this
-facade so the join logic and org-scoping guard stay in one place.
+Modules use this instead of querying ``Role`` / ``UserRole``.
 """
 
 from __future__ import annotations
@@ -19,9 +17,8 @@ from app.services.builtin_roles import BUILTIN_ROLES, builtin_role_permissions
 
 logger = get_logger(__name__)
 
-#: Fixed namespace for the derived ids of the built-in levels. Any constant
-#: UUID would do; it must simply never change, or every key and cache entry
-#: on the roles screen moves under the reader.
+#: Fixed namespace for the derived ids of the built-in levels. It must never change:
+#: every key and cache entry on the roles screen would move with it.
 BUILTIN_ROLE_NAMESPACE = UUID('0f1c4d2e-6b8a-4a1e-9c33-2f6f1a7d5b40')
 
 
@@ -39,9 +36,8 @@ class CoreRolesAPI:
     ) -> bool:
         """Fresh DB lookup: does *user_id* hold *permission* in this org?
 
-        Complements the cached ``UserContextDTO.has_permission`` path for
-        callers that reason about a user who is not the one on the request —
-        e.g. a workflow gate asking whether its named approvers can decide.
+        For a user who is not the one on the request (a workflow gate asking whether its
+        approvers can decide); that one has ``UserContextDTO.has_permission``.
         """
         return await permissions_service.check_user_permission_async(
             db,
@@ -57,11 +53,7 @@ class CoreRolesAPI:
         organization_id: UUID,
         user_id: UUID,
     ) -> list[RoleDTO]:
-        """Return the roles this user holds in the given org.
-
-        A role belongs to one organisation, so a member of several holds it
-        in that one and nowhere else.
-        """
+        """Return the roles this user holds in the given org."""
         roles = await permissions_service.list_roles_for_user_async(
             db, organization_id, user_id
         )
@@ -76,11 +68,8 @@ class CoreRolesAPI:
     ) -> set[UUID]:
         """Every role this user holds here, the built-in level included.
 
-        The ids are the ones ``list_for_org_async`` lists, so a module that
-        stored a choice made on that list can ask whether somebody holds it.
-        The level lives on ``User.role`` rather than in a row, and its id is
-        derived from its name — here, in the one place that derives it.
-        Empty for somebody outside the organization.
+        The ids are the ones ``list_for_org_async`` lists; the built-in level's is
+        derived from its name. Empty for somebody outside the organization.
         """
         from .users import CoreUsersAPI
 
@@ -102,9 +91,7 @@ class CoreRolesAPI:
     ) -> bool:
         """Whether anybody in this organisation holds *permission*.
 
-        A different question from counting roles: this answers "could a stage
-        open to anyone with the grant ever be decided here?", resolved the
-        way the guards resolve it for a person — the administrator bypass, a
+        Resolved the way the guards do it for a person: the administrator bypass, a
         custom role row, the built-in level.
         """
         return await permissions_service.has_holder_async(
@@ -121,9 +108,7 @@ class CoreRolesAPI:
     ) -> set[UUID]:
         """Everybody in this organisation who currently holds *permission*.
 
-        The set form of ``has_holder_async`` — a queue asking "is the
-        requester the ONLY one who could decide this?" needs the holders,
-        not the boolean.
+        The set form of ``has_holder_async``.
         """
         return await permissions_service.holders_of_permission_async(
             db, organization_id=organization_id, permission=permission
@@ -135,9 +120,8 @@ class CoreRolesAPI:
     ) -> set[UUID]:
         """Everybody who administers this organisation, by authority.
 
-        The built-in level and any custom role carrying an administration
-        key; switched-off accounts are not in it. The recipients of a notice
-        "for the administrators" a module sends without
+        The built-in level and any custom role carrying an administration key, without
+        switched-off accounts. For a notice a module sends the administrators without
         ``notify_org_admins_async``.
         """
         return await permissions_service.administrators_async(
@@ -154,9 +138,8 @@ class CoreRolesAPI:
     ) -> dict[UUID, set[str]]:
         """Every permission each of these people holds, in two queries.
 
-        The batch twin of ``check_user_permission_async``, for screens that
-        ask about a list of people at once. Ids outside this organisation are
-        absent from the result.
+        The batch twin of ``check_user_permission_async``. Ids outside this organisation
+        are absent.
         """
         return await permissions_service.permissions_for_users_async(
             db, organization_id=organization_id, user_ids=user_ids
@@ -170,15 +153,9 @@ class CoreRolesAPI:
     ) -> list[RoleDTO]:
         """Return every role available in an organisation (admin tooling).
 
-        Built-in levels come first, then the organisation's own roles. The
-        four levels are not rows — they live on ``User.role`` and their
-        permissions are computed — so a listing that queried only the table
-        left out the roles every account in a fresh organisation actually
-        holds, which is most of them.
-
-        Carries how many people hold each one: the roles screen shows the
-        number on every row, so a deletion that will be refused is visible
-        before anybody clicks.
+        The four built-in levels come first — they live on ``User.role``, not in the
+        table — then the organisation's own roles. Each carries how many people hold it,
+        so a deletion that will be refused shows beforehand.
         """
         roles = await permissions_service.list_roles_for_org_async(db, organization_id)
         counts = await permissions_service.role_member_counts_async(
@@ -197,10 +174,9 @@ class CoreRolesAPI:
     ) -> list[RoleDTO]:
         """The four base levels as read-only roles.
 
-        The ids are derived from the level's name rather than stored, so they
-        are the same on every request — a React key and a query cache need
-        that much, and nothing may be assigned or edited by them: every
-        mutating endpoint looks the id up in ``roles`` and answers 404.
+        Their ids are derived from the level's name, so they are the same on every
+        request. Nothing may be assigned or edited by them: a mutating endpoint looks
+        the id up in ``roles`` and answers 404.
         """
         counts = await permissions_service.builtin_role_member_counts_async(
             db, organization_id=organization_id
@@ -263,8 +239,7 @@ class CoreRolesAPI:
     ) -> dict[UUID, RoleDTO]:
         """The org-scoped custom role each given user holds, keyed by user id.
 
-        One role per person is the convention; users without one are absent
-        from the map.
+        One role per person is the convention; users without one are absent.
         """
         roles = await permissions_service.org_role_map_async(
             db, organization_id=organization_id, user_ids=user_ids

@@ -36,14 +36,12 @@ from app.core.public_api.valuation import CoreValuationAPI
 class CoreAPI:
     """Facade exposing stable, module-safe Core API endpoints.
 
-    Transaction semantics: All write methods use ``db.flush()``, never
-    ``db.commit()``.  The caller (router / module handler) is responsible for
-    committing the transaction.
+    Write methods use ``db.flush()``, never ``db.commit()``: the caller (router / module
+    handler) commits the transaction.
 
-    Exception — bulk import (``app.services.items._import``): the CSV/XLSX
-    import commits in batches of 50 rows (large datasets) and wraps each row
-    in a savepoint so a failed row rolls back only itself. All other
-    paths are flush-only.
+    Exception — bulk import (``app.services.items._import``): the CSV/XLSX import
+    commits in batches of 50 rows, each row in a savepoint so a failed one rolls back
+    only itself.
     """
 
     def __init__(self) -> None:
@@ -81,8 +79,7 @@ class CoreAPI:
         self.templates = CoreTemplatesAPI()
         self.valuation = CoreValuationAPI()
 
-        # The register is the single source of what is deprecated: entries
-        # added there start warning at runtime without another edit here.
+        # Entries added to the register start warning at runtime without an edit here.
         from app.core._core_api_deprecations import install_runtime_warnings
 
         install_runtime_warnings(self)
