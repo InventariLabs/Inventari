@@ -180,6 +180,8 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
         location_id: shelf.id,
       });
 
+      let outside: { id: string } | undefined;
+
       try {
         await page.goto("/inventory/items");
         expect(
@@ -204,10 +206,20 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
         await openReceive(page);
         await expectFingerSized(page, "receiving");
 
-        await page.goto(`/inventory/stock-takes/${count.id}/counting`);
-        await expect(page.getByText(name).first()).toBeVisible({
-          timeout: 15000,
+        // Put on the shelf after the count began, so the count offers it.
+        const late = await api.createProductTemplate(token, {
+          name: `${name}-late`,
         });
+        outside = await api.createItemForTemplate(token, {
+          name: `${name}-late`,
+          template_id: late.id,
+          location_id: shelf.id,
+          quantity: 1,
+        });
+        await page.goto(`/inventory/stock-takes/${count.id}/counting`);
+        await expect(
+          page.getByRole("button", { name: "Add as surplus" }),
+        ).toBeVisible({ timeout: 15000 });
         await expectFingerSized(page, "the count");
 
         await page.goto(`/warehouse/documents/${dispatch.id}`);
@@ -222,6 +234,7 @@ for (const [device, viewport] of Object.entries(DEVICES)) {
         await api.deleteStockTake(token, count.id).catch(() => {});
         await api.deleteItem(token, item.id).catch(() => {});
         await api.deleteItem(token, neighbour.id).catch(() => {});
+        if (outside) await api.deleteItem(token, outside.id).catch(() => {});
         await api.deleteStorage(token, shelf.id).catch(() => {});
       }
     });
