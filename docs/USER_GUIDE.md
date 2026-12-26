@@ -86,7 +86,7 @@ this up*.
 | **Food & Home** | Recipes, Shopping Lists, Stock Takes, Statistics, nutrition data and photo recognition. Starts with the locations *Fridge*, *Shelf A* and *Freezer*. |
 | **Equipment & Warehouse** | Equipment Tracking, Warehouse, Purchase Orders, Partners, Approvals, Stock Takes and Statistics. Starts with *Main Warehouse*, *Equipment Store* and *Quarantine*. |
 | **Custom** | Only what is always on (products, locations, categories, statistics and label printing) and Stock Takes. Starts with one location, *Main Storage*. |
-| **Just one module** | One module is the whole app and everything else steps back (focus mode — see [Focus mode](FOCUS_MODE.md)). A second step, **Which module?**, lists the modules that can stand on their own: Equipment Tracking, Production, Recipes, Shopping Lists and Warehouse. |
+| **Just one module** | One module is the whole app and everything else steps back (focus mode — see [Focus mode](FOCUS_MODE.md)). A second step, **Which module?**, lists the modules that can stand on their own: Equipment Tracking, Production, Recipes and Warehouse. |
 
 The first three land on the launcher (section 1.3) — a mode colours the app, it
 does not decide where it opens. **Just one module** lands in the module you

@@ -419,6 +419,19 @@ under each release's tag:
   cannot be pressed when nothing is on its way and no run can be planned. The
   sheet says what to do next and, where you may buy, orders the missing goods
   from a supplier.
+- An organization that shows just one module can leave that view in **Settings →
+  Workspace mode** also when the module is no longer offered there, such as
+  Stock Takes. The screen named other modules to switch on and had no way out.
+
+### Removed
+
+- Shopping Lists is no longer offered under **Show just one module** in
+  **Settings → Workspace mode**, nor under **Which module?** at the first run:
+  it is an add-on to other work. The module itself is unchanged, and Recipes
+  shown alone still opens the shopping list in the background. An organization
+  that shows only Shopping Lists keeps working, now without the products,
+  locations and categories tabs beside its lists; an administrator leaves that
+  view in Workspace mode, and the other modules come back.
 
 ### Upgrading from 0.15.0
 

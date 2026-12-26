@@ -34,17 +34,6 @@ moduleRegistry.register({
   backgroundFeatures: {
     active_list: lazy(() => import("./components/BackgroundShoppingPanel")),
   },
-  // Purchases can be received into the kept pantry without another module.
-  standalone: {
-    coreSections: {
-      labels: "adopt",
-      scan: "adopt",
-      stats: "renounce",
-      stock_takes: "renounce",
-      archive: "adopt",
-    },
-    keepCoreNav: ["items", "storages", "categories"],
-  },
   launcher: {
     displayName: "navigation.shopping",
     description: "shopping_lists:launcher.description",
