@@ -50,25 +50,28 @@ export function useStockExit() {
       quantity: number,
       said?: SaidAmount,
     ) => {
-      const amounts = {
-        removed: formatQuantityLocalized(
-          t,
-          said?.quantity ?? quantity,
-          said?.symbol ?? updatedItem.uom?.symbol,
-          said ? said.rounding : updatedItem.uom?.rounding,
-        ),
-        remaining: formatQuantityLocalized(
-          t,
-          updatedItem.quantity,
-          updatedItem.uom?.symbol,
-          updatedItem.uom?.rounding,
-        ),
-      };
+      const removed = formatQuantityLocalized(
+        t,
+        said?.quantity ?? quantity,
+        said?.symbol ?? updatedItem.uom?.symbol,
+        said ? said.rounding : updatedItem.uom?.rounding,
+      );
+      const remaining = formatQuantityLocalized(
+        t,
+        updatedItem.quantity,
+        updatedItem.uom?.symbol,
+        updatedItem.uom?.rounding,
+      );
+      // The key scan reads placeholders only from options written inline.
       return reason === "USED"
-        ? t("items:quickActions.consumedSuccessRemaining", amounts)
+        ? t("items:quickActions.consumedSuccessRemaining", {
+            removed,
+            remaining,
+          })
         : t("items:quickActions.consumedSuccessWithReason", {
             reason: t(reasonLabelKey(reason as StockReason)),
-            ...amounts,
+            removed,
+            remaining,
           });
     };
     // Undoing the removal adds the amount back as a correction of the record
