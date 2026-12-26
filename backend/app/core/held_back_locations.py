@@ -3,8 +3,8 @@
 A module can set locations apart (the warehouse's receiving area and
 quarantine). A flow that means to keep goods somewhere must not offer them,
 and Core must not know the module's settings, so the module registers a
-provider at startup. A provider names every location below the one set apart,
-with a short reason code (``receiving``, ``quarantine``). With none
+provider at startup. A provider names the location set apart and every one
+below it, with a short reason code (``receiving``, ``quarantine``). With none
 registered, nothing is held back.
 """
 
