@@ -313,6 +313,7 @@ async def short_receive(
             expiry_named='expiry_date' in data.model_fields_set,
             expiry_suggested=data.expiry_suggested,
             rejected_expiry_date=data.rejected_expiry_date,
+            whole_count=data.whole_count,
             parts=None
             if data.parts is None
             else [LotPart(**part.model_dump()) for part in data.parts],

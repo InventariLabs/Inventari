@@ -37297,6 +37297,8 @@ export interface components {
             expiry_suggested?: boolean;
             /** Rejected Expiry Date */
             rejected_expiry_date?: string | null;
+            /** Whole Count */
+            whole_count?: boolean;
             /** Parts */
             parts?: components["schemas"]["WmsReceiveLotPartRequest"][] | null;
         };

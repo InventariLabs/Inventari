@@ -399,6 +399,91 @@ class TestAScanWithAnotherLotOpensAPart:
         assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
 
 
+class TestALotNamedForTheWholeCount:
+    """``whole_count``: one lot and date are stated over the line's total."""
+
+    @pytest.fixture
+    def undated(
+        self, receiving: Any, db_session: Session, fefo_template: ProductTemplate
+    ) -> _Receiving:
+        """A delivery of 4 with one piece scanned under no lot and no date."""
+        fefo_template.removal_strategy = 'FIFO'
+        db_session.commit()
+        delivery = cast(_Receiving, receiving(4))
+        assert delivery.scan(1)['status'] == 'received'
+        return delivery
+
+    def test_the_piece_scanned_before_reaches_stock_under_the_lot(
+        self,
+        undated: _Receiving,
+        db_session: Session,
+        fefo_template: ProductTemplate,
+    ) -> None:
+        undated.count(4, batch_number='A', expiry_date=MARCH, whole_count=True)
+
+        assert undated.parts() == [('A', MARCH, 4.0)]
+        assert undated.complete().status_code == status.HTTP_200_OK
+        assert [
+            (line['batch_number'], float(line['quantity']))
+            for line in undated.document_lines()
+        ] == [('A', 4.0)]
+        assert _stock(db_session, fefo_template) == [('A', MARCH, MARCH, '4')]
+
+    @pytest.mark.parametrize(
+        ('stated', 'booked'),
+        [
+            ({'batch_number': 'A', 'expiry_date': None}, ('A', None, 4.0)),
+            ({'expiry_date': MARCH}, (None, MARCH, 4.0)),
+        ],
+    )
+    def test_a_lot_or_a_date_alone_covers_the_count_too(
+        self,
+        undated: _Receiving,
+        stated: dict[str, Any],
+        booked: tuple[str | None, str | None, float],
+    ) -> None:
+        undated.count(4, whole_count=True, **stated)
+
+        assert undated.parts() == [booked]
+
+    def test_a_lot_joins_the_date_the_goods_already_carry(self, receiving: Any) -> None:
+        delivery = receiving(4)
+        delivery.scan(1, expiry_date=MARCH)
+
+        delivery.count(4, batch_number='A', expiry_date=MARCH, whole_count=True)
+
+        assert delivery.parts() == [('A', MARCH, 4.0)]
+
+    def test_a_piece_without_a_lot_beside_one_with_it_takes_it(
+        self, undated: _Receiving
+    ) -> None:
+        undated.scan(1, batch_number='A', expiry_date=MARCH)
+
+        undated.count(4, batch_number='A', expiry_date=MARCH, whole_count=True)
+
+        assert undated.parts() == [('A', MARCH, 4.0)]
+
+    def test_goods_of_another_lot_keep_it(self, receiving: Any) -> None:
+        delivery = receiving(4)
+        delivery.scan(1, batch_number='A', expiry_date=MARCH)
+
+        delivery.count(4, batch_number='B', expiry_date=MAY, whole_count=True)
+
+        assert delivery.parts() == [('A', MARCH, 1.0), ('B', MAY, 3.0)]
+
+    def test_without_it_the_lot_covers_only_what_the_count_adds(
+        self, undated: _Receiving
+    ) -> None:
+        """A carton's lot says nothing of the pieces counted before it."""
+        undated.count(4, batch_number='A', expiry_date=MARCH)
+
+        assert undated.complete().status_code == status.HTTP_200_OK
+        assert [
+            (line['batch_number'], float(line['quantity']))
+            for line in undated.document_lines()
+        ] == [(None, 1.0), ('A', 3.0)]
+
+
 @pytest.fixture
 def lot_a_in_stock(
     client: TestClient,

@@ -118488,6 +118488,11 @@
             ],
             "title": "Rejected Expiry Date"
           },
+          "whole_count": {
+            "type": "boolean",
+            "title": "Whole Count",
+            "default": false
+          },
           "parts": {
             "anyOf": [
               {

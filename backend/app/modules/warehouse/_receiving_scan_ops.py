@@ -422,6 +422,7 @@ async def short_receive_async(
     expiry_named: bool = False,
     expiry_suggested: bool = False,
     rejected_expiry_date: date | None = None,
+    whole_count: bool = False,
     parts: list[LotPart] | None = None,
     **confirm: Unpack[ShortReceiveDetail],
 ) -> WmsPickLine | ScanAnswer:
@@ -434,7 +435,8 @@ async def short_receive_async(
 
     ``parts`` states the whole count by lot, replacing what the line held;
     without it, what the count adds arrived under ``batch_number`` and
-    ``expiry_date``. ``expiry_named``: the call included the date field, so a
+    ``expiry_date``; with ``whole_count`` they also fill in what the goods
+    counted before leave unsaid. ``expiry_named``: the call included the date field, so a
     null means no date. ``expiry_suggested``: the date is only the card's
     suggestion for a new lot. ``confirm`` goes to
     ``confirm_short_receive_async``.
@@ -529,6 +531,7 @@ async def short_receive_async(
                 expiry_date,
                 rejected_expiry_date,
                 expiry_cleared=expiry_cleared,
+                whole_count=whole_count,
             )
         else:
             for part in parts:

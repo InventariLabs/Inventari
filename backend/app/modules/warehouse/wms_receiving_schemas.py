@@ -157,6 +157,9 @@ class WmsReceiveShortRequest(BaseModel):
     #: ``expiry_date`` is only the card's suggestion: a lot on record keeps its own.
     expiry_suggested: bool = False
     rejected_expiry_date: date | None = None
+    #: The lot and date speak for the whole count: goods counted before without
+    #: one take it too. Goods under another lot or date keep theirs.
+    whole_count: bool = False
     #: The whole count by lot, replacing what was recorded of the line. The
     #: quantities add up to ``received_quantity``.
     parts: list[WmsReceiveLotPartRequest] | None = Field(
