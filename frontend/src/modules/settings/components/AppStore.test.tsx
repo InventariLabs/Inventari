@@ -1,4 +1,7 @@
 import "@/modules/shopping_lists/module";
+import "@/modules/sales/module";
+import "@/modules/vision/module";
+import "@/modules/webhooks/module";
 import {
   render,
   screen,
@@ -7,7 +10,7 @@ import {
   within,
 } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { BrowserRouter, MemoryRouter } from "react-router-dom";
+import { BrowserRouter, MemoryRouter, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AppStore from "./AppStore";
 import { server } from "@/test/mocks/server";
@@ -1299,5 +1302,122 @@ describe("AppStore in focus mode", () => {
         level: 2,
       }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("AppStore — the way on from a module that is on", () => {
+  const mt = tFor("modules");
+  let enabled: string[];
+
+  const stub = (name: string) => ({
+    name,
+    display_name: name,
+    description: "x",
+    icon: "box",
+    category: "business",
+    requires: [],
+    version: "1.0.0",
+    requires_api_key: false,
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuthState.user = { role: "admin", is_superuser: false };
+    enabled = [];
+    vi.spyOn(modulesCtx, "useModules").mockImplementation(() => ({
+      enabledModules: enabled,
+      isModuleEnabled: (name: string) => enabled.includes(name),
+      isLoading: false,
+      refreshModules: vi.fn(),
+      focusModule: null,
+      hiddenModules: [],
+    }));
+    server.use(
+      http.get("/api/v1/modules/available", () =>
+        HttpResponse.json(
+          onePage(["sales", "webhooks", "vision", "not_built"].map(stub)),
+        ),
+      ),
+      http.get("/api/v1/modules/:name/enable-preview", () =>
+        HttpResponse.json({ resumes: 0 }),
+      ),
+      http.post("/api/v1/modules/toggle", async ({ request }) => {
+        const { module_name } = (await request.json()) as {
+          module_name: string;
+        };
+        enabled = [...enabled, module_name];
+        return HttpResponse.json({ success: true, enabled_modules: enabled });
+      }),
+    );
+  });
+
+  function Address() {
+    const { search, hash } = useLocation();
+    return <output data-testid="address">{search + hash}</output>;
+  }
+
+  const renderStore = (address: string) =>
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <MemoryRouter initialEntries={[address]}>
+          <AppStore />
+          <Address />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+  it("makes opening the module the main button once it is switched on", async () => {
+    renderStore("/apps?module=sales");
+    const name = mt("modules.sales.name");
+
+    const activate = await screen.findByRole("button", {
+      name: `Activate ${name}`,
+    });
+    expect(screen.queryByRole("link", { name: `Open ${name}` })).toBeNull();
+    fireEvent.click(activate);
+
+    const open = await screen.findByRole("link", { name: `Open ${name}` });
+    expect(open).toHaveAttribute("href", "/sales");
+    expect(open).toHaveClass("bg-primary-700");
+    // The app draws the page anew after a switch: the address keeps the card.
+    expect(screen.getByTestId("address")).toHaveTextContent(
+      "?module=sales#module-sales",
+    );
+  });
+
+  it("opens a module whose only screen is a settings section there", async () => {
+    enabled = ["webhooks"];
+    renderStore("/apps");
+
+    expect(
+      await screen.findByRole("link", {
+        name: `Open ${mt("modules.webhooks.name")}`,
+      }),
+    ).toHaveAttribute("href", "/settings/webhooks");
+  });
+
+  it("offers nothing to open where the module has no screen", async () => {
+    enabled = ["vision", "not_built"];
+    renderStore("/apps");
+
+    expect(
+      await screen.findByRole("button", { name: "Deactivate not_built" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Open / })).toBeNull();
+  });
+
+  it("brings the card the address names into view", async () => {
+    const scrolled: Element[] = [];
+    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+      scrolled.push(this);
+    };
+    renderStore("/apps#module-webhooks");
+
+    await waitFor(() => expect(scrolled).toHaveLength(1));
+    expect(scrolled[0]).toHaveTextContent(mt("modules.webhooks.name"));
   });
 });

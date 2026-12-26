@@ -85,9 +85,10 @@ export default function ModuleSettingsPage({
     return <LoadingSpinner />;
   }
 
-  const storeLink = (
+  const storeCard = `/apps?module=${encodeURIComponent(name)}`;
+  const storeLink = (to = "/apps") => (
     <Link
-      to="/apps"
+      to={to}
       className="inline-flex items-center justify-center h-10 touch:min-h-11 px-4 rounded-lg bg-primary-700 dark:bg-primary-800 text-white text-sm font-medium hover:bg-primary-800 dark:hover:bg-primary-900"
     >
       {t("settings.modules.openAppStore", "Open Modules")}
@@ -115,7 +116,7 @@ export default function ModuleSettingsPage({
           icon={SearchX}
           title={t("settings.moduleSettings.unknownModule")}
           description={t("settings.moduleSettings.unknownModuleHint")}
-          primaryAction={storeLink}
+          primaryAction={storeLink()}
         />
       );
     }
@@ -137,7 +138,7 @@ export default function ModuleSettingsPage({
             {t("actions.retry")}
           </Button>
         }
-        secondaryAction={storeLink}
+        secondaryAction={storeLink()}
       />
     );
   }
@@ -149,7 +150,7 @@ export default function ModuleSettingsPage({
           icon={PlugZap}
           title={t("notFound.moduleNotEnabled")}
           description={`${t("notFound.moduleNotEnabledDesc", { module: displayName })} ${t("settings.moduleSettings.enableHint")}`}
-          primaryAction={storeLink}
+          primaryAction={storeLink(storeCard)}
         />
       );
     }
@@ -203,7 +204,7 @@ export default function ModuleSettingsPage({
               {t("settings.moduleSettings.offHint")}
             </p>
             <Link
-              to="/apps"
+              to={storeCard}
               className="inline-flex min-h-6 items-center text-on-primary hover:underline"
             >
               {t("notFound.openAppStore")}

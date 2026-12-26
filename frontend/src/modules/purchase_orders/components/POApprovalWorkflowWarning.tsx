@@ -75,7 +75,7 @@ export function POApprovalWorkflowWarning({
             )
           : t("settings.workflowMissing.moduleDescriptionReadOnly"),
         action: t("settings.workflowMissing.moduleAction"),
-        to: "/apps",
+        to: "/apps?module=approvals",
       };
 
   return (

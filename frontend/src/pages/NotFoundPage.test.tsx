@@ -108,9 +108,10 @@ describe("NotFoundPage", () => {
     authState.user = { role: "admin", is_superuser: false, permissions: [] };
     renderAt("/shopping-lists");
 
-    expect(
-      screen.getByRole("link", { name: /Open Modules/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open Modules/i })).toHaveAttribute(
+      "href",
+      "/apps?module=shopping_lists",
+    );
   });
 
   it("keeps the plain 404 for an address no module claims", () => {

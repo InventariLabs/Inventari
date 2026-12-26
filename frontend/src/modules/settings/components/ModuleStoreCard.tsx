@@ -1,10 +1,11 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { AlertTriangle, Check } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import Button from "@/components/ui/Button";
+import Button, { buttonVariants } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DynamicIcon } from "@/components/ui/DynamicIcon";
-import { moduleRegistry } from "@/lib/moduleRegistry";
+import { moduleRegistry, resolveModuleTarget } from "@/lib/moduleRegistry";
 import { cn } from "@/lib/utils";
 import type { ModuleInfo } from "@/types";
 
@@ -343,6 +344,23 @@ function CapabilitiesLine({ capabilities }: { capabilities?: string[] }) {
 }
 
 /**
+ * The module's first screen: where its tile leads, or its settings section
+ * when that is the only screen it has. Null for a module that only adds to
+ * other modules' screens, or whose screens are not in this build.
+ */
+function moduleScreen(moduleName: string): string | null {
+  const registered = moduleRegistry.getModule(moduleName);
+  if (!registered) return null;
+  const target = resolveModuleTarget(registered);
+  if (target !== "/") return target;
+  const section = registered.settingsSections?.[0];
+  return section ? `/settings/${section.path}` : null;
+}
+
+/** The id of a module's card, which the store scrolls to after a switch. */
+export const moduleCardId = (moduleName: string) => `module-${moduleName}`;
+
+/**
  * One tile in the module store.
  *
  * Everything it says about the module comes from `GET /modules/available`.
@@ -367,6 +385,7 @@ export default function ModuleStoreCard({
     moduleRegistry.getModule(module.name)?.launcher?.color ?? "bg-primary-500";
   const isAlwaysOn = module.is_always_on === true;
   const hasOverrides = moduleRegistry.hasOverrides(module.name);
+  const screen = isEnabled && !isAlwaysOn ? moduleScreen(module.name) : null;
   const displayName = t(`modules.${module.name}.name`, {
     ns: "modules",
     defaultValue: module.display_name,
@@ -377,6 +396,7 @@ export default function ModuleStoreCard({
     // tallest in its row, and without it the Activate buttons of neighbouring
     // cards sat at three different heights.
     <Card
+      id={moduleCardId(module.name)}
       className={cn(
         "flex h-full flex-col p-4 transition-all",
         isEnabled
@@ -479,6 +499,15 @@ export default function ModuleStoreCard({
           <p className="text-xs text-on-warning leading-snug sm:mr-auto">
             {t("appStore.requiresHint", { names: missingRequirementNames })}
           </p>
+        )}
+        {screen && (
+          <Link
+            to={screen}
+            className={buttonVariants({ variant: "primary", size: "sm" })}
+            aria-label={t("appStore.openNamed", { name: displayName })}
+          >
+            {t("appStore.open")}
+          </Link>
         )}
         {isAlwaysOn ? (
           <p className="text-xs text-on-secondary leading-snug text-right">

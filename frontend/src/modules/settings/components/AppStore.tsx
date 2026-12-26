@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Loader2, Search } from "lucide-react";
 import {
   useAvailableModules,
@@ -17,7 +17,9 @@ import { AccessRefused, missingRequirements } from "@/module-sdk";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { QueryFailure } from "@/components/ui/QueryResult";
-import ModuleStoreCard from "@/modules/settings/components/ModuleStoreCard";
+import ModuleStoreCard, {
+  moduleCardId,
+} from "@/modules/settings/components/ModuleStoreCard";
 import { ModuleStoreFilters } from "@/modules/settings/components/ModuleStoreFilters";
 import { TypedSlot } from "@/components/Slot";
 import { toast } from "sonner";
@@ -128,6 +130,18 @@ export default function AppStore() {
     setSearch(found ? moduleLabel(found).name : requestedModule);
   }, [requestedModule, availableModules, moduleLabel]);
 
+  // A switch changes the module list, and the app rebuilds its routes and this
+  // page with them, at the top of the list. The address carries the card across.
+  const navigate = useNavigate();
+  const { hash, search: query } = useLocation();
+  const cardsShown = availableModules.length > 0;
+  useEffect(() => {
+    if (!hash || !cardsShown) return;
+    document
+      .getElementById(hash.slice(1))
+      ?.scrollIntoView?.({ block: "center" });
+  }, [hash, cardsShown]);
+
   // The module whose activation waits on the modules it needs, listed in the
   // order they have to be switched on.
   const [pendingChain, setPendingChain] = useState<{
@@ -204,6 +218,10 @@ export default function AppStore() {
         moduleName,
         enabled: !currentlyEnabled,
       });
+      navigate(
+        { search: query, hash: moduleCardId(moduleName) },
+        { replace: true },
+      );
       await refreshModules();
       // fall back to the human display name (not the raw module id)
       // when the i18n key is missing.
