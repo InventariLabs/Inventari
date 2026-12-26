@@ -200,6 +200,7 @@ describe("StockTakeReportPage", () => {
   it("keeps a phone line short: one run of words, without the counted place", async () => {
     mockPhoneViewport();
     const [butter, milk] = mockReport.discrepancy_items;
+    const expiry = format(addDays(new Date(), 30), "yyyy-MM-dd");
     server.use(
       http.get("/api/v1/stock-takes/st-1/report", () =>
         HttpResponse.json({
@@ -207,7 +208,7 @@ describe("StockTakeReportPage", () => {
           discrepancy_items: [
             {
               ...milk,
-              expiry_date: "2031-02-01",
+              expiry_date: expiry,
               discrepancy_reason_code: "DAMAGE",
             },
             { ...butter, shelf_location: mockReport.location_name },
@@ -222,7 +223,7 @@ describe("StockTakeReportPage", () => {
     // Another place than the one counted stays, in the same run as the rest.
     expect(
       within(list).getByText(
-        `A-1-01 · expires ${formatDate("2031-02-01")} · Damaged`,
+        `A-1-01 · expires ${formatDate(expiry)} · Damaged`,
       ),
     ).toBeInTheDocument();
     // The counted place is named once, over the list.
