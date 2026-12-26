@@ -34,11 +34,6 @@ class StorageProvider(ABC):
 
         Args:
             file_path: Path/key in storage (e.g., 'uploads/2026/02/photo.webp')
-            file_content: File content as BytesIO
-            content_type: MIME type
-
-        Returns:
-            FileInfo with metadata
 
         Raises:
             StorageError: If save fails
@@ -49,12 +44,6 @@ class StorageProvider(ABC):
     async def get(self, file_path: str) -> BytesIO:
         """
         Retrieve file content.
-
-        Args:
-            file_path: Path/key in storage
-
-        Returns:
-            File content as BytesIO
 
         Raises:
             StoredFileNotFoundError: If file doesn't exist (a ``StorageError``
@@ -67,9 +56,6 @@ class StorageProvider(ABC):
     async def delete(self, file_path: str) -> None:
         """
         Delete a file.
-
-        Args:
-            file_path: Path/key in storage
 
         Raises:
             StoredFileNotFoundError: If file doesn't exist (a ``StorageError``
@@ -93,11 +79,7 @@ class StorageProvider(ABC):
         Get a URL to access the file.
 
         Args:
-            file_path: Path/key in storage
             expires_in_seconds: For signed URLs, expiration time. None = public URL
-
-        Returns:
-            Full URL
 
         Raises:
             StoredFileNotFoundError: If file doesn't exist (a ``StorageError``

@@ -18,11 +18,7 @@ logger = get_logger(__name__)
 
 
 class FileStorageService:
-    """
-    Singleton service for file storage operations.
-
-    Abstracts away the storage backend configuration.
-    """
+    """Singleton facade over the configured storage backend."""
 
     _instance = None
     _provider: StorageProvider | None = None
@@ -35,15 +31,8 @@ class FileStorageService:
     @classmethod
     def initialize(cls, config: StorageConfigSchema) -> 'FileStorageService':
         """
-        Initialize the file storage service with backend config.
-
-        Should be called once during app startup (in module.py).
-
-        Args:
-            config: StorageConfigSchema with backend settings
-
-        Returns:
-            Singleton instance
+        Set up the backend from *config*. Call once during app startup
+        (in module.py).
         """
         instance = cls()
 
@@ -76,9 +65,8 @@ class FileStorageService:
     def initialize_from_settings(cls) -> 'FileStorageService':
         """Initialize from the application settings, as the API does at start-up.
 
-        A CLI command never starts the API, so one that stores a file — the
-        demo reset putting photographs on its recipes — opens the storage
-        here, from the same configuration rather than a copy of it.
+        For CLI commands that store files (the demo reset), which never start
+        the API.
         """
         from app.config import settings
 
@@ -108,8 +96,7 @@ class FileStorageService:
         file_content: BytesIO,
         content_type: str = 'application/octet-stream',
     ) -> FileInfo:
-        # A write to the storage backend survives the request's rollback, so
-        # the request must not be retried once this has run (db_retry).
+        # A storage write survives rollback: no request retry (db_retry).
         mark_external_effect(f'file-storage:save:{file_path}')
         provider = self._ensure_initialized()
         return await provider.save(file_path, file_content, content_type)
@@ -121,29 +108,22 @@ class FileStorageService:
 
     async def delete(self, file_path: str) -> None:
         """Delete file from configured storage backend."""
-        # Deletes are as external as writes: the backend has no transaction
-        # to roll back into (db_retry).
+        # A delete cannot be rolled back either (db_retry).
         mark_external_effect(f'file-storage:delete:{file_path}')
         provider = self._ensure_initialized()
         return await provider.delete(file_path)
 
     async def empty(self) -> int:
-        """Delete every object object storage holds; how many went.
+        """Delete every object in object storage; returns how many.
 
-        The demo reset's step for a backend with no directory on this disk:
-        the rows that pointed at the objects went with the schema, so from
-        here on they are objects nothing can reach, adding up every day. The
-        local backend does not answer here on purpose — its files are emptied
-        by the guarded directory walk beside the command (which keeps the
-        mount point and refuses a path that is not an uploads directory), and
-        two doors to the same deletion would be two answers to where the
-        refusal lives.
+        Used by the demo reset, after the rows pointing at the objects are gone.
+        The local backend raises here on purpose: its files are emptied by the
+        command's guarded directory walk (keeps the mount point, refuses a
+        non-uploads path), the one place for that refusal.
         """
         provider = self._ensure_initialized()
         if isinstance(provider, S3StorageProvider):
-            # Emptying is the same outside effect the two calls above mark:
-            # the objects are gone whether or not the transaction around a
-            # request survives (db_retry).
+            # Not rolled back with the request's transaction (db_retry).
             mark_external_effect('file-storage:empty')
             return await provider.empty()
         raise FileStorageConfigError(

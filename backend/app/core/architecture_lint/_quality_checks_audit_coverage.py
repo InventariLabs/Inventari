@@ -1,54 +1,33 @@
 """Every write path reaches the organization journal — or says why it does not.
 
-``log_action_async`` (``app/services/audit_service.py``) is called by hand
-from ~80 sites, and nothing notices a write path that never reaches it.
-The known instance is document cancel: the status flips, the stock is
-released, the transaction commits, and no entry says the document was
-cancelled — while the approval-request cascade beside it journals its own
-row, so a reachability check that counted any entry anywhere would call
-the path covered.
+``log_action_async`` (``app/services/audit_service.py``) is called by hand, so
+each of these sources that writes must reach it:
 
-This check takes the two surfaces a write reaches the database through and
-requires each to reach ``log_action_async``:
+- every mutating route handler (POST/PUT/PATCH/DELETE) in ``app/api/**`` and
+  ``app/modules/**``, registered by decorator (``api_route`` included) or
+  ``add_api_route``;
+- every public method of a ``Core*`` namespace class in ``app/core/public_api/**``.
 
-- every mutating route handler (POST/PUT/PATCH/DELETE) in ``app/api/**``
-  and ``app/modules/**`` — whether registered by decorator (``@router.post``
-  or ``@router.api_route``) or through ``router.add_api_route`` (the
-  storages route table uses the latter, and a scan that walks
-  ``decorator_list`` alone never sees it), and
-- every public method of a ``Core*`` namespace class in
-  ``app/core/public_api/**`` (the surface a module calls for Core data).
+A source writes when its call graph, resolved through imports, re-exports and the
+``core_api``/``*_api`` singletons, reaches a session-scoped ``.add``/``.add_all``/
+``.delete``/``.merge``/``.flush``/``.execute(insert|update|delete)`` or any
+``.commit()``. Read-only sources are not findings.
 
-A source counts as a write when its call graph — resolved through imports,
-re-exports and the ``core_api``/``*_api`` singleton assignments — reaches a
-write primitive: a session-scoped ``.add``/``.add_all``/``.delete``/
-``.merge``/``.flush``/``.execute(insert|update|delete)`` or any
-``.commit()``. A read-only source is not a finding: a search endpoint that
-posts is not a write that failed to journal.
+**The entry must live where the act lives**: it counts from Core (``app/api``,
+``app/services``, ``app/core``) or the source's own vertical module. Another
+module's cascade writes a row about its own record. A module that delegates an
+act to another module's API journals it itself or takes a baseline entry saying
+that service owns the entry.
 
-**The entry must live where the act lives.** A reachable ``log_action_async``
-counts when it sits in Core (``app/api``, ``app/services``, ``app/core``)
-or in the same vertical module as the source. A cross-module cascade — the
-approval request cancelled beside a document — writes its own module's row
-about its own record, and counting it is exactly how document cancel stayed
-invisible. A module that delegates an act to another module's public API
-either journals the act itself or takes a reasoned baseline entry saying
-the other module's service owns the entry.
+Unseen: callees reached through a dict, a ``getattr`` string or a variable, and
+writes touching no session method (an ORM attribute set left to the caller's
+commit).
 
-What the gate cannot see, stated so nobody reads it as more than it is:
-Python is resolved statically, so a callee reached through a dict of
-handlers, a ``getattr`` string or a variable holding a function is an edge
-this index does not follow, and a write that touches no session-scoped
-method (an ORM attribute set that relies on the caller's commit, with no
-``flush`` anywhere) is not recognised as a write at all.
-
-Findings ride two reasoned lists, whose sizes the ratchet in
-``baseline_sizes.txt`` records. A path that cannot journal by design (login,
-read-marking, a working note, an outbox row) belongs in
-``audit_coverage_allowlist.txt``, ``<key> | <reason>``, with no date: the
-decision does not lapse. A path that simply lost its entry is debt, in
-``audit_coverage_baseline.txt``, ``<key> | owner=<who> | expires=<date> |
-<reason>``, and the reason names its follow-up; a passed date warns.
+A path that cannot journal by design (login, read-marking, a working note, an
+outbox row) goes in ``audit_coverage_allowlist.txt``, ``<key> | <reason>``, no
+date. One that lost its entry is debt, in ``audit_coverage_baseline.txt``,
+``<key> | owner=<who> | expires=<date> | <reason>``, the reason naming its
+follow-up; a passed date warns.
 """
 
 from __future__ import annotations
@@ -137,10 +116,8 @@ def _dotted(node: ast.AST) -> tuple[str, ...] | None:
 def _session_names(node: ast.AST) -> set[str]:
     """Parameter names that hold the session inside this function.
 
-    The receiver decides: ``claimed.add(x)`` is a set, ``db.add(x)`` is a
-    write. A session arrives as a parameter annotated ``AsyncSession`` or
-    named like one; ``db_session``/``real_async_db_session`` are the test
-    fixtures and never reach this scan.
+    The receiver decides: ``claimed.add(x)`` is a set, ``db.add(x)`` a write. A
+    session is a parameter annotated ``AsyncSession`` or named like one.
     """
     names: set[str] = set()
     args = getattr(node, 'args', None)
@@ -233,9 +210,8 @@ def _resolve_import_base(module: _Module, level: int, base: str) -> str:
 class _AppIndex:
     """Functions of ``app/`` keyed by module, with imports resolved.
 
-    Resolution is name-based but import-aware, and deliberately partial:
-    the gate follows what a reader can follow (imports, re-exports, the
-    facade singletons) and treats anything else as unreachable.
+    Deliberately partial: imports, re-exports and facade singletons are followed,
+    anything else is unreachable.
     """
 
     def __init__(self, app_root: Path) -> None:
@@ -390,8 +366,7 @@ class _AppIndex:
         for class_name in module.classes:
             if not class_name.startswith(_CORE_API_CLASS_PREFIX):
                 continue
-            # The namespace class composes mixins (``CoreItemsAPI`` extends
-            # the read/write mixins), so the walk has to follow bases.
+            # The namespace class composes mixins, so the walk follows bases.
             resolved = self._walk_class_attr(
                 _Ref('class', module=module.name, name=class_name),
                 attr,
@@ -479,12 +454,9 @@ def _collect_imports(module: _Module, tree: ast.Module) -> None:
 def _function_defs(
     tree: ast.Module,
 ) -> list[tuple[str, ast.FunctionDef | ast.AsyncFunctionDef]]:
-    """Module-level functions and the functions declared in their bodies.
-
-    ``register_po_routes(router)`` declares each handler inside its own
-    body (``@router.post(...)`` on a nested ``async def``); indexing only
-    ``tree.body`` left every such route out of the scan. A nested def is
-    keyed ``<outer>.<inner>``.
+    """Module-level functions and those declared in their bodies, keyed
+    ``<outer>.<inner>``: ``register_po_routes(router)`` declares its handlers
+    inside itself.
     """
     defs: list[tuple[str, ast.FunctionDef | ast.AsyncFunctionDef]] = []
 
@@ -557,10 +529,8 @@ def _route_table_path(node: ast.Call) -> str | None:
 
 
 def _route_table_methods(node: ast.Call) -> list[str]:
-    """The ``methods=`` of ``add_api_route``/``api_route``, lower-cased.
-
-    FastAPI wraps a bare string (``methods='POST'``) into a one-element set,
-    so a scan that reads only a list or tuple would see no method at all.
+    """The ``methods=`` of ``add_api_route``/``api_route``, lower-cased; FastAPI
+    also accepts a bare string.
     """
     methods = _keyword_argument(node, 'methods')
     if isinstance(methods, ast.Constant) and isinstance(methods.value, str):
@@ -584,12 +554,8 @@ def _route_table_endpoint(node: ast.Call) -> tuple[str, ...] | None:
 def _iter_route_table_sources(
     index: _AppIndex, module: _Module
 ) -> list[tuple[_Function, str]]:
-    """``router.add_api_route(…)`` registrations — the other route form.
-
-    ``app/api/storages/__init__.py`` declares its endpoints in one route
-    table instead of on each handler, and a write added there would pass a
-    decorator-only scan unseen. The endpoint reference resolves through the
-    same import-aware index as a decorator's function name.
+    """``router.add_api_route(…)`` registrations, which a decorator-only scan
+    misses (``app/api/storages/__init__.py`` is a route table).
     """
     sources: list[tuple[_Function, str]] = []
     for node in ast.walk(module.tree):
@@ -705,17 +671,12 @@ def collect_core_api_writes_without_user(app_root: Path) -> dict[str, AuditCover
 def _check_core_api_write_user_context(
     app_root: Path, baseline: set[str] | None = None
 ) -> list[str]:
-    """A CoreAPI write method takes the acting user, not an id for one.
+    """A CoreAPI write method takes ``user: UserContextDTO``, not an id for the
+    user, so interceptors and the journal get the organization, role and identity.
 
-    The rule the module guide states — a write method takes
-    ``user: UserContextDTO`` — had nothing behind it, and dozens of write
-    methods take ``user_id``, ``actor_user_id`` or ``created_by``: an
-    interceptor or a journal entry downstream then has an id to look up
-    instead of the organization, role and identity the caller already held.
-    The methods written before the rule sit in
-    ``coreapi_write_user_context_baseline.txt`` and only leave it; a new one
-    is an ``::error``.
+    Methods in ``coreapi_write_user_context_baseline.txt`` only leave it.
     """
+
     accepted = baseline or set()
     findings: list[str] = []
     for key, method in sorted(collect_core_api_writes_without_user(app_root).items()):

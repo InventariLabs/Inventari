@@ -1,14 +1,9 @@
-"""Sync/async pair checks.
+"""Sync/async pair checks: ``foo_sync.py``/``foo_async.py`` files and same-named
+module-level functions.
 
-Two checks live here:
-
-- ``_check_sync_async_file_pairs`` — detect foo_sync.py / foo_async.py twins.
-- ``_check_sync_async_function_pairs`` — detect module-level sync+async
-  functions sharing the same name (mirror API in wrapper classes is OK).
-
-This linter measures no file or function length: a line count forces splits by
-number rather than by responsibility. A function's branches are measured by
-ruff (C901) in the backend and by ESLint (``complexity``) in the frontend.
+No file or function length is measured: a line count forces splits by number,
+not by responsibility. Branches are measured by ruff (C901) and ESLint
+(``complexity``).
 """
 
 from __future__ import annotations
@@ -20,7 +15,7 @@ from ._constants import _is_test_file, _rel, _rel_parts
 
 
 def _check_sync_async_file_pairs(app_root: Path) -> list[str]:
-    """Detect foo_sync.py / foo_async.py file pairs — emit ::notice (non-blocking)."""
+    """``::notice`` (non-blocking) per foo_sync.py / foo_async.py pair."""
     warnings: list[str] = []
     seen_async: dict[Path, Path] = {}
 
@@ -47,14 +42,10 @@ def _check_sync_async_file_pairs(app_root: Path) -> list[str]:
 
 
 def _check_sync_async_function_pairs(app_root: Path) -> list[str]:
-    """Detect module-level sync/async function pairs with same name.
+    """Warn on a module-level sync and async function with the same name.
 
-    Only free functions defined directly at module top level are compared.
-    Methods inside classes are deliberately ignored: wrapper classes
-    (e.g. ``AsyncModuleScopedSession``) are a legitimate pattern, and a
-    single class cannot hold two methods of the same name anyway — so any
-    same-name sync/async collision across classes is an intentional
-    mirrored API, not the duplication anti-pattern.
+    Methods are ignored on purpose: a mirrored API across wrapper classes (e.g.
+    ``AsyncModuleScopedSession``) is legitimate.
     """
     warnings: list[str] = []
     for py_file in sorted(app_root.rglob('*.py')):

@@ -1,29 +1,25 @@
 """A row's status decided without the row's lock (the status-machine TOCTOU).
 
-A function loads a row through a loader that takes no lock, compares the
-row's ``status`` — directly, or through a predicate of the same file that
-does — and then writes: to the row, to something read off it (a line of a
-document), or deletes it. A transition committed between the read and the
-write is invisible to it, so an edit lands on a document a confirm has just
-taken, a delete removes a confirmed document, a cancel stamps a booking that
-was just handed out.
+A function loads a row unlocked, compares its ``status`` (directly or through a
+predicate of the same file) and then writes to the row or something read off it,
+or deletes it. A transition committed in between is invisible to it.
 
-The decision belongs under the row's lock. A call takes a row lock when it
-asks for one by argument (``for_update=True``, ``with_for_update=True``) or
-by name (``with_for_update``, a helper that says ``for_update``, or one with
-the word ``lock`` or ``locked`` in it); a function of the same file counts by
-what its body does, and a loader there with a ``for_update`` switch only
-where a call turns it on. An advisory lock is not a row lock: a transition
-that takes the row does not wait for it. A function that is serialised by
-one — every writer of the status takes the same key — states that in its
-baseline entry. A lock taken before the decision guards it as well.
-Whatever the detector cannot see — a row passed in by the caller, a two-step
-``execute``/``scalars`` read, a status written without being compared, a helper
-of another file that is only named for a lock — it leaves alone: it names the
-known shape, it does not prove its absence.
+A call takes a row lock when it asks by argument (``for_update=True``,
+``with_for_update=True``) or by name (``with_for_update``, a ``for_update``
+helper, or one with the word ``lock`` or ``locked``). A function of the same file
+counts by what its body does, and a loader there with a ``for_update`` switch
+only where a call turns it on. An advisory lock is not a row lock: a transition
+taking the row does not wait for it. A function serialised by one (every writer
+of the status takes the same key) states that in its baseline entry. A lock
+taken before the decision guards it.
+
+Unseen, so left alone: a row passed in by the caller, a two-step
+``execute``/``scalars`` read, a status written without being compared, another
+file's helper named for a lock it may not take. A clean run does not prove
+absence.
 
 Findings share the TOCTOU baseline (``toctou_risk_baseline.txt``), keyed
-``path::qualname`` so that an edit above a function does not move its key.
+``path::qualname``.
 """
 
 from __future__ import annotations
@@ -39,14 +35,13 @@ from ._run_cache import once_per_run
 #: Arguments that ask a loader, ``db.get`` or ``db.refresh`` for the row lock.
 _LOCK_ARGUMENTS = ('for_update', 'with_for_update')
 
-#: Words of a call's name that say it takes a lock, and the words that say
-#: what it names is not a row lock (``acquire_advisory_lock``, a lock key).
+#: Words of a call's name that say it takes a lock, and words that say it is not
+#: a row lock.
 _LOCK_WORDS = frozenset({'lock', 'locked'})
 _NOT_A_ROW_LOCK_WORDS = frozenset({'advisory', 'key', 'keys'})
 
-#: Words a call's name carries when it reads a row: ``get_or_raise``,
-#: ``_require_booking``, ``db.get``, ``db.scalar``. A call named otherwise
-#: builds something in memory, whose status is nobody's to race for.
+#: Words in the name of a call that reads a row. Any other call builds something
+#: in memory, whose status nobody races for.
 _LOAD_WORDS = ('get', 'load', 'require', 'fetch', 'find', 'scalar', 'first', 'one')
 
 _Function = ast.FunctionDef | ast.AsyncFunctionDef
@@ -83,8 +78,8 @@ def _takes_a_lock(
 ) -> bool:
     """Whether a call inside *node* takes a row lock.
 
-    A call of a function of the same file (*functions*) counts when that
-    function is one of *locking_helpers*, whatever its name says.
+    A call of a function of the same file counts only when it is one of
+    *locking_helpers*, whatever its name says.
     """
     for inner in ast.walk(node):
         if not isinstance(inner, ast.Call):
@@ -103,10 +98,10 @@ def _takes_a_lock(
 def _locking_helpers(functions: dict[str, _Function]) -> set[str]:
     """Functions of the file that take a row lock whenever they are called.
 
-    One with a ``for_update`` argument locks on request, so each call of it
-    answers for itself. Repeated until nothing is added, for a helper that
-    locks through another.
+    One with a ``for_update`` argument locks only on request, so it is not one.
+    Repeated until stable, for helpers that lock through another.
     """
+
     helpers: set[str] = set()
     while True:
         found = {

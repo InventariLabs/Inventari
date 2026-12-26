@@ -1,17 +1,9 @@
 """Raw-ValueError-sentence scan shared by the rejection gate and its ledger
-generator.
+generator, so the two cannot drift.
 
 The gate (``tests/unit/test_service_rejection_messages_i18n.py``) refuses a
-plain ``ValueError`` sentence in any non-test module unless its literal sits
-in the ledger (``app/core/value_error_sentences_baseline.txt`` — inside ``CORE_DIR``,
-so the baseline ratchet sees it: growing the ledger is an act, never a
-one-line edit riding a green build). The generator rewrites the ledger's
-entries from the tree; both read the scan from this one module so they
-cannot drift.
-
-The ledger is debt, not permission. Its header documents the reachability
-split; the groups below are the machine-readable side of the same
-classification.
+plain ``ValueError`` sentence in any non-test module unless it is in the ledger
+(``value_error_sentences_baseline.txt``). The ledger is debt, not permission.
 """
 
 from __future__ import annotations
@@ -22,35 +14,25 @@ from typing import NamedTuple
 
 from ._constants import _is_test_file, _rel_parts
 
-#: The ledger file. Inside ``CORE_DIR`` so the baseline ratchet
-#: (``--write-baseline-sizes`` / ``TestRealTreeIsRatcheted``) sees it: an
-#: appended line grows the count and fails the build until the ratchet is
-#: consciously lowered.
+#: The ledger file, in ``CORE_DIR`` so the baseline ratchet counts it.
 REJECTION_LEDGER_FILE = (
     Path(__file__).resolve().parents[1] / 'value_error_sentences_baseline.txt'
 )
 
-#: Ledger of the refusals the ValueError rule never looks at: service-denial
-#: exceptions and HTTP exceptions that carry a sentence instead of a key.
-#: Same format, same ratchet (it sits in ``CORE_DIR``), same debt-not-permission
-#: contract as the ValueError ledger.
+#: Ledger of service-denial and HTTP exceptions that carry a sentence instead of
+#: a key. Same format, ratchet and debt-not-permission contract.
 REFUSAL_LEDGER_FILE = (
     Path(__file__).resolve().parents[1] / 'refusal_sentences_baseline.txt'
 )
 
-#: Roots of the refusal family. A raise is a refusal when the class it raises
-#: IS one of these or descends from one through ``app/``'s own class
-#: definitions — the provenance rule ``is_reader_facing_value_error`` applies
-#: at runtime, so the set needs no registry that can drift. Plain
-#: ``ValueError`` is not a root of its own raises: it has its own rule and
-#: ledger above; only its *subclasses* count here.
+#: A raise is a refusal when its class is, or descends through ``app/``'s own
+#: class definitions from, one of these. Plain ``ValueError`` itself has its own
+#: rule and ledger above; only its subclasses count here.
 REFUSAL_ROOTS: frozenset[str] = frozenset(
     {'ValueError', 'HTTPException', 'AppException', 'PermissionError'}
 )
 
-#: Classes excluded BY NAME, each with the reason — the exclusion is the
-#: visible thing, never the inclusion. Subclasses of an excluded class are
-#: excluded with it.
+#: Classes excluded by name, with their subclasses, each with the reason.
 REFUSAL_EXCLUDED: dict[str, str] = {
     'ServiceRejectionError': (
         'carries a translation key by contract; the key is the message, and'
@@ -82,12 +64,8 @@ REFUSAL_EXCLUDED: dict[str, str] = {
 
 
 def refusal_class_names(trees: list[tuple[str, ast.AST]]) -> frozenset[str]:
-    """Names of every class a raise can use to refuse a reader.
-
-    Builds the ``name -> bases`` graph from the class definitions in *trees*
-    and keeps the ones that reach :data:`REFUSAL_ROOTS`, minus
-    :data:`REFUSAL_EXCLUDED` and its descendants. Matching is by bare name,
-    the way :func:`_raised_name` reads a raise site.
+    """Names of every class a raise can use to refuse a reader: those reaching
+    :data:`REFUSAL_ROOTS` minus :data:`REFUSAL_EXCLUDED`. Matched by bare name.
     """
     bases: dict[str, set[str]] = {}
     for _, tree in trees:
@@ -119,11 +97,9 @@ def refusal_class_names(trees: list[tuple[str, ast.AST]]) -> frozenset[str]:
     return frozenset(found | (REFUSAL_ROOTS - {'ValueError'}))
 
 
-#: Reachability groups, most specific prefix first. Each entry is assigned
-#: to the first group whose prefix matches its repo-relative path. The
-#: split is per reachable mechanism, not per directory vibe — the reviewer
-#: measured a sentence in ``app/core/contracts`` reaching a client (through
-#: the 422 validator envelope), so "core" alone is not a group.
+#: Reachability groups; the first whose prefix matches the path wins. Split by
+#: reachable mechanism: a sentence in ``app/core/contracts`` reaches a client
+#: through the 422 envelope, so "core" alone is not a group.
 REJECTION_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     (
         'client-400',
@@ -182,20 +158,14 @@ REJECTION_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
 )
 
 
-#: First line of the generated block. Everything above it is prose owned by
-#: people; the generator replaces everything from here down, which is what
-#: keeps a rewrite idempotent — collecting *all* leading comments as prose
-#: swallowed the previous block and appended a second one beside it.
+#: First line of the generated block. Above it is hand-written prose; from here
+#: down the generator replaces everything.
 COUNTS_BEGIN = '# BEGIN COUNTS (generated — do not edit by hand)'
 COUNTS_END = '# END COUNTS (generated)'
 
 
 def escape_literal(text: str) -> str:
-    """Make any scanned literal a single ledger line without losing it.
-
-    Backslash first, then the newlines; everything else (quotes, dashes,
-    non-ASCII) stays readable as-is.
-    """
+    """Make a literal one ledger line: backslash first, then the newlines."""
     return text.replace('\\', '\\\\').replace('\n', '\\n').replace('\r', '\\r')
 
 
@@ -224,10 +194,8 @@ def unescape_literal(text: str) -> str:
 
 
 def is_key_or_code(literal: str) -> bool:
-    """True for i18n keys (snake_case) and machine codes (ALL_CAPS).
-
-    Any other literal at a raise site is a user-facing sentence written in
-    English at the raise site — exactly the pattern the gate exists to stop.
+    """True for i18n keys (snake_case) and machine codes (ALL_CAPS); any other
+    literal is a sentence.
     """
     if not literal:
         return True
@@ -239,21 +207,16 @@ def is_key_or_code(literal: str) -> bool:
 
 
 def is_plain_value_error(exc: ast.expr) -> bool:
-    """True when the raised exception is literally ``ValueError``.
-
-    The global 400 handler maps ``ValueError`` itself (keyed rejections are
-    the sanctioned alternative); subclasses carry their own routers or
-    handlers and are out of this rule's scope.
+    """True when the raised exception is literally ``ValueError``, which the
+    global 400 handler maps; subclasses are out of this rule's scope.
     """
     target = exc.func if isinstance(exc, ast.Call) else exc
     return isinstance(target, ast.Name) and target.id == 'ValueError'
 
 
 def sentence_constants(exc: ast.expr) -> list[str]:
-    """Sentence-shaped string literals inside one ``raise`` expression.
-
-    Covers plain constants and the constant parts of f-strings, so
-    ``raise ValueError(f'... {x} ...')`` is covered too.
+    """Sentence-shaped string literals inside one ``raise`` expression, f-string
+    parts included.
     """
     return [
         child.value
@@ -284,11 +247,7 @@ def _app_trees(app_root: Path) -> list[tuple[str, ast.AST]]:
 def raw_value_error_sentence_entries(app_root: Path) -> set[str]:
     """Every ``relpath::literal`` the gate's rule flags in *app_root*.
 
-    Literals are RAW (newlines as real newlines) — the same form the gate's
-    ledger loader produces after unescaping. One scan, two readers: the
-    gate subtracts the ledger from this set (fresh findings fail), the
-    generator writes this set into the ledger, escaping only at write time
-    so a ledger stays one line per entry.
+    Literals are raw (real newlines); the ledger escapes them only at write time.
     """
     entries: set[str] = set()
     for rel, tree in _app_trees(app_root):
@@ -312,15 +271,8 @@ def _raised_name(exc: ast.expr) -> str | None:
 
 
 def raw_refusal_sentence_entries(app_root: Path) -> set[str]:
-    """Every ``relpath::literal`` a refusal exception carries as a sentence.
-
-    The ValueError scan sees only ``raise ValueError('...')``. A service that
-    refuses with ``PeriodClosedError('...')`` or a router with
-    ``HTTPException(detail='...')`` reaches the reader just the same, and
-    neither was ever asked whether the refusal carries a translation key.
-    Machine codes (``'PERIOD_CLOSED'``) and snake_case keys pass; anything with
-    a space or mixed case is a sentence. Keyword names such as ``code=`` do not
-    appear in the AST as constants, so only values are inspected.
+    """Every ``relpath::literal`` a refusal exception carries as a sentence, e.g.
+    ``PeriodClosedError('...')`` or ``HTTPException(detail='...')``.
     """
     entries: set[str] = set()
     trees = _app_trees(app_root)
@@ -348,18 +300,12 @@ def raw_refusal_sentence_entries(app_root: Path) -> set[str]:
 def keyed_dynamic_value_error_entries(app_root: Path) -> set[str]:
     """``relpath::keyed:<what>`` for raises the catalogue already translates.
 
-    ``raise ValueError(get_error_message('key', lang))`` (and the ``*.translated``
-    shape) is a refusal whose message lives in the i18n catalogue, but its
-    argument is a call, not a literal — invisible to the raw-sentence scan,
-    which is why the ledger's count reads as a floor, not a total.
-    The entry names the key when the key is written as a literal, and the
-    helper's name when it is not, so a reader can find the site either way.
-    These entries are classification, not debt: they never belong in the
-    ledger, and no gate asks them to.
+    ``raise ValueError(get_error_message('key', lang))`` (and ``*.translated``)
+    is invisible to the raw-sentence scan, so the ledger's count is a floor. The
+    entry names the key if literal, else the helper. Not debt: never ledgered.
 
-    Known limit, named rather than hidden: a message built *around* a keyed
-    fragment (``get_error_message('k', lang) + ' extra'``) is neither a raw
-    sentence nor a pure keyed call — neither scan sees it.
+    Known limit: a sentence built around a keyed call
+    (``get_error_message('k', lang) + ' extra'``) is seen by neither scan.
     """
     entries: set[str] = set()
     for rel, tree in _app_trees(app_root):
@@ -403,24 +349,16 @@ def rejection_group(rel_path: str) -> str:
     return 'unclassified'
 
 
-#: Per-entry overrides, consulted before the path rule. The rule leans per
-#: path, and the lean is wrong at a few named places: a raise inside a
-#: Pydantic validator (``@model_validator`` / ``@field_validator``) in an
-#: ``app/api/`` module refuses through the 422 RequestValidationError
-#: envelope, not the 400 handler its directory's group describes. Keyed by
-#: the full ``relpath::literal`` entry so an override cannot silently
-#: re-file a file's other sentences.
+#: Per-entry overrides of the path rule, keyed by the full ``relpath::literal``
+#: so one cannot re-file a file's other sentences. E.g. a Pydantic validator in
+#: ``app/api/`` refuses through the 422 envelope, not the 400 handler.
 REJECTION_GROUP_OVERRIDES: dict[str, str] = {
     'app/api/organizations.py::Provide exactly one of role or role_id': 'client-422',
     'app/api/stock_lots.py::reason must not be blank': 'client-422',
-    # Not a validator, whatever the directory leans: the Numeric type's bind
-    # guard fires on ORM writes that skip the schemas, like the bulk import —
-    # the 400 handler answers that one.
+    # Not a validator: the Numeric bind guard fires on ORM writes that skip the
+    # schemas (bulk import), so the 400 handler answers it.
     'app/models/item.py::expected a finite number, got ': 'client-guards',
-    # Pydantic validators in module schemas: they refuse through the 422
-    # envelope, whatever the module directory leans. Raw English that stays
-    # until the validators raise keyed rejections the way the 422 handler
-    # already knows how to translate.
+    # Pydantic validators in module schemas refuse through the 422 envelope.
     **{
         f'{path}::{literal}': 'client-422'
         for path, literals in {
@@ -499,12 +437,7 @@ REJECTION_GROUP_OVERRIDES: dict[str, str] = {
 
 
 def rejection_group_for_entry(entry: str) -> str:
-    """The reachability group a ledger entry belongs to.
-
-    The per-entry override is consulted before the path rule, so an entry
-    whose reachable mechanism differs from its directory's leaning is
-    filed by the mechanism.
-    """
+    """The group of a ledger entry: the override first, then the path rule."""
     overridden = REJECTION_GROUP_OVERRIDES.get(entry)
     if overridden is not None:
         return overridden
@@ -522,14 +455,8 @@ def counts_by_group(entries: set[str]) -> dict[str, int]:
 def ledger_entries(ledger_file: Path) -> set[str]:
     """The ``relpath::literal`` pairs a ledger permits, literals unescaped.
 
-    Only the newline is stripped from a raw line: f-string fragments often
-    begin or end with a space (``' not found'``), and stripping would make
-    the line stop matching the scanned literal. Comments — the contract
-    prose and the generated counts block — are not entries.
-
-    The gate reads the ledger through here and the generator writes it
-    through :func:`write_rejection_ledger`, so the two halves of the format
-    cannot drift apart.
+    Only the newline is stripped: f-string fragments often begin or end with a
+    space (``' not found'``). Comment lines are not entries.
     """
     if not ledger_file.exists():
         return set()
@@ -544,19 +471,14 @@ def ledger_entries(ledger_file: Path) -> set[str]:
     return entries
 
 
-#: Groups a client can read through. A NEW raw sentence in one of these is
-#: not debt the ledger may take on — it is the exact class the keyed
-#: migration exists for, and the ledger's own header names the rule. Existing
-#: entries stay (the debt already on the books is what the ledger counts);
-#: it is only the *first* entry of a sentence that the generator refuses.
+#: Groups a client can read through: a new sentence in one is refused by the
+#: generator, not ledgered. Existing entries stay.
 CLIENT_FACING_GROUPS: frozenset[str] = frozenset(
     {'client-400', 'client-422', 'client-guards'}
 )
 
-#: Calls whose return value is already a catalogue message. A ``raise
-#: ValueError(get_error_message('key', lang))`` carries no sentence literal,
-#: so the raw scan cannot see it — counted separately so the ledger's
-#: numbers stop reading as a lower bound of the refusal surface.
+#: Calls whose return value is already a catalogue message, counted separately
+#: because the raw scan cannot see them.
 _KEYED_CALL_NAMES = ('get_error_message', 'get_plural_error_message', 'translated')
 
 
@@ -566,18 +488,16 @@ class LedgerRewrite(NamedTuple):
     counts: dict[str, int]
     added: list[str]
     removed: list[str]
-    #: New client-facing sentences the regeneration REFUSED to ledger. When
-    #: this is non-empty the ledger on disk is left exactly as it was and the
-    #: caller is expected to fail the build: these sites must raise
+    #: New sentences the regeneration refused. When non-empty the ledger on disk
+    #: is unchanged and the caller must fail the build: those sites raise
     #: ``ServiceRejectionError('<key>')`` instead.
     refused: list[str]
 
 
 def write_refusal_ledger(app_root: Path, ledger_file: Path) -> LedgerRewrite:
-    """Regenerate the refusal ledger; a NEW sentence is refused, not ledgered.
-
-    Unlike the ValueError ledger there are no reachability groups: every
-    exception :func:`refusal_class_names` yields is raised to be read.
+    """Regenerate the refusal ledger; a new sentence is refused, not ledgered
+    (except into an empty ledger). There are no reachability groups: every
+    refusal is raised to be read.
     """
     entries = raw_refusal_sentence_entries(app_root)
     previous = ledger_entries(ledger_file)
@@ -610,26 +530,19 @@ def write_refusal_ledger(app_root: Path, ledger_file: Path) -> LedgerRewrite:
 
 
 def write_rejection_ledger(app_root: Path, ledger_file: Path) -> LedgerRewrite:
-    """Regenerate the ledger's entries; the hand-written prose stays.
+    """Regenerate the ledger's entries; the prose above the counts marker stays.
 
-    Everything up to the counts marker is prose owned by people (the
-    contract and the group definitions); everything from that marker on is
-    regenerated — the counts line, then one entry per line. Reading the old
-    file first is what lets the command say which debt it took on and which
-    it retired; a regeneration that only printed totals asked its reader to
-    trust a number.
+    From the marker on, everything is rewritten: the counts line, then one entry
+    per line. The result says which entries were added and removed.
     """
     entries = raw_value_error_sentence_entries(app_root)
     previous = ledger_entries(ledger_file)
     counts = counts_by_group(entries)
     counts['keyed-dynamic'] = len(keyed_dynamic_value_error_entries(app_root))
 
-    # A NEW client-facing sentence may not enter the ledger, switch or no
-    # switch: the ledger's own header says the class is headed for a key,
-    # and a regeneration that wrote it would turn the debt counter into the
-    # very door the debt walks in through (measured: f3f4f9dad, two putaway
-    # validator sentences, 424 -> 426, one evening, no switch abused). The
-    # ledger on disk is left untouched and the caller fails the build.
+    # A new client-facing sentence may not enter the ledger, or regenerating
+    # would be the door debt walks in through.
+
     refused = sorted(
         entry
         for entry in entries - previous

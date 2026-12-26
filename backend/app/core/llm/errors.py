@@ -1,18 +1,8 @@
-"""Failure types for the Core LLM layer.
+"""Failure types of the Core LLM layer.
 
-One distinction earns its own exception: *the provider never answered* versus
-*the provider answered something we cannot use*. They look alike at the call
-site and are nothing alike to the person waiting for the result — the first is
-our outage, the second is a model that needs swapping. Collapsing both into
-``RuntimeError`` would surface an unreadable label as HTTP 500 with a
-Python parser message in the body.
-
-The transport side is named here too, and for the same reason. ``httpx``
-raises ``ConnectError``, ``ConnectTimeout``, ``ReadTimeout`` and certificate
-failures that inherit from none of the types a router thinks to catch, so a
-provider that could not be reached at all came out of image recognition as
-HTTP 500 with an empty body — 1.3 seconds in, before the model had been asked
-anything.
+They keep apart a provider that was never reached, one that refused the request
+and one that answered something unusable: the reader's next step differs, and a
+bare ``RuntimeError`` or parser error would surface as an unexplained HTTP 500.
 """
 
 from __future__ import annotations
@@ -33,23 +23,16 @@ __all__ = [
 class LlmContractError(ValueError):
     """The provider answered, but not in the shape the caller asked for.
 
-    Raised for prose instead of JSON, an envelope that unwraps to nothing, and
-    values that do not fit the schema (``"weight_value": "about 500 g"``).
+    A ``ValueError``, so call sites that already degrade on it (the recipe
+    parsers' regex fallback, translation keeping the original) still do.
 
-    Subclasses ``ValueError`` on purpose: call sites that already degrade on
-    ``ValueError`` — the recipe parsers fall back to regex, translation keeps
-    the original text — keep doing so without being told about a new type.
+    The message quotes the model and is for the log only: routers re-say the
+    failure with their own catalogue key, and an escaped one gets the generic
+    sentence (``reader_facing = False``).
 
-    The message is for the log: it quotes what the model sent. It is never a
-    sentence for a reader — the routers that expose an AI feature re-say the
-    failure with a catalogue key of their own, and one that escapes them is
-    answered with the generic sentence (``reader_facing = False``), not with
-    this text.
-
-    ``connection_name`` / ``model_name`` are filled in by the Core facade once
-    it knows which connection answered. They stay ``None`` when the error was
-    raised without a client at hand, and must never carry secrets (no
-    ``api_key_enc``, no ``api_base_url``).
+    ``connection_name`` / ``model_name`` are filled in by the Core facade, may
+    stay ``None`` and must never carry secrets (no ``api_key_enc``, no
+    ``api_base_url``).
     """
 
     reader_facing = False
@@ -66,23 +49,14 @@ class LlmContractError(ValueError):
 
 
 class LlmEmptyAnswerError(LlmContractError):
-    """The provider answered, with nothing in it.
+    """The provider answered with nothing in it.
 
-    Not a badly shaped answer — no answer. The distinction earns a type
-    because the retry loop treats the two oppositely: an answer of the wrong
-    shape is worth handing back to the model with the mistake named, and a
-    model that returned nothing will return nothing again. Asking twice cost
-    twenty seconds and a second bill for the same silence.
+    A type of its own so the retry loop does not ask again: there is no mistake
+    to hand back. The usual cause is reasoning that used up ``max_tokens``, which
+    ``finish_reason`` tells apart from a model that declined.
 
-    The usual cause is a reasoning model spending the whole ``max_tokens``
-    budget on chain-of-thought: the reasoning is billed as completion, the
-    unclosed ``<think>`` block is stripped, and what reaches the caller is
-    exactly the empty string. ``finish_reason`` is what tells that apart from
-    a model that simply declined, so it travels with the error.
-
-    Subclasses :class:`LlmContractError` so every router that already answers
-    for an unusable answer keeps answering — a router that wants to name the
-    silence specifically checks for this type first.
+    A :class:`LlmContractError`, so routers already handling that keep working;
+    one naming the silence checks for this type first.
     """
 
     def __init__(
@@ -99,16 +73,8 @@ class LlmEmptyAnswerError(LlmContractError):
 class LlmTransportError(RuntimeError):
     """The provider was never reached: connection refused, timeout, bad cert.
 
-    "We could not get through to the model" and "the model answered something
-    unusable" are one line apart at the call site and nothing alike to the
-    reader: the first is an address, a certificate or a service that is down,
-    the second is a model that needs swapping. Only the second is worth
-    retaking the photograph for.
-
-    Subclasses ``RuntimeError`` so call sites that already degrade on it —
-    recipe parsing falls back to its own parser — keep degrading rather than
-    learning a new type. Routers that want the distinction catch this first,
-    and :mod:`app.main` maps it to 503 for everything that does not.
+    A ``RuntimeError``, so call sites that degrade on it keep degrading. Routers
+    that want the distinction catch this first; :mod:`app.main` maps it to 503.
     """
 
     def __init__(
@@ -125,34 +91,20 @@ class LlmTransportError(RuntimeError):
 class LlmTimeoutError(LlmTransportError):
     """The provider was reached and did not answer in time.
 
-    A subclass, because everything that degrades on a transport failure —
-    recipe import falling back to its own parser, the 503 mapping in
-    ``app.main`` — should keep degrading. What it changes is what the reader
-    is told: "we could not reach the model" sends somebody to check an
-    address, and the address was fine. The model was still thinking, which
-    is what a model on the user's own graphics card does for minutes at a
-    time (see ``app.core.llm.timeouts``).
+    A subclass, so transport handling still applies; only the message differs,
+    so nobody is sent to check an address that was fine
+    (see ``app.core.llm.timeouts``).
     """
 
 
 class LlmProviderRefusalError(RuntimeError):
-    """The provider answered, refusing the request itself.
+    """The provider refused the request itself: key, budget or model name.
 
-    Not an outage (nothing was reached) and not an unusable answer (the
-    model erred, not the request): here the provider read us fine and said
-    no about the key, the budget, or the model name. Those are the most
-    common first-setup states — a key pasted with a typo, an expired key,
-    a plan limit — and each is a settings change, which is why they must
-    not arrive as "an internal error".
+    Each is a settings change, so it must not arrive as "an internal error".
+    Only codes :func:`classify_provider_refusal` names get this type;
+    ``status_code`` travels as data, so no one matches on message text.
 
-    ``status_code`` travels as data, so an HTTP layer can choose the
-    sentence without matching on message text. Only codes the classifier
-    names get this type; everything else keeps the plain ``RuntimeError``
-    (see :func:`provider_refusal`).
-
-    Subclasses ``RuntimeError`` on purpose: call sites that already
-    degrade on it — recipe import falls back to its own parser — keep
-    degrading without being told about a new type.
+    A ``RuntimeError``, so call sites that degrade on it keep degrading.
     """
 
     def __init__(
@@ -169,19 +121,11 @@ class LlmProviderRefusalError(RuntimeError):
 
 
 def classify_provider_refusal(status_code: int) -> str | None:
-    """The i18n key for a refusal this surface answers by name, or ``None``.
+    """The i18n key for a refusal answered by name, or ``None``.
 
-    The decision, made once for every provider client and every route fed
-    by them (vision, the nutrition scanner, recipe import):
-
-    * **401** — the key was rejected. The most common first-setup state.
-    * **402 and 429** — out of budget or rate-limited. One sentence,
-      because the reader's move is one move: check the plan, or try
-      again shortly.
-    * **404** — the model name does not exist at the provider. A typo in
-      a setting, not a fault.
-    * **everything else** — no specific action exists for the
-      administrator, so it stays an internal error.
+    401: key rejected. 402 and 429: budget or rate limit (the reader's move is
+    the same). 404: unknown model name. Anything else has no action for the
+    administrator and stays an internal error.
     """
     if status_code == 401:
         return 'llm_provider_key_rejected'
@@ -200,11 +144,8 @@ def provider_refusal(
     connection_name: str | None = None,
     model_name: str | None = None,
 ) -> RuntimeError:
-    """Build the error for a provider's ``>= 400`` answer.
-
-    Classified codes get :class:`LlmProviderRefusalError`; the rest keep
-    the plain ``RuntimeError`` message they always had, so call sites that
-    degrade on it are unaffected.
+    """The error for a provider's ``>= 400`` answer:
+    :class:`LlmProviderRefusalError` for classified codes, else ``RuntimeError``.
     """
     message = f'{what} returned {status_code}: {body[:500]}'
     if classify_provider_refusal(status_code) is None:
@@ -223,12 +164,10 @@ def transport_failure(
     connection_name: str | None = None,
     model_name: str | None = None,
 ) -> LlmTransportError:
-    """Build the transport error for an ``httpx`` failure.
+    """The transport error for an ``httpx`` failure.
 
-    The exception type is part of the message on purpose: ``ConnectTimeout``,
-    ``ConnectError`` and a certificate failure send an administrator to three
-    different places, and ``httpx`` says which in the class name rather than
-    in the text.
+    The message names the exception class: ``ConnectTimeout``, ``ConnectError``
+    and a certificate failure need different fixes.
     """
     import httpx
 
@@ -251,10 +190,7 @@ def transport_failure(
 class LlmPurposeUnboundError(RuntimeError):
     """No AI connection is bound to the purpose the caller asked for.
 
-    A configuration gap, not a failure of the model or the network: nobody
-    picked a connection for this feature yet. Named so a router can answer
-    "set this up in Settings" instead of reporting an internal error about
-    something the administrator can fix in a minute.
+    A configuration gap, named so a router can answer "set this up in Settings".
     """
 
     def __init__(self, purpose_key: str) -> None:

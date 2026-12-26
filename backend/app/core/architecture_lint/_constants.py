@@ -4,16 +4,14 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-# Path roots. This module lives in app/core/architecture_lint/, so:
-#   parents[2] -> app/   parents[1] -> app/core/
+# Path roots.
 APP_ROOT = Path(__file__).resolve().parents[2]
 CORE_DIR = Path(__file__).resolve().parents[1]
 
 MODULES_ROOT = APP_ROOT / 'modules'
-# Modules that live outside the repo tree: the compose mount a store-installed
-# module sits in (``/modules-workspace``) and its host-side twin at the repo
-# root. A module there is as much a table owner as one under app/modules, so
-# the migration gate asks it too. Roots that do not exist are skipped.
+# Modules outside the repo tree: the compose mount of store-installed modules and
+# its host-side twin. They own tables too, so the migration gate reads them.
+# Missing roots are skipped.
 EXTERNAL_MODULES_ROOTS = (
     Path('/modules-workspace'),
     APP_ROOT.parent.parent / 'modules-workspace',
@@ -22,7 +20,7 @@ API_ROOT = APP_ROOT / 'api'
 PUBLIC_API_ROOT = APP_ROOT / 'core' / 'public_api'
 CONTRACTS_ROOT = APP_ROOT / 'core' / 'contracts'
 SERVICES_ROOT = APP_ROOT / 'services'
-# backend/tests/ — the shared suite, a sibling of app/ rather than part of it.
+# The shared suite, a sibling of app/.
 TESTS_ROOT = APP_ROOT.parent / 'tests'
 
 DEFAULT_BASELINE_FILE = CORE_DIR / 'architecture_lint_baseline.txt'
@@ -65,7 +63,6 @@ COREAPI_WRITE_USER_CONTEXT_BASELINE_FILE = (
 MANIFEST_PERMISSION_DEFERRALS_FILE = CORE_DIR / 'manifest_permission_deferrals.txt'
 TEST_SKIP_BASELINE_FILE = CORE_DIR / 'test_skip_baseline.txt'
 BASELINE_SIZES_FILE = CORE_DIR / 'baseline_sizes.txt'
-# backend/scripts/, two levels above app/.
 VULTURE_WHITELIST_FILE = APP_ROOT.parent / 'scripts' / 'vulture_whitelist.py'
 
 FORBIDDEN_PREFIXES = ('app.models', 'app.database', 'app.services')
@@ -139,19 +136,12 @@ def _rel(p: Path) -> Path:
 
 
 def _rel_parts(file_path: Path, root: Path) -> tuple[str, ...]:
-    """The file's parts below ``root`` — never the parts above it.
+    """The file's parts below ``root``, never the parts above it.
 
-    Every "where does this file sit" predicate here reads this, because the
-    absolute path answers a question nobody asked: a checkout under
-    ``~/tests/inventari`` or ``/var/lib/jenkins/tests/workspace`` made
-    ``'tests' in parts`` true for every file in the tree, and the checks
-    gated on that predicate all fell silent at once — over a gate that
-    still printed "Architecture lint passed" and exited 0.
-
-    A path that is not below ``root`` (nothing in this package produces
-    one — the walks all start at ``root``) keeps its own parts rather than
-    raising, so a caller that passes an unrelated root degrades to the old
-    reading instead of crashing the gate.
+    Every "where does this file sit" predicate reads this: on the absolute path
+    a checkout under ``~/tests/`` makes every file a test file and silences the
+    checks while the gate still passes. A path outside ``root`` keeps its own
+    parts rather than raising.
     """
     try:
         return file_path.relative_to(root).parts
@@ -174,12 +164,9 @@ def _is_model_file(file_path: Path) -> bool:
 def _is_alembic_env(py_file: Path, root: Path) -> bool:
     """True for Alembic ``migrations/env.py`` files.
 
-    Migration tooling imports ``Base.metadata`` for schema operations but
-    never queries tenant data, so the org-filter requirement does not apply
-    (carve-out S-2026-08-01), and the file is neither a boundary violation
-    nor an L2 read bypass: it needs no escape-hatch marker.
-
-    Read below ``root``: a checkout under a directory named ``migrations``
-    would otherwise hand this carve-out to every ``env.py`` in the tree.
+    They import ``Base.metadata`` but query no tenant data: neither a boundary
+    violation nor an L2 read bypass, and no escape-hatch marker needed. Read
+    below ``root``, so a checkout directory named ``migrations`` does not exempt
+    every ``env.py``.
     """
     return py_file.name == 'env.py' and 'migrations' in _rel_parts(py_file, root)

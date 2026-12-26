@@ -1,10 +1,8 @@
-"""Single dispatch point for LLM provider → client adapter.
+"""The only place that picks a client class for a connection.
 
-Dispatches on ``LlmProtocol`` (3 cases), not provider (16 values).
-Per-provider quirks (Azure deployment URL, OpenRouter JSON-mode) live
-inside the client, resolved via ``connection.provider``. This is the ONLY
-place that picks a client class — every other call site goes through
-:func:`app.core.llm.registry.get_client_for_purpose`.
+Other code goes through
+:func:`app.core.llm.registry.get_client_for_purpose`. Per-provider quirks
+(Azure deployment URL, OpenRouter JSON mode) live inside the client.
 """
 
 from __future__ import annotations
@@ -22,12 +20,9 @@ if TYPE_CHECKING:
 def get_client(connection: AiConnection) -> LlmClient:
     """Return the adapter implementing :class:`LlmClient` for *connection*.
 
-    Dispatch is on the wire protocol (3 cases), not the provider string
-    (16 values). Adding a new OpenAI-compatible provider is zero backend
-    code — just a descriptor entry on the frontend.
-
-    The QA fixture's ``stub://`` connection is the one exception: it resolves
-    to the in-process stub and never reaches an HTTP adapter.
+    Dispatch is on the wire protocol, not the provider, so a new
+    OpenAI-compatible provider needs only a frontend descriptor entry. The QA
+    fixture's ``stub://`` connection resolves to the in-process stub.
     """
     base_url = getattr(connection, 'api_base_url', '') or ''
     if isinstance(base_url, str) and base_url.startswith(STUB_URL_PREFIX):
@@ -35,10 +30,9 @@ def get_client(connection: AiConnection) -> LlmClient:
     protocol = protocol_for(connection.provider)
 
     if protocol is None:
-        # RuntimeError, like every "cannot call with this" seam in this
-        # package (see secrets.decrypt_connection_secret): an internal
-        # invariant, never a client's refusal — the resolver refuses
-        # capability mismatches before a client is ever built.
+        # RuntimeError like every "cannot call with this" in this package: an
+        # internal invariant, since the resolver refuses capability mismatches
+        # before a client is built.
         raise RuntimeError(
             f'{connection.provider} carries no LLM protocol — it is a reader '
             'key, not a model. Bind it to a purpose that wants the reader; '
@@ -55,9 +49,8 @@ def get_client(connection: AiConnection) -> LlmClient:
 
         return AnthropicClient(connection)
 
-    # OPENAI_COMPATIBLE — covers 14 of the 16 providers: OpenAI,
-    # OpenRouter, Groq, DeepSeek, Mistral, Together, xAI, MiniMax, GLM,
-    # MiMo, Ollama, LM Studio, vLLM, and the generic custom escape hatch.
+    # OPENAI_COMPATIBLE: every other provider, including the local runtimes
+    # and the custom one.
     from app.core.llm.openai_client import OpenAiCompatibleClient
 
     return OpenAiCompatibleClient(connection)

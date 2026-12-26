@@ -1,10 +1,7 @@
 """Public-API ORM leak check (Guardrail 2).
 
-Catches PublicAPI methods that return ORM models or accept them as
-parameters instead of DTOs — leaking the ORM to module callers breaks the
-CoreAPI abstraction. Only public functions/methods (names not starting with
-``_``) are checked: private helpers are Core-internal and may handle ORM
-objects before converting them to DTOs.
+A public CoreAPI method must not return or accept an ORM model, only a DTO.
+``_``-prefixed helpers are Core-internal and exempt.
 """
 
 from __future__ import annotations
@@ -42,13 +39,8 @@ def _param_annotations(
 def _check_public_api_return_types(  # noqa: C901 - existing complexity/size
     public_api_dir: Path, baseline: set[str] | None = None
 ) -> list[str]:
-    """Emit ``::error`` when CoreAPI methods leak ORM models in signatures.
-
-    Public API methods (``app/core/public_api/*.py``) must expose only DTO
-    types (``*DTO``) in return annotations and parameter annotations — never
-    raw SQLAlchemy model classes (``Item``, ``User``, etc.). Leaking a model
-    to modules breaks the abstraction. Private helpers (``_``-prefixed) are
-    Core-internal and exempt.
+    """``::error`` for public ``app/core/public_api`` signatures naming an ORM
+    model in a parameter or return annotation.
     """
     baseline = baseline or set()
     errors: list[str] = []
@@ -74,7 +66,7 @@ def _check_public_api_return_types(  # noqa: C901 - existing complexity/size
     if not model_names:
         return errors
 
-    # Check signatures in public_api functions
+    # Check signatures.
     for py_file in sorted(public_api_dir.rglob('*.py')):
         if py_file.name == '__init__.py':
             continue
@@ -85,8 +77,7 @@ def _check_public_api_return_types(  # noqa: C901 - existing complexity/size
         for node in ast.walk(tree):
             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
-            # Private helpers are Core-internal — they may handle ORM objects
-            # before converting them to DTOs.
+            # Private helpers may handle ORM objects.
             if node.name.startswith('_'):
                 continue
             rel = _rel(py_file)
@@ -119,10 +110,8 @@ def _check_public_api_return_types(  # noqa: C901 - existing complexity/size
 def _iter_public_async_defs(
     node: ast.AST, prefix: str = ''
 ) -> list[tuple[str, ast.AsyncFunctionDef]]:
-    """``(qualname, def)`` for public coroutines, methods and module functions.
-
-    Private (``_``-prefixed) helpers are Core-internal, and nested functions
-    are implementation details — neither is part of the facade surface.
+    """``(qualname, def)`` for public coroutines: methods and module functions,
+    not ``_``-prefixed or nested ones.
     """
     found: list[tuple[str, ast.AsyncFunctionDef]] = []
     for child in ast.iter_child_nodes(node):
@@ -134,12 +123,9 @@ def _iter_public_async_defs(
 
 
 def _check_coreapi_async_naming(public_api_dir: Path) -> list[str]:
-    """Emit ``::error`` for a public CoreAPI coroutine without the ``_async`` suffix.
+    """``::error`` for a public CoreAPI coroutine without the ``_async`` suffix.
 
-    The facade's naming rule is that a method a caller has to await says so in
-    its name. Without the rule a coroutine named ``create`` reads like the
-    synchronous call it is not: a module author who follows the convention
-    writes the call without ``await`` and gets a coroutine object back.
+    Without it a caller reads it as synchronous and gets a coroutine back.
     """
     errors: list[str] = []
     for py_file in sorted(public_api_dir.rglob('*.py')):

@@ -1,24 +1,15 @@
-"""Manifest permission keys must have a place where they are enforced.
+"""Manifest permission keys must be enforced somewhere.
 
-A key declared in ``app/modules/<m>/manifest.json`` travels to the permission
-catalog and shows up as a switch in the roles matrix. If no code ever asks for
-it, that switch promises a restriction it does not apply — worse than dead
-code, because dead code promises nothing. This check makes the promise
-verifiable.
+A declared key shows up as a switch in the roles matrix; with no code asking for
+it, the switch promises a restriction it does not apply.
 
-Enforcement means a string literal handed to a call that decides access:
-``require_permission('<key>')``, either half of
-``require_read_write('<read>', '<write>')``, ``has_permission('<key>')``, or a
-module's own wrapper around them — approvals guards its router through
-``_require_module_permission``, and a check that only knew the three canonical
-names would call that module unguarded. Mounting the pair on a module's
-top-level router counts for every endpoint of that module: see
-``require_read_write`` in ``app/core/deps.py`` for why that is the default
-rather than a per-endpoint declaration.
+Enforcement is a string literal handed to a call that decides access:
+``require_permission``, ``require_read_write``, ``has_permission`` or a module's
+own wrapper. Mounting the read/write pair on a module's top-level router covers
+all its endpoints (``require_read_write`` in ``app/core/deps.py``).
 
-Core permission keys are out of scope. A module manifest may legitimately name
-``items:read`` to say what it needs; Core owns that key, enforces it through the
-``SystemPermission`` enum, and the module is not the place to look for it.
+Core keys are out of scope: a manifest may name ``items:read`` to say what it
+needs, and Core enforces it through ``SystemPermission``.
 """
 
 from __future__ import annotations
@@ -37,11 +28,10 @@ _ENFORCING_CALLS = frozenset(
 
 
 def _is_enforcing_call(name: str) -> bool:
-    """Whether a call by this name decides access on a permission key.
+    """Whether a call by this name decides access.
 
-    The name test catches module-local wrappers (``_require_module_permission``)
-    without naming each one here — a list of approved wrapper names would go
-    stale the first time a module wrote its own.
+    Besides ``_ENFORCING_CALLS``, any name containing "permission" counts, so
+    module wrappers need no list.
     """
     return name in _ENFORCING_CALLS or 'permission' in name.lower()
 
@@ -49,9 +39,9 @@ def _is_enforcing_call(name: str) -> bool:
 def _manifest_permission_keys(modules_root: Path) -> dict[str, str]:
     """Every permission key declared in a manifest, mapped to its module.
 
-    Two shapes are in use: a bare list of strings, and a list of objects
-    carrying ``key`` plus the labels the roles matrix renders.
+    An entry is a bare string or an object with ``key``.
     """
+
     keys: dict[str, str] = {}
     for manifest in sorted(modules_root.glob('*/manifest.json')):
         try:

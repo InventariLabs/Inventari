@@ -1,20 +1,10 @@
-"""Neutral enums for LLM providers, wire protocols, and capabilities.
+"""Enums for LLM providers, wire protocols and capabilities.
 
-The string values are load-bearing: persisted in ``ai_connections.provider``
-(varchar) and mirrored as identity in the frontend type union
-(``frontend/src/types/ai.ts``). Renaming a value is a breaking change.
+The string values are persisted in ``ai_connections.provider`` and mirrored in
+``frontend/src/types/ai.ts``: renaming one is a breaking change.
 
-Two-level model:
-- ``LlmProvider`` (17 values) — what the user picks in the UI: sixteen
-  model providers, mostly OpenAI-compatible ones that differ only by
-  ``api_base_url``, and the Jina page reader, which is no model at all.
-- ``LlmProtocol`` (3 values) — the wire protocol the client speaks. The
-  factory dispatches on protocol, not provider, so adding a new provider
-  that speaks OpenAI-compat is a one-line descriptor change with zero
-  backend client code.
-
-Provider → protocol mapping lives in ``protocol_for()`` below; the factory
-imports it (single source of truth).
+``LlmProvider`` is what the user picks; ``LlmProtocol`` is what the client
+speaks, and the factory dispatches on the protocol (``protocol_for``).
 """
 
 from __future__ import annotations
@@ -63,7 +53,6 @@ class LlmProtocol(StrEnum):
     GOOGLE = 'google'
 
 
-# Single source of truth for provider → protocol. The factory imports this.
 _OPENAI_COMPATIBLE_PROVIDERS: frozenset[str] = frozenset(
     {
         LlmProvider.OPENAI.value,
@@ -87,15 +76,9 @@ _OPENAI_COMPATIBLE_PROVIDERS: frozenset[str] = frozenset(
 def protocol_for(provider: str) -> LlmProtocol | None:
     """Return the wire protocol for *provider*.
 
-    Unknown providers default to OPENAI_COMPATIBLE — the safest assumption,
-    since the OpenAI chat/completions shape is the de-facto standard.
-
-    Providers without an LLM wire protocol answer ``None``: the Jina reader
-    is a page-fetch service, not a model, so there is no adapter to
-    dispatch to. The client factory refuses such a connection with a
-    sentence rather than guess OpenAI-compatible — which is also what
-    keeps the create form honest: a fixed-endpoint service owes no
-    base URL.
+    Unknown providers default to OPENAI_COMPATIBLE, the de-facto standard.
+    The Jina reader is not a model and answers ``None``: the client factory
+    refuses it, and the create form asks it for no base URL.
     """
     if provider == LlmProvider.JINA.value:
         return None
@@ -107,18 +90,15 @@ def protocol_for(provider: str) -> LlmProtocol | None:
 
 
 class LlmCapability(StrEnum):
-    """Tags describing what a connection can do.
+    """What an AI connection can do.
 
-    Stored as ``list[str]`` JSONB on ``AiConnection``, so adding a new
-    capability tag is a no-op at the schema layer. The registry resolver
-    refuses connections whose ``capabilities`` list does not include the
-    purpose's required capability.
+    A purpose is served only by a connection that declares its required
+    capability.
     """
 
     VISION = 'vision'
     TEXT = 'text'
-    # A page-fetch key: the connection carries credentials for an external
-    # reader, not a model. A purpose with this capability never builds an
-    # LlmClient — the consumer reads the key and fetches itself.
+    # A page-fetch key for an external reader: a purpose with this capability
+    # builds no LlmClient, the consumer reads the key and fetches itself.
     URL_FETCH = 'url_fetch'
     # Future: EMBEDDING, TTS, STT

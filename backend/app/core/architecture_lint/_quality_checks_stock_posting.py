@@ -1,22 +1,19 @@
 """Guardrail: a stock record's quantity changes only in the shared writer.
 
-Every change to ``Item.quantity`` writes its movement and its cost layer in
-the same transaction, and a single record's change goes through
-``apply_quantity_change_async`` (``backend/AGENTS.md``, "Stock Posting
-Rules"). A bare ``item.quantity = ...`` moves the number and leaves the
-journal without a word about it, so the check refuses one anywhere else, with
-or without a posting beside it: whether a posting is sure to follow a write
-is not something a script can read off the code. In the writer it accepts the
-one write of ``item``; that the writer posts it is held by
+Every change to ``Item.quantity`` writes its movement and cost layer in the same
+transaction, and a single record's change goes through
+``apply_quantity_change_async`` (``backend/AGENTS.md``, "Stock Posting Rules").
+A bare ``item.quantity = ...`` anywhere else is refused, with or without a
+posting beside it: a script cannot tell that a posting surely follows. In the
+writer one write of ``item`` is accepted; that it posts it is held by
 ``tests/integration/test_a_record_change_leaves_its_move_and_its_cost.py``.
 
 ``quantity`` is also a column of document lines, promises, cost layers and
-shopping lists, so an assignment is judged only when its receiver is known to
-be a stock record: a name annotated ``Item``, or bound to ``Item(...)``,
+shopping lists, so a write counts only when the receiver is known to be a stock
+record: a name annotated ``Item``, or bound to ``Item(...)``,
 ``db.get(Item, ...)``, a ``select(Item)`` or a function that returns one, and
-a loop over any of these. A receiver the file does not identify is left
-alone. Not read: ``setattr``, a bulk ``update(Item)`` and the ``quantity=``
-of a constructor.
+loops over these. ``setattr``, a bulk ``update(Item)`` and a constructor's
+``quantity=`` are not read.
 """
 
 from __future__ import annotations
@@ -128,9 +125,8 @@ def _record_quantity_writes(
     aliases: set[str],
     getters: set[str],
 ) -> list[tuple[ast.Attribute, str]]:
-    """The ``.quantity`` targets assigned on a record, and its name, in source order.
-
-    A name rebound to something else stops being a record there.
+    """The ``.quantity`` targets assigned on a record, with its name, in source
+    order. A name rebound to something else stops being a record there.
     """
     records: set[str] = set()
     writes: list[tuple[ast.Attribute, str]] = []

@@ -1,9 +1,5 @@
-"""Module-boundary checks: cross-module imports + Depends(get_db) in async def.
-
-These two checks live together because they both guard the *module boundary*
-contract — cross-module imports must use the public API, and async endpoints
-must use ``get_async_db``. Splitting them would scatter closely-related
-checks across two files.
+"""Module-boundary checks: cross-module imports and ``Depends(get_db)`` in
+``async def``.
 """
 
 from __future__ import annotations
@@ -27,23 +23,10 @@ from ._constants import (
 
 
 def _is_cross_module_import_whitelisted(module_path: str) -> bool:
-    """Check if a cross-module import targets an approved public API symbol.
-
-    Approved public API patterns (per AGENTS.md Cross-Module API Contracts):
-    - `<other_module>_api` — the single public API entry point
-    - `<other_module>.exceptions` — exception types for error handling
-    - `<other_module>.schemas` — DTOs and request/response schemas
-
-    Each of those is one module deep, and the API one is named after the
-    module it belongs to. Both conditions are checked. Matching the `_api`
-    suffix alone honoured any file that ended in it, wherever it sat and
-    whatever it was named: `app.modules.maker.secret_internal_api` passed,
-    and so did a file inside maker named after somebody else's module. The
-    contract names one door per module, not a naming convention that opens
-    every file adopting it.
-
-    Only applies to paths under `app.modules.*` — Core paths (e.g.
-    `app.core.public_api`) are out of scope for cross-module checks.
+    """Whether a cross-module import targets an approved public API (AGENTS.md,
+    Cross-Module API Contracts): ``<module>_api``, ``<module>.exceptions`` or
+    ``<module>.schemas``, one module deep, the API file named after its own
+    module. Only ``app.modules.*`` paths can match.
     """
     parts = module_path.split('.')
     if len(parts) != 4:
@@ -66,37 +49,15 @@ def _imported_modules(
 ) -> list[str]:
     """Every absolute module path an import statement names, resolved.
 
-    Both node types, because Python has two ways to write the same reach:
-    ``from app.modules.maker.bom_tree import X`` and
-    ``import app.modules.maker.bom_tree``. This check read only the first
-    for as long as it existed, which made the second a way through a gate
-    that was otherwise thorough.
+    Relative imports climb against *package_parts* (the importing file's
+    package) and are judged only once joined. When the address is the modules
+    package (*modules_prefix*) or another module's package, each bound name is
+    its own address. ``importlib``, ``__import__`` and ``sys.modules`` are out
+    of an AST gate's reach.
 
-    One rule for both writings, absolute and relative: the dots and the
-    module the statement names are joined into a single address first
-    (relative imports climb against *package_parts* — the absolute package
-    of the file the import sits in — one dot is the file's own package,
-    each further dot one level up, the way ``importlib.util.resolve_name``
-    would), and only the joined address is judged. Resolving first is what
-    keeps the two spellings of the same statement from taking two code
-    paths: ``from ...modules import warehouse`` and ``from app.modules
-    import documents`` join to the same address, land exactly on the
-    modules package (*modules_prefix*), and there the bound names are the
-    reach — each names a child module nothing vouches for, so each stands
-    on its own. Any other address is the reach itself, bound names
-    included. What no import statement can show — ``importlib``,
-    ``__import__``, ``getattr`` over ``sys.modules`` — is out of an AST
-    gate's reach by definition and stays with runtime supervision, the
-    same place a bare ``import app.modules`` was left.
-
-    *bound_submodule* answers, for a resolved package and a bound name,
-    whether that name is a module or package inside it. When given,
-    ``from app import config`` and ``from app.core import db_facade``
-    resolve to the child module they bind rather than stopping at the
-    parent package: otherwise a baseline entry for ``app.core`` covers every
-    helper the package will ever hold. A name that is not a child module is
-    a symbol from the package's ``__init__``, and the package itself stays
-    the address.
+    *bound_submodule* says whether a bound name is a child of the package. When
+    given, ``from app.core import db_facade`` resolves to the child, so a
+    baseline entry for ``app.core`` does not cover every helper in it.
     """
     if isinstance(node, ast.Import):
         return [alias.name for alias in node.names]
@@ -106,19 +67,15 @@ def _imported_modules(
     def address(join_to: list[str]) -> list[str]:
         joined = '.'.join(join_to)
         if joined == prefix:
-            # The statement binds the modules package itself: each bound
-            # name is another module, known only by the name it binds.
+            # The modules package itself: each bound name is another module.
             return [f'{prefix}.{alias.name}' for alias in node.names]
         if (
             isinstance(node, ast.ImportFrom)
             and len(join_to) == len(modules_prefix) + 1
             and '.'.join(join_to[: len(modules_prefix)]) == prefix
         ):
-            # The statement binds another module's package: each bound
-            # name is a file inside it — a sanctioned door or a private
-            # file — and each is its own address, judged on its own. A
-            # door and a private file bound by one statement are judged
-            # separately, never covered by the door's name.
+            # Another module's package: each bound name is judged on its own,
+            # so a sanctioned door never covers a private file beside it.
             return [f'{joined}.{alias.name}' for alias in node.names]
         if bound_submodule is not None:
             children = [
@@ -149,27 +106,11 @@ def _imported_modules(
 
 
 def _check_cross_module_imports(modules_root: Path) -> list[str]:
-    """Flag imports from modules/other_module/ (must use public API).
+    """Flag imports from another module that bypass its public API.
 
-    A statement is judged by everything it can name, name by name. Most
-    statements name one address, but the package form — ``from
-    app.modules.other import other_api, services`` — resolves to another
-    module's package while binding its files: each bound name becomes its
-    own address, so a sanctioned door passes and a private file bound by
-    the same statement is still reported. What an AST gate cannot see at
-    all — ``importlib.import_module``, ``__import__``, ``getattr`` over
-    ``sys.modules`` — is out of scope here by nature and rests on runtime
-    supervision.
-
-    What the walk cannot reach is a different matter and is named rather
-    than skipped: ``Path.rglob`` stops at a symlinked directory and
-    ``ast.parse`` gives up on a file that is not valid Python, so both
-    would end in a silent ``continue`` — and "Architecture lint passed"
-    over a tree nobody read is the report a certification review is run
-    on. The gaps come back as ``::warning`` entries, the recipe ``module
-    validate`` already uses: the tool says what it did not read, the exit
-    code stays with the findings, and whether what sits behind the link
-    belongs to this module is the reviewer's call.
+    Every name a statement can reach is judged on its own. What the walk cannot
+    read (a symlinked directory or broken link, a file that is not valid
+    Python) is reported as ``::warning``, never skipped silently.
     """
     errors: list[str] = []
     unread: list[str] = []
@@ -178,10 +119,8 @@ def _check_cross_module_imports(modules_root: Path) -> list[str]:
         if not module_dir.is_dir() or module_dir.name.startswith('_'):
             continue
         for linked in sorted(module_dir.rglob('*')):
-            # Not `is_dir()`: a link whose target this process cannot see
-            # (a host path inside a container, a package installed
-            # elsewhere) resolves to nothing and would drop out of the
-            # report exactly where the report matters most.
+            # Not `is_dir()`: a link whose target this process cannot see would
+            # drop out of the report.
             if linked.is_symlink() and not linked.is_file():
                 target = os.readlink(linked)
                 kind = 'symlinked directory' if linked.is_dir() else 'broken symlink'
@@ -237,9 +176,8 @@ def _is_cross_module_reach(
 ) -> bool:
     """True when *module_path* names a package or file of another module.
 
-    The package name is the one the checked root actually has, not an
-    assumed one: a root mounted as ``plugins`` resolves and reports as
-    ``app.plugins.*``.
+    The prefix is the checked root's own name: a root mounted as ``plugins``
+    reports as ``app.plugins.*``.
     """
     parts = module_path.split('.')
     depth = len(modules_prefix)
@@ -251,13 +189,8 @@ def _is_cross_module_reach(
 
 
 def _is_child_module(app_root: Path, package: str, name: str) -> bool:
-    """Whether *name* is a module or package inside *package* on disk.
-
-    ``from app import config`` and ``import app.config`` are one reach written
-    two ways, and ``from app.core import db_facade`` reaches
-    ``app.core.db_facade`` rather than the whole ``app.core`` package. The tree
-    decides, because only the tree knows the difference between a bound
-    submodule and a symbol a package exports from its ``__init__``.
+    """Whether *name* is a module or package inside *package* on disk; only the
+    tree tells a submodule from a symbol of ``__init__``.
     """
     if package != 'app' and not package.startswith('app.'):
         return False
@@ -270,33 +203,17 @@ def _is_child_module(app_root: Path, package: str, name: str) -> bool:
 def collect_module_surface_imports(
     modules_root: Path,
 ) -> dict[str, dict[str, tuple[Path, int]]]:
-    """Every import a shipped module makes outside the declared module surface.
+    """Every import a shipped module makes outside the declared module surface,
+    as ``{module: {import path: (first file, line)}}``.
 
-    Returns ``{module: {import path: (first file, line)}}``. The surface is
-    the one the install-time scan enforces on an installed module
-    (``app.core.contracts``, ``app.core.public_api``, ``app.core.module_sdk``,
-    plus the module's own package), so the two gates cannot drift: the same
-    ``on_module_import_surface`` answers both.
+    The surface is what ``on_module_import_surface`` tells the install-time scan,
+    so the two gates cannot drift. Everything else under ``app.`` counts,
+    including another module's public-API door; a sibling path that is not a door
+    is ``_check_cross_module_imports``'s. Imports outside ``app.`` are the
+    capability map's business. Unparseable files are skipped here (the
+    cross-module walk names them).
 
-    Everything under ``app.`` outside that surface is counted, including the
-    top package itself and *another* module's permitted public-API door: a
-    sibling API is an exception to the same surface, so it is frozen here with
-    the same reason and growth gate. A sibling path that is not one of those
-    doors is left to ``_check_cross_module_imports``, which already refuses it
-    — counting it here too would put one refusal on two lists. Imports outside
-    ``app.`` (``fastapi``, ``sqlalchemy``, …) are the capability map's
-    business.
-
-    Relative imports are resolved before they are judged (``from ...core.deps
-    import x`` in a module file is ``app.core.deps``), because the two
-    spellings of one reach must not take two code paths. A file that cannot be
-    parsed is skipped here — the cross-module walk names it as "not read", and
-    a second silent answer to the same question is how one of the two gates
-    ends up lying.
-
-    One import is not a reach at all: a models file naming a Core model under
-    ``if TYPE_CHECKING:``, which is how a relationship to a Core table gets a
-    type. It never runs; the same import outside that block is counted.
+    A models file naming a Core model under ``if TYPE_CHECKING:`` is not counted.
     """
     modules_prefix: tuple[str, ...] = ('app', modules_root.name)
     modules_package = '.'.join(modules_prefix)
@@ -306,9 +223,8 @@ def collect_module_surface_imports(
     for module_dir in sorted(modules_root.iterdir()):
         if not module_dir.is_dir() or module_dir.name.startswith('_'):
             continue
-        # Every module gets an entry, even a clean one: the caller uses
-        # "module absent" for "the directory is gone", and a module that paid
-        # its whole list should read as an empty block, not a missing one.
+        # Clean modules get an entry too: the caller reads "module absent" as
+        # "the directory is gone".
         module_entries = found.setdefault(module_dir.name, {})
         for py_file in sorted(module_dir.rglob('*.py')):
             if _is_test_file(py_file, modules_root) or '__pycache__' in _rel_parts(
@@ -342,17 +258,15 @@ def collect_module_surface_imports(
                     if module_path.startswith(
                         modules_package + '.'
                     ) and not _is_cross_module_import_whitelisted(module_path):
-                        # Another module's file that is not one of its public
-                        # doors: the cross-module check already refuses it.
+                        # The cross-module check already refuses it.
                         continue
                     module_entries.setdefault(module_path, (py_file, node.lineno))
     return found
 
 
 def _type_only_imports(tree: ast.Module) -> set[ast.AST]:
-    """The imports standing in the body of an ``if TYPE_CHECKING:`` block.
-
-    The ``else`` branch runs, so it is not one of them.
+    """The imports in the body of an ``if TYPE_CHECKING:`` block; the ``else``
+    branch runs.
     """
     return {
         child
@@ -368,19 +282,14 @@ def _type_only_imports(tree: ast.Module) -> set[ast.AST]:
 def _check_module_import_surface(
     modules_root: Path, baseline: dict[str, set[str]]
 ) -> list[str]:
-    """App imports a shipped module makes outside the SDK, frozen by module.
+    """App imports a shipped module makes outside the SDK, frozen by module in
+    ``module_import_surface_baseline.txt``.
 
-    The install-time scan lets a module installed from outside reach only
-    ``app.core.contracts``, ``app.core.public_api`` and
-    ``app.core.module_sdk``; the modules this repository ships predate that
-    door, so their current reaches are recorded in
-    ``module_import_surface_baseline.txt`` and this check holds them to it.
-    A new path, a module that grew a line, or an entry whose import was fixed
-    all fail: the list only ever shrinks, and the way to shrink it is to move
-    the import to the SDK — an additive change the SDK snapshot covers. A
-    sibling module's public API is an exception of the same kind: it is legal
-    to call, but a new dependency still needs a written decision.
+    Modules installed from outside may reach only ``app.core.contracts``,
+    ``app.core.public_api`` and ``app.core.module_sdk``. A new path or a stale
+    entry fails: the list only shrinks.
     """
+
     live = collect_module_surface_imports(modules_root)
     errors: list[str] = []
 

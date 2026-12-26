@@ -1,28 +1,17 @@
-"""core_api snapshot: additive-only stability enforcement for the facade.
+"""core_api snapshot: additive-only stability for the facade.
 
-``contracts_snapshot.json`` freezes the *shapes* modules exchange with the
-core; this freezes the *surface* they call. The two were never the same
-guarantee, and only one of them existed: a rename, a dropped namespace or a
-parameter that quietly became required passed every gate in the repository,
-because no file recorded what the facade looked like yesterday. In-tree
-modules were repaired in the same commit and never noticed. A module living
-outside this repository finds out at runtime, in front of a user.
-
-The policy mirrors the DTO snapshot, because the failure is the same shape:
+``contracts_snapshot.json`` freezes the shapes modules exchange with the core;
+this freezes the surface they call, which a module outside this repository
+otherwise finds broken only at runtime.
 
 - removed namespace / method                       -> ::error
 - parameter removed, renamed or reordered          -> ::error
 - optional parameter becoming required             -> ::error
 - new *required* parameter                         -> ::error
 
-Additive changes pass silently: new namespaces, new methods, new optional
-parameters, and required -> optional relaxations.
-
-**The deprecation window is the way through.** A method registered in
-``app.core._core_api_deprecations`` may be removed without an error — that
-registry is a dated, reviewed promise that the surface is going away, and
-honouring it is the point of writing one. Removing a method that was never
-registered is what this gate refuses, and the message says so.
+New namespaces, methods and optional parameters, and required -> optional,
+pass. A method registered in ``app.core._core_api_deprecations`` may be removed
+without an error.
 
 Regenerate after an intentional, additive change:
 
@@ -38,8 +27,7 @@ from typing import Any
 
 SNAPSHOT_VERSION = 1
 
-#: Parameter kinds that a caller can pass positionally or by name. ``self``
-#: is dropped; ``*args``/``**kwargs`` are recorded but carry no default.
+#: Not recorded as a parameter.
 _SKIPPED = {'self'}
 
 
@@ -146,8 +134,8 @@ def _diff_methods(
     errors: list[str] = []
     for name in sorted(old_methods):
         if name not in new_methods:
-            # A removal that went through the deprecation window is the
-            # window working, not a breaking change.
+            # Removal after the deprecation window is not a breaking change.
+
             if f'{class_name}.{name}' in deprecated:
                 continue
             errors.append(

@@ -1,13 +1,8 @@
 """Core isolation check: Core must not import feature modules.
 
-``app/core/**`` importing ``app.modules.*`` inverts the dependency
-direction — feature modules depend on Core, never the other way around.
-Cross-cutting capabilities owned by a module are exposed to Core through a
-registry (e.g. :mod:`app.core.period_guard`) or a cross-module public API
-(``*_api.py``), never by direct import from Core.
-
-Zero baseline: the single historical violation (Core → warehouse periods)
-has since been removed. New violations are ``::error``.
+A module's capability reaches Core through a registry
+(e.g. :mod:`app.core.period_guard`) or a cross-module ``*_api.py``, never by a
+direct import. No baseline: every new violation is ``::error``.
 """
 
 from __future__ import annotations
@@ -17,14 +12,12 @@ from pathlib import Path
 
 from ._constants import _is_test_file, _rel
 
-#: Imports of a feature module from Core that are deliberate and gated — the
-#: caller checks the module is enabled first and degrades when it is not. They
-#: are listed here rather than silently tolerated so that adding a new one is a
-#: decision someone makes on purpose, in review.
+#: Deliberate imports of a module from Core: the caller checks the module is
+#: enabled and degrades when it is not. Listed, so a new one is a reviewed
+#: decision.
 GATED_EXCEPTIONS: frozenset[tuple[str, str]] = frozenset(
     {
-        # Onboarding and profile switching apply a documents preset only when
-        # the warehouse module is enabled for the organization.
+        # A documents preset, only when warehouse is enabled for the org.
         ('app/services/onboarding_service.py', 'app.modules.warehouse'),
         ('app/services/profile_switch_service.py', 'app.modules.warehouse'),
         # Barcode lookup falls back to Open Food Facts when nutrition is on.
@@ -42,11 +35,9 @@ def _is_gated_exception(rel_path: object, module_path: str) -> bool:
 
 
 def _check_core_module_imports(core_dir: Path) -> list[str]:
-    """Emit ``::error`` for ``app.modules.*`` imports inside a Core directory.
+    """``::error`` for ``app.modules.*`` imports inside a Core directory.
 
-       Applied to ``app/core/``, ``app/services/`` and ``app/api/``: all three are
-       Core, and confining the rule to ``app/core/`` left the actual violations
-    unguarded — every one found by lived in services or api.
+    ``app/core/``, ``app/services/`` and ``app/api/`` are all Core.
     """
     errors: list[str] = []
     for py_file in sorted(core_dir.rglob('*.py')):

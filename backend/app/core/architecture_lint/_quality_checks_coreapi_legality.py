@@ -1,17 +1,11 @@
 """CoreAPI facade signature legality check (Guardrail 4).
 
-Every type named in a public CoreAPI method signature must be importable
-from a source a community module may legally reference: ``app.core.*``
-(contracts, public_api), the Python stdlib typing surface, or
-``AsyncSession``. Types from ``app.schemas`` / ``app.i18n`` / ``app.models``
-/ ``app.services`` make the facade unusable for external modules — importing
-them trips the module-boundary linter, so the caller is left duck-typing.
-With ``from __future__ import annotations`` such leaks never crash at
-runtime, which is why they need a dedicated lint gate.
+A type in a public CoreAPI signature must be one a community module may import:
+``app.core.*``, stdlib typing or ``AsyncSession``. Anything from ``app.schemas``,
+``app.i18n``, ``app.models`` or ``app.services`` leaves the caller duck-typing,
+and under ``from __future__ import annotations`` nothing fails at runtime.
 
-Baselined findings emit ``::notice``; new findings emit ``::error`` and fail
-the lint run. Baseline keys have the form
-``relative/path.py::ClassName.method::TypeName``.
+Baseline keys are ``relative/path.py::ClassName.method::TypeName``.
 """
 
 from __future__ import annotations
@@ -40,8 +34,7 @@ _ALLOWED_IMPORT_PREFIXES = (
 # sqlalchemy is Core-internal; only the session handle is signature-legal.
 _ALLOWED_SQLALCHEMY_MODULE = 'sqlalchemy.ext.asyncio'
 _ALLOWED_SQLALCHEMY_NAMES = frozenset({'AsyncSession'})
-# pydantic models themselves belong in contracts; only the base class is
-# acceptable in signatures (e.g. generic helpers).
+# pydantic models belong in contracts; only the base class is legal here.
 _ALLOWED_PYDANTIC_NAMES = frozenset({'BaseModel'})
 
 _BUILTINS = set(dir(_builtins_module)) | {'None'}
@@ -65,8 +58,7 @@ def _module_level_names(tree: ast.Module) -> set[str]:
 def _import_sources(tree: ast.AST) -> dict[str, str]:
     """Map every imported name to its source module.
 
-    TYPE_CHECKING imports are included on purpose: they are still part of
-    the contract a caller must satisfy to type-check against the facade.
+    ``TYPE_CHECKING`` imports included: a caller needs them to type-check.
     """
     sources: dict[str, str] = {}
     for node in ast.walk(tree):
@@ -92,11 +84,8 @@ def _is_allowed(name: str, module: str) -> bool:
 
 
 def _annotation_names(expr: ast.AST) -> set[str]:
-    """All bare names referenced by an annotation expression.
-
-    Attribute roots are included (``pagination.X`` yields ``pagination``);
-    string constants (Literal values, forward-ref contents) are not names
-    and are skipped by construction.
+    """Bare names an annotation references, attribute roots included; string
+    constants are not names.
     """
     return {n.id for n in ast.walk(expr) if isinstance(n, ast.Name)}
 
@@ -104,10 +93,8 @@ def _annotation_names(expr: ast.AST) -> set[str]:
 def _iter_public_functions(
     node: ast.AST, prefix: str = ''
 ) -> Iterator[tuple[str, ast.FunctionDef | ast.AsyncFunctionDef]]:
-    """Yield ``(qualname, funcdef)`` for public module functions and methods.
-
-    Private (``_``-prefixed) callables are Core-internal and exempt; nested
-    functions are implementation details and are not descended into.
+    """Yield ``(qualname, funcdef)`` for public module functions and methods,
+    not ``_``-prefixed or nested ones.
     """
     for child in ast.iter_child_nodes(node):
         if isinstance(child, ast.ClassDef):
@@ -137,11 +124,8 @@ def _func_annotations(func: ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.
 def _check_coreapi_signature_legality(
     public_api_dir: Path, baseline: set[str] | None = None
 ) -> list[str]:
-    """Emit ``::error`` when CoreAPI signatures reference non-importable types.
-
-    Public methods of ``app/core/public_api/*.py`` may only annotate with
-    types a community module can legally import (see module docstring).
-    Findings present in *baseline* are downgraded to ``::notice``.
+    """``::error`` for CoreAPI signature types a community module cannot import;
+    ``::notice`` for those in *baseline*.
     """
     baseline = baseline or set()
     findings: list[str] = []
@@ -165,8 +149,7 @@ def _check_coreapi_signature_legality(
                         continue
                     module = sources.get(name)
                     if module is None:
-                        # Unresolved (forward ref to a name never imported) —
-                        # not a legality finding; broken refs are mypy's job.
+                        # An unresolved forward ref is mypy's job.
                         continue
                     if _is_allowed(name, module):
                         continue

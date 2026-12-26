@@ -1,27 +1,13 @@
 """An endpoint that touches the database must hold the tenant in its hand.
 
-ADR-008 counts ``_require_org()`` in routers as a layer of isolation. It
-was not a layer, it was a habit: nothing anywhere failed when an endpoint
-took a database session and never went near the organization. The layer
-that was supposed to back it up — ``AsyncModuleScopedSession``, the only
-one that filters by itself — runs in three background jobs and nowhere in
-the request path.
+An endpoint taking a database session must use, in its body, something that
+carries the tenant. This does not prove the query is filtered (a service does
+that), but without a carrier nothing can scope.
 
-What this checks, stated narrowly enough to be true: an endpoint that
-takes a database session must *use*, in its body, something that carries
-the tenant. Not that the query ends up filtered — an endpoint hands the
-work to a service and the filter happens there — but that the endpoint
-had the tenant to hand it. An endpoint with no carrier at all cannot
-scope anything, whatever the service does.
-
-Endpoints of a module's declared public router are global by design and
-skipped: ``define_module(public_router=…)`` or ``register_public_routes``
-in ``module.py`` says so, and each of them takes its organization from the
-token it was called with. The baseline holds the rest of the endpoints that
-legitimately have no organization: superuser views that span tenants by
-definition and everything that runs before a session exists (login,
-registration, password reset). They are the answer to "which endpoints are
-global", written down instead of assumed.
+A module's declared public router (``define_module(public_router=…)`` or
+``register_public_routes``) is global by design and skipped: those endpoints
+take the organization from their token. Other global endpoints (superuser
+views, anything before a session exists) are listed in the baseline.
 """
 
 from __future__ import annotations
@@ -33,10 +19,8 @@ from pathlib import Path
 from ._constants import _is_test_file, _rel, _rel_parts
 from ._run_cache import once_per_run
 
-#: Names that carry the tenant into the work an endpoint delegates.
-#: ``current_user``/``user_context`` carry it indirectly — the service
-#: reads ``organization_id`` off them — which is weaker than passing the
-#: id, and is the shape most of the tree uses.
+#: Names that carry the tenant into delegated work. ``current_user``/
+#: ``user_context`` do it indirectly (the service reads ``organization_id``).
 _TENANT_CARRIERS = (
     'require_org',
     'organization_id',
@@ -49,8 +33,7 @@ _TENANT_CARRIERS = (
     'ctx',
 )
 
-#: Parameter annotations and defaults that mean "this endpoint reads or
-#: writes the database".
+#: Signature text meaning "this endpoint uses the database".
 _SESSION_HINTS = ('AsyncSession', 'Session', 'get_async_db', 'get_db')
 
 _HTTP_METHODS = frozenset({'get', 'post', 'put', 'patch', 'delete'})
@@ -72,18 +55,16 @@ def _takes_session(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     return any(hint in signature for hint in _SESSION_HINTS)
 
 
-#: ``actor_user_id=current_user.id`` names who acted for the journal. It
-#: says nothing about the organization -- the call may pass ``None`` for it
-#: -- so it does not make ``current_user`` a carrier.
+#: ``actor_user_id=current_user.id`` only names the journal actor, not the
+#: organization, so it does not count as a carrier.
 _JOURNAL_ACTOR = re.compile(r'actor_user_id=(?:current_user|user_context|ctx)\.id\b')
 
 
 def _uses_a_carrier(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
-    """Whether the body — not merely the signature — names a carrier.
+    """Whether the body names a carrier.
 
-    Declaring ``current_user`` and never using it is what an endpoint
-    looks like when the scoping was forgotten, so the signature alone is
-    not evidence.
+    The signature is no evidence: a declared, unused ``current_user`` is what
+    forgotten scoping looks like.
     """
     body = '\n'.join(ast.unparse(statement) for statement in node.body)
     body = _JOURNAL_ACTOR.sub('', body)
@@ -115,10 +96,10 @@ def _declared_public_names(tree: ast.Module) -> set[str]:
 def _public_routers(app_root: Path) -> set[tuple[Path, str]]:
     """``(file, variable)`` of every router a module declares as public.
 
-    A declaration is followed to the file that builds the router: a name
-    ``module.py`` imports from a sibling (``from .router_public import x``),
-    or one it defines itself.
+    Followed to the file that builds it: ``module.py`` itself or a sibling it
+    imports from (``from .router_public import x``).
     """
+
     routers: set[tuple[Path, str]] = set()
     for module_py in sorted(app_root.glob('modules/*/module.py')):
         try:

@@ -1,24 +1,14 @@
 """Guardrail: a new raw ``HTTPException`` raise is a decision, not a habit.
 
-AGENTS.md §3 sends routers through the typed ``AppException`` subclasses —
-``NotFoundException``, ``ForbiddenException``, ``ConflictException``,
-``ValidationException`` — which answer ``detail = {code, message}``. A raw
-``raise HTTPException(...)`` answers ``detail`` as a plain string: the
-client gets a sentence and no code to branch on.
+It answers ``detail`` as a plain string, with no code to branch on; routers use
+the typed ``AppException`` subclasses (AGENTS.md §3). Sites are keyed
+``path::qualname@N``, the Nth raw raise in that function, and the baseline is
+empty.
 
-The tree holds no raw raises any more, and the baseline is empty. A site
-would be keyed ``path::qualname@N`` (the Nth raw raise inside that function),
-and a new one has to be a conscious act: answer through a typed exception, or
-move the baseline and the size ratchet in the same reviewable diff.
-
-Services are held to more: they raise domain errors only
-(``ServiceRejectionError`` and its subclasses, ``EntityNotFoundError``), which
-the handlers in ``app.main`` turn into responses. So a file under
-``app/services`` may not import anything that is, or builds, an HTTP error —
-there is no baseline for that.
-
-The scan is AST-based, so a ``raise HTTPException`` named in a docstring or
-a comment is prose, not a finding.
+Under ``app/services`` even importing anything that is or builds an HTTP error
+is refused, with no baseline: services raise domain errors only
+(``ServiceRejectionError``, ``EntityNotFoundError``), which ``app.main`` turns
+into responses.
 """
 
 from __future__ import annotations
@@ -31,8 +21,7 @@ from ._constants import _is_test_file, _rel_parts
 from ._quality_checks_transaction_ownership import _enclosing_qualname
 from ._run_cache import once_per_run
 
-#: What a service may not import: the HTTP exception classes, and the helpers
-#: that return or raise one.
+#: What a service may not import.
 _HTTP_ERROR_NAMES = frozenset(
     {
         'HTTPException',
@@ -51,11 +40,10 @@ _HTTP_ERROR_NAMES = frozenset(
 
 @dataclass(frozen=True)
 class RawHttpExceptionSite:
-    """One raw ``raise HTTPException(...)``, keyed per site.
+    """One raw ``raise HTTPException(...)``.
 
-    ``ordinal`` is the 1-based position of this raise among the raises in
-    the same function, so a second raw raise added to a baselined function
-    is a new, uncovered site rather than a free rider on the old key.
+    ``ordinal`` (1-based, per function) makes a second raise in a baselined
+    function a new, uncovered site.
     """
 
     rel_path: str
@@ -142,17 +130,12 @@ def _check_http_errors_in_services(roots: list[Path]) -> list[str]:
 def _check_raw_http_exceptions(
     roots: list[Path], baseline: set[str] | None = None
 ) -> list[str]:
-    """Emit ``::error``/``::notice`` per raw ``raise HTTPException``.
-
-    The HTTP errors imported by services are reported with them
-    (:func:`_check_http_errors_in_services`).
+    """``::error``/``::notice`` per raw ``raise HTTPException``, plus the services'
+    HTTP error imports.
 
     Args:
         roots: the directories to scan (``app/``).
         baseline: ``relative/path.py::qualname@N`` sites accepted for now.
-
-    Returns:
-        list[str]: GitHub-PR-formatted annotations.
     """
     accepted = baseline or set()
     entries = _check_http_errors_in_services(roots)

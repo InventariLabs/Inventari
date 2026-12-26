@@ -19,28 +19,17 @@ class LocalStorageProvider(StorageProvider):
     """Stores files on local VPS filesystem."""
 
     def __init__(self, base_path: str | Path):
-        """
-        Initialize local storage.
-
-        Args:
-            base_path: Root directory for files (e.g., '/app/uploads')
-        """
+        """``base_path``: root directory for files (e.g., '/app/uploads')."""
         self.base_path = Path(base_path)
         self.base_path.mkdir(parents=True, exist_ok=True)
 
     def _get_full_path(self, file_path: str) -> Path:
         """
-        Resolve full path with security check (prevent path traversal).
-
-        Args:
-            file_path: Relative path (e.g., 'uploads/2026/02/photo.webp')
-
-        Returns:
-            Full Path object
+        Resolve a relative path, refusing path traversal.
 
         Raises:
             RuntimeError: If path tries to escape base_path (the upload route
-            refuses such a path before it gets here, so no reader sees this)
+            refuses such a path first, so no reader sees this)
         """
         base_resolved = self.base_path.resolve()
         full_path = (self.base_path / file_path).resolve()
@@ -58,7 +47,6 @@ class LocalStorageProvider(StorageProvider):
         full_path = self._get_full_path(file_path)
         full_path.parent.mkdir(parents=True, exist_ok=True)
 
-        # Write file asynchronously
         def _write() -> int:
             file_content.seek(0)
             with open(full_path, 'wb') as f:
@@ -118,10 +106,8 @@ class LocalStorageProvider(StorageProvider):
         expires_in_seconds: int | None = None,
     ) -> str:
         """
-        Get URL to file. For local storage, returns a relative path URL.
-
-        The address is the app's own ``/uploads/<path>`` route, which checks
-        who owns the file before it serves a byte (``app/api/uploads.py``).
+        Get a relative URL to the file: the app's own ``/uploads/<path>`` route,
+        which checks ownership before serving (``app/api/uploads.py``).
         """
         if not await self.exists(file_path):
             raise StoredFileNotFoundError(f'File not found: {file_path}')
