@@ -1,12 +1,17 @@
 import { forwardRef, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { hasModalLayerOpen } from "@/module-sdk";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { useScannerInput } from "@/hooks/useScannerInput";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
 import { useProductSearch } from "@/modules/warehouse/hooks/useProductSearch";
 import { createProductTemplate } from "@/lib/api/productTemplateOptions";
+import { extractApiError } from "@/lib/errors";
 import { placeListPanel, type ListPanelPlace } from "@/module-sdk";
 import { ProductQuickCreatePanel } from "@/modules/shared/components/ProductQuickCreateSearch";
 import { cn } from "@/lib/utils";
@@ -21,11 +26,18 @@ import type { ScannedLot } from "./receiveDraft";
 
 interface Props {
   disabled: boolean;
-  onSelect: (product: ProductSearchResult, lot?: ScannedLot) => void;
+  /** `oneMore`: a code picked it, so it stands for one more unit. */
+  onSelect: (
+    product: ProductSearchResult,
+    lot?: ScannedLot,
+    oneMore?: boolean,
+  ) => void;
   /** A carton's code was read and no product carries it. */
   onCarton: (scanned: ScannedProduct) => void;
   /** Takes the focus as it appears: the sheet it stands in was opened to type. */
   focusOnOpen?: boolean;
+  /** Also takes what a barcode reader types anywhere on the page. */
+  hearsScanner?: boolean;
 }
 
 /**
@@ -35,6 +47,8 @@ interface Props {
  * and either clicks a row or presses Enter for the first. Both land on the
  * same callback. The list is the catalogue search the rest of the module
  * uses, so the screen names products the same way every other document does.
+ * With `hearsScanner`, a code read while the focus is elsewhere is answered
+ * the same way, in the order the codes were read.
  *
  * A supplier's GS1 code is read on Enter: the product is found by its GTIN
  * and brings the code's lot and date with it. A GTIN no product has takes the
@@ -48,7 +62,7 @@ interface Props {
  */
 export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
   function ReceiveScanField(
-    { disabled, onSelect, onCarton, focusOnOpen },
+    { disabled, onSelect, onCarton, focusOnOpen, hearsScanner = false },
     ref,
   ) {
     const { t } = useTranslation("warehouse");
@@ -63,10 +77,19 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
     // lot and date wait for the product that is picked or created for it.
     const unknown = useRef<ScannedProduct | null>(null);
     const lotRef = useRef<ScannedLot>();
-    const { query, setQuery, results, isLoading, error, search, selectResult } =
-      useProductSearch({
-        onSelect: (product) => onSelect(product, lotRef.current),
-      });
+    const byCode = useRef(false);
+    const {
+      query,
+      setQuery,
+      results,
+      isLoading,
+      error,
+      search,
+      selectResult,
+      clearSearch,
+    } = useProductSearch({
+      onSelect: (product) => onSelect(product, lotRef.current, byCode.current),
+    });
 
     const typed = query.trim();
     const open = typed.length > 0;
@@ -123,8 +146,10 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
     const choose = (
       product: ProductSearchResult,
       lot = unknown.current?.code === typed ? unknown.current.lot : undefined,
+      oneMore = false,
     ) => {
       setHighlighted(0);
+      byCode.current = oneMore;
       lotRef.current = lot;
       unknown.current = null;
       selectResult(product);
@@ -145,7 +170,9 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
       // that answer is owed the list is not accepted — a barcode entered
       // over a name search would otherwise add the name's first hit.
       if (!isLoading && results.length > 0) {
-        choose(results[Math.min(highlighted, results.length - 1)]);
+        const picked = results[Math.min(highlighted, results.length - 1)];
+        const code = PLAIN_BARCODE.test(typed);
+        choose(picked, undefined, code);
         return;
       }
       // A scanner's Enter arrives the instant its code does, usually before
@@ -153,18 +180,53 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
       // keeps a scan from being a miss — and waiting for the pending answer
       // would drop the scan a person sends while the list is still loading.
       const found = await findScannedProduct(typed);
+      const isCode =
+        found.code !== typed ||
+        PLAIN_BARCODE.test(typed) ||
+        found.product?.barcode === typed ||
+        found.product?.sku === typed;
+      // A name that matched nothing stays as typed, for the person to correct.
+      if (found.product || found.carton || isCode) answer(found, isCode);
+    };
+
+    const answer = (found: ScannedProduct, isCode: boolean) => {
       if (found.product) {
-        choose(found.product, found.lot);
+        choose(found.product, found.lot, isCode);
       } else if (found.carton) {
         onCarton(found);
         setQuery("");
         void search("");
-      } else if (found.code !== typed) {
+      } else {
+        // Nobody has this code: it stands in the field with the offer to
+        // create the product, selected so that the next code replaces it.
         unknown.current = found;
-        setQuery(found.code);
+        flushSync(() => setQuery(found.code));
         void search(found.code);
+        const input = fieldRef.current?.querySelector("input");
+        input?.focus();
+        input?.select();
       }
     };
+    const latestAnswer = useRef(answer);
+    latestAnswer.current = answer;
+    const scans = useRef(Promise.resolve());
+
+    useScannerInput(
+      (code) => {
+        // A question or a sheet over the page is answered first.
+        if (hasModalLayerOpen()) return;
+        setHighlighted(0);
+        clearSearch();
+        scans.current = scans.current.then(async () => {
+          try {
+            latestAnswer.current(await findScannedProduct(code), true);
+          } catch (failure) {
+            toast.error(extractApiError(failure, t("scan.error")));
+          }
+        });
+      },
+      { enabled: hearsScanner && !disabled },
+    );
 
     return (
       <div ref={fieldRef} className="min-w-48 flex-1">

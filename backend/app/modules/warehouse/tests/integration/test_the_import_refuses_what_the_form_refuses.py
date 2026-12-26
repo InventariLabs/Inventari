@@ -102,6 +102,32 @@ class TestImportRefusesWhatTheFormRefuses:
         assert quantities, 'the document kept no lines at all'
         assert all(q > 0 for q in quantities), quantities
 
+    def test_a_quantity_past_the_column_is_a_row_error_that_says_so(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+    ) -> None:
+        doc = _create_doc(
+            client,
+            doc_auth_headers,
+            str(doc_partner.id),
+            str(doc_target_location.id),
+        )
+        resp = client.post(
+            f'/api/v1/warehouse/documents/{doc["id"]}/import-paste',
+            json={
+                'text': 'nazwa,ilosc\nMaka pszenna typ 550,4009876543214',
+                'mapping_json': {'name': 'nazwa', 'quantity': 'ilosc'},
+            },
+            headers=doc_auth_headers,
+        )
+        assert resp.status_code == 200, resp.text
+        [row] = resp.json()['errors']
+        assert row['code'] == 'ITEM_QUANTITY_ABOVE_CEILING'
+        assert '999999999.999' in row['error']
+
     def test_the_refused_row_is_numbered_as_the_preview_numbered_it(
         self,
         client: TestClient,

@@ -215,6 +215,26 @@ describe("useScannerInput", () => {
     expect(onScan).not.toHaveBeenCalled();
   });
 
+  it.each(["ctrlKey", "metaKey"] as const)(
+    "leaves an Enter pressed with %s to the screen's shortcut",
+    (modifier) => {
+      const onScan = vi.fn();
+      renderHook(() => useScannerInput(onScan));
+
+      burst("23456");
+      const enter = new KeyboardEvent("keydown", {
+        key: "Enter",
+        [modifier]: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.body.dispatchEvent(enter);
+
+      expect(onScan).not.toHaveBeenCalled();
+      expect(enter.defaultPrevented).toBe(false);
+    },
+  );
+
   it("emits nothing for a burst while a plain text field has focus", () => {
     const onScan = vi.fn();
     const field = document.createElement("input");
@@ -457,6 +477,32 @@ describe("useScannerInput", () => {
       expect(onScan).toHaveBeenCalledWith("5901234123457");
       expect(enter.defaultPrevented).toBe(true);
       expect(field.value).toBe("20");
+    });
+
+    it("takes a burst in a note inside a marked block and keeps the note", () => {
+      const onScan = vi.fn();
+      const { getByLabelText } = render(
+        <div {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}>
+          <textarea aria-label="note" defaultValue="Wet" />
+        </div>,
+      );
+      const note = getByLabelText("note") as HTMLTextAreaElement;
+      renderHook(() => useScannerInput(onScan));
+
+      note.focus();
+      for (const char of "5901234123457") {
+        press(char, note);
+        note.value += char;
+        vi.advanceTimersByTime(10);
+      }
+      let enter!: KeyboardEvent;
+      act(() => {
+        enter = press("Enter", note);
+      });
+
+      expect(onScan).toHaveBeenCalledExactlyOnceWith("5901234123457");
+      expect(enter.defaultPrevented).toBe(true);
+      expect(note.value).toBe("Wet");
     });
 
     it("takes a single text insertion the same way", () => {

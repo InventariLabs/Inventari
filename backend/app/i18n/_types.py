@@ -170,6 +170,7 @@ class ErrorMessages(TypedDict):
     item_quantity_above_serialized_one: str
     item_quantity_raise_in_virtual_location: str
     counted_quantity_above_ceiling: str
+    document_line_quantity_above_ceiling: str
     item_create_failed: str
     item_update_failed: str
     item_delete_failed: str

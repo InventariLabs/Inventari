@@ -6,6 +6,11 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { serveLocations } from "@/test/serveLocations";
+import {
+  pauseBeforeScan,
+  scanIntoField,
+  scanWithHardwareScanner,
+} from "@/test/scanner";
 import { rememberLastUsedLocations } from "@/modules/warehouse/lib/lastUsedLocations";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import * as modulesCtx from "@/contexts/ModulesContext";
@@ -891,6 +896,129 @@ describe("IssueGoodsPage", () => {
     expect(
       screen.getByText("More than the 20 pcs. in stock at Shelf A"),
     ).toBeInTheDocument();
+  });
+
+  describe("a barcode reader at the desk", () => {
+    const CORN = "5901234123457";
+    const OATS = "4009876543214";
+    let reads = 0;
+
+    /**
+     * A code typed into whatever has the focus, as the reader types it: each
+     * a pull of the trigger of its own, never a double read of the last.
+     */
+    const read = (code: string) => {
+      reads += 1;
+      pauseBeforeScan(reads * 400);
+      const target = document.activeElement;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement
+      )
+        scanIntoField(code, target);
+      else scanWithHardwareScanner(code);
+    };
+    const quantities = () =>
+      screen.queryAllByRole("spinbutton", { name: /^Quantity/ });
+
+    /** Two products, each in one record on Shelf A. */
+    const shelfHolds = () =>
+      vi.spyOn(labelsApi, "scan").mockImplementation(async (code) => {
+        const name = code === CORN ? "Sweetcorn" : "Rolled Oats";
+        return {
+          status: "product_stock",
+          label_code: code,
+          action: "show_stock_actions",
+          stock_summary: {
+            total_quantity: 20,
+            unit: "pcs",
+            template: { id: `pt-${code}`, name },
+            items: [
+              {
+                id: `rec-${code}`,
+                location: "Shelf A",
+                location_id: "shelf-a",
+                expiry_date: null,
+                quantity: 20,
+              },
+            ],
+          },
+        };
+      });
+
+    async function openWriteOff(user: ReturnType<typeof userEvent.setup>) {
+      renderPage();
+      await user.click(
+        screen.getByRole("radio", { name: /Damaged or expired/ }),
+      );
+      await screen.findAllByRole("option", { name: "Shelf A" });
+      await user.selectOptions(
+        screen.getByRole("combobox", { name: "From location" }),
+        "shelf-a",
+      );
+      // The line editor is loaded on its own, and listens once it is there.
+      await screen.findByRole("button", { name: "Scan" });
+      // Away from the picker's stand-in, a select the page does not have.
+      await user.click(document.body);
+    }
+
+    it("adds or counts a product for every code, whatever field has the focus", async () => {
+      shelfHolds();
+      const user = userEvent.setup();
+      await openWriteOff(user);
+
+      read(CORN);
+      await screen.findByText("Sweetcorn");
+      const corn = quantities()[0];
+
+      await user.clear(corn);
+      await user.type(corn, "5");
+      read(OATS);
+      await waitFor(() => expect(quantities()).toHaveLength(2));
+      expect(corn).toHaveValue(5);
+
+      const oats = quantities()[1];
+      await user.click(oats);
+      read(CORN);
+      await waitFor(() => expect(corn).toHaveValue(6));
+      expect(oats).toHaveValue(1);
+
+      const note = screen.getByTestId("scrap-reason-note");
+      await user.type(note, "Wet");
+      read(OATS);
+      await waitFor(() => expect(oats).toHaveValue(2));
+      expect(note).toHaveValue("Wet");
+
+      // A blank row's search field, where Enter would pick the first match.
+      await user.click(screen.getByRole("button", { name: "Add line" }));
+      await user.click(screen.getByRole("combobox", { name: /Item/ }));
+      read(OATS);
+      await waitFor(() => expect(oats).toHaveValue(3));
+      expect(screen.getByRole("combobox", { name: /Item/ })).toHaveValue("");
+
+      // The line's own note, a box of several rows.
+      await user.click(
+        screen.getAllByRole("button", { name: "More fields" })[0],
+      );
+      const lineNote = screen.getByRole("textbox", { name: "Notes" });
+      await user.type(lineNote, "Torn");
+      read(OATS);
+      await waitFor(() => expect(oats).toHaveValue(4));
+      expect(lineNote).toHaveValue("Torn");
+    });
+
+    it("leaves a code read while a dialog lies over the page", async () => {
+      const lookup = shelfHolds();
+      renderPage();
+      await screen.findByRole("button", { name: "Scan" });
+      const dialog = document.body.appendChild(document.createElement("div"));
+      dialog.setAttribute("aria-modal", "true");
+
+      scanWithHardwareScanner(CORN, document.body);
+      dialog.remove();
+
+      expect(lookup).not.toHaveBeenCalled();
+    });
   });
 
   it("on a phone says what the shelf holds of a scanned product", async () => {

@@ -4,6 +4,10 @@ import { useSearchParams } from "react-router-dom";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { Input } from "@/components/ui/Input";
+import {
+  SCANNER_INPUT_ATTRIBUTE,
+  SCANNER_KEEP_ATTRIBUTE,
+} from "@/hooks/useScannerInput";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { LocationCombobox } from "@/module-sdk";
@@ -257,6 +261,7 @@ export function ReceiveHeaderFields({
               wrapperClassName="w-full sm:w-64"
               value={chosenOrderId ?? ""}
               onChange={(event) => onOrderChange(event.target.value)}
+              {...{ [SCANNER_INPUT_ATTRIBUTE]: "" }}
             >
               {orderOptions.map((order) => (
                 <option key={order.id} value={order.id}>
@@ -340,6 +345,7 @@ export function ReceiveHeaderFields({
             value={externalReference}
             onChange={(event) => onExternalReferenceChange(event.target.value)}
             wrapperClassName="sm:col-span-2 lg:col-span-2"
+            {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}
           />
         )}
       </div>

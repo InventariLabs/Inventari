@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
+import { hasModalLayerOpen } from "@/module-sdk";
 import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
+import { useScannerInput } from "@/hooks/useScannerInput";
 import { DocumentLinesEditor } from "@/modules/warehouse/components/DocumentLinesEditor";
 import {
   lineFieldErrors,
@@ -25,7 +27,8 @@ interface DesktopActionLinesProps {
 
 /**
  * The desktop's lines: the document form's line editor — scan or search, the
- * quantity typed on the row. Prices stay out of the way behind one button
+ * quantity typed on the row. A hardware scanner's code is taken wherever the
+ * focus is, unless a dialog lies over the screen. Prices stay out of the way behind one button
  * unless the profile requires them; a move never carries any. A phone never
  * shows this editor, so it loads on its own when the screen is wide.
  */
@@ -55,6 +58,9 @@ export default function DesktopActionLines({
     },
     onLocationScanned,
   });
+  useScannerInput((code) => {
+    if (!hasModalLayerOpen()) scanner.handleCodeScanned(code);
+  });
 
   return (
     <div className="space-y-3">
@@ -71,6 +77,7 @@ export default function DesktopActionLines({
         </div>
       )}
       <DocumentLinesEditor
+        hearsScanner
         lines={workspace.lines}
         {...quickAdd.editorProps}
         scanOpen={scanner.scanOpen}

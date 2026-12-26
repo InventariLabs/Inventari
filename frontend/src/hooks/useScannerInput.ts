@@ -22,7 +22,8 @@ export const SCANNER_WHOLE_ATTRIBUTE = "data-scanner-whole";
  * Mark a field that holds a number the person types — a quantity — yet may
  * have the scanner's keys land in it because it has the focus. The hook takes
  * the scan there too and then puts the field back as it was before the burst,
- * so what the person typed first is still in it.
+ * so what the person typed first is still in it. On a block around several
+ * fields it says the same of every input, textarea and select inside it.
  */
 export const SCANNER_KEEP_ATTRIBUTE = "data-scanner-keep";
 
@@ -58,17 +59,26 @@ function isEditable(target: EventTarget | null): target is HTMLElement {
 }
 
 function optedIn(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
   return (
-    target instanceof HTMLElement &&
-    (target.hasAttribute(SCANNER_INPUT_ATTRIBUTE) || keepsValue(target))
+    target.hasAttribute(SCANNER_INPUT_ATTRIBUTE) ||
+    keepsValue(target) ||
+    (target instanceof HTMLSelectElement && inKeptBlock(target))
   );
 }
 
-function keepsValue(target: EventTarget | null): target is HTMLInputElement {
+type TextField = HTMLInputElement | HTMLTextAreaElement;
+
+function keepsValue(target: EventTarget | null): target is TextField {
   return (
-    target instanceof HTMLInputElement &&
-    target.hasAttribute(SCANNER_KEEP_ATTRIBUTE)
+    (target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement) &&
+    inKeptBlock(target)
   );
+}
+
+function inKeptBlock(target: HTMLElement): boolean {
+  return target.closest(`[${SCANNER_KEEP_ATTRIBUTE}]`) !== null;
 }
 
 /**
@@ -95,12 +105,13 @@ function burstCharacter(event: KeyboardEvent): string | null {
 }
 
 /** Put `value` back the way a person's edit would: React hears it too. */
-function restoreValue(field: HTMLInputElement, value: string) {
+function restoreValue(field: TextField, value: string) {
   if (field.value === value) return;
-  const setter = Object.getOwnPropertyDescriptor(
-    HTMLInputElement.prototype,
-    "value",
-  )?.set;
+  const prototype =
+    field instanceof HTMLTextAreaElement
+      ? HTMLTextAreaElement.prototype
+      : HTMLInputElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
   setter?.call(field, value);
   // Sync, so a handler that reads the field's state next sees it restored.
   flushSync(() => {
@@ -170,7 +181,9 @@ export function useScannerInput(
       const fresh = lastAt !== 0 && now - lastAt < MAX_KEY_GAP_MS;
       imeKey = event.key === "Unidentified";
 
-      if (TERMINATORS.has(event.key)) {
+      // With Ctrl or Cmd, Enter is a shortcut of the screen, never a reader's.
+      const shortcut = event.ctrlKey || event.metaKey;
+      if (TERMINATORS.has(event.key) && !shortcut) {
         const scannerPace =
           Math.max(slowestGap, now - lastAt) < SHORT_CODE_KEY_GAP_MS;
         if (

@@ -8,13 +8,20 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    ValidationInfo,
     field_validator,
     model_validator,
 )
 
 from app.core.contracts import UomInfoDTO
 from app.core.exceptions import ServiceRejectionError
-from app.core.module_sdk import PRICE_MAX, PRICE_SCALE, PaginatedResponse
+from app.core.module_sdk import (
+    PRICE_MAX,
+    PRICE_SCALE,
+    QUANTITY_MAX,
+    PaginatedResponse,
+    stated_quantity,
+)
 
 from ._schemas_import import (  # noqa: F401
     DocumentImportAnalyzeResponse,
@@ -176,6 +183,29 @@ class DocumentLineCreate(BaseModel):
         if v is not None and '\x00' in v:
             raise ServiceRejectionError('text_has_a_null_character')
         return v
+
+    @field_validator('expected_quantity', 'held_quantity')
+    @classmethod
+    def refuse_past_the_column(
+        cls, v: Decimal | None, info: ValidationInfo
+    ) -> Decimal | None:
+        """Refuses a quantity the column cannot hold, naming the line's product."""
+        if v is None or v <= QUANTITY_MAX:
+            return v
+        product = (
+            info.data.get('name') or info.data.get('barcode') or info.data.get('sku')
+        )
+        if product:
+            raise ServiceRejectionError(
+                'document_line_quantity_above_ceiling',
+                product=product,
+                ceiling=stated_quantity(QUANTITY_MAX),
+            )
+        raise ServiceRejectionError(
+            'item_quantity_above_ceiling',
+            quantity=stated_quantity(v),
+            ceiling=stated_quantity(QUANTITY_MAX),
+        )
 
     @model_validator(mode='after')
     def validate_item_or_template(self) -> Self:

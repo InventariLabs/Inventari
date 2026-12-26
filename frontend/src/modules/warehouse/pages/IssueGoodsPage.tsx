@@ -9,6 +9,7 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useReturnTarget } from "@/hooks/useReturnTarget";
+import { SCANNER_KEEP_ATTRIBUTE } from "@/hooks/useScannerInput";
 import type { PartnerRole } from "@/hooks/partnerRoles";
 import { ReasonCodeField } from "@/modules/shared/components/ReasonCodeField";
 import { SCRAP_REASON_CODES } from "@/modules/warehouse/reasonCodes";
@@ -178,17 +179,19 @@ function IssueForm({
         {/* A write-off says why: the code is what a report groups by, and
             the note belongs to the document like any other. */}
         {purpose === "writeOff" && (
-          <ReasonCodeField
-            testId="scrap-reason"
-            label={t("reasons.scrap.label")}
-            codes={SCRAP_REASON_CODES}
-            labelFor={(c) => t(`reasons.scrap.codes.${c}`)}
-            code={workspace.scrapReason.code}
-            onCodeChange={workspace.scrapReason.setCode}
-            note={workspace.notes}
-            onNoteChange={workspace.setNotes}
-            showErrors={errors.reason_code !== undefined}
-          />
+          <div {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}>
+            <ReasonCodeField
+              testId="scrap-reason"
+              label={t("reasons.scrap.label")}
+              codes={SCRAP_REASON_CODES}
+              labelFor={(c) => t(`reasons.scrap.codes.${c}`)}
+              code={workspace.scrapReason.code}
+              onCodeChange={workspace.scrapReason.setCode}
+              note={workspace.notes}
+              onNoteChange={workspace.setNotes}
+              showErrors={errors.reason_code !== undefined}
+            />
+          </div>
         )}
       </Card>
 
