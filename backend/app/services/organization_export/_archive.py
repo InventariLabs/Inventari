@@ -17,7 +17,6 @@ from collections.abc import Iterator
 from contextlib import aclosing
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Connection, Text, cast, func, select
@@ -61,7 +60,7 @@ class Progress:
     done: int = 0
 
 
-def _blank(settings: Any, path: tuple[str, ...]) -> None:
+def _blank(settings: object, path: tuple[str, ...]) -> None:
     for segment in path[:-1]:
         settings = settings.get(segment) if isinstance(settings, dict) else None
     if isinstance(settings, dict) and settings.get(path[-1]):

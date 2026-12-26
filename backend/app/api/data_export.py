@@ -1,6 +1,5 @@
 """An administrator takes a copy of everything the organization has."""
 
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
@@ -8,7 +7,6 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_admin_user
-from app.api.uploads import get_media_user
 from app.core import db_facade
 from app.core.contracts import UserContextDTO
 from app.core.deps import get_async_db, require_org
@@ -16,7 +14,7 @@ from app.core.file_storage.service import FileStorageService
 from app.core.utils import content_disposition
 from app.i18n.service import get_current_lang
 from app.schemas.data_export import DataExportResponse
-from app.services.identity_service import get_current_user_context
+from app.services.identity_service import get_media_user_context
 from app.services.organization_export import _job as export_jobs
 
 router = APIRouter()
@@ -51,14 +49,11 @@ async def read_data_export(
 
 
 async def get_downloading_admin(
-    user: Any = Depends(get_media_user),
-    db: AsyncSession = Depends(get_async_db, scope='function'),
+    current_user: UserContextDTO = Depends(get_media_user_context),
 ) -> UserContextDTO:
     """The administrator following a download link, which carries the refresh
     cookie and no bearer header."""
-    await db.refresh(user, ['organization'])
-    context = await get_current_user_context(current_user=user, db=db)
-    return await get_current_admin_user(context)
+    return await get_current_admin_user(current_user)
 
 
 @router.get('/{job_id}/file', response_model=None)

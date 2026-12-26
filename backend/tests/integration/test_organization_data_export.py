@@ -11,6 +11,7 @@ import zipfile
 from datetime import UTC, datetime, timedelta
 
 import pytest
+import time_machine
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -35,7 +36,7 @@ from app.services.organization_export import _job as export_jobs
 from app.services.organization_export._scope import plan_export
 from app.services.token_service import create_refresh_token
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 URL = '/api/v1/organizations/data-export'
 
@@ -344,6 +345,7 @@ class TestAskingAndDownloading:
         db_session: Session,
         test_user: User,
         auth_headers: dict,
+        frozen_clock: time_machine.Traveller,
         run_job,
     ) -> None:
         job_id = client.post(URL, headers=auth_headers).json()['id']
@@ -359,6 +361,7 @@ class TestAskingAndDownloading:
             'refresh_token',
             create_refresh_token({'sub': str(test_user.id), 'sid': 'download'}),
         )
+        frozen_clock.shift(timedelta(seconds=1))
         answer = client.get(f'{URL}/{job_id}/file')
 
         assert answer.status_code == 200, answer.text

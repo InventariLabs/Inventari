@@ -17,7 +17,6 @@ from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager, suppress
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, select, update
@@ -118,7 +117,7 @@ def spawn(
     return task
 
 
-async def _record_async(db: AsyncSession, job_id: UUID, **values: Any) -> None:
+async def _record_async(db: AsyncSession, job_id: UUID, **values: object) -> None:
     """Write how far the job has got, or how it ended, and commit it."""
     await db.execute(
         update(OrganizationExportJob)
@@ -165,7 +164,7 @@ async def run_job_async(
                 await _record_async(
                     db, job_id, total=progress.total, processed=progress.done
                 )
-            outcome: dict[str, Any] = {
+            outcome: dict[str, object] = {
                 'status': 'done',
                 'file_path': stored_at,
                 'size_bytes': work.result(),
