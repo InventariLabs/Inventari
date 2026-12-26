@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from "react";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { useMemo, useState, type ReactNode } from "react";
+import { act, render, screen, fireEvent, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -382,5 +383,99 @@ describe("ShoppingListDetailPage", () => {
     expect(toBuy.lastElementChild?.lastElementChild).toBe(
       screen.getByTestId("shopping-list-add-row"),
     );
+  });
+
+  /** One line that moves to the other group when the server answers. */
+  const mockMovingLine = () => {
+    let bought = false;
+    let redraw: (bought: boolean) => void = () => {};
+    vi.mocked(useShoppingListDetail).mockImplementation(function useMoving() {
+      const [drawn, setDrawn] = useState(bought);
+      redraw = setDrawn;
+      const list = useMemo(
+        () => ({
+          id: "list-1",
+          name: "Weekly Shopping",
+          items: [
+            {
+              id: "item-1",
+              name: "Milk",
+              quantity: 1,
+              is_purchased: drawn,
+              priority: 0,
+              source: "manual",
+            },
+          ],
+        }),
+        [drawn],
+      );
+      return makeQueryResult(list);
+    });
+    return () => {
+      bought = !bought;
+      act(() => redraw(bought));
+    };
+  };
+
+  const tick = () => screen.getByTestId("purchase-checkbox");
+
+  /** jsdom never matches `:focus-visible`, which a browser gives a key press. */
+  const focusByKeyboard = (element: HTMLElement) => {
+    element.focus();
+    vi.spyOn(element, "matches").mockImplementation(
+      (selector) => selector === ":focus-visible",
+    );
+  };
+
+  describe.each([
+    ["a phone", mockPhoneViewport],
+    ["a desktop", () => {}],
+  ])("on %s", (_, setViewport) => {
+    it("keeps the focus on a tick Space moved to the other group", async () => {
+      setViewport();
+      const answer = mockMovingLine();
+      renderWithRouter("list-1");
+      const user = userEvent.setup();
+
+      for (const pressed of ["true", "false"]) {
+        const before = tick();
+        focusByKeyboard(before);
+        await user.keyboard(" ");
+        answer();
+
+        expect(tick()).not.toBe(before);
+        expect(tick()).toHaveAttribute("aria-pressed", pressed);
+        expect(tick()).toHaveFocus();
+      }
+    });
+
+    it("leaves the focus alone after a pointer's press", async () => {
+      setViewport();
+      const answer = mockMovingLine();
+      renderWithRouter("list-1");
+
+      await userEvent.setup().click(tick());
+      answer();
+
+      expect(tick()).toHaveAttribute("aria-pressed", "true");
+      expect(document.body).toHaveFocus();
+    });
+
+    it("does not pull the focus back from where it went meanwhile", async () => {
+      setViewport();
+      const answer = mockMovingLine();
+      renderWithRouter("list-1");
+      const user = userEvent.setup();
+
+      focusByKeyboard(tick());
+      await user.keyboard(" ");
+      const elsewhere = screen.getByRole("button", {
+        name: /^(Product|Add|Dodaj)$/,
+      });
+      elsewhere.focus();
+      answer();
+
+      expect(elsewhere).toHaveFocus();
+    });
   });
 });

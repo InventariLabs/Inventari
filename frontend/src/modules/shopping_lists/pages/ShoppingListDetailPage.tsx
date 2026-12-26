@@ -30,6 +30,7 @@ import {
   useConvertToPO,
   useUpdateShoppingList,
 } from "../hooks/useShoppingLists";
+import { useTickFocus } from "../hooks/useTickFocus";
 import { PageActions, useRecordOnPhone, type PageAction } from "@/module-sdk";
 import type { ShoppingListWithItems } from "../types/shopping";
 
@@ -121,6 +122,7 @@ export default function ShoppingListDetailPage() {
     error,
     refetch,
   } = useShoppingListDetail(id);
+  const holdTickFocus = useTickFocus(list);
   const toggleMutation = useToggleShoppingItem(id!);
   const clearMutation = useClearPurchasedItems(id!);
   const deleteItemMutation = useDeleteShoppingItem(id!);
@@ -187,6 +189,7 @@ export default function ShoppingListDetailPage() {
     itemId: string,
     currentStatus: boolean,
   ) => {
+    holdTickFocus(itemId, currentStatus);
     try {
       await toggleMutation.mutateAsync({ itemId, currentStatus });
     } catch (error) {

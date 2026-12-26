@@ -115,6 +115,39 @@ test.describe("Shopping Lists — flow", () => {
     await expect(bought).toHaveCount(before + 1, { timeout: 5000 });
   });
 
+  for (const [width, height] of [
+    [390, 844],
+    [1920, 1080],
+  ]) {
+    test(`keeps the keyboard on a ticked line at ${width}px`, async ({
+      page,
+      authenticatedPage,
+    }) => {
+      const { id } = await api.createShoppingList(token, {
+        name: `E2E-List-Tick-${width}-${Date.now()}`,
+      });
+      try {
+        await api.addShoppingListItem(token, id, {
+          name: "E2E-Item-Tick",
+          quantity: 1,
+          unit: "pcs",
+        });
+        await page.setViewportSize({ width, height });
+        await page.goto(`/shopping-lists/${id}`);
+
+        const toggle = page.getByTestId("purchase-checkbox");
+        await toggle.focus();
+        for (const pressed of ["true", "false"]) {
+          await page.keyboard.press("Space");
+          await expect(toggle).toHaveAttribute("aria-pressed", pressed);
+          await expect(toggle).toBeFocused();
+        }
+      } finally {
+        await api.deleteShoppingList(token, id);
+      }
+    });
+  }
+
   test("deletes a shopping list", async ({ page, authenticatedPage }) => {
     // The full name, never its prefix: lists an interrupted run left behind
     // carry the same prefix and would keep the count above zero.
