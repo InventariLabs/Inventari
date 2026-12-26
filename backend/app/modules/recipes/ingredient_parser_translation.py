@@ -11,7 +11,7 @@ from app.core.logging import get_logger
 from app.core.public_api.llm import extract_json_object
 
 from ._types import UsageContext
-from .ingredient_parser_llm import _LANG_NAMES
+from .ingredient_parser_llm import target_language_name
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -67,14 +67,11 @@ async def translate_recipe_metadata_async(
     Returns the originals on any LLM error.
     """
 
-    from app.i18n.service import get_current_lang
-
     from ._llm_client import call_llm_async
 
     db_session: AsyncSession = db
 
-    lang_code = str(get_current_lang())
-    target_language = _LANG_NAMES.get(lang_code, 'English')
+    target_language = target_language_name()
     log.info('Translating recipe metadata → target_language=%s', target_language)
 
     prompt = _METADATA_TRANSLATION_PROMPT.format(

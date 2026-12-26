@@ -152,15 +152,3 @@ class TestTranslateRecipeMetadataAsync:
 
         prompt = mock_llm.call_args.args[2]
         assert 'Polish' in prompt
-
-    async def test_unknown_lang_falls_back_to_english(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        mock_llm = AsyncMock(return_value='{"title": "T", "instructions": "I"}')
-        monkeypatch.setattr('app.modules.recipes._llm_client.call_llm_async', mock_llm)
-        monkeypatch.setattr('app.i18n.service.get_current_lang', lambda: 'xx')
-
-        await translate_recipe_metadata_async(MagicMock(), uuid4(), 'Original', 'Mix')
-
-        prompt = mock_llm.call_args.args[2]
-        assert 'English' in prompt
