@@ -165,6 +165,8 @@ const STOCK_LISTS: {
   /** What this run's records are called, where the list can be searched. */
   search?: string;
   testId: string;
+  /** Measured in these besides English: longer words wrap a row taller. */
+  languages?: string[];
 }[] = [
   {
     name: "stock movements",
@@ -202,6 +204,7 @@ const STOCK_LISTS: {
     name: "stock take report",
     path: ({ finished }) => `/inventory/stock-takes/${finished}/report`,
     testId: "report-phone-list",
+    languages: ["de", "pl"],
   },
   {
     name: "stock on a date",
@@ -235,7 +238,10 @@ test.describe("Phone lists of stock: six ordinary records on one screen", () => 
     );
     await api.enableAllModules(token);
     const tag = Math.random().toString(36).slice(2, 7).toUpperCase();
-    const depot = await api.createStorage(token, { name: `Depot ${tag}` });
+    // As long as a storage's name gets: the report's lines carry words too.
+    const depot = await api.createStorage(token, {
+      name: `Dry goods depot ${tag}`,
+    });
     cleanup.push(() => api.deleteStorage(token, depot.id));
 
     const seedOne = async (n: number) => {
@@ -316,7 +322,8 @@ test.describe("Phone lists of stock: six ordinary records on one screen", () => 
       lines.map((line) => ({
         item_id: String(line.id),
         counted_quantity: 9,
-        discrepancy_reason_code: "DAMAGE",
+        // The longest reason in Polish.
+        discrepancy_reason_code: "MISCOUNT",
       })),
     );
     await api.completeStockTake(token, takes[0].id, false);
@@ -327,9 +334,27 @@ test.describe("Phone lists of stock: six ordinary records on one screen", () => 
     for (const undo of cleanup.reverse()) await undo().catch(() => {});
   });
 
-  for (const { name, path, search, testId } of STOCK_LISTS) {
-    test(`${name}: 6 whole rows`, async ({ page, authenticatedPage }) => {
+  const MEASURED = STOCK_LISTS.flatMap((list) =>
+    [undefined, ...(list.languages ?? [])].map((language) => ({
+      ...list,
+      language,
+    })),
+  );
+
+  for (const { name, path, search, testId, language } of MEASURED) {
+    const shown = language ? `${name} in ${language}` : name;
+    test(`${shown}: 6 whole rows`, async ({ page, authenticatedPage }) => {
       await page.setViewportSize({ width: 390, height: 800 });
+      // The account's own language wins over the browser's, and the account is
+      // shared with the other specs: only this page's answer is changed.
+      if (language)
+        await page.route("**/api/v1/auth/me", async (route) => {
+          const response = await route.fetch();
+          await route.fulfill({
+            response,
+            json: { ...(await response.json()), preferred_language: language },
+          });
+        });
       await page.goto(path(seeded));
       if (search)
         await page
@@ -340,7 +365,9 @@ test.describe("Phone lists of stock: six ordinary records on one screen", () => 
       const listed = page.getByTestId(testId).getByRole("listitem");
       const ours = listed.filter({ hasText: seeded.tag });
       await expect(ours).toHaveCount(HOW_MANY.length, { timeout: 15000 });
-      await expectRowsAboveFold(page, name, ours, 6, listed.first());
+      if (language)
+        await expect(page.locator("html")).toHaveAttribute("lang", language);
+      await expectRowsAboveFold(page, shown, ours, 6, listed.first());
     });
   }
 });

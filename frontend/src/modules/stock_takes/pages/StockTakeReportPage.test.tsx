@@ -197,6 +197,75 @@ describe("StockTakeReportPage", () => {
     expect(rows()).toHaveLength(3);
   });
 
+  it("keeps a phone line short: one run of words, without the counted place", async () => {
+    mockPhoneViewport();
+    const [butter, milk] = mockReport.discrepancy_items;
+    server.use(
+      http.get("/api/v1/stock-takes/st-1/report", () =>
+        HttpResponse.json({
+          ...mockReport,
+          discrepancy_items: [
+            {
+              ...milk,
+              expiry_date: "2031-02-01",
+              discrepancy_reason_code: "DAMAGE",
+            },
+            { ...butter, shelf_location: mockReport.location_name },
+          ],
+          tolerated_items: [],
+        }),
+      ),
+    );
+    renderPage();
+
+    const list = await screen.findByTestId("report-phone-list");
+    // Another place than the one counted stays, in the same run as the rest.
+    expect(
+      within(list).getByText(
+        `A-1-01 · expires ${formatDate("2031-02-01")} · Damaged`,
+      ),
+    ).toBeInTheDocument();
+    // The counted place is named once, over the list.
+    expect(within(list).queryByText(/Kitchen/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Count location: Kitchen/)).toBeInTheDocument();
+  });
+
+  it("puts the times and what the count posted under a phone's rows", async () => {
+    mockPhoneViewport();
+    server.use(
+      http.get("/api/v1/stock-takes/st-1/report", () =>
+        HttpResponse.json({
+          ...mockReport,
+          adjustment_document_id: "doc-9",
+          adjustment_document_number: "INV/2026/0009",
+          closed_locations: [
+            {
+              location_id: "loc-1",
+              path: "Kitchen / Drawer",
+              empty: true,
+              closed_by_name: "Sam",
+              closed_at: "2026-08-13T10:20:00Z",
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage();
+
+    const list = await screen.findByTestId("report-phone-list");
+    const follows = (element: HTMLElement) =>
+      Boolean(
+        list.compareDocumentPosition(element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    expect(follows(screen.getByText(/^Started at:/))).toBe(true);
+    expect(follows(screen.getByText(/^Completed at:/))).toBe(true);
+    expect(follows(screen.getByText("INV/2026/0009"))).toBe(true);
+    expect(follows(screen.getByText("Kitchen / Drawer"))).toBe(true);
+    // Where it was counted leads: the rows leave that place out.
+    expect(follows(screen.getByText(/^Count location: Kitchen/))).toBe(false);
+  });
+
   it("keeps the CSV in the header's menu on a phone", async () => {
     mockPhoneViewport();
     renderPage();

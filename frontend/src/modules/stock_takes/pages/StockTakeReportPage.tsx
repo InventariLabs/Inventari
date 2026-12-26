@@ -17,7 +17,10 @@ import {
   useMediaQuery,
 } from "@/module-sdk";
 import type { StatItem } from "@/module-sdk";
-import { ReportFigures } from "../components/StockTakeReportFigures";
+import {
+  ReportFigures,
+  ReportTimes,
+} from "../components/StockTakeReportFigures";
 import {
   ReportLineCard,
   ReportLineRow,
@@ -264,33 +267,33 @@ export default function StockTakeReportPage() {
     },
   ];
 
+  const facts =
+    "flex flex-wrap gap-x-3 text-xs text-on-secondary md:gap-x-4 md:gap-y-1 md:text-sm";
+  // The place stands in the page header, which drops it on a phone.
+  const place = report.location_name && (
+    <span className="sm:hidden">
+      {t("report.storage")}: {report.location_name}
+    </span>
+  );
+  const outcome = (
+    <>
+      <StockTakePostingNote report={report} />
+      <StockTakeClosedLocations closedLocations={report.closed_locations} />
+    </>
+  );
+
   return (
     <div className="space-y-3 md:space-y-6">
       <StaleRecordNotice error={error} onRetry={refetch} />
-      {/* When the count was made. The place stands in the page header, which
-          drops it on a phone. */}
-      <div className="flex flex-wrap gap-x-3 text-xs text-on-secondary md:gap-x-4 md:gap-y-1 md:text-sm">
-        {report.location_name && (
-          <span className="sm:hidden">
-            {t("report.storage")}: {report.location_name}
-          </span>
-        )}
-        {report.started_at && (
-          <span>
-            {t("report.startedAt")}: {formatDateTime(report.started_at)}
-          </span>
-        )}
-        {report.completed_at && (
-          <span>
-            {t("report.completedAt")}: {formatDateTime(report.completed_at)}
-          </span>
-        )}
+      {/* A phone keeps only the place and the figures over the rows, so that
+          six of them fit; when and what came of it follow the list. */}
+      <div className={facts}>
+        {place}
+        {!isPhone && <ReportTimes report={report} />}
       </div>
       {isPhone ? <ReportFigures items={stats} /> : <StatStrip items={stats} />}
 
-      <StockTakePostingNote report={report} />
-
-      <StockTakeClosedLocations closedLocations={report.closed_locations} />
+      {!isPhone && outcome}
 
       {isPhone ? (
         <PhoneListTop
@@ -348,6 +351,7 @@ export default function StockTakeReportPage() {
               item={item}
               marks={marksOf(item)}
               reason={reasonOf(item)}
+              countedPlace={report.location_name}
             />
           ))}
         </PhoneList>
@@ -362,6 +366,14 @@ export default function StockTakeReportPage() {
             />
           ))}
         </div>
+      )}
+      {isPhone && (
+        <>
+          <div className={facts}>
+            <ReportTimes report={report} />
+          </div>
+          {outcome}
+        </>
       )}
     </div>
   );

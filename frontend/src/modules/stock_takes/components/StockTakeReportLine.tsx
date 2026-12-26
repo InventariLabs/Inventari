@@ -30,8 +30,17 @@ function withUnit(
   return formatQuantityLocalized(t, quantity, unit, rounding) || "—";
 }
 
-/** Why the line's figures are what they are. */
-function ReportLineReasons({ item, reason }: Pick<Props, "item" | "reason">) {
+/** What accounts for the difference, in the chosen reason and the typed
+ * words; empty where nobody gave either. */
+function explanationOf(item: StockTakeItem, reason: string): string {
+  if (!item.discrepancy_reason_code && !item.notes) return "";
+  return [reason, item.discrepancy_reason, item.notes]
+    .filter(Boolean)
+    .join(" — ");
+}
+
+/** What the count saw of the line besides its figure. */
+function ReportLineChecks({ item }: { item: StockTakeItem }) {
   const { t } = useTranslation(["stock_takes"]);
   return (
     <>
@@ -54,22 +63,6 @@ function ReportLineReasons({ item, reason }: Pick<Props, "item" | "reason">) {
               { first, second },
             );
           })()}
-        </p>
-      )}
-      {/* The count found the difference; this is the only place that says what
-          made it. */}
-      {(item.discrepancy_reason_code || item.notes) && (
-        <p className="text-xs text-on-secondary whitespace-pre-wrap">
-          {reason}
-          {item.discrepancy_reason ? ` — ${item.discrepancy_reason}` : ""}
-          {item.notes && (
-            <>
-              {item.discrepancy_reason_code || item.discrepancy_reason
-                ? " — "
-                : ""}
-              {item.notes}
-            </>
-          )}
         </p>
       )}
     </>
@@ -116,6 +109,7 @@ function ReportLineBadges({ item }: { item: StockTakeItem }) {
 /** One line of the report on a wide screen. */
 export function ReportLineCard({ item, marks, reason }: Props) {
   const { t } = useTranslation(["stock_takes"]);
+  const explanation = explanationOf(item, reason);
   return (
     <Card className="p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
       <div className="flex-1 min-w-0">
@@ -128,7 +122,14 @@ export function ReportLineCard({ item, marks, reason }: Props) {
         {marks.length > 0 && (
           <p className="text-xs text-on-muted">{marks.join(" • ")}</p>
         )}
-        <ReportLineReasons item={item} reason={reason} />
+        <ReportLineChecks item={item} />
+        {/* The count found the difference; this is the only place that says
+            what made it. */}
+        {explanation && (
+          <p className="text-xs text-on-secondary whitespace-pre-wrap">
+            {explanation}
+          </p>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:shrink-0">
         <span className="text-on-secondary whitespace-nowrap">
@@ -160,10 +161,27 @@ export function ReportLineCard({ item, marks, reason }: Props) {
 }
 
 /** The same line on a phone: what was counted, over what was expected. */
-export function ReportLineRow({ item, marks, reason }: Props) {
+export function ReportLineRow({
+  item,
+  marks,
+  reason,
+  countedPlace,
+}: Props & {
+  /** The storage that was counted, named over the list. */
+  countedPlace: string | null | undefined;
+}) {
   const { t } = useTranslation(["stock_takes"]);
   const amount = (quantity: number | string | null | undefined) =>
     withUnit(t, quantity, item.uom_symbol?.trim() || null, item.uom_rounding);
+  // One run of words: a line each for the place, the marks and the reason
+  // makes the row too tall for six of them to fit a screen.
+  const quiet = [
+    item.shelf_location === countedPlace ? null : item.shelf_location,
+    ...marks,
+    explanationOf(item, reason),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <PhoneListRow
       title={item.item_name}
@@ -173,10 +191,12 @@ export function ReportLineRow({ item, marks, reason }: Props) {
         amount: amount(item.system_quantity),
       })}
     >
-      <p className="mt-0.5 break-words text-xs text-on-muted">
-        {[item.shelf_location, ...marks].filter(Boolean).join(" · ")}
-      </p>
-      <ReportLineReasons item={item} reason={reason} />
+      {quiet && (
+        <p className="mt-0.5 whitespace-pre-wrap break-words text-xs text-on-muted">
+          {quiet}
+        </p>
+      )}
+      <ReportLineChecks item={item} />
     </PhoneListRow>
   );
 }
