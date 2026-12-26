@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/Input";
 import { UnitPriceInput } from "@/modules/shared/components/UnitPrice";
-import { SCANNER_KEEP_ATTRIBUTE } from "@/module-sdk";
+import { readerProps } from "./readerProps";
 import type {
   LineItem,
   LineItemErrors,
@@ -22,9 +22,6 @@ interface LineItemValueFieldsProps {
   error?: LineItemErrors;
   onUpdate: (updates: Partial<LineItem>) => void;
 }
-
-const readerProps = (features: LineItemsEditorFeatures) =>
-  features.hardwareScan && { [SCANNER_KEEP_ATTRIBUTE]: "" };
 
 export function LineItemValueFieldsDesktop({
   line,
