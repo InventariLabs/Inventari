@@ -1,9 +1,5 @@
-"""The words of the register's exported file, in the reader's language.
-
-The types and statuses read as the screens name them
-(``warehouse:types.*`` and ``warehouse:status.*``), so a row of the file is
-recognised as the document it was on the page.
-"""
+"""The words of the register's exported file, in the reader's language; types
+and statuses read as the screens name them."""
 
 from __future__ import annotations
 

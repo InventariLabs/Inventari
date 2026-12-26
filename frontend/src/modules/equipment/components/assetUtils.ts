@@ -119,8 +119,19 @@ export function getEquipmentMeta(item: Item) {
  * but with nobody holding it the checkout stays on offer — the assignment
  * service, not the badge, refuses what cannot happen.
  */
-export function checkoutOfferable(status: string | null): boolean {
-  return status === null || status === "AVAILABLE";
+export function checkoutOfferable(
+  status: string | null,
+  gone: boolean,
+): boolean {
+  return !gone && (status === null || status === "AVAILABLE");
+}
+
+/**
+ * No stock left: issued out, scrapped or consumed. The quantity is what says
+ * whether the unit exists, whatever its equipment status reads.
+ */
+export function isGone(item: { quantity?: number | string | null }): boolean {
+  return item.quantity != null && Number(item.quantity) <= 0;
 }
 
 /**

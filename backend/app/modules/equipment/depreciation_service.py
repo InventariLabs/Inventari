@@ -11,7 +11,7 @@ from app.core.datetimes import parse_iso_date
 from app.core.money import quantise
 from app.core.public_api import core_api
 
-from ._assets_service import get_asset_async
+from ._assets_service import get_asset_async, gone_among_async
 from ._schemas_equipment import (
     FleetValuation,
     FleetValuationByCategory,
@@ -157,9 +157,10 @@ async def get_asset_valuation_async(
 async def get_fleet_valuation_async(db: AsyncSession, org_id: UUID) -> FleetValuation:
     """Org-wide fleet valuation, cached for ``_VALUATION_CACHE_TTL_SECONDS``.
 
-    Only the organization's currency is summed. Assets that are retired, have no
-    purchase price or are priced in another currency are left out and counted by
-    reason, so the figures reconcile with the categories catalogue's.
+    Only the organization's currency is summed. Assets that are retired, have
+    no stock left, have no purchase price or are priced in another currency are
+    left out and counted by reason, so the figures reconcile with the categories
+    catalogue's.
     """
 
     async def _factory() -> FleetValuation:
@@ -195,12 +196,15 @@ async def _compute_fleet_valuation_async(
         c.id: c.field_definitions for c in categories
     }
 
+    gone = await gone_among_async(db, org_id, all_items)
+
     total_purchase = ZERO
     total_book = ZERO
     total_depreciation = ZERO
     valued_count = 0
     depreciable_count = 0
     retired_count = 0
+    gone_count = 0
     unpriced_count = 0
     foreign_currency_count = 0
     no_status_assets: list[ValuationAssetWithoutStatus] = []
@@ -213,6 +217,10 @@ async def _compute_fleet_valuation_async(
             # Counted, so the reader can reconcile this figure with the
             # categories catalogue's, which still includes the asset.
             retired_count += 1
+            continue
+
+        if item.id in gone:
+            gone_count += 1
             continue
 
         purchase_price = (
@@ -296,8 +304,11 @@ async def _compute_fleet_valuation_async(
         ],
         asset_count=valued_count,
         depreciable_count=depreciable_count,
-        excluded_count=retired_count + unpriced_count + foreign_currency_count,
+        excluded_count=(
+            retired_count + gone_count + unpriced_count + foreign_currency_count
+        ),
         excluded_retired_count=retired_count,
+        excluded_gone_count=gone_count,
         excluded_unpriced_count=unpriced_count,
         excluded_currency_count=foreign_currency_count,
         no_status_count=len(no_status_assets),

@@ -1,17 +1,12 @@
-"""The occupancy overview: every warehouse and shelf of the organization.
+"""The occupancy overview, mounted by ``warehouse/router.py``.
 
-Mounted by ``warehouse/router.py``. One endpoint,
-``GET /putaway/occupancy``, answers the whole screen in a fixed number of
-queries however many locations there are: the locations, the limits, what
-stands on each shelf, the product names and units, and the record counts —
-each read once and joined in memory. The per-location read next to it
-(``/putaway/occupancy/{location_id}``) stays for the readers that want one
-subtree, and lists every product of a shelf the overview only counts.
+``GET /putaway/occupancy`` answers the whole screen in a fixed number of
+queries, joined in memory. ``/putaway/occupancy/{location_id}`` serves one
+subtree and lists every product the overview only counts.
 
-The fill of a shelf is ``shelf_fill`` through ``_occupancy_cell``, the same
-sum the putaway planner decides by. What this adds is the roll-up: a
-location with others under it carries the counts of every shelf below it,
-so the screen never adds up thousands of rows in the browser.
+A shelf's fill is ``shelf_fill`` (through ``_occupancy_cell``), as the planner
+decides by it; a location with others under it also carries their counts, so the
+browser never adds up rows.
 """
 
 from __future__ import annotations
@@ -38,11 +33,10 @@ from .putaway_schemas import PutawayOccupancyOverview
 
 router = APIRouter()
 
-#: Locations of the organization's own floor. The virtual counterparts
-#: (customers, production, inventory loss) are not places stock is shelved.
+#: The organization's own floor; virtual places (customers, production, loss)
+#: shelve no stock.
 _FLOOR_USAGE = 'internal'
-#: One query takes every location; a warehouse of tens of thousands of
-#: shelves is the ceiling this screen is designed for.
+#: One query takes every location: the screen is designed for tens of thousands.
 _LOCATION_LIMIT = 100_000
 
 
@@ -62,8 +56,7 @@ class _Tally:
         if cell['fill'] is not None:
             self.with_limit += 1
             self.fill_sum += min(cell['fill'], 100)
-        # Full and over are two counts of two shelves: a shelf at 133% is over
-        # its limit, not also one of the full ones.
+        # Full and over count different shelves: 133% is over, not also full.
         if cell['status'] == STATUS_NEARLY_FULL:
             self.full += 1
         if cell['status'] == STATUS_OVER:
@@ -97,8 +90,7 @@ def _walk_order(
 ) -> tuple[dict[UUID | None, list[StorageDTO]], list[StorageDTO]]:
     """Children by parent, each family in walk order, and the roots.
 
-    A location whose parent is not among *locations* (archived, or a
-    virtual one) is a root here: its own branch is still worth showing.
+    A location whose parent is missing (archived or virtual) is a root here.
     """
     ids = {loc.id for loc in locations}
     children: dict[UUID | None, list[StorageDTO]] = {}
@@ -161,11 +153,9 @@ async def get_putaway_occupancy_overview(
             entry.max_quantity
         )
 
-    # What a shelf holds, told per shelf: the limited products by name —
-    # they make the fill — the one product of a shelf that holds one, and a
-    # count of the rest. A floor of a hundred thousand products holds
-    # hundreds of thousands of product groups; listing them all made this
-    # answer tens of megabytes, and nobody reads them off a map.
+    # Per shelf: the limited products by name (they make the fill), the one
+    # product of a single-product shelf, and a count of the rest. Naming all
+    # would make the answer tens of megabytes on a large floor.
     limited = {pid for shelf in limits.values() for pid in shelf}
     quantities: dict[UUID, dict[UUID, Decimal]] = {}
     unlisted: dict[UUID, int] = {}

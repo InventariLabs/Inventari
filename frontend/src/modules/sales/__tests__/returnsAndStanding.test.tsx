@@ -1,5 +1,11 @@
 import React from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -25,6 +31,7 @@ import { StandingOrders } from "../components/StandingOrders";
 import { PartnerSales } from "../components/PartnerSales";
 import { TermsForm } from "../components/TermsForm";
 import OrderDetailPage from "../pages/OrderDetailPage";
+import StartPage from "../pages/StartPage";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -124,10 +131,14 @@ const order = {
   invoice_records: [],
 };
 
-function renderPage(element: React.ReactElement, route = "/", path?: string) {
-  const queryClient = new QueryClient({
+function renderPage(
+  element: React.ReactElement,
+  route = "/",
+  path?: string,
+  queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  }),
+) {
   function HeaderHost({ children }: { children: React.ReactNode }) {
     const [data, setData] = React.useState<PageHeaderData>({});
     return (
@@ -333,6 +344,82 @@ describe("a customer's standing orders", () => {
     expect(
       screen.queryByText(new RegExp(`${nextDate}|${endDate}`)),
     ).not.toBeInTheDocument();
+  });
+
+  it("reads why an order waits again on every visit", async () => {
+    const reason = "This customer is inactive, so no order is written.";
+    let problem: string | null = reason;
+    server.use(
+      http.get("/api/v1/sales/partners/:id/standing-orders", () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              partner_id: PARTNER_ID,
+              every_days: 7,
+              next_date: NEXT_DAY,
+              end_date: null,
+              ended: false,
+              problem,
+              version: 1,
+              lines: [],
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json({
+          currency: "EUR",
+          counts: {
+            late: 0,
+            ready_to_ship: 0,
+            waiting_for_goods: 0,
+            goods_arrived: 0,
+            owed_now: "0.00",
+            owed_orders: 0,
+            to_confirm: 0,
+          },
+          todo: [],
+          owed: [],
+          standing_problems: problem
+            ? [
+                {
+                  partner_id: PARTNER_ID,
+                  partner_name: "Café Aroma",
+                  problem,
+                },
+              ]
+            : [],
+        }),
+      ),
+    );
+    // Kept and fresh for good, as the application's five minutes are to a
+    // quick return. Set afterwards: the test client's constructor keeps none.
+    const client = new QueryClient();
+    client.setDefaultOptions({
+      queries: { retry: false, staleTime: Infinity, gcTime: Infinity },
+    });
+    const both = (
+      <>
+        <StartPage />
+        <StandingOrders partnerId={PARTNER_ID} canWrite />
+      </>
+    );
+    renderPage(both, "/", undefined, client);
+    await waitFor(() => expect(screen.getAllByText(reason)).toHaveLength(2));
+    expect(screen.getByRole("link", { name: /Café Aroma/ })).toHaveAttribute(
+      "href",
+      `/partners/${PARTNER_ID}`,
+    );
+
+    cleanup();
+    problem = null;
+    renderPage(both, "/", undefined, client);
+    await waitFor(() => {
+      expect(screen.getByText("No orders yet")).toBeInTheDocument();
+      expect(screen.getByText(/· next /)).toBeInTheDocument();
+      expect(screen.queryByText(reason)).not.toBeInTheDocument();
+    });
   });
 
   it("writes one for every second week", async () => {

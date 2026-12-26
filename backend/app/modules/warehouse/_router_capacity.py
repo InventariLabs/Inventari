@@ -1,21 +1,7 @@
-"""Putaway capacity CRUD router.
+"""Putaway capacity CRUD router, mounted by ``warehouse/router.py``.
 
-Mounted by ``warehouse/router.py``. Endpoints:
-  - GET    /putaway/capacity?location_id=&product_template_id=   list entries
-  - POST   /putaway/capacity                                     create an entry
-  - PUT    /putaway/capacity/{entry_id}                          change the limit
-  - DELETE /putaway/capacity/{entry_id}                          drop the limit
-  - GET    /putaway/capacity-settings/{location_id}              read the mix flag
-  - PUT    /putaway/capacity-settings/{location_id}              set the mix flag
-  - GET    /putaway/receiving-modes                              how warehouses receive
-  - PUT    /putaway/receiving-modes/{warehouse_id}               one step or two
-
-Cross-module rule: routers import from CoreAPI for validation
-(locations/products) and from the orders module, when it is there, for the
-replenishment side of the pair (``_order_side``) — they must NOT import Core
-models. A shelf or a product
-from another organization is refused with exactly the answer a missing
-one gets: existence elsewhere is not ours to confirm.
+A shelf or product of another organization is refused with exactly the answer a
+missing one gets: existence elsewhere is not ours to confirm.
 """
 
 from __future__ import annotations
@@ -71,9 +57,8 @@ async def _journal_capacity(
 ) -> None:
     """A shelf's limit for a product steers every later delivery: journalled.
 
-    Only the number can move — shelf and product are the limit's identity —
-    so they ride beside it on every entry, an edit included, with the names
-    they had at the time.
+    Only the number can move, so every entry also carries the shelf and the
+    product, by the names they had then.
     """
     org_id = require_org(current_user)
     location = await core_api.locations.get_async(db, org_id, entry.location_id)
@@ -103,9 +88,8 @@ async def _capacity_for_update(
 ) -> PutawayCapacity:
     """The limit an edit or a removal changes, read under its row lock.
 
-    Both journal the limit as they read it: a request that reached it while
-    another was changing it waits for that commit and reads what it really
-    changes, so the same edit saved twice at once is journalled once.
+    Both journal it as read, so a concurrent request waits for the other's
+    commit: the same edit saved twice at once is journalled once.
     """
     entry = await db.scalar(
         select(PutawayCapacity)
@@ -143,12 +127,10 @@ async def _validate_precision(
     max_quantity: Decimal,
     org_id: UUID,
 ) -> None:
-    """The limit speaks the product's stock unit, so it obeys that unit's
-    rounding — the same rule every quantity for this product obeys.
+    """The limit is in the product's stock unit, so it obeys its rounding.
 
-    ``uom_id`` is read off the DTO by name: the field always exists, so a
-    rename fails loudly here instead of quietly answering "this product has
-    no unit" on the screen.
+    ``uom_id`` is read as an attribute so that a rename fails loudly instead of
+    answering "no unit".
     """
     uom_id = template.uom_id
     if uom_id is None:
@@ -161,8 +143,10 @@ async def _validate_precision(
 async def _reorder_side(
     db: AsyncSession, org_id: UUID, location_id: UUID, template_id: UUID
 ) -> tuple[Any | None, bool]:
-    """The replenishment side of the pair, read at response time: the rule
-    wanting more than the shelf holds is a warning, not a refusal."""
+    """The reorder rule's maximum for this pair, read at response time.
+
+    Exceeding the shelf's limit is a warning, not a refusal.
+    """
     orders = await order_side_async(db, org_id)
     if orders is None:
         return None, False
@@ -303,13 +287,9 @@ async def list_putaway_location_settings(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> PaginatedResponse[PutawayLocationSettingOut]:
-    """Every shelf whose product mix was chosen, in one answer.
+    """Every shelf whose product mix was chosen.
 
-    A shelf nobody restricted has no row — mixed is the default — so this
-    lists the restrictions that exist rather than a row per location, and a
-    reader can tell a chosen "different products" from a shelf that was
-    never touched. The settings screen reads all of them for the warehouse
-    it shows instead of asking once per row.
+    A shelf with no row is mixed (the default), so only chosen ones are listed.
     """
     org_id = require_org(current_user)
     query = select(PutawayLocationSetting).where(
@@ -344,8 +324,7 @@ async def get_putaway_location_setting(
         )
     )
     if setting is None:
-        # Absent row reads mixed: the default that keeps every
-        # organization that never chose a restriction unchanged.
+        # No row reads as mixed, the default.
         return PutawayLocationSettingOut(location_id=location_id, single_product=False)
     return PutawayLocationSettingOut.model_validate(setting)
 
@@ -370,8 +349,7 @@ async def put_putaway_location_setting(
         )
         .with_for_update()
     )
-    # A shelf without a row reads mixed, so that is the side a first choice
-    # is measured against: saving "mixed" over nothing moved nothing.
+    # No row reads as mixed, so saving "mixed" over nothing changed nothing.
     before = (
         record_settings(setting) if setting is not None else {'single_product': False}
     )
@@ -449,10 +427,10 @@ async def put_warehouse_receiving(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> WarehouseReceivingOut:
-    """Receive in one step, or into the receiving area with putaway later;
-    keep fixed places per product, or store wherever there is room.
+    """Receive in one step, or into the receiving area with putaway later; keep
+    fixed places per product, or store wherever there is room.
 
-    Two steps make the warehouse's receiving area at once, inside it.
+    Choosing two steps makes the warehouse's receiving area at once, inside it.
     """
     org_id = require_org(current_user)
     row = await set_receiving_mode_async(
@@ -477,19 +455,13 @@ def _occupancy_cell(
     items_count: int,
     unlisted: int = 0,
 ) -> OccupancyCell:
-    """One shelf's cell, read off the shared ``shelf_fill``.
+    """One shelf's cell, from the shared ``shelf_fill``.
 
-    The fill is the sum of each limited product's share — the number the
-    putaway planner decides by — so this cell can never call a shelf half
-    empty that the planner treats as full. Each product keeps its own row
-    with its share; one without a limit has none and marks the cell
-    ``unmeasured``. ``capacity_used`` / ``capacity_max`` stay the pair of
-    the product taking the largest share, named, for a reader who wants
-    the quantities behind the percentage.
-
-    ``unlisted`` counts the products standing there that ``quantities``
-    leaves out (see ``shelf_fill``): they have no entry, and ``products``
-    still counts them.
+    The fill is the sum of each limited product's share, as the planner counts it.
+    A product with no limit has no share and marks the cell ``unmeasured``.
+    ``capacity_used`` / ``capacity_max`` belong to the product with the largest
+    share. ``unlisted`` counts standing products that ``quantities`` leaves out:
+    they get no entry, but ``products`` counts them.
     """
     fill = shelf_fill(quantities, limits, unlisted=unlisted)
     rows: list[OccupancyEntry] = [
@@ -529,15 +501,12 @@ async def get_putaway_occupancy(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> PutawayOccupancyOut:
-    """Occupancy of every shelf under one location, plus the two
-    sentences the company overview quotes: which shelf is nearly full, and
-    how many open receipt lines have nowhere to go.
+    """Occupancy of every shelf under one location, plus the nearly full shelf
+    and the number of open receipt lines with nowhere to go.
 
-    A shelf's fill is the sum of its products' shares (``shelf_fill``), the
-    same sum the putaway planner decides by. A location with no limit at
-    all carries no percentage — an unlimited shelf's fill is not zero, it is
-    undefined, and inventing one from a count of records would be a lie
-    with a colour on it.
+    A shelf's fill is the sum of its products' shares, as the putaway planner
+    counts it. A shelf with no limit carries no percentage: its fill is
+    undefined, not zero.
     """
 
     from sqlalchemy.orm import selectinload
@@ -570,8 +539,7 @@ async def get_putaway_occupancy(
         limits.setdefault(entry.location_id, {})[entry.product_template_id] = (
             entry.max_quantity
         )
-    # Every product standing in scope, limited or not: a product without a
-    # limit is what makes a shelf's fill "unmeasured".
+    # Every product in scope: one without a limit makes a fill "unmeasured".
     quantities = await core_api.stock.quantities_by_shelf_async(
         db, org_id, storage_location_ids=list(scope)
     )
@@ -580,9 +548,7 @@ async def get_putaway_occupancy(
         | {pid for shelf in quantities.values() for pid in shelf}
     )
 
-    # Every location in the subtree gets a cell; only capped ones get a
-    # percentage. A location with no entries has no limit — its fill is
-    # undefined, not zero, and the view says contents without a percent.
+    # Every location in the subtree gets a cell; a percentage only with a limit.
     location_ids_of_entries = sorted(set(scope))
     names = await core_api.queries.get_storage_display_names_async(
         db, org_id, location_ids_of_entries
@@ -597,8 +563,7 @@ async def get_putaway_occupancy(
         tid: (templates[tid][1] if tid in templates else None) for tid in template_ids
     }
 
-    # Contents of every shelf in scope: what an uncapped cell shows instead
-    # of a percentage (a count of records — never dressed up as a fill).
+    # Record counts: what an uncapped cell shows instead of a percentage.
     item_counts = await core_api.locations.item_counts_by_location_async(
         db, org_id, scope
     )
@@ -630,8 +595,7 @@ async def get_putaway_occupancy(
                 }
             )
 
-    # Open receipt lines whose every rule shelf is full: the planner answers
-    # per line, the same way the preview does.
+    # Open receipt lines whose rule shelves are all full, planned as the preview.
     stuck = 0
     open_docs = list(
         (

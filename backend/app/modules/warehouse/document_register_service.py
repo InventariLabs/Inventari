@@ -34,16 +34,13 @@ _VALID_STATUSES = frozenset(status.value for status in DocumentStatus)
 # Grouping key for documents with no partner / no location. Only ever an
 # identity — the group's ``label`` is None so the reader names it.
 _NO_VALUE_KEY = ''
-# The types whose documents are worth something: goods bought, sold, or
-# written off. A transfer or a correction has no value of its own, so a
-# document of those types without one is not "missing" anything.
+# Types whose documents are worth something: bought, sold or written off. A transfer or
+# correction without a value is not missing one.
 _VALUE_TYPES = sorted(
     {t for t in (*dt.ALL_TYPES, *dt.LEGACY_MAP) if dt.carries_value(t)} | {dt.SCRAP}
 )
-# What each type's money says about the side the goods moved. A write-off
-# takes stock off the shelf, so it counts with the issues; receipts and
-# dispatches keep their own side. Everything else — transfers, corrections,
-# adjustments — is ``other``.
+# The side each type's money is on; a write-off counts with issues. All else is
+# ``other``.
 _RECEIPT_TYPES = tuple(
     sorted(t for t in (*dt.ALL_TYPES, *dt.LEGACY_MAP) if dt.is_receipt(t))
 )
@@ -53,14 +50,11 @@ _DISPATCH_TYPES = tuple(
     )
 )
 _DIRECTION_ORDER: tuple[Literal['in', 'out', 'other'], ...] = ('in', 'out', 'other')
-# Rows per page the register serves. The window can hold a year of
-# a busy warehouse; the rows endpoint is the only thing that must not try to
-# render it in one answer.
+# Rows per page: the window can hold a year, too much for one answer.
 DEFAULT_ROWS_LIMIT = 50
 
-# One ``GROUP BY`` row's money: currency, net, tax, gross. A bucket with a
-# currency but no figure still counts — two currencies make the scope
-# multi-currency, and the split has to say so.
+# One ``GROUP BY`` row: currency, net, tax, gross. A currency with no figure still
+# counts, as two currencies make the scope multi-currency.
 _CurrencyBucket = tuple[str | None, Decimal | None, Decimal | None, Decimal | None]
 
 
@@ -82,8 +76,8 @@ def _asked_status(status_filter: str | None) -> str | None:
 def _counted(status_filter: str | None) -> ColumnElement[bool]:
     """Whether a listed document's money is in the totals.
 
-    Only a completed document is money in the books; a status asked for by
-    name is totalled as asked.
+    Only a completed document is money in the books; a status asked for by name is
+    totalled as asked.
     """
     counted = _asked_status(status_filter) or DocumentStatus.COMPLETED.value
     return Document.status == counted
@@ -102,10 +96,8 @@ def _window_conditions(
 ) -> list[Any]:
     asked = _asked_status(status_filter)
 
-    # A document an Undo reversed, and the reversal it wrote, are not in
-    # force: the stock is back where it was, and the register totals the
-    # books are closed from must not count either. Imported here because the
-    # document query service already reads this module's date column.
+    # A document an Undo reversed, and its reversal, are not in force and must not be
+    # totalled. Imported here because that service imports this module.
     from .document_query_service import not_undone_conditions, number_matches
 
     # A number names its document whenever it was filed, so a search by one
@@ -138,18 +130,11 @@ def _window_conditions(
 
 
 def document_date_column(zone: str) -> ColumnElement[Any]:
-    """The date a document is *for* — the one date the module files it under.
+    """The date a document is *for*, the one the module files it under.
 
-    ``scheduled_date`` is what the period guard closes on and what the cost
-    layers queue by; an undated document falls back to the organization's day
-    of ``created_at``, the moment somebody typed it in. The register used the
-    server's UTC day for the second, so a delivery entered on 2 January and
-    dated to 31 December belonged to December for the books and to January
-    for the register, and one typed after local midnight in Warsaw belonged
-    to the month before for the guard and the day after for the register.
-    One date, asked once, and the same one the guard asks — and the same one
-    the plain list filters and sorts by, so a range asked of the list and of
-    the register names the same documents.
+    ``scheduled_date``, else the organization's day of ``created_at``. The period guard,
+    cost layers, register and plain list share it, so one range names the same documents
+    in the list and the register.
     """
     return document_day_column(zone)
 
@@ -179,9 +164,7 @@ async def _location_names_async(
 ) -> dict[UUID, str]:
     """The names of the shelves the window of documents moves between.
 
-    Both foreign keys point at the same table, so their ids are asked in one
-    read; the map is what lets a grouping or a row print the name without a
-    join to Core's table.
+    One read for both foreign keys; the map replaces a join to Core's table.
     """
     source_ids = (
         select(Document.source_location_id)
@@ -204,11 +187,7 @@ async def _location_names_async(
 
 
 def _name_lookup(column: Any, names: dict[UUID, str]) -> ColumnElement[Any]:
-    """A ``CASE`` naming each id, or ``NULL`` when the map is empty.
-
-    The map is small — the ids of one register window — and it is what the
-    grouping expression reads instead of a joined Core table.
-    """
+    """A ``CASE`` naming each id, or ``NULL`` when the map is empty."""
     if not names:
         return null()
     return case(*[(column == name_id, name) for name_id, name in names.items()])
@@ -222,12 +201,10 @@ def _group_column(
 ) -> ColumnElement[Any]:
     """The SQL expression whose value is a group's key.
 
-    A location group is keyed by the place's id, since two places may share a
-    name; every other key is also the group's label. The grouping happens in
-    the database, not in Python after every row is fetched; the expression
-    does it so the sums describe the whole window while the rows stay a page.
-    ``partner`` reads the frozen snapshot first and falls back to the live
-    partner — the same order ``_row`` uses for its column.
+    A location group is keyed by id, since two places may share a name; other keys are
+    also the label. Grouping is in SQL, so sums cover the whole window while rows stay a
+    page. ``partner`` reads the frozen snapshot first, then the live partner, as
+    ``_row`` does.
     """
     if group_by == 'month':
         return func.to_char(filed_on, 'YYYY-MM')
@@ -258,17 +235,11 @@ def _fold_currency_totals(
     str | None,
     list[RegisterCurrencyTotal],
 ]:
-    """sums must never cross currencies — now over aggregated tuples.
+    """Fold ``(group, currency)`` tuples into one total per currency; sums never cross
+    currencies.
 
-    One tuple per (group, currency) arrives from the SQL ``GROUP BY``, so a
-    grouped window carries one tuple per GROUP for the same currency — and
-    the window summary answers per currency, not per group. Same-currency
-    tuples therefore merge into one bucket here, so three type groups of PLN make
-    one PLN entry in the summary, the React list above keys one child "PLN", and
-    the window total reads as one amount. A bucket with a currency counts even
-    when it sums to nothing (two currencies make the scope multi-currency),
-    while a bucket with neither a currency nor a figure is not a currency
-    at all.
+    A bucket with a currency counts even when it sums to nothing; one with neither
+    currency nor figure is dropped.
     """
     merged: dict[str | None, list[Decimal | None]] = {}
     for cur, net, tax, gross in buckets:
@@ -298,10 +269,9 @@ def _direction_totals(
     buckets: dict[str, list[_CurrencyBucket]],
     counts: dict[str, int],
 ) -> list[RegisterDirectionTotal]:
-    """One line per side of the money, in the order the reader expects.
+    """One line per side of the money, in reading order.
 
-    The summary and each group split their money the same way, so the answer
-    a card states and the answer a group header states agree line for line.
+    The summary and each group split money the same way, so card and group header agree.
     """
     totals: list[RegisterDirectionTotal] = []
     for direction in _DIRECTION_ORDER:
@@ -336,14 +306,10 @@ async def get_register_summary_async(
     group_by: str,
     number: str | None = None,
 ) -> RegisterResponse:
-    """Groups and totals over the whole window — no document rows.
+    """Groups and totals over the whole window, with no document rows.
 
-    With ``number`` they are over the documents whose number holds it, of
-    any date.
-
-    The window is summed in the database, so the answer and the DOM it feeds
-    do not grow with the window. The sums still describe the whole window,
-    but one tuple per (group, currency) is all that crosses the wire.
+    With ``number`` they cover documents whose number holds it, of any date. Summed in
+    the database, one tuple per (group, currency).
     """
     if group_by not in _VALID_GROUP_BY:
         group_by = 'type'
@@ -453,9 +419,7 @@ async def get_register_summary_async(
 
     net, tax, gross, currency, by_currency = _fold_currency_totals(window_buckets)
     totals_by_direction = _direction_totals(direction_buckets, direction_counts)
-    # Whether the register has anything to put in a carrier column at all.
-    # Asked over the same window as the rows, so a column shown here is one
-    # some row under it can fill.
+    # Asked over the rows' window, so a carrier column shown is one some row can fill.
     has_shipments = bool(
         await db.scalar(
             select(func.count())
@@ -522,12 +486,7 @@ async def get_register_rows_async(
     limit: int,
     number: str | None = None,
 ) -> PaginatedResponse[RegisterDocumentRow]:
-    """One group's documents, one page at a time.
-
-    Always inside a single group and always ordered the way the register
-    reads (oldest first) — the sums above stay true for the whole window,
-    this is only the page under them.
-    """
+    """One group's documents, one page at a time, oldest first."""
     if group_by not in _VALID_GROUP_BY:
         group_by = 'type'
 
@@ -630,15 +589,11 @@ async def get_register_csv(
     location_id: UUID | None,
     number: str | None = None,
 ) -> str:
-    """The export stays the one way to get everything.
+    """The export of everything, not limited by any page.
 
-    It queries its own rows rather than reading the register's groups, so no page
-    limit touches it.
-
-    It reads only the columns it prints: a whole ``Document`` brings every
-    line, product, partner and user through its relations, none of which the
-    file shows. A reversed range is refused here and not on the screen's own
-    reads, whose answers stay empty while somebody is typing the two dates.
+    Reads only the columns it prints: a whole ``Document`` brings every relation. A
+    reversed range is refused here but not by the screen's reads, which answer empty
+    while the dates are being typed.
     """
     if date_from > date_to and not (number or '').strip():
         raise ServiceRejectionError('register_date_from_after_date_to')

@@ -1,9 +1,6 @@
-"""The shape of a task on the floor's To do list.
+"""The shape of a task on the floor's To do list, whatever it derives from.
 
-One task, whatever it was derived from: an expected delivery, an order to
-ship, a production run, a document waiting for an approval, a count that has
-fallen due, or a task the boss typed in. The sentence the reader sees is
-built from these fields in the reader's language, not stored here.
+The reader's sentence is built from these fields in their language, not stored.
 """
 
 from __future__ import annotations
@@ -20,13 +17,12 @@ WorkItemView = Literal['all', 'mine', 'overdue']
 
 
 class WorkItemSchema(BaseModel):
-    """A task, with the one next action and the record that action opens.
+    """A task, with its one next action and the record that action opens.
 
-    ``state`` is read from what has happened to the source, never typed in:
-    nothing recorded is ``todo``, an open session or recorded quantities is
-    ``in_progress``, a source posted or recorded in the last day is ``done``
-    (listed only when asked for), and a cancelled one is not a task.
-    A custom task is ``done`` when it is ticked, which nothing else can say.
+    ``state`` is derived from the source: nothing recorded is ``todo``; an open
+    session or recorded quantities, ``in_progress``; posted or recorded in the
+    last day, ``done`` (listed only when asked for); a cancelled source is no
+    task. A custom task is ``done`` when ticked.
     """
 
     key: str
@@ -35,10 +31,9 @@ class WorkItemSchema(BaseModel):
     #: kind a module added.
     kind: str
     state: WorkItemState
-    #: The kind of record the task is derived from (``document``,
-    #: ``purchase_order``, ``production_order``, ``cycle_count``,
-    #: ``putaway`` — the receipt line whose goods wait in a receiving area —
-    #: ``custom``, or a module's own); with ``source_id`` it names the task.
+    #: The record the task derives from (``document``, ``purchase_order``,
+    #: ``production_order``, ``cycle_count``, ``putaway`` (a waiting receipt
+    #: line), ``custom`` or a module's); with ``source_id`` it names the task.
     source_kind: str
     source_id: UUID
     due_date: date | None = None
@@ -50,13 +45,12 @@ class WorkItemSchema(BaseModel):
     #: ``open_draft``, ``continue_draft``, ``count``, ``put_away``) the
     #: screen words and routes itself.
     next_action: str | None = None
-    #: A ready sentence, label and in-app link, for a task a module
-    #: contributed that the screen has no wording or route for.
+    #: A module task's sentence, label and link, where the screen has none.
     sentence: str | None = None
     action_label: str | None = None
     action_href: str | None = None
-    #: What the sentence is about: the supplier, the customer, the product to
-    #: make, the count's name, or a custom task's own title.
+    #: What the sentence is about: supplier, customer, product to make, count
+    #: name or custom title.
     subject: str | None = None
     number: str | None = None
     #: How much of it: order or document lines, or the quantity to make or
@@ -66,19 +60,15 @@ class WorkItemSchema(BaseModel):
     unit: str | None = None
     #: The shelf the goods come from or go to, where one is named.
     place: str | None = None
-    #: That shelf's label code, when it has one — the line the floor reads
-    #: first on the shared shelf card.
+    #: That shelf's label code, if any; read first on the shared shelf card.
     place_code: str | None = None
-    #: That shelf's id, by which a screen names it by its full path; on a
-    #: putaway it is also the shelf the goods are sent to.
+    #: That shelf's id, to name it by full path; on a putaway, where goods go.
     place_id: UUID | None = None
-    #: Why that shelf: a ``rule`` named it, the product already lies there
-    #: (``stock``), or it is the shelf the last move into the zone used
-    #: (``zone``). Empty when nothing named it.
+    #: Why that shelf: a ``rule``, ``stock`` (the product lies there) or ``zone``
+    #: (where the last move into the zone went). Empty when nothing named it.
     place_source: Literal['rule', 'stock', 'zone'] | None = None
-    #: Set when the profile asks the worker to scan the shelf's label before
-    #: the goods go on it. The shelf card then waits for the scan, and the
-    #: put-away action carries the code that confirmed it.
+    #: The profile asks for a scan of the shelf label first; the put-away action
+    #: carries the code.
     shelf_scan_required: bool = False
     #: Set on a document task, so a dispatch can be picked from the list.
     document_type: str | None = None
@@ -86,12 +76,10 @@ class WorkItemSchema(BaseModel):
     stage_holder_name: str | None = None
     #: The number of the document a backorder continues.
     origin_number: str | None = None
-    #: On a backorder draft that takes goods out: whether the shelves it would
-    #: draw from cover it now, in full, in part or not at all. Read at request
-    #: time from the stock; empty on every other task.
+    #: On a backorder draft taking goods out: whether stock covers it now, read
+    #: at request time. Empty on every other task.
     stock_cover: Literal['full', 'partial', 'none'] | None = None
-    #: On a document task: how many of its lines are finished, so a card
-    #: under way can show how far it has got.
+    #: A document task's finished lines, to show progress.
     lines_done: int | None = None
     #: When a ``done`` task was posted or ticked off; empty when the source
     #: does not say.
@@ -109,13 +97,12 @@ class WorkItemsSection(BaseModel):
 
 
 class WorkItemMeasures(BaseModel):
-    """What this week's work says about the floor, from the records alone.
+    """This week's work on the floor, from the records alone.
 
-    ``dock_to_stock_seconds`` averages, over the receipts posted this week,
-    the time from the first scan of the delivery to its posting; a receipt
-    nobody scanned has no arrival and is left out of ``dock_to_stock_count``.
+    ``dock_to_stock_seconds`` averages first scan to posting over receipts posted
+    this week; unscanned ones are left out of ``dock_to_stock_count``.
     ``shipped_same_day`` of ``shipped_total`` dispatches posted this week left
-    on the day they were raised.
+    the day they were raised.
     """
 
     dock_to_stock_seconds: int | None = None
@@ -127,9 +114,8 @@ class WorkItemMeasures(BaseModel):
 class WorkItemAssign(BaseModel):
     """Who a task is for; ``null`` leaves it with nobody.
 
-    ``only_if_unassigned`` makes the write a claim: the task is given to
-    ``assignee_id`` only while nobody holds it, and a task somebody else has
-    taken in the meantime is refused rather than taken from them.
+    With ``only_if_unassigned`` the write is a claim: a task somebody else has
+    taken is refused, not taken from them.
     """
 
     assignee_id: UUID | None = None
@@ -153,12 +139,10 @@ class WorkItemDone(BaseModel):
 
 
 class PutawayDo(BaseModel):
-    """The shelf the goods were carried to — the suggestion, or another.
+    """The shelf the goods were carried to, suggested or not.
 
-    ``scanned_code`` is the label the worker read at that shelf. The profile
-    may ask for it before the goods go on: the server resolves it then, so a
-    scan is something the shelf answered rather than something the screen
-    claims.
+    ``scanned_code`` is the shelf label read. When the profile asks for it, the
+    server resolves it, so a screen cannot merely claim a scan.
     """
 
     location_id: UUID
@@ -166,13 +150,13 @@ class PutawayDo(BaseModel):
 
 
 class WorkItemAssignees(BaseModel):
-    """The members a task can be given to: those who hold what doing it needs.
+    """The members a task can be given to.
 
-    ``user_ids`` is everyone who could do a task of some kind. The kinds differ
-    in what they need — a count is ``stock_takes:write``, a run ``maker:write``,
-    a replenishment both the warehouse's and the orders' — so
-    ``by_permission`` names the holders of each, and a picker offers the people
-    who hold everything its row needs.
+    ``user_ids`` is everyone who could do some kind of task. Kinds need different
+    permissions (a count ``stock_takes:write``, a run ``maker:write``, a
+    replenishment both the warehouse's and the orders'), so ``by_permission``
+    names the holders of each, and a picker offers those holding all its row
+    needs.
     """
 
     user_ids: list[UUID]

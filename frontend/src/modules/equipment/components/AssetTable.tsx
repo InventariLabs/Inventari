@@ -12,7 +12,8 @@ import type {
 } from "@/modules/equipment/api/equipment_assets";
 import { daysUntil } from "@/utils/helpers";
 import { AssetStatusBadge } from "./AssetStatusBadge";
-import { fmt, getEquipmentMeta } from "./assetUtils";
+import { fmt, getEquipmentMeta, isGone } from "./assetUtils";
+import { DepartureLine } from "./AssetDeparture";
 
 const WARRANTY_SOON_DAYS = 30;
 const COLUMN_STORAGE_KEY = "equipment:asset-table-columns";
@@ -297,7 +298,11 @@ export function AssetTable({
                   )}
                   {columns.some((c) => c.key === "status") && (
                     <td className="px-4 py-2.5">
-                      <AssetStatusBadge status={meta.status} />
+                      <AssetStatusBadge
+                        status={meta.status}
+                        gone={isGone(item)}
+                      />
+                      {item.gone && <DepartureLine departure={item.gone} />}
                     </td>
                   )}
                 </tr>

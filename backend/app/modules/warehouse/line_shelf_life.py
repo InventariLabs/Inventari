@@ -1,8 +1,7 @@
 """The shelf life a dispatch line asks of the goods it takes.
 
-A line may say how many days its goods must still have when they leave. The dispatch
-then takes only records that last that long, and no record without an expiry date: two
-records of one batch, or of none, differ in nothing else the draw could go by.
+The dispatch then takes only records with that many days left, and none without
+an expiry date: the draw has nothing else to judge a record by.
 """
 
 from __future__ import annotations

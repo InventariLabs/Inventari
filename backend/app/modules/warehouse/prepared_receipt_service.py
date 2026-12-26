@@ -1,11 +1,10 @@
 """A receipt written down from a supplier's document, for a person to check.
 
-Somebody other than the person who answers for the goods read the paper: an
-assistant with its own account today. The receipt is one ordinary document. It
-moves no stock, a line whose product is not known says so, and one decision
-covers all of it. An assistant's receipt with every line settled is submitted
-to the module that holds documents for a person; with nothing to hold it, it
-stays a draft, and confirming the draft is the approval.
+Somebody other than whoever answers for the goods read the paper (an assistant
+with its own account). The one document moves no stock and marks lines of unknown
+product. An assistant's receipt with every line settled is submitted to the
+module that holds documents for a person; with none it stays a draft, and
+confirming it is the approval.
 """
 
 from __future__ import annotations
@@ -41,8 +40,7 @@ from .schemas import DocumentCreate, DocumentLineCreate
 #: How many products a line without one is offered.
 _CANDIDATES = 3
 
-#: Confirmations refused only because nobody holds documents here: the draft
-#: is then the thing to confirm, and there is nothing to report.
+#: Refusals that only mean nobody holds documents here: nothing to report.
 _NOBODY_HOLDS = frozenset(
     {'document_assistant_cannot_commit', 'documents_approval_workflow_missing'}
 )
@@ -163,8 +161,7 @@ async def _line_async(
         uom_id=uom.id if uom else None,
         batch_number=line.batch_number,
         expiry_date=line.expiry_date,
-        # The line takes the product's name, so the paper's own words are kept
-        # for the person who checks the match.
+        # The line takes the product's name; the paper's words are kept to check.
         notes=line.name
         if product and _plain(product.name) != _plain(line.name)
         else None,
@@ -195,9 +192,8 @@ async def prepare_receipt_async(
 ) -> PreparedReceiptDTO:
     """Write a supplier's document down as one receipt, moving no stock.
 
-    The same supplier's document prepared again, or typed by hand before, is
-    answered with the receipt that already stands for it. Flushes; the caller
-    commits.
+    The same document prepared again, or typed by hand before, is answered with
+    the receipt standing for it. Flushes; the caller commits.
     """
     partner_id = await _supplier_async(db, org_id, data.supplier)
     press_key = _press_key(partner_id, data)
@@ -275,8 +271,8 @@ async def _rejection_async(
 ) -> tuple[bool, str | None]:
     """Whether a person said no to the receipt, and the reason they gave.
 
-    A cancelled receipt was refused. A draft was when the last step of its
-    journal says so; one taken back to be corrected waits again.
+    Cancelled means refused. So does a draft whose last journal step says so; one
+    taken back to be corrected waits again.
     """
     if doc.status == DocumentStatus.DRAFT.value:
         last_step = await db.scalar(

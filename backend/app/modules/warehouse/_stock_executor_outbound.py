@@ -1,10 +1,7 @@
-"""Stock executor — outbound operations (dispatch + scrap).
+"""Stock executor — outbound operations (dispatch and scrap).
 
-Extracted from document_stock_executor.py to keep the dispatcher under
-the 400-LOC module guideline. Both handlers honour lot identity when an
-explicit lot is resolved; otherwise the draw is planned from the records
-in the removal strategy's order (``take_from_the_records_async``), each
-named record written once under the anchors.
+A resolved lot is honoured; otherwise the draw is planned from the records in removal
+order (``take_from_the_records_async``), each written once under the anchors.
 """
 
 from __future__ import annotations
@@ -51,12 +48,9 @@ async def refuse_another_partners_place(
 ) -> None:
     """A dispatch from a place at a partner goes to that partner, and to nobody else.
 
-    The goods at a partner's place are the organization's stock held back
-    for that partner (``core_api.locations.partner_of_place_async``): a draw
-    that names no place already passes over them, and this is the same rule
-    for a dispatch that names the place. Taking them back home is a
-    transfer, and an internal issue sends them to no one, so only a
-    dispatch is asked.
+    The goods there are held back for that partner
+    (``core_api.locations.partner_of_place_async``), as draws naming no place already
+    respect. A transfer (taking them home) or internal issue is not asked.
     """
     if location_id is None or dt.normalize(doc.type) != dt.OUT:
         return
@@ -91,18 +85,14 @@ async def _take_the_line_off_the_records(
 ) -> list[QuantConsumptionDTO]:
     """Take the line's quantity off the shelf, records first.
 
-    With a ledger behind it (card and shelf named), the draw is planned from
-    the records under the anchors and each record the plan names is written
-    once, the movements written by the same call, one per batch taken.
-    Without one, the record is the whole truth and the line comes off it
-    alone. Answers what the records gave up, grain by grain; none for a line
-    that came off the record alone.
+    With a ledger (card and shelf named) the draw is planned from the records under the
+    anchors, each written once, one movement per batch. Without one it comes off the
+    record alone. Returns what the records gave up, grain by grain; none for the latter.
     """
     if stock_template_id is None or location_id is None:
         if item is not None:
-            # No ledger here — nothing mirrors the record, so nothing guesses
-            # at it either: the line's quantity comes off the record itself,
-            # under its own row lock.
+            # No ledger mirrors the record: take from the record itself, under its row
+            # lock.
             old_qty = await _locked_quantity(db, doc, item.id)
             await _apply_qty_change(
                 db,
@@ -156,22 +146,15 @@ async def _take_the_line_off_the_records(
                 history_changes=_base_history(doc),
                 require_active_lot=step.require_active_lot,
                 expires_from=expires_from,
-                # The owner scope follows the one rule every door answers by
-                # (the owner comes from the document line —
-                # docs/subsystems/STOCK.md): a line that names no owner does
-                # not restrict, which is exactly the scope the reservation
-                # promised at confirmation. When lines grow an owner column,
-                # the door passes it here as owner_id and drops any_owner —
-                # the promise and the issue keep answering by the same line
-                # either way.
+                # Owner from the document line (docs/subsystems/STOCK.md): no owner
+                # means no restriction, the scope confirmation reserved. An owner column
+                # would pass owner_id here and drop any_owner.
                 any_owner=True,
                 # The literal, not StockMoveReferenceType: a module does not
                 # import a core model. The value is StockMoveReferenceType.DOCUMENT's.
                 reference_type='document',
                 reference_id=doc.id,
-                # The goods leave for good: a record the draw empties is
-                # filed under the Consumed place, like one used up by hand,
-                # instead of standing on the shelf at 0 pcs.
+                # A record the draw empties is filed under Consumed, not left at 0.
                 file_when_emptied=True,
             )
         )
@@ -193,11 +176,8 @@ async def dispatch_item(
     executed_quantity = _executed_quantity(line)
 
     stock_template_id = line.product_template_id or item.template_id
-    # A record that predates its card holds its stock outside the ledger —
-    # and this door's ledger writes were gated on the very id such a row
-    # does not have, so the goods left the record while the register read
-    # empty. The card comes first, the same adoption the receipt runs, and
-    # the block below treats the row as the carded stock it now is.
+    # A record that predates its card holds stock outside the ledger: adopt the card
+    # first, as the receipt does.
     adopted = stock_template_id is None
     if adopted:
         stock_template_id = await _adopt_card_async(
@@ -210,10 +190,7 @@ async def dispatch_item(
         )
         line.product_template_id = stock_template_id
         await db.flush()
-        # The card is the record's now, and so is the shelf it stands on: the
-        # stock it already held was never in the register, and every write
-        # below treats the row as carded stock. Posting the opening here is
-        # what keeps the pair (card, location) saying one number.
+        # Post the opening so (card, location) keeps one number.
         await _post_opening_balance_async(
             db,
             doc,
@@ -222,16 +199,12 @@ async def dispatch_item(
             template_id=stock_template_id,
             location_id=item.location_id or doc.source_location_id,
         )
-    # The line may name the supplier's unit; the shelf is kept in the
-    # product's. Converted once here, so the record and the movement
-    # cannot disagree about what the number means.
+    # Line unit to stock unit, once, so record and movement agree.
     executed_quantity = await core_api.uoms.to_stock_uom_async(
         db, doc.organization_id, stock_template_id, executed_quantity, line.uom_id
     )
-    # The source comes first here — this is where the door takes from, not
-    # where the record stands — the reverse of the opening balance above.
-    # The two orders would disagree only with both shelves named and
-    # different, and confirmation refuses that document before it gets here.
+    # The source first (where the door takes from), the reverse of the opening balance;
+    # confirmation refuses a document where they would differ.
     dispatch_location = line_source_shelf(line, doc, item)
     await refuse_another_partners_place(db, doc, dispatch_location)
     await _require_stock_at(
@@ -255,16 +228,13 @@ async def dispatch_item(
         user_id=user_id,
     )
     if line.source_location_id is not None:
-        # A line pinned from a zone says where its goods went, so a correction
-        # of this delivery lands on the same shelf (_correction_landing_location).
-        # Written before any split below, which copies it to the siblings.
+        # So a correction lands on this shelf (_correction_landing_location). Written
+        # before the split, which copies it.
         line.executed_location_id = dispatch_location
     # What the line took, per line it now stands on: a date split below hands
     # the goods to siblings, and each is valued by what it took.
     taken_by_line = [(line, executed_quantity)]
-    # Only the batches the draw named — the line's own and the parts it took.
-    # This runs on every posted line, with the line's row locks held, so the
-    # read names the rows it needs instead of the product's batch history.
+    # Read only the batches the draw named: this runs per posted line under row locks.
     named_ids = {c.lot_id for c in consumed if c.lot_id is not None}
     if lot_id is not None:
         named_ids.add(lot_id)
@@ -295,10 +265,8 @@ async def dispatch_item(
                 stock_template_id,
                 taken_quantity,
                 document_line_id=taken_line.id,
-                # A return to the supplier is a dispatch by type and a
-                # reversal by nature: the goods leave off the delivery they
-                # arrived on, at that delivery's price. An ordinary dispatch
-                # names no such line and drains plain FIFO.
+                # A return to the supplier leaves off the delivery it arrived on, at its
+                # price; an ordinary dispatch names none and drains FIFO.
                 reverses_line_id=taken_line.corrects_line_id,
             )
 
@@ -312,10 +280,7 @@ async def _split_line_by_goods_taken(
 ) -> list[tuple[DocumentLine, Decimal]]:
     """Stand a line that named no batch on one line per date and batch it took.
 
-    A line that names no batch is told apart by what it took: stock with no
-    batch by its date, a batch by its name and its own date. The line says
-    which left, and is split where the draw crossed any of them. Answers
-    every line the goods now stand on with what it took.
+    Returns every line the goods now stand on with what it took.
     """
     by_part: dict[tuple[UUID | None, date | None], tuple[Decimal, UUID | None]] = {}
     for c in consumed:
@@ -344,11 +309,8 @@ async def scrap_item(
 ) -> None:
     """Scrap: take the goods off the shelf, then decrement the record.
 
-    The record is required here. A line naming only a product leaves both the
-    record and, with no source location on the document, the shelf unresolved,
-    so the scrap refuses that line rather than closing the document as COMPLETED
-    with the stock block skipped. A dispatch in the same
-    position refuses, and so does this now.
+    The record is required: without it the document would complete with no stock moved,
+    so the line is refused, as a dispatch refuses it.
     """
     executed_quantity = _executed_quantity(line)
     if not line.item_id:
@@ -356,11 +318,8 @@ async def scrap_item(
     item = await _get_item_or_raise(db, doc.organization_id, line.item_id)
 
     stock_template_id = line.product_template_id or (item.template_id if item else None)
-    # A record that predates its card holds its stock outside the ledger —
-    # and this door's ledger writes were gated on the very id such a row
-    # does not have, so the goods left the record while the register read
-    # empty. The card comes first, the same adoption the receipt runs, and
-    # the block below treats the row as the carded stock it now is.
+    # A record that predates its card holds stock outside the ledger: adopt the card
+    # first, as the receipt does.
     adopted = stock_template_id is None
     if adopted:
         stock_template_id = await _adopt_card_async(
@@ -373,11 +332,7 @@ async def scrap_item(
         )
         line.product_template_id = stock_template_id
         await db.flush()
-        # The card is the record's now, and so is the shelf it stands on: the
-        # stock it already held was never in the register, so the write-off
-        # below would take off a shelf that reads empty and leave the pair
-        # (card, location) saying two different numbers about it. Posting the
-        # opening first makes this a write-off of stock the register knows.
+        # Post the opening first, so this writes off stock the register knows.
         await _post_opening_balance_async(
             db,
             doc,
@@ -386,20 +341,16 @@ async def scrap_item(
             template_id=stock_template_id,
             location_id=item.location_id or doc.source_location_id,
         )
-    # The line may name the supplier's unit; the shelf is kept in the
-    # product's. Converted once here, so the record and the movement
-    # cannot disagree about what the number means.
+    # Line unit to stock unit, once, so record and movement agree.
     executed_quantity = await core_api.uoms.to_stock_uom_async(
         db, doc.organization_id, stock_template_id, executed_quantity, line.uom_id
     )
-    # The source comes first — this is where the door takes from, the
-    # reverse of the opening balance above; confirmation has already
-    # refused the one document where the two would disagree.
+    # The source first; confirmation refuses a document where this and the opening's
+    # order would differ.
     scrap_location = line_source_shelf(line, doc, item)
 
-    # verify stock sufficiency BEFORE the cost layer and the records are drawn.
-    # The check runs before the quant is decremented, so an insufficient scrap
-    # cannot drive the quant negative before it raises.
+    # Check before the cost layer and records are drawn, so a short scrap cannot go
+    # negative.
     await _require_stock_at(
         db,
         doc,
@@ -426,14 +377,9 @@ async def scrap_item(
         stock_template_id=stock_template_id,
         location_id=scrap_location,
         executed_quantity=executed_quantity,
-        # The operator chose the batch, whatever state it is in now. Scrapping
-        # is the one thing you are supposed to do with a recalled batch, and
-        # sending it through the consumption guard meant releasing the batch
-        # first, which erased the recall. A disposal is not a consumption:
-        # a batch confirmed good and recalled before the write-off still
-        # leaves by its name, where the strategy branch keeps skipping
-        # everything held back, so no scrap ever reaches quarantined stock
-        # by accident.
+        # A disposal is not a consumption: a named batch is scrapped whatever its state,
+        # recalled included, while the strategy branch skips held stock, so none is
+        # scrapped by accident.
         lot_id=lot_id,
         user_id=user_id,
         takes=takes,
@@ -443,11 +389,8 @@ async def scrap_item(
         line.executed_location_id = scrap_location
     taken_by_line = [(line, executed_quantity)]
     if consumed:
-        # A write-off stands on the line(s) the draw actually served: each
-        # line names the record, batch and date the goods came from, even
-        # when that is not the record the line started with. Its undo then
-        # returns each part to the batch it left, and the cost layer and the
-        # waste report name the right record.
+        # Each line names the record, batch and date actually drawn, so undo, cost layer
+        # and waste report name the right ones.
         batches = {
             lot.id: lot
             for lot in await core_api.stock.get_lots_by_ids_async(
@@ -461,9 +404,7 @@ async def scrap_item(
         )
     if stock_template_id and scrap_location:
         for taken_line, taken_quantity in taken_by_line:
-            # A scrapping is a disposal, and the waste report is entitled to see
-            # it. A dispatch, a few functions up, is neither a use nor a waste —
-            # those goods went where they were sold to — so it names no reason.
+            # Scrap names a reason for the waste report; a dispatch names none.
             cost = await core_api.valuation.record_delivery_async(
                 db,
                 doc.organization_id,
@@ -479,10 +420,8 @@ async def scrap_item(
                 # without this the layer holds the cost but not whom it cost.
                 item_id=taken_line.item_id or item.id,
             )
-            # What the loss cost: the layers the write-off drew, not a price
-            # somebody typed. A line the layers could not value stays unvalued
-            # rather than carrying a plan figure, and the document total then
-            # counts it as missing instead of as zero.
+            # The loss is what the drawn layers cost. A line they cannot value stays
+            # unvalued, counted by the total as missing, not zero.
             value = quantise(cost) if cost is not None else None
             taken_line.line_value = value
             taken_line.line_tax = None

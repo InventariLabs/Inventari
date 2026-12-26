@@ -1,10 +1,8 @@
-"""What an active document workflow holds — the gate's rule, told in advance.
+"""What an active document workflow holds, told in advance.
 
-The approvals screen asks before an administrator switches a document
-workflow on, and shows the answer on the workflow's card while it is on. The
-answer has to be the one the approvals module's document gate gives a
-document (``document_sign_off``): a profile that names nothing leaves the workflow to hold every
-confirmed document; a type list or a threshold is the filter.
+The approvals screen asks before a workflow is switched on and shows it while
+on. It must match the approvals module's gate (``document_sign_off``): a profile
+naming nothing holds every confirmed document; a type list or threshold filters.
 """
 
 from __future__ import annotations
@@ -26,9 +24,8 @@ async def describe_document_approval_scope(
 ) -> WorkflowScope:
     """What a document workflow holds under this organization's profile.
 
-    Read-only on purpose: an organization with no profile row yet has the
-    default one's answer (it names nothing), and creating the row is the
-    profile screen's business, not a list's.
+    Read-only: with no profile row the default's answer is given (it names
+    nothing), and the row is not created.
     """
     # Asked only by the approvals module, so it is there to import from.
     from app.modules.approvals.approvals_api import (
@@ -54,8 +51,7 @@ async def describe_document_approval_scope(
         settings.append('approval_required_for_types')
     if threshold is not None:
         threshold_currency = await resolve_document_currency(db, org_id, profile)
-        # An unpriced document cannot be shown to be under the limit, so the
-        # gate holds it too — the sentence says so rather than surprise anyone.
+        # The gate holds an unpriced document too, so the sentence says so.
         conditions.append(
             WorkflowScopeCondition(
                 kind='value_above',
@@ -64,9 +60,8 @@ async def describe_document_approval_scope(
                 unpriced_included=True,
             )
         )
-        # No exchange rates: a document priced in another currency cannot be
-        # compared with the threshold, so it is always held — the same rule
-        # the purchase-order settings state.
+        # With no exchange rates a document priced in another currency is always
+        # held, as under the purchase-order settings.
         if threshold_currency is not None:
             conditions.append(
                 WorkflowScopeCondition(

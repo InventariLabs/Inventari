@@ -1,16 +1,4 @@
-"""Putaway rules CRUD router.
-
-Mounted by ``warehouse/router.py``. Endpoints:
-  - GET    /putaway-rules            list rules for the org
-  - POST   /putaway-rules            create a rule
-  - GET    /putaway-rules/{id}       fetch one rule
-  - PUT    /putaway-rules/{id}       update fields
-  - DELETE /putaway-rules/{id}       delete rule
-
-Cross-module rule: routers import from CoreAPI for validation
-(locations/products/categories) and from this module's service for
-business logic — they must NOT import Core models.
-"""
+"""Putaway rules CRUD router, mounted by ``warehouse/router.py``."""
 
 from __future__ import annotations
 
@@ -49,9 +37,8 @@ from .putaway_schemas import (
 
 router = APIRouter()
 
-#: The refusal for each reason a shelf cannot be a rule's target, named in
-#: full so the catalogue of refusal codes can read them. A location that does
-#: not take stock is refused before this, by ``validate_location_async``.
+#: Codes written out in full so the refusal catalogue can read them. A location
+#: that does not take stock is refused earlier, by ``validate_location_async``.
 _RULE_TARGET_REFUSALS = {
     REFUSED_RECEIVING: 'putaway_rule_target_receiving',
     REFUSED_QUARANTINE: 'putaway_rule_target_quarantine',
@@ -67,12 +54,7 @@ async def _validate_match_keys(
     context_tag: str | None = None,
     storage_type_code: str | None = None,
 ) -> None:
-    """Confirm referenced templates / categories exist and belong to org.
-
-    the two free-text match keys are validated against real values —
-       a rule on a context tag or storage type code that exists nowhere can
-       never fire, so saving it silently would be a dead rule.
-    """
+    """Refuse a match key that names nothing: the rule would never fire."""
     if product_template_id is not None:
         tpl = await core_api.product_templates.get_async(
             db, org_id, product_template_id
@@ -87,9 +69,6 @@ async def _validate_match_keys(
         categories = await core_api.categories.list_async(db, org_id)
         known_tags = {c.context_tag for c in categories if c.context_tag}
         if context_tag not in known_tags:
-            # the rejection speaks the language of the request and of
-            # the person reading it. The previous text was assembled in code,
-            # in English, and named the database column.
             raise ServiceRejectionError(
                 'putaway_unknown_context_tag', value=context_tag
             )
@@ -105,12 +84,11 @@ async def _validate_match_keys(
 async def _validate_target_location(
     db: AsyncSession, org_id: UUID, target_location_id: UUID
 ) -> None:
-    """Refuse any target that cannot take goods: not this organization's,
-    not a real shelf, archived away, a receiving area or the quarantine
-    location. The line picker asks its shelves the first questions through
-    the same function (``validate_location_async``) and the home-shelf prompt
-    asks the last two — a rule simply answers for a decision that runs
-    unattended."""
+    """Refuse a target that cannot take goods: another organization's, not a
+    real shelf, archived, a receiving area or the quarantine location.
+
+    Stricter than the line picker: a rule decides unattended.
+    """
     await validate_location_async(
         db,
         org_id,
@@ -135,11 +113,7 @@ def _unavailable_reason(loc: Any, held: str | None) -> str | None:
 async def _resolve_display_names(
     db: AsyncSession, org_id: UUID, rules: list[PutawayRule]
 ) -> list[PutawayRuleOut]:
-    """Enrich rules with human-readable names for UUID references.
-
-    Rule sets are small (dozens), so per-id lookups are acceptable;
-    each unique id is resolved at most once.
-    """
+    """Add names for the referenced ids; per-id lookups, as rule sets are small."""
     template_names: dict[UUID, str] = {}
     category_names: dict[UUID, str] = {}
     location_names: dict[UUID, str] = {}
@@ -163,9 +137,8 @@ async def _resolve_display_names(
                 loc = await core_api.locations.get_async(db, org_id, lid)
                 if loc is not None:
                     location_names[lid] = loc.name
-                    # A rule stored before a location became a receiving
-                    # area or quarantine still names it: the planner steps
-                    # past it, so the list says why the shelf takes none.
+                    # An older rule may name a shelf since made a receiving area
+                    # or quarantine: the planner skips it, so the list says why.
                     location_reasons[lid] = _unavailable_reason(loc, held_back.get(lid))
 
     out: list[PutawayRuleOut] = []
@@ -186,16 +159,13 @@ async def _resolve_display_names(
             )
             for entry in ordered
         ]
-        # The head of the list keeps the old single-target fields alive for
-        # readers that ask "where does this rule point": same shelf the
-        # resolver tries first.
+        # The single-target fields carry the head of the list, tried first.
         head = ordered[0] if ordered else None
         dto.target_location_id = head.location_id if head else None
         dto.target_location_name = (
             location_names.get(head.location_id) if head else None
         )
-        # The rule still works while ANY shelf on its list can take goods;
-        # it is parked only when the resolver would walk past every one.
+        # Inactive only when every shelf on the list is unavailable.
         dto.target_location_active = (
             any(location_reasons.get(e.location_id) is None for e in ordered)
             if ordered
@@ -284,10 +254,8 @@ async def _rule_for_update(
 ) -> PutawayRule:
     """The rule an edit or a removal changes, read under its row lock.
 
-    Both journal the rule as they read it: a request that reached it while
-    another was changing or removing it waits for that commit, then reads
-    the rule it really changes — or finds it gone and answers not found, as
-    a request sent after it would.
+    Both journal the rule as read, so a concurrent request waits for the other's
+    commit, then reads what it really changes, or finds it gone (not found).
     """
     rule = await db.scalar(
         select(PutawayRule)
@@ -326,16 +294,9 @@ async def update_putaway_rule(
     rule = await _rule_for_update(db, org_id, rule_id)
     before = (await _resolve_display_names(db, org_id, [rule]))[0]
 
-    # exclude_unset, not exclude_none: a null the client sent is an
-    # instruction to clear the column (the update schema declares all four
-    # match keys clearable), not noise to be discarded. A key left out of
-    # the payload stays unset and leaves the column alone.
-    #
-    # Clearable is not the same as optional. The schema types every field
-    # optional because a PUT is partial, but three of them back NOT NULL
-    # columns (target_location_id, priority, is_active): a null naming one
-    # of those is refused here, where it is a contract answer, instead of
-    # reaching setattr and dying as a driver-level null violation.
+    # exclude_unset, not exclude_none: an absent key leaves the column alone, an
+    # explicit null clears it, except in the NOT NULL columns refused below
+    # (target_location_id, priority, is_active).
     updates = data.model_dump(exclude_unset=True)
     if not updates:
         raise ServiceRejectionError('no_fields_to_update')
@@ -347,9 +308,8 @@ async def update_putaway_rule(
             'field_cannot_be_cleared', fields=', '.join(clear_attempts)
         )
 
-    # The shelf list arrives either in its own right or as the deprecated
-    # single-target spelling; both replace the whole list. An empty list is
-    # a refusal, not a clearing — a rule without a shelf points nowhere.
+    # ``location_ids`` or the deprecated single target replaces the whole list.
+    # An empty list is refused: a rule without a shelf points nowhere.
     if 'location_ids' in updates and not updates['location_ids']:
         raise ServiceRejectionError('putaway_rule_needs_location')
     if 'location_ids' in updates or 'target_location_id' in updates:
@@ -403,10 +363,8 @@ async def update_putaway_rule(
         legacy = data.target_location_id
         location_ids = [legacy] if legacy is not None else None
     if location_ids is not None:
-        # keep: orphans must be flushed out before the replacements are
-        # appended — the unit of work inserts before it deletes, and a new
-        # list keeping any existing (rule, location) pair would collide on
-        # uq_putaway_rule_locations_rule_loc
+        # keep: orphans must be flushed out first. The unit of work inserts before
+        # it deletes, so a kept pair would hit uq_putaway_rule_locations_rule_loc.
         rule.locations.clear()
         await db.flush()
         rule.locations.extend(
@@ -450,14 +408,11 @@ _RULE_MATCH_KEYS = (
 
 
 def _rule_reading(rule: PutawayRuleOut) -> dict[str, Any]:
-    """A rule as its journal entry reads it — its references by id and name,
-    and the shelves in order.
+    """A rule as its journal entry reads it, shelves in order.
 
-    The shelf list lives in rows of its own, so a change to the shelves alone
-    would leave every column of the rule as it was and journal nothing. The
-    ids are what says whether it moved: two shelves can share a name (one per
-    building), and a rule moved from one to the other is a change all the
-    same. The names are what the reader reads.
+    Shelves are rows of their own: without them here a shelf-only change would
+    journal nothing. The ids show a move (names repeat across buildings); the
+    names are for the reader.
     """
     return {
         **{key: getattr(rule, key) for key in _RULE_MATCH_KEYS},
@@ -474,13 +429,10 @@ async def _journal_rule(
     before: PutawayRuleOut | None,
     after: PutawayRuleOut | None,
 ) -> None:
-    """Where the next delivery lands is decided here: journalled.
+    """Journal a rule write.
 
-    A rule has no name of its own, and two rules may match the same goods,
-    so every entry carries its id. An edit also carries what stayed as it
-    was — what the rule matches, its priority, its shelves by id and name —
-    beside whatever moved: the reader sees which rule it was, and a shelf
-    whose label did not change is still named.
+    A rule has no name and two may match the same goods, so every entry carries
+    the id. An edit also carries the unchanged match keys, priority and shelves.
     """
     before_reading = _rule_reading(before) if before else None
     after_reading = _rule_reading(after) if after else None
@@ -529,17 +481,12 @@ async def preview_receipt_putaway(
 ) -> list[PutawayPreviewLineOut]:
     """Where a receipt's lines will land, before the receipt exists.
 
-    The one-screen form asks this as the reader fills it in, so the shelf
-    and the reason are visible — and can be corrected — before anything is
-    posted. The answer comes from ``ReceiptLocationPlanner``, the same
-    decision the executor runs, so the preview cannot drift from the
-    booking. Nothing is stored: the plan is computed from the rules as they
-    stand now, exactly as the document read does.
+    Computed by the same planner that books the receipt, from the rules as they
+    stand now. Nothing is stored.
     """
     org_id = require_org(current_user)
-    # The receipt's destination is asked what the booking asks, not what a
-    # rule's target is asked: a receipt may name the quarantine, a receiving
-    # area or an archived shelf, and the plan says what becomes of its lines.
+    # Not the checks a rule's target gets: a receipt may name the quarantine, a
+    # receiving area or an archived shelf, and the plan says what becomes of it.
     await validate_location_async(db, org_id, data.target_location_id)
     planner = await ReceiptLocationPlanner.for_target(
         db, org_id, data.target_location_id
@@ -558,14 +505,12 @@ async def preview_receipt_putaway(
             product_template_id=line.product_template_id,
             named=named,
         )
-        # Capacity speaks the product's stock unit; the line speaks the
-        # unit it was written in. The same conversion the executor makes.
+        # Capacity is counted in the stock unit, converted as the executor does.
         quantity_stock = await core_api.uoms.to_stock_uom_async(
             db, org_id, stock_template_id, line.quantity, line.uom_id
         )
-        # The landing step is the executor's: a warehouse that receives in
-        # two steps books its area first, so the preview must say the area
-        # rather than the shelf the putaway task will name later.
+        # As the executor: two-step receiving books the area first, so preview
+        # the area, not the shelf the putaway task will name later.
         decision = planner.booked(
             await planner.decide(
                 named=named,

@@ -204,7 +204,8 @@
     "maintenance": "Manutenção",
     "retired": "Baixado",
     "unknown": "Desconhecido",
-    "out_of_use": "Fora de uso"
+    "out_of_use": "Fora de uso",
+    "gone": "Sem estoque"
   },
   "list": {
     "export_needs_read": "A tua função não pode exportar a lista de equipamentos: a exportação exige permissão para ver produtos.",
@@ -981,6 +982,9 @@
     "excluded_retired_note_one": "Não incluído nos totais: {{count}} equipamento baixado",
     "excluded_retired_note_many": "Não incluídos nos totais: {{count}} equipamentos baixados",
     "excluded_retired_note_other": "Não incluídos nos totais: {{count}} equipamentos baixados",
+    "excluded_gone_note_one": "Não incluído nos totais: {{count}} equipamento sem estoque",
+    "excluded_gone_note_many": "Não incluídos nos totais: {{count}} equipamentos sem estoque",
+    "excluded_gone_note_other": "Não incluídos nos totais: {{count}} equipamentos sem estoque",
     "no_status_note_one": "{{count}} equipamento avaliado não tem estado",
     "no_status_note_other": "{{count}} equipamentos avaliados não têm estado",
     "not_configured": "Não configurada",
@@ -1142,5 +1146,15 @@
     "history": "Histórico de revisões e reparos",
     "out_of_use_since": "Fora de uso desde {{date}}",
     "out_of_use_why": "A revisão \"{{plan}}\" foi reprovada. O equipamento volta ao uso quando você registrar uma revisão aprovada."
+  },
+  "departure": {
+    "issued": "Expedido",
+    "scrapped": "Baixa por perda",
+    "consumed": "Consumido",
+    "disposed": "Descartado",
+    "missing": "Não encontrado no inventário",
+    "no_stock": "Sem estoque",
+    "notice_title": "Este equipamento não está mais em estoque",
+    "notice_hint": "Ele não pode ser entregue nem alugado. Volta quando o estoque dele voltar."
   }
 }

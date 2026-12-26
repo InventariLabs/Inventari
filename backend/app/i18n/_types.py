@@ -99,6 +99,7 @@ class ErrorMessages(TypedDict):
     sales_standing_stale: str
     sales_standing_starts_in_past: str
     sales_standing_ends_before_start: str
+    sales_standing_customer_inactive: str
     sales_stock_line_needs_product: str
     sales_line_unit_not_product: str
     sales_line_needs_name: str
@@ -124,6 +125,7 @@ class ErrorMessages(TypedDict):
     rental_buffer_needs_model: str
     rental_booking_not_found: str
     rental_asset_not_bookable: str
+    rental_asset_gone: str
     rental_cancel_not_reserved: str
     rental_pickup_not_reserved: str
     rental_pickup_duplicate_scan: str
@@ -650,6 +652,7 @@ class ErrorMessages(TypedDict):
     equipment_cannot_checkout_in_maintenance: str
     inspection_plan_not_found: str
     equipment_cannot_checkout_out_of_use: str
+    equipment_cannot_checkout_gone: str
     equipment_status_out_of_use: str
     equipment_status_out_of_use_by_inspection: str
     equipment_inspection_date_in_future: str

@@ -28,9 +28,8 @@ async def list_cost_variances(
 ) -> CostVariancesList:
     """A page of the organization's variances in a period, newest first.
 
-    Part of no stock value: the list and its sums are the whole of what the
-    figures do. The sums cover the whole period, not the page, and are kept
-    per currency because a variance is never converted.
+    They are part of no stock value. The sums cover the whole period, not the
+    page, per currency: a variance is never converted.
     """
     rows, total = await svc.list_for_organization_async(
         db, org_id, date_from=date_from, date_to=date_to, limit=limit, offset=offset

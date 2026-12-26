@@ -13,6 +13,7 @@ import {
 import {
   checkoutOfferable,
   getEquipmentMeta,
+  isGone,
 } from "@/modules/equipment/components/assetUtils";
 import { useFormatOrgDay } from "@/hooks/useOrganizationTimezone";
 import { formatDate } from "@/utils/helpers";
@@ -62,7 +63,7 @@ export function AssignmentsTab({
   const meta = getEquipmentMeta(item);
   // Checkout is offered to an asset nobody holds, whatever its (missing)
   // status; a held asset is offered its check-in, never a second hand-out.
-  const offerCheckout = checkoutOfferable(meta.status);
+  const offerCheckout = checkoutOfferable(meta.status, isGone(item));
   const downloadProtocol = useDownloadProtocol(t("protocol.download_failed"));
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const [previewAssignmentId, setPreviewAssignmentId] = useState<string | null>(

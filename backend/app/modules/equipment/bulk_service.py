@@ -23,23 +23,34 @@ from app.core.logging import get_logger
 from app.i18n.service import get_current_lang, get_error_message
 
 from ._assets_service import get_asset_async
+from ._departure import is_gone
 from ._inspection_state import has_open_failure_async
 from ._org_day import org_day, pin_org_day_end
+from ._returns import EquipmentReturnDTO, tell_return_async
 from ._unit_identity import audit_identity
 from .models import EquipmentAssignment
 from .status_machine import OUT_OF_USE, resolve_previous_status, validate_transition
 
 logger = get_logger(__name__)
 
-#: The statuses an asset cannot be handed out from, and the refusal of each. A
-#: checkout must not write DEPLOYED over a retired asset, nor over one in
-#: maintenance, whose repair entry would stay open on an asset out on loan. The
-#: single and the batch checkout both read this table.
+#: What keeps an asset from being handed out, and the refusal of each. A checkout
+#: must not write DEPLOYED over a retired asset, nor over one in maintenance,
+#: whose repair entry would stay open on an asset out on loan. ``GONE`` is not a
+#: status: it is an asset with no stock left.
 CHECKOUT_REFUSALS: dict[str, str] = {
+    'GONE': 'equipment_cannot_checkout_gone',
     'RETIRED': 'equipment_cannot_checkout_retired',
     'MAINTENANCE': 'equipment_cannot_checkout_in_maintenance',
     'OUT_OF_USE': 'equipment_cannot_checkout_out_of_use',
 }
+
+
+def checkout_block(item: ItemDTO) -> str | None:
+    """The ``CHECKOUT_REFUSALS`` key that applies; both checkouts ask here."""
+    if is_gone(item.quantity):
+        return 'GONE'
+    status = (item.meta_data or {}).get('equipment', {}).get('equipment_status')
+    return status if status in CHECKOUT_REFUSALS else None
 
 
 def row_error(exc: Exception) -> dict[str, str]:
@@ -207,7 +218,20 @@ async def _change_status(
 
         from .events import EquipmentEvent
 
-        active.checked_in_at = datetime.now(UTC)
+        now = datetime.now(UTC)
+        await tell_return_async(
+            db,
+            org_id,
+            EquipmentReturnDTO(
+                assignment_id=active.id,
+                item_id=item_id,
+                returned_at=now,
+                condition=None,
+                note=None,
+            ),
+            user_id,
+        )
+        active.checked_in_at = now
         active.checked_in_by = user_id
         # Journalled like a single check-in: the retire entry below does not say
         # that the holder let go of the asset.
@@ -337,12 +361,9 @@ async def _assign_to(
     name = str(data.get('assigned_to_name') or '')
     email = data.get('assigned_to_email')
 
-    # The same table as the single checkout, so both routes refuse the same
-    # statuses with the same message.
-    equipment_ns = (item.meta_data or {}).get('equipment', {})
-    refusal = CHECKOUT_REFUSALS.get(equipment_ns.get('equipment_status'))
-    if refusal is not None:
-        raise ServiceRejectionError(refusal)
+    block = checkout_block(item)
+    if block is not None:
+        raise ServiceRejectionError(CHECKOUT_REFUSALS[block])
 
     partner = None
     if partner_id:

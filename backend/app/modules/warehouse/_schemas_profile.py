@@ -1,10 +1,4 @@
-"""Document Profile Pydantic schemas (update + read).
-
-Extracted from ``schemas.py`` to keep that file under the 400-LOC lint limit.
-``schemas.py`` re-exports both classes (noqa: F401) so existing callers
-(``_profile_router.py``, ``document_profile_service.py``) keep importing from
-``.schemas`` unchanged.
-"""
+"""Document Profile schemas, re-exported by ``schemas``."""
 
 from __future__ import annotations
 
@@ -39,10 +33,8 @@ class DocumentProfileUpdate(BaseModel):
     default_unit: str | None = Field(default=None, max_length=20)
     visible_line_fields: list[str] | None = None
     print_template: str | None = Field(default=None, max_length=50)
-    # The organization's own template (a seeded copy of a built-in layout,
-    # or one written from scratch) that the printout renders instead of the
-    # filesystem family when set. ``print_template`` keeps the preset
-    # family for when no user template is chosen.
+    # The organization's own template; when set the printout renders it instead
+    # of the built-in family ``print_template`` names.
     default_template_id: UUID | None = None
     default_currency: str | None = Field(default=None, max_length=3)
     # The shelf goods coded DAMAGE or QUALITY_HOLD are received onto when they
@@ -52,10 +44,8 @@ class DocumentProfileUpdate(BaseModel):
         default=None, max_digits=14, decimal_places=2, ge=0
     )
     approval_required_for_types: list[str] | None = None
-    # The registered pick-order strategy the warehouse is walked by;
-    # ``null`` is "nothing chosen", which walks the default. A name no
-    # strategy answers any more (its module went away) also walks the
-    # default — the choice survives whatever happened to its module.
+    # The pick-order strategy the warehouse is walked by. ``null``, or a name no
+    # strategy answers (its module is gone), walks the default; the name is kept.
     pick_order_strategy: str | None = Field(default=None, max_length=50)
     # Carrier name → the carrier's tracking page with ``{tracking_number}``
     # where the number goes. Read before the built-in templates.
@@ -96,9 +86,8 @@ class DocumentProfileUpdate(BaseModel):
     @model_validator(mode='after')
     def validate_type_labels(self) -> DocumentProfileUpdate:
         if self.type_labels is not None:
-            # ``SO`` is the sales module's order: it numbers through the same
-            # register and takes its label from the same table (``ZK`` in the
-            # Polish preset, ``SO`` where the table names nothing).
+            # ``SO``, the sales module's order, numbers through the same register
+            # and is labelled here too (``ZK`` in the Polish preset).
             allowed_keys = {doc_type.value for doc_type in DocumentType} | {'SO'}
             for key in self.type_labels:
                 if key not in allowed_keys:
@@ -146,10 +135,9 @@ class DocumentProfileSchema(BaseModel):
 class PickOrderStrategySchema(BaseModel):
     """One registered pick order, for the warehouse settings' chooser.
 
-    ``label_key`` is where the owning module's catalogue holds the words for
-    it — the full form (``<module>:pickOrderStrategies.<name>``) the screen
-    reads and falls back to the bare name on. ``is_default`` marks the walk
-    used when nothing is chosen.
+    ``label_key`` (``<module>:pickOrderStrategies.<name>``) translates it, with
+    the bare name as fallback. ``is_default`` marks the order walked when none
+    is chosen.
     """
 
     name: str

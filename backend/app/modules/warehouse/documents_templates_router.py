@@ -64,16 +64,12 @@ class BuiltInTemplate(BaseModel):
 # Placeholders catalog
 # ---------------------------------------------------------------------------
 #
-# The catalog is generated from the actual render context
-# (``build_pdf_context``), so it cannot drift from what a template really
-# receives. The annotation below only adds what the context cannot tell:
-# what a field means, when it is empty, and for which document types it
-# makes sense. A key that has no annotation still surfaces in the catalog
-# (with a description derived from its name) instead of hiding.
+# Generated from the real render context (``build_pdf_context``), so it cannot drift.
+# The annotations add what a field means, when it is empty and which types it suits; a
+# key without one still appears, described from its name.
 
-# Context keys that template authors must not touch: ORM objects, helper
-# dictionaries, and the variant switch the built-in families use to pick
-# their partials (user templates get their includes inlined at save time).
+# Context keys template authors must not touch: ORM objects, helpers and the built-ins'
+# partial switch (user templates get includes inlined at save).
 _INTERNAL_CONTEXT_KEYS = frozenset(
     {
         'profile',
@@ -86,16 +82,11 @@ _INTERNAL_CONTEXT_KEYS = frozenset(
     }
 )
 
-# Objects in the context are exposed as ``{{parent.attr}}`` entries. The
-# issuer attrs come from the dataclass itself, so a new IssuerContext
-# field surfaces in the catalog automatically; partner is a plain class, so
-# its list stays manual — the coverage test below still demands an
-# annotation for every entry.
+# Objects are exposed as ``{{parent.attr}}``. Issuer attrs come from its dataclass;
+# partner is a plain class, so its list is manual. A coverage test demands an annotation
+# per entry.
 _NESTED_PLACEHOLDERS: dict[str, list[str]] = {
-    # The document itself. Every built-in layout is written in terms of it —
-    # `{{ document.number }}`, `{% for line in document.lines %}` — so the
-    # catalogue lists it with the other entries, and a template author can look
-    # up the half that matters most.
+    # Built-in layouts are written in terms of ``document``.
     'document': [
         'number',
         'type',
@@ -467,10 +458,8 @@ _PLACEHOLDER_META: dict[str, dict[str, Any]] = {
 
 
 def _example_context(lang: str = 'en') -> dict[str, Any]:
-    """A render context for a representative document (IN, DRAFT).
-
-    Purely in-memory — nothing is persisted. Used only to produce example
-    values for the placeholders catalog.
+    """A render context for a representative document (IN, DRAFT), in memory only, for
+    the catalog's example values.
     """
     doc = Document(
         organization_id=UUID('00000000-0000-0000-0000-000000000001'),
@@ -576,9 +565,8 @@ def _format_example(value: object) -> str:
 def _format_row_example(row: object) -> str:
     """One row of a list-valued placeholder.
 
-    A line reads ``name × quantity``; a record (``totals_by_unit``,
-    ``packages``) reads ``field: value`` for each field it carries, leaving
-    out what is empty, embedded or itself a list.
+    A line reads ``name × quantity``; a record (``totals_by_unit``, ``packages``) reads
+    ``field: value``, leaving out empty, embedded and list fields.
     """
     if isinstance(row, dict):
         return ', '.join(
@@ -612,10 +600,8 @@ def _catalog_entry(key: str, value: object) -> PlaceholderInfo:
 
 
 def _build_placeholders_catalog(lang: str = 'en') -> list[PlaceholderInfo]:
-    """The catalog, derived from the real render context.
-
-    The example values are the ones the document prints in ``lang``, so a
-    Polish editor does not show an English title beside a Polish description.
+    """The catalog, derived from the real render context, with example values as the
+    document prints them in ``lang``.
     """
     context = _example_context(lang)
     items: list[PlaceholderInfo] = []
@@ -650,13 +636,10 @@ async def preview_template(
     data: TemplatePreviewRequest,
     current_user: UserContextDTO = Depends(get_current_user_context),
 ) -> TemplatePreviewResponse:
-    """What this layout prints, on a document made up for the purpose.
+    """What this layout prints, on a made-up document.
 
-    The preview shows the rendered page, not the template source, because what
-    matters is "what will the paper
-    look like". The rendering is the same one the PDF goes through, on the
-    same example context the placeholder catalog is derived from, so a
-    preview cannot describe a document the printer would not produce.
+    Returns the rendered page, produced as the PDF is, on the same example context the
+    placeholder catalog uses.
     """
     try:
         from pathlib import Path
@@ -666,9 +649,8 @@ async def preview_template(
             # A layout written in one language previews in it, header and
             # all, as it prints.
             _example_context(print_lang(data.body_html, get_current_lang())),
-            # The same directory the PDF path passes: a built-in layout's
-            # `{% include 'print_header.html' %}` must resolve in the preview
-            # exactly as it does on paper.
+            # The PDF path's directory, so ``{% include 'print_header.html' %}``
+            # resolves.
             templates_dir=Path(__file__).parent / 'templates',
         )
     except Exception as exc:  # a draft template is user input
@@ -697,9 +679,7 @@ async def list_templates(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> PaginatedResponse[DocumentTemplateSchema]:
     org_id = require_org(current_user)
-    # Passing the built-ins is what lets a copy be told from the layout it
-    # came from — nothing is rewritten, the screen just stops being
-    # silent about it.
+    # The built-ins let a copy be told from the layout it came from.
     templates = await core_api.templates.list_async(
         db, org_id, module='warehouse', built_ins=_read_built_ins()
     )
@@ -745,11 +725,7 @@ def _built_in_names() -> dict[str, str]:
 async def list_built_in_templates(
     current_user: UserContextDTO = Depends(get_current_user_context),
 ) -> list[BuiltInTemplate]:
-    """The built-in layouts, readable before anyone copies them.
-
-    Without this the only way to find out what a printed document looks like
-    was to create one — the screen offered to copy layouts it would not show.
-    """
+    """The built-in layouts, readable before anyone copies them."""
     require_org(current_user)
     return [
         BuiltInTemplate(name=name, document_type=doc_type, body_html=html)
@@ -765,8 +741,7 @@ async def export_template(
 ) -> Response:
     """The template as one file, ready to import on another installation.
 
-    No instance identity travels in the file — no ids, no timestamps — so
-    it lands elsewhere as if the template had been typed there.
+    No ids or timestamps travel in the file.
     """
     org_id = require_org(current_user)
     tpl = await core_api.templates.get_async(
@@ -788,13 +763,11 @@ async def import_template(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> DocumentTemplateSchema:
-    """Save a template from an exported file: validated, then the ordinary door.
+    """Save a template from an exported file.
 
-    The file is untrusted data. It is parsed, its field references are
-    checked against the render context, and it is rendered on the example
-    document — nothing more; what passes goes through the same create path
-    a hand-typed template uses, so the sandbox and the render-time
-    sanitizer stay the only things that ever execute it.
+    The file is untrusted: it is parsed, its field references checked and rendered on
+    the example document, then created the way a hand-typed template is, so the sandbox
+    and render-time sanitizer still apply.
     """
     org_id = require_org(current_user)
     fields = template_transfer.parse_export_file(await file.read())
@@ -848,9 +821,7 @@ async def refresh_builtin_copy(
 ) -> DocumentTemplateSchema:
     """Copy the current built-in next to an organization's older copy.
 
-    Alongside, not over: whatever the organization has edited into its own
-    template stays, the new copy does not become the default, and which of
-    the two prints remains a decision somebody makes.
+    The edited copy stays, and the new one does not become the default.
     """
     org_id = require_org(current_user)
     return await core_api.templates.copy_builtin_alongside_async(
@@ -872,9 +843,8 @@ async def reset_template_to_built_in(
 ) -> DocumentTemplateSchema:
     """Put a copy back as the built-in it came from, in place.
 
-    Whatever was written into the copy is gone; its name, its place among
-    the defaults and everything that points at it stay. A template that was
-    not copied from a built-in has nothing to go back to: 404.
+    The copy's edits are lost; its name, default status and references stay. A template
+    not copied from a built-in gets 404.
     """
     org_id = require_org(current_user)
     return await core_api.templates.reset_to_builtin_async(

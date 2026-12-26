@@ -47,11 +47,11 @@ async def maybe_create_backorder(
 
 
 def shortfall_remainder(doc_type: str, line: DocumentLine) -> ShortfallRemainder:
-    """What becomes of the part of a short *line* that was not picked.
+    """What becomes of the unpicked part of a short *line*.
 
-    The rule ``maybe_create_backorder`` applies at completion, said ahead of
-    it: a module's order keeps its own rest, a shortage code is owed on a
-    backorder where the type takes one, and anything else closes the gap.
+    ``maybe_create_backorder``'s completion rule, said ahead of it: a module's order
+    keeps its own rest, a shortage code is owed on a backorder where the type takes one,
+    and anything else closes the gap.
     """
     if remainder_owner(line) is not None:
         return 'order'
@@ -61,12 +61,10 @@ def shortfall_remainder(doc_type: str, line: DocumentLine) -> ShortfallRemainder
 
 
 def _owed_on_backorder(line: DocumentLine) -> Decimal:
-    # A line whose rest a module's order owns is never backordered: the order
-    # is the expectation and still owes what did not arrive (see
-    # ``line_remainder_owners``; a purchase order's line is one). What a
-    # receipt held back did arrive — it is part of the done quantity and waits
-    # for a decision under To do — so a backorder asks only for the goods that
-    # never came, on any line.
+    # A line whose rest a module's order owns (``line_remainder_owners``, e.g. a
+    # purchase order line) is never backordered: the order still owes it. Held-back
+    # goods did arrive (part of done quantity, awaiting a decision under To do), so a
+    # backorder asks only for what never came.
     if remainder_owner(line) is not None:
         return Decimal('0')
     return line.expected_quantity - line.done_quantity
@@ -88,12 +86,8 @@ async def _create_backorder_document(
     org_id: UUID,
     user_id: UUID,
 ) -> Document:
-    # The backorder is the same business paper as the receipt it came from,
-    # so it is numbered by the receipt's own rule: a type with a numbering
-    # format of its own numbers the backorder by that format too, which puts
-    # the two pieces of one receipt's paper in one series. The number itself
-    # is drawn when this draft is confirmed — the format read there is the
-    # one this document's own type carries, which is the receipt's type.
+    # Numbered by the receipt's own type and its numbering format, so both pieces share
+    # one series. The number is drawn when this draft is confirmed.
     number = temporary_number()
 
     backorder = Document(
@@ -104,10 +98,7 @@ async def _create_backorder_document(
         partner_id=original.partner_id,
         source_location_id=original.source_location_id,
         target_location_id=original.target_location_id,
-        # No note: the backorder names the document it came from through
-        # ``backorder_id``, and the screens read that link in the reader's
-        # language. A stored English sentence ("Backorder for IN/…") reached
-        # every language and printed.
+        # No note: screens read the ``backorder_id`` link in the reader's language.
         external_reference=original.external_reference,
         created_by=user_id,
         backorder_id=original.id,
@@ -140,11 +131,8 @@ async def _create_backorder_document(
         )
         backorder.lines.append(new_line)
 
-    # The lines carry a price, so the document has a value — and it had none:
-    # nothing computed one for a document the application creates itself, so
-    # a backorder sat in the register priced and worth nothing, and a value
-    # threshold on approvals read it as zero. It is a plan, so its value is
-    # what it plans.
+    # Planned lines carry a price, and nothing else computes a value for a document the
+    # application creates; approval thresholds read it.
     recompute_document_values(backorder)
 
     db.add(backorder)
@@ -156,9 +144,7 @@ async def _create_backorder_document(
         changed_by=user_id,
         changed_at=backorder.created_at,
     )
-    # The application writes this draft, not a person, but it is a document
-    # like any other: the log names it, its partner in words, and the receipt
-    # it continues, which the log screen links to.
+    # The log screen links the backorder to the receipt it continues.
     partner = (original.partner_snapshot or {}).get('name')
     await core_api.audit_log.log_action_async(
         db,

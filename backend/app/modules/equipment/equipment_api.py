@@ -22,6 +22,8 @@ from app.core.contracts import ItemDTO
 from app.core.public_api import core_api
 
 from ._assets_service import list_all_equipment_assets_async
+from ._departure import is_gone
+from ._returns import EquipmentReturnDTO, ReturnListener, register_return_listener
 from ._schemas_assignment import AssignmentCheckin, AssignmentCreate, AssignmentSchema
 from .models import EquipmentAssignment
 
@@ -41,6 +43,8 @@ class EquipmentAssetDTO(BaseModel):
     barcode: str | None = None
     #: The code on the label stuck on this unit.
     label_code: str | None = None
+    #: False once the unit has no stock left: it is not there to hand out.
+    in_stock: bool = True
     #: The open assignment, when somebody holds the asset right now.
     assignment_id: UUID | None = None
     holder_name: str | None = None
@@ -108,6 +112,7 @@ def _asset_dto(
         assignment_expected_return_at=(
             assignment.expected_return_at if assignment is not None else None
         ),
+        in_stock=not is_gone(item.quantity),
     )
 
 
@@ -132,7 +137,8 @@ class EquipmentAPI:
     ) -> list[EquipmentAssetDTO]:
         """Every asset a booking may name, with the open hand-out attached.
 
-        Retired assets are left out unless asked for. ``item_ids`` narrows the
+        Retired assets, and those with no stock left, are left out unless asked
+        for; a held one is always listed. ``item_ids`` narrows the
         answer to those assets.
         """
         if not await EquipmentAPI.is_enabled_async(db, org_id):
@@ -235,6 +241,41 @@ class EquipmentAPI:
             user_id,
         )
         return _assignment_ref_from_schema(assignment)
+
+    @staticmethod
+    def register_return_listener(module: str, listener: ReturnListener) -> None:
+        """Hear of every assignment closed, whichever door closed it."""
+        register_return_listener(module, listener)
+
+    @staticmethod
+    async def get_return_async(
+        db: AsyncSession, org_id: UUID, assignment_id: UUID
+    ) -> EquipmentReturnDTO | None:
+        """How a closed assignment ended; ``None`` while it is still open."""
+        if not await EquipmentAPI.is_enabled_async(db, org_id):
+            return None
+        row = (
+            (
+                await db.execute(
+                    select(EquipmentAssignment).where(
+                        EquipmentAssignment.id == assignment_id,
+                        EquipmentAssignment.organization_id == org_id,
+                        EquipmentAssignment.checked_in_at.is_not(None),
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if row is None or row.checked_in_at is None:
+            return None
+        return EquipmentReturnDTO(
+            assignment_id=row.id,
+            item_id=row.item_id,
+            returned_at=row.checked_in_at,
+            condition=row.checkin_condition,
+            note=row.checkin_notes,
+        )
 
     @staticmethod
     async def set_expected_return_async(

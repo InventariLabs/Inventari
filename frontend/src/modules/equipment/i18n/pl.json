@@ -224,7 +224,8 @@
     "maintenance": "W serwisie",
     "retired": "Wycofany",
     "unknown": "Nieznany",
-    "out_of_use": "Wyłączony z użytku"
+    "out_of_use": "Wyłączony z użytku",
+    "gone": "Zdjęty ze stanu"
   },
   "list": {
     "export_needs_read": "Twoja rola nie może eksportować listy sprzętu: eksport wymaga prawa do przeglądania produktów.",
@@ -1095,6 +1096,10 @@
     "excluded_retired_note_few": "Poza sumą: {{count}} wycofane zasoby",
     "excluded_retired_note_many": "Poza sumą: {{count}} wycofanych zasobów",
     "excluded_retired_note_other": "Poza sumą: {{count}} wycofanego zasobu",
+    "excluded_gone_note_one": "Poza sumą: {{count}} zasób zdjęty ze stanu",
+    "excluded_gone_note_few": "Poza sumą: {{count}} zasoby zdjęte ze stanu",
+    "excluded_gone_note_many": "Poza sumą: {{count}} zasobów zdjętych ze stanu",
+    "excluded_gone_note_other": "Poza sumą: {{count}} zasobu zdjętego ze stanu",
     "no_status_note_one": "{{count}} wyceniony zasób bez statusu",
     "no_status_note_few": "{{count}} wycenione zasoby bez statusu",
     "no_status_note_many": "{{count}} wycenionych zasobów bez statusu",
@@ -1288,5 +1293,15 @@
     "history": "Historia przeglądów i napraw",
     "out_of_use_since": "Wyłączony z użytku od {{date}}",
     "out_of_use_why": "Przegląd „{{plan}}” niezaliczony. Zasób wróci do użytku, gdy zapiszesz przegląd z wynikiem zaliczonym."
+  },
+  "departure": {
+    "issued": "Wydany",
+    "scrapped": "Zlikwidowany",
+    "consumed": "Zużyty",
+    "disposed": "Zutylizowany",
+    "missing": "Brak przy inwentaryzacji",
+    "no_stock": "Brak na stanie",
+    "notice_title": "Tego zasobu nie ma już na stanie",
+    "notice_hint": "Nie można go wydać ani wypożyczyć. Wróci, gdy wróci jego stan."
   }
 }

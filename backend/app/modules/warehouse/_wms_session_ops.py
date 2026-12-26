@@ -1,14 +1,9 @@
 """One session machine for both WMS directions.
 
-Picking and receiving were written as sibling modules — five operations
-each, near-verbatim — and the copies drifted: the empty-session guard on
-complete and the quantity-based undo filter each existed on one side only.
-This module holds the machine; ``_picking_session_ops`` and
-``_receiving_session_ops`` bind it to their direction's vocabulary
-(``_wms_direction``) and keep their public names.
-
-The stored line status is the same for both directions ('picked'), because
-both write the same table; only the wire word differs (``done_word``).
+``_picking_session_ops`` and ``_receiving_session_ops`` bind it to their
+direction's vocabulary (``_wms_direction``). Both write the same table, so the
+stored line status is 'picked' in both; only the wire word differs
+(``done_word``).
 """
 
 from __future__ import annotations
@@ -78,8 +73,6 @@ from .pre_post_checks import lift_a_stood_down_hold_async
 #: A direction's gate for the document types a session may start on.
 SupportsDocType = Callable[[str], bool]
 #: The extra fields a direction fills on each session line as it is built.
-#: The document carries the organization, so the callback is not handed it
-#: beside: a direction with nothing to plan takes nothing it does not read.
 LineFields = Callable[[AsyncSession, DocumentLine, Document], Awaitable[PickLineFields]]
 #: A direction's re-ordering of the lines it just built, when it has one.
 SortLines = Callable[[AsyncSession, UUID], Awaitable[None]]
@@ -88,13 +81,9 @@ SortLines = Callable[[AsyncSession, UUID], Awaitable[None]]
 class SessionHeldByOtherUserError(ServiceRejectionError):
     """A document's active session belongs to someone else.
 
-    Carries what the interface needs to offer a way out: the id of the
-    session holding the document — the take-over and release doors take it —
-    and the holder's name, so the reader knows whose recorded scans a release
-    discards. Routers map it to 409 ``SESSION_HELD_BY_OTHER_USER`` with
-    both in the detail envelope; the flat ``ValueError`` it replaces
-    reached the page as an unstructured sentence and left the document
-    unreachable for everyone but its owner.
+    Carries the session id (for take-over and release) and the holder's name, so
+    the reader knows whose scans a release discards. Routers map it to 409
+    ``SESSION_HELD_BY_OTHER_USER`` with both in the detail.
     """
 
     def __init__(
@@ -109,11 +98,10 @@ class SessionHeldByOtherUserError(ServiceRejectionError):
     ) -> None:
         self.session_id = session_id
         self.owner = owner
-        # A document of the session, when the caller asked over several: the
-        # take-over and release doors address the session through one of its
-        # documents, and the first of the selection may not be among them.
+        # A document of the session, for callers asking over several: the doors
+        # address the session by one of its documents.
         self.document_id = document_id
-        # The holder is the caller: the same refusal, worded as theirs.
+        # The holder is the caller: same refusal, worded as theirs.
         self.mine = mine
         super().__init__(key, owner=owner, **params)
 
@@ -121,13 +109,11 @@ class SessionHeldByOtherUserError(ServiceRejectionError):
 async def _line_document_async(
     db: AsyncSession, session_id: UUID, line_id: UUID
 ) -> Document | None:
-    """The document a session line answers for, its row taken for the transaction.
+    """The line's own document, its row locked for the transaction.
 
-    The line's own document, not the session's. A door that rewrites the
-    line decides on that document's status, so it takes the row the way a
-    transition does and reads it again: a completion or a cancel in flight
-    finishes first, and the door sees the status it left. A door takes it
-    after the session and before the line, the order a scan takes them in.
+    A door rewriting the line decides on that status, so it waits for a
+    completion or cancel in flight. Lock after the session and before the line,
+    the order a scan uses.
     """
     return cast(
         Document | None,
@@ -147,10 +133,8 @@ async def _refuse_unless_line_document_open_async(
 ) -> None:
     """Refuse to rewrite a line whose document has been closed.
 
-    A session over several dispatches lets each go as its lines resolve, and
-    the released one may be completed or cancelled while the session goes on
-    for the others. Its lines are then that document's record: changing a
-    tally on them would change a completed document behind its back.
+    A session over several dispatches releases each as its lines resolve, and a
+    released one may be completed or cancelled while the session goes on.
     """
     doc = await _line_document_async(db, session_id, line_id)
     if doc is not None and doc.status != DocumentStatus.CONFIRMED.value:
@@ -168,16 +152,12 @@ async def _reopen_for_skipped_line_async(
     org_id: UUID,
     line_id: UUID,
 ) -> WmsPickSession | None:
-    """Open a finished session again for a skipped line its summary answers.
+    """Reopen a finished session to answer a skipped line from its summary.
 
-    Skipping the last open line ends the session, and the summary that
-    follows offers the skip back, or a short pick of nothing under the code
-    the person chooses. A skip recorded nothing, so the session loses
-    nothing by taking either answer. Only the session the document's
-    summary comes back to reopens -- its latest, from the current
-    confirmation, the document still confirmed -- and only for a skipped
-    line of it; anything else is left to the active-session guard.
-    Answers the session it reopened, or ``None`` when it reopened nothing.
+    A skip recorded nothing, so nothing is lost by offering it back or a short
+    pick of nothing. Only the confirmed document's latest session from the
+    current confirmation reopens, and only for its skipped line; anything else is
+    left to the active-session guard. Returns the reopened session, or ``None``.
     """
     session = await db.scalar(
         select(WmsPickSession)
@@ -218,11 +198,11 @@ def _refuse_a_shortfall_nobody_chose(
     quantity: Decimal,
     discrepancy_code: str | None,
 ) -> None:
-    """A pick that comes up short is a decision, and says which.
+    """A short pick must name its outcome.
 
-    The shortage owes the rest on a backorder, any other reason closes the
-    gap. Receiving names the shortage itself when nothing else is said, the
-    goods never came; a picker's shortfall is never a default.
+    ``SHORTAGE`` owes the rest on a backorder; any other code closes the gap.
+    Receiving defaults to shortage (the goods never came); picking has no
+    default.
     """
     if (
         direction.kind == PICKING.kind
@@ -237,8 +217,7 @@ def _mark_unscanned(
 ) -> None:
     """Note how much of *quantity* nobody scanned, before it replaces the count.
 
-    Only a pick keeps the mark: a receipt is counted by hand as a matter of
-    course.
+    Picks only: a receipt is counted by hand as a matter of course.
     """
     if direction.kind == PICKING.kind:
         scanned = line.picked_quantity - line.unscanned_quantity
@@ -255,9 +234,8 @@ def _held_answer(
 ) -> tuple[Decimal, str | None, str | None]:
     """How much of a count is held back, and under which reason.
 
-    A count that says nothing about held goods keeps what the line already
-    holds, as far as the count reaches, and its reason. One that does is held
-    to the rules a completion applies.
+    Saying nothing about held goods keeps what the line holds, up to the count,
+    with its reason; saying something is checked by a completion's rules.
     """
     if held_quantity is None:
         if direction.kind != RECEIVING.kind or doc_line is None:
@@ -298,26 +276,20 @@ async def confirm_short_async(
     replace_scans: bool = False,
     held_quantity: Decimal | None = None,
 ) -> WmsPickLine:
-    """Confirm a line with the final quantity that was actually handled.
+    """Confirm a line with the quantity actually handled.
 
-    The quantity is the line's total after the count, not what the last
-    scan added: the dialog prefills it with the quantity already scanned,
-    and the worker corrects it to the number they counted.
+    *quantity* is the line's total after the count, not what the last scan added.
 
     *may_exceed_over_receipt* is receiving's policy switch, as in
-    ``_wms_scan_ops.execute_scan_async``: ``None`` refuses a quantity over
-    the line's expected figure outright, while a boolean allows the
-    over-receipt tolerance and says whether the caller holds the permission
-    to go past it.
+    ``_wms_scan_ops.execute_scan_async``: ``None`` refuses a quantity over the
+    expected figure, a boolean allows the tolerance and says whether the caller
+    may go past it.
 
-    *replace_scans* says the caller counted less than the scans already
-    recorded and means that count to supersede them. Without it a total
-    below the scanned quantity is refused, rather than silently discarding
-    what a worker scanned.
+    *replace_scans* lets a count below the scanned total supersede the scans;
+    without it such a count is refused.
 
-    *held_quantity* is receiving's answer to how much of that total is
-    received but not usable — damaged or on a quality hold. It travels on
-    the document line, which the stock executor reads to keep those goods
+    *held_quantity* is receiving's part of the total that is damaged or on
+    quality hold. It goes on the document line, and the stock executor keeps it
     off the shelf and out of the order's received figure.
     """
     await _reopen_for_skipped_line_async(db, direction, session_id, org_id, line_id)
@@ -331,25 +303,18 @@ async def confirm_short_async(
             WmsPickLine.session_id == session_id,
         )
         .with_for_update()
-        # The session may already be in this request's identity map, and a
-        # scan committed while this call waited for the lock would leave
-        # that copy stale. The guard below compares against the scanned
-        # total, so it must read what the last writer left.
+        # A scan committed while waiting for the lock would leave an identity-map
+        # copy stale, and the guard below compares against the scanned total.
         .execution_options(populate_existing=True)
     )
     if not line:
         raise ServiceRejectionError('wms_line_not_found')
 
-    # Zero is an answer — nothing arrived — and it is negative quantities
-    # that cannot be true of a line's tally. The dialog at the other end of
-    # this call takes zero as well, so "nothing came of this line" can be recorded.
+    # Zero is an answer (nothing arrived); negative cannot be.
     if quantity < 0:
         raise ServiceRejectionError('wms_quantity_cannot_be_negative')
 
-    # The count is the line's final total, so it may sit on or above what
-    # the scans recorded, never silently below it: a count under the scans
-    # has to say that it supersedes them, or the record would lose goods a
-    # worker had already handled without anyone agreeing to it.
+    # Never silently below the scans, or goods already handled would be lost.
     if quantity < line.picked_quantity and not replace_scans:
         raise ServiceRejectionError(
             'wms_short_below_scanned', scanned=line.picked_quantity
@@ -391,10 +356,8 @@ async def confirm_short_async(
             may_exceed=may_exceed_over_receipt,
         )
 
-    # The count may not settle the line below what a package already holds:
-    # the box would say more left than the dispatch ships. Asked here, at
-    # the dialog, rather than left for completion to discover — a receipt
-    # has no packages, so the guard passes it by.
+    # Not below what a package already holds, or the box would say more left than
+    # the dispatch ships. Receipts have no packages.
     await assert_packed_within_quantity_async(db, doc_line, quantity)
 
     _mark_unscanned(direction, line, quantity)
@@ -405,31 +368,24 @@ async def confirm_short_async(
         doc_line.done_quantity = quantity
         doc_line.unscanned_quantity = line.unscanned_quantity
         if line.status == 'short':
-            # A partial says why, wherever it was entered. The panel
-            # has always demanded a code and a skip writes one; here
-            # it was optional, so a short line could reach completion
-            # unexplained — and then be read as a line nobody had
-            # answered for. Naming the shortage is the honest default;
-            # whoever knows more overwrites it. The name is the code,
-            # which every screen reads in the reader's language, so the stored value
-            # is a code and not a sentence.
+            # A short line always says why, or completion reads it as
+            # unanswered; the default is the shortage code, not a sentence.
             doc_line.discrepancy_code = discrepancy_code or 'SHORTAGE'
             doc_line.discrepancy_reason = discrepancy_reason
         elif over_expected:
-            # A surplus says why too — the code travels with the line, and
-            # completion keeps it (see ``_default_execution_quantities``).
+            # A surplus says why too, and completion keeps the code (see
+            # ``_default_execution_quantities``).
             doc_line.discrepancy_code = discrepancy_code or SURPLUS_CODE
             doc_line.discrepancy_reason = discrepancy_reason
         elif held_quantity:
-            # A full delivery can still hold goods back; the code says why
-            # even though the line itself is not short.
+            # A full delivery can still hold goods back.
             doc_line.discrepancy_code = discrepancy_code
             doc_line.discrepancy_reason = discrepancy_reason
         doc_line.held_quantity = (
             held_quantity if direction.kind == RECEIVING.kind else Decimal('0')
         )
 
-    # a short line resolving the last pending line ends the session.
+    # A short line resolving the last pending one ends the session.
     await close_session_if_complete_async(
         db, session, short_status=direction.short_status
     )
@@ -445,12 +401,9 @@ async def complete_session_async(
     session_id: UUID,
     org_id: UUID,
 ) -> WmsPickSession:
-    # scans, shorts and skips close the session themselves once the last
-    # line resolves, so the explicit complete endpoint has to answer the
-    # same thing twice instead of failing with "no active session".
-    # The row, then the documents, then the lines: the order a scan takes
-    # them in, so a completion waits for a scan or a cancel in flight and
-    # decides on what it left.
+    # Scans, shorts and skips close the session themselves, so completing a
+    # closed one answers it again. Lock order as in a scan (session, documents,
+    # lines), so completion waits for a scan or cancel in flight.
     session = await db.scalar(
         select(WmsPickSession)
         .where(
@@ -477,10 +430,8 @@ async def complete_session_async(
         )
     ).all()
 
-    # A session with no lines resolves vacuously — `all([])` is True — so
-    # without this guard an empty session reports completion over a document
-    # whose lines are all still pending. It guards the picking and the receiving
-    # side alike, so an empty session is refused on both.
+    # `all([])` is True: an empty session must not complete a document whose
+    # lines are all pending.
     if not lines:
         raise ServiceRejectionError('wms_cannot_complete_no_lines')
 
@@ -491,8 +442,7 @@ async def complete_session_async(
     if destination_awaited(session, lines) is not None:
         raise ServiceRejectionError('wms_cannot_complete_destination_not_scanned')
 
-    # Only the lines of documents still open: a dispatch the session let go
-    # of may have been completed meanwhile, and its lines are its own now.
+    # Only documents still open: a released dispatch may be completed already.
     open_doc_lines = {
         row.id: row
         for row in (
@@ -537,27 +487,19 @@ async def undo_line_async(
 ) -> WmsPickLine:
     """Undo a line the session has anything recorded on.
 
-    The filter reads the quantity, not the status word: a pending line carries a
-    quantity once a partial scan has begun, so a status filter would miss it.
-    The quantity is the honest source, so the
-    stale copy follows the healthy one — with one case the quantity alone
-    cannot see: a line somebody resolved with nothing on it. A short receive
-    of zero is a recorded answer, and its row offers Undo like any other,
-    so the resolved status counts as something recorded too. The same rule
-    as ``rollback_session_lines_async``: the session wrote on this line, or
-    it did not.
+    A recorded quantity (a pending line has one after a partial scan) or a
+    resolved status (a short receipt of zero) counts, the rule
+    ``rollback_session_lines_async`` follows.
 
-    An undo inside an open session writes no journal entry, for the reason
-    a scan writes none: it moves the line's running tally, and the
-    session's close records the tally that stood. Taking back the skip that
-    closed the session reopens it, and that is journalled.
+    Undo in an open session writes no journal entry, like a scan: the close
+    records the tally. Undoing the skip that closed the session reopens it, and
+    that is journalled.
     """
     reopened = await _reopen_for_skipped_line_async(
         db, direction, session_id, org_id, line_id
     )
     if reopened is not None:
-        # The close was journalled on each document; without this entry the
-        # last word on the dispatch would be a session that is not over.
+        # The close was journalled on each document, so journal the reopening.
         await journal_session_async(db, reopened, user_id)
     session = await _get_active_session_async(db, session_id, org_id)
     await _refuse_unless_line_document_open_async(db, session_id, line_id)
@@ -618,10 +560,8 @@ async def skip_line_async(
     if not line:
         raise ServiceRejectionError('wms_line_not_pending')
 
-    # The guard reads the line's document line before anything is written:
-    # a skip empties the tally, and a package may already hold what a
-    # part-scanned line put in it. A receipt has no packages, so the guard
-    # passes it by.
+    # Checked before any write: a skip empties the tally, which a package may
+    # already hold. Receipts have no packages.
     doc_line = await db.scalar(
         select(DocumentLine).where(
             DocumentLine.id == line.document_line_id,
@@ -635,12 +575,12 @@ async def skip_line_async(
     await forget_lot_tallies_async(db, [line.id])
 
     if doc_line:
-        # A skip is put off, not declared short, on either side: the summary
-        # asks what it becomes, so nothing is written until somebody answers.
+        # A skip is put off, not declared short: the summary asks what it
+        # becomes, so nothing is written yet.
         clear_line_answer(session, doc_line)
 
-    # skipping the last pending line ends the session; its summary can still
-    # take the skip back (``_reopen_for_skipped_line_async``).
+    # Skipping the last pending line ends the session; its summary can still take
+    # the skip back (``_reopen_for_skipped_line_async``).
     await close_session_if_complete_async(
         db, session, short_status=direction.short_status
     )
@@ -657,14 +597,11 @@ async def cancel_session_async(
     org_id: UUID,
     user_id: UUID | None = None,
 ) -> None:
-    """Cancel the session, which lets go of every document it holds.
+    """Cancel the session, releasing every document it holds.
 
-    *user_id* is whoever let it go — usually the holder, or the colleague
-    opening the release door on a session somebody else holds — and the
-    journal names them, and names on each document the scans it dropped.
-    The door holds shut while a package holds what one of its lines picked:
-    the rollback would drop ``done_quantity`` under the goods already in the
-    box, so that line's owner is named in the refusal instead (see
+    *user_id* (the holder, or whoever releases it) is journalled with the scans
+    dropped per document. Refused while a package holds what a line picked, since
+    rollback would drop ``done_quantity`` under goods in the box (see
     ``rollback_session_lines_async``).
     """
     session = await _get_active_session_async(db, session_id, org_id)
@@ -688,15 +625,13 @@ async def cancel_empty_session_holding_async(
     document_id: UUID,
     user_id: UUID | None = None,
 ) -> bool:
-    """Let go of the open session that holds *document_id* when nothing is in it.
+    """Cancel the open session holding *document_id* if nothing is in it.
 
-    Opening a pick or receive sheet starts a session in the reader's name; a
-    task given back with nothing scanned has no work to keep, so the session
-    ends with it and the task does not go on naming the reader. A session
-    with scans, or one that also holds another document, is somebody's work
-    and stays; so does an ``active`` one, which a sheet is open in right now
-    (it is cancelled by :func:`cancel_empty_session_of_given_back_task_async`
-    when that sheet closes). Returns whether a session was cancelled.
+    Opening a sheet starts a session; a task given back with nothing scanned ends
+    it. A session with scans or another document stays, and so does an ``active``
+    one (a sheet is open: see
+    :func:`cancel_empty_session_of_given_back_task_async`). Returns whether one
+    was cancelled.
     """
     session = await open_session_holding_async(db, org_id, document_id)
     if session is None or session.status == 'active':
@@ -734,9 +669,8 @@ async def cancel_empty_session_of_given_back_task_async(
 ) -> bool:
     """End the empty session a closing sheet leaves on a task given back to nobody.
 
-    Giving a task back while its sheet is open leaves that sheet's session
-    alone; closing the sheet pauses it, and with nothing scanned and nobody
-    assigned it has nothing left to hold the document for.
+    Giving back a task while its sheet is open leaves the session; closing the
+    sheet pauses it.
     """
     given_back = await db.scalar(
         select(WorkItemOverlay.id).where(
@@ -778,10 +712,8 @@ async def list_sessions_for_document_async(
 ) -> list[WmsPickSession]:
     """Sessions of one document, newest first.
 
-    Receiving marks its sessions ``direction: inbound`` and lists only its
-    own; picking never marked or filtered, and a document carries one type,
-    so the flag preserves exactly that asymmetry instead of inventing a
-    behaviour for either side.
+    Only receiving marks its sessions ``direction: inbound`` and filters on it;
+    a document has one type, so picking does not need to.
     """
     query = select(WmsPickSession).where(
         session_holds_document(document_id),
@@ -807,10 +739,8 @@ async def load_document_async(
 ) -> Document | None:
     """The organization's document with what a session line is built from.
 
-    *for_update* takes the document's row for the transaction and reads it
-    again, for a start that decides on the status and then writes: it waits
-    for a confirm, a completion or a cancel in flight, the way transitions
-    wait for each other, and decides on the status that one left.
+    *for_update* locks the row and re-reads it, for a start that decides on the
+    status: it waits for a confirm, completion or cancel in flight.
     """
     query = (
         select(Document)
@@ -873,13 +803,11 @@ async def _finished_session_of_async(
 async def _session_meta_async(
     db: AsyncSession, direction: WmsDirection, org_id: UUID, docs: list[Document]
 ) -> dict[str, Any] | None:
-    """The marker the direction carries, and the shelf setting as it stands now.
+    """The direction's marker and the shelf setting as it stands now.
 
-    The profile is read once, here: a session keeps the rule it started
-    under (see ``_wms_shelf``). A transfer picked under it also keeps the
-    shelf its goods are taken to, whose label ends the session. A receipt
-    that already states held goods has them kept beside the session, so
-    taking back a count gives them back.
+    A session keeps the rule it started under (see ``_wms_shelf``), and a
+    transfer picked under it also its destination shelf. A receipt's stated held
+    goods are kept beside the session, so undoing a count restores them.
     """
     held = stated_held(line for doc in docs for line in doc.lines)
     own = {
@@ -913,23 +841,16 @@ async def start_session_async(
 ) -> WmsPickSession:
     """Open a session for a CONFIRMED document, or hand back the caller's own.
 
-    What stays with the direction is what genuinely differs: which document
-    types it accepts, and what it plans on each line as the line is built
-    (picking plans a group and batch and names a shelf; receiving plans
-    nothing).
-
-    A document waiting for an approval is not CONFIRMED, so it never gets
-    this far: the hold is the gate — unless the module it waits for was
-    switched off since, when the hold has stood down and the start lifts it.
-    Whatever a module wants of the posting itself it says when the session
-    completes the document.
+    The direction supplies the accepted document types and what it plans on each
+    line. A document awaiting approval is not CONFIRMED, so it is refused unless
+    its hold's module was switched off, when the start lifts the hold.
     """
     await acquire_advisory_lock(db, f'{direction.lock_prefix}:{document_id}')
     doc = await load_document_async(
         db, org_id, document_id, confirmed_only=False, for_update=True
     )
     if doc is not None:
-        # Parked for a module switched off since: worked as confirmed.
+        # Parked for a module since switched off: worked as confirmed.
         await lift_a_stood_down_hold_async(db, org_id, doc, user_id)
     if doc is None or doc.status != DocumentStatus.CONFIRMED.value:
         raise ServiceRejectionError('wms_document_not_confirmed')
@@ -939,24 +860,16 @@ async def start_session_async(
             'wms_document_type_not_supported', document_type=doc.type
         )
 
-    # The session holding the document may hold others with it; the caller
-    # who opened it over several dispatches gets the whole of it back.
+    # The session may hold other documents too; it comes back whole.
     existing = await open_session_holding_async(db, org_id, document_id)
-    # A session left behind by a closed tab keeps the document reachable: the
-    # interface can open, finish or cancel it. Handing the caller their
-    # own session back is what the button already promised — the sheet reopens
-    # on the lines already counted, and finishing or cancelling it works from
-    # there. Someone else's session refuses, but names its holder and carries
-    # the session id, so the refusal can offer the release the document
-    # always needed.
-    # A released session — its sheet closed, or left idle — is anybody's to
-    # continue: somebody else's moves to the caller with its scans, the way
-    # the take-over door moves it.
+    # The caller's own session comes back (e.g. a closed tab) with the lines
+    # already counted. A released one (sheet closed or idle) moves to the caller
+    # with its scans. Somebody else's refuses, naming the holder and session id.
     if existing:
         if existing.assigned_to != user_id and await session_released_async(
             db, existing
         ):
-            # Imported here: the access door imports this module's refusal.
+            # Imported here: the access module imports this module's refusal.
             from ._wms_session_access import take_over_session_async
 
             await take_over_session_async(db, existing, user_id)
@@ -976,13 +889,10 @@ async def start_session_async(
         )
         raise SessionHeldByOtherUserError(existing.id, owner)
 
-    # The summary that completes the document can be left by the back arrow
-    # or a closed tab, and the document stays confirmed over a session that
-    # already resolved every line. A new session there read 0 of N over lines
-    # the document called done; the finished one comes back instead, so the
-    # sheet lands on its summary and closing it books the document. Only a
-    # session from the current confirmation: a document sent back to draft
-    # may have changed its lines since.
+    # A confirmed document may sit on a finished session (summary left open).
+    # Return it so the sheet lands on its summary rather than a new session
+    # reading 0 of N. Only from the current confirmation: a redrafted document
+    # may have changed.
     finished = await _finished_session_of_async(db, direction, org_id, doc)
     if finished is not None:
         if finished.assigned_to != user_id:
@@ -1013,12 +923,10 @@ async def open_session_async(
     line_fields: LineFields,
     sort_lines: SortLines | None = None,
 ) -> WmsPickSession:
-    """Write a new session over *docs*, the first of them its ``document_id``.
+    """Write a new session over *docs*, the first being its ``document_id``.
 
-    The caller has decided the documents may be picked and holds their
-    locks; this writes the session, every line of each document, and — when
-    there is more than one — the list of them, then lets the direction order
-    the lines across all of them.
+    The caller has decided they may be picked and holds their locks. Lines are
+    ordered across all documents.
     """
     session = WmsPickSession(
         id=uuid.uuid4(),
@@ -1064,8 +972,5 @@ async def open_session_async(
     if sort_lines is not None:
         await sort_lines(db, session.id)
 
-    # The caller owns the commit: this is a module service, and the request
-    # that called it owns the transaction. The direction bindings keep the
-    # commit in their start functions, where the architecture gate has long
-    # allowed it.
+    # The caller commits.
     return session

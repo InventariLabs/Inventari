@@ -1,11 +1,4 @@
-"""The home shelf a put-away learns.
-
-Mounted by ``warehouse/router.py``. Endpoints:
-  - PUT    /putaway/home-shelf                          make a shelf a product's home
-  - GET    /documents/{id}/home-shelf-offers            what a posted one-step receipt asks
-  - GET    /putaway/home-shelf/silenced                 products not asked about
-  - PUT    /putaway/home-shelf/silenced/{product_id}    stop asking about a product
-  - DELETE /putaway/home-shelf/silenced/{product_id}    ask about it again
+"""The home shelf a put-away learns, mounted by ``router``.
 
 A home shelf is a product-scoped putaway rule (``home_shelf_service``), so the
 rules list shows and edits it like any other.
@@ -74,11 +67,11 @@ async def list_receipt_home_shelf_offers(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> PaginatedResponse[HomeShelfOffer]:
-    """Which shelves a posted receipt in one step offers as a product's home.
+    """Which shelves a posted one-step receipt offers as a product's home.
 
-    One entry for each product whose line was put on a shelf other than the
-    suggested one; empty when the warehouse keeps no fixed places, receives in
-    two steps (the put-away asks) or the product's question was silenced.
+    One entry per product whose line went to another shelf than the suggested
+    one. Empty without fixed places or in two steps (the put-away asks);
+    silenced products are left out.
     """
     org_id = require_org(current_user)
     doc = await get_document(db, org_id, doc_id)

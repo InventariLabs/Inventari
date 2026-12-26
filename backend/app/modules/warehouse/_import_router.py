@@ -41,13 +41,10 @@ def _refuse_stubs_without_items_write(
     create_stubs_for_unmatched: bool,
     current_user: UserContextDTO,
 ) -> None:
-    """Founding product templates stays items:write work, flag or no flag.
+    """Creating product templates needs items:write, though the import itself is
+    open to a documents-only account.
 
-    The import itself is documents work and stays open to a documents-only
-    account — but the checkbox is the one word in the request that founds
-    templates, so it is the one word the permission gates. Refused, not
-    silently downgraded: the caller asked for creation, and importing
-    without it would be a half-true answer.
+    Refused rather than silently downgraded: the caller asked for creation.
     """
     if create_stubs_for_unmatched and not current_user.has_permission(
         SystemPermission.ITEMS_WRITE
@@ -78,9 +75,9 @@ async def analyze_document_import(
     file: UploadFile = File(...),
     current_user: UserContextDTO = Depends(get_current_user_context),
 ) -> DocumentImportAnalyzeResponse:
-    # The core upload validation (50 MB cap, extension allowlist,
-    # magic bytes) must run BEFORE pandas touches attacker-supplied bytes —
-    # an xlsx is a ZIP and decompresses far beyond its transfer size.
+    # The core upload validation (50 MB cap, extension allowlist, magic bytes)
+    # must run BEFORE pandas touches the bytes: an xlsx is a ZIP and decompresses
+    # far beyond its transfer size.
     content = await read_import_file(file, get_current_lang())
     from app.core.file_import import analyze_import_file
 
@@ -94,11 +91,7 @@ async def parse_pasted_lines(
     payload: ParsePasteRequest,
     current_user: UserContextDTO = Depends(get_current_user_context),
 ) -> DocumentImportAnalyzeResponse:
-    """Parse pasted clipboard text and return a preview.
-
-    Shares the response schema with :path:`/import/analyze` so the frontend
-    can reuse the same preview UI for both file uploads and pasted text.
-    """
+    """Preview pasted clipboard text, in the shape ``/import/analyze`` returns."""
     from .document_import_service import analyze_pasted_text
 
     return DocumentImportAnalyzeResponse.model_validate(
@@ -112,8 +105,7 @@ async def import_opening_stock_from_file(
     file: UploadFile = File(...),
     mapping_json: str = Form(...),
     target_location_id: UUID = Form(...),
-    # Founding a template per unmatched row is items work; the caller now
-    # both holds the permission for it and owns the decision itself.
+    # The route requires items:write, so founding templates is the caller's choice.
     create_stubs_for_unmatched: bool = Form(default=True),
     scheduled_date: date | None = Form(default=None),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
@@ -297,10 +289,9 @@ async def import_pasted_lines(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> DocumentImportLinesResponse:
-    """Import lines from pasted clipboard text into a DRAFT document.
+    """Import lines from pasted text into a DRAFT document.
 
-    Mirrors :path:`/{doc_id}/import-lines` but accepts raw text instead of
-    a file upload. Reuses the same column-mapping and line-building pipeline.
+    Columns map and lines are built as for ``/{doc_id}/import-lines``.
     """
     _refuse_stubs_without_items_write(payload.create_stubs_for_unmatched, current_user)
     from .document_import_service import import_lines_from_text

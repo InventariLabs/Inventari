@@ -45,7 +45,10 @@ const ACTIVE = {
 };
 
 /** Strings about a stock take, which is a different thing with its own name. */
-const ABOUT_STOCK_TAKES = ["list.purge_blocked_stock_takes"];
+const ABOUT_STOCK_TAKES = [
+  "list.purge_blocked_stock_takes",
+  "departure.missing",
+];
 
 /** What it must no longer be called. */
 const FORBIDDEN = {

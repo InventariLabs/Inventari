@@ -53,14 +53,9 @@ def number_matches(
 ) -> ColumnElement[bool]:
     """Match *term* inside a document number.
 
-    Plain substring matching answered ``OUT/2026/001`` with
-    ``INTERNAL_OUT/2026/001`` as well: one number contains the other, and
-    the two documents are not the same type. A term that begins with a
-    letter therefore may not sit inside a word — it must begin the number
-    or follow a digit or separator. A term that begins with a digit or a
-    separator (``14``, ``/001``, ``26/001``) cannot be mistaken for a type
-    code, so it keeps matching anywhere, which is how a number without
-    separators is still found.
+    ``OUT/2026/001`` is contained in ``INTERNAL_OUT/2026/001``, so a term beginning with
+    a letter must begin the number or follow a digit or separator. A term beginning with
+    a digit or separator (``14``, ``/001``) matches anywhere.
 
     *document* is the table the number is read from, or an alias of it.
     """
@@ -72,11 +67,9 @@ def number_matches(
     return number.op('~*')(escaped)
 
 
-#: The columns a caller may order the register by. A dict, not getattr: the
-#: router's `sort_by` regex is what kept an arbitrary attribute name off the
-#: ORDER BY, and a service is not entitled to assume its caller validated the
-#: argument — the next caller may not be a route at all. `document_date` is
-#: handled separately, because it sorts by a second column as well.
+#: The columns the register may be ordered by. A dict, not getattr: a caller may not
+#: have validated the argument as the router's ``sort_by`` regex does. ``document_date``
+#: is handled apart, as it sorts by a second column too.
 _SORTABLE_COLUMNS = {
     'number': Document.number,
     'created_at': Document.created_at,
@@ -89,11 +82,9 @@ _SORTABLE_COLUMNS = {
 def document_row(document: Document) -> DocumentSchema:
     """One list row, naming the shelves the document goes between.
 
-    ``source_location_name``/``target_location_name`` are plain strings on
-    the schema, while the document stores relations — ``model_validate``
-    alone therefore leaves both ``None``, and the row's location line never
-    appeared. Both relations are eager-loaded by ``list_documents`` (and by
-    the approvals queue), so reading them costs no query.
+    The schema's location names are strings while the document stores relations, so
+    ``model_validate`` alone leaves them ``None``. ``list_documents`` and the approvals
+    queue eager-load both.
     """
     row = DocumentSchema.model_validate(document)
     row.source_location_name = (
@@ -109,10 +100,8 @@ def document_row(document: Document) -> DocumentSchema:
 #: document, the first names of a longer one.
 _FIRST_LINES = 2
 
-#: What a list row reads off its lines, and nothing more: the product, the
-#: unit and the quantities for the summary, the module fields (and the batch
-#: beside them) for a module's column. The line's own relations (its record, its product,
-#: its shelves) are not loaded — a list does not name them.
+#: What a list row reads off its lines: product, unit, quantities, and module fields
+#: with the batch. The line's own relations are not loaded.
 _LIST_LINE_COLUMNS = (
     DocumentLine.id,
     DocumentLine.document_id,
@@ -133,16 +122,12 @@ _LIST_LINE_COLUMNS = (
 def document_list_row(document: Document, tz: tzinfo) -> DocumentListRowSchema:
     """One row of the documents list: the document, its lines summed.
 
-    ``tz`` is the organization's zone, which says the day an undated document
-    is filed under.
-
-    The unit groups keep the order the lines first name them in, as the
-    detail screen lists the lines.
+    ``tz``, the organization's zone, says the day an undated document is filed under.
+    Unit groups keep the order the lines first name them in.
     """
     lines = document.lines
-    # A completed document says what it did, and a line nothing arrived of (a
-    # receipt closed short keeps it, at nought) did nothing: the lines that
-    # moved lead and are counted apart, so the sentence names what happened.
+    # A completed document says what it did: lines that moved lead and are counted
+    # apart, as a receipt closed short keeps a line at zero.
     moved = [line for line in lines if line.done_quantity]
     done = [line for line in lines if line.line_status == DocumentLineStatus.DONE.value]
     handled = [
@@ -157,9 +142,8 @@ def document_list_row(document: Document, tz: tzinfo) -> DocumentListRowSchema:
         else lines
     )
     progress: dict[str | None, DocumentUnitProgressSchema] = {}
-    #: One identity per product, so a unit's count can say whether its summed
-    #: quantity is one product's own measure or an addition across several.
-    #: Two lines of one product (one per batch) share the identity.
+    #: One identity per product, so a unit's sum is known to be one product's measure or
+    #: a mix; a product's batch lines share it.
     products: dict[str | None, set[object]] = {}
     names: dict[str | None, str | None] = {}
     for line in lines:
@@ -217,8 +201,8 @@ async def _attach_corrected_types(
 ) -> None:
     """Name the original's type on each correction of a list page.
 
-    A column read and not the relation: ``Document`` eagerly loads its lines
-    and people, which is a page's worth of work for one word on each row.
+    A column read, not the relation, which would eager-load each original's lines and
+    people.
     """
     original_ids = {
         doc.corrects_document_id for doc in documents if doc.corrects_document_id
@@ -253,10 +237,8 @@ async def get_document(
         select(Document)
         .options(
             selectinload(Document.lines),
-            # The PDF renderer reads both pointers inside its worker thread,
-            # where a lazy load is a ``MissingGreenlet`` rather than a query:
-            # a correction prints ``corrected_document`` and a backorder
-            # prints ``backorder_of``.
+            # The PDF renderer reads these in a worker thread, where a lazy load raises
+            # ``MissingGreenlet``.
             selectinload(Document.corrected_document),
             selectinload(Document.backorder_of),
         )
@@ -268,9 +250,8 @@ async def get_document(
         await _attach_return_of(db, doc)
         await _attach_returns(db, doc)
         await _attach_reversed_by(db, doc)
-        # The original's type comes from the relation loaded above; the
-        # screen reads it to tell which way a correction's signed delta
-        # moved stock (see ``DocumentSchema.corrects_document_type``).
+        # The screen reads the original's type to tell which way a correction's signed
+        # delta moved stock.
         corrected = doc.corrected_document
         if corrected is not None:
             doc.corrects_document_type = corrected.type  # type: ignore[attr-defined]
@@ -289,14 +270,10 @@ async def get_document(
 async def _attach_source_orders(db: AsyncSession, org_id: UUID, doc: Document) -> None:
     """Populate the transient ``source_orders``: the orders its lines came from.
 
-    A receipt posted against an order keeps the order line on each of its
-    lines (``source_po_line_id``); the order lists its receipts, and this is
-    the way back, for the page and the printout. Each such line also carries
-    ``ordered_quantity`` — what its order line asked for, which the printout
-    states beside what this delivery brought. A receipt line's own expected
-    quantity states this delivery's plan, which the receive screen writes
-    from its count; it is not the order's quantity. Without the orders module
-    the lines name no order the warehouse can read, and the list is empty.
+    A receipt line posted against an order keeps ``source_po_line_id``. Each such line
+    also gets ``ordered_quantity`` for the printout: the line's own expected quantity is
+    this delivery's plan, not the order's quantity. Without the orders module the list
+    is empty.
     """
     po_line_ids = list(
         {line.source_po_line_id for line in doc.lines if line.source_po_line_id}
@@ -323,15 +300,11 @@ async def _attach_source_orders(db: AsyncSession, org_id: UUID, doc: Document) -
 async def _attach_returnable(db: AsyncSession, org_id: UUID, doc: Document) -> None:
     """Name, on each line of a completed document, what a return can still take.
 
-    The return form cannot know it from ``done_quantity``: earlier returns and
-    corrections, drafts included, have already taken some of it, and the
-    service refuses anything past the remainder. The same rule the service
-    applies, asked once for the whole document.
+    Earlier returns and corrections, drafts included, have already taken some of
+    ``done_quantity``; this applies the service's own rule, once per document.
 
-    A receipt's ceiling is also what its record still holds less what the
-    restatements not yet applied claim, and a draft can be what holds a line:
-    both are named so the correction window can say why it offers less than
-    the line executed.
+    A receipt's ceiling is also what its record holds less what unapplied restatements
+    claim; a holding draft is named so the correction window can say why it offers less.
     """
     if doc.status != DocumentStatus.COMPLETED.value:
         return
@@ -366,10 +339,8 @@ async def _attach_stock_used_since(
 ) -> None:
     """Whether later movements took this document's stock off its shelf.
 
-    A receipt whose goods were since issued, moved, counted or consumed is
-    not reversible in one press: the shelf holds less than what the document
-    posted. The screen reads this before offering Undo, so the refusal is
-    not met only after confirming, and points at a correction instead.
+    Such a receipt cannot be undone in one press, so the screen reads this before
+    offering Undo and points at a correction.
     """
     if (
         doc.status != DocumentStatus.COMPLETED.value
@@ -383,10 +354,8 @@ async def _attach_stock_used_since(
 
 
 async def _attach_generated_backorder(db: AsyncSession, doc: Document) -> None:
-    """Populate transient ``generated_backorder_*`` fields.
-
-    The child backorder points at this document via ``backorder_id``; expose
-    the reverse pointer so the UI can banner-link from the original document.
+    """Populate transient ``generated_backorder_*`` fields: the reverse of the child's
+    ``backorder_id``, for the original's banner link.
     """
     result = await db.execute(
         select(Document.id, Document.number)
@@ -406,11 +375,8 @@ async def _attach_generated_backorder(db: AsyncSession, doc: Document) -> None:
 async def _attach_return_of(db: AsyncSession, doc: Document) -> None:
     """Populate transient ``return_of_*`` fields.
 
-    A return stores no note sentence naming the document it reverses — one
-    written at creation time reaches every reader in that one language. The
-    ``returns`` relation it stores is the pointer; expose it beside the
-    document so the screen and the printout can name the original in the
-    reader's own language.
+    A return stores no note sentence; the ``returns`` relation lets screen and printout
+    name the original in the reader's language.
     """
     result = await db.execute(
         select(Document.id, Document.number)
@@ -433,8 +399,7 @@ async def _attach_return_of(db: AsyncSession, doc: Document) -> None:
 async def _attach_returns(db: AsyncSession, doc: Document) -> None:
     """Populate the transient ``returns``: what was sent back from *doc*.
 
-    The other end of the ``returns`` relation ``_attach_return_of`` reads. A
-    cancelled return sent nothing back, so it is left out.
+    A cancelled return sent nothing back and is left out.
     """
     result = await db.execute(
         select(Document.id, Document.number, Document.type)
@@ -458,10 +423,8 @@ async def _attach_returns(db: AsyncSession, doc: Document) -> None:
 async def _attach_reversed_by(db: AsyncSession, doc: Document) -> None:
     """Populate transient ``reversed_by_*`` fields.
 
-    "Undo" writes a correction and stores a ``reverses`` relation beside the
-    ``corrects`` one; the original's screen names that correction from it, in
-    the reader's own language. Only a completed reversal counts — one waiting
-    for an approval has not moved the stock yet.
+    "Undo" writes a correction with a ``reverses`` relation beside ``corrects``. Only a
+    completed reversal counts: one awaiting approval has not moved stock.
     """
     result = await db.execute(
         select(Document.id, Document.number)
@@ -488,12 +451,7 @@ async def get_document_by_number(
     org_id: UUID,
     number: str,
 ) -> Document | None:
-    """Read a document by its printed number — the same shape as by id.
-
-    The number only names the row; ``get_document`` does the reading, so the
-    backorder, return-of and corrected-type fields cannot drift between the
-    two reads.
-    """
+    """Read a document by its printed number, in the same shape as by id."""
     result = await db.execute(
         select(Document.id).where(
             Document.number == number, Document.organization_id == org_id
@@ -510,10 +468,8 @@ def _module_filter_conditions(
 ) -> list[ColumnElement[bool]]:
     """What the modules' filters narrow the list to.
 
-    A filter that answers no fragment matches nothing on this organization's
-    documents, which is an answer, not a filter to drop. Each fragment is
-    wrapped in the module's own name: a filter reads the fields of the module
-    that registered it and no other's.
+    A filter that answers no fragment matches nothing; it is not dropped. Each fragment
+    is wrapped in its module's name: a filter reads only its own module's fields.
     """
     conditions: list[ColumnElement[bool]] = []
     for module, answer in module_filters:
@@ -553,8 +509,8 @@ def _line_loading(lines: Literal['all', 'rows', 'none']) -> Any:
 def not_undone_conditions() -> list[ColumnElement[bool]]:
     """What "Undo" reversed and the reversal it wrote are both left out.
 
-    The ``reverses`` relation says which; only a completed reversal has moved
-    the stock back, so a document whose reversal still waits is not undone.
+    Only a completed reversal counts, so a document whose reversal still waits is not
+    undone.
     """
     reversal = aliased(Document)
     undone = (
@@ -577,9 +533,8 @@ def _in_locations(
 ) -> ColumnElement[bool]:
     """A document whose source or target is one of the places.
 
-    An open document is work still to do, so it reads *location_ids*, the
-    tree as it stands. With *location_epochs* a completed one reads the
-    stretch of the tree it was done in.
+    An open document is matched against *location_ids*, the tree as it stands; with
+    *location_epochs*, a completed one against the tree it was done in.
     """
 
     def touches(ids: list[UUID]) -> ColumnElement[bool]:
@@ -634,16 +589,13 @@ async def list_documents(
 ) -> tuple[list[Document], int]:
     """A page of documents, filtered and ordered as asked.
 
-    ``location_epochs`` (``core_api.locations.subtree_epochs_async``) makes a
-    completed document list under the places its shelf stood in when it was
-    done; ``location_ids`` stays what an open document is read against, the
-    tree as it is.
+    ``location_epochs`` (``core_api.locations.subtree_epochs_async``) lists a completed
+    document under the places its shelf stood in when it was done; open ones use
+    ``location_ids``, the tree as it is.
 
-    ``lines`` is how much of the lines comes with them: ``all`` of each
-    line; ``rows``, only what ``document_list_row`` and the work stage read;
-    ``none`` for a caller that counts them itself. A page of fifty documents
-    loaded with every line's record, product and shelves spent most of its
-    time building objects the list never printed.
+    ``lines`` is how much of the lines is loaded: ``all``; ``rows``, only what
+    ``document_list_row`` and the work stage read; ``none`` for a caller that counts
+    them itself. Loading everything for a list page is slow.
     """
     conditions = [Document.organization_id == org_id]
 
@@ -659,23 +611,15 @@ async def list_documents(
 
     if search:
         pattern = f'%{escape_ilike(search.strip())}%'
-        # Who the document is with. It is on every row of the list and it is
-        # half of what a person remembers about a document — the other half
-        # being when — so it was the one thing the search would not accept.
-        # Two clauses because a document names its partner twice: the frozen
-        # snapshot is what the row prints, and a draft has none yet, so its
-        # partner is found through the live record. The ids come from Core in
-        # one read rather than from a join on Core's table.
+        # Search by partner too. The row prints the frozen snapshot, and a draft has
+        # none, so its partner is found through the live record: ids from Core in one
+        # read, not a join on Core's table.
         partner_ids = await core_api.partners.ids_named_like_async(
             db, org_id, search.strip()
         )
-        #
-        # Asked as a set of document ids, one branch for the document's own
-        # fields and one for its lines, each answered by its trigram indexes
-        # (``doc_list_reads01``). As one ``OR`` over the
-        # row, no index could answer it and every search read every document
-        # and every line of the organization, twice: once for the page and
-        # once for its count.
+        # A set of document ids, one branch for the document's fields and one for its
+        # lines, so each uses its trigram indexes (``doc_list_reads01``); one ``OR``
+        # over the row could use none.
         matched = aliased(Document)
         by_document = select(matched.id).where(
             matched.organization_id == org_id,
@@ -702,11 +646,8 @@ async def list_documents(
         conditions.append(Document.id.in_(by_document.union(by_line)))
 
     if doc_type:
-        # The stored types are canonical; a caller still filtering with the
-        # legacy Polish codes (PZ/WZ/MM) map to their receipts, as the list filters
-        # and the API docs promise.
-        # Several types may be asked at once, comma-separated: a work queue
-        # of receipts and dispatches is one list, one order and one count.
+        # Stored types are canonical; legacy Polish codes (PZ/WZ/MM) still map to them,
+        # as the API docs promise. Comma-separated types make a work queue one list.
         conditions.append(
             Document.type.in_(
                 [dt.normalize(t.strip()) for t in doc_type.split(',') if t.strip()]
@@ -732,21 +673,14 @@ async def list_documents(
     if completed_to is not None:
         conditions.append(Document.completed_at <= completed_to)
     if location_ids is not None:
-        # A document names the place its goods came from or went to; a
-        # warehouse is that place or one of the shelves below it, and either
-        # side of the document may stand there.
+        # Either side of the document may be the place or a shelf below it.
         conditions.append(_in_locations(location_ids, location_epochs))
     conditions += extra_conditions
     if backorder_only:
-        # The drafts the application raises on a short completion, told
-        # apart from the drafts a person typed. A backorder stores the
-        # document it continues in ``backorder_id``; an ordinary draft has
-        # none.
+        # Drafts raised on a short completion carry ``backorder_id``.
         conditions.append(Document.backorder_id.is_not(None))
-    # The date the document is for, the same one the register, the period
-    # guard and the cost layers read. The list used ``created_at`` — the
-    # moment somebody typed the document in — so one range asked of the list
-    # and of the register named two different sets of documents.
+    # The same date as the register, period guard and cost layers, so one range names
+    # the same documents in the list and the register.
     tz = await core_api.organizations.timezone_async(db, org_id)
     document_date = document_date_column(zone_name(tz))
     if date_from:
@@ -785,9 +719,8 @@ async def _name_unfrozen_partners(
 ) -> None:
     """Give a listed document that froze no partner the partner's current name.
 
-    A document's snapshot is written when it is confirmed, so a draft, and a
-    draft that was cancelled, have none yet. ``set_committed_value``: a list
-    read must not write one.
+    The snapshot is written at confirmation, so drafts, also cancelled ones, have none.
+    ``set_committed_value``: a list read must not write one.
     """
     unnamed = [
         document
@@ -818,15 +751,12 @@ async def get_last_purchase_price_async(
 ) -> LastPurchasePrice | None:
     """Most recent priced purchase of *template_id* in this organization.
 
-    Fallback in the price-hint chain when the partner has no pricelist
-    entry. Only CONFIRMED/COMPLETED documents count — drafts must not
-    leak placeholder prices. A purchase is a receipt (from a supplier or
-    an internal one): a delivery's price is what the customer paid, and a
-    correction, scrap, transfer or internal issue says nothing about what
-    the goods cost. A receipt line that undoes another line is no purchase
-    either — the goods a customer sends back carry the delivery's price.
-    A line names its product through its own template or, when the scanner
-    built it, through its stock record alone — both feed the hint.
+    Price-hint fallback when the partner has no pricelist entry. Only
+    CONFIRMED/COMPLETED receipts (supplier or internal) count: drafts would leak
+    placeholder prices, and other types do not say what the goods cost. A receipt line
+    that undoes another line (a customer's return, at the delivery's price) is no
+    purchase. A line may name its product through its template or only through its stock
+    record.
     """
     # The module reads the record's template through the relation, not the
     # Item model: it is core's table and the module never imports it.

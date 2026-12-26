@@ -1,9 +1,6 @@
-"""Shared WMS document-line helpers for picking and receiving sessions.
+"""Document-line helpers shared by picking and receiving sessions.
 
-These helpers are shared by ``_picking_helpers.py`` and
-``_receiving_helpers.py``, which both re-export them so existing imports keep
-working. The refusal they raise speaks one sentence in the reader's
-language — the screen already says which direction the session runs.
+The session refusal is one sentence for both: the screen says which it is.
 """
 
 from __future__ import annotations
@@ -25,12 +22,7 @@ from .models import DocumentLine, WmsPickSession, WmsPickSessionDocument
 
 
 def shelf_caption(shelf: StorageDTO) -> str:
-    """A shelf as the floor reads it: its code, and the name beside it.
-
-    The code alone got a worker to the aisle but named nothing the rest of
-    the app says; the name is dropped only when the shelf never got one, and
-    the code when it has none.
-    """
+    """A shelf as the floor reads it: code and name, either left out when unset."""
     if shelf.short_code and shelf.name and shelf.short_code != shelf.name:
         return f'{shelf.short_code} · {shelf.name}'
     return shelf.short_code or shelf.name
@@ -57,16 +49,10 @@ def _resolve_lot_name(line: DocumentLine) -> str | None:
 
 
 def _resolve_uom_symbol(line: DocumentLine) -> str | None:
-    """The unit the session row prints, taken from the line or from the stock.
+    """The unit the session row prints: the line's, else the stock record's.
 
-    The line is asked first: it recorded the unit the document was written
-    in. A line written before that inheritance existed carries none, and its
-    picker would read a bare quantity — so the record the line names answers
-    instead, exactly as it does for the product name a few lines above.
-
-    Both fallback sources are eager-loaded (``lazy='selectin'`` on each
-    relationship), so reading them here does not fire a lazy load inside
-    the async session.
+    Both relationships are eager-loaded (``lazy='selectin'``), so reading them
+    fires no lazy load in the async session.
     """
     if line.uom:
         return cast(str, line.uom.symbol)
@@ -80,12 +66,12 @@ def _resolve_uom_symbol(line: DocumentLine) -> str | None:
 async def _get_active_session_async(
     db: AsyncSession, session_id: UUID, org_id: UUID
 ) -> WmsPickSession:
-    """Return the active/paused session, or refuse with a keyed sentence.
+    """Return the active or paused session, or refuse with a keyed sentence.
 
-    Every operation on a session goes through here, so this is where the
-    session is marked worked on: a paused one is held again, and its idle
-    time starts over. Its row is taken for the transaction: a completion or
-    a cancel in flight finishes first, and a session it ended is refused.
+    Every session operation goes through here, so this marks it worked on (a
+    paused one is held again, its idle time restarts). The row is locked for the
+    transaction: a completion or cancel in flight finishes first, and a session
+    it ended is refused.
     """
     session = await db.scalar(
         select(WmsPickSession)
@@ -112,10 +98,9 @@ def mark_worked_on(session: WmsPickSession) -> None:
 def session_holds_document(document_id: UUID) -> ColumnElement[bool]:
     """Whether a session row picks *document_id*.
 
-    A session's first document is its ``document_id``; a session over
-    several dispatches lists the others in ``WmsPickSessionDocument``. Every
-    question asked "by document" — which sessions does it have, is one still
-    open on it — reads both, or a dispatch picked second would look free.
+    The first document is ``document_id``, further ones are in
+    ``WmsPickSessionDocument``. Read both, or a dispatch picked second would look
+    free.
     """
     return or_(
         WmsPickSession.document_id == document_id,
@@ -147,12 +132,7 @@ async def session_document_ids_async(
 async def document_lines_by_id_async(
     db: AsyncSession, ids: Iterable[UUID]
 ) -> dict[UUID, DocumentLine]:
-    """The document lines behind a session's lines, in one query.
-
-    A loop over the session's lines that read its document line each turn
-    cost one ``SELECT`` per line; the whole set is fetched once and looked up
-    in memory.
-    """
+    """The document lines behind a session's lines, in one query."""
     wanted = list(ids)
     if not wanted:
         return {}
@@ -161,12 +141,10 @@ async def document_lines_by_id_async(
 
 
 def _line_template_id(line: DocumentLine) -> UUID | None:
-    """The template a line picks from — its own, or the one behind its item.
+    """The product a line picks from: its own, or the one behind its item.
 
-    A line built by the scanner carries ``item_id`` alone, a line built by the
-    product search carries ``product_template_id`` alone, and both name the same
-    shelf. Resolving either is what keeps a picking session from silently
-    dropping half the lines a receiving session would have shown.
+    A scanned line carries only ``item_id``, a searched one only
+    ``product_template_id``.
     """
     if line.product_template_id:
         return cast('UUID | None', line.product_template_id)
@@ -179,11 +157,8 @@ def _line_matches_scan(
 ) -> bool:
     """Whether a scan of *template_id* is a scan of this document line.
 
-    The product the line names decides, through its own template or through
-    its record. A line that names neither -- typed by hand -- can only answer
-    with the barcode written on it, compared in the form the catalogue lookup
-    produced for the scan: a UPC-A on the line is the same product as the
-    EAN-13 the lookup resolved, and a raw string comparison called them two.
+    The line's product decides. A hand-typed line naming none answers by its
+    barcode, normalized like the scan's (a UPC-A equals its EAN-13).
     """
     if line is None:
         return False

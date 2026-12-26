@@ -1,9 +1,7 @@
-"""Receiving's session start and reads — thin bindings of the machine.
+"""Receiving's session start and reads: thin bindings of ``_wms_session_ops``.
 
-Receiving accepts any receipt document type, plans no shelf on its lines
-(nothing is drawn down when the line is built), marks its sessions
-``direction: inbound`` and lists only those. The shared machine lives in
-``_wms_session_ops``.
+Any receipt type is accepted, no shelf is planned on a line, and sessions are
+marked ``direction: inbound``; only those are listed.
 """
 
 from __future__ import annotations

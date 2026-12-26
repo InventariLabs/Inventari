@@ -1,12 +1,9 @@
 """Where a warehouse that receives in two steps puts a delivery first.
 
-A warehouse is a top-level location. Its row in ``WarehouseReceiving`` says
-whether it receives in one step (no row, or ``two_step`` off — the shelf the
-putaway rules choose) or in two: the receipt lands in the warehouse's
-receiving area, and somebody puts the goods away later. The area is an
-ordinary location inside the warehouse, so its stock counts like any other;
-it is made the first time the mode needs it, and made again when somebody
-has removed it since.
+A warehouse is a top-level location; its ``WarehouseReceiving`` row says one
+step (also with no row) or two: into its receiving area, put away later. The
+area is an ordinary location, so its stock counts; it is made when first needed,
+and again if removed.
 """
 
 from __future__ import annotations
@@ -27,8 +24,8 @@ from app.i18n.service import get_current_lang
 
 from .models import WarehouseReceiving
 
-#: The receiving area's name, in the language of whoever first needed it —
-#: the way the seeded locations are named. A person may rename it after.
+#: Named in the language of whoever first needed it, as seeded locations are;
+#: a person may rename it.
 _AREA_NAMES = {
     'en': 'Receiving',
     'pl': 'Strefa przyjęć',
@@ -118,9 +115,8 @@ async def _ensure_area_async(
 ) -> UUID:
     """The warehouse's receiving area, made now if it has none that takes goods.
 
-    A location the warehouse already holds under the area's name becomes the
-    area rather than a refusal: somebody who made "Receiving" by hand meant
-    exactly this.
+    A location it already holds under the area's name becomes the area rather
+    than a refusal.
     """
     if row.receiving_location_id is not None and _usable(
         await core_api.locations.get_async(db, org_id, row.receiving_location_id)
@@ -153,9 +149,8 @@ async def set_receiving_mode_async(
 ) -> WarehouseReceiving:
     """Choose how one warehouse receives and whether it keeps fixed places.
 
-    Only a top-level location is a warehouse. Two steps make the area at once
-    rather than at the first receipt, so a draft receipt can already say where
-    its goods will land. A choice left out keeps what the warehouse had.
+    Only a top-level location is a warehouse. Two steps make the area at once, so
+    a draft receipt can say where goods land. A choice left out is kept.
     """
     location = await core_api.locations.get_async(db, org_id, warehouse_id)
     if location is None or location.usage != 'internal':
@@ -190,10 +185,8 @@ async def receiving_area_for_async(
 ) -> UUID | None:
     """Where a receipt into ``location_id`` lands first, or ``None`` for one step.
 
-    A receipt into a warehouse that receives in one step has no first stop.
-    With ``user_id`` (a receipt being posted)
-    a missing area is made; without it (a preview) the receipt is read as
-    one step until the area exists again.
+    With ``user_id`` (posting) a missing area is made; without it (a preview) the
+    receipt reads as one step until the area exists again.
     """
     warehouse_id = await warehouse_of_async(db, org_id, location_id)
     if warehouse_id is None:

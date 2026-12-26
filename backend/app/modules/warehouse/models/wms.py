@@ -17,11 +17,9 @@ from app.core.module_sdk import CoreModelBase
 class WmsPickSession(CoreModelBase):
     """Guided picking session over one warehouse document, or several.
 
-    ``document_id`` is the session's first document, and every session has
-    one. A picking session started over several dispatches lists all of
-    them, the first included, in ``WmsPickSessionDocument``; a session with
-    no rows there is the session of its ``document_id`` alone — receiving's,
-    and every session written before the list existed.
+    ``document_id`` is the first document. A picking session over several lists
+    them all in ``WmsPickSessionDocument``; one with no rows there (receiving's,
+    or an older one) is the session of ``document_id`` alone.
     """
 
     __tablename__ = 'wms_pick_sessions'
@@ -44,8 +42,7 @@ class WmsPickSession(CoreModelBase):
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    #: When the session was last started, resumed or scanned in; ``None`` on
-    #: a session written before the column, which reads ``started_at``.
+    #: Last start, resume or scan; None on older rows, which read ``started_at``.
     last_activity_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -62,10 +59,8 @@ class WmsPickSession(CoreModelBase):
 class WmsPickSessionDocument(CoreModelBase):
     """A document picked in a session, in the order the session was asked for.
 
-    The first document stays on ``WmsPickSession.document_id`` as well, so
-    every reader that asks a session for its document keeps its answer; what
-    the list adds is the others. The lines need no column of their own: each
-    names its document line, and the line names its document.
+    The first also stays on ``WmsPickSession.document_id``. Lines reach their
+    document through their document line.
     """
 
     __tablename__ = 'wms_pick_session_documents'
@@ -96,8 +91,8 @@ class WmsPickLine(CoreModelBase):
         ForeignKey('document_lines.id', ondelete='CASCADE'),
         index=True,
     )
-    #: The group this line plans from — the shelf's anchor row, one per
-    #: (organization, product, shelf) — and, below, the batch it waits for.
+    #: The group the line plans from (the shelf's anchor row, one per
+    #: organization, product and shelf) and, below, the batch it waits for.
     anchor_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('stock_anchors.id', ondelete='SET NULL'),
         nullable=True,
@@ -106,9 +101,8 @@ class WmsPickLine(CoreModelBase):
         ForeignKey('stock_lots.id', ondelete='SET NULL'),
         nullable=True,
     )
-    #: The shelf a picking line is planned from, so a scanned shelf label can
-    #: be checked against it. Receiving leaves it empty: its shelf is the
-    #: putaway plan, which changes while the session runs.
+    #: A picking line's planned shelf, checked against a scanned label. Empty in
+    #: receiving, whose shelf is the putaway plan and moves during the session.
     location_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('storage_locations.id', ondelete='SET NULL'),
         nullable=True,
@@ -137,11 +131,8 @@ class WmsPickLine(CoreModelBase):
 class WmsPickLineLot(CoreModelBase):
     """What a pick line took from one batch.
 
-    A line picked from several batches (25 where the first holds 20) carries
-    one row per batch, so closing the session can write the document one line
-    per batch actually taken and the books name the batches that left the
-    shelf. A line served by the product's strategy, with no batch named, has
-    no rows; its quantity is whatever the strategy draws at completion.
+    One row per batch, so closing writes one document line per batch taken. A
+    line the strategy serves, with no batch named, has no rows.
     """
 
     __tablename__ = 'wms_pick_line_lots'
