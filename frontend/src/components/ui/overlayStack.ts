@@ -90,7 +90,7 @@ export function getTopmostLayer(): Readonly<OpenLayer> | undefined {
 /**
  * Says the highest layer asks before it throws typed work away, so nobody asks
  * on its behalf. Call while the form is dirty, which is while it is on top;
- * call the result when it no longer is.
+ * call the result once it is clean again.
  */
 export function markTopmostLayerAsks(): () => void {
   const layer = openLayers[openLayers.length - 1];
