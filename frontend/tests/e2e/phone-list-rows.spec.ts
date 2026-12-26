@@ -5,13 +5,13 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 import { expectRowsAboveFold } from "./helpers/phone-first-record";
 
 /**
- * How many records a phone shows at once in the lists of partners, equipment,
- * production, the warehouse and purchasing: six whole rows at 390x800, five on
- * the recipes, where each carries a line on its ingredients and a button. JSDOM
- * has no layout, so only a browser can count them.
+ * How many records a phone shows at once in a list: six whole rows at 390x800,
+ * five on the production recipes, where each carries a line on its ingredients
+ * and a button. JSDOM has no layout, so only a browser can count them.
  *
- * Each list is searched for this run's own seven records, so the rest of the
- * organization does not decide what is measured.
+ * The first lists are searched for this run's own seven records, the others are
+ * answered with seven fixed ones, so the rest of the organization does not
+ * decide what is measured.
  */
 const HOW_MANY = [1, 2, 3, 4, 5, 6, 7];
 
@@ -51,6 +51,206 @@ const LISTS: PhoneListCase[] = [
       await page.getByPlaceholder("Search suppliers…").fill(supplierOf(tag));
       await page.getByRole("button", { name: supplierOf(tag) }).click();
     },
+  },
+];
+
+const id = (n: number, kind = 0) =>
+  `0000000${n}-0000-4000-8000-00000000000${kind}`;
+const day = (n: number) => `2026-12-1${n}T10:00:00Z`;
+// Ahead of the clock, so that an open order is never drawn as late.
+const inTwoWeeks = new Date(Date.now() + 14 * 86_400_000)
+  .toISOString()
+  .slice(0, 10);
+const listOf = (items: unknown[]) => ({
+  items,
+  total: items.length,
+  limit: 200,
+  offset: 0,
+  has_more: false,
+  total_capped: false,
+});
+
+/** Lists filled by the browser: the address each one reads, and its records. */
+const ANSWERED: { path: string; url: string; json: unknown }[] = [
+  {
+    path: "/recipes",
+    url: "**/api/v1/recipes?*",
+    json: listOf(
+      HOW_MANY.map((n) => ({
+        id: id(n),
+        name: `Tomato soup ${n}`,
+        description: null,
+        servings: 4,
+        prep_time_minutes: 15,
+        image_url: null,
+        tags: null,
+        is_favorite: false,
+        created_at: day(n),
+        source_url: null,
+        ingredients_total: 2,
+        ingredients_linked: 1,
+        ingredients_available: 0,
+        ingredients_incomparable: 1,
+        incomparable_names: ["Flour"],
+        missing_names: ["Milk"],
+        match_percentage: 0,
+      })),
+    ),
+  },
+  {
+    path: "/recipes/meal-planner",
+    url: "**/api/v1/recipes/meal-plans*",
+    json: listOf(
+      HOW_MANY.map((n) => ({
+        id: id(n),
+        name: `Week ${n}`,
+        start_date: `2026-12-0${n}`,
+        end_date: `2026-12-1${n}`,
+        enabled_slots: ["LUNCH"],
+        default_servings: 2,
+        shopping_list_id: id(n, 1),
+        entry_count: n,
+        created_at: day(n),
+        updated_at: day(n),
+      })),
+    ),
+  },
+  {
+    path: "/recipes/unlinked-ingredients",
+    url: "**/api/v1/recipes/ingredients/unlinked*",
+    json: {
+      ...listOf(
+        HOW_MANY.map((n) => ({
+          id: id(n),
+          recipe_id: id(n, 1),
+          recipe_name: "Chicken curry with jasmine rice",
+          name: `Coconut milk ${n}`,
+          match_name: `coconut milk ${n}`,
+          quantity: "400",
+          uom_symbol: "ml",
+        })),
+      ),
+      ingredient_total: HOW_MANY.length,
+    },
+  },
+  {
+    path: "/rentals/bookings",
+    url: "**/api/v1/rentals/bookings*",
+    json: listOf(
+      HOW_MANY.map((n) => ({
+        id: id(n),
+        status: "RESERVED",
+        is_late: false,
+        late_minutes: 0,
+        borrower_name: `Photo club ${n}`,
+        borrower_kind: "partner",
+        starts_at: day(n),
+        ends_at: day(n + 1),
+        units_count: 3,
+        summary: "Projector 4K ×2, Portable screen 180 cm",
+      })),
+    ),
+  },
+  {
+    path: "/rentals/kits",
+    url: "**/api/v1/rentals/kits",
+    json: HOW_MANY.map((n) => ({
+      id: id(n),
+      name: `Conference set ${n}`,
+      code: `KIT-AAAA111${n}`,
+      member_count: 3,
+      summary: "Projector 4K ×2, Camera A7",
+      note: null,
+    })),
+  },
+  {
+    path: "/rentals/blocks",
+    url: "**/api/v1/rentals/blocks*",
+    json: listOf(
+      HOW_MANY.map((n) => ({
+        id: id(n),
+        item_id: id(n, 1),
+        item_name: `Projector 4K #${n}`,
+        item_serial_number: `PRJ-${n}`,
+        reason: "Cleaning and a new lamp",
+        starts_at: day(n),
+        ends_at: day(n + 1),
+        source: "MANUAL",
+      })),
+    ),
+  },
+  {
+    path: "/sales/orders",
+    url: "**/api/v1/sales/orders?*",
+    json: {
+      ...listOf(
+        HOW_MANY.map((n) => ({
+          id: id(n),
+          number: `SO/2026/00${n}`,
+          status: "CONFIRMED",
+          urgent: false,
+          shipping_state: "confirmed",
+          payment_state: "unpaid",
+          origin: "typed",
+          partner_id: id(n, 1),
+          partner_name: `Photo club ${n}`,
+          promised_date: inTwoWeeks,
+          fulfillment: "delivery",
+          customer_reference: `PO/${n}`,
+          currency: null,
+          total_gross: "1180.80",
+          owed_now: "0.00",
+          late: false,
+          created_at: day(n),
+          lines: [
+            { name: "Portable screen", quantity: "8.000", unit: null },
+            { name: "Projector 4K", quantity: "2.000", unit: null },
+          ],
+        })),
+      ),
+      next_cursor: null,
+    },
+  },
+  {
+    path: "/settings/audit-log",
+    url: "**/api/v1/audit-log?*",
+    json: {
+      ...listOf(
+        HOW_MANY.map((n) => ({
+          id: id(n),
+          organization_id: id(1, 2),
+          user_id: id(n, 1),
+          user_email: "admin@example.com",
+          action: "UPDATE",
+          target_type: "document",
+          target_id: id(n, 3),
+          snapshot: {
+            number: `IN/2026/00${n}`,
+            before: { quantity: 1 },
+            after: { quantity: 3 },
+          },
+          reason: null,
+          meta_data: null,
+          created_at: day(n),
+        })),
+      ),
+      next_cursor: null,
+    },
+  },
+  {
+    path: "/settings/roles",
+    url: "**/api/v1/roles?*",
+    json: listOf(
+      HOW_MANY.map((n) => ({
+        id: id(n),
+        organization_id: id(1, 2),
+        name: `Storekeeper ${n}`,
+        permissions: ["items:read", "warehouse:read", "sales:read"],
+        is_system: false,
+        created_at: day(n),
+        member_count: n,
+      })),
+    ),
   },
 ];
 
@@ -245,4 +445,62 @@ test.describe("Phone lists: six ordinary records on one screen", () => {
       await expectRowsAboveFold(page, path, listed, rows);
     });
   }
+
+  for (const { path, url, json } of ANSWERED) {
+    test(`${path}: 6 whole rows`, async ({ page, authenticatedPage }) => {
+      await page.route(url, (route) => route.fulfill({ json }));
+      await page.setViewportSize({ width: 390, height: 800 });
+      await page.goto(path);
+      const listed = page
+        .getByRole("main")
+        .getByRole("listitem")
+        .filter({ has: page.getByRole("heading", { level: 3 }) });
+      await expect(listed).toHaveCount(HOW_MANY.length, { timeout: 15000 });
+      await expectRowsAboveFold(page, path, listed, 6);
+    });
+  }
+
+  test("/recipes/ingredient-data: 6 whole rows in every tab", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    await page.route("**/api/v1/recipes/meal-plans/exclusions*", (route) =>
+      route.fulfill({
+        json: listOf(
+          HOW_MANY.map((n) => ({
+            id: id(n),
+            name: `Salt ${n}`,
+            template_barcode: `590000000001${n}`,
+          })),
+        ),
+      }),
+    );
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto("/recipes/ingredient-data");
+    const listed = page
+      .getByRole("tabpanel")
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { level: 3 }) });
+    // The first two tabs hold the dictionary the system comes with.
+    for (const tab of [
+      "Ingredient Defaults",
+      "Unit Conversions",
+      "Always at Home",
+    ]) {
+      await page.getByRole("tab", { name: tab }).click();
+      await expect(listed.nth(6)).toBeVisible({ timeout: 15000 });
+      await expectRowsAboveFold(page, tab, listed, 6);
+    }
+  });
+
+  test("/apps: 6 whole rows", async ({ page, authenticatedPage }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto("/apps");
+    const listed = page
+      .getByRole("main")
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { level: 3 }) });
+    await expect(listed.nth(6)).toBeVisible({ timeout: 15000 });
+    await expectRowsAboveFold(page, "/apps", listed, 6);
+  });
 });

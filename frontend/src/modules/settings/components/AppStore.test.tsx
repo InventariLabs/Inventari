@@ -19,6 +19,7 @@ import { withLanguage, tFor } from "@/test/mocks/i18n";
 import { toast } from "sonner";
 import * as modulesCtx from "@/contexts/ModulesContext";
 import { onePage } from "@/test/mocks/page";
+import { mockPhoneViewport } from "@/test/viewport";
 
 // Admin: AppStore redirects non-admins away before rendering anything.
 const mockAuthState = {
@@ -1109,6 +1110,92 @@ describe("AppStore — arriving from somewhere that named a module", () => {
     await waitFor(() =>
       expect(screen.queryByText("Maker")).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe("AppStore on a phone", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuthState.user = { role: "admin", is_superuser: false };
+    vi.spyOn(modulesCtx, "useModules").mockReturnValue({
+      enabledModules: ["partners"],
+      isModuleEnabled: (name: string) => name === "partners",
+      isLoading: false,
+      refreshModules: vi.fn(),
+      focusModule: null,
+      hiddenModules: [],
+    });
+    const module = (name: string, display_name: string, category: string) => ({
+      name,
+      display_name,
+      description: `About ${display_name}.`,
+      icon: "factory",
+      category,
+      requires: [],
+      version: "1.0.0",
+      requires_api_key: false,
+    });
+    server.use(
+      http.get("/api/v1/modules/available", () =>
+        HttpResponse.json(
+          onePage([
+            module("partners", "Partners", "business"),
+            module("maker", "Maker", "business"),
+            module("recipes", "Recipes", "analytics"),
+          ]),
+        ),
+      ),
+    );
+    mockPhoneViewport();
+  });
+
+  const renderAt = (url: string) =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[url]}>
+          <AppStore />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  const names = () =>
+    screen
+      .getAllByRole("heading", { level: 3 })
+      .map((heading) => heading.textContent);
+
+  it("lists the modules as rows, and holds the switch in the opened one", async () => {
+    renderAt("/apps");
+
+    const row = await screen.findByRole("button", { name: "Production" });
+    expect(names()).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: /^Activate/ })).toBeNull();
+
+    fireEvent.click(row);
+    expect(row).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: /^Activate/ })).toBeVisible();
+  });
+
+  it("narrows by a chip and by the category in the sheet, together", async () => {
+    renderAt("/apps");
+    await screen.findByRole("button", { name: "Production" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Available" }));
+    expect(names()).toEqual(["Production", "Recipes"]);
+
+    fireEvent.click(screen.getByTestId("list-filters"));
+    const sheet = within(await screen.findByRole("dialog"));
+    fireEvent.change(sheet.getByRole("combobox"), {
+      target: { value: "analytics" },
+    });
+    expect(screen.getByTestId("list-filters")).toHaveTextContent("1");
+    fireEvent.click(sheet.getByRole("button", { name: "Show" }));
+    await waitFor(() => expect(names()).toEqual(["Recipes"]));
+  });
+
+  it("opens the row of the module the link named", async () => {
+    renderAt("/apps?module=partners");
+    expect(
+      await screen.findByRole("button", { name: "Partners" }),
+    ).toHaveAttribute("aria-expanded", "true");
   });
 });
 

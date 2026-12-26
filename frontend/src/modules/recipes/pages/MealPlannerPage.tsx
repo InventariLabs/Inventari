@@ -5,6 +5,7 @@ import { addDays, format, parseISO } from "date-fns";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Plus, Calendar } from "lucide-react";
 import { toast } from "sonner";
@@ -15,6 +16,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { FormSheetFooter } from "@/components/ui/FormSheetFooter";
 import { MealPlanCard } from "@/modules/recipes/components/MealPlanCard";
+import { MealPlanPhoneRow } from "@/modules/recipes/components/MealPlanPhoneRow";
 import { DefaultServingsField } from "@/modules/recipes/components/DefaultServingsField";
 import { SlotConfigToggle } from "@/modules/recipes/components/SlotConfigToggle";
 import {
@@ -35,7 +37,14 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { todayIso } from "@/utils/formatters";
 import { onOtherListsMessage } from "@/modules/shared/lib/shoppingOverlap";
-import { useQueuedSearchParams, PageActions } from "@/module-sdk";
+import {
+  PHONE_QUERY,
+  PageActions,
+  PhoneList,
+  PhoneListTop,
+  useMediaQuery,
+  useQueuedSearchParams,
+} from "@/module-sdk";
 
 const DEFAULT_SLOTS: MealSlot[] = ["BREAKFAST", "LUNCH", "DINNER"];
 const SLOT_ORDER: MealSlot[] = [...DEFAULT_SLOTS, "SNACK"];
@@ -54,6 +63,7 @@ export default function MealPlannerPage() {
   const { t } = useTranslation("recipes");
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("recipes");
+  const isPhone = useMediaQuery(PHONE_QUERY);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [planToDelete, setPlanToDelete] = useState<MealPlanListItem | null>(
@@ -232,7 +242,7 @@ export default function MealPlannerPage() {
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 motion-reduce:animate-none">
+    <div className="space-y-2 animate-in fade-in duration-300 motion-reduce:animate-none md:space-y-6">
       <ReadOnlyNotice module="recipes" />
       {isError && (
         <QueryFailure
@@ -264,23 +274,15 @@ export default function MealPlannerPage() {
         />
       )}
 
-      {/* auto-fit — a single plan stretches across the width instead
-          of leaving two empty columns; more plans wrap into equal tracks. */}
-      <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fit,minmax(340px,1fr))] gap-4">
-        {plans.map((plan) => (
-          <MealPlanCard
-            key={plan.id}
-            canWrite={canWrite}
-            plan={plan}
-            onDelete={(id) =>
-              setPlanToDelete(plans.find((p) => p.id === id) ?? null)
-            }
-            onGenerateShoppingList={handleGenerateList}
-            shoppingListsEnabled={shoppingListsEnabled}
-            t={t}
-          />
-        ))}
-      </div>
+      <PlanList
+        isPhone={isPhone}
+        plans={plans}
+        canWrite={canWrite}
+        shoppingListsEnabled={shoppingListsEnabled}
+        onDelete={setPlanToDelete}
+        onGenerateShoppingList={handleGenerateList}
+        t={t}
+      />
 
       {planToDelete && (
         <ConfirmDialog
@@ -360,6 +362,66 @@ export default function MealPlannerPage() {
           />
         </Sheet>
       )}
+    </div>
+  );
+}
+
+/** The plans: rows on a phone, cards from `md` up. */
+function PlanList({
+  isPhone,
+  plans,
+  canWrite,
+  shoppingListsEnabled,
+  onDelete,
+  onGenerateShoppingList,
+  t,
+}: {
+  isPhone: boolean;
+  plans: MealPlanListItem[];
+  canWrite: boolean;
+  shoppingListsEnabled: boolean;
+  onDelete: (plan: MealPlanListItem) => void;
+  onGenerateShoppingList: (id: string) => void;
+  t: TFunction;
+}) {
+  if (plans.length === 0) return null;
+  if (isPhone) {
+    return (
+      <>
+        <PhoneListTop
+          summary={t("meal_planner.plan_count", { count: plans.length })}
+        />
+        <PhoneList>
+          {plans.map((plan) => (
+            <MealPlanPhoneRow
+              key={plan.id}
+              plan={plan}
+              canWrite={canWrite}
+              shoppingListsEnabled={shoppingListsEnabled}
+              onDelete={() => onDelete(plan)}
+              onGenerateShoppingList={() => onGenerateShoppingList(plan.id)}
+              t={t}
+            />
+          ))}
+        </PhoneList>
+      </>
+    );
+  }
+  return (
+    // auto-fit — a single plan stretches across the width instead of leaving
+    // two empty columns; more plans wrap into equal tracks.
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(340px,1fr))] gap-4">
+      {plans.map((plan) => (
+        <MealPlanCard
+          key={plan.id}
+          canWrite={canWrite}
+          plan={plan}
+          onDelete={() => onDelete(plan)}
+          onGenerateShoppingList={onGenerateShoppingList}
+          shoppingListsEnabled={shoppingListsEnabled}
+          t={t}
+        />
+      ))}
     </div>
   );
 }

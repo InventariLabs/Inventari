@@ -111,9 +111,9 @@ describe("RolesPage", () => {
     const areas = "General, Warehouse, Stock Takes, Production";
     expect(within(row).getByText(areas)).toBeInTheDocument();
     expect(within(row).getByText("4")).toBeInTheDocument();
-    // A phone's card names them all as well.
+    // A phone's row names them all as well.
     const cards = screen.getByTestId("roles-cards");
-    expect(within(cards).getByText(areas)).toBeInTheDocument();
+    expect(cards).toHaveTextContent(areas);
   });
 
   it("names a module that has no translation by its manifest, not its identifier", async () => {
@@ -146,20 +146,23 @@ describe("RolesPage", () => {
     expect(within(row).queryByText(/review_probe/)).toBeNull();
   });
 
-  it("renders the same records as cards for a phone", async () => {
+  it("opens a role from its row on a phone", async () => {
     withRoles([ROLE]);
     renderPage();
 
     const cards = await screen.findByTestId("roles-cards");
-    expect(within(cards).getByText("Warehouse operator")).toBeInTheDocument();
+    fireEvent.click(
+      within(cards).getByRole("button", { name: "Warehouse operator" }),
+    );
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
-  it("keeps on a phone's cards how many people hold each role", async () => {
+  it("keeps on a phone's rows how many people hold each role", async () => {
     withRoles([BUILTIN_VIEWER]);
     renderPage();
 
     const cards = await screen.findByTestId("roles-cards");
-    expect(within(cards).getByText("3 people")).toBeInTheDocument();
+    expect(within(cards).getByText(/3 people/)).toBeInTheDocument();
   });
 
   it("leaves room for the row action so its label is not clipped", async () => {
@@ -275,7 +278,7 @@ describe("RolesPage", () => {
     expect(within(custom).queryByText(/built-in/i)).toBeNull();
   });
 
-  it("marks the phone card the same way", async () => {
+  it("marks the phone row the same way", async () => {
     withRoles([BUILTIN_VIEWER]);
     renderPage();
 

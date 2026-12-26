@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { Link } from "react-router-dom";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ClipboardList, Plus, SearchX } from "lucide-react";
 
@@ -7,8 +8,12 @@ import {
   EmptyState,
   ListControlBar,
   NativeSelect,
+  PHONE_QUERY,
   PageActions,
   Pagination,
+  PhoneList,
+  PhoneListRow,
+  PhoneListTop,
   QueryResult,
   ReadOnlyNotice,
   buttonVariants,
@@ -17,8 +22,10 @@ import {
   useCanWrite,
   useDebounce,
   useKeysetPaging,
+  useMediaQuery,
   useModulePageHeader,
   useQueuedSearchParams,
+  type components,
 } from "@/module-sdk";
 
 import {
@@ -29,6 +36,8 @@ import {
 import { UrgentBadge } from "../components/Urgent";
 import { useOrders } from "../hooks/useSales";
 import { useMoney } from "../lib/money";
+
+type OrderRow = components["schemas"]["OrderRow"];
 
 const PAGE_SIZE = 25;
 const STATUS_KEYS = {
@@ -63,6 +72,30 @@ export default function OrdersPage() {
     cursor: paging.cursor,
   });
   const filtered = Boolean(debounced || status);
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  // Past the server's cap only the pager can say "more than".
+  const total = orders.data?.total_capped ? undefined : orders.data?.total;
+  const searchProps = {
+    value: search,
+    onChange: setSearch,
+    placeholder: t("orders.search"),
+    maxLength: 100,
+  };
+  const statusField = {
+    value: status,
+    onChange: (event: ChangeEvent<HTMLSelectElement>) =>
+      setStatus(event.target.value),
+    children: (
+      <>
+        <option value="">{t("orders.all")}</option>
+        {STATUSES.map((value) => (
+          <option key={value} value={value}>
+            {t(STATUS_KEYS[value])}
+          </option>
+        ))}
+      </>
+    ),
+  };
 
   useEffect(() => {
     setHeader({
@@ -86,31 +119,38 @@ export default function OrdersPage() {
   }, [setHeader, t, canWrite]);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-2 md:gap-5">
       <ReadOnlyNotice module="sales" />
-      <ListControlBar
-        search={{
-          value: search,
-          onChange: setSearch,
-          placeholder: t("orders.search"),
-          maxLength: 100,
-        }}
-        primaryAction={
-          <NativeSelect
-            wrapperClassName="w-fit max-w-xs"
-            aria-label={t("orders.status")}
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
-          >
-            <option value="">{t("orders.all")}</option>
-            {STATUSES.map((value) => (
-              <option key={value} value={value}>
-                {t(STATUS_KEYS[value])}
-              </option>
-            ))}
-          </NativeSelect>
-        }
-      />
+      {isPhone ? (
+        <PhoneListTop
+          search={searchProps}
+          sheet={{
+            activeCount: status ? 1 : 0,
+            onClear: () => setStatus(""),
+            children: (
+              <NativeSelect label={t("orders.status")} {...statusField} />
+            ),
+          }}
+          summary={
+            total === undefined
+              ? undefined
+              : status
+                ? `${t(STATUS_KEYS[status])}: ${total}`
+                : t("report.orders", { count: total })
+          }
+        />
+      ) : (
+        <ListControlBar
+          search={searchProps}
+          primaryAction={
+            <NativeSelect
+              wrapperClassName="w-fit max-w-xs"
+              aria-label={t("orders.status")}
+              {...statusField}
+            />
+          }
+        />
+      )}
 
       <QueryResult query={orders}>
         {(page) => (
@@ -139,10 +179,16 @@ export default function OrdersPage() {
                   }
                 />
               )
+            ) : isPhone ? (
+              <PhoneList>
+                {page.items.map((order) => (
+                  <OrderPhoneRow key={order.id} order={order} />
+                ))}
+              </PhoneList>
             ) : (
               <div className="overflow-hidden rounded-xl border border-border bg-surface-card">
                 {page.items.map((order) => {
-                  const lines = order.lines ?? [];
+                  const contents = contentsOf(order, t);
                   return (
                     <Link
                       key={order.id}
@@ -177,28 +223,15 @@ export default function OrdersPage() {
                             })}
                           </span>
                         ) : null}
-                        {lines.length > 0 ? (
+                        {contents ? (
                           <span className="block text-sm text-on-muted">
-                            {lines
-                              .map(
-                                (line) =>
-                                  `${line.name} × ${formatQuantityLocalized(t, line.quantity, line.unit)}`,
-                              )
-                              .join(" · ")}
+                            {contents}
                           </span>
                         ) : null}
                       </div>
                       <span className="flex flex-wrap gap-1.5">
-                        {order.urgent ? <UrgentBadge /> : null}
-                        <OrderStateBadge
-                          state={order.shipping_state}
-                          late={order.late}
-                          fulfillment={order.fulfillment}
-                        />
-                        {order.status === "CONFIRMED" ||
-                        order.status === "CLOSED" ? (
-                          <PaymentStateBadge state={order.payment_state} />
-                        ) : null}
+                        <OrderBadges order={order} />
+                        <OrderPaymentBadge order={order} />
                       </span>
                       <span className="ml-auto shrink-0 text-sm font-semibold tabular-nums">
                         {money(order.total_gross, order.currency)}
@@ -224,5 +257,71 @@ export default function OrdersPage() {
         )}
       </QueryResult>
     </div>
+  );
+}
+
+/** What was ordered, in one run of words. */
+function contentsOf(order: OrderRow, t: TFunction): string {
+  return (order.lines ?? [])
+    .map(
+      (line) =>
+        `${line.name} × ${formatQuantityLocalized(t, line.quantity, line.unit)}`,
+    )
+    .join(" · ");
+}
+
+function OrderBadges({ order }: { order: OrderRow }) {
+  return (
+    <>
+      {order.urgent ? <UrgentBadge /> : null}
+      <OrderStateBadge
+        state={order.shipping_state}
+        late={order.late}
+        fulfillment={order.fulfillment}
+      />
+    </>
+  );
+}
+
+/** Whether it is paid, once there is something to pay. */
+function OrderPaymentBadge({ order }: { order: OrderRow }) {
+  return order.status === "CONFIRMED" || order.status === "CLOSED" ? (
+    <PaymentStateBadge state={order.payment_state} />
+  ) : null;
+}
+
+/** One order in a phone's list. */
+function OrderPhoneRow({ order }: { order: OrderRow }) {
+  const { t } = useTranslation("sales");
+  const money = useMoney();
+  const contents = contentsOf(order, t);
+  return (
+    <PhoneListRow
+      title={order.partner_name ?? order.number}
+      to={`/sales/orders/${order.id}`}
+      badges={<OrderBadges order={order} />}
+      value={money(order.total_gross, order.currency)}
+      subValue={<OrderPaymentBadge order={order} />}
+    >
+      <div className="mt-0.5 text-xs text-on-muted">
+        <p>
+          {[order.number, order.customer_reference].filter(Boolean).join(" · ")}
+          {order.origin !== "typed" ? (
+            <>
+              {" · "}
+              <OriginLabel origin={order.origin} />
+            </>
+          ) : null}
+        </p>
+        {order.promised_date ? (
+          <p className="text-on-secondary">
+            {t("orders.promised", {
+              date: formatDateInZone(order.promised_date, undefined),
+            })}
+          </p>
+        ) : null}
+        {contents ? <p className="line-clamp-1">{contents}</p> : null}
+      </div>
+    </PhoneListRow>
   );
 }

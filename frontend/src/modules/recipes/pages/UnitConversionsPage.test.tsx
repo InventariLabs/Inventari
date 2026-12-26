@@ -1,5 +1,7 @@
-import { beforeEach, describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, onTestFinished, vi } from "vitest";
 import { fireEvent, render, screen, within, act } from "@testing-library/react";
+import { PageHeaderShell } from "@/test/pageHeader";
+import { mockPhoneViewport } from "@/test/viewport";
 import { AxiosError, type AxiosResponse } from "axios";
 import { toast } from "sonner";
 import { SUPPORTED_LANGUAGES } from "@/i18n/languages";
@@ -8,7 +10,10 @@ import UnitConversionsPage from "./UnitConversionsPage";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
-const conversionsMock = vi.hoisted(() => ({ rows: [] as unknown[] }));
+const conversionsMock = vi.hoisted(() => ({
+  rows: [] as unknown[],
+  failure: null as Error | null,
+}));
 const mutations = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn() }));
 
 const SYSTEM_ROW = {
@@ -50,7 +55,13 @@ vi.mock("@/modules/shared/hooks/useUoms", () => ({
 }));
 
 vi.mock("../hooks/useUnitConversions", () => ({
-  useUnitConversions: () => ({ data: conversionsMock.rows, isLoading: false }),
+  useUnitConversions: () => ({
+    data: conversionsMock.failure ? undefined : conversionsMock.rows,
+    isLoading: false,
+    isError: conversionsMock.failure !== null,
+    error: conversionsMock.failure,
+    refetch: vi.fn(),
+  }),
   useCreateUnitConversion: () => ({ mutateAsync: mutations.create }),
   useUpdateUnitConversion: () => ({ mutateAsync: mutations.update }),
   useDeleteUnitConversion: () => ({ mutateAsync: vi.fn() }),
@@ -62,7 +73,7 @@ describe("UnitConversionsPage — technical keys stay out of the table", () => {
   });
 
   it("shows the name alone, with no parenthesised key", () => {
-    render(<UnitConversionsPage />);
+    render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
     expect(screen.getByText("Dried fruit")).toBeInTheDocument();
     expect(screen.getByText("My house mix")).toBeInTheDocument();
     expect(screen.queryByText(/dried_fruit/)).not.toBeInTheDocument();
@@ -76,7 +87,7 @@ describe("UnitConversionsPage — decimal marks", () => {
     await act(async () => {
       await i18n.changeLanguage("pl");
     });
-    render(<UnitConversionsPage />);
+    render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
 
     expect(screen.getByText("0,5 g")).toBeInTheDocument();
 
@@ -89,7 +100,7 @@ describe("UnitConversionsPage — decimal marks", () => {
 describe("UnitConversionsPage — the empty table explains itself", () => {
   it("keeps the explanation out of the title", () => {
     conversionsMock.rows = [];
-    render(<UnitConversionsPage />);
+    render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
 
     const empty = screen.getByTestId("empty-state");
     expect(within(empty).getByText("No conversions found")).toBeInTheDocument();
@@ -147,7 +158,7 @@ describe("UnitConversionsPage — a refused save names its field", () => {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
   const openAddForm = () => {
-    render(<UnitConversionsPage />);
+    render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
     fireEvent.click(screen.getByRole("button", { name: "Add conversion" }));
   };
 
@@ -186,7 +197,7 @@ describe("UnitConversionsPage — a refused save names its field", () => {
     mutations.update.mockRejectedValue(
       refusedField("metric_quantity", "Must be greater than 0"),
     );
-    render(<UnitConversionsPage />);
+    render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
     fireEvent.click(screen.getByRole("button", { name: /^Edit/ }));
     fireEvent.change(screen.getByRole("spinbutton"), {
       target: { value: "0" },
@@ -201,7 +212,7 @@ describe("UnitConversionsPage — a refused save names its field", () => {
   });
 
   it("names the quantity an edited row leaves empty", () => {
-    render(<UnitConversionsPage />);
+    render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
     fireEvent.click(screen.getByRole("button", { name: /^Edit/ }));
     fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -217,7 +228,7 @@ describe("UnitConversionsPage — the edit row stays level and in view", () => {
   });
 
   it("keeps the value field and its unit select in one non-wrapping line", () => {
-    render(<UnitConversionsPage />);
+    render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
     fireEvent.click(screen.getByRole("button", { name: /^Edit/ }));
 
     const value = screen.getByRole("spinbutton");
@@ -233,7 +244,7 @@ describe("UnitConversionsPage — the edit row stays level and in view", () => {
   });
 
   it("drops the fixed table width and folds the wide columns on a phone", () => {
-    render(<UnitConversionsPage />);
+    render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
 
     expect(screen.getByRole("table")).not.toHaveClass("min-w-[34rem]");
     for (const name of ["Source unit", "Source"]) {
@@ -245,7 +256,7 @@ describe("UnitConversionsPage — the edit row stays level and in view", () => {
 
   it("folds each row's System or Custom badge under its name on a phone", () => {
     conversionsMock.rows = [SYSTEM_ROW, CUSTOM_ROW];
-    render(<UnitConversionsPage />);
+    render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
 
     for (const [name, badge] of [
       ["Dried fruit", "System"],
@@ -257,5 +268,68 @@ describe("UnitConversionsPage — the edit row stays level and in view", () => {
       expect(folded.parentElement).toHaveClass("sm:hidden");
       expect(within(cells[3]).getByText(badge)).toBeInTheDocument();
     }
+  });
+});
+
+describe("UnitConversionsPage on a phone", () => {
+  beforeEach(() => {
+    mockPhoneViewport();
+    conversionsMock.rows = [SYSTEM_ROW, CUSTOM_ROW];
+    mutations.update.mockReset().mockResolvedValue({});
+  });
+
+  it("opens a row on its fields and saves them", async () => {
+    render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const row = screen.getByRole("button", { name: "Dried fruit" });
+    expect(row.closest("li")).toHaveTextContent("150 g");
+    expect(row.closest("li")).toHaveTextContent("System");
+
+    fireEvent.click(row);
+    // The system's own figures have nothing to delete or restore.
+    expect(
+      screen.queryByRole("button", { name: "Delete" }),
+    ).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Metric quantity"), {
+      target: { value: "155" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+    expect(mutations.update).toHaveBeenCalledWith({
+      id: "s1",
+      data: {
+        ingredient_name: "Dried fruit",
+        metric_quantity: 155,
+        metric_unit: "g",
+      },
+    });
+  });
+
+  it("offers deleting in the organization's own row, once open", () => {
+    render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
+    expect(
+      screen.queryByRole("button", { name: "Delete" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "My house mix" }));
+    expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+  });
+
+  it("opens the add form from the page's header", () => {
+    render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
+    fireEvent.click(screen.getByRole("button", { name: "Add conversion" }));
+    expect(screen.getByLabelText(/Display name/)).toBeInTheDocument();
+  });
+});
+
+describe("UnitConversionsPage — a failed read", () => {
+  it("says it failed instead of claiming there are no conversions", () => {
+    conversionsMock.failure = new Error("offline");
+    onTestFinished(() => {
+      conversionsMock.failure = null;
+    });
+    render(<UnitConversionsPage />, { wrapper: PageHeaderShell });
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByTestId("empty-state")).not.toBeInTheDocument();
   });
 });

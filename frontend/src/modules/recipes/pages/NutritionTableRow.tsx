@@ -17,7 +17,7 @@ type EditDraft = {
   salt_g: string;
 };
 
-interface NutritionTableRowProps {
+export interface NutritionTableRowProps {
   row: IngredientDefault;
   /** Whether this account may override the row — its controls are writes. */
   canWrite: boolean;

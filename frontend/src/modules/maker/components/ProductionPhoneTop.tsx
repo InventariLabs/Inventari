@@ -7,7 +7,7 @@ import {
 } from "@/modules/maker/components/ProductionListFilters";
 
 interface ProductionPhoneTopProps extends ProductionFilterFieldsProps {
-  search: PhoneListTopProps["search"];
+  search: NonNullable<PhoneListTopProps["search"]>;
   statusTabs: {
     value: string;
     options: { value: string; label: string }[];

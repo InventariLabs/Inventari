@@ -137,7 +137,7 @@
   },
   "orders": {
     "title": "Commandes",
-    "search": "Numéro, client, référence client…",
+    "search": "Numéro, client, référence…",
     "status": "Statut",
     "all": "Tous les statuts",
     "statuses": {

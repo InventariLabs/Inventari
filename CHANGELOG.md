@@ -295,6 +295,10 @@ under each release's tag:
   rules and prices can now be searched on a phone.
 - On a phone, the page of a purchase order shows its steps side by side with
   their dates, then one row per detail, in about half the height.
+- Recipes, meal plans, ingredient settings and unlinked ingredients, rental
+  bookings, kits and service blocks, sales orders, roles, modules and the audit
+  log have that list on a phone too. An audit log entry and a module open in place: the
+  entry shows all that changed, the module its details and its switch.
 - On a phone, a long name in a list row wraps whole instead of ending in an
   ellipsis after two lines, so similar names can be told apart. Products and
   documents included, and rows that open in place, as in counting and prices.

@@ -7,7 +7,7 @@ import { test, expect } from "./fixtures/auth";
  * layout, so a class assertion passes on a link that is still 15px tall; this
  * reads the rendered boxes. The shell (header, bottom bar) is out of scope --
  * it has its own measurements -- but everything inside `main` is measured,
- * the app store's category tabs among it. The page's primary actions are held
+ * the app store's filters among it. The page's primary actions are held
  * to the 44px the rest of the phone UI keeps.
  *
  * The file name keeps the word "responsive": the `mobile` project selects its
@@ -36,8 +36,8 @@ const SCREENS = [
   {
     name: "App store",
     path: "/apps",
-    ready: ["main nav[aria-label='Filter modules'] button", "main button"],
-    primary: "main button:not(nav button)",
+    ready: ["main [data-testid='list-filters']", "main li h3 button"],
+    primary: "main button",
   },
 ] as const;
 
@@ -60,6 +60,10 @@ for (const screen of SCREENS) {
           page.locator(selector).filter({ visible: true }).first(),
         ).toBeVisible({ timeout: 15000 });
       }
+
+      // A module's switch is in its opened row.
+      if (screen.path === "/apps")
+        await page.locator("main li h3 button").first().click();
 
       // Measure at rest. A box read while an animation or a transition is
       // still running is caught mid-way: the settings checkbox is 24px by CSS
@@ -95,7 +99,9 @@ for (const screen of SCREENS) {
             // The shell has its own measurements; the page's own navigation, a
             // filter's tabs among it, lives inside `main` and is measured here.
             if (!el.closest("main")) continue;
-            const box = el.getBoundingClientRect();
+            // The name of a list's row takes a press anywhere on the row.
+            const target = el.closest("li h3") ? el.closest("li")! : el;
+            const box = target.getBoundingClientRect();
             if (!box.width || !box.height) continue;
             // A primary action keeps its floor in both dimensions: held to 44
             // tall and only 24 wide, a 30 px wide button passed.

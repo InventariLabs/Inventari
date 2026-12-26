@@ -1450,7 +1450,10 @@
     "unsignedPackage": "Unsigniertes Paket",
     "unsignedPackageHint": "Autor und Lizenz sind Angaben des Pakets über sich selbst — niemand bürgt dafür.",
     "requiresConfirm": "{{name}} benötigt außerdem: {{names}}. Alle werden zusammen eingeschaltet.",
-    "requiresConfirmAction": "Alle einschalten"
+    "requiresConfirmAction": "Alle einschalten",
+    "category": "Kategorie",
+    "moduleCount_one": "{{count}} Modul",
+    "moduleCount_other": "{{count}} Module"
   },
   "commandPalette": {
     "title": "Befehlspalette",

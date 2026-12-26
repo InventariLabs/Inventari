@@ -57,6 +57,24 @@ describe("PhoneListTop with nothing to filter", () => {
   });
 });
 
+describe("PhoneListTop without a search", () => {
+  it("ends the row of chips with the filter button", () => {
+    render(
+      <PhoneListTop
+        chips={[
+          { key: "late", label: "Late", active: false, onToggle: () => {} },
+        ]}
+        sheet={{ activeCount: 1, onClear: () => {}, children: null }}
+      />,
+    );
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    const [chip, filters] = screen.getAllByRole("button");
+    expect(chip).toHaveTextContent("Late");
+    expect(filters).toBe(screen.getByTestId("list-filters"));
+    expect(filters.parentElement).toContainElement(chip);
+  });
+});
+
 describe("PhoneListRow", () => {
   it("names the row in a heading that opens it, beside its checkbox and action", async () => {
     const onOpen = vi.fn();

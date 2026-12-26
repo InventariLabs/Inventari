@@ -1,6 +1,7 @@
 import React from "react";
 import {
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -9,7 +10,15 @@ import {
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { http, HttpResponse } from "msw";
 
 import { server } from "@/test/mocks/server";
@@ -452,13 +461,41 @@ describe("rentals screens", () => {
     expect(screen.getByRole("searchbox")).toHaveAttribute("maxlength", "200");
   });
 
-  it("stacks the bookings search and status full width on a phone", async () => {
+  it("gives a phone each booking as a row, its status filter in the sheet", async () => {
+    mockPhoneViewport();
     renderPage(<BookingsPage />);
 
-    const search = await screen.findByLabelText("Search");
-    expect(search.closest(".min-w-0")).toHaveClass("sm:flex-1");
-    const status = screen.getByLabelText("Status");
-    expect(status.closest(".sm\\:w-48")).toHaveClass("w-full", "sm:w-48");
+    expect(
+      await screen.findByRole("link", { name: "Szkoła Podstawowa nr 3" }),
+    ).toHaveAttribute("href", `/rentals/bookings/${BOOKING_ID}`);
+    expect(screen.getByText("Projektor 4K ×2")).toBeInTheDocument();
+    expect(screen.getByText("1 booking")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Status")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("list-filters"));
+    expect(screen.getByLabelText("Status")).toBeInTheDocument();
+  });
+
+  it("says on a phone whose bookings are listed, and Clear lists them all", async () => {
+    mockPhoneViewport();
+    const asked: string[] = [];
+    server.events.on("request:start", ({ request }) => {
+      if (request.url.includes("/rentals/bookings")) asked.push(request.url);
+    });
+    onTestFinished(() => server.events.removeAllListeners());
+    renderPage(
+      <BookingsPage />,
+      `/rentals/bookings?partner_id=${PARTNER_ID}`,
+      "/rentals/bookings",
+    );
+
+    expect(
+      await screen.findByText("Bookings of this partner: 1"),
+    ).toBeInTheDocument();
+    expect(asked.at(-1)).toContain(PARTNER_ID);
+    fireEvent.click(screen.getByTestId("list-filters"));
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(await screen.findByText("1 booking")).toBeInTheDocument();
+    expect(asked.at(-1)).not.toContain(PARTNER_ID);
   });
 
   it("a writer still gets New booking and the row actions on Today", async () => {
@@ -2640,6 +2677,26 @@ describe("rentals screens for an account that cannot write", () => {
     expect(
       screen.queryByRole("button", { name: /new block|remove|delete|save/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows a phone each block as a row with no menu", async () => {
+    mockPhoneViewport();
+    const [block] = today.in_service;
+    server.use(
+      http.get("/api/v1/rentals/blocks", () =>
+        HttpResponse.json(onePage([block])),
+      ),
+    );
+    renderPage(<BlocksPage />, "/rentals/blocks");
+
+    const row = (
+      await screen.findByRole("heading", {
+        level: 3,
+        name: "Wiertarka udarowa #2 · WIER-2",
+      })
+    ).closest("li")!;
+    expect(row).toHaveTextContent(block.reason);
+    expect(within(row).queryByRole("button")).toBeNull();
   });
 
   it("does not tell a reader how to make the first booking", async () => {

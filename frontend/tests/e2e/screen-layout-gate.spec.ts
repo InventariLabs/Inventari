@@ -86,6 +86,25 @@ test.describe("the screen layout check", () => {
     expect(await faultsOf(page, ghost("Clear"))).toEqual([]);
   });
 
+  test("lets a record's name wrap in its row, and no other label there", async ({
+    page,
+  }) => {
+    const button = (label: string) =>
+      `<button style="width: 120px; padding: 0; border: 0; text-align: left">${label}</button>`;
+    const name = `<h3>${button('<span class="row-name">Cold store north, rack 4</span>')}</h3>`;
+    expect(await faultsOf(page, name)).toEqual([]);
+
+    const badge = `<span data-slot="badge" style="display: inline-block; width: 60px">Waiting for approval</span>`;
+    const inRow = await faultsOf(
+      page,
+      name + badge + button("Copy the record's identifier"),
+    );
+    expect(inRow.map((fault) => [fault.kind, fault.elements[0]])).toEqual([
+      ["wrapped", 'span "Waiting for approval"'],
+      ["wrapped", `button "Copy the record's identifier"`],
+    ]);
+  });
+
   test("fails a badge label on a second line", async ({ page }) => {
     const badge = `<span data-slot="badge" style="display: inline-block; width: 60px">Waiting for approval</span>`;
     const faults = await faultsOf(page, badge);

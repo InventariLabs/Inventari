@@ -24,6 +24,8 @@
     "almost_ready": "Nearly there ({{total}})",
     "sort_newest": "Recently changed",
     "sort_name": "Name A-Z",
+    "recipes_one": "{{count}} recipe",
+    "recipes_other": "{{count}} recipes",
     "results_one": "result",
     "results_other": "results"
   },
@@ -764,7 +766,9 @@
     "drag_to_move_named": "Drag to move: {{recipe}}",
     "delete_plan_for": "Delete plan {{name}}",
     "load_error": "Could not load the meal plans.",
-    "copy_note": "The copy is a new plan. Meals already planned in those days stay as they are."
+    "copy_note": "The copy is a new plan. Meals already planned in those days stay as they are.",
+    "plan_count_one": "{{count}} plan",
+    "plan_count_other": "{{count}} plans"
   },
   "cooking": {
     "rateSession_one": "Rate {{count}} star",
@@ -841,7 +845,6 @@
   "collections": {
     "load_failed": "Collections could not be loaded.",
     "all_recipes": "All recipes",
-    "actions_for": "Actions for collection {{name}}",
     "new_collection": "New collection",
     "rename": "Rename",
     "delete": "Delete collection",
@@ -861,7 +864,8 @@
     "add_none": "No recipes to add — create one first",
     "add_no_match": "No recipes match your search",
     "rename_for": "Rename {{name}}",
-    "delete_for": "Delete collection {{name}}"
+    "delete_for": "Delete collection {{name}}",
+    "field": "Collection"
   },
   "cookForStock": {
     "missingIntro": "The production recipe could not carry everything. Link what is missing now, or later on the recipe.",

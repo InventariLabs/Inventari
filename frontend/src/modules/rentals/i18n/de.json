@@ -74,7 +74,9 @@
     "clearFilter": "Alle Buchungen anzeigen",
     "nothingYet": "Noch keine Buchungen.",
     "nothingYetHint": "Drücken Sie „Neue Buchung“, um Geräte zu buchen.",
-    "nothingYetHintReadOnly": "Buchungen erscheinen hier, sobald jemand sie anlegt."
+    "nothingYetHintReadOnly": "Buchungen erscheinen hier, sobald jemand sie anlegt.",
+    "count_one": "{{count}} Buchung",
+    "count_other": "{{count}} Buchungen"
   },
   "calendar": {
     "previous": "Vorherige zwei Wochen",
@@ -286,7 +288,9 @@
     "bookingInTheWay": "Eine Buchung hält dieses Gerät in dieser Zeit:",
     "deleteNamed": "Sperre für {{name}} löschen",
     "delete": "Sperre löschen",
-    "deleteConfirmMessage": "{{name}} kann in dieser Zeit wieder gebucht werden."
+    "deleteConfirmMessage": "{{name}} kann in dieser Zeit wieder gebucht werden.",
+    "count_one": "{{count}} Sperre",
+    "count_other": "{{count}} Sperren"
   },
   "buffers": {
     "title": "Pufferzeit",
@@ -401,6 +405,8 @@
     "saveFailed": "Das Set konnte nicht gespeichert werden",
     "removeMember": "Bestandteil entfernen",
     "editNamed": "Set {{name}} bearbeiten",
-    "deleteNamed": "Set {{name}} löschen"
+    "deleteNamed": "Set {{name}} löschen",
+    "count_one": "{{count}} Set",
+    "count_other": "{{count}} Sets"
   }
 }

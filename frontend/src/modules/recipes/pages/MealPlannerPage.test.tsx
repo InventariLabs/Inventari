@@ -16,6 +16,7 @@ import {
 } from "@/hooks/useModulePageHeader";
 import type { MealPlanListItem } from "@/modules/recipes/types/mealplans";
 import { signInWith, signOut } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
 import MealPlannerPage from "./MealPlannerPage";
 
 vi.mock("sonner", () => ({
@@ -188,6 +189,25 @@ describe("MealPlannerPage — deleting a plan asks first", () => {
     signInWith(["recipes:write"]);
   });
   afterEach(() => signOut());
+
+  it("gives a phone each plan as a link, its actions in one menu", async () => {
+    mockPhoneViewport();
+    renderPage();
+
+    const link = screen.getByRole("link", { name: "Week 33" });
+    expect(link).toHaveAttribute("href", "/recipes/meal-planner/mp1");
+    const row = link.closest("li")!;
+    expect(within(row).getAllByRole("button")).toHaveLength(1);
+    fireEvent.click(within(row).getByRole("button", { name: /Actions/ }));
+    expect(
+      await screen.findByRole("button", { name: /shopping list/i }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+    expect(deleteMock.mutateAsync).not.toHaveBeenCalled();
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+      "3 planned meals",
+    );
+  });
 
   it("sends nothing on the click and names the meals that would go", () => {
     renderPage();

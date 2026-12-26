@@ -32,10 +32,14 @@ import { TagFilterChips } from "../components/TagFilterChips";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { TagsPanel } from "../components/TagsPanel";
 import { RecipeGrid } from "../components/RecipeGrid";
+import {
+  RecipesPhoneTop,
+  type RecipeSort,
+  type RecipesTab as FilterTab,
+} from "../components/RecipesPhoneTop";
 import { RecipeBulkBar } from "../components/RecipeBulkBar";
 import { CollectionAddRecipesModal } from "../components/CollectionAddRecipesModal";
 import {
-  CollectionsChips,
   CollectionsLoadFailed,
   CollectionsSidebar,
   CollectionDialogs,
@@ -57,9 +61,11 @@ import { useAuthStore } from "@/store/authStore";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { showListControls } from "@/hooks/useFilteredList";
 import { ListControlBar } from "@/components/ui/ListControlBar";
-import { useQueuedSearchParams } from "@/module-sdk";
-
-type FilterTab = "all" | "available" | "favorites";
+import {
+  PHONE_QUERY,
+  useMediaQuery,
+  useQueuedSearchParams,
+} from "@/module-sdk";
 
 /** Which half of the "I can cook" tab is being read. */
 type CookScope = "ready" | "almost";
@@ -106,8 +112,8 @@ function cookScopeChips(
  *  component so its cyclomatic complexity stays under the lint cap). */
 function sortFilterChips(
   t: TFunction,
-  sort: "newest" | "name",
-  onSort: (sort: "newest" | "name") => void,
+  sort: RecipeSort,
+  onSort: (sort: RecipeSort) => void,
 ): ListControlBarSecondaryFilter[] {
   return [
     {
@@ -131,13 +137,13 @@ function secondaryChips(
   view: {
     tab: FilterTab;
     cookScope: CookScope;
-    sort: "newest" | "name";
+    sort: RecipeSort;
     failed: boolean;
   },
   [ready, almost]: [number, number],
   set: {
     setCookScope: (scope: CookScope) => void;
-    setSort: (sort: "newest" | "name") => void;
+    setSort: (sort: RecipeSort) => void;
     setPage: (page: number) => void;
   },
 ): ListControlBarSecondaryFilter[] {
@@ -152,6 +158,42 @@ function secondaryChips(
         set.setSort(next);
         set.setPage(0);
       });
+}
+
+/** On a phone the tabs and the cook scope are one row: four views of the book. */
+function viewChips(
+  t: TFunction,
+  view: { tab: FilterTab; cookScope: CookScope },
+  counts: { known: boolean; ready: number; almost: number },
+  onView: (tab: FilterTab, scope?: CookScope) => void,
+): ListControlBarSecondaryFilter[] {
+  const shown = (total: number) => (counts.known ? total : "…");
+  return [
+    {
+      key: "all",
+      label: t("filters.all"),
+      active: view.tab === "all",
+      onToggle: () => onView("all"),
+    },
+    {
+      key: "ready",
+      label: t("filters.ready_to_cook", { total: shown(counts.ready) }),
+      active: view.tab === "available" && view.cookScope === "ready",
+      onToggle: () => onView("available", "ready"),
+    },
+    {
+      key: "almost",
+      label: t("filters.almost_ready", { total: shown(counts.almost) }),
+      active: view.tab === "available" && view.cookScope === "almost",
+      onToggle: () => onView("available", "almost"),
+    },
+    {
+      key: "favorites",
+      label: t("filters.favorites"),
+      active: view.tab === "favorites",
+      onToggle: () => onView("favorites"),
+    },
+  ];
 }
 
 /**
@@ -294,11 +336,12 @@ export default function RecipesPage() {
   const navigate = useNavigate();
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("recipes");
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const toggleFavoriteMutation = useToggleRecipeFavorite();
 
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<FilterTab>("all");
-  const [sort, setSort] = useState<"newest" | "name">("newest");
+  const [sort, setSort] = useState<RecipeSort>("newest");
   const [cookScope, setCookScope] = useState<CookScope>("ready");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -440,7 +483,7 @@ export default function RecipesPage() {
     setPage(0);
   };
 
-  // Shared create/rename/delete state for the mobile chips and the desktop
+  // Shared create/rename/delete state for a phone's sheet and the desktop
   // sidebar — one source of truth, both surfaces.
   const collectionManager = useCollectionManager({
     t,
@@ -648,6 +691,81 @@ export default function RecipesPage() {
     setPage(0);
   };
 
+  const searchField = {
+    value: search,
+    onChange: (v: string) => {
+      setSearch(v);
+      setPage(0);
+    },
+    placeholder: t("filters.search"),
+  };
+  const tagFilter = (
+    <>
+      {tagsQuery.isError && (
+        <InlineQueryError
+          error={tagsQuery.error}
+          message={t("tags_manager.load_failed")}
+          onRetry={() => void tagsQuery.refetch()}
+        />
+      )}
+      <TagFilterChips
+        allTags={allTags}
+        selectedTags={selectedTags}
+        onToggleTag={toggleTag}
+        onClearTags={() => {
+          setSelectedTags([]);
+          setPage(0);
+        }}
+        clearTagsText={t("filters.clear_tags")}
+        showMoreText={t("filters.show_more_tags")}
+        showLessText={t("filters.show_less_tags")}
+      />
+    </>
+  );
+  const phoneTop = (
+    <RecipesPhoneTop
+      controlsVisible={controlsVisible}
+      search={searchField}
+      chips={viewChips(
+        t,
+        { tab, cookScope },
+        {
+          known: availableQuery.data !== undefined,
+          ready: readyRecipes.length,
+          almost: almostRecipes.length,
+        },
+        (nextTab, scope) => {
+          setTab(nextTab);
+          if (scope) setCookScope(scope);
+          setPage(0);
+        },
+      )}
+      total={count}
+      tab={tab}
+      sort={sort}
+      onSort={(next) => {
+        setSort(next);
+        setPage(0);
+      }}
+      collections={{
+        tree: collections,
+        active: activeCollection,
+        onSelect: selectCollection,
+        manager: collectionManager,
+        canWrite,
+      }}
+      tagCount={selectedTags.length}
+      onClear={() => {
+        setSort("newest");
+        setSelectedTags([]);
+        selectCollection(null);
+      }}
+      t={t}
+    >
+      {tagFilter}
+    </RecipesPhoneTop>
+  );
+
   return (
     <DndContext
       sensors={dragSensors}
@@ -656,19 +774,10 @@ export default function RecipesPage() {
       accessibility={dndA11y}
     >
       <div className="animate-in fade-in duration-300 motion-reduce:animate-none">
-        {/* Chips sit ABOVE the flex row: as a flex child they collapsed the grid. */}
         <CollectionsLoadFailed
           failed={collectionsQuery.isError}
           error={collectionsQuery.error}
           onRetry={() => void collectionsQuery.refetch()}
-        />
-        <CollectionsChips
-          collections={collections}
-          activeCollectionId={activeCollectionId}
-          onSelect={selectCollection}
-          manager={collectionManager}
-          canWrite={canWrite}
-          t={t}
         />
         <div className="flex gap-6 items-start">
           <CollectionsSidebar
@@ -682,66 +791,41 @@ export default function RecipesPage() {
           />
 
           <div
-            className="flex-1 min-w-0 space-y-6"
+            className="flex-1 min-w-0 space-y-2 md:space-y-6"
             data-testid="recipes-content"
           >
             <ReadOnlyNotice module="recipes" />
-            {controlsVisible && (
-              <ListControlBar
-                search={{
-                  value: search,
-                  onChange: (v) => {
-                    setSearch(v);
-                    setPage(0);
-                  },
-                  placeholder: t("filters.search"),
-                }}
-                primaryTabs={{
-                  value: tab,
-                  onChange: (v) => {
-                    setTab(v as FilterTab);
-                    setPage(0);
-                  },
-                  options: [
-                    { value: "all", label: t("filters.all") },
-                    { value: "available", label: t("filters.available") },
-                    { value: "favorites", label: t("filters.favorites") },
-                  ],
-                }}
-                // sort chips (all/favorites tabs) + the real result count
-                secondaryFilters={secondaryChips(
-                  t,
-                  { tab, cookScope, sort, failed: isError },
-                  [readyRecipes.length, almostRecipes.length],
-                  { setCookScope, setSort, setPage },
+            {isPhone
+              ? phoneTop
+              : controlsVisible && (
+                  <>
+                    <ListControlBar
+                      search={searchField}
+                      primaryTabs={{
+                        value: tab,
+                        onChange: (v) => {
+                          setTab(v as FilterTab);
+                          setPage(0);
+                        },
+                        options: [
+                          { value: "all", label: t("filters.all") },
+                          { value: "available", label: t("filters.available") },
+                          { value: "favorites", label: t("filters.favorites") },
+                        ],
+                      }}
+                      // sort chips (all/favorites tabs) + the real result count
+                      secondaryFilters={secondaryChips(
+                        t,
+                        { tab, cookScope, sort, failed: isError },
+                        [readyRecipes.length, almostRecipes.length],
+                        { setCookScope, setSort, setPage },
+                      )}
+                      resultCount={count}
+                      resultCountLabel={t("filters.results", { count: total })}
+                    />
+                    {tagFilter}
+                  </>
                 )}
-                resultCount={count}
-                resultCountLabel={t("filters.results", { count: total })}
-              />
-            )}
-
-            {controlsVisible && tagsQuery.isError && (
-              <InlineQueryError
-                error={tagsQuery.error}
-                message={t("tags_manager.load_failed")}
-                onRetry={() => void tagsQuery.refetch()}
-              />
-            )}
-
-            {controlsVisible && (
-              <TagFilterChips
-                allTags={allTags}
-                selectedTags={selectedTags}
-                onToggleTag={toggleTag}
-                onClearTags={() => {
-                  setSelectedTags([]);
-                  setPage(0);
-                }}
-                clearTagsText={t("filters.clear_tags")}
-                showMoreText={t("filters.show_more_tags")}
-                showLessText={t("filters.show_less_tags")}
-              />
-            )}
 
             <RecipeGrid
               canWrite={canWrite}
@@ -845,7 +929,7 @@ export default function RecipesPage() {
       </div>
 
       {/* Shared collection dialogs (create/rename/delete) — one instance
- for the chips and the sidebar. */}
+ for the sheet and the sidebar. */}
       <CollectionDialogs manager={collectionManager} t={t} />
 
       <CollectionAddRecipesOverlay

@@ -24,6 +24,10 @@
     "almost_ready": "Brakuje niewiele ({{total}})",
     "sort_newest": "Ostatnio zmienione",
     "sort_name": "Nazwa A-Z",
+    "recipes_one": "{{count}} przepis",
+    "recipes_few": "{{count}} przepisy",
+    "recipes_many": "{{count}} przepisów",
+    "recipes_other": "{{count}} przepisu",
     "results_one": "wynik",
     "results_few": "wyniki",
     "results_many": "wyników",
@@ -848,7 +852,11 @@
     "drag_to_move_named": "Przeciągnij, aby przenieść: {{recipe}}",
     "delete_plan_for": "Usuń plan {{name}}",
     "load_error": "Nie udało się wczytać planów posiłków.",
-    "copy_note": "Kopia będzie osobnym planem. Posiłki już zaplanowane na te dni zostają bez zmian."
+    "copy_note": "Kopia będzie osobnym planem. Posiłki już zaplanowane na te dni zostają bez zmian.",
+    "plan_count_one": "{{count}} plan",
+    "plan_count_few": "{{count}} plany",
+    "plan_count_many": "{{count}} planów",
+    "plan_count_other": "{{count}} planu"
   },
   "cooking": {
     "rateSession_one": "Oceń {{count}} gwiazdką",
@@ -939,7 +947,6 @@
   "collections": {
     "load_failed": "Nie udało się wczytać kolekcji.",
     "all_recipes": "Wszystkie przepisy",
-    "actions_for": "Akcje kolekcji {{name}}",
     "new_collection": "Nowa kolekcja",
     "rename": "Zmień nazwę",
     "delete": "Usuń kolekcję",
@@ -961,7 +968,8 @@
     "add_none": "Nie ma czego dodać — najpierw utwórz przepis",
     "add_no_match": "Żaden przepis nie pasuje do wyszukiwania",
     "rename_for": "Zmień nazwę: {{name}}",
-    "delete_for": "Usuń kolekcję {{name}}"
+    "delete_for": "Usuń kolekcję {{name}}",
+    "field": "Kolekcja"
   },
   "cookForStock": {
     "missingIntro": "Receptura produkcyjna nie przejęła wszystkiego. Powiąż brakujące teraz albo później na recepturze.",

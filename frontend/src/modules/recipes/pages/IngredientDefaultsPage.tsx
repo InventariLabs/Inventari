@@ -2,11 +2,27 @@ import { extractApiError } from "@/lib/errors";
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import type { TranslateFn } from "@/types/i18n";
-import { useDebounce } from "@/module-sdk";
+import {
+  PageActions,
+  PHONE_QUERY,
+  PhoneList,
+  PhoneListTop,
+  useDebounce,
+  useMediaQuery,
+  type PageAction,
+} from "@/module-sdk";
+import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useTranslation } from "react-i18next";
 
 import { LANGUAGE_NAMES, resolveLang } from "@/i18n/languages";
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Loader2,
+  Plus,
+  Upload,
+} from "lucide-react";
 import { toast } from "sonner";
 import { downloadBlob } from "@/utils/helpers";
 import { Button } from "@/components/ui/Button";
@@ -17,6 +33,7 @@ import { NutritionAddForm } from "./NutritionAddForm";
 import { useModules } from "@/contexts/ModulesContext";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { NutritionPhoneRow } from "./NutritionPhoneRow";
 import { NutritionTableRow } from "./NutritionTableRow";
 import {
   useIngredientDefaultsList,
@@ -116,6 +133,60 @@ function EmptyDictionaryState({
           </Button>
         </div>
       )}
+    </div>
+  );
+}
+
+function DictionaryPager({
+  page,
+  totalPages,
+  shown,
+  total,
+  onPage,
+  t,
+}: {
+  page: number;
+  totalPages: number;
+  shown: number;
+  total: number;
+  onPage: (page: number) => void;
+  t: TranslateFn;
+}) {
+  return (
+    <div className="flex items-center justify-between mt-4 text-sm text-on-secondary">
+      <span>
+        {t("ingredient_defaults.showing", {
+          count: shown,
+          total: total,
+        })}
+      </span>
+      <div className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => onPage(Math.max(1, page - 1))}
+          disabled={page === 1}
+          aria-label={t("common:actions.previous")}
+          title={t("common:actions.previous")}
+          className="p-1"
+        >
+          <ChevronLeft size={16} />
+        </Button>
+        <span className="px-2 font-medium text-on-secondary">
+          {page} / {totalPages}
+        </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => onPage(Math.min(totalPages, page + 1))}
+          disabled={page === totalPages}
+          aria-label={t("common:actions.next")}
+          title={t("common:actions.next")}
+          className="p-1"
+        >
+          <ChevronRight size={16} />
+        </Button>
+      </div>
     </div>
   );
 }
@@ -290,26 +361,116 @@ export default function IngredientDefaultsPage() {
   // the empty artifact without a word.
   const dictionaryIsEmpty = (data?.total ?? 0) === 0;
 
+  const canExport = !isLoading && !isError && !dictionaryIsEmpty;
+  const exportHint =
+    dictionaryIsEmpty && !isLoading
+      ? t("ingredient_defaults.export_empty_hint")
+      : undefined;
+
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const { setHeader } = useModulePageHeader();
+  useEffect(() => {
+    const writes: PageAction[] = [
+      {
+        id: "add",
+        role: "create",
+        label: t("ingredient_defaults.add"),
+        icon: <Plus size={16} aria-hidden="true" />,
+        onSelect: () => setShowAdd((v) => !v),
+      },
+      {
+        id: "import",
+        label: t("ingredient_defaults.import"),
+        icon: <Upload size={16} aria-hidden="true" />,
+        onSelect: () => importInputRef.current?.click(),
+      },
+    ];
+    setHeader({
+      title: t("settings.page_title"),
+      actions: isPhone ? (
+        <PageActions
+          actions={[
+            ...(canWrite ? writes : []),
+            {
+              id: "export",
+              label: t("ingredient_defaults.export"),
+              description: exportHint,
+              icon: <Download size={16} aria-hidden="true" />,
+              disabled: !canExport,
+              onSelect: () => void downloadDictionaryCsv(lang, t),
+            },
+          ]}
+        />
+      ) : undefined,
+    });
+  }, [t, setHeader, isPhone, canWrite, canExport, exportHint, lang]);
+
+  const rows = data?.items ?? [];
+  // What stands in the rows' place while there are none.
+  const notice = isError ? (
+    <QueryFailure error={error} onRetry={() => refetch()} />
+  ) : isLoading ? (
+    <Loader2 size={20} className="animate-spin mx-auto text-on-muted" />
+  ) : rows.length === 0 ? (
+    <EmptyDictionaryState
+      searching={Boolean(debouncedQ)}
+      languageName={LANGUAGE_NAMES[lang] ?? lang}
+      importInputRef={importInputRef}
+      canWrite={canWrite}
+      onToggleAdd={() => setShowAdd(true)}
+      t={t}
+    />
+  ) : null;
+  const rowProps = (row: IngredientDefault) => ({
+    row,
+    canWrite,
+    isEditing: editingId === row.id,
+    draft: editingId === row.id ? editDraft : null,
+    isPending: createDefault.isPending,
+    onStartEdit: startEdit,
+    onCancelEdit: cancelEdit,
+    onSaveEdit: saveEdit,
+    onResetOverride: resetOverride,
+    onDraftChange: (field: keyof EditDraft, value: string) =>
+      setEditDraft((d) => (d ? { ...d, [field]: value } : d)),
+  });
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 motion-reduce:animate-none">
+    <div className="space-y-3 md:space-y-6 animate-in fade-in duration-300 motion-reduce:animate-none">
       <ReadOnlyNotice module="recipes" />
-      {/* Toolbar */}
-      <NutritionToolbar
-        q={q}
-        onSearch={handleSearch}
-        onToggleAdd={() => setShowAdd((v) => !v)}
-        onImport={handleImport}
-        importInputRef={importInputRef}
-        onExport={handleExport}
-        canWrite={canWrite}
-        canExport={!isLoading && !isError && !dictionaryIsEmpty}
-        exportHint={
-          dictionaryIsEmpty && !isLoading
-            ? t("ingredient_defaults.export_empty_hint")
-            : undefined
-        }
-        t={t}
-      />
+      {isPhone ? (
+        <>
+          <PhoneListTop
+            search={{
+              value: q,
+              onChange: handleSearch,
+              placeholder: t("ingredient_defaults.search_placeholder"),
+            }}
+            summary={t("ingredient_defaults.per_100g")}
+          />
+          {/* The header's import and the empty state's both open it. */}
+          <input
+            ref={importInputRef}
+            type="file"
+            accept=".json,.csv"
+            className="hidden"
+            onChange={handleImport}
+          />
+        </>
+      ) : (
+        <NutritionToolbar
+          q={q}
+          onSearch={handleSearch}
+          onToggleAdd={() => setShowAdd((v) => !v)}
+          onImport={handleImport}
+          importInputRef={importInputRef}
+          onExport={handleExport}
+          canWrite={canWrite}
+          canExport={canExport}
+          exportHint={exportHint}
+          t={t}
+        />
+      )}
 
       {/* Add form */}
       {showAdd && (
@@ -327,132 +488,85 @@ export default function IngredientDefaultsPage() {
         />
       )}
 
-      {/* Table */}
-      <div className="rounded-xl border border-border bg-surface-card overflow-x-auto">
-        <table className="w-full text-sm">
-          {/* Every figure in this table shares one denominator, and it was
+      {!isPhone ? (
+        <div className="rounded-xl border border-border bg-surface-card overflow-x-auto">
+          <table className="w-full text-sm">
+            {/* Every figure in this table shares one denominator, and it was
               written nowhere: "Protein 12" is a number without a measure. */}
-          <caption className="caption-top px-4 pt-3 pb-1 text-left text-xs text-on-muted">
-            {t("ingredient_defaults.per_100g")}
-          </caption>
-          <thead>
-            <tr className="border-b border-border bg-surface">
-              <th className="text-left px-4 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide">
-                {t("ingredient_defaults.col_name")}
-              </th>
-              <th className="text-right px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide">
-                {t("ingredient_defaults.col_kcal")}
-              </th>
-              <th className="text-right px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide hidden sm:table-cell">
-                {t("ingredient_defaults.col_protein")}
-              </th>
-              <th className="text-right px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide hidden md:table-cell">
-                {t("ingredient_defaults.col_fat")}
-              </th>
-              <th className="text-right px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide hidden md:table-cell">
-                {t("ingredient_defaults.col_carbs")}
-              </th>
-              <th className="text-right px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide hidden lg:table-cell">
-                {t("ingredient_defaults.col_fiber")}
-              </th>
-              <th className="text-right px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide hidden lg:table-cell">
-                {t("ingredient_defaults.col_sugar")}
-              </th>
-              <th className="text-right px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide hidden lg:table-cell">
-                {t("ingredient_defaults.col_salt")}
-              </th>
-              <th className="text-left px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide">
-                {t("ingredient_defaults.col_source")}
-              </th>
-              <th className="w-10" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {isError ? (
-              <tr>
-                <td colSpan={10}>
-                  <QueryFailure error={error} onRetry={() => refetch()} />
-                </td>
+            <caption className="caption-top px-4 pt-3 pb-1 text-left text-xs text-on-muted">
+              {t("ingredient_defaults.per_100g")}
+            </caption>
+            <thead>
+              <tr className="border-b border-border bg-surface">
+                <th className="text-left px-4 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide">
+                  {t("ingredient_defaults.col_name")}
+                </th>
+                <th className="text-right px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide">
+                  {t("ingredient_defaults.col_kcal")}
+                </th>
+                <th className="text-right px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide hidden sm:table-cell">
+                  {t("ingredient_defaults.col_protein")}
+                </th>
+                <th className="text-right px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide hidden md:table-cell">
+                  {t("ingredient_defaults.col_fat")}
+                </th>
+                <th className="text-right px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide hidden md:table-cell">
+                  {t("ingredient_defaults.col_carbs")}
+                </th>
+                <th className="text-right px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide hidden lg:table-cell">
+                  {t("ingredient_defaults.col_fiber")}
+                </th>
+                <th className="text-right px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide hidden lg:table-cell">
+                  {t("ingredient_defaults.col_sugar")}
+                </th>
+                <th className="text-right px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide hidden lg:table-cell">
+                  {t("ingredient_defaults.col_salt")}
+                </th>
+                <th className="text-left px-3 py-2.5 text-xs font-medium text-on-secondary uppercase tracking-wide">
+                  {t("ingredient_defaults.col_source")}
+                </th>
+                <th className="w-10" />
               </tr>
-            ) : isLoading ? (
-              <tr>
-                <td colSpan={10} className="py-10 text-center text-on-muted">
-                  <Loader2 size={20} className="animate-spin mx-auto" />
-                </td>
-              </tr>
-            ) : data?.items.length === 0 ? (
-              <tr>
-                <td colSpan={10} className="py-10 text-center text-sm">
-                  <EmptyDictionaryState
-                    searching={Boolean(debouncedQ)}
-                    languageName={LANGUAGE_NAMES[lang] ?? lang}
-                    importInputRef={importInputRef}
-                    canWrite={canWrite}
-                    onToggleAdd={() => setShowAdd(true)}
-                    t={t}
-                  />
-                </td>
-              </tr>
-            ) : (
-              data?.items.map((row) => (
-                <NutritionTableRow
-                  key={row.id}
-                  row={row}
-                  canWrite={canWrite}
-                  isEditing={editingId === row.id}
-                  draft={editingId === row.id ? editDraft : null}
-                  isPending={createDefault.isPending}
-                  onStartEdit={startEdit}
-                  onCancelEdit={cancelEdit}
-                  onSaveEdit={saveEdit}
-                  onResetOverride={resetOverride}
-                  onDraftChange={(field, value) =>
-                    setEditDraft((d) => (d ? { ...d, [field]: value } : d))
-                  }
-                />
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between mt-4 text-sm text-on-secondary">
-          <span>
-            {t("ingredient_defaults.showing", {
-              count: data?.items.length ?? 0,
-              total: data?.total ?? 0,
-            })}
-          </span>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page === 1}
-              aria-label={t("common:actions.previous")}
-              title={t("common:actions.previous")}
-              className="p-1"
-            >
-              <ChevronLeft size={16} />
-            </Button>
-            <span className="px-2 font-medium text-on-secondary">
-              {page} / {totalPages}
-            </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages}
-              aria-label={t("common:actions.next")}
-              title={t("common:actions.next")}
-              className="p-1"
-            >
-              <ChevronRight size={16} />
-            </Button>
-          </div>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {notice ? (
+                <tr>
+                  <td
+                    colSpan={10}
+                    className={
+                      isError ? undefined : "py-10 text-center text-sm"
+                    }
+                  >
+                    {notice}
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row) => (
+                  <NutritionTableRow key={row.id} {...rowProps(row)} />
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
+      ) : notice ? (
+        <div className="py-6 text-center text-sm">{notice}</div>
+      ) : (
+        <PhoneList>
+          {rows.map((row) => (
+            <NutritionPhoneRow key={row.id} {...rowProps(row)} />
+          ))}
+        </PhoneList>
+      )}
+
+      {data && totalPages > 1 && (
+        <DictionaryPager
+          page={page}
+          totalPages={totalPages}
+          shown={rows.length}
+          total={data.total}
+          onPage={setPage}
+          t={t}
+        />
       )}
     </div>
   );

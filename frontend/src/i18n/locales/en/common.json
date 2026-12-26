@@ -1450,7 +1450,10 @@
     "unsignedPackage": "Unsigned package",
     "unsignedPackageHint": "Author and licence are what the package says about itself — nobody vouched for them.",
     "requiresConfirm": "{{name}} also needs: {{names}}. All of them will be switched on together.",
-    "requiresConfirmAction": "Switch on all"
+    "requiresConfirmAction": "Switch on all",
+    "category": "Category",
+    "moduleCount_one": "{{count}} module",
+    "moduleCount_other": "{{count}} modules"
   },
   "commandPalette": {
     "title": "Command palette",

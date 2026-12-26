@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Boxes, Pencil, Plus, Trash2 } from "lucide-react";
 
 import {
+  ActionMenu,
   Button,
   Card,
   ConfirmDialog,
@@ -10,6 +11,10 @@ import {
   Input,
   LoadingSpinner,
   NativeSelect,
+  PHONE_QUERY,
+  PhoneList,
+  PhoneListRow,
+  PhoneListTop,
   QueryError,
   QueryResult,
   ReadOnlyNotice,
@@ -20,6 +25,7 @@ import {
   SheetHeader,
   extractApiError,
   useCanWrite,
+  useMediaQuery,
   useModulePageHeader,
   PageActions,
 } from "@/module-sdk";
@@ -100,6 +106,7 @@ export default function KitsPage() {
   const { t } = useTranslation("rentals");
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("rentals");
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const kits = useKits();
   const models = useModels();
   const assets = useRentalAssets("");
@@ -132,7 +139,7 @@ export default function KitsPage() {
   }, [setHeader, t, canWrite]);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-2 md:gap-5">
       <ReadOnlyNotice module="rentals" />
       {optionsFailed ? (
         <p
@@ -151,8 +158,23 @@ export default function KitsPage() {
               title={t("kits.empty")}
               description={t("kits.emptyHint")}
             />
+          ) : isPhone ? (
+            <>
+              <PhoneListTop summary={t("kits.count", { count: rows.length })} />
+              <PhoneList>
+                {rows.map((kit) => (
+                  <KitPhoneRow
+                    key={kit.id}
+                    kit={kit}
+                    canWrite={canWrite}
+                    onEdit={() => setEditor({ mode: "edit", id: kit.id })}
+                    onDelete={() => setToDelete(kit)}
+                  />
+                ))}
+              </PhoneList>
+            </>
           ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
               {rows.map((kit) => (
                 <Card key={kit.id} className="flex flex-col gap-2">
                   <div className="flex items-start justify-between gap-2">
@@ -239,6 +261,59 @@ export default function KitsPage() {
         onCancel={() => setToDelete(null)}
       />
     </div>
+  );
+}
+
+/** One kit in a phone's list; a reader has no sheet to open, so all is said here. */
+function KitPhoneRow({
+  kit,
+  canWrite,
+  onEdit,
+  onDelete,
+}: {
+  kit: KitListRow;
+  canWrite: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const { t } = useTranslation(["rentals", "common"]);
+  return (
+    <PhoneListRow
+      title={kit.name}
+      onOpen={canWrite ? onEdit : undefined}
+      action={
+        canWrite ? (
+          <ActionMenu
+            label={t("common:a11y.actionsNamed", { name: kit.name })}
+            actions={[
+              {
+                id: "edit",
+                label: t("kits.edit"),
+                icon: <Pencil size={16} />,
+                onSelect: onEdit,
+              },
+              {
+                id: "delete",
+                label: t("kits.delete"),
+                icon: <Trash2 size={16} />,
+                destructive: true,
+                onSelect: onDelete,
+              },
+            ]}
+          />
+        ) : undefined
+      }
+    >
+      <div className="mt-0.5 break-words text-xs text-on-muted">
+        <p>
+          <span className="font-mono">{kit.code}</span>
+          {" · "}
+          {t("kits.memberCount", { count: kit.member_count })}
+        </p>
+        {kit.summary ? <p>{kit.summary}</p> : null}
+        {kit.note ? <p>{kit.note}</p> : null}
+      </div>
+    </PhoneListRow>
   );
 }
 

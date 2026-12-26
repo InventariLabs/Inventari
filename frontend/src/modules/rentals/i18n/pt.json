@@ -74,7 +74,9 @@
     "clearFilter": "Mostrar todas as reservas",
     "nothingYet": "Ainda não há reservas.",
     "nothingYetHint": "Prima «Nova reserva» para reservar equipamento.",
-    "nothingYetHintReadOnly": "As reservas aparecem aqui quando alguém as criar."
+    "nothingYetHintReadOnly": "As reservas aparecem aqui quando alguém as criar.",
+    "count_one": "{{count}} reserva",
+    "count_other": "{{count}} reservas"
   },
   "calendar": {
     "previous": "Duas semanas anteriores",
@@ -286,7 +288,9 @@
     "bookingInTheWay": "Uma reserva ocupa este equipamento nesse período:",
     "deleteNamed": "Eliminar o bloqueio de {{name}}",
     "delete": "Eliminar bloqueio",
-    "deleteConfirmMessage": "{{name}} pode voltar a ser reservado nesse período."
+    "deleteConfirmMessage": "{{name}} pode voltar a ser reservado nesse período.",
+    "count_one": "{{count}} bloqueio",
+    "count_other": "{{count}} bloqueios"
   },
   "buffers": {
     "title": "Tempo de margem",
@@ -401,6 +405,8 @@
     "saveFailed": "Não foi possível guardar o conjunto",
     "removeMember": "Remover membro",
     "editNamed": "Editar o conjunto {{name}}",
-    "deleteNamed": "Eliminar o conjunto {{name}}"
+    "deleteNamed": "Eliminar o conjunto {{name}}",
+    "count_one": "{{count}} conjunto",
+    "count_other": "{{count}} conjuntos"
   }
 }

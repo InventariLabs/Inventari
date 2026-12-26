@@ -24,6 +24,8 @@
     "almost_ready": "Fast vollständig ({{total}})",
     "sort_newest": "Zuletzt geändert",
     "sort_name": "Name A-Z",
+    "recipes_one": "{{count}} Rezept",
+    "recipes_other": "{{count}} Rezepte",
     "results_one": "Ergebnis",
     "results_other": "Ergebnisse"
   },
@@ -764,7 +766,9 @@
     "drag_to_move_named": "Zum Verschieben ziehen: {{recipe}}",
     "delete_plan_for": "Plan {{name}} löschen",
     "load_error": "Die Essenspläne konnten nicht geladen werden.",
-    "copy_note": "Die Kopie ist ein neuer Plan. Bereits geplante Mahlzeiten an diesen Tagen bleiben unverändert."
+    "copy_note": "Die Kopie ist ein neuer Plan. Bereits geplante Mahlzeiten an diesen Tagen bleiben unverändert.",
+    "plan_count_one": "{{count}} Plan",
+    "plan_count_other": "{{count}} Pläne"
   },
   "cooking": {
     "rateSession_one": "Sitzung mit {{count}} Stern bewerten",
@@ -841,7 +845,6 @@
   "collections": {
     "load_failed": "Die Sammlungen konnten nicht geladen werden.",
     "all_recipes": "Alle Rezepte",
-    "actions_for": "Aktionen für Sammlung {{name}}",
     "new_collection": "Neue Sammlung",
     "rename": "Umbenennen",
     "delete": "Sammlung löschen",
@@ -861,7 +864,8 @@
     "add_none": "Nichts hinzuzufügen — erstellen Sie zuerst ein Rezept",
     "add_no_match": "Keine Rezepte entsprechen Ihrer Suche",
     "rename_for": "{{name}} umbenennen",
-    "delete_for": "Sammlung {{name}} löschen"
+    "delete_for": "Sammlung {{name}} löschen",
+    "field": "Sammlung"
   },
   "cookForStock": {
     "missingIntro": "Das Produktionsrezept konnte nicht alles übernehmen. Verknüpfen Sie das Fehlende jetzt oder später im Rezept.",

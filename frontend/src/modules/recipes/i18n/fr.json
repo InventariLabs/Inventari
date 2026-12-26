@@ -24,6 +24,8 @@
     "almost_ready": "Presque prêtes ({{total}})",
     "sort_newest": "Modifiées récemment",
     "sort_name": "Nom A-Z",
+    "recipes_one": "{{count}} recette",
+    "recipes_other": "{{count}} recettes",
     "results_one": "résultat",
     "results_other": "résultats"
   },
@@ -765,7 +767,9 @@
     "drag_to_move_named": "Glisser pour déplacer : {{recipe}}",
     "delete_plan_for": "Supprimer le plan {{name}}",
     "load_error": "Les plans de repas n'ont pas pu être chargés.",
-    "copy_note": "La copie est un nouveau plan. Les repas déjà prévus ces jours-là ne changent pas."
+    "copy_note": "La copie est un nouveau plan. Les repas déjà prévus ces jours-là ne changent pas.",
+    "plan_count_one": "{{count}} plan",
+    "plan_count_other": "{{count}} plans"
   },
   "cooking": {
     "rateSession_one": "Évaluer la session : {{count}} étoile",
@@ -842,7 +846,6 @@
   "collections": {
     "load_failed": "Les collections n'ont pas pu être chargées.",
     "all_recipes": "Toutes les recettes",
-    "actions_for": "Actions pour la collection {{name}}",
     "new_collection": "Nouvelle collection",
     "rename": "Renommer",
     "delete": "Supprimer la collection",
@@ -862,7 +865,8 @@
     "add_none": "Rien à ajouter — créez d'abord une recette",
     "add_no_match": "Aucune recette ne correspond à votre recherche",
     "rename_for": "Renommer {{name}}",
-    "delete_for": "Supprimer la collection {{name}}"
+    "delete_for": "Supprimer la collection {{name}}",
+    "field": "Collection"
   },
   "cookForStock": {
     "missingIntro": "La recette de production n’a pas pu tout reprendre. Liez ce qui manque maintenant, ou plus tard sur la recette.",

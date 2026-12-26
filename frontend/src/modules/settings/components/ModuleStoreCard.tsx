@@ -1,3 +1,6 @@
+import { useModuleLabels } from "@/hooks/useModuleLabels";
+import type { ReactNode } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Check } from "lucide-react";
@@ -6,6 +9,7 @@ import Button, { buttonVariants } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DynamicIcon } from "@/components/ui/DynamicIcon";
 import { moduleRegistry, resolveModuleTarget } from "@/lib/moduleRegistry";
+import { PhoneListRow } from "@/module-sdk";
 import { cn } from "@/lib/utils";
 import type { ModuleInfo } from "@/types";
 
@@ -145,99 +149,76 @@ const TRUST_BADGES: Record<string, string> = {
   community: "appStore.trust_community",
 };
 
-/**
- * The title row and every badge that qualifies it. Split out of the card
- * so the card decides layout and behaviour while this component decides
- * which facts are worth a badge.
- */
-function ModuleCardBadges({
-  module,
-  isEnabled,
-  isAlwaysOn,
-  hasOverrides,
-}: {
-  module: ModuleInfo;
-  isEnabled: boolean;
-  isAlwaysOn: boolean;
-  hasOverrides: boolean;
-}) {
-  const { t } = useTranslation(["common", "modules"]);
-  return (
-    <div className="flex items-center gap-1.5 flex-wrap">
-      {/* h2, not h3: the shell header carries the page's h1, so the module
-          name is the page's second level — a jump straight to h3 left a
-          level out of the heading tree. */}
-      <h2 className="font-semibold text-on text-sm leading-tight">
-        {t(`modules.${module.name}.name`, {
-          ns: "modules",
-          defaultValue: module.display_name,
-        })}
-      </h2>
-      {/* The one trust fact the store exists to show — every level draws
-          its badge, the base level included. */}
-      {module.module_type in TRUST_BADGES && (
-        <Badge
-          variant={
-            trustLevel(module.module_type, isAlwaysOn) === "core"
-              ? "default"
-              : "secondary"
-          }
-          className="text-[10px] px-1.5 py-0"
-        >
-          {t(TRUST_BADGES[trustLevel(module.module_type, isAlwaysOn)])}
-        </Badge>
-      )}
-      {/* One status badge on every card. An always-on module says so in the
-          place its neighbours say "Enabled": a second badge beside that one
-          wrapped onto a line of its own, out of step with theirs. */}
-      {isEnabled || isAlwaysOn ? (
-        <Badge variant="success" className="text-[10px] px-1.5 py-0">
+/** Every badge that qualifies a module, each only where it has something to say. */
+function moduleBadges(
+  t: TFunction,
+  module: ModuleInfo,
+  isEnabled: boolean,
+): Record<
+  "trust" | "status" | "degraded" | "apiKey" | "screens" | "overrides",
+  ReactNode
+> {
+  const isAlwaysOn = module.is_always_on === true;
+  const className = "text-[10px] px-1.5 py-0";
+  return {
+    // The one trust fact the store exists to show: every level draws its
+    // badge, the base level included.
+    trust: module.module_type in TRUST_BADGES && (
+      <Badge
+        variant={
+          trustLevel(module.module_type, isAlwaysOn) === "core"
+            ? "default"
+            : "secondary"
+        }
+        className={className}
+      >
+        {t(TRUST_BADGES[trustLevel(module.module_type, isAlwaysOn)])}
+      </Badge>
+    ),
+    // One status badge on every module. An always-on one says so in the place
+    // its neighbours say "Enabled".
+    status:
+      isEnabled || isAlwaysOn ? (
+        <Badge variant="success" className={className}>
           <Check size={8} className="mr-0.5" />
           {isAlwaysOn ? t("appStore.alwaysOn") : t("modules:enabled")}
         </Badge>
       ) : (
-        // The card carries its own status as well as the button label, so a
-        // module switched off reads differently from one waiting to be
-        // switched on.
-        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+        <Badge variant="secondary" className={className}>
           {t("modules:disabled")}
         </Badge>
-      )}
-      {module.degraded && (
-        <Badge variant="warning" className="text-[10px] px-1.5 py-0">
-          {t("appStore.degraded")}
-        </Badge>
-      )}
-      {module.requires_api_key && (
-        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-          {t("appStore.needsApiKey")}
-        </Badge>
-      )}
-      {/* The registry records whether a module's screens are on this
-          installation. Nothing carried that to the one place where somebody
-          decides to switch a module on, so an install that landed half a
-          module still drew an ordinary card. */}
-      {module.frontend_state === "headless" && (
-        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+      ),
+    degraded: module.degraded && (
+      <Badge variant="warning" className={className}>
+        {t("appStore.degraded")}
+      </Badge>
+    ),
+    apiKey: module.requires_api_key && (
+      <Badge variant="secondary" className={className}>
+        {t("appStore.needsApiKey")}
+      </Badge>
+    ),
+    // Whether the module's screens are on this installation.
+    screens:
+      module.frontend_state === "headless" ? (
+        <Badge variant="secondary" className={className}>
           {t("appStore.noScreens")}
         </Badge>
-      )}
-      {module.frontend_state === "incomplete" && (
-        <Badge variant="warning" className="text-[10px] px-1.5 py-0">
-          <AlertTriangle size={8} className="mr-0.5" />
-          {t("appStore.screensMissing")}
-        </Badge>
-      )}
-      {/* "UI" was a literal in the JSX, explained only in a `title`
-          attribute — invisible on a phone and to a screen reader. */}
-      {hasOverrides && (
-        <Badge variant="warning" className="text-[10px] px-1.5 py-0">
-          <AlertTriangle size={8} className="mr-0.5" />
-          {t("appStore.changesUi")}
-        </Badge>
-      )}
-    </div>
-  );
+      ) : (
+        module.frontend_state === "incomplete" && (
+          <Badge variant="warning" className={className}>
+            <AlertTriangle size={8} className="mr-0.5" />
+            {t("appStore.screensMissing")}
+          </Badge>
+        )
+      ),
+    overrides: moduleRegistry.hasOverrides(module.name) && (
+      <Badge variant="warning" className={className}>
+        <AlertTriangle size={8} className="mr-0.5" />
+        {t("appStore.changesUi")}
+      </Badge>
+    ),
+  };
 }
 
 /**
@@ -343,6 +324,163 @@ function CapabilitiesLine({ capabilities }: { capabilities?: string[] }) {
   );
 }
 
+/** The module's picture on its own colour. */
+function ModuleIcon({
+  module,
+  className,
+}: {
+  module: ModuleInfo;
+  className?: string;
+}) {
+  const color =
+    moduleRegistry.getModule(module.name)?.launcher?.color ?? "bg-primary-500";
+  return (
+    <div
+      className={cn(
+        "w-11 h-11 rounded-xl flex items-center justify-center shrink-0",
+        color,
+        className,
+      )}
+      aria-hidden="true"
+    >
+      {/* From the manifest, so a module without a launcher tile still
+              draws something. An unknown name resolves to a package, never to
+              an empty square. */}
+      <DynamicIcon
+        name={module.icon || "box"}
+        size={22}
+        className="text-white"
+        strokeWidth={2}
+      />
+    </div>
+  );
+}
+
+/** What to know about a module before switching it on or off. */
+function ModuleFacts({
+  module,
+  isEnabled,
+  missingCompanionNames,
+}: Pick<
+  ModuleStoreCardProps,
+  "module" | "isEnabled" | "missingCompanionNames"
+>) {
+  const { t } = useTranslation(["common", "modules"]);
+  const isAlwaysOn = module.is_always_on === true;
+  const hasOverrides = moduleRegistry.hasOverrides(module.name);
+  return (
+    <>
+      {/* Both facts arrive from the API and had no reader here:
+              `nutrition` comes back degraded and its card looked like every
+              other one. They belong before the decision to switch a module on,
+              not after. */}
+      {module.degraded && <DegradedNotice module={module} />}
+      {module.requires_api_key && (
+        <p className="text-xs text-on-secondary mt-1 leading-snug">
+          {t("appStore.needsApiKeyHint")}
+        </p>
+      )}
+      {module.frontend_state === "headless" && (
+        <p className="text-xs text-on-secondary mt-1 leading-snug">
+          {t("appStore.noScreensHint")}
+        </p>
+      )}
+      {module.frontend_state === "incomplete" && (
+        <p className="text-xs text-on-warning mt-1 leading-snug">
+          {t("appStore.screensMissingHint")}
+        </p>
+      )}
+      {/* An override only takes effect while the module is on, so the
+              sentence is in the tense that is true. */}
+      {hasOverrides && (
+        <p className="text-xs text-on-warning mt-1 leading-snug">
+          {isEnabled
+            ? t("appStore.changesUiHint")
+            : t("appStore.changesUiHintOff")}
+        </p>
+      )}
+      {/* A soft companion never blocks enabling, and the module works
+              without it, so one sentence is true before and after the press.
+              A second one for the module that is on ("the integration is
+              unavailable") read as a fault the first had ruled out. */}
+      {!isAlwaysOn && missingCompanionNames && (
+        <p className="text-xs text-on-warning mt-1 leading-snug">
+          {t("appStore.optionalCompanionsHint", {
+            names: missingCompanionNames,
+          })}
+        </p>
+      )}
+      <ModuleMetaLine
+        version={module.version}
+        author={module.author}
+        license={module.license}
+        signatureStatus={module.signature_status}
+        signedBy={module.signed_by}
+      />
+      <CapabilitiesLine capabilities={module.capabilities} />
+      <ModuleHomepageLink homepage={module.homepage} />
+    </>
+  );
+}
+
+/** The switch, and what stands in its way. */
+function ModuleSwitch({
+  module,
+  isEnabled,
+  isBusy,
+  missingRequirementNames,
+  onToggle,
+}: Omit<ModuleStoreCardProps, "missingCompanionNames">) {
+  const { t } = useTranslation(["common", "modules"]);
+  const isAlwaysOn = module.is_always_on === true;
+  const screen = isEnabled && !isAlwaysOn ? moduleScreen(module.name) : null;
+  const displayName = t(`modules.${module.name}.name`, {
+    ns: "modules",
+    defaultValue: module.display_name,
+  });
+  return (
+    <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+      {/* A requirement does block it. The sentence sits beside the button
+            that will not work without it — the content above can be a screen
+            away on a phone, and the toast after the press arrives only once
+            the reader has already tried. */}
+      {!isEnabled && !isAlwaysOn && missingRequirementNames && (
+        <p className="text-xs text-on-warning leading-snug sm:mr-auto">
+          {t("appStore.requiresHint", { names: missingRequirementNames })}
+        </p>
+      )}
+      {screen && (
+        <Link
+          to={screen}
+          className={buttonVariants({ variant: "primary", size: "sm" })}
+          aria-label={t("appStore.openNamed", { name: displayName })}
+        >
+          {t("appStore.open")}
+        </Link>
+      )}
+      {isAlwaysOn ? (
+        <p className="text-xs text-on-secondary leading-snug text-right">
+          {t("appStore.alwaysOnHint")}
+        </p>
+      ) : (
+        <Button
+          variant={isEnabled ? "outline" : "primary"}
+          size="sm"
+          isLoading={isBusy}
+          onClick={onToggle}
+          aria-label={
+            isEnabled
+              ? t("appStore.deactivateNamed", { name: displayName })
+              : t("appStore.activateNamed", { name: displayName })
+          }
+        >
+          {isEnabled ? t("appStore.deactivate") : t("appStore.activate")}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 /**
  * The module's first screen: where its tile leads, or its settings section
  * when that is the only screen it has. Null for a module that only adds to
@@ -371,25 +509,10 @@ export const moduleCardId = (moduleName: string) => `module-${moduleName}`;
  * The launcher tile still supplies the accent colour, which is a matter of
  * how the module looks in this build rather than what it is.
  */
-export default function ModuleStoreCard({
-  module,
-  isEnabled,
-  isBusy,
-  missingRequirementNames,
-  missingCompanionNames,
-  onToggle,
-}: ModuleStoreCardProps) {
+export default function ModuleStoreCard(props: ModuleStoreCardProps) {
   const { t } = useTranslation(["common", "modules"]);
-
-  const color =
-    moduleRegistry.getModule(module.name)?.launcher?.color ?? "bg-primary-500";
-  const isAlwaysOn = module.is_always_on === true;
-  const hasOverrides = moduleRegistry.hasOverrides(module.name);
-  const screen = isEnabled && !isAlwaysOn ? moduleScreen(module.name) : null;
-  const displayName = t(`modules.${module.name}.name`, {
-    ns: "modules",
-    defaultValue: module.display_name,
-  });
+  const { module, isEnabled } = props;
+  const badges = moduleBadges(t, module, isEnabled);
 
   return (
     // `h-full` plus a column layout: the grid stretches every card to the
@@ -405,31 +528,25 @@ export default function ModuleStoreCard({
       )}
     >
       <div className="flex flex-1 items-start gap-3">
-        <div
-          className={cn(
-            "w-11 h-11 rounded-xl flex items-center justify-center shrink-0",
-            color,
-          )}
-          aria-hidden="true"
-        >
-          {/* From the manifest, so a module without a launcher tile still
-              draws something. An unknown name resolves to a package, never to
-              an empty square. */}
-          <DynamicIcon
-            name={module.icon || "box"}
-            size={22}
-            className="text-white"
-            strokeWidth={2}
-          />
-        </div>
-
+        <ModuleIcon module={module} />
         <div className="flex-1 min-w-0">
-          <ModuleCardBadges
-            module={module}
-            isEnabled={isEnabled}
-            isAlwaysOn={isAlwaysOn}
-            hasOverrides={hasOverrides}
-          />
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {/* h2, not h3: the shell header carries the page's h1, so the module
+                name is the page's second level — a jump straight to h3 left a
+                level out of the heading tree. */}
+            <h2 className="font-semibold text-on text-sm leading-tight">
+              {t(`modules.${module.name}.name`, {
+                ns: "modules",
+                defaultValue: module.display_name,
+              })}
+            </h2>
+            {badges.trust}
+            {badges.status}
+            {badges.degraded}
+            {badges.apiKey}
+            {badges.screens}
+            {badges.overrides}
+          </div>
 
           <p className="text-on-secondary text-xs mt-1 leading-snug">
             {t(`modules.${module.name}.description`, {
@@ -437,98 +554,60 @@ export default function ModuleStoreCard({
               defaultValue: module.description,
             })}
           </p>
-
-          {/* Both facts arrive from the API and had no reader here:
-              `nutrition` comes back degraded and its card looked like every
-              other one. They belong before the decision to switch a module on,
-              not after. */}
-          {module.degraded && <DegradedNotice module={module} />}
-          {module.requires_api_key && (
-            <p className="text-xs text-on-secondary mt-1 leading-snug">
-              {t("appStore.needsApiKeyHint")}
-            </p>
-          )}
-          {module.frontend_state === "headless" && (
-            <p className="text-xs text-on-secondary mt-1 leading-snug">
-              {t("appStore.noScreensHint")}
-            </p>
-          )}
-          {module.frontend_state === "incomplete" && (
-            <p className="text-xs text-on-warning mt-1 leading-snug">
-              {t("appStore.screensMissingHint")}
-            </p>
-          )}
-          {/* An override only takes effect while the module is on, so the
-              sentence is in the tense that is true. */}
-          {hasOverrides && (
-            <p className="text-xs text-on-warning mt-1 leading-snug">
-              {isEnabled
-                ? t("appStore.changesUiHint")
-                : t("appStore.changesUiHintOff")}
-            </p>
-          )}
-          {/* A soft companion never blocks enabling, and the module works
-              without it, so one sentence is true before and after the press.
-              A second one for the module that is on ("the integration is
-              unavailable") read as a fault the first had ruled out. */}
-          {!isAlwaysOn && missingCompanionNames && (
-            <p className="text-xs text-on-warning mt-1 leading-snug">
-              {t("appStore.optionalCompanionsHint", {
-                names: missingCompanionNames,
-              })}
-            </p>
-          )}
-          <ModuleMetaLine
-            version={module.version}
-            author={module.author}
-            license={module.license}
-            signatureStatus={module.signature_status}
-            signedBy={module.signed_by}
-          />
-          <CapabilitiesLine capabilities={module.capabilities} />
-          <ModuleHomepageLink homepage={module.homepage} />
+          <ModuleFacts {...props} />
         </div>
       </div>
-
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-        {/* A requirement does block it. The sentence sits beside the button
-            that will not work without it — the content above can be a screen
-            away on a phone, and the toast after the press arrives only once
-            the reader has already tried. */}
-        {!isEnabled && !isAlwaysOn && missingRequirementNames && (
-          <p className="text-xs text-on-warning leading-snug sm:mr-auto">
-            {t("appStore.requiresHint", { names: missingRequirementNames })}
-          </p>
-        )}
-        {screen && (
-          <Link
-            to={screen}
-            className={buttonVariants({ variant: "primary", size: "sm" })}
-            aria-label={t("appStore.openNamed", { name: displayName })}
-          >
-            {t("appStore.open")}
-          </Link>
-        )}
-        {isAlwaysOn ? (
-          <p className="text-xs text-on-secondary leading-snug text-right">
-            {t("appStore.alwaysOnHint")}
-          </p>
-        ) : (
-          <Button
-            variant={isEnabled ? "outline" : "primary"}
-            size="sm"
-            isLoading={isBusy}
-            onClick={onToggle}
-            aria-label={
-              isEnabled
-                ? t("appStore.deactivateNamed", { name: displayName })
-                : t("appStore.activateNamed", { name: displayName })
-            }
-          >
-            {isEnabled ? t("appStore.deactivate") : t("appStore.activate")}
-          </Button>
-        )}
-      </div>
+      <ModuleSwitch {...props} />
     </Card>
+  );
+}
+
+/**
+ * One module in a phone's list. The closed row says what it is, whether it is
+ * on and what is wrong with it; the open one holds the rest and the switch.
+ */
+export function ModulePhoneRow({
+  expanded,
+  onOpen,
+  ...props
+}: ModuleStoreCardProps & { expanded: boolean; onOpen: () => void }) {
+  const { t } = useTranslation(["common", "modules"]);
+  const { module, isEnabled } = props;
+  const label = useModuleLabels()(module);
+  const badges = moduleBadges(t, module, isEnabled);
+  const isCommunity = module.module_type === "community";
+  return (
+    <PhoneListRow
+      id={moduleCardId(module.name)}
+      leading={<ModuleIcon module={module} className="h-9 w-9 self-center" />}
+      title={label.name}
+      onOpen={onOpen}
+      expanded={expanded}
+      badges={
+        <>
+          {badges.status}
+          {badges.degraded}
+          {badges.screens}
+          {isCommunity && badges.trust}
+        </>
+      }
+      panel={
+        <>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {!isCommunity && badges.trust}
+            {badges.apiKey}
+            {badges.overrides}
+          </div>
+          <ModuleFacts {...props} />
+          <ModuleSwitch {...props} />
+        </>
+      }
+    >
+      <p
+        className={cn("mt-0.5 text-xs text-on-muted", !expanded && "truncate")}
+      >
+        {label.description}
+      </p>
+    </PhoneListRow>
   );
 }

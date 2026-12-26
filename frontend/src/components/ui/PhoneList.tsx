@@ -28,7 +28,9 @@ import {
  */
 
 export interface PhoneListTopProps {
-  search: ListControlBarSearchProps;
+  /** Absent on a list that is filtered and not searched: the filter button
+   *  then ends the row of chips. */
+  search?: ListControlBarSearchProps;
   /** The one sheet holding every filter and the sorting; a list with neither
    *  has a search field alone. */
   sheet?: {
@@ -56,33 +58,51 @@ export function PhoneListTop({
   hidden,
   sortLabel,
 }: PhoneListTopProps) {
+  const chipRow = chips && chips.length > 0 && (
+    <ScrollRow className="flex items-center gap-2">
+      {chips.map((chip) => (
+        <FilterChip key={chip.key} filter={chip} />
+      ))}
+    </ScrollRow>
+  );
   return (
     <div className="space-y-2">
-      <div className="flex">
-        <SearchField
-          search={search}
-          className={sheet ? "rounded-r-none" : undefined}
-        />
-        {sheet && <FilterSheetButton {...sheet} />}
-      </div>
-      {chips && chips.length > 0 && (
-        <ScrollRow className="flex items-center gap-2">
-          {chips.map((chip) => (
-            <FilterChip key={chip.key} filter={chip} />
-          ))}
-        </ScrollRow>
+      {search ? (
+        <>
+          <div className="flex">
+            <SearchField
+              search={search}
+              className={sheet ? "rounded-r-none" : undefined}
+            />
+            {sheet && (
+              <FilterSheetButton
+                {...sheet}
+                className="rounded-r-lg border-l-0"
+              />
+            )}
+          </div>
+          {chipRow}
+        </>
+      ) : (
+        (chipRow || sheet) && (
+          <div className="flex items-center justify-end gap-2">
+            {chipRow && <div className="min-w-0 flex-1">{chipRow}</div>}
+            {sheet && <FilterSheetButton {...sheet} className="rounded-lg" />}
+          </div>
+        )
       )}
       <CountLine summary={summary} hidden={hidden} sortLabel={sortLabel} />
     </div>
   );
 }
 
-/** The button joined to the search field's end, and the sheet it opens. */
+/** The button at the end of the search field or of the chips, and its sheet. */
 function FilterSheetButton({
   activeCount,
   onClear,
   children,
-}: NonNullable<PhoneListTopProps["sheet"]>) {
+  className,
+}: NonNullable<PhoneListTopProps["sheet"]> & { className: string }) {
   const { t } = useTranslation("common");
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -96,11 +116,12 @@ function FilterSheetButton({
         aria-expanded={open}
         data-testid="list-filters"
         className={cn(
-          "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-r-lg border border-l-0 transition-colors",
+          "relative flex h-11 w-11 shrink-0 items-center justify-center border transition-colors",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
           activeCount > 0
             ? "border-primary-500 bg-primary-50 text-on"
             : "border-border bg-surface-card text-on-secondary",
+          className,
         )}
       >
         <SlidersHorizontal size={16} aria-hidden="true" />

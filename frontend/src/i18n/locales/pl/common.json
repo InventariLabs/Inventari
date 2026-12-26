@@ -1532,7 +1532,12 @@
     "unsignedPackage": "Paczka bez podpisu",
     "unsignedPackageHint": "Autor i licencja to deklaracja samej paczki — nikt za nią nie ręczy.",
     "requiresConfirm": "Moduł {{name}} potrzebuje też: {{names}}. Włączą się razem z nim.",
-    "requiresConfirmAction": "Włącz wszystkie"
+    "requiresConfirmAction": "Włącz wszystkie",
+    "category": "Kategoria",
+    "moduleCount_few": "{{count}} moduły",
+    "moduleCount_many": "{{count}} modułów",
+    "moduleCount_one": "{{count}} moduł",
+    "moduleCount_other": "{{count}} modułu"
   },
   "commandPalette": {
     "title": "Paleta poleceń",

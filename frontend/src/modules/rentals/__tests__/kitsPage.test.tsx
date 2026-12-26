@@ -9,6 +9,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { withModules } from "@/test/moduleList";
+import { mockPhoneViewport } from "@/test/viewport";
 import { tFor } from "@/test/mocks/i18n";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import {
@@ -138,6 +139,30 @@ describe("kits screen", () => {
     expect(
       await screen.findByText("Battery charger in the lid"),
     ).toBeInTheDocument();
+  });
+
+  it("opens a kit from its row on a phone, and deletes it from the row's menu", async () => {
+    mockPhoneViewport();
+    server.use(
+      http.get("/api/v1/rentals/kits", () =>
+        HttpResponse.json([{ ...kit, note: "Battery charger in the lid" }]),
+      ),
+    );
+    const user = renderPage();
+
+    const name = await screen.findByRole("button", { name: "Fotografia" });
+    const row = name.closest("li")!;
+    expect(row).toHaveTextContent(kit.code);
+    expect(row).toHaveTextContent(kit.summary);
+    expect(row).toHaveTextContent("Battery charger in the lid");
+    await user.click(within(row).getByRole("button", { name: /Actions/ }));
+    expect(
+      await screen.findByRole("button", { name: t("kits.edit") }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: t("kits.delete") }));
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+      t("kits.deleteConfirmTitle"),
+    );
   });
 
   it("leads a unit's choice with its serial, which a cut-off name keeps", async () => {

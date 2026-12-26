@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import { PageHeaderShell } from "@/test/pageHeader";
+import { mockPhoneViewport } from "@/test/viewport";
 import { toast } from "sonner";
 import userEvent from "@testing-library/user-event";
 import { signInWith } from "@/test/auth";
@@ -67,7 +69,7 @@ describe("IngredientDefaultsPage — a read-only account", () => {
   });
 
   it("is not offered the override form, the import, or the row's writes", () => {
-    render(<IngredientDefaultsPage />);
+    render(<IngredientDefaultsPage />, { wrapper: PageHeaderShell });
 
     // Reading the dictionary is what the account may do.
     expect(screen.getByText("Almonds")).toBeInTheDocument();
@@ -92,7 +94,7 @@ describe("IngredientDefaultsPage — an account that may write", () => {
   });
 
   it("keeps the toolbar and the row's write controls", () => {
-    render(<IngredientDefaultsPage />);
+    render(<IngredientDefaultsPage />, { wrapper: PageHeaderShell });
 
     expect(
       screen.getByRole("button", { name: /add override/i }),
@@ -111,7 +113,7 @@ describe("IngredientDefaultsPage — an account that may write", () => {
 
 describe("IngredientDefaultsPage — reading a nutrition table off a label", () => {
   async function openTheAddForm() {
-    render(<IngredientDefaultsPage />);
+    render(<IngredientDefaultsPage />, { wrapper: PageHeaderShell });
     await userEvent.click(
       screen.getByRole("button", { name: /add override/i }),
     );
@@ -144,7 +146,7 @@ describe("IngredientDefaultsPage — a name of only spaces", () => {
   });
 
   it("is refused before the request is sent", async () => {
-    render(<IngredientDefaultsPage />);
+    render(<IngredientDefaultsPage />, { wrapper: PageHeaderShell });
     await userEvent.click(
       screen.getByRole("button", { name: /add override/i }),
     );
@@ -168,7 +170,9 @@ describe("IngredientDefaultsPage — the tally of an import", () => {
 
   async function importWith(tally: Record<string, number>) {
     importMutate.mockResolvedValue(tally);
-    const { container } = render(<IngredientDefaultsPage />);
+    const { container } = render(<IngredientDefaultsPage />, {
+      wrapper: PageHeaderShell,
+    });
     const input = container.querySelector('input[type="file"]');
     await userEvent.upload(
       input as HTMLInputElement,
@@ -200,5 +204,62 @@ describe("IngredientDefaultsPage — the tally of an import", () => {
 
     await waitFor(() => expect(toast.warning).toHaveBeenCalled());
     expect(toast.success).not.toHaveBeenCalled();
+  });
+});
+
+describe("IngredientDefaultsPage on a phone", () => {
+  beforeEach(() => {
+    mockPhoneViewport();
+  });
+
+  it("opens a row on the figures it can override", async () => {
+    signInWith(["recipes:read", "recipes:write"]);
+    createMutate.mockResolvedValue({});
+    const user = userEvent.setup();
+    render(<IngredientDefaultsPage />, { wrapper: PageHeaderShell });
+
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Almonds" }));
+    const fat = screen.getByLabelText("Fat (g)");
+    expect(fat).toHaveValue(49.9);
+    await user.clear(fat);
+    await user.type(fat, "50");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(createMutate).toHaveBeenLastCalledWith(
+        expect.objectContaining({ name: "Almonds", fat_g: 50, salt_g: null }),
+      ),
+    );
+  });
+
+  it("opens a row on its figures for an account that only reads", async () => {
+    signInWith(["recipes:read"]);
+    const user = userEvent.setup();
+    render(<IngredientDefaultsPage />, { wrapper: PageHeaderShell });
+
+    await user.click(screen.getByRole("button", { name: "Almonds" }));
+    expect(screen.getByText("12.5")).toBeInTheDocument();
+    expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add override" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the form, the import and the export in the page's header", async () => {
+    signInWith(["recipes:read", "recipes:write"]);
+    const user = userEvent.setup();
+    render(<IngredientDefaultsPage />, { wrapper: PageHeaderShell });
+
+    await user.click(screen.getByRole("button", { name: "Add override" }));
+    expect(screen.getByLabelText(/Ingredient name/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /more/i }));
+    expect(screen.getByRole("button", { name: "Export CSV" })).toBeEnabled();
+    const picker = vi
+      .spyOn(HTMLInputElement.prototype, "click")
+      .mockImplementation(() => {});
+    await user.click(screen.getByRole("button", { name: "Import CSV/JSON" }));
+    expect(picker).toHaveBeenCalledOnce();
+    picker.mockRestore();
   });
 });
