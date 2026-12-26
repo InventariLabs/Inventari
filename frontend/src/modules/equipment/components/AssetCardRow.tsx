@@ -7,7 +7,8 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { DynamicIcon } from "@/components/ui/DynamicIcon";
 import { AssetStatusBadge } from "./AssetStatusBadge";
 import { WarrantyBadge } from "./AssetTable";
-import { getEquipmentMeta } from "./assetUtils";
+import { getEquipmentMeta, isGone } from "./assetUtils";
+import { DepartureLine } from "./AssetDeparture";
 import type { EquipmentAssetItem } from "@/modules/equipment/api/equipment_assets";
 import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
 import type { AssetImage } from "@/modules/equipment/hooks/useAssetImage";
@@ -104,6 +105,7 @@ export const AssetCardRow = memo(function AssetCardRow({
             <span className="flex-shrink-0 ml-auto sm:ml-0">
               <AssetStatusBadge
                 status={meta.status}
+                gone={isGone(item)}
                 className="px-1.5 py-px text-[10px] sm:px-2 sm:py-0.5 sm:text-[10px]"
               />
             </span>
@@ -123,6 +125,7 @@ export const AssetCardRow = memo(function AssetCardRow({
               )}
             </span>
           </div>
+          {item.gone && <DepartureLine departure={item.gone} />}
           {/* location and current holder answer "where is it" and
               "who has it" straight from the card, in the desktop table's
               words. For an asset checked out to a place the list reports

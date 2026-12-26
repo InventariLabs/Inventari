@@ -1,11 +1,6 @@
-"""Picking's session start, reads and line planning — thin bindings.
+"""What picking adds to the shared session machine in ``_wms_session_ops``.
 
-The machine lives in ``_wms_session_ops``. What stays here is what
-genuinely differs for picking: the document types it accepts, the group,
-batch and shelf each line is planned from, and the shelf-order pass over the
-lines it just built. The line helpers are public in this module on purpose —
-the unit tests pin them, and that is where the motion of a picking line
-lives.
+The line helpers are public here on purpose: the unit tests pin them.
 """
 
 from __future__ import annotations
@@ -88,35 +83,25 @@ async def start_pick_session_over_documents_async(
     org_id: UUID,
     user_id: UUID,
 ) -> WmsPickSession:
-    """One session over several confirmed dispatches — or the one already open.
+    """One session over several confirmed dispatches, or the one already open.
 
-    Each document is asked what a start over it alone asks — this
-    organization's, confirmed, a dispatch, approved — and one more thing: no
-    *other* session holds it, since a document is picked in one session at a
-    time. The first document that fails refuses the whole start and the
-    sentence names it, so nobody is left with a session over part of what
-    they chose.
+    Each document must be this organization's, a confirmed, approved dispatch
+    that no other session holds. The first that fails refuses the whole start by
+    name, so nobody gets a session over part of the selection.
 
-    A session the caller opened over exactly this selection comes back
-    instead, the way a single-document start hands back the session a closed
-    tab left behind: the sheet was closed mid-way, the register offers the
-    start again, and pressing it has to walk on from the scans already
-    recorded rather than refuse the only route back into them. Every
-    document asked for has to sit in that one session — a selection it does
-    not cover is a different start and stays refused, as does a session
-    somebody else holds.
+    If the caller's own session already holds every document asked for, it is
+    returned, so a closed sheet can be walked on from its scans. A selection it
+    does not fully cover, or a session of somebody else's, stays refused.
     """
     ordered = list(dict.fromkeys(document_ids))
-    # Locks in one order, whatever order the caller listed: two starts over
-    # overlapping selections must not each hold the lock the other waits on.
+    # One lock order, or two starts over overlapping selections could deadlock.
     for document_id in sorted(ordered):
         await acquire_advisory_lock(db, f'{PICKING.lock_prefix}:{document_id}')
 
     docs: list[Document] = []
-    # A document already held does not refuse here: whether one open session
-    # holds the whole selection — the resume the docstring promises — is only
-    # known once the last document has been asked. The refusal below still
-    # names the first held document, in the order the caller listed them.
+    # A held document does not refuse yet: whether one open session holds the
+    # whole selection is known only after the last one. The refusal names the
+    # first held document in the caller's order.
     held: list[tuple[Document, WmsPickSession]] = []
     for document_id in ordered:
         doc = await load_document_async(
@@ -144,9 +129,7 @@ async def start_pick_session_over_documents_async(
     if len(held) == len(ordered) and len({session.id for _, session in held}) == 1:
         session = held[0][1]
         if session.assigned_to == user_id:
-            # The session is in somebody's hands again: its idle clock starts
-            # over and a sheet that was closed mid-way counts as running —
-            # what the sheet about to reopen needs it to be.
+            # A reopened session counts as running: its idle clock restarts.
             mark_worked_on(session)
             await db.refresh(session, ['lines'])
             return session
@@ -205,10 +188,9 @@ def _supports_picking(doc_type: str) -> bool:
 async def _pick_line_fields_async(
     db: AsyncSession, line: DocumentLine, doc: Document
 ) -> PickLineFields:
-    """What a picking line points at: its group and batch, and its shelf as text.
+    """The line's group, lot and shelf text.
 
-    The organization comes from the document: the machine fetched it under
-    that organization, so a line cannot belong to another one.
+    The organization is the document's: it was fetched under it.
     """
     org_id = doc.organization_id
     return {
@@ -237,7 +219,7 @@ async def _location_chain_async(
 ) -> list[StorageDTO]:
     """The location and its ancestors, the outermost first.
 
-    Guarded against a cycle in the parent links, which older data can hold.
+    Guarded against cycles in parent links, which older data can hold.
     """
     chain: list[StorageDTO] = []
     seen: set[UUID] = set()
@@ -260,13 +242,11 @@ async def _assign_pick_group_async(
 ) -> PickLineFields:
     """The group and lot this line plans from.
 
-    The document's own hold counts as available to it, so a line whose whole
-    quantity the confirmation reserved on the strategy's first lot still
-    plans that lot rather than the next one.
+    The document's own reservation counts as available to it, so a line wholly
+    reserved on the first lot still plans that lot.
 
-    Empty dict for a line that names no product or a shelf nothing has
-    stocked — the line then keeps the shape it had: no group, no lot, and
-    the document decides the match when a scan comes in.
+    Empty for a line with no product or a shelf never stocked: no group or lot,
+    and the document decides the match at scan time.
     """
     template_id = _line_template_id(line)
     if not template_id:
@@ -284,22 +264,19 @@ async def _assign_pick_group_async(
     fields: PickLineFields = {
         'anchor_id': group.anchor_id,
         'lot_id': group.lot_id,
-        # The date of what the draw reaches first: the batch's, or the
-        # record's own where the stock carries no batch.
+        # The batch's date, or the record's own for stock with no batch.
         'expiry_date': group.expiry_date,
     }
     if group.lot_id is not None:
         if await lot_covers_async(
             db, doc, line, template_id, group.lot_id, line.quantity
         ):
-            # The row names the batch it plans, so the picker reads what to
-            # look for; a batch the document line names itself is read from
-            # there.
+            # The picker reads the planned batch from the row; a batch the
+            # document line names is read from that line.
             fields['planned_lot_name'] = await _lot_name_async(db, org_id, group.lot_id)
         else:
-            # No batch gives the whole line: none is planned, so none is
-            # picked and booked, and the strategy serves the line across
-            # batches.
+            # No batch covers the whole line: plan none, so the strategy serves
+            # it across batches.
             fields['lot_id'] = None
             fields['expiry_date'] = None
     return fields
@@ -311,10 +288,10 @@ async def _lot_name_async(db: AsyncSession, org_id: UUID, lot_id: UUID) -> str |
 
 
 class WalkedLine(NamedTuple):
-    """One line the walk is asked to order, whoever's it is.
+    """One line the walk is asked to order.
 
-    *key* is whatever the caller finds the line by afterwards — a pick line's
-    id on a session, a document line's on a dispatch not yet picked.
+    ``key`` is how the caller finds it again: a pick line's id on a session, a
+    document line's before picking.
     """
 
     key: UUID
@@ -329,15 +306,13 @@ class WalkedLine(NamedTuple):
 async def walk_order_async(
     db: AsyncSession, org_id: UUID, lines: list[WalkedLine]
 ) -> dict[UUID, int]:
-    """Each line's place in the walk, by key — the one function both the
-    session screen and the paper pick list read, so they cannot disagree.
+    """Each line's place in the walk, by key.
 
-    The walk itself is a strategy (see ``pick_order_strategies``): the
-    default orders by the numbers of the locations — each ancestor's, then
-    the location's own, a level without a number after the numbered ones,
-    equal paths falling back to the code and then the name, and lines with no
-    location at all last — and an organization may have chosen a module's
-    own in the warehouse settings.
+    The session screen and the paper pick list both use it, so they agree. The
+    order is a strategy (``pick_order_strategies``) the organization picks in the
+    warehouse settings. The default goes by location numbers, ancestors first;
+    a level with no number follows the numbered ones, ties go by code then name,
+    and lines with no location are last.
     """
     if not lines:
         return {}
@@ -379,8 +354,7 @@ async def _assign_optimized_pick_order_async(
 ) -> None:
     """Order the lines the way the organization walks the warehouse.
 
-    Each line is read through its own document, not the session's: a session
-    over several dispatches walks all of their lines in one order.
+    Each line is read through its own document: one session can span several.
     """
     rows = (
         await db.execute(
@@ -417,13 +391,9 @@ async def _assign_optimized_pick_order_async(
 async def _resolve_bin_location_async(
     db: AsyncSession, line: DocumentLine, doc: Document, org_id: UUID
 ) -> str | None:
-    """The shelf as the floor reads it: its code, and the name beside it.
+    """The shelf as the floor reads it: its code and name.
 
-    The code alone got a worker to the aisle but named nothing the rest of
-    the app says — the picker's row said "SEED-C2S1" while every other screen
-    called the same shelf "Shelf B - Bottom". The name is only dropped when
-    the shelf never got one, and the code when it has none: the row always
-    carries whatever there is to read.
+    Both, since screens elsewhere show the name; either is dropped when unset.
     """
     parts = []
     location_id = _line_location_id(line, doc)
@@ -432,6 +402,6 @@ async def _resolve_bin_location_async(
         if loc:
             parts.append(shelf_caption(loc))
     if line.sku:
-        # Named and set apart: joined like a path level it read as a place.
+        # Labelled: joined bare it would read as one more location level.
         parts.append(f'SKU {line.sku}')
     return ' · '.join(parts) if parts else None

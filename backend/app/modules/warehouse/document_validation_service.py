@@ -23,17 +23,13 @@ async def validate_location_async(
     internal_only: bool = False,
     active_only: bool = False,
 ) -> None:
-    """Confirm a location exists in this organization — optionally that it
-    is a real shelf and still on the lists.
+    """Confirm a location exists in this organization, optionally that it is a real
+    shelf and not archived.
 
-    ``internal_only`` refuses the virtual counterparts (consumed, inventory
-    loss, production): goods belong on shelves. ``active_only`` refuses
-    archived locations, which the lists and pickers hide. Both questions are
-    asked of every destination a person names for receipt goods — a line's
-    own target and a putaway rule's target — through this one function, so
-    none of them can grow its own notion of what a valid shelf is. A foreign
-    id answers exactly what a missing id answers: existence elsewhere is not
-    ours to confirm.
+    ``internal_only`` refuses the virtual counterparts (consumed, inventory loss,
+    production); ``active_only`` refuses archived locations. Every destination named for
+    receipt goods (line target, putaway rule) is checked here. A foreign id answers
+    exactly as a missing one.
     """
     loc = await core_api.locations.get_async(db, org_id, location_id)
     if not loc:
@@ -66,20 +62,15 @@ async def validate_locations_async(
         await validate_location_async(db, org_id, source_id)
 
 
-# Roles each document type accepts for its partner; other types are
-# unrestricted (internal moves carry no partner at all). Kept in sync with
-# the role filters the UI applies to the partner dropdown.:
-# the canonical role sets live in Core (app/schemas/partner.py).
+# Partner roles each document type accepts; other types are unrestricted (internal moves
+# carry no partner). Kept in sync with the UI's dropdown filters; the role sets are in
+# app/schemas/partner.py.
 #
-# The OUT asymmetry is intentional and must stay: the dropdown of an ordinary
-# issue offers CUSTOMER_ROLE_TYPES ({CUSTOMER, BOTH}), while the backend also
-# accepts everyone goods are received from, because a return to them copies the
-# partner from the source document (document_return_service) and its draft can
-# still be saved. A manufacturer delivers goods too, so it takes them back too.
+# The OUT asymmetry is intentional: the dropdown offers CUSTOMER_ROLE_TYPES, but the
+# backend also accepts everyone goods are received from, so that a return to them
+# (document_return_service copies the partner) can still be saved.
 PARTNER_TYPES_BY_DOC_TYPE = {
-    # A receipt comes from a supplier or a manufacturer — and back from a
-    # customer: goods a customer returns are received on a receipt of their
-    # own, and that receipt names the customer, not their supplier.
+    # A customer returning goods is received on a receipt that names the customer.
     'IN': SUPPLIER_ROLE_TYPES | CUSTOMER_ROLE_TYPES,
     'OUT': CUSTOMER_ROLE_TYPES | SUPPLIER_ROLE_TYPES,
 }
@@ -94,10 +85,8 @@ _PARTNER_ROLE_REFUSALS = {
 def partner_role_sentence_key(base_key: str, partner_type: str | None) -> str:
     """The sentence naming *partner_type*'s role, or *base_key* when it is unclear.
 
-    A receipt can carry a customer returning goods and an issue a supplier
-    taking them back, so the document's direction does not tell the role.
-    The partner's own type does — except when it is both sides (``BOTH``),
-    where the generic word is the only one that fits every direction.
+    The partner's type tells the role, not the document's direction (returns go both
+    ways); ``BOTH`` gets the generic word.
     """
     if partner_type in CUSTOMER_ROLE_TYPES and partner_type not in SUPPLIER_ROLE_TYPES:
         return f'{base_key}_customer'
@@ -111,10 +100,7 @@ async def validate_partner_async(
 ) -> PartnerDTO | None:
     """Refuse a partner this document type does not accept, and hand it back.
 
-    The caller gets the row it just had to read: the create path writes the
-    partner's name beside its id in the journal, and the journal is opened
-    months later — `Partner: 7c65b0dd` is not an answer to who the goods came
-    from. Read here rather than a second time a line below.
+    The create path writes the returned partner's name beside its id in the journal.
     """
     partner = await core_api.partners.get_async(db, org_id, partner_id)
     if not partner:
@@ -160,14 +146,11 @@ async def validate_unit_prices_async(
     lines: list[Any],
     doc_type: str,
 ) -> None:
-    """enforce value completeness when the profile requires it.
+    """When the profile requires it, demand a positive unit price on every line of
+    documents that show one.
 
-    Every line must carry a positive unit price — on the documents that
-    show one. A transfer, a correction or a scrap is offered no price
-    field (see ``document_types.carries_value``), so a rule demanding a
-    price of every line would refuse a document whose writer had no way to
-    answer it. Called from the create/update paths only when
-    ``profile.require_unit_price`` is on.
+    Types with no price field (``document_types.carries_value``) are exempt. Called from
+    create/update only when ``profile.require_unit_price`` is on.
     """
     if not dt.carries_value(doc_type):
         return

@@ -10,8 +10,8 @@ from uuid import UUID
 class ScanAnswer(TypedDict):
     """What a scan, or a quantity keyed in by hand, answers.
 
-    The counted quantity rides under the direction's own name, so exactly one
-    of ``picked_quantity`` and ``received_quantity`` is there.
+    The quantity comes under the direction's own name: exactly one of
+    ``picked_quantity`` and ``received_quantity``.
     """
 
     status: str
@@ -49,8 +49,8 @@ class ShortReceiveDetail(TypedDict, total=False):
 class PickLineFields(TypedDict, total=False):
     """What building a session line reads off its document line.
 
-    Receiving fills only the shelf text; picking adds the group and lot it
-    plans from, where the line names a product that is in stock.
+    Receiving fills only the shelf text; picking adds the group and lot it plans
+    from, where the line names a product in stock.
     """
 
     anchor_id: UUID | None

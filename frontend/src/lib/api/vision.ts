@@ -3,20 +3,14 @@ import { assertFileSize } from "@/utils/fileValidation";
 import type { VisionExtractResult } from "@/types";
 
 /**
- * Image recognition, which is a Core subsystem (docs/subsystems/VISION_AI.md).
- *
- * It lives in Core and not in the stats module, so no other module reaches
- * across a module boundary to scan a photo — nutrition, quick-add and the
- * scan page. Nothing about vision belongs to statistics; the endpoint is
- * Core's, and so is this client.
+ * Image recognition. A Core subsystem (docs/subsystems/VISION_AI.md), so a
+ * module can scan a photo without reaching into another module.
  */
 export const visionApi = {
   extract: async (
     files: File[],
-    // What the label was printed for. Decides which modules add fields to
-    // the reading — an asset sticker is never asked about a nutrition table.
-    // This replaced a storage type that defaulted to a pantry, which was one
-    // vertical's furniture standing in for the scan's intent.
+    // What the label was printed for. Decides which modules add fields to the
+    // reading: an asset sticker is never asked about a nutrition table.
     context_tag?: string,
   ): Promise<VisionExtractResult> => {
     for (const f of files) {

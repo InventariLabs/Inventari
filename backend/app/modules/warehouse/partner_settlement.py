@@ -1,20 +1,14 @@
 """Settling with a partner whose place holds the organization's goods.
 
-A place can stand at a partner — a café selling the maker's jars, a gallery
-— and its goods stay the organization's stock until they sell
-(``core_api.locations.places_of_partner_async``). When the partner reports,
-the person enters per product either what sold or what is still on the
-shelf; what is left is taken off what the records say is there, and the
-difference is what sold. What sold leaves the place as an ordinary dispatch
-to that partner, at the price the person gives, posted in one press through
-the same door as the one-screen dispatch (``post_new_document``); what is
-left stays where it is. A module that keeps orders books the sale as one
-around that dispatch (``partner_settlement_bookers``).
+Goods at a partner's place (a café selling the maker's jars) stay ours until they
+sell. Per product the person enters what sold, or what is left (sold is then the
+recorded stock less that). What sold leaves as one dispatch to the partner at the
+given price, posted through ``post_new_document``. A module that keeps orders
+books the sale around it (``partner_settlement_bookers``).
 
-What sold at a partner over a period is read back from the same dispatches:
-completed, to the partner, each line by the shelf its goods left — one of
-the partner's places, whatever zone the dispatch named above it — in the
-period of the date the register files the dispatch under.
+What sold over a period is read back from those dispatches: completed, to the
+partner, each line by the partner's shelf it left, in the period of the date the
+register files the dispatch under.
 """
 
 from __future__ import annotations
@@ -232,11 +226,10 @@ async def settle_with_partner_async(
 ) -> Document:
     """Post what sold at the partner's place as one dispatch to that partner.
 
-    The place must stand at the partner. Every product the settlement names
-    is locked on every shelf before anything is read, so what is left is
-    taken off the number the dispatch then draws from. A press sent again
-    with the same ``post_key`` is answered with the dispatch the first one
-    posted, before the stock that dispatch took is counted again.
+    The place must stand at the partner. Every named product is locked on every
+    shelf before anything is read, so the dispatch draws from the number counted
+    against. A repeated ``post_key`` returns the first press's dispatch, before
+    the stock it took is counted again.
     """
     if post_key and (made := await document_of_press(db, org_id, post_key)):
         return made
@@ -288,20 +281,13 @@ async def sold_at_partner_async(
     date_from: date,
     date_to: date,
 ) -> PartnerSold:
-    """What the completed dispatches to the partner took off their places, per product.
+    """What completed dispatches to the partner took off their places, per product.
 
-    A line counts by the shelf it left (``line_source_shelf``: its own pin,
-    else the dispatch's source), so a delivery from a zone above the
-    partner's place counts by the place its share was drawn from.
-
-    The period counts whole days, both ends included, by the date the
-    register and the document list file each dispatch under
-    (``document_date_column``), so a period asked here and of the register
-    names the same dispatches.
-
-    Each line's ``done_quantity`` is stated in the unit that line names,
-    which is not always the product's; the sum is put into the product's
-    stock unit before products are added up, the unit the report labels.
+    A line counts by the shelf it left (``line_source_shelf``), so a dispatch
+    from a zone above counts at the partner's place it drew from. The period is
+    whole days, both ends included, by ``document_date_column``, so it names the
+    same dispatches as the register. ``done_quantity`` is in the line's unit and
+    is converted to the product's stock unit before summing.
     """
     sold = PartnerSold(date_from=date_from, date_to=date_to)
     places = await core_api.locations.places_of_partner_async(db, org_id, partner_id)

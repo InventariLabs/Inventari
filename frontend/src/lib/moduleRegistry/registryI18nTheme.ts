@@ -5,32 +5,28 @@ import { logger } from "@/utils/logger";
 import type { FrontendModule } from "./moduleInterfaces";
 
 /**
- * Module i18n overrides — a module can rename core vocabulary for the whole
+ * Module i18n overrides: a module can rename core vocabulary for the whole
  * organization while it is enabled ("Products" → "Assets").
  *
  * Override keys carry their namespace: `"inventory:nav.items"` targets the
- * `inventory` namespace, a key without a prefix targets `common`. Dotted
- * paths are nested into the bundle tree before they are added — handing
- * i18next a flat dotted key would store it *beside* the existing
- * `navigation: { items: ... }` tree, and `t()` would keep resolving
- * the nested original, so the override would never reach the screen.
+ * `inventory` namespace, a key without a prefix targets `common`. Dotted paths
+ * are nested into the bundle tree before they are added: i18next would store a
+ * flat dotted key *beside* the existing tree, and `t()` would keep resolving
+ * the nested original.
  *
  * Restore works from pristine namespace snapshots: the first time any module
- * touches a (language, namespace) pair, the whole bundle is copied, and a
- * removal puts that copy back and re-applies the overrides of the modules
- * that stay enabled. A per-module snapshot cannot do this — taken after
- * another module applied, it would resurrect that module's labels when the
- * last override comes off.
+ * touches a (language, namespace) pair, the whole bundle is copied; a removal
+ * puts the copy back and re-applies the overrides of the modules that stay
+ * enabled. A per-module snapshot, taken after another module applied, would
+ * resurrect that module's labels when the last override comes off.
  */
 
 /**
- * The overrides of `module` that may take effect.
- *
- * A module renames strings in its own namespace (named after it) freely. A key
- * of another namespace — core vocabulary, or a neighbour's — is applied only
- * when the module lists it in `adoptedI18nKeys`: without that, a module could
- * quietly rewrite words every other module and every screen shares, and two
- * modules touching one key would be settled by the order they were enabled in.
+ * The overrides of `module` that may take effect: any key of its own namespace
+ * (named after it), and a key of another namespace only when `adoptedI18nKeys`
+ * lists it. Without that, a module could quietly rewrite words every screen
+ * shares, and two modules renaming one key would be settled by the order they
+ * were enabled in.
  */
 export function acceptedI18nOverrides(
   module: FrontendModule,
@@ -136,14 +132,11 @@ function hasString(bundle: Record<string, unknown>, path: string[]): boolean {
 }
 
 /**
- * Development aid: name the override keys *catalog* has no string for.
+ * Development aid: name the override keys *catalog* has no string for. No
+ * screen reads such a key, so the override is accepted and changes nothing.
  *
- * *catalog* is the namespace's own translations before any override, so a key
- * missing from it is one no screen reads: the override is accepted, the badge
- * says the module changes the interface, and nothing on screen changes — which
- * is how two examples in the module guide did nothing for whoever copied them.
- * Checked only once the namespace's catalog is in: a catalog that has not
- * landed yet would make every key look missing.
+ * *catalog* is the namespace's own translations before any override. An empty
+ * one has not landed yet and is skipped: every key would look missing.
  */
 function warnUnmatchedKeys(
   module: FrontendModule,
@@ -236,8 +229,8 @@ function applyI18nRemove(
     i18n.addResourceBundle(language, namespace, pristine, true, true);
   });
 
-  // The pristine restore also wiped the overrides of the modules that stay
-  // enabled — put those back, in the order they applied.
+  // The restore also wiped the overrides of the modules that stay enabled: put
+  // those back, in the order they applied.
   appliedI18nModules.forEach((moduleName) => {
     const module = modules.get(moduleName);
     if (module) applyModuleI18n(module);
@@ -274,10 +267,9 @@ function applyI18nAdd(
           langAndNs.slice(0, sep),
           langAndNs.slice(sep + 1),
         ];
-        // The pristine snapshot is taken once, before the first override
-        // touches the namespace — later appliers must not overwrite it.
-        // structuredClone: getResourceBundle hands back the store's own
-        // object graph, which addResourceBundle would then mutate under us.
+        // Taken once, before the first override touches the namespace; later
+        // appliers must not overwrite it. structuredClone: getResourceBundle
+        // returns the store's own object, which addResourceBundle mutates.
         if (!savedBundles.has(langAndNs)) {
           savedBundles.set(
             langAndNs,
@@ -302,14 +294,9 @@ function applyI18nAdd(
 /**
  * Re-apply the standing overrides that target `namespace`.
  *
- * A module's own catalog lands in a namespace named after the module, and
- * another module's overrides may rename keys inside exactly that namespace.
- * Both writes go through `addResourceBundle` with overwrite on, so when the
- * catalog arrives after the overrides — the language chunks land in no
- * particular order — it buried them and the sidebar flipped between the two
- * names across reloads. Called after every catalog that lands in a namespace
- * an applied module targets, so a late catalog re-loses to the standing
- * overrides.
+ * Called after every catalog that lands in a namespace an applied module
+ * targets. Both writes go through `addResourceBundle` with overwrite on and the
+ * catalogs land in no particular order, so a late one buries the overrides.
  */
 function reapplyOverridesForNamespace(
   namespace: string,
@@ -361,15 +348,11 @@ function mergeCatalog(
 /**
  * A translation catalog landed in i18next through the dynamic backend.
  *
- * Two things follow from a catalog arriving late, and both were handled at
- * registration time before the backend owned the bundles: a standing
- * override must not be buried by it, and it becomes the pristine state a
- * removal restores — restoring the pre-catalog snapshot would take the
- * catalog's own keys down with the override.
- *
- * The backend shallow-merges a bundle over whatever the store holds, so the
- * snapshot is merged key by key with the catalog before the overrides are
- * re-applied on top of both.
+ * It must not bury a standing override, and it joins the pristine state a
+ * removal restores: the pre-catalog snapshot would take the catalog's own keys
+ * down with the override. The backend shallow-merges a bundle over whatever
+ * the store holds, so the catalog is merged into the snapshot key by key before
+ * the overrides are re-applied.
  */
 export function noteCatalogLanded(
   language: string,
@@ -442,10 +425,9 @@ function applyThemeRemove(
 }
 
 /**
- * Apply CSS variable overrides on `<html>`, remembering the previous values.
- * Returns a cleanup function that reverts exactly the variables this call
- * touched. Shared by the module theme pipeline and the per-profile theme
- * hook (`useProfileTheme`) so both use the same save/restore semantics.
+ * Apply CSS variable overrides on `<html>`. The returned cleanup restores the
+ * previous values of exactly the variables this call touched. Used by the
+ * per-profile theme hook (`useProfileTheme`).
  */
 export function applyThemeVariables(vars: Record<string, string>): () => void {
   if (typeof document === "undefined") return () => {};

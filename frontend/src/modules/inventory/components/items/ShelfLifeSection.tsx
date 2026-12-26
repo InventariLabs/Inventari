@@ -10,6 +10,30 @@ const FIELDS = [
   { name: "frozen_shelf_life_days", label: "shelfLife.frozen" },
 ] as const;
 
+/** The numbers the product already keeps. */
+export type StoredShelfLife = Partial<
+  Record<(typeof FIELDS)[number]["name"], number | null>
+> | null;
+
+/**
+ * Whether a product is asked how long it keeps. The question goes with the
+ * expiry date, stays for one filed under no category, and a number the product
+ * keeps or is being given is never hidden from the person who could correct it.
+ */
+export function asksShelfLife(
+  formData: Partial<
+    Record<"category_id" | (typeof FIELDS)[number]["name"], unknown>
+  >,
+  expiryOffered: boolean,
+  stored: StoredShelfLife | undefined,
+): boolean {
+  return (
+    expiryOffered ||
+    !formData.category_id ||
+    FIELDS.some(({ name }) => stored?.[name] != null || Boolean(formData[name]))
+  );
+}
+
 interface ShelfLifeSectionProps {
   formData: ItemFormData;
   onInputChange: (name: string, value: unknown) => void;
@@ -18,10 +42,7 @@ interface ShelfLifeSectionProps {
   sharedProduct?: boolean;
   /** Whether the form offers the product an expiry date. */
   expiryOffered: boolean;
-  /** The numbers the product already keeps. */
-  stored?: Partial<
-    Record<(typeof FIELDS)[number]["name"], number | null>
-  > | null;
+  stored?: StoredShelfLife;
 }
 
 /**
@@ -30,10 +51,6 @@ interface ShelfLifeSectionProps {
  * The numbers are the product's, saved with the card's other fields. Each
  * one proposes a date where a record of the product is added or received,
  * opened, or put in a freezer; an empty one proposes nothing.
- *
- * The section goes with the expiry date. It stays for a product that keeps or
- * is being given a number, which is never hidden from the person who could
- * correct it, and for one filed under no category.
  */
 export function ShelfLifeSection({
   formData,
@@ -43,10 +60,7 @@ export function ShelfLifeSection({
   stored,
 }: ShelfLifeSectionProps) {
   const { t } = useTranslation("items");
-  const hasNumber = FIELDS.some(
-    ({ name }) => stored?.[name] != null || Boolean(formData[name]),
-  );
-  if (!expiryOffered && formData.category_id && !hasNumber) return null;
+  if (!asksShelfLife(formData, expiryOffered, stored)) return null;
 
   return (
     <div className="space-y-3">

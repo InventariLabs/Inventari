@@ -7,6 +7,7 @@
   "event.rentals.returned": "Units of a booking were returned",
   "rental_asset_line_quantity": "A unit line takes one unit.",
   "rental_asset_not_bookable": "This asset is not in the bookable register.",
+  "rental_asset_gone": "This unit cannot be booked: it has no stock left (issued out, scrapped or consumed)",
   "rental_availability_needs_target": "Choose a unit or a model.",
   "rental_block_over_booking": "A booking already holds this asset for that time.",
   "rental_block_window_order": "The block ends before it starts.",

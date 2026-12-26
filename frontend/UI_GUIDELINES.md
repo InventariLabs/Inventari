@@ -345,6 +345,7 @@ box never takes focus itself).
 | `<DateInput>`          | `components/ui/DateInput`          | ALL date fields (§2.8)          |
 | `<Tabs>` family        | `components/ui/Tabs`               | ALL tab navigation (§2.5)       |
 | `<ListControlBar>`     | `components/ui/ListControlBar`     | Controls of a list page (§2.7)  |
+| `<HelpField>`          | `components/ui/HelpField`          | A rare field's "?" (§2.13d)     |
 
 ### 2.2 Button variants
 
@@ -869,6 +870,13 @@ the window width.
 `hover:` and `group-hover:` do nothing on a touch screen, a wide tablet
 included. So what a hover brings back is hidden with `hoverable:`, never with a
 breakpoint alone.
+
+### 2.13d A rare field explains itself behind a "?"
+
+A field few people meet carries a "?" beside its label (`HelpField`, or
+`help` on `ChoiceGroup`): one plain sentence, opened by a click, a tap or the
+keyboard. Never a hover tooltip, which a finger cannot open, and never a
+standing paragraph under the field. A field most people fill needs neither.
 
 ### 2.14 Module navigation bar — from two items up
 

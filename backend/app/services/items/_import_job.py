@@ -19,6 +19,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -32,10 +33,12 @@ from app.core.exceptions import (
     EntityNotFoundError,
     ServiceRejectionError,
 )
+from app.core.import_run import ImportRun, current_import
 from app.core.logging import get_logger
 from app.i18n._types import Language
 from app.i18n.service import get_current_lang, get_error_message
 from app.models.item_import_job import ItemImportJob
+from app.services.audit_service import log_action_async
 
 from ._import import LabelMatch, import_items
 from ._import_locations import LocationSlash
@@ -167,13 +170,19 @@ async def run_job_async(
     """
     work = work or _sheet_work(**sheet)
     async with session_factory() as db:
+        # The import as of the last batch committed: what a job that fails
+        # afterwards has still written, and so what the journal is owed.
+        kept: ImportRun | None = None
+
+        async def on_batch(processed: int) -> None:
+            nonlocal kept
+            run = current_import()
+            written = replace(run) if run is not None else None
+            await _record_progress_async(db, job_id, processed=processed)
+            kept = written
+
         try:
-            result = await work(
-                db,
-                lambda processed: _record_progress_async(
-                    db, job_id, processed=processed
-                ),
-            )
+            result = await work(db, on_batch)
             outcome: dict[str, Any] = {
                 'status': 'done',
                 'processed': result['total'],
@@ -182,6 +191,8 @@ async def run_job_async(
         except Exception as exc:  # the job is how the failure reaches the screen
             logger.exception('[import] job %s failed', job_id)
             await db.rollback()
+            if kept is not None:
+                await _journal_part_async(db, job_id, kept)
             # Only a refusal is written for the reader; any other exception
             # carries driver or parser text, which the log has and the screen
             # must not (the traceback is logged above).
@@ -192,6 +203,18 @@ async def run_job_async(
             )
             outcome = {'status': 'failed', 'error': reason}
         await _record_progress_async(db, job_id, **outcome)
+
+
+async def _journal_part_async(db: AsyncSession, job_id: UUID, run: ImportRun) -> None:
+    """The journal entry of an import that stopped part way; the caller commits."""
+    job = await db.get(ItemImportJob, job_id)
+    if job is not None:
+        await log_action_async(
+            db,
+            organization_id=job.organization_id,
+            user_id=job.user_id,
+            **run.journal_entry(),
+        )
 
 
 async def read_job_async(

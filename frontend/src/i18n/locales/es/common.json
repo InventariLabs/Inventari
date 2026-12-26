@@ -409,7 +409,8 @@
         "RESTORE": "Restauración",
         "SOFT_DELETE": "Archivado",
         "PURGE": "Purga",
-        "HARD_DELETE": "Eliminación física"
+        "HARD_DELETE": "Eliminación física",
+        "IMPORT": "Importación"
       },
       "revoked": "Revocación",
       "invitationAccepted": "Aceptación",
@@ -795,7 +796,11 @@
         "inspection_result": "Resultado de la revisión",
         "interval_months": "Periodicidad (meses)",
         "reminder_days": "Aviso (días antes)",
-        "usual_performer": "Quién suele hacerla"
+        "usual_performer": "Quién suele hacerla",
+        "mode": "Modo de importación",
+        "created": "Filas creadas",
+        "updated": "Filas actualizadas",
+        "failed": "Filas con error"
       },
       "showWholeChange": "Mostrar el cambio completo",
       "showLess": "Mostrar menos",
@@ -877,7 +882,8 @@
         "label": "Etiqueta",
         "ai_connection": "Conexión de IA",
         "rental_kit": "Kit",
-        "order_link": "Enlace de pedidos"
+        "order_link": "Enlace de pedidos",
+        "import": "Importación"
       },
       "columns": {
         "timestamp": "Cuándo",
@@ -973,7 +979,10 @@
         "scope_list": "Lista de precios",
         "scope_customer": "Precios del cliente",
         "availability_words": "En palabras",
-        "availability_exact": "Cantidades exactas"
+        "availability_exact": "Cantidades exactas",
+        "ADD": "Añadir igualmente",
+        "SKIP": "Dejar sin cambios",
+        "OVERWRITE": "Sobrescribir"
       },
       "rentalActions": {
         "PICKUP": "Entrega",
@@ -1035,7 +1044,8 @@
       "filtersLoadFailed": "No se pudieron cargar las listas de usuarios y tipos de registro, así que a los filtros pueden faltar opciones.",
       "copyId": "Copiar el ID",
       "moduleEnabled": "Módulo activado",
-      "moduleDisabled": "Módulo desactivado"
+      "moduleDisabled": "Módulo desactivado",
+      "fromImport": "De la importación de {{file}}"
     },
     "shell": {
       "groupAdmin": "Admin",
@@ -1527,7 +1537,8 @@
     "archiveNamed": "Archivar {{name}}",
     "cloneNamed": "Duplicar {{name}}",
     "closeToast": "Cerrar notificación",
-    "toastsRegion": "Notificaciones"
+    "toastsRegion": "Notificaciones",
+    "whatIs": "¿Qué significa «{{field}}»?"
   },
   "dnd": {
     "instructions": "Para levantar un elemento, pulsa la barra espaciadora. Mientras arrastras, usa las flechas para moverlo. Pulsa la barra espaciadora de nuevo para soltarlo en su nueva posición, o escape para cancelar.",

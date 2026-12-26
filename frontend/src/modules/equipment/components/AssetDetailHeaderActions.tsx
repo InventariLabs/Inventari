@@ -61,6 +61,8 @@ interface AssetDetailHeaderActionsProps {
   /** Null when the asset carries no status — the badge says unknown; the
    *  actions ask what can happen, not what the row claims to be. */
   status: string | null;
+  /** No stock left: nothing to hand out or to ask approval for. */
+  gone?: boolean;
   isArchived: boolean;
   activeAssignment: EquipmentAssignment | null;
   approvalStatus:
@@ -161,14 +163,16 @@ export function ApprovedNotice({
   approval,
   canWrite,
   archived,
+  gone,
 }: {
   approval: Approval;
   canWrite: boolean;
   archived: boolean;
+  gone: boolean;
 }) {
   const { t } = useTranslation("equipment");
   const waiting = approval?.has_workflow && approvedForNext(approval);
-  if (!canWrite || archived || !waiting) return null;
+  if (!canWrite || archived || gone || !waiting) return null;
   return (
     <p className="m-0 md:hidden">
       <Badge variant="success" className="gap-1">
@@ -227,6 +231,7 @@ function UnretireDialog({
 function PhoneAssetActions({
   itemId,
   status,
+  gone = false,
   isArchived,
   activeAssignment,
   approvalStatus,
@@ -272,7 +277,7 @@ function PhoneAssetActions({
       onSelect: onRecordInspection,
     });
   }
-  if (checkoutOfferable(status) && !activeAssignment) {
+  if (checkoutOfferable(status, gone) && !activeAssignment) {
     actions.push({
       id: "checkout",
       label: t("actions.checkout"),
@@ -292,7 +297,11 @@ function PhoneAssetActions({
       onSelect: () => onCheckin(activeAssignment),
     });
   }
-  if (approvalStatus?.has_workflow && !approvedForNext(approvalStatus)) {
+  if (
+    !gone &&
+    approvalStatus?.has_workflow &&
+    !approvedForNext(approvalStatus)
+  ) {
     actions.push({
       id: "approval",
       label: approvalLabel(t, approvalStatus),
@@ -350,6 +359,7 @@ function PhoneAssetActions({
 function WideAssetActions({
   itemId,
   status,
+  gone = false,
   isArchived,
   activeAssignment,
   approvalStatus,
@@ -420,7 +430,7 @@ function WideAssetActions({
           {t("inspections.record")}
         </Button>
       )}
-      {checkoutOfferable(status) && !activeAssignment && (
+      {checkoutOfferable(status, gone) && !activeAssignment && (
         <Button leftIcon={<LogOut size={16} />} onClick={onCheckout}>
           {t("actions.checkout")}
         </Button>
@@ -435,7 +445,8 @@ function WideAssetActions({
             : t("actions.checkin")}
         </Button>
       )}
-      {approvalStatus?.has_workflow &&
+      {!gone &&
+        approvalStatus?.has_workflow &&
         (approvedForNext(approvalStatus) ? (
           // An approval waiting to be used opens the next checkout, so
           // there is nothing to ask for; a used one reads as needing a new

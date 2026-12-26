@@ -1,17 +1,12 @@
 """Whose the unshipped rest of a document line is: a module's, or a backorder's.
 
-A document completed short leaves a backorder draft for what did not move,
-on the types that take one (``document_types.is_backorder_eligible``). A line
-a module's own order stands behind is the exception: the order still owes
-the rest and waits for it itself, and a backorder beside it would ask for the
-same goods twice. The module says which lines are its own by registering a
-claim here at its import time, like a pre-post check; the purchase orders
-module claims every line that names an order line (``source_po_line_id``).
+A document completed short leaves a backorder draft (on eligible types), except
+for a line a module's own order stands behind: the order still owes the rest, and
+a backorder would ask for the same goods twice. The module registers a claim at
+import time (purchase orders claims lines naming ``source_po_line_id``).
 
-The claim holds whether or not the module is switched on for the
-organization: the order keeps what it is owed in its own records, and
-switching the module back on finds it there. A claim reads the line it is
-shown and nothing else; it must not touch the database.
+A claim holds even while the module is off for the organization, since the order
+keeps what it is owed. It reads only the line it is shown, never the database.
 """
 
 from __future__ import annotations
@@ -35,8 +30,7 @@ _CLAIMS: dict[str, LineClaim] = {}
 def register_line_remainder_owner(module: str, claims: LineClaim) -> None:
     """Claim the unshipped rest of the lines *claims* answers True for.
 
-    Registering twice for the same module replaces the earlier claim, which
-    keeps module reloads (and tests) from accumulating stale entries.
+    Registering again replaces the module's claim.
     """
     _CLAIMS[module] = claims
 
@@ -44,9 +38,8 @@ def register_line_remainder_owner(module: str, claims: LineClaim) -> None:
 def remainder_owner(line: DocumentLine) -> str | None:
     """The module whose order owes the rest of *line*, or ``None``.
 
-    An error in a claim propagates: a claim that cannot answer has not said
-    the line is nobody's, and a backorder made on that guess would ask for
-    goods the order is already waiting for.
+    A claim's error propagates: a backorder made on a guess would ask for goods
+    the order is already waiting for.
     """
     shown = line_to_post(line)
     for module, claims in dict(_CLAIMS).items():

@@ -343,6 +343,44 @@ class TestNoAssetIsIssuedBeforeItExists:
         assert not backwards, f'issued before it existed: {backwards}'
 
 
+class TestNoAssetIsInspectedBeforeItExists:
+    def test_an_inspection_is_recorded_only_on_an_asset_there_that_day(
+        self, db_session: Session, dressed
+    ) -> None:
+        """Purchase dates follow the drawn number of records per template, so
+        a server bought weeks ago could be the one a check dated half a year
+        back was written on."""
+        from app.modules.equipment.models import (
+            EquipmentInspectionPlan,
+            EquipmentMaintenanceLog,
+        )
+        from seed_demo_data import _create_inspection_demo, _set_equipment_status
+
+        org_id, admin_id = dressed
+        for model in (EquipmentMaintenanceLog, EquipmentInspectionPlan):
+            db_session.query(model).filter(model.organization_id == org_id).delete()
+        recent = datetime.now(UTC) - timedelta(days=10)
+        for item in db_session.scalars(
+            select(Item).where(
+                Item.organization_id == org_id, Item.module_name == 'equipment'
+            )
+        ):
+            item.created_at = recent
+            _set_equipment_status(item, 'AVAILABLE')
+        db_session.flush()
+
+        _create_inspection_demo(db_session, org_id, admin_id)
+
+        rows = db_session.execute(
+            select(EquipmentMaintenanceLog.performed_at, Item.created_at)
+            .join(Item, Item.id == EquipmentMaintenanceLog.item_id)
+            .where(EquipmentMaintenanceLog.organization_id == org_id)
+        ).all()
+        assert rows, 'no inspection was recorded — nothing was checked'
+        early = [(done, born) for done, born in rows if done < born.date()]
+        assert not early, f'inspected before it existed: {early}'
+
+
 class _OneAssetPerTemplate:
     """The seeder's dice with the per-template equipment count fixed at one.
 

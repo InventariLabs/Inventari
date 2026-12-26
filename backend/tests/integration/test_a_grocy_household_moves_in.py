@@ -21,10 +21,12 @@ from app.core.contracts import UserContextDTO
 from app.core.exceptions import ServiceRejectionError
 from app.core.grocy_file import read_grocy_file
 from app.core.open_package import opened_at
+from app.models.audit_log import AuditLog
 from app.models.category import Category
 from app.models.item import Item
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
+from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
 from app.services.items import _import_job as import_jobs
 from app.services.items._grocy_import import (
@@ -118,6 +120,40 @@ async def _records(db: AsyncSession, name: str) -> list[Item]:
 
 
 class TestAHouseholdMovesIn:
+    async def test_the_move_is_named_in_the_movements_and_the_journal(
+        self, real_async_db_session, async_test_user, async_test_storage_location
+    ) -> None:
+        db = real_async_db_session
+        org_id = async_test_user.organization_id
+        g, _ = _household()
+
+        result = await import_grocy_file_async(
+            db,
+            read_grocy_file(g.content()),
+            _ctx(async_test_user),
+            filename='household.db',
+        )
+
+        sources = await db.scalars(
+            select(StockMove.reference_type)
+            .where(StockMove.organization_id == org_id)
+            .distinct()
+        )
+        assert sources.all() == ['import']
+        entry = await db.scalar(
+            select(AuditLog).where(
+                AuditLog.organization_id == org_id, AuditLog.target_type == 'import'
+            )
+        )
+        assert entry.snapshot == {
+            'name': 'household.db',
+            'mode': 'ADD',
+            'created': result['imported'],
+            'updated': 0,
+            'skipped': result['skipped'],
+            'failed': result['failed'],
+        }
+
     async def test_every_batch_becomes_a_record_with_its_own_date_price_and_shelf(
         self, real_async_db_session, async_test_user, async_test_storage_location
     ) -> None:

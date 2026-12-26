@@ -95,11 +95,8 @@ async def _log_named_rate(
     target_id: UUID,
     rate: Decimal | None,
 ) -> None:
-    """The rate goods take is part of their catalogue entry: it is journalled.
-
-    The number, not the row's id: the journal is read by a person, and a
-    rate renamed or deleted later must not change what the entry says.
-    """
+    """Journal the rate goods take, by number and not by row id: renaming or
+    deleting a rate later must not change what the entry says."""
     await core_api.audit_log.log_action_async(
         db,
         organization_id=require_org(current_user),

@@ -488,6 +488,79 @@ def _put_in_in_output_unit(
     return quantise(sum(weights, Decimal('0')), 4) if weights is not None else None
 
 
+@dataclass(frozen=True)
+class _PutIn:
+    """One recipe line beside what the run puts in for it, in the line's unit."""
+
+    each: _Line
+    qty: Decimal
+    #: What one batch of the recipe takes, and what is put in, in grams. None
+    #: when the product carries no weight.
+    batch_g: Decimal | None
+    given_g: Decimal | None
+
+
+def _form_row(converter: _Converter, each: _Line) -> EstimateIngredientRead:
+    """A recipe line as the form that states ingredients offers it."""
+    units = converter.units
+    uom = units.by_id.get(each.uom_id) if each.uom_id else None
+    return EstimateIngredientRead(
+        template_id=each.line.child_template_id,
+        name=each.name,
+        batch_qty=_on_unit_step(each.batch_qty, uom),
+        uom_id=each.uom_id,
+        uom_symbol=uom.symbol if uom else each.line.unit or None,
+        unit_options=_unit_options(converter, each),
+        grams_per_unit=units.grams(Decimal('1'), each.uom_id, each.template),
+        qty_step=_step_of(converter, each),
+        group_name=each.line.group_name,
+    )
+
+
+def _batches_by_weight(
+    read: EstimateRead, put_in: list[_PutIn]
+) -> tuple[EstimateRead, Decimal | None]:
+    """The batches the weight put in makes; None when a line has no weight.
+
+    *read* comes back with both weights, or with the lines that have none.
+    """
+    read.unweighed = [
+        line.each.name
+        for line in put_in
+        if line.batch_g is None or line.given_g is None
+    ]
+    if read.unweighed:
+        read.problem = 'weight'
+        return read, None
+    batch_g = sum((line.batch_g or Decimal('0') for line in put_in), Decimal('0'))
+    in_g = sum((line.given_g or Decimal('0') for line in put_in), Decimal('0'))
+    weights = {'batch_weight_g': quantise(batch_g, 2), 'weight_in_g': quantise(in_g, 2)}
+    return read.model_copy(update=weights), in_g / batch_g
+
+
+def _batches_by_the_scarcest(
+    read: EstimateRead, put_in: list[_PutIn]
+) -> tuple[EstimateRead, Decimal]:
+    """The batches the ingredient that runs out first allows.
+
+    *read* comes back naming it, and the lines put in as 0, which set no limit.
+    """
+    read.skipped = [line.each.name for line in put_in if line.qty <= 0]
+    batches, limiting = min(
+        (
+            (line.qty / line.each.batch_qty, line.each)
+            for line in put_in
+            if line.qty > 0
+        ),
+        key=lambda pair: pair[0],
+    )
+    named = {
+        'limiting_template_id': limiting.line.child_template_id,
+        'limiting_name': limiting.name,
+    }
+    return read.model_copy(update=named), batches
+
+
 async def estimate(
     db: AsyncSession,
     organization_id: UUID,
@@ -506,51 +579,35 @@ async def estimate(
         db, organization_id, recipe.output_template_id
     )
     output_uom = units.by_id.get(output.uom_id) if output and output.uom_id else None
-    line_templates = {each.line.child_template_id: each.template for each in lines}
-    put_in_qty = (
-        None
-        if mismatched
-        else _put_in_in_output_unit(
-            units,
-            output,
-            (
-                (
-                    Decimal(each.qty),
-                    UUID(each.uom_id) if each.uom_id else None,
-                    standing.get(each.line_product)
-                    or line_templates.get(each.line_product),
-                )
-                for each in stated
-            ),
+    # The product each line is counted in: its own, or the one standing in.
+    used = {
+        each.line.child_template_id: standing.get(
+            each.line.child_template_id, each.template
         )
-    )
+        for each in lines
+    }
     read = EstimateRead(
         recipe_id=recipe.id,
         method=method,
         batch_yield_qty=recipe.batch_yield_qty,
         output_uom_symbol=output_uom.symbol if output_uom else None,
-        put_in_qty=put_in_qty,
-        ingredients=[
-            EstimateIngredientRead(
-                template_id=each.line.child_template_id,
-                name=each.name,
-                batch_qty=_on_unit_step(
-                    each.batch_qty,
-                    units.by_id.get(each.uom_id) if each.uom_id else None,
+        put_in_qty=(
+            None
+            if mismatched
+            else _put_in_in_output_unit(
+                units,
+                output,
+                (
+                    (
+                        Decimal(each.qty),
+                        UUID(each.uom_id) if each.uom_id else None,
+                        used.get(each.line_product),
+                    )
+                    for each in stated
                 ),
-                uom_id=each.uom_id,
-                uom_symbol=(
-                    units.by_id[each.uom_id].symbol
-                    if each.uom_id in units.by_id
-                    else each.line.unit or None
-                ),
-                unit_options=_unit_options(converter, each),
-                grams_per_unit=units.grams(Decimal('1'), each.uom_id, each.template),
-                qty_step=_step_of(converter, each),
-                group_name=each.line.group_name,
             )
-            for each in lines
-        ],
+        ),
+        ingredients=[_form_row(converter, each) for each in lines],
         mismatched=mismatched,
     )
     if mismatched:
@@ -561,72 +618,37 @@ async def estimate(
         read.problem = 'fraction'
         return Estimate(read, [])
 
-    batches: Decimal | None = None
-    put_in = {each.line_product: Decimal(each.line_qty) for each in stated}
-    read.class_split = class_split(
-        (
-            each.line.group_name,
-            (standing.get(each.line.child_template_id) or each).name,
+    given = {each.line_product: Decimal(each.line_qty) for each in stated}
+    put_in = [
+        _PutIn(
+            each,
+            given[each.line.child_template_id],
             units.grams(each.batch_qty, each.uom_id, each.template),
             units.grams(
-                put_in[each.line.child_template_id],
+                given[each.line.child_template_id],
                 each.uom_id,
-                standing.get(each.line.child_template_id, each.template),
+                used[each.line.child_template_id],
             ),
         )
         for each in lines
-        if each.line.group_name
+    ]
+    read.class_split = class_split(
+        (
+            line.each.line.group_name,
+            (standing.get(line.each.line.child_template_id) or line.each).name,
+            line.batch_g,
+            line.given_g,
+        )
+        for line in put_in
+        if line.each.line.group_name
     )
-    if not any(qty > 0 for qty in put_in.values()):
+    batches: Decimal | None = None
+    if not any(line.qty > 0 for line in put_in):
         read.problem = 'nothing'
     elif method == 'WEIGHT':
-        weights = [
-            (
-                each,
-                units.grams(each.batch_qty, each.uom_id, each.template),
-                units.grams(
-                    put_in[each.line.child_template_id],
-                    each.uom_id,
-                    standing.get(each.line.child_template_id, each.template),
-                ),
-            )
-            for each in lines
-        ]
-        read.unweighed = [
-            each.name
-            for each, per_batch, given in weights
-            if per_batch is None or given is None
-        ]
-        if read.unweighed:
-            read.problem = 'weight'
-        else:
-            batch_g = sum((w or Decimal('0') for _e, w, _g in weights), Decimal('0'))
-            in_g = sum((g or Decimal('0') for _e, _w, g in weights), Decimal('0'))
-            batches = in_g / batch_g
-            read = read.model_copy(
-                update={
-                    'batch_weight_g': quantise(batch_g, 2),
-                    'weight_in_g': quantise(in_g, 2),
-                }
-            )
+        read, batches = _batches_by_weight(read, put_in)
     else:
-        read.skipped = [
-            each.name for each in lines if put_in[each.line.child_template_id] <= 0
-        ]
-        batches, limiting = min(
-            (
-                (put_in[each.line.child_template_id] / each.batch_qty, each)
-                for each in lines
-                if put_in[each.line.child_template_id] > 0
-            ),
-            key=lambda pair: pair[0],
-        )
-        read = read.model_copy(
-            update={
-                'limiting_template_id': limiting.line.child_template_id,
-                'limiting_name': limiting.name,
-            }
-        )
+        read, batches = _batches_by_the_scarcest(read, put_in)
 
     if batches is None:
         return Estimate(read, stated)

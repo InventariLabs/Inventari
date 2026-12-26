@@ -61,10 +61,8 @@ export const labelsApi = {
   },
 
   /**
-   * Scanning a code answers `LabelScanResponse`, whose payload fields the
-   * backend declares `dict`; screens read the shapes the server actually
-   * builds into them, so the response crosses into the app once, here, as
-   * the view that states them (`LabelScanView`).
+   * The backend declares the payload fields of `LabelScanResponse` as `dict`;
+   * `LabelScanView` states the shapes it builds into them.
    */
   scan: async (shortCode: string): Promise<LabelScanView> => {
     const encodedCode = encodeURIComponent(shortCode);

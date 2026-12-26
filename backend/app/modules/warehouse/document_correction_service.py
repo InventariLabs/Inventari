@@ -47,9 +47,8 @@ from .models import (
     DocumentType,
 )
 
-#: Refusals that mean part of the stock the original posted is gone:
-#: a record or a shelf left short, or a line something else already restated.
-#: They reach the reader as one sentence about an undo, with the way out.
+#: Refusals meaning part of the posted stock is gone (a record or shelf short, or a line
+#: already restated); the reader gets one undo sentence.
 _UNDO_STOCK_KEYS: frozenset[str] = frozenset(
     {
         'document_correction_below_zero',
@@ -74,9 +73,8 @@ def _line_number_of(delta: CorrectionDelta) -> int:
 def _corrected_place(original: Document, lines: list[DocumentLine]) -> UUID | None:
     """The place a correction names at the top.
 
-    A putaway rule can send a delivery elsewhere than its document asked, so a
-    correction of a receipt names where the corrected goods landed. Lines that
-    landed in several places leave the original's own target standing.
+    A putaway rule may land a receipt elsewhere, so this names where the goods landed;
+    with several places the original's target stands.
     """
     if dt.is_receipt(original.type):
         landed = {line.executed_location_id for line in lines} - {None}
@@ -86,15 +84,10 @@ def _corrected_place(original: Document, lines: list[DocumentLine]) -> UUID | No
 
 
 async def _read_correction_back(db: AsyncSession, correction_id: UUID) -> Document:
-    """Read the correction the way a GET would, not by refreshing the object
-    we just built.
+    """Read the correction the way a GET would, not by refreshing the built object.
 
-    Its lines sit in the identity map with their unit never loaded, and
-    neither a refresh nor a plain re-select re-fires an eager loader on an
-    instance that is already there — so the response serializer reached for
-    ``line.uom`` and found a lazy load on an async session. A correction of a
-    line that named a unit crashed on the way out, after it had already been
-    written.
+    Its lines' units are unloaded, and neither refresh nor re-select fires an eager
+    loader on an existing instance, so serializing would lazy-load.
     """
     return (
         (
@@ -122,10 +115,8 @@ async def create_correction(
     may_exceed_over_receipt: bool = False,
     relation_type: str = 'corrects',
 ) -> Document:
-    # A correction's date is the day it is written and its screen offers no
-    # field to move it, so one born into a closed month could never be
-    # applied, edited or cancelled. The guard stands at the door, where the
-    # message can still be acted on — by reopening the month.
+    # A correction is dated today with no field to move it, so one born into a closed
+    # month would be stuck: refuse here.
     await check_period_for_a_correction_async(
         db, org_id, await core_api.organizations.today_async(db, org_id)
     )
@@ -141,14 +132,11 @@ async def create_correction(
         raise ServiceRejectionError('document_not_found')
     if original.status != DocumentStatus.COMPLETED.value:
         raise ServiceRejectionError('document_correction_requires_completed')
-    # A type with no direction (an adjustment) is refused here, where the
-    # correction would be written, and not at completion, where it would fail
-    # after it had already been saved and confirmed.
+    # A type with no direction (adjustment) is refused now, not at completion after it
+    # was saved and confirmed.
     dt.correction_sign(original.type)
-    # A document that only records a movement another step made (a recipe's
-    # internal issue, whose goods the picking session took) posted nothing
-    # itself. A correction of it would apply its delta to a shelf the
-    # original never touched, so the same goods would move twice.
+    # A record of a movement another step made (recipe's internal issue) posted nothing,
+    # so correcting it would move the goods twice.
     if original.stock_already_applied:
         raise ServiceRejectionError('document_correction_posts_nothing')
 
@@ -166,12 +154,8 @@ async def create_correction(
                 'document_original_line_missing', line=ln, number=original.number
             )
 
-    # the negative side is bounded by what is actually still there —
-    # what the line executed, less what earlier corrections and returns have
-    # already taken off it. Bounding it by the original figure meant a
-    # delivery of ten accepted a correction of minus ten twice over.
-    # Positive deltas have no floor to hit; the over-receipt gate below is
-    # what bounds them.
+    # A negative delta is bounded by what is still there (executed, less earlier
+    # corrections and returns); positive ones by the over-receipt gate.
     left_on_line = await correctable_quantities_async(
         db,
         org_id,
@@ -185,12 +169,9 @@ async def create_correction(
         ln = _line_number_of(delta)
         original_line = original_lines_by_number[ln]
         qty_delta = Decimal(str(delta['quantity_delta']))
-        # The unit's own step, the same question ``build_document_line`` asks
-        # of every line that comes in through the document form; this path
-        # builds its lines by hand. An undo types nothing: it takes back the
-        # posted figure, such as an opened package's 0.8 of a piece, which
-        # nobody can edit. The magnitude is measured: a delta is signed, and
-        # the precision gate refuses a negative number.
+        # The form's precision rule, asked here as these lines are built by hand. Undo
+        # is exempt: it takes back the posted figure (an opened package's 0.8).
+        # Magnitude, since the gate refuses negatives.
         if original_line.uom_id is not None and relation_type != 'reverses':
             await core_api.uoms.validate_quantity_precision_async(
                 db, original_line.uom_id, abs(qty_delta), org_id
@@ -204,13 +185,9 @@ async def create_correction(
                 left=left,
                 done=original_line.done_quantity,
             )
-        # A positive correction raises what the receipt brought, so it
-        # passes the same gate the ramp does: within the organization's
-        # over-receipt tolerance anyone may record it, past that only a
-        # holder of ``warehouse:receive_over_tolerance``. An order-linked
-        # line is measured against what is left on its order line — the
-        # figure the order guard will weigh again when the correction is
-        # confirmed and completed.
+        # A positive correction passes the ramp's gate: within tolerance anyone, past it
+        # ``warehouse:receive_over_tolerance``. An order-linked line is measured against
+        # what is left on the order line.
         if qty_delta > 0 and (
             dt.is_receipt(original.type) or original_line.source_po_line_id is not None
         ):
@@ -268,17 +245,11 @@ async def create_correction(
         external_reference=original.number,
         notes=notes,
         reason_code=reason_code,
-        # Other modules' fields restate the document's own: a certificate or
-        # a customs code a module required on the original is the same on
-        # the part of it the correction takes back.
+        # Module fields (certificate, customs code) apply to the part taken back too.
         meta_data=original.meta_data,
         created_by=user_id,
-        # The money of a correction is the money of the document it corrects,
-        # not the organization's current default: restating part of a EUR
-        # receipt in USD would be a different claim. Built by hand, this header
-        # was the one that carried no currency at all, and a single such
-        # document made the register read as multi-currency and drop the
-        # month's totals.
+        # The corrected document's currency, not the organization's; without one the
+        # register reads as multi-currency.
         currency=original.currency,
     )
     db.add(correction)
@@ -315,21 +286,13 @@ async def create_correction(
             notes=delta.get('notes'),
             line_number=i,
             corrects_line_id=original_line.id,
-            # The order provenance travels with the line. Without it the
-            # order never saw the correction: ``quantity_received`` is
-            # recomputed from lines that name their order line, and the
-            # order guard had nothing to weigh — so a positive correction
-            # added stock and left the order reading the old figure.
+            # The order link travels: ``quantity_received`` and the order guard read it.
             source_po_line_id=original_line.source_po_line_id,
             meta_data=original_line.meta_data,
         )
         db.add(corr_line)
 
-    # Every other type has its values computed on creation; this one copied the
-    # unit prices and stopped there, so a correction showed a partner an
-    # invoice with no amount on it. The refresh is what makes the lines
-    # readable — the collection was never loaded, and touching it lazily inside
-    # an async session is an error, not a query.
+    # Compute line values; refresh first, as a lazy load fails in an async session.
     await db.flush()
     await db.refresh(correction, ['lines'])
     recompute_document_values(correction)
@@ -389,12 +352,9 @@ async def _attach_correction_line_summaries(
 ) -> None:
     """Name on each correction what its lines changed and what the line stood at.
 
-    The correction's own lines are numbered in their own order, so the summary
-    reads the original line's number through ``corrects_line_id``. The
-    original's booked quantity plus every correction up to this one that
-    restated it is what the line stands at after it. A draft, a cancelled
-    correction and an Undo reversal restate nothing, so their rows carry no
-    resulting quantity.
+    The original's line number is read through ``corrects_line_id``. The resulting
+    quantity is the booked one plus every correction up to this one; a draft, cancelled
+    correction or Undo reversal carries none.
     """
     line_ids = {
         line.corrects_line_id
@@ -456,11 +416,9 @@ async def _create_reversing_return(
 ) -> Document:
     """Write the transfer's reversal through the return service.
 
-    A transfer moves a record between shelves; a correction of one writes two
-    movements and states no record at the shelf the goods come back to, so
-    the stock would be counted in the ledger and missing from the records.
-    The return door moves the record itself. It is a reversal all the same,
-    and the ``reverses`` relation says so beside the ``returns`` one.
+    A transfer correction's two movements state no record at the destination shelf, so
+    the ledger would count stock the records miss. The return door moves the record
+    itself; the ``reverses`` relation is stored beside ``returns``.
     """
     from .document_return_service import create_return
     from .models import ReturnReasonCode
@@ -477,9 +435,7 @@ async def _create_reversing_return(
         ],
         org_id=org_id,
         user_id=user_id,
-        # A return carries a reason of its own; "other" is the honest one for
-        # a reversal the system writes — the ``reverses`` relation is what
-        # names what happened, not a code written into a stored note.
+        # The ``reverses`` relation says what happened.
         reason_code=ReturnReasonCode.OTHER.value,
     )
     db.add(
@@ -502,8 +458,7 @@ async def undo_document(
 ) -> Document:
     """Reverse everything a completed document posted, in one transaction.
 
-    The reference data it keeps asking for is read once, and the rows it
-    appends are written together when it ends (``posting_batch``).
+    Reference data is read once and appended rows written together (``posting_batch``).
     """
     async with core_api.stock.posting_scope_async(db):
         return await _undo_document(
@@ -518,10 +473,8 @@ async def undo_document(
 def _refuse_an_undo_of_held_goods(original: Document) -> None:
     """Refuse the undo of a receipt that held part of a line back.
 
-    The held part was booked on the quarantine shelf under a record of its
-    own, and a reversal reaches only the record the line points at. Taking
-    everything back is therefore not on offer: the reader deals with the held
-    goods and corrects the rest.
+    The held part has its own record on the quarantine shelf, which a reversal cannot
+    reach: deal with the held goods and correct the rest.
     """
     if any(line.held_quantity for line in original.lines):
         raise ServiceRejectionError('document_undo_held_goods')
@@ -530,9 +483,8 @@ def _refuse_an_undo_of_held_goods(original: Document) -> None:
 async def _refuse_an_undo_of_claimed_goods(
     db: AsyncSession, org_id: UUID, lines: list[DocumentLine]
 ) -> None:
-    """Name the unposted document that holds what is left of *lines*.
-
-    It leaves nothing to undo while having reversed nothing.
+    """Name the unposted document that holds what is left of *lines*, leaving nothing to
+    undo while having reversed nothing.
     """
     holdings = await line_holdings_async(db, org_id, lines, unposted_first=True)
     for line in lines:
@@ -566,32 +518,20 @@ async def _undo_document(
 ) -> Document:
     """Reverse everything a completed document posted, in one transaction.
 
-    The way back from a typo on the one-step screen. "Undo" writes the
-    correction a reader would otherwise build by hand — one line per line of
-    the original, carrying the negative of what is still reversible — and
-    posts it through the same confirmation and completion doors as any other
-    document. The original keeps its status and its number; the ``reverses``
-    relation is what lets its screen name the correction that put the stock
-    back.
+    "Undo" writes a correction, one line per original line with the negative of what is
+    still reversible, and posts it through the usual confirmation and completion. The
+    original keeps status and number; the ``reverses`` relation names the correction.
 
-    What is still reversible is measured against the line, so a line a
-    correction or a return has already touched is undone by what is left of
-    it rather than refused. What is still on the shelf is measured against
-    the movement ledger: stock the original posted that a later movement has
-    since taken off that shelf refuses the undo even when another receipt
-    has replenished it, because the replacement goods are not the ones the
-    original brought. A shortage the completion itself finds is answered
-    here too, as one sentence pointing at a correction: the same stock
-    question, asked by the door that writes it, instead of a second rule
-    that could disagree.
+    A line partly corrected or returned is undone by what is left. Stock the original
+    posted that a later movement took off the shelf refuses the undo even if replenished
+    (the movement ledger tells). A shortage found by completion becomes one sentence
+    pointing at a correction.
 
-    Nothing commits here — the request owns the transaction, so a refusal
-    after the correction was written leaves no draft, no number and no stock
-    behind (see ``AGENTS.md`` "Transaction ownership").
+    Nothing commits here: the request owns the transaction, so a late refusal leaves no
+    draft, number or stock (``AGENTS.md`` "Transaction ownership").
     """
-    # Taken before the lines are read, so two undos of one document measure
-    # the same "what is left" one after the other. The correction service
-    # takes the same lock; it is re-entrant inside a transaction.
+    # Before the lines are read, so two undos measure "what is left" in turn. Re-entrant
+    # with the correction service's same lock.
     await acquire_advisory_lock(db, f'document_correction:{doc_id}')
     original = (
         (
@@ -610,18 +550,13 @@ async def _undo_document(
         raise ServiceRejectionError('document_undo_type_not_supported')
     if original.status != DocumentStatus.COMPLETED.value:
         raise ServiceRejectionError('document_undo_requires_completed')
-    # Undo reverses what the document posted. A document marked as a record
-    # of a movement another step already made posted nothing — reversing it
-    # would put back goods that step's own movement never took from the
-    # shelf, so the shelf would end up one issue richer than it was.
+    # A record of another step's movement posted nothing; reversing it would add stock.
     if original.stock_already_applied:
         raise ServiceRejectionError('document_undo_posts_nothing')
     _refuse_an_undo_of_held_goods(original)
 
-    # A transfer is reversed through the return service: the goods themselves
-    # have to change shelves, and a transfer correction's two movements state
-    # no record at the shelf they come back to (see ``execute_correction``).
-    # The return door moves the record back the way the transfer moved it.
+    # A transfer is reversed by a return: the record itself has to move back (see
+    # ``execute_correction``).
     if dt.is_transfer(original.type):
         await acquire_advisory_lock(db, f'document_return:{doc_id}')
 
@@ -671,9 +606,7 @@ async def _undo_document(
             reversal.id,
             user_id,
             may_exceed_over_receipt=may_exceed_over_receipt,
-            # An approval was the only thing between the reversal and the
-            # stock: granting it posts the reversal, as it does for the
-            # one-step action.
+            # If an approval is needed, granting it posts the reversal.
             complete_on_approval=True,
             # Completed in this transaction, which asks the records the same
             # question and takes the number back with a refusal.
@@ -691,14 +624,11 @@ async def _undo_document(
                 may_exceed_over_receipt=may_exceed_over_receipt,
             )
     except StockUnavailableError as exc:
-        # The shelf holds less than the original posted. The stock
-        # service's sentence already names the product, the shelf and the
-        # numbers; answer with it and point at the partial correction.
+        # The stock service's sentence names product, shelf and numbers; add the pointer
+        # to a partial correction.
         raise ServiceRejectionError('document_undo_blocked', reason=str(exc)) from exc
     except ServiceRejectionError as exc:
-        # The record itself holds less than the quantity — the same "used
-        # since" answered where the delta is applied, or the return's own
-        # bound when another document restated the line first.
+        # The record holds less, or another document restated the line first.
         if exc.key in _UNDO_STOCK_KEYS:
             raise ServiceRejectionError('document_undo_stock_used') from exc
         raise
@@ -720,17 +650,12 @@ async def record_count_differences(
 ) -> Document:
     """The register's copy of what a count changed: one stock adjustment.
 
-    The count has already moved the stock, line by line under its own locks
-    and checks, so the document is written as done and marked as a record of
-    a movement already applied — nothing here posts a quantity, and nothing
-    about it can post one later. It is numbered, completed and announced in
-    the caller's transaction: a count that fails to close leaves no document
-    behind, and a closed count is never without one.
+    The count already moved the stock under its own locks, so the document is written
+    done and marked already applied: nothing posts a quantity now or later. It is
+    numbered, completed and announced in the caller's transaction.
 
-    The lines are signed, as an adjustment's are (counted minus held). The
-    count is the decision, so the document asks for no approval of its own:
-    a difference past the count's tolerance was accepted by the person
-    allowed to accept it before anything got this far.
+    Lines are signed (counted minus held). It asks no approval: a difference past
+    tolerance was accepted by someone allowed to before this.
     """
     today = await core_api.organizations.today_async(db, org_id)
     type_config = await get_type_config(db, org_id, DocumentType.ADJUSTMENT.value)
@@ -806,9 +731,7 @@ async def record_count_differences(
     await db.flush()
     await db.refresh(doc, ['lines', 'target_location'])
     recompute_document_values(doc, executed=True)
-    # Written as done, so confirm_document never sees it: the same snapshot
-    # a confirmed document takes, or this record would print the company and
-    # the shelf as they are on the day it is reprinted.
+    # Written as done, bypassing confirm_document, so freeze the print snapshot here.
     doc.print_snapshot = _freeze_print_details(
         doc, await core_api.organizations.get_async(db, org_id)
     )
@@ -825,9 +748,8 @@ async def record_count_differences(
             'type': doc.type,
             'new_status': doc.status,
             'lines': len(differences),
-            # The reference is a count's or a tool's machine key
-            # (``stock_take:<id>``, ``mcp:<id>``) and says nothing a journal
-            # reader can follow; the document page names its source in words.
+            # The reference is a machine key (``stock_take:<id>``, ``mcp:<id>``),
+            # useless to a journal reader.
         },
         reason='document_completed',
     )

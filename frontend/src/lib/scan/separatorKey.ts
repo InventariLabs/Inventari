@@ -2,11 +2,9 @@
 export const GS1_SEPARATOR = "\x1d";
 
 /**
- * Whether a key press is a keyboard-wedge scanner typing that separator.
- *
- * A keyboard has no key for it, so a scanner sends Ctrl+] — which puts no
- * character into a field. Read by the key's place, because the layout decides
- * what that place is called.
+ * Whether a key press is a keyboard-wedge scanner typing that separator: it
+ * sends Ctrl+], which puts no character into a field. Read by the key's place,
+ * because the layout decides what the key is called.
  */
 export function isSeparatorKey(event: {
   ctrlKey: boolean;
@@ -20,9 +18,8 @@ export function isSeparatorKey(event: {
 }
 
 /**
- * A camera's reading without the marks of a GS1 code: the symbology
- * identifier in front and the separators between elements. It is what a text
- * field takes, which can show neither.
+ * A camera's reading without the marks a text field cannot show: the symbology
+ * identifier in front and the separators between elements.
  */
 export function withoutGs1Marks(reading: string): string {
   return reading.replace(/^\](C1|d2|Q3)/, "").replaceAll(GS1_SEPARATOR, "");

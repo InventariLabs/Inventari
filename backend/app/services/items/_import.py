@@ -7,7 +7,8 @@ products the products list counted and the stock screen had never heard of.
 """
 
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from contextlib import suppress
+from dataclasses import asdict, dataclass, field
 from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Literal
@@ -20,6 +21,7 @@ from sqlalchemy.orm import joinedload
 
 from app.core.contracts import StockMoveReferenceType, UserContextDTO
 from app.core.exceptions import ServiceRejectionError, refusal_row
+from app.core.import_run import import_run
 from app.core.import_sheet import SheetColumns, explained_row, read_rows
 from app.core.import_sheet import cell_text as _cell_text
 from app.core.import_sheet import row_get as _row_get
@@ -39,6 +41,7 @@ from app.schemas.item import (
     ItemCreate,
     ItemUpdate,
 )
+from app.services.audit_service import log_action_async
 from app.services.fields.validation import FieldValueError, validate_field_value
 from app.services.uom_service import get_uom_async, validate_quantity_precision_async
 
@@ -57,7 +60,7 @@ from ._import_products import (
     product_of_a_record,
 )
 from ._unit_choice import keep_in_card_unit_async
-from ._update import update_item
+from ._update import quantity_after_edit_async, update_item
 from .weight import partial_package
 
 if TYPE_CHECKING:
@@ -130,6 +133,84 @@ async def import_items(
     """
     df = read_rows(file_content, filename)
 
+    joined_existing = 0
+    joined_earlier = 0
+    written_rows = 0
+    extra_records = 0
+    errors: list[dict[str, Any]] = []
+    rows: list[dict[str, object]] = []
+
+    with import_run(filename, on_label_match) as run:
+        ctx = await _load_context(
+            db,
+            df,
+            mapping,
+            user,
+            create_missing_locations=create_missing_locations,
+            create_missing_categories=create_missing_categories,
+            on_label_match=on_label_match,
+            location_slash=location_slash,
+            count_as_one=count_as_one,
+        )
+        for index, row in df.iterrows():
+            row_result = await _process_import_row(ctx, row, index)
+            if row_result.error is not None:
+                run.failed += 1
+                errors.append(row_result.error)
+            else:
+                rows.append(row_result.told(int(index) + 1))
+            if row_result.outcome == 'skipped':
+                run.skipped += 1
+            elif row_result.outcome in ('imported', 'updated'):
+                if row_result.outcome == 'imported':
+                    run.created += row_result.records
+                    joined_existing += row_result.joined_existing
+                    joined_earlier += row_result.joined_earlier
+                    extra_records += row_result.records - 1
+                else:
+                    run.updated += 1
+                written_rows += 1
+                if written_rows % _BATCH_ROWS == 0 and on_batch is not None:
+                    await on_batch(int(index) + 1)
+        if user.organization_id is not None:
+            await log_action_async(
+                db,
+                organization_id=user.organization_id,
+                user_id=user.id,
+                **run.journal_entry(),
+            )
+
+    return {
+        # A row holding stock at several locations is several records, and
+        # the counts below it add up to this one.
+        'total': len(df) + extra_records,
+        'imported': run.created,
+        'joined_existing': joined_existing,
+        'joined_earlier': joined_earlier,
+        'updated': run.updated,
+        'skipped': run.skipped,
+        'failed': run.failed,
+        'errors': errors[:10],
+        'rows': rows,
+        'refused_file': refused_rows_file(df, errors, filename, ctx.sheet),
+        'created_locations': ctx.locations.created,
+        'created_categories': ctx.created_categories,
+    }
+
+
+async def _load_context(
+    db: AsyncSession,
+    df: pd.DataFrame,
+    mapping: dict[str, str | None],
+    user: UserContextDTO,
+    *,
+    create_missing_locations: bool,
+    create_missing_categories: bool,
+    on_label_match: LabelMatch,
+    location_slash: LocationSlash,
+    count_as_one: bool,
+) -> '_ImportContext':
+    """What the rows of one file are read against, as it stands before any row."""
     ctx = _ImportContext(
         db=db,
         user=user,
@@ -149,54 +230,68 @@ async def import_items(
     )
     if on_label_match == 'overwrite':
         await _plan_overwrite(ctx, df)
+    return ctx
 
-    imported = 0
-    joined_existing = 0
-    joined_earlier = 0
-    updated = 0
-    skipped = 0
-    failed = 0
-    written_rows = 0
-    extra_records = 0
-    errors: list[dict[str, Any]] = []
-    rows: list[dict[str, object]] = []
 
-    for index, row in df.iterrows():
-        row_result = await _process_import_row(ctx, row, index)
-        if row_result.error is not None:
-            failed += 1
-            errors.append(row_result.error)
-        else:
-            rows.append(row_result.told(int(index) + 1))
-        if row_result.outcome == 'skipped':
-            skipped += 1
-        elif row_result.outcome in ('imported', 'updated'):
-            if row_result.outcome == 'imported':
-                imported += row_result.records
-                joined_existing += row_result.joined_existing
-                joined_earlier += row_result.joined_earlier
-                extra_records += row_result.records - 1
-            else:
-                updated += 1
-            written_rows += 1
-            if written_rows % _BATCH_ROWS == 0 and on_batch is not None:
-                await on_batch(int(index) + 1)
+class _PreviewReadError(Exception):
+    """A preview has read the whole file; nothing it did is to be kept."""
 
+
+#: How many of the overwritten numbers the warning lists; the rest are counted.
+_CHANGES_SHOWN = 5
+
+
+async def preview_overwrite_async(
+    db: AsyncSession,
+    file_content: bytes,
+    filename: str,
+    mapping: dict[str, str | None],
+    user: UserContextDTO,
+    *,
+    create_missing_locations: bool = True,
+    create_missing_categories: bool = True,
+    location_slash: LocationSlash = 'path',
+    count_as_one: bool = False,
+) -> dict[str, object]:
+    """The stock an 'overwrite' import of this file would change, writing nothing.
+
+    The rows are matched and read by the import's own code, up to the point
+    where it would write a record. That includes founding the places and
+    categories a row names, so all of it happens in a savepoint that is rolled
+    back. What only the write itself refuses (a serial number already taken)
+    is not foreseen.
+    """
+    changes: list[StockChange] = []
+    if not mapping.get('quantity'):
+        return _told_changes(changes)
+    df = read_rows(file_content, filename)
+    # Left by an exception, so the savepoint takes back everything read on the way.
+    with suppress(_PreviewReadError):
+        async with db.begin_nested():
+            ctx = await _load_context(
+                db,
+                df,
+                mapping,
+                user,
+                create_missing_locations=create_missing_locations,
+                create_missing_categories=create_missing_categories,
+                on_label_match='overwrite',
+                location_slash=location_slash,
+                count_as_one=count_as_one,
+            )
+            ctx.foreseen = changes
+            for index, row in df.iterrows():
+                await _process_import_row(ctx, row, index)
+            raise _PreviewReadError
+    return _told_changes(changes)
+
+
+def _told_changes(changes: list['StockChange']) -> dict[str, object]:
+    """The foreseen changes as ``ItemImportCheckResponse`` carries them."""
     return {
-        # A row holding stock at several locations is several records, and
-        # the counts below it add up to this one.
-        'total': len(df) + extra_records,
-        'imported': imported,
-        'joined_existing': joined_existing,
-        'joined_earlier': joined_earlier,
-        'updated': updated,
-        'skipped': skipped,
-        'failed': failed,
-        'errors': errors[:10],
-        'rows': rows,
-        'refused_file': refused_rows_file(df, errors, filename, ctx.sheet),
-        'created_locations': ctx.locations.created,
-        'created_categories': ctx.created_categories,
+        'changed_products': len({change.product_id for change in changes}),
+        'changed_records': len(changes),
+        'changes': [asdict(change) for change in changes[:_CHANGES_SHOWN]],
     }
 
 
@@ -730,6 +825,18 @@ async def _build_item(
     return item_in, product
 
 
+@dataclass(frozen=True)
+class StockChange:
+    """A record's number before and after the import, in the record's unit."""
+
+    product_id: UUID
+    name: str
+    location: str
+    unit: str | None
+    before: Decimal
+    after: Decimal
+
+
 @dataclass
 class _ImportContext:
     """Per-call shared state for the import loop: caches, mapping, user, db."""
@@ -767,6 +874,9 @@ class _ImportContext:
     #: product of the file, not one the organization had before it.
     made_by_sheet: set[UUID] = field(default_factory=set)
     current_row: int = 0
+    #: Set while the import is only previewed: the changes collect here and
+    #: no record is written.
+    foreseen: list[StockChange] | None = None
 
     def begin_row(self, row_num: int = 0) -> None:
         self.current_row = row_num
@@ -1126,10 +1236,41 @@ async def _overwrite_existing(
         changes['metadata'] = {**(item.meta_data or {}), **fields}
 
     measured = await _restate_in_pieces(ctx, item, changes, quantity)
-    await update_item(
-        ctx.db, item, ItemUpdate(**changes), ctx.user, measured_quantity=measured
-    )
+    await _write_or_foresee(ctx, item, ItemUpdate(**changes), measured)
     return True
+
+
+async def _write_or_foresee(
+    ctx: _ImportContext, item: Item, item_in: ItemUpdate, measured: bool
+) -> None:
+    """Make the edit, or in a preview only note what it would do."""
+    if ctx.foreseen is None:
+        await update_item(ctx.db, item, item_in, ctx.user, measured_quantity=measured)
+    else:
+        await _foresee_change(ctx, item, item_in, measured)
+
+
+async def _foresee_change(
+    ctx: _ImportContext, item: Item, item_in: ItemUpdate, measured: bool
+) -> None:
+    """Note what writing *item_in* would do to the record's number, if anything."""
+    before = item.quantity or Decimal('0')
+    if item_in.quantity is None or (
+        item_in.quantity == before and item_in.uom_id in (None, item.uom_id)
+    ):
+        return
+    # Read before the edit's checks run: they may move the record in memory.
+    product_id = item.template_id or item.id
+    name, unit = item.name, item.uom.symbol if item.uom else None
+    place = item.storage_location_id
+    location = ctx.locations.index.path_of(place) if place else ''
+    after = await quantity_after_edit_async(
+        ctx.db, item, item_in, ctx.user, measured_quantity=measured
+    )
+    if after != before and ctx.foreseen is not None:
+        ctx.foreseen.append(
+            StockChange(product_id, name, location, unit, before, after)
+        )
 
 
 async def _process_import_row(
@@ -1221,6 +1362,9 @@ async def _import_one_row(
     else:
         shelves = _shelves(ctx, row)
 
+    if ctx.foreseen is not None:
+        # A row that overwrites nothing changes nothing already held.
+        return _RowResult(outcome='skipped', name=name)
     if not shelves:
         return await _import_product_alone(ctx, row, identity)
 

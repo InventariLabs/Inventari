@@ -1,29 +1,17 @@
 """The over-receipt rule, in one place.
 
-A ramp receives what physically arrived, and the paperwork is sometimes
-wrong: twelve on the pallet, ten on the order. The rule that decides when
-that may be written was copied per door and each copy refused everything
-past the expected figure — while a correction of the same line accepted
-any amount an hour later.
+A surplus within the organization's over-receipt tolerance is allowed to anyone who may
+receive; past it needs ``warehouse:receive_over_tolerance``. Every door that raises a
+received quantity (scan, short receive, completion, order guard, positive correction)
+asks here.
 
-It lives here once: a surplus is allowed within the organization's
-over-receipt tolerance for anyone who may receive, and past that tolerance
-it needs the ``warehouse:receive_over_tolerance`` permission. Every door
-that raises a received quantity — the scan, the short receive, document
-completion, the order guard and a positive correction — asks this same
-question.
+Past an optional hard ceiling nobody may receive; empty means no ceiling, 0 means no
+surplus at all. On the receive screen and in the receiving session a permission holder
+is asked to confirm a surplus past tolerance (``OverReceiptRefusedError`` carries the
+question).
 
-The permission is not a blank cheque. Past an optional hard ceiling the
-organization sets, nobody may receive at all; an empty ceiling means none,
-while 0 means no surplus at all — the same 0 the tolerance reads. And the
-doors where a person states the number — the receive screen and the receiving
-session — ask the holder to confirm a surplus past the tolerance before it is
-written, naming the surplus and the line it lands on
-(``OverReceiptRefusedError`` carries the question, the door asks it).
-
-Quantities travel in the unit the caller works in; a caller that weighs
-against an order line converts its own side to the stock unit first, the
-way ``_po_receipt_guard`` already does.
+Quantities are in the caller's unit; against an order line the caller converts to the
+stock unit first, as ``_po_receipt_guard`` does.
 """
 
 from __future__ import annotations
@@ -54,20 +42,15 @@ if TYPE_CHECKING:
 #: ``module:warehouse`` through the module settings schema.
 TOLERANCE_SETTING_KEY = 'over_receipt_tolerance_percent'
 
-#: The setting past which nobody may receive, permission or not, in percent
-#: over the same basis the tolerance is measured against. 0 means no surplus
-#: at all; an empty value means no ceiling. The shape that read 0 as "no
-#: ceiling" is older than version 2 — ``migrate_ceiling_setting`` translates
-#: a blob written then.
+#: Percent, on the tolerance's basis, past which nobody may receive. 0 means no surplus,
+#: empty no ceiling. Before settings version 2, 0 meant no ceiling;
+#: ``migrate_ceiling_setting`` translates.
 CEILING_SETTING_KEY = 'over_receipt_ceiling_percent'
 
 #: The settings shape from which 0 in the ceiling means "no surplus at all".
 CEILING_ZERO_MEANS_NONE_SINCE = 2
 
-#: The reason code every surplus line carries. A short line names why with a
-#: code; a surplus line does the same, and the screens render the code's own
-#: label in the reader's language — a sentence stored beside it would reach
-#: every reader in English.
+#: The reason code every surplus line carries, rendered in the reader's language.
 SURPLUS_CODE = 'SURPLUS'
 
 
@@ -80,11 +63,9 @@ def is_surplus(
 ) -> bool:
     """Whether *quantity* is goods beyond what somebody promised.
 
-    A line whose expected quantity is only a count somebody typed
-    (``expected_is_count``) promised nothing, so receiving more than it is the
-    true count, not a surplus from the supplier. Only a receiving session reads
-    it that way: a picking session over a line that somehow carries the flag
-    still stops at the quantity it was asked for (*receiving* False).
+    A typed count (``expected_is_count``) promised nothing, so exceeding it is no
+    surplus. Only receiving reads it so: with *receiving* False a line still stops at
+    the quantity asked for.
     """
     if receiving and doc_line is not None and doc_line.expected_is_count:
         return False
@@ -96,8 +77,7 @@ async def over_receipt_tolerance_percent_async(
 ) -> Decimal:
     """The organization's over-receipt tolerance in percent, 0 by default.
 
-    A stored value that is not a number, or is negative, reads as no
-    tolerance — the safe side of the setting.
+    A non-numeric or negative stored value reads as no tolerance.
     """
     raw = await core_api.settings.get_async(
         db, org_id, 'warehouse', TOLERANCE_SETTING_KEY, default=0
@@ -112,10 +92,8 @@ async def over_receipt_tolerance_percent_async(
 class OverReceiptRefusedError(ValueError):
     """A surplus past the tolerance, refused for want of the permission.
 
-    The message is the refusal a reader without the permission gets.
-    *question* is what a holder of the permission is asked instead, at a
-    door where the person stating the number can answer: it names the
-    surplus and the line it lands on, in the reader's language.
+    The message is the refusal; *question* is what a permission holder is asked instead,
+    naming the surplus and line in the reader's language.
     """
 
     def __init__(self, message: str, *, question: str) -> None:
@@ -124,10 +102,10 @@ class OverReceiptRefusedError(ValueError):
 
 
 class SurplusNeedsConfirmationError(AppException):
-    """409 — a holder of the permission is asked before the surplus is written.
+    """409 — a permission holder is asked before the surplus is written.
 
-    The screen sends the same call again with the confirmation once the
-    reader answers; the refusal rolled back everything the call had begun.
+    The screen repeats the call with the confirmation; the refusal rolled everything
+    back.
     """
 
     def __init__(self, question: str) -> None:
@@ -140,10 +118,9 @@ class SurplusNeedsConfirmationError(AppException):
 def asking_the_holder(may_exceed: bool) -> Iterator[None]:
     """Turn a surplus refusal into a question for a holder of the permission.
 
-    A door where the person stating the number can answer passes
-    ``may_exceed and confirm_surplus`` down, so an unconfirmed holder meets
-    the same refusal as anyone else; here it becomes the question. Anyone
-    without the permission keeps the refusal.
+    A door that can ask passes ``may_exceed and confirm_surplus`` down, so an
+    unconfirmed holder is refused like anyone; here that becomes the question. Others
+    keep the refusal.
     """
     try:
         yield
@@ -182,11 +159,8 @@ def surplus_question(
 ) -> str:
     """The question a holder is asked: the surplus, and the line it lands on.
 
-    Every figure names its *unit* (a unit symbol), so an extra pack is not
-    read as an extra piece.
-
-    An order line is named by its order's number and its line number, the
-    way the order's own screen lists it (*order_label*).
+    Every figure names its *unit* symbol, so an extra pack is not read as a piece. An
+    order line is named by order number and line number (*order_label*).
     """
     lang = get_current_lang()
     suffix = f' {get_unit_label(unit, lang)}' if unit else ''
@@ -227,8 +201,7 @@ async def assert_under_ceiling_async(
 ) -> None:
     """Refuse *quantity* past the organization's hard ceiling, for anyone.
 
-    An empty ceiling means none. A stored value that is not a number reads
-    as 0 — no surplus at all — the safe side of a hard limit.
+    Empty means no ceiling; a non-numeric value reads as 0, no surplus.
     """
     raw = await core_api.settings.get_async(
         db, org_id, 'warehouse', CEILING_SETTING_KEY, default=None
@@ -251,12 +224,8 @@ async def assert_under_ceiling_async(
 
 
 def check_tolerance_below_ceiling(settings: dict[str, object]) -> None:
-    """Refuse a tolerance above a ceiling that is set.
-
-    The ceiling stops everyone, so a tolerance past it could never apply;
-    saving it without a word would leave the setting looking in force. An
-    empty ceiling means none, and then any tolerance stands; 0 is a ceiling
-    like any other, and the only tolerance it admits is 0.
+    """Refuse a tolerance above a ceiling that is set, since it could never apply. Empty
+    means no ceiling; 0 admits only tolerance 0.
     """
     raw_ceiling = settings.get(CEILING_SETTING_KEY)
     try:
@@ -275,12 +244,10 @@ def check_tolerance_below_ceiling(settings: dict[str, object]) -> None:
 def migrate_ceiling_setting(
     _organization_id: UUID, from_version: int, settings: dict[str, object]
 ) -> dict[str, object] | None:
-    """Read a saved ceiling of 0 as the no-ceiling it meant.
+    """Read a ceiling of 0 saved before version 2 as no ceiling.
 
-    The settings shape that read 0 as "no ceiling" is older than version 2,
-    where 0 now means no surplus at all. An organization that never set a
-    limit keeps receiving as it did: its 0 becomes the empty ceiling, which
-    still means none. A blob already at version 2 keeps its 0 as written.
+    Version 2 reads 0 as no surplus, so an older 0 becomes empty; a version 2 blob is
+    kept as written.
     """
     if from_version >= CEILING_ZERO_MEANS_NONE_SINCE:
         return None
@@ -309,13 +276,10 @@ async def order_surplus_async(
 ) -> tuple[str, str] | None:
     """The refusal and the holder's question for a surplus on an order line.
 
-    *quantity* is past *remaining*, what is left on the order line, both in
-    the product's stock unit: the question names that unit, taken from
-    *product_template_id*, or *uom_id* for a product that has none. ``None``
-    when the surplus may stand — the caller holds the permission, or it is
-    within the organization's tolerance; past the hard ceiling it is refused
-    for anyone, with no question to ask. Otherwise the refusal a reader
-    without the permission gets, and the question a holder is asked instead.
+    *quantity* is past *remaining* on the order line, both in the product's stock unit,
+    taken from *product_template_id*, or *uom_id* for a product that has none. ``None``
+    when the surplus may stand (permission held, or within tolerance). Past the hard
+    ceiling it is refused for anyone, with no question. Otherwise returns both.
     """
     await assert_under_ceiling_async(db, org_id, quantity=quantity, basis=remaining)
     if may_exceed:
@@ -359,13 +323,11 @@ async def assert_over_receipt_allowed_async(
 ) -> None:
     """Refuse *quantity* past *basis* when the caller may not exceed tolerance.
 
-    *quantity* is what the line would stand at after this action, and
-    *basis* is what the rule measures it against — the line's expected
-    quantity, or what is left on the order line when the document line
-    names one (*order_line_id*). The permission lifts the tolerance up to
-    the organization's hard ceiling, if one is set. *product* and the
-    order line name what a holder is asked about, in the unit *uom_id* —
-    with none, in the stock unit of *product_template_id*.
+    *quantity* is what the line would stand at after this action; *basis* is its
+    expected quantity, or what is left on the order line it names (*order_line_id*). The
+    permission lifts the tolerance up to the hard ceiling. *product* and the order line
+    are what a holder is asked about, in *uom_id*, else the stock unit of
+    *product_template_id*.
     """
     if quantity <= basis:
         return

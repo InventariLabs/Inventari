@@ -57,13 +57,11 @@ async def _record_the_goods_stand_in(
 ) -> UUID | None:
     """The record a return line takes from: the line's, or the one holding the rest.
 
-    A transfer moves the record its line names to the target shelf. A return
-    of part of it moves that same record back and leaves the rest on the
-    target shelf under a record of its own, so the line's record stands apart
-    from the goods: taken at its word, a second return or an undo naming it
-    would be refused as taking from the wrong shelf. When the line's record has
-    left the shelf the return takes from, the same goods are looked for
-    there: same card, batch, owner and expiry, holding enough.
+    A transfer moves the line's record to the target shelf, and a part returned leaves
+    the rest there under another record. When the line's record has left the shelf the
+    return takes from, the same goods are looked for there (card, batch, owner, expiry,
+    holding enough), so a second return or an undo is not refused as taking from the
+    wrong shelf.
     """
     if not dt.is_transfer(original.type) or orig_line.item_id is None:
         return orig_line.item_id
@@ -113,9 +111,8 @@ async def create_return(
     notes: str | None = None,
     reason_code: str | None = None,
 ) -> Document:
-    # Serialise returns against the same original: two concurrent returns
-    # would each read "still there" before either wrote, and both pass the
-    # bound. Same shape as the correction service.
+    # Serialise returns of one original: two concurrent ones would each read "still
+    # there" and both pass the bound.
     await acquire_advisory_lock(db, f'document_return:{original_id}')
     original = await get_document(db, org_id, original_id)
     if not original:
@@ -144,11 +141,8 @@ async def create_return(
     # confirmation draws its number (see document_numbering_service).
     number = temporary_number()
 
-    # The goods go back the way they came, so the places swap: a receipt's
-    # return leaves from where the goods landed, a transfer's goes back to
-    # where it started, and a delivery's return - a receipt - comes in to
-    # the shelf the delivery took them from. A receipt's place is its
-    # target; left in the source field, the receipt's planning never read it.
+    # The goods go back the way they came, so the places swap; a delivery's return is a
+    # receipt, whose place is its target.
     source_loc = original.target_location_id
     target_loc = original.source_location_id
 
@@ -191,11 +185,9 @@ async def create_return(
         # returned in full, or corrected away, has nothing left to send back.
         left = await reversible_quantity_async(db, org_id, orig_line)
 
-        # The unit's own step, as the document form's own door asks it: a
-        # return of 1.5 of something counted in pieces is half a piece
-        # leaving the shelf. This path builds its lines by hand, so the
-        # question has to be asked here too. All that is left is the posted
-        # figure, such as an opened package's 0.8, and goes back as it is.
+        # The form's precision rule, asked here because these lines are built by hand.
+        # Returning all that is left is exempt: it may be a posted figure such as an
+        # opened package's 0.8.
         if orig_line.uom_id is not None and return_qty != left:
             await core_api.uoms.validate_quantity_precision_async(
                 db, orig_line.uom_id, return_qty, org_id
@@ -239,11 +231,8 @@ async def create_return(
         changed_at=return_doc.created_at,
     )
 
-    # The pointer to the receipt/transfer this return reverses. Screens and
-    # the printout name the original from it, in the reader's own language —
-    # which is why the return stores no note sentence: one written here is
-    # stored once and then reaches every reader, whatever language each of
-    # them reads in.
+    # Screens and printout name the original from this link in the reader's language, so
+    # the return stores no note.
     relation = DocumentRelation(
         source_document_id=original.id,
         target_document_id=return_doc.id,
@@ -269,11 +258,8 @@ async def create_return(
     )
 
     await db.flush()
-    # Read the return back the way a GET would, not by refreshing the object
-    # we just built. Its lines sit in the identity map with their unit never
-    # loaded, and touching ``line.uom`` lazily inside an async session is an
-    # error, not a query — the response crashed on the way out, after the
-    # return had already been written. (Same shape as the correction service.)
+    # Read back as a GET would: the built object's lines have no unit loaded, and a lazy
+    # load fails in an async session.
     return_doc = (
         (
             await db.execute(
@@ -287,9 +273,7 @@ async def create_return(
         .one()
     )
     await _announce_return(db, org_id, return_doc, original.id)
-    # The response is a read of the return, so it carries the same pointer
-    # the read path attaches: the screens name the original from it, in the
-    # reader's language.
+    # The same pointer the read path attaches.
     return_doc.return_of_id = original.id  # type: ignore[attr-defined]
     return_doc.return_of_number = original.number  # type: ignore[attr-defined]
 
@@ -316,11 +300,11 @@ def _goods(line: DocumentLine) -> tuple[object, ...]:
 def return_links(
     lines: Sequence[DocumentLine],
 ) -> list[tuple[tuple[object, ...], UUID]]:
-    """The original line each line of a return gives back, read before the lines are rewritten.
+    """The original line each line of a return gives back, read before the lines are
+    rewritten.
 
-    The edit form sends a draft's lines back whole, and the document writes
-    them anew; the link to the line a return gives back is not on the wire,
-    so a return saved from the form stopped counting against its original.
+    The edit form writes a draft's lines anew and does not carry this link, without
+    which a saved return stops counting against its original.
     """
     return [
         (_goods(line), line.corrects_line_id)
@@ -334,8 +318,7 @@ def relink_return_lines(
 ) -> None:
     """Give each rewritten line the link of the old line that carried the same goods.
 
-    A line whose goods no old line carried stays without one, as a line
-    added to a return always has.
+    A line whose goods no old line carried stays without one, like an added line.
     """
     free = list(links)
     for line in lines:
@@ -351,11 +334,10 @@ async def keep_return_within_left_async(
 ) -> None:
     """Refuse a return draft whose lines give back more than their original has left.
 
-    ``create_return`` asks this line by line before it writes. A return also
-    comes about as a copy of another one, and changes in the edit form; both
-    are asked here, after the draft's lines are flushed, so the remainder
-    counts them as it counts every return not cancelled. Behind the same lock
-    as ``create_return``, so two of them cannot each read "still there".
+    For returns made by copying or changed in the edit form (``create_return`` asks line
+    by line). Call after the draft's lines are flushed, so they count like every return
+    not cancelled. Takes ``create_return``'s lock, so two cannot each read "still
+    there".
     """
     taken: dict[UUID, Decimal] = {}
     for line in return_doc.lines:
@@ -400,11 +382,9 @@ async def keep_the_copy_a_return_async(
 ) -> None:
     """Make *copy* a return of the document *source* returns, line for line.
 
-    A copy written as an ordinary document named no receipt and took nothing
-    from what was left to return, so returns could add up past what the
-    receipt brought in. It names the same original, its lines give back the
-    lines the source's did, and it is refused when those have too little left.
-    A *source* that returns nothing is left alone.
+    Otherwise returns could add up past what the receipt brought in. The copy names the
+    same original, its lines give back the source's lines, and it is refused when those
+    have too little left. A *source* that returns nothing is left alone.
     """
     returned_id = getattr(source, 'return_of_id', None)
     if returned_id is None:

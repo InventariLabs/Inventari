@@ -75,6 +75,29 @@ describe("StockMoveCards", () => {
     expect(screen.getByText(/^\+/)).toBeInTheDocument();
   });
 
+  it("keeps reading an imported correction as one, under its import", () => {
+    render(
+      <StockMoveCards
+        moves={[
+          {
+            ...issue,
+            reference_type: "import",
+            reference_id: "item-1",
+            from_location_id: null,
+            from_location_name: null,
+            to_location_id: "l1",
+            to_location_name: "Aisle 1",
+            reason: "correction",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Import")).toBeInTheDocument();
+    expect(screen.getByText("Correction")).toBeInTheDocument();
+    expect(screen.queryByText("outside")).not.toBeInTheDocument();
+  });
+
   it.each([true, false])(
     "names both dates of a movement filed under another day (product %s)",
     (showProduct) => {

@@ -10,6 +10,7 @@ is never counted as "0 discrepancies".
 from decimal import Decimal
 from uuid import uuid4
 
+import pytest
 from fastapi import status
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
@@ -154,6 +155,69 @@ class TestTheCountAgreesWithTheDialog:
         assert [item['item_name'] for item in report['tolerated_items']] == [
             weighed_item.name
         ]
+
+    @pytest.mark.parametrize('apply_adjustments', [True, False])
+    def test_the_report_read_later_is_the_one_the_closing_gave(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_storage_location: StorageLocation,
+        test_items_batch: list[Item],
+        test_user: User,
+        apply_adjustments: bool,
+    ) -> None:
+        """One count, one report: only the number of rows the closing overwrote
+        is its own, and it is 0 for a count closed without posting."""
+        stock_take = StockTake(
+            user_id=test_user.id,
+            organization_id=test_items_batch[0].storage_location.organization_id,
+            storage_location_id=test_storage_location.id,
+            name='Read twice',
+            status=StockTakeStatus.IN_PROGRESS,
+            tolerance_percent=10,
+            require_full_count=False,
+        )
+        db_session.add(stock_take)
+        db_session.flush()
+        rows = [
+            StockTakeItem(
+                stock_take_id=stock_take.id,
+                item_id=item.id,
+                item_name=item.name,
+                system_quantity=Decimal(str(item.quantity)),
+            )
+            for item in test_items_batch
+        ]
+        db_session.add_all(rows)
+        db_session.commit()
+        counted = client.patch(
+            f'/api/v1/stock-takes/{stock_take.id}/items/{rows[0].id}/count',
+            headers=auth_headers,
+            json={'counted_quantity': float(test_items_batch[0].quantity) * 1.05},
+        )
+        assert counted.status_code == status.HTTP_200_OK
+
+        closing = client.post(
+            f'/api/v1/stock-takes/{stock_take.id}/complete',
+            headers=auth_headers,
+            json={'apply_adjustments': apply_adjustments},
+        )
+        assert closing.status_code == status.HTTP_200_OK, closing.text
+        later = client.get(
+            f'/api/v1/stock-takes/{stock_take.id}/report', headers=auth_headers
+        )
+        assert later.status_code == status.HTTP_200_OK
+
+        given, read = closing.json(), later.json()
+        assert given.pop('discrepancies') == (1 if apply_adjustments else 0)
+        assert read.pop('discrepancies') == 1
+        assert (given['total_items'], given['counted_items']) == (len(rows), 1)
+        assert given['progress_percent'] == pytest.approx(100 / len(rows))
+        for report in (given, read):
+            for listed in ('all_items', 'discrepancy_items', 'tolerated_items'):
+                report[listed].sort(key=lambda row: row['id'])
+        assert given == read
 
     def test_list_card_counts_differences_not_explanations(
         self,

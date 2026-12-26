@@ -5,7 +5,10 @@ import {
   equipmentAssetsApi,
   type EquipmentAssetItem,
 } from "@/modules/equipment/api/equipment_assets";
-import { getEquipmentMeta } from "@/modules/equipment/components/assetUtils";
+import {
+  getEquipmentMeta,
+  isGone,
+} from "@/modules/equipment/components/assetUtils";
 
 /**
  * The parts of one category's bar, each asset counted in exactly one: issued,
@@ -43,7 +46,7 @@ function segmentOf(
   const held = asset.holder_name != null;
   const { status } = getEquipmentMeta(asset);
   if (held) return "issued";
-  if (status === "RETIRED") return null;
+  if (status === "RETIRED" || isGone(asset)) return null;
   if (status === "MAINTENANCE") return "service";
   if (status === "OUT_OF_USE") return "out";
   if (warrantyEnding.has(asset.id)) return "warn";
@@ -54,7 +57,7 @@ function segmentOf(
  * The fleet by category. Pure, so the rule for which part an asset counts in
  * is tested without a server.
  *
- * Retired assets are out of the fleet. Rows run largest first; equal counts
+ * Retired and gone assets are out of the fleet. Rows run largest first; equal counts
  * go by name, and the row of uncategorised assets comes last.
  */
 export function bucketFleet(

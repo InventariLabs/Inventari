@@ -61,7 +61,8 @@ test.describe("Maker — BoM entry from item view", () => {
       .filter({ hasText: itemName });
     await expect(itemNameCell).toBeVisible({ timeout: 15000 });
     const card = await openProductCard(page, itemName);
-    await card.getByRole("button", { name: "Edit", exact: true }).click();
+    await card.getByRole("button", { name: "Edit product" }).click();
+    await page.getByRole("button", { name: /^More details/ }).click();
 
     const entryLink = page.getByTestId("maker-bom-entry-link");
     await expect(entryLink).toBeVisible({ timeout: 5000 });

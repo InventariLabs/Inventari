@@ -1,16 +1,8 @@
-"""The words that differ between the two WMS directions, in one place.
+"""The words that differ between picking and receiving, in one place.
 
-Picking and receiving run on the same tables, the same lifecycle and the
-same wire shapes — a session, its lines, scan, skip, undo, complete, cancel.
-What differs is vocabulary: the stored name of a short terminal status, the
-field a counted quantity travels under. Those words were copied into every
-twin function, and the copies drifted: the empty-session guard and the undo
-filter each landed on one side only. They live here once so the machines in
-``_wms_session_ops`` and ``_wms_scan_ops`` are written once.
-
-A fully resolved line is stored as ``picked`` for both directions — it is
-one column in one table — while the wire word differs; ``done_word`` carries
-the wire word and the machine keeps the stored one.
+Both share tables, lifecycle and wire shapes, so ``_wms_session_ops`` and
+``_wms_scan_ops`` are written once. A fully resolved line is stored as
+``picked`` in both (one column); ``done_word`` is the wire word.
 """
 
 from __future__ import annotations

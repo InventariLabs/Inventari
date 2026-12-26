@@ -1,11 +1,8 @@
 """Which rate goods take: a product's own, or its category's.
 
-The organization keeps its rates in ``tax_rates``; a product or a category
-names one of them in ``tax_rate_assignments``. A product's own row wins; a
-product without one takes the rate of the category its records are filed
-under (``core_api.items.inherited_category_async`` — the category most of
-them carry), and with neither the document's default stands. Nothing here
-writes to a line: the document workflow asks, and decides.
+``tax_rate_assignments`` names them. A product's own row wins; otherwise the
+category most of its records are filed under (``inherited_category_async``);
+with neither, the document's default. Nothing here writes to a line.
 """
 
 from collections.abc import Iterable
@@ -26,8 +23,7 @@ async def product_tax_rates_async(
 ) -> dict[UUID, Decimal]:
     """The rate each product names, by its own row or its category's.
 
-    Products naming nothing are absent from the answer — the caller's
-    default applies to them.
+    Products naming nothing are absent: the caller's default applies.
     """
     wanted = {tid for tid in template_ids if tid is not None}
     if not wanted:
@@ -90,8 +86,7 @@ async def name_rate_async(
 ) -> None:
     """Make one product or one category name *tax_rate_id*; ``None`` clears it.
 
-    The caller has checked that the rate, the product or the category are
-    the organization's to name.
+    The caller has checked the rate and the target are the organization's.
     """
     row = await _assignment_async(
         db,

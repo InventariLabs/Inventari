@@ -99,20 +99,18 @@ if TYPE_CHECKING:
 
 
 class WmsSessionActiveError(ValueError):
-    """Raised when a document transition is blocked because a WMS session
-    is still open. Carries the session count and the direction's own word,
-    so the sentence the reader gets names the kind of session standing in
-    the way, and receiving has its own sentence, not picking's, and
-    no session id, which meant nothing to a worker reading the document
-    page."""
+    """Raised when a document transition is blocked because a WMS session is still open.
+
+    Carries the session count and direction, so the message names picking or receiving,
+    with no session id (meaningless to the reader).
+    """
 
 
 def _session_kind(session: WmsPickSession) -> str:
     """The direction a session runs in.
 
-    Receiving marks its rows ``direction: inbound`` and picking marks none;
-    this is the same read ``list_sessions_for_document_async`` makes of
-    them, so the list and the refusal cannot name a session differently.
+    Receiving marks rows ``direction: inbound``, picking marks none;
+    ``list_sessions_for_document_async`` reads it the same way.
     """
     meta = session.meta_data or {}
     return 'receiving' if meta.get('direction') == 'inbound' else 'picking'
@@ -135,18 +133,11 @@ async def _check_no_active_wms_sessions(
 ) -> None:
     """Block document transitions while WMS sessions are active.
 
-    Raises ``WmsSessionActiveError`` so the router can return a 409
-    with a structured payload (code=WMS_SESSION_ACTIVE, message naming
-    the kind of session in the way).
-
-    A session over several dispatches lets each go once all of its lines
-    are resolved, so the one picked first completes while the session goes
-    on for the rest — the same moment a session over that document alone
-    would have closed.
-
-    A session nobody is working in — its sheet closed, or idle past the
-    organization's time — blocks nothing: it lets the document go with what
-    was scanned (see ``_wms_session_release``).
+    Raises ``WmsSessionActiveError``, which the router returns as a 409 with code
+    ``WMS_SESSION_ACTIVE``. A multi-dispatch session lets a document go once all its
+    lines are resolved. A session nobody is working in (sheet closed, or idle past the
+    organization's time) blocks nothing and lets the document go with what was scanned
+    (``_wms_session_release``).
     """
     holding = (
         await db.scalars(
@@ -164,15 +155,12 @@ async def _check_no_active_wms_sessions(
         elif not await document_lines_resolved_async(db, session.id, doc_id):
             active.append(session)
         elif await _destination_awaited(db, session):
-            # A transfer whose last line is answered still waits for the
-            # destination label; completing now would book the goods onto a
-            # shelf nobody confirmed.
+            # A transfer whose last line is answered still waits for the destination
+            # label.
             active.append(session)
         elif _session_kind(session) == 'picking':
-            # Letting go of a document while the session goes on for the
-            # others is a closing for this document: the batches its lines
-            # were picked from are written to them, so completion books
-            # those and not the strategy's.
+            # Letting one document go closes it: write the picked batches to its lines,
+            # so completion books those, not the strategy's.
             document_lines = await db.scalars(
                 select(WmsPickLine)
                 .join(DocumentLine, DocumentLine.id == WmsPickLine.document_line_id)
@@ -185,10 +173,8 @@ async def _check_no_active_wms_sessions(
     if not active:
         return
     kinds = {_session_kind(session) for session in active}
-    # A document takes one direction of sessions only — ``start`` decides
-    # it from the document's type — and the start guard keeps one open at a
-    # time, so the kinds agree. A set that does not is read as picking, the
-    # wording every refusal carried before receiving shared the guard.
+    # A document takes one direction of sessions, so kinds agree; a mixed set reads as
+    # picking.
     key = (
         'document_wms_receiving_active'
         if kinds == {'receiving'}
@@ -206,15 +192,10 @@ async def _refuse_unanswered_skips_async(
 ) -> None:
     """Refuse a completion that would book a skipped session line in full.
 
-    A skip writes no discrepancy code on the document line, so a line the
-    summary never answered looks like one nobody touched, and
-    ``complete_as_planned`` books such a line as delivered in full. The
-    refusal reads the session instead: a line whose session skipped it and
-    that still carries no reason, or only the one its held goods were drafted
-    under, is waiting for its answer, however the completion is worded. A
-    body that answers the line itself is that answer.
-    Sessions from before the document's last confirmation and cancelled ones
-    say nothing about its lines now.
+    A skip writes no discrepancy code on the document line, so ``complete_as_planned``
+    would book it as delivered. A line its session skipped, with no reason or only the
+    held goods' drafted one, must be answered in the body. Cancelled sessions and those
+    before the last confirmation do not count.
     """
     answered = {
         execution.line_id
@@ -256,10 +237,8 @@ async def _refuse_unanswered_skips_async(
 async def _emit_document_confirmed(
     db: AsyncSession, org_id: UUID, doc: Document
 ) -> None:
-    """Publish ``document.confirmed`` on the same transaction as the status flip.
-
-    Mirrors the COMPLETED/CANCELLED outbox pattern: a crash
-    between commit and publish cannot lose DOCUMENT_CONFIRMED.
+    """Publish ``document.confirmed`` in the same transaction as the status flip
+    (outbox), so a crash cannot lose it.
     """
     await emit_transactional_safe(
         db,
@@ -271,14 +250,8 @@ async def _emit_document_confirmed(
 def _require_stock_rows_on_lines(doc: Document) -> None:
     """Refuse to commit a document whose lines have nothing to take.
 
-    A document that takes goods off a shelf moves stock by record, and its
-    executors refuse a line naming only a product — except scrap, which used
-    to skip the whole stock block and let the document close as COMPLETED,
-    writing off goods that never left the shelf.
-
-    Confirmation is where this belongs: a draft may still be half-written, but
-    confirming reserves the stock and promises the movement. Refusing here
-    means the promise is never made, rather than broken two steps later.
+    Documents taking goods off a shelf move stock by record. Checked at confirmation,
+    which reserves stock and promises the movement; a draft may still be half-written.
     """
     if not dt.requires_stock_row(doc.type):
         return
@@ -301,19 +274,10 @@ def _require_stock_rows_on_lines(doc: Document) -> None:
 def _require_positive_quantities(doc: Document) -> None:
     """Refuse to commit a document carrying a line of zero or less.
 
-    Every door that writes a line asks this already — ``DocumentLineCreate``
-    declares ``expected_quantity`` as ``Field(gt=0)`` and the quantity field
-    on screen carries a ``min`` from its unit. Line import wrote straight to
-    the table and so walked past both, and a single negative line does not
-    lie idle: "Plan", "received X of Y" and the picking screens are plain
-    sums, so a receipt of 5 + 2 + (-5) declared a plan of 2 and reported a
-    complete receipt after two of seven units.
-
-    Which types may is the type's own business (``allows_negative_quantity``):
-    a correction's lines are deltas and a delta of -2 is the document.
-
-    Confirming is where this belongs for a line that is already in the table:
-    a draft may still be half-written, but confirming promises the movement.
+    Screen totals are plain sums, so a negative line makes an incomplete receipt read
+    complete; line writers may bypass the schema's ``gt=0``. Types that may are
+    ``allows_negative_quantity`` (corrections are deltas). Checked at confirmation; a
+    draft may still be half-written.
     """
     if dt.allows_negative_quantity(doc.type):
         return
@@ -332,15 +296,11 @@ async def _require_products_on_receipt_lines(
 ) -> None:
     """Refuse to take goods into stock under words no product stands behind.
 
-    A receipt line typed by hand names a record, a product, or a code the list
-    knows; the code is settled onto the line as the product it stands for.
-    The form offers to make a typed name a product, so the refusal names the
-    lines the reader has to fix.
+    A receipt line needs a record, a product, or a known code, which is settled onto the
+    line as its product. The refusal names the lines to fix.
 
-    Asked at confirmation, where the receipt commits, and again at posting
-    (*posting*), for a receipt confirmed before the rule: its lines can no
-    longer change, and posting is what puts the words on the shelf. A line
-    that brings nothing is not posted and is not asked.
+    Asked at confirmation, and again at posting (*posting*) for receipts confirmed
+    before the rule. A line bringing nothing is not asked.
     """
     if not dt.is_receipt(doc.type) or doc.stock_already_applied:
         return
@@ -380,28 +340,21 @@ async def confirm_document(
 ) -> Document:
     """Confirm a draft: give it a number, reserve its stock, gate its approval.
 
-    ``complete_on_approval`` records that the caller is the one-step action:
-    when an approval stands between the confirmation and the posting, the
-    approval completes the document rather than handing it back to the reader
-    (see ``confirm_after_approval``).
+    ``complete_on_approval`` marks the one-step action: an approval in the way then
+    completes the document itself (``confirm_after_approval``).
 
-    ``precheck_correction_records`` asks a correction's records whether they can
-    take its delta before the number is drawn. A caller that completes in the
-    same transaction (undo) turns it off: the completion asks the same
-    question and a refusal there takes the number back with the rest.
+    ``precheck_correction_records`` asks a correction's records whether they can take
+    its delta before the number is drawn. Undo turns it off: its completion in the same
+    transaction asks the same, and a refusal takes the number back.
 
-    An assistant account confirms only into a hold: with no module to hold the
-    document for a person, the confirmation is refused. An approval then
-    leaves the document confirmed rather than posted, so the goods are counted
-    in by whoever receives them.
+    An assistant account confirms only into a hold: with no module to hold the document
+    for a person, it is refused. Its approval leaves the document confirmed, not posted,
+    for whoever receives the goods.
 
-    Nothing is committed here: the caller owns the transaction, so the
-    one-step action writes nothing until both halves have succeeded.
+    Does not commit: the caller owns the transaction.
     """
 
-    # Under the row's lock, like completion takes it: the status is read
-    # only after the wait, so a confirm racing a cancel or a completion
-    # sees what the other left behind.
+    # Status is read only after the lock wait, so a racing cancel or completion is seen.
     doc = await _get_doc_for_update(db, org_id, doc_id)
     await _check_document_period_open(db, org_id, doc)
     if doc.status == DocumentStatus.CONFIRMED.value:
@@ -445,13 +398,9 @@ async def confirm_document(
     await _require_products_on_receipt_lines(db, doc, posting=False)
     if precheck_correction_records and doc.type == dt.CORRECTION:
         await require_correction_fits_records(db, doc)
-    # The number is given out here, where the draft becomes a document of
-    # the register. A draft written and thrown away costs nothing (it never
-    # held a number), and the number drawn now carries the period the
-    # document is dated to *today* — the date a draft is free to move
-    # while it is still a plan. A document that already carries a number —
-    # one written before numbering moved to confirmation, or rejected back
-    # to a draft after it was given out — keeps the number it has.
+    # The number is drawn here for the date the document has now, so discarded drafts
+    # cost none. One already numbered (before this rule, or sent back from rejection)
+    # keeps its number.
     if is_temporary_number(doc.number):
         type_config = await get_type_config(db, org_id, dt.normalize(doc.type))
         doc.number = await generate_number(
@@ -462,12 +411,9 @@ async def confirm_document(
             doc.scheduled_date,
         )
 
-    # Last of the rules, and before the stock is reserved. The checks see
-    # the number the document will carry — the approvals module raises its
-    # request under it — and a refusal takes the number back with the rest of
-    # the transaction. A module may hold the document instead — the approvals
-    # module does, when the profile or its workflow asks for a sign-off — and
-    # the confirmation then parks it.
+    # Last rule, before stock is reserved: checks see the final number (approvals raises
+    # its request under it) and a refusal takes it back. A module may hold the document
+    # instead.
     holder = await run_pre_post_checks_async(
         db,
         org_id,
@@ -487,9 +433,8 @@ async def confirm_document(
     doc.confirmed_at = confirmed_at
 
     if holder is not None:
-        # The stamp stays with the hand that confirmed the document and sent
-        # it to wait. The release is a moment of its own — the approval's
-        # decision names the approver.
+        # The stamp stays with whoever confirmed; the approval's decision names the
+        # approver.
         doc.status = DocumentStatus.PENDING_APPROVAL.value
         doc.held_by = holder
     else:
@@ -565,14 +510,11 @@ async def _post_the_stock_of(
 
     await _check_no_active_wms_sessions(db, org_id, doc_id, user_id)
 
-    # A document waiting for a module is not posted until that module lets it
-    # go; the scanning sessions ask the same. Whatever else a module wants
-    # of the posting it says in its pre-post check below.
+    # A held document is not posted until the module releases it, as in scanning
+    # sessions.
     await refuse_while_held_async(db, org_id, doc)
 
-    # Written ahead of the stock, in the same transaction: a posting that
-    # fails below takes the hand-over with it, so no shipment ever records
-    # goods that did not leave.
+    # Ahead of the stock in one transaction, so a failed posting records no shipment.
     shipment = (
         await record_shipment_async(db, doc, user_id, execution_data.shipment)
         if execution_data is not None and execution_data.shipment is not None
@@ -584,15 +526,10 @@ async def _post_the_stock_of(
     _apply_execution_quantities(doc, execution_data)
     await assert_packed_within_done_async(db, doc)
     await _require_products_on_receipt_lines(db, doc, posting=True)
-    # The last door onto the shelf asks the receiving screens' question: a
-    # product taken by earliest expiry may not arrive undated, where it
-    # would sort behind every dated record of it.
+    # The last door onto the shelf: a FEFO product may not arrive undated.
     await assert_receipt_lines_dated_async(db, org_id, doc)
-    # Asked again on the way out: confirmation weighed what the document
-    # expected to bring, and completion is free to say a different number.
-    # A line with no order link is weighed against its own expectation
-    # through the over-receipt tolerance; an order-linked one by the orders
-    # module's pre-post check, asked just below.
+    # Asked again, as completion may name another number than confirmation weighed;
+    # order-linked lines go to the orders module's pre-post check below.
     await assert_receipt_over_receipts_allowed_async(
         db, org_id, doc, may_exceed=may_exceed_over_receipt
     )
@@ -605,9 +542,8 @@ async def _post_the_stock_of(
         may_exceed_over_receipt=may_exceed_over_receipt,
     )
 
-    # A lot arriving with another date than it is on record with is asked
-    # about before anything is written; then each line that arrived in several
-    # lots becomes one line per lot, which is what stock is booked from.
+    # A lot with another date than on record is asked about before anything is written;
+    # then each multi-lot line is split per lot.
     lot_answers = await assert_lot_expiries_agree_async(db, org_id, doc)
     await split_lines_by_lot_async(db, doc)
     await write_lot_answers_async(db, doc, lot_answers, user_id)
@@ -623,11 +559,8 @@ async def _post_the_stock_of(
         ),
     )
 
-    # What the document is worth is now what it delivered. Until this point
-    # the value was the plan's, recomputed only when a draft was written or a
-    # correction raised — so a partial delivery kept the whole order's value,
-    # and the shortfall was counted in the register and read by the approval
-    # threshold as goods that never came.
+    # From here the value is what was delivered, not planned; the register and approval
+    # threshold read it.
     recompute_document_values(doc, executed=True)
 
     previous_status = doc.status
@@ -646,9 +579,8 @@ async def _post_the_stock_of(
 
     backorder = await maybe_create_backorder(db, doc, org_id, user_id)
 
-    # The order counts the goods in this transaction rather than when the
-    # completion event is delivered seconds later: the order screen opened
-    # straight after posting still said nothing had arrived.
+    # The order counts the goods in this transaction, not when the event is delivered
+    # later.
     po_line_ids = [
         line.source_po_line_id for line in doc.lines if line.source_po_line_id
     ]
@@ -668,11 +600,7 @@ async def _post_the_stock_of(
         await db.flush()
         await orders.count_received_async(db, org_id, po_line_ids)
 
-    # Confirming was logged; executing was not — so the log held documents
-    # that were created and changed and never appeared to have moved
-    # anything, while the goods had left the shelf. This is the step the
-    # stock actually turns on, which makes it the one entry that cannot be
-    # inferred from the others.
+    # The step stock actually moves on.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -718,15 +646,12 @@ async def complete_document(
 ) -> Document:
     """Post a confirmed document's stock.
 
-    Like ``confirm_document`` it leaves the commit to the caller: the one-step
-    action and an approval that releases a document waiting on it run this
-    half in their own transaction and commit once, together with everything
-    else.
+    The caller commits, as with ``confirm_document``: the one-step action and an
+    approval release run this in their own transaction.
     """
 
-    # Everything up to the commit reads the same organization, units and shelves
-    # for each line, and appends a movement, a layer and two journal rows per
-    # line: the reads are answered once and the appended rows written as sets.
+    # Lines repeat the same reads and append rows: reads are answered once, rows written
+    # as sets.
     async with core_api.stock.posting_scope_async(db):
         doc, backorder = await _post_the_stock_of(
             db,
@@ -753,12 +678,8 @@ async def complete_document(
     return doc
 
 
-#: Statuses a document can still be cancelled from.
-#:
-#: The screen offers the action from its own copy of this list — see
+#: Statuses a document can still be cancelled from; the screen keeps the same list in
 #: ``frontend/src/modules/warehouse/components/DocumentActionButtons.tsx``.
-#: Both places carry the same statuses, so a document holding its reservation
-#: over a whole shelf can always be cancelled from the screen that shows it.
 CANCELLABLE_STATUSES = frozenset(
     {
         DocumentStatus.DRAFT.value,
@@ -788,16 +709,12 @@ async def cancel_document(
 ) -> Document:
     """Cancel a document, giving back what it holds.
 
-    ``module`` names the module cancelling it through ``warehouse_api``; the
-    journal entry carries it beside the user. ``reason`` is what the person
-    gave for cancelling, kept in the journal beside the event. ``may_manage``
-    is the caller's ``warehouse:manage`` right; without it, a member cancels
-    only an empty receipt they started or a receipt an assistant drafted.
+    ``module`` names the module cancelling through ``warehouse_api``, journaled beside
+    the user, as is ``reason``. ``may_manage`` is ``warehouse:manage``; without it a
+    member cancels only an empty receipt they started or one an assistant drafted.
     """
-    # Under the row's lock, like confirm and completion: cancelling
-    # decides on the status it read after the wait, so a cancel cannot
-    # close a document another door has just moved, and the anchors it
-    # takes afterwards are waited for in the same order everywhere.
+    # Under the row's lock, so a cancel cannot close a document another door just moved,
+    # and anchors are waited for in the same order everywhere.
     doc = await _get_doc_for_update(db, org_id, doc_id)
     if not (
         may_manage
@@ -815,9 +732,7 @@ async def cancel_document(
     previous_status = doc.status
     released = False
     if previous_status in RESERVING_STATUSES:
-        # Only the types that hold a reservation give one back: a receipt
-        # parked at CONFIRMED holds nothing, and saying it "went back to
-        # the shelf" promises a return that never happens.
+        # Only types that hold a reservation give one back.
         released = dt.needs_quant_reservation(doc.type)
         if released:
             await _release_quants_for_doc(db, doc)
@@ -837,20 +752,13 @@ async def cancel_document(
         changed_at=cancelled_at,
     )
 
-    # A module that holds documents drops what it keeps about this one —
-    # the approvals module withdraws the open request, so its queue does not
-    # ask anybody to decide on a document that is gone. It is told once the
-    # cancellation is flushed: taking a hold back re-reads the row, and a
-    # document still waiting there would be released as confirmed on its way
-    # out, a step nobody took.
+    # Modules drop what they keep (an open approval request). Told after the flush:
+    # taking a hold back re-reads the row, and one still waiting would be released as
+    # confirmed.
     await db.flush()
     await notify_withdrawn_async(db, org_id, doc_id, user_id)
 
-    # Confirming and executing were logged; cancelling was not — so a
-    # withdrawal left the organization log silent and, with no
-    # ``cancelled_by``/``cancelled_at`` on the row, nobody could later say
-    # who took the document out of the books and when. The entry carries
-    # both (its own ``user_id`` and ``created_at``), like the others.
+    # The row has no ``cancelled_by``/``cancelled_at``; this entry is the record.
     reason_text = (reason or '').strip() or None
     await core_api.audit_log.log_action_async(
         db,
@@ -888,14 +796,12 @@ async def cancel_document(
 
 
 def _member_may_discard_empty_receipt(doc: Document, user_id: UUID) -> bool:
-    """An empty receipt may be discarded by the person who started it.
+    """An empty receipt may be discarded by the person who started it (created or
+    confirmed it).
 
-    Cancelling a confirmed document is a manager's act, because it gives back
-    what the document holds. A receipt holds no stock, and when nothing has
-    been counted it records no work either: leaving it to a manager strands a
-    confirmed, numbered receipt over an order that reads it as in transit. The
-    starter is the person who created or confirmed it; a line with anything
-    done or held is somebody's work and stays a manager's to cancel.
+    Cancelling a confirmed document is otherwise a manager's act, but an empty receipt
+    holds no stock and records no work, and left open shows its order as in transit. A
+    line with anything done or held stays a manager's.
     """
     if not dt.is_receipt(doc.type):
         return False
@@ -914,8 +820,7 @@ async def _member_may_refuse_prepared_receipt_async(
 ) -> bool:
     """A receipt an assistant drafted may be refused by any member.
 
-    With nothing holding it, the draft is approved by whoever confirms it, a
-    member's right; saying no to it takes no more than saying yes.
+    Confirming it is a member's right, so refusing it is too.
     """
     return (
         dt.is_receipt(doc.type)
@@ -929,9 +834,8 @@ async def _member_may_refuse_prepared_receipt_async(
 def _held_by(doc: Document, module: str) -> bool:
     """Whether this module is the one the document waits for.
 
-    A document parked before ``held_by`` existed names nobody and is taken
-    as anybody's to release; the migration that added the column named the
-    approvals module on every such row.
+    A document parked before ``held_by`` existed names nobody and is anybody's to
+    release.
     """
     return doc.status == DocumentStatus.PENDING_APPROVAL.value and (
         doc.held_by is None or doc.held_by == module
@@ -948,19 +852,15 @@ async def hold_document(
 ) -> bool:
     """Park a confirmed document for ``module``, outside a confirmation.
 
-    For a hold somebody asks for by hand — a sign-off requested on a
-    document no rule demanded it for. Returns whether the document now
-    waits for the module; one in any other state, or already waiting for
-    somebody else, is left as it is.
+    For a sign-off requested by hand. Returns whether the document now waits for the
+    module; one in another state, or waiting for someone else, is left as is.
     """
     doc = await _get_doc_for_update(db, org_id, doc_id)
     if _held_by(doc, module):
         return True
     if doc.status != DocumentStatus.CONFIRMED.value:
         return False
-    # The confirmation stands: asking for a sign-off on top of a confirmed
-    # document does not un-confirm it, and the person who confirmed it keeps
-    # the place the card names them at.
+    # The confirmation and its stamp stand.
     held_at = datetime.now(UTC)
     doc.status = DocumentStatus.PENDING_APPROVAL.value
     doc.held_by = module
@@ -986,19 +886,11 @@ async def release_after_approval_withdrawn(
 ) -> Document:
     """Take a document back out of PENDING_APPROVAL when nothing is pending.
 
-    Withdrawing the request removes the question; the document that was
-    parked waiting for its answer goes back to where it was parked from.
-    Left as it was, it kept its place in the "Pending Approval" filter with
-    no request behind it and no one able to decide anything.
+    It returns to where it was parked from. Not a confirmation, so nothing is announced.
+    Decided under the row's lock, so a cancel in flight stays CANCELLED.
 
-    Not a confirmation: the document was already CONFIRMED when the request
-    was raised, so nothing new is announced. Decided under the row's lock,
-    as every transition is: a cancel in flight leaves CANCELLED, which this
-    must not turn back into CONFIRMED.
-
-    A document an assistant submitted goes back to a draft instead: its
-    confirmation only asked for a person's decision, and with the question
-    withdrawn nobody has made it.
+    A document an assistant submitted goes back to a draft: with the question withdrawn,
+    no person has decided.
     """
     doc = await _get_doc_for_update(db, org_id, doc_id)
     if not _held_by(doc, module):
@@ -1040,13 +932,9 @@ async def confirm_after_approval(
 ) -> Document:
     """Transition a document from PENDING_APPROVAL to CONFIRMED.
 
-    Called when the module the document waits for lets it go — for the
-    approvals module, when its request is fully approved. A document
-    submitted through the one-step action carries ``complete_on_approval``:
-    the release was the only thing left between the confirmation and the
-    posting, so the release posts it instead of handing the reader a second
-    button. Decided under the row's lock, as every transition is: a document
-    cancelled while the approval was being given stays cancelled.
+    Called when the module it waits for lets it go. A one-step submission
+    (``complete_on_approval``) is posted by the release. Decided under the row's lock,
+    so a document cancelled meanwhile stays cancelled.
     """
     doc = await _get_doc_for_update(db, org_id, doc_id)
     if not _held_by(doc, module):
@@ -1055,10 +943,8 @@ async def confirm_after_approval(
     confirmed_at = datetime.now(UTC)
     doc.status = DocumentStatus.CONFIRMED.value
     doc.held_by = None
-    # The approval does not overwrite the confirmation: the stamp names the
-    # hand that confirmed the document, and the decision names the one that
-    # approved it. Rows written before the stamp survived the approval kept
-    # only the approver, so an unstamped row is stamped here as it was then.
+    # Keep the confirmer's stamp; only an unstamped row (older approvals) takes this
+    # one.
     if doc.confirmed_by is None and user_id is not None:
         doc.confirmed_at = confirmed_at
         doc.confirmed_by = user_id
@@ -1070,9 +956,8 @@ async def confirm_after_approval(
         changed_by=user_id,
         changed_at=confirmed_at,
     )
-    # The approval's request and decision are journaled by the approvals
-    # module; this status change is the document's own, so the log carries
-    # it here — the rung the ladder climbed, with who stood on it.
+    # The approvals module journals request and decision; the status change is the
+    # document's own.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -1089,12 +974,8 @@ async def confirm_after_approval(
     )
     await _emit_document_confirmed(db, org_id, doc)
     if doc.complete_on_approval:
-        # Runs in the releasing transaction: the numbered document, the stock
-        # it moves and the decision that allowed both land together or not at
-        # all. A posting that is refused -- the month closed, the stock gone
-        # while it waited -- raises, and the releasing module refuses its
-        # decision with it rather than leave a granted approval in front of
-        # a document that moved nothing.
+        # In the releasing transaction: a refused posting (month closed, stock gone)
+        # raises, and the releasing module refuses its decision with it.
         return await complete_document(
             db,
             org_id,
@@ -1147,35 +1028,24 @@ async def post_document_now(
 ) -> Document:
     """Confirm and complete a draft in one transaction, as one action.
 
-    This is the one-step door behind "Przyjmij na stan / Wydaj / Przenieś".
-    It runs the same ``confirm_document`` and ``complete_document`` every other
-    door runs — the period, partner, stock-row, order-ceiling, reservation,
-    lot and stock-posting rules all still apply — with two differences:
+    The one-step door ("Przyjmij na stan / Wydaj / Przenieś") runs the same
+    ``confirm_document`` and ``complete_document``, so all rules apply, except:
 
-    * nothing commits between the halves, so a completion that fails leaves
-      the draft exactly as it was, with no number drawn and no stock reserved;
-    * the lines are completed as planned (``complete_as_planned``), since the
-      action states the whole movement and has no per-line answers to give.
+    * nothing commits between them, so a failed completion leaves the draft as it was,
+      with no number and no reservation;
+    * lines are completed as planned (``complete_as_planned``).
 
-    *tracking* is the one answer such a posting can carry: the lot and expiry
-    the execution screen's question collected, put on the lines exactly as a
-    receiving scan puts them there. *answers* is the other: the lines of a
-    receipt that say part of what arrived is held back, completed with the
-    same per-line body a completion takes — every line they leave out is
-    still booked as planned.
+    *tracking* carries the lot and expiry answers of the execution screen, put on the
+    lines as a receiving scan would. *answers* carries receipt lines with goods held
+    back, as a completion body; lines it leaves out book as planned.
 
-    When the profile puts an approval in front of the document, the same call
-    stops at PENDING_APPROVAL and marks it to be completed by the approval.
+    When an approval is required, the call stops at PENDING_APPROVAL and marks the
+    document to be completed by the approval.
     """
-    # Under the row's lock, so a press that arrives while another is posting
-    # the same document waits for it and then reads what it left behind: a
-    # second press, a second tab or a retry is told the document has moved
-    # on, in words, rather than "cannot confirm a document in COMPLETED
-    # status".
+    # Under the row's lock, so a second press, tab or retry waits and is told the
+    # document has moved on.
     current = await _get_doc_for_update(db, org_id, doc_id)
-    # Parked for a module switched off since, the document is the confirmed
-    # one it was: the press posts it instead of answering that it waits for
-    # an approval nobody can give.
+    # A hold of a module since switched off is lifted: nobody could approve.
     lifted = await lift_a_stood_down_hold_async(db, org_id, current, user_id)
     already = _PRESS_REFUSED_AFTER.get(current.status)
     if already is not None:
@@ -1204,10 +1074,8 @@ async def post_document_now(
             may_exceed_over_receipt=may_exceed_over_receipt,
         )
     else:
-        # The approval completes this document with nobody in front of the
-        # screen to ask, and an approver has no pack to read. Ask here, at
-        # the press that has the reader, and let the answer stay on the
-        # lines the approval posts.
+        # The approval completes this with nobody to ask, so ask the receipt questions
+        # now and keep the answers on the lines.
         await assert_receipt_lines_dated_async(db, org_id, doc, as_planned=True)
         await assert_lot_expiries_agree_async(db, org_id, doc, as_planned=True)
         # Nor can the approval be asked which goods were held back: the
@@ -1238,15 +1106,12 @@ async def post_new_document(
 ) -> Document:
     """Create a document from scratch and post it, in one transaction.
 
-    The same door as ``post_document_now`` for a caller that has no draft to
-    begin with — a one-screen receipt or dispatch. Creation, confirmation and
-    completion share one transaction, so a refusal at any step writes no
-    draft, no number and no stock.
+    ``post_document_now`` for a caller with no draft: a refusal at any step writes no
+    draft, number or stock.
 
-    ``post_key`` identifies the press. A press sent twice — a double click, a
-    retry after the answer was lost on the way back — finds the document the
-    first one made and is answered with it, so the stock moves once. The
-    lock makes the second wait for the first to commit instead of racing it.
+    ``post_key`` identifies the press: a repeat (double click, retry) is answered with
+    the first one's document, and the lock makes it wait for that commit, so stock moves
+    once.
     """
     from ._document_workflow_crud import create_document, document_of_press
 

@@ -31,7 +31,11 @@ from app.core.module_sdk import (
     get_current_lang,
 )
 from app.core.public_api import core_api
-from app.modules.equipment.equipment_api import EquipmentAssetDTO, equipment_api
+from app.modules.equipment.equipment_api import (
+    EquipmentAssetDTO,
+    EquipmentReturnDTO,
+    equipment_api,
+)
 
 from ._availability import (
     ACTIVE_STATUSES,
@@ -52,6 +56,7 @@ from ._availability import (
     load_world,
     model_pool,
     nearest_window_for_lines,
+    not_bookable,
     organization_today,
     slot_detail,
 )
@@ -666,7 +671,7 @@ async def create_booking(
     fleet = await load_fleet(db, org_id)
     for line in expanded_lines:
         if line.item_id is not None and line.item_id not in fleet.by_id:
-            raise ServiceRejectionError('rental_asset_not_bookable')
+            raise not_bookable(fleet, line.item_id)
 
     # The request's own lines, before any row exists: the lock keys come from
     # what is asked for, not from what was stored.
@@ -753,7 +758,7 @@ async def check_booking(
     expanded_lines = [item.line for item in resolved]
     for line in expanded_lines:
         if line.item_id is not None and line.item_id not in fleet.by_id:
-            raise ServiceRejectionError('rental_asset_not_bookable')
+            raise not_bookable(fleet, line.item_id)
     # The way-out search looks further than the window it was asked about,
     # and a unit line is judged against the whole window of every promise it
     # could take a unit from.
@@ -921,7 +926,7 @@ async def pickup_booking(
         raise ServiceRejectionError('rental_pickup_duplicate_scan')
     for item_id in scanned:
         if item_id not in by_id:
-            raise ServiceRejectionError('rental_asset_not_bookable')
+            raise not_bookable(fleet, item_id)
 
     # The world is read before the scans are pinned: a unit this pickup
     # resolves must be free for the booking's hold *and* must not be the
@@ -1251,26 +1256,72 @@ async def return_booking(
 
     await _check_in_units(db, org_id, planning, units_by_id, user_id, now)
 
-    # A partial return keeps the booking out with the units still in the
-    # borrower's hands, so it stays on the late list and still holds them;
-    # the units that came back are free from this moment.
-    still_out = set(units_by_id) - requested
-    if still_out:
-        booking.status = 'PICKED_UP'
-    else:
-        booking.status = 'RETURNED'
-        booking.returned_at = now
-    await db.flush()
     returned_units = list(
-        {
-            unit.id: unit
-            for unit in (
-                units_by_id[plan.unit_id]
-                for plan in data.units
-                if plan.unit_id in units_by_id
-            )
-        }.values()
+        {plan.unit_id: units_by_id[plan.unit_id] for plan in data.units}.values()
     )
+    fresh = await _record_return(
+        db, booking, returned_units, user_id, fleet.named, moves=len(applied_moves)
+    )
+    return await booking_schema(db, fresh, fleet.named)
+
+
+async def record_register_return(
+    db: AsyncSession, org_id: UUID, returned: EquipmentReturnDTO, user_id: UUID
+) -> None:
+    """Take a unit back on its booking when the register takes it back.
+
+    A return through this module marks its unit back before it closes the
+    assignment, so it finds nothing out here and is recorded once.
+    """
+    out = select(RentalBookingUnit.booking_id).where(
+        RentalBookingUnit.organization_id == org_id,
+        RentalBookingUnit.item_id == returned.item_id,
+        RentalBookingUnit.assignment_id == returned.assignment_id,
+        RentalBookingUnit.returned_at.is_(None),
+    )
+    booking_id = (await db.execute(out)).scalars().first()
+    if booking_id is None:
+        return
+    booking = await _require_booking(db, org_id, booking_id, for_update=True)
+    # Read again under the row lock: a return may have just recorded it.
+    unit = next(
+        (
+            unit
+            for unit in booking.units
+            if unit.assignment_id == returned.assignment_id and unit.returned_at is None
+        ),
+        None,
+    )
+    if unit is None:
+        return
+    unit.condition = returned.condition
+    unit.return_note = returned.note
+    unit.returned_at = returned.returned_at
+    fleet = await load_fleet(db, org_id)
+    await _record_return(db, booking, [unit], user_id, fleet.named)
+
+
+async def _record_return(
+    db: AsyncSession,
+    booking: RentalBooking,
+    returned_units: list[RentalBookingUnit],
+    user_id: UUID,
+    assets: dict[UUID, EquipmentAssetDTO],
+    *,
+    moves: int = 0,
+) -> RentalBooking:
+    """Journal and announce units taken back; close the booking with its last.
+
+    A partial return keeps the booking out with the units still in the
+    borrower's hands, so it stays on the late list and still holds them; the
+    units that came back are free from the moment they did.
+    """
+    back = [unit.returned_at for unit in booking.units if unit.returned_at is not None]
+    still_out = len(back) < len(booking.units)
+    if not still_out:
+        booking.status = 'RETURNED'
+        booking.returned_at = max(back)
+    await db.flush()
     await _journal(
         db,
         booking,
@@ -1284,17 +1335,17 @@ async def return_booking(
             'units': [
                 {
                     'item_id': str(unit.item_id),
-                    'name': _asset_name(fleet.named, unit.item_id) or '—',
+                    'name': _asset_name(assets, unit.item_id) or '—',
                     'condition': unit.condition,
                     'note': unit.return_note,
                 }
                 for unit in returned_units
             ],
         },
-        meta_data={'partial': bool(still_out), 'moves': len(applied_moves)},
-        assets=fleet.named,
+        meta_data={'partial': still_out, 'moves': moves},
+        assets=assets,
     )
-    fresh = await _require_booking(db, org_id, booking.id)
+    fresh = await _require_booking(db, booking.organization_id, booking.id)
     await announce(
         db,
         RentalEvent.RETURNED,
@@ -1302,7 +1353,7 @@ async def return_booking(
         user_id,
         units=unit_fields([(unit.item_id, unit.condition) for unit in returned_units]),
     )
-    return await booking_schema(db, fresh, fleet.named)
+    return fresh
 
 
 async def _lock_moved_bookings(
@@ -1562,20 +1613,40 @@ async def _check_in_units(
             note = (
                 f'{(note or "").strip()} {(plan.service_reason or "").strip()}'.strip()
             )
-        if unit.assignment_id is not None:
-            reference = await equipment_api.checkin_async(
-                db,
-                org_id,
-                assignment_id=unit.assignment_id,
-                condition=plan.condition,
-                notes=note or None,
-                user_id=user_id,
-            )
-            if reference is None:
-                raise ServiceRejectionError('equipment_module_unavailable')
         unit.condition = plan.condition
         unit.return_note = note or None
         unit.returned_at = now
+        await _close_hand_out(db, org_id, unit, user_id)
+
+
+async def _close_hand_out(
+    db: AsyncSession, org_id: UUID, unit: RentalBookingUnit, user_id: UUID
+) -> None:
+    """Close the unit's assignment, or keep the return the register recorded.
+
+    An assignment the register closed while the booking still counts its unit
+    as out is not closed a second time: the unit takes the time it came back,
+    and any damage or note recorded with it.
+    """
+    if unit.assignment_id is None:
+        return
+    returned = await equipment_api.get_return_async(db, org_id, unit.assignment_id)
+    if returned is not None:
+        unit.returned_at = returned.returned_at
+        if returned.condition not in (None, 'GOOD'):
+            unit.condition = returned.condition
+        unit.return_note = unit.return_note or returned.note
+        return
+    reference = await equipment_api.checkin_async(
+        db,
+        org_id,
+        assignment_id=unit.assignment_id,
+        condition=unit.condition,
+        notes=unit.return_note,
+        user_id=user_id,
+    )
+    if reference is None:
+        raise ServiceRejectionError('equipment_module_unavailable')
 
 
 def _extension_unit_conflicts(

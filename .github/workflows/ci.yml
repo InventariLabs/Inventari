@@ -92,6 +92,11 @@ jobs:
           POSTGRES_USER: inventari_user
           POSTGRES_PASSWORD: inventari_pass
           POSTGRES_DB: inventari_test
+          # The application database's value (docker-compose.yml). Every test
+          # worker builds the whole schema in one transaction, and together
+          # they hold more locks than the stock 64 reserves room for. The server
+          # reads it only at start, so it cannot join the settings below.
+          POSTGRES_INITDB_ARGS: -c max_locks_per_transaction=256
         ports:
           - 5432:5432
         options: >-

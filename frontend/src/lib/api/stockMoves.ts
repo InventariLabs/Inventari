@@ -1,9 +1,6 @@
 /**
- * The organization's movement ledger — GET /api/v1/stock-moves.
- *
- * Read-only: movements are recorded by the services that move stock, never
- * posted from here. The types come from the generated schema rather than
- * being written twice (frontend/AGENTS.md §1: `api-generated.ts` is the contract).
+ * The organization's movement ledger, GET /api/v1/stock-moves. Read-only:
+ * movements are recorded by the services that move stock.
  */
 import axios from "axios";
 import { api } from "./client";
@@ -30,15 +27,11 @@ export interface StockMoveFilters {
   until?: string;
   /**
    * Leave out the movements of products whose every record belongs to a
-   * vertical module — the general lists' rule, for a screen that reads the
-   * ledger beside them.
+   * vertical module, as the general lists do.
    */
   exclude_module_contexts?: boolean;
   limit?: number;
-  /**
-   * Where the previous page ended — its `next_cursor`. A page is reached from
-   * the one before it, so the cost of a page does not grow with its depth.
-   */
+  /** Where the previous page ended: its `next_cursor`. */
   cursor?: string;
 }
 
@@ -59,9 +52,9 @@ export const stockMovesApi = {
   },
 
   /**
-   * The same question, as a spreadsheet. Paging is left out on purpose: the
-   * file carries every matching row, or the request is refused with the
-   * count and a suggestion to narrow it.
+   * The same question, as a spreadsheet. No paging: the file carries every
+   * matching row, or the request is refused with the count and a suggestion to
+   * narrow it.
    */
   exportXlsx: async (
     filters: Omit<StockMoveFilters, "limit" | "cursor"> = {},
@@ -70,17 +63,16 @@ export const stockMovesApi = {
       const response = await api.get("/stock-moves/export/xlsx", {
         params: {
           ...toParams(filters),
-          // The screens print timestamps in the browser's zone; without
-          // this the sheet would disagree with the rows just read.
+          // The screens print timestamps in the browser's zone, and the sheet
+          // must agree with them.
           tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
         },
         responseType: "blob",
       });
       return response.data as Blob;
     } catch (error) {
-      // Asking for a blob means the error body arrives as one too, and
-      // every reader of an axios error expects JSON. Unwrapped here so the
-      // refusal's reason — how many rows matched — survives the trip.
+      // Asking for a blob means the error body arrives as one too. Unwrapped,
+      // so the reason (how many rows matched) reaches the reader.
       if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
         const text = await error.response.data.text();
         try {

@@ -24,66 +24,34 @@ type AppMutationOptions<TData, TVars> = Omit<
   "mutationFn" | "onSuccess"
 > & {
   /**
-   * Message shown when the request fails and the API sends no reason of its
-   * own. Without it the generic sentence is used — pass one when this
-   * mutation can say something more useful than "that did not work".
+   * Shown when the request fails and the API sends no reason of its own;
+   * without it, the generic sentence is.
    */
   errorFallback?: string;
   /**
    * Fail without a word. Only for mutations whose failure is not news to the
-   * reader (background refreshes, best-effort bookkeeping) — never as a way
-   * to keep the screen tidy.
+   * reader (background refreshes, best-effort bookkeeping).
    */
   silentError?: boolean;
 };
 
 /**
- * Wraps useMutation with automatic queryClient + onSuccess invalidation and a
- * failure that the reader can see.
+ * `useMutation` with cache invalidation on success and a failure the reader
+ * can see.
  *
- * Replaces the repeated pattern:
- *   const queryClient = useQueryClient();
- *   return useMutation({
- *     mutationFn: ...,
- *     onSuccess: () => { invalidation.xxx(queryClient); },
- *   });
+ * A 404 or a 409 means the screen was behind the server, so either one marks
+ * every cached answer stale: what is on screen refetches at once, the rest when
+ * the reader opens it. `invalidate` does not run then. It is a success
+ * continuation, which may upload the files waiting for a created id or patch
+ * caches with the response body.
  *
- * ## A conflict refreshes the view it refused
+ * A mutation that fails silently looks saved, so a failure becomes a toast (the
+ * API's own message, or `errorFallback`) unless it already has somewhere to go:
  *
- * A 409 says the state the reader acted on is no longer the state, and a 404
- * that the record acted on is gone — either way the request was refused
- * because the screen was behind the server, not because it was malformed.
- * Leaving the screen as it is leaves two versions of the same fact in front
- * of the reader and a button the server will refuse again. So both mark every
- * cached answer stale, which refetches what is
- * on screen and what the reader opens next, and the failure still gets its
- * message.
- *
- * The `invalidate` callback is not run on the refusal even though the
- * factory knows the variables: it is a success continuation, not only a
- * cache refresh — it uploads the files waiting for a created id, patches
- * caches with the response body, opens a download. A refusal has none of
- * those and nothing to hand them.
- *
- * ## Every failure has an addressee
- *
- * A mutation that fails silently leaves the screen exactly as it was, so the
- * reader walks away believing the change was saved. This factory therefore
- * reports failures by default, and the default steps aside only where the
- * failure already has somewhere to go:
- *
- * - `mutate(vars)` — nobody is listening, so the error becomes a toast, using
- *   the API's own message when it sends one and `errorFallback` when it does
- *   not.
- * - `mutate(vars, { onError })` — the call site handles it; no toast, so the
- *   two do not stack up on top of each other.
- * - an `onError` in the options passed here — same, for the whole hook.
- * - `mutateAsync(vars)` — the error is handed to whoever awaited it; the
- *   `try/catch` around it decides what to say.
- * - `silentError: true` — a deliberate, readable "say nothing".
- *
- * Silence is a choice you write down, not something you get by forgetting a
- * parameter.
+ * - `mutate(vars, { onError })`, or an `onError` in the options passed here:
+ *   the caller handles it.
+ * - `mutateAsync(vars)`: the error goes to whoever awaited it.
+ * - `silentError: true`: nothing is said, by choice.
  */
 export function useAppMutation<TData = unknown, TVars = void>(
   mutationFn: (vars: TVars) => Promise<TData>,
@@ -99,9 +67,8 @@ export function useAppMutation<TData = unknown, TVars = void>(
       invalidate(queryClient, data, vars);
     },
     ...mutationOptions,
-    // Composed after the spread so a caller's own `onError` still runs — on
-    // the hook or on the call — while the refresh happens either way: it is
-    // not part of anyone's error handling.
+    // After the spread, so that the refresh happens whether or not the caller
+    // has an `onError` of its own, which still runs.
     onError: (error, vars, onMutateResult, mutationContext) => {
       const status = apiErrorStatus(error);
       if (status === 404 || status === 409) {
@@ -111,9 +78,8 @@ export function useAppMutation<TData = unknown, TVars = void>(
     },
   });
 
-  // The wrapper below must stay referentially stable — React Query's own
-  // `mutate` is, and callers put it in effect dependencies. Reading the
-  // current mutation and options through a ref keeps it that way.
+  // The wrapper must stay referentially stable, as React Query's own `mutate`
+  // is: callers put it in effect dependencies. Hence the ref.
   const latest = useRef({
     result,
     silentError,
@@ -122,10 +88,8 @@ export function useAppMutation<TData = unknown, TVars = void>(
   });
   latest.current = { result, silentError, errorFallback, mutationOptions };
 
-  // Declared against the library's own argument shape: react-query 5.103
-  // widened `mutate` to a union of argument tuples, and a hand-written
-  // (vars, options?) callback no longer satisfies it. The rest-tuple keeps
-  // every call-site shape working and forwards both arguments untouched.
+  // Typed with the library's own arguments: `mutate` takes a union of argument
+  // tuples, which a hand-written (vars, options?) callback does not satisfy.
   const mutate = useCallback<UseMutateFunction<TData, Error, TVars>>(
     (...args) => {
       const [vars, callOptions] = args;
@@ -149,11 +113,9 @@ export function useAppMutation<TData = unknown, TVars = void>(
           );
         },
       };
-      // The options are always present here, but the library models `mutate`
-      // as a union of argument tuples whose first member makes `variables`
-      // optional — a two-element tuple with required options does not
-      // inhabit it. The runtime shape is exactly the two-argument call;
-      // only the union is narrower than reality.
+      // Cast, because the union's first tuple makes `variables` optional and a
+      // pair with required options does not inhabit it, though it is exactly
+      // the two-argument call.
       current.result.mutate(
         ...([vars, reportToReader] as Parameters<
           MutateFunction<TData, Error, TVars>

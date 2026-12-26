@@ -43,11 +43,8 @@ if TYPE_CHECKING:
 class ReceiptExpiryRequiredError(AppException):
     """400 — a FEFO receipt line would go on the shelf undated.
 
-    The receiving screens ask this question per scan and per tap; the
-    completion is the last door onto stock and the one an API caller
-    reaches directly, so it answers with the same question in a structured
-    envelope: a stable code and one row per undated line, so a client can
-    ask for each date without parsing the sentence.
+    Completion, which API callers reach directly, asks what the receiving screens ask
+    per scan: a structured envelope with a stable code and one row per undated line.
     """
 
     def __init__(self, lines: list[UndatedLine]) -> None:
@@ -88,9 +85,7 @@ def keep_line_tracking(
 ) -> None:
     """Put a lot and expiry that arrived with a booking on the line it books.
 
-    Only where the line has none of its own: a date written earlier — by a
-    receiving scan, a tap, or an earlier completion answer — is never
-    restated by a later door.
+    Only where the line has none: an earlier answer is never restated.
     """
     if batch_number and line.batch_number is None:
         line.batch_number = batch_number.strip()
@@ -106,12 +101,10 @@ async def resolve_line_tax_rates_async(
 ) -> dict[UUID | None, Decimal | None]:
     """The rate each line's goods take under the profile's tax handling.
 
-    The goods answer first: the rate their product names, or its category
-    (``product_tax_rates_async``). A line whose goods name none takes the
-    document's rate under ``SIMPLE_RATE``: the profile's explicit entry, the
-    organization's country when the profile states no opinion. A profile
-    that charges no tax leaves every line untaxed, and so does a country
-    with no row and no profile entry — an untaxed document is worth its net.
+    The product's or its category's rate first (``product_tax_rates_async``). Otherwise,
+    under ``SIMPLE_RATE``, the document's: the profile's entry, or the country's when it
+    has none. A profile charging no tax, or no entry and no country row, leaves the line
+    untaxed (worth its net).
     """
     wanted = list(dict.fromkeys(template_ids))
     if profile.tax_handling == TaxHandling.NONE:
@@ -138,11 +131,8 @@ async def _apply_line_tax_rates(
     profile: DocumentProfile,
     lines: list[DocumentLine],
 ) -> None:
-    """Put a tax rate on every line that names none.
-
-    The rate comes from :func:`resolve_line_tax_rates_async`, the same rule
-    a screen previewing a line's value asks when it shows what the saved
-    document will hold.
+    """Put a tax rate on every line that names none, by
+    ``resolve_line_tax_rates_async``, the rule a screen's value preview asks.
     """
     if profile.tax_handling == TaxHandling.NONE:
         return
@@ -165,10 +155,8 @@ async def _check_document_period_open(
 ) -> date:
     """The month a document belongs to has to be open to act on it.
 
-    A correction's date is not editable — its screen offers no field for it —
-    so its refusal names the only way out there is, reopening the month, and
-    never a document date the reader cannot change. The day is returned, so a
-    caller that refuses names the same month it checked.
+    A correction's date is not editable, so its refusal offers only reopening the month.
+    Returns the checked day, for the caller's own refusal.
     """
     if on is None:
         on = await document_day_async(db, org_id, doc)
@@ -204,8 +192,8 @@ def _freeze_print_details(
 def _counted_and_explained(line: DocumentLine) -> bool:
     """Whether the reason on a line answers for how much of it arrived.
 
-    A draft may state what of a delivery is held back before anything is
-    counted: that reason speaks of the held goods, not of a shortfall.
+    A draft may state held-back goods before anything is counted: that reason is not
+    about a shortfall.
     """
     return bool(line.discrepancy_code) and not (
         line.held_quantity and not line.done_quantity
@@ -215,16 +203,11 @@ def _counted_and_explained(line: DocumentLine) -> bool:
 def _default_execution_quantities(lines: Iterable[DocumentLine]) -> None:
     """Complete every line nobody answered for as delivered in full.
 
-    A line that names a discrepancy and is still short of what was ordered is
-    an answer somebody gave — a picker or receiver who skipped it, or took
-    less and said why. Filling it in and clearing the reason signed those
-    goods off as delivered, raised no backorder, and put stock on the books
-    that never arrived.
+    A short line naming a discrepancy is an answer (skipped, or took less and said why):
+    filling it would book stock that never arrived and raise no backorder.
 
-    A code left on a line that reached exactly its quantity is stale — short,
-    then scanned to full — and clearing it is the point of the second branch.
-    A line that stands above its quantity is the opposite: the surplus is an
-    exception, and its reason survives completion the way a shortage's does.
+    A code on a line exactly at its quantity is stale and cleared. A surplus keeps its
+    reason, as a shortage does.
     """
     for line in lines:
         done = line.done_quantity or Decimal('0')
@@ -252,10 +235,8 @@ def refuse_a_held_quantity_the_line_cannot_mean(
 ) -> None:
     """The three things a held quantity has to be to be believable.
 
-    It is part of what arrived, so it cannot be negative or exceed the done
-    quantity. It is goods coming in, so only a receipt may state it. And it
-    is an exception, so it must name why — Damage or Quality hold, the codes
-    that mean "not for the shelf".
+    Part of what arrived (not negative, not over done), only on a receipt, and with a
+    reason: Damage or Quality hold.
     """
     if held_quantity < 0:
         raise ServiceRejectionError(
@@ -285,19 +266,13 @@ def _require_every_line_answered(
 ) -> None:
     """Refuse a completion that would book unanswered lines as delivered.
 
-    The execution panel names every line and a scanning session resolves each
-    one before it closes, so a line still short of what it expects, with no
-    reason, means nobody answered for it: a shortfall is a decision someone
-    made, and the reason is the record that someone did. A client that sends no body — an integration, a
-    script, a webhook consumer — would have those lines booked in full and
-    stock put on the books that never arrived; so would a body that names
-    only some lines. It has to say so explicitly (``complete_as_planned``).
+    A short line with no reason means nobody answered for it. A client sending no body,
+    or naming only some lines, would book stock that never arrived, so it has to say
+    ``complete_as_planned``.
 
-    ``answered`` names the lines the body answered — a quantity of zero is
-    still an answer. A line the body leaves out keeps whatever a session
-    already wrote for it; one with nothing written and no reason is the
-    refusal. A correction has no per-line answers: its lines are the deltas
-    themselves.
+    ``answered`` names the lines the body answered (zero is an answer). A line left out
+    keeps what a session wrote; one with nothing written and no reason is refused. A
+    correction needs no answers: its lines are the deltas.
     """
     if doc.type == 'CORRECTION':
         return
@@ -333,8 +308,7 @@ def _settle_an_execution_line(
 ) -> None:
     """Settle one line on the quantity, reason and tracking it was answered with.
 
-    Raises a rejected business rule rather than booking a quantity the line
-    cannot mean; every refusal here is one completion's own answer.
+    Raises a rejected business rule rather than booking a quantity the line cannot mean.
     """
     is_correction = doc.type == 'CORRECTION'
     if not is_correction:
@@ -345,11 +319,9 @@ def _settle_an_execution_line(
         refuse_a_held_quantity_the_line_cannot_mean(
             doc.type, done_quantity, held_quantity, discrepancy_code
         )
-        # A receipt may go past its expectation — the tolerance gate in
-        # ``complete_document`` (or the order guard for a line that names
-        # an order line) decides whether it may. Every other type still
-        # stops here, and a receipt line only has to say why, exactly as
-        # a partial does.
+        # A receipt may exceed its expectation; the tolerance gate in
+        # ``complete_document`` (or the order guard for an order line) decides. Other
+        # types stop here; a receipt line must only give a reason.
         if done_quantity > line.expected_quantity and not dt.is_receipt(doc.type):
             raise ServiceRejectionError(
                 'document_done_quantity_above_expected',
@@ -371,9 +343,7 @@ def _settle_an_execution_line(
                 quantity=done_quantity,
                 expected=line.expected_quantity,
             )
-        # the delta is signed, and completing a correction is not
-        # the place to reverse its direction. A body that disagrees with
-        # the document is a client bug, not a decrease turned increase.
+        # The delta is signed; completion must not reverse its direction.
         if done_quantity and (done_quantity > 0) != (line.expected_quantity > 0):
             raise ServiceRejectionError(
                 'document_correction_sign_mismatch',
@@ -386,9 +356,7 @@ def _settle_an_execution_line(
         min(line.unscanned_quantity or Decimal('0'), done_quantity), Decimal('0')
     )
     line.held_quantity = Decimal('0') if is_correction else held_quantity
-    # A held quantity is an exception even when the delivery is full: the
-    # line has to keep the code that says why those goods are not for the
-    # shelf, or the next reader sees a complete line and nothing held.
+    # A held quantity keeps its reason code even on a full delivery.
     says_something = done_quantity != line.expected_quantity or held_quantity > Decimal(
         '0'
     )
@@ -450,10 +418,8 @@ def _apply_execution_quantities(
         )
 
     if execution_data.complete_as_planned or doc.type == 'CORRECTION':
-        # Settle the lines the body leaves out the way a bodiless completion
-        # does: an earlier answer stands, and a line with none is booked as
-        # planned. The flag is the caller saying that is what it means; a
-        # correction needs no flag, its lines being the deltas themselves.
+        # Lines the body leaves out settle as in a bodiless completion: earlier answers
+        # stand, the rest book as planned.
         _default_execution_quantities(
             line for line in doc.lines if line.id not in execution_by_line
         )
@@ -462,10 +428,8 @@ def _apply_execution_quantities(
 
     for line in doc.lines:
         answered = line.id in execution_by_line
-        # A line nobody answered for keeps what it already says was held back;
-        # a line answered for says so itself. Treating silence as zero would
-        # release goods a receiving session had just quarantined because the
-        # completion body happened not to repeat the line.
+        # An unmentioned line keeps what it holds back: silence read as zero would
+        # release goods a session just quarantined.
         _settle_an_execution_line(
             doc,
             line,
@@ -494,19 +458,13 @@ async def assert_receipt_lines_dated_async(
 ) -> None:
     """Ask for the expiry of every FEFO line a receipt is about to bring in.
 
-    The scan and the tap doors ask it before booking; completion is the
-    last door onto stock and the one an API caller reaches directly, so the
-    same rule is asked here for the lines the document does not date. A line
-    may name the product itself or only the record it receives into — the
-    record's template answers for it either way. The lot may stay empty —
-    under FEFO an undated record sorts behind every dated one, which is what
-    this refusal exists to prevent.
+    The rule scan and tap ask, repeated at completion, the last door onto stock. A line
+    naming only a record is answered by the record's template. The lot may stay empty;
+    an undated record would sort behind every dated one under FEFO.
 
-    ``as_planned`` weighs the lines by what the document plans to bring
-    (``expected_quantity``) rather than the quantity an execution has
-    answered (``done_quantity``): a draft posted in one press is completed
-    as planned, and holds no answers yet. The press asks before the posting
-    can be parked behind an approval, where nobody stands to answer.
+    ``as_planned`` weighs ``expected_quantity`` instead of ``done_quantity``, for a
+    one-press draft with no answers yet; it asks before the posting can be parked behind
+    an approval.
     """
     if not dt.is_receipt(doc.type) or doc.stock_already_applied:
         return
@@ -520,9 +478,8 @@ async def assert_receipt_lines_dated_async(
     ]
     if not candidates:
         return
-    # Resolve every line's product before asking for the templates: a line
-    # that names only a record carries no template of its own, and looking
-    # its template up in a batch fetched without it would miss it.
+    # A line naming only a record takes its template from the record, so resolve all
+    # before the batch fetch.
     template_id_by_line: dict[UUID, UUID | None] = {}
     for line in candidates:
         template_id = line.product_template_id
@@ -567,13 +524,10 @@ async def assert_receipt_over_receipts_allowed_async(
 ) -> None:
     """Weigh every over-received receipt line the order guard does not own.
 
-    An order-linked line is measured against what is left on its order line
-    by the orders module's pre-post check. A line whose expectation is only a
-    count somebody typed has nothing to exceed. Everything else on a receipt is
-    measured against its own expected quantity, through the organization's
-    over-receipt tolerance and the caller's permission —
-    the same gate the ramp asked, asked again on the way out because the
-    completion is free to name a different number.
+    Order-linked lines are measured by the orders module's pre-post check, and a typed
+    count with no expectation has nothing to exceed. The rest are measured against their
+    expected quantity with the organization's tolerance and the caller's permission: the
+    ramp's gate again, as completion may name another number.
     """
     if not dt.is_receipt(doc.type):
         return
@@ -603,10 +557,8 @@ def _place(
 
 
 async def _load(db: AsyncSession, obj: Any, *names: str) -> None:
-    """Load the relationships of a row that was flushed in this session.
-
-    A row created and flushed here has none of its ``selectin`` relationships
-    yet, and reading one from async code would raise instead of loading.
+    """Load relationships of a row flushed in this session, where reading them from
+    async code would raise.
     """
     state = sa_inspect(obj, raiseerr=False)
     missing = [name for name in names if state is not None and name in state.unloaded]
@@ -617,12 +569,9 @@ async def _load(db: AsyncSession, obj: Any, *names: str) -> None:
 def _line_shelves(doc: Document, line: DocumentLine) -> tuple[UUID | None, UUID | None]:
     """The shelf a line's goods left and the one they landed on.
 
-    The direction is the document's. A dispatch or a scrap takes from a shelf
-    and puts nothing on another: the shelf the executor wrote into
-    ``executed_location_id`` is the one it took from, and the goods end
-    outside. Everything else leaves the line's own pin or the document's
-    source and lands on the shelf it executed to, else the one named ahead of
-    execution, else the document's.
+    A dispatch or scrap takes from ``executed_location_id`` and lands nowhere. Otherwise
+    goods leave the line's pin or the document's source and land on the executed shelf,
+    else the one named ahead, else the document's.
     """
     if dt.is_dispatch(doc.type) or dt.is_scrap(doc.type):
         source_id = (
@@ -643,11 +592,9 @@ async def _lots_drawn_by_line(
 ) -> dict[UUID, list[tuple[UUID | None, Decimal]]]:
     """The batches an outbound document's lines took, read off its journal.
 
-    A dispatch or a scrap that names no batch draws across whatever the
-    records hold, in the order the draw ranks them, so the lot of the item a
-    line points at says nothing about what left. The movements the draw wrote
-    do. They carry the document, not the line: the lines of one product take
-    them in order, each as much as it posted.
+    A line naming no batch draws in ranked order, so its item's lot says nothing.
+    Movements carry the document, not the line: lines of one product take them in order,
+    each as much as it posted.
     """
     if not (dt.is_dispatch(doc.type) or dt.is_scrap(doc.type)):
         return {}
@@ -691,22 +638,17 @@ async def _line_details_async(
 ) -> list[list[dict[str, Any]]]:
     """What each line of ``doc`` is about: product, lot, shelves and unit.
 
-    A subscriber that reacts after posting reads the stock effect off these
-    instead of fetching the document. The shelves follow the posting
-    direction (``_line_shelves``). A lot is the one the line names, else the
-    one the stock record it moves carries, and its id only once the batch
-    exists — a confirmed receipt has not created it yet. A delivery or a
-    scrap says instead what its draw took (``_lots_drawn_by_line``): a line
-    that took from several batches answers with one entry per batch, each
-    with its own ``done_quantity`` (the expectation stays on the first).
+    Lets subscribers read the stock effect without fetching the document. Shelves follow
+    ``_line_shelves``. The lot is the line's, else the moved record's; its id only once
+    the batch exists (a confirmed receipt has none yet). A delivery or scrap reports
+    what it drew (``_lots_drawn_by_line``): one entry per batch, each with its own
+    ``done_quantity``, the expectation on the first.
     """
     known: dict[UUID, tuple[str | None, str]] = {}
     await _load(db, doc, 'source_location', 'target_location')
     _place(doc.source_location, doc.source_location_id, known)
     _place(doc.target_location, doc.target_location_id, known)
-    # Batches by id and by name, each read once and shared down the lines:
-    # a subscriber's payload names the batch each line moved, not the
-    # product's whole batch history.
+    # Each batch is read once and shared down the lines.
     named_batches: dict[tuple[UUID, str], Any] = {}
     for line in doc.lines:
         await _load(
@@ -804,14 +746,12 @@ async def build_document_event_payload(
 ) -> dict[str, Any]:
     """Shared payload for the ``document.*`` lifecycle events.
 
-    CONFIRMED, COMPLETED, CANCELLED, SHIPPED and the rework-cancel in
-    ``_document_rework_service`` all publish the same per-line shape.
+    CONFIRMED, COMPLETED, CANCELLED, SHIPPED and the rework cancel in
+    ``_document_rework_service`` publish the same per-line shape.
 
-    Key order matches what COMPLETED emitted before extraction — ``lines``
-    entries stay ``source_po_line_id``, ``done_quantity``,
-    ``expected_quantity`` — and the keys that say what moved (see
-    ``_line_details_async``) follow them, so the serialised payload only
-    grows at the end of every line.
+    ``lines`` entries keep the key order ``source_po_line_id``, ``done_quantity``,
+    ``expected_quantity``; the keys of ``_line_details_async`` follow, so the payload
+    only grows at the end of a line.
     """
     details = await _line_details_async(db, org_id, doc)
     lines: list[dict[str, Any]] = []

@@ -36,8 +36,7 @@ class DocumentShipmentSchema(BaseModel):
     tracking_url: str | None = None
     shipped_at: datetime
     shipped_by: UUID | None = None
-    #: The hand that handed the parcel over, as the document's other actor
-    #: fields name theirs.
+    #: Named as the document's other actor fields name theirs.
     shipped_by_name: str | None = None
     notes: str | None = None
     package_count: int = 0

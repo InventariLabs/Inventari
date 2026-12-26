@@ -8,6 +8,7 @@ from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ServiceRejectionError, StockUnavailableError
+from app.core.import_run import current_import
 from app.core.logging import get_logger
 from app.core.money import quantise
 from app.core.txn_memo import records_locked
@@ -223,6 +224,22 @@ async def _refuse_a_short_named_batch_async(
     )
 
 
+def _as_an_import_writes_it(reference_type: str) -> tuple[str, str | None]:
+    """A movement's source, and the reason an import's correction keeps.
+
+    A number a file import overwrites is the import's movement, not one typed
+    by hand. Its reason says it is still a correction of the count, which keeps
+    it out of what was received and issued. A source that names a document or
+    a count stays as it is.
+    """
+    correction = StockMoveReferenceType.CORRECTION.value
+    by_hand = (StockMoveReferenceType.ITEM.value, correction)
+    if current_import() is None or reference_type not in by_hand:
+        return reference_type, None
+    restated = correction if reference_type == correction else None
+    return StockMoveReferenceType.IMPORT.value, restated
+
+
 async def _post_the_change_async(
     db: AsyncSession,
     item: Item,
@@ -323,6 +340,7 @@ async def _post_the_change_async(
             db, item, holding=old, user_id=user_id, sync_valuation=sync_valuation
         )
     abs_delta = abs(delta)
+    source, restated = _as_an_import_writes_it(move_reference_type)
     named_lot = lot_id
     lot_id = named_lot if named_lot is not None else item.lot_id
 
@@ -349,8 +367,8 @@ async def _post_the_change_async(
             quantity=delta,
             lot_id=lot_id,
             owner_id=item.owner_id,
-            reason=outflow_reason,
-            reference_type=move_reference_type,
+            reason=restated or outflow_reason,
+            reference_type=source,
             reference_id=move_reference_id or item.id,
             created_by=user_id,
             note=move_note,
@@ -382,8 +400,8 @@ async def _post_the_change_async(
         quantity=abs_delta,
         lot_id=lot_id,
         owner_id=item.owner_id,
-        reason=stated_reason or outflow_reason,
-        reference_type=move_reference_type,
+        reason=restated or stated_reason or outflow_reason,
+        reference_type=source,
         reference_id=move_reference_id or item.id,
         created_by=user_id,
         note=move_note,
@@ -455,7 +473,7 @@ async def lock_record_stock_async(
 
 
 async def _refuse_what_the_grain_cannot_give_async(
-    db: AsyncSession, item: Item, take: Decimal
+    db: AsyncSession, item: Item, take: Decimal, *, unwritten: Decimal = Decimal('0')
 ) -> None:
     """Refuse a decrease that left the record's grain holding less than its holds.
 
@@ -467,11 +485,15 @@ async def _refuse_what_the_grain_cannot_give_async(
     hold standing on stock that is gone; the change is refused by name
     instead of being found in another batch, and the caller's transaction
     takes the number back.
+
+    *unwritten* is a decrease only being foreseen: it is taken off here
+    instead of off the record.
     """
     if item.template_id is None or item.storage_location_id is None:
         return
     grain = (item.storage_location_id, item.lot_id, item.owner_id)
     left = await free_in_grain_async(db, item.organization_id, item.template_id, grain)
+    left -= unwritten
     if left < 0:
         raise await _refuse(
             db,

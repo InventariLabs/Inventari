@@ -1,13 +1,10 @@
-"""PDF generation service for warehouse documents.
+"""PDF generation service for warehouse documents (Jinja2 templates, WeasyPrint
+rendering).
 
-Uses Jinja2 for HTML templating and WeasyPrint for PDF rendering.
-Two built-in templates are available:
-  - ``standard``: clean, neutral layout with optional pricing section
-  - ``pl_pz``:    Polish PZ format with signature blocks and value summary
-
-The template is selected from ``DocumentProfile.print_template``. If the
-profile has ``value_tracking_enabled = True`` the price/value/tax columns are
-included in the output.
+Built-in templates: ``standard`` (neutral, optional pricing section) and ``pl_pz``
+(Polish PZ with signature blocks and value summary), selected by
+``DocumentProfile.print_template``. Value and tax columns need
+``value_tracking_enabled``.
 """
 
 from __future__ import annotations
@@ -122,9 +119,8 @@ def _render_stored_layout(
 ) -> str:
     """Render an organization's stored layout, else the built-in file *built_in*.
 
-    A body the sandbox cannot render (a syntax error stored before saves were
-    checked, an error of its own at run time) prints through the built-in
-    layout instead of failing the whole document.
+    A body the sandbox cannot render (a stored syntax error, a run-time error) prints
+    through the built-in layout instead of failing the document.
     """
     try:
         return core_api.pdf.render_html(
@@ -143,9 +139,8 @@ def _render_stored_layout(
         )
 
 
-# A layout written in one language says so on its root element,
-# ``<html lang="pl">``; one that follows the reader writes
-# ``<html lang="{{ lang }}">``, which this does not match.
+# A layout written in one language declares it, ``<html lang="pl">``; ``lang="{{ lang
+# }}"`` does not match.
 _DECLARED_LANG = re.compile(
     r'<html\b[^>]*?\blang=["\']([a-z]{2})(?:-[a-z]{2})?["\']', re.IGNORECASE
 )
@@ -184,12 +179,8 @@ _DONE_HEADINGS = {
 def _labels_for_document(document: Document, lang: str) -> dict[str, str]:
     """The labels a document's printout reads, worded for its type and state.
 
-    The keys stay the same for every type, so a layout names a column or a
-    signature once and an organization's own copy of it follows too.
-
-    "Scheduled" over a document that is done reads as a plan nobody kept; the
-    day is the one the register files the document under, so once the
-    document is completed it is the document's own date.
+    Keys are the same for every type, so an organization's copy of a layout follows too.
+    A completed document's date is not labelled "Scheduled".
     """
     labels = dict(_get_labels(lang))
     doc_type = normalize(document.type)
@@ -210,9 +201,8 @@ def _own_date_row(
 ) -> tuple[str, date | datetime | None]:
     """The header's first date: the document's own day once it is done.
 
-    The register files a completed document under ``scheduled_date``; a
-    header that stamped the day it was typed in disagreed with the body
-    beneath it. Confirmation and completion stamps still follow.
+    A completed document is filed under ``scheduled_date``, so the header shows that,
+    not the day it was typed in. Confirmation and completion stamps still follow.
     """
     if document.status == 'COMPLETED' and document.scheduled_date:
         return labels['scheduled'], document.scheduled_date
@@ -246,13 +236,9 @@ class _PartnerContext:
 def print_lang(template_html: str, lang: str) -> str:
     """The language a layout prints in: the one it declares, else ``lang``.
 
-    A layout whose own wording is fixed — PL PZ is a Polish form — still
-    includes the shared header, and the header reads its title, status and
-    dates from the context. Built for the reader's language, that context
-    put "Goods Receipt Note" and "DRAFT" above "DOSTAWCA" on one sheet. The
-    language is read from the layout itself, so a built-in, an
-    organization's copy of it and the editor's preview all agree with what
-    the layout says it is written in.
+    A fixed-language layout (PL PZ) includes the shared header, whose title, status and
+    dates come from the context, so the context must match. Read from the layout itself,
+    so built-ins, copies and the editor preview agree.
     """
     match = _DECLARED_LANG.search(template_html)
     declared = match.group(1).lower() if match else None
@@ -262,10 +248,8 @@ def print_lang(template_html: str, lang: str) -> str:
 def built_in_layout(profile: DocumentProfile | None, country: str | None) -> str:
     """The built-in layout family a profile prints through.
 
-    ``auto`` — what a profile starts with — follows the organization's
-    country: a Polish organization prints the Polish form (``pl_pz``), every
-    other country the standard layout, which writes its words and dates in
-    the print language. A profile that names a family keeps it.
+    ``auto``, a profile's starting value, follows the country: Poland gets ``pl_pz``,
+    others the standard layout in the print language. A named family is kept.
     """
     name = (profile.print_template if profile else 'auto') or 'auto'
     if name == 'auto':
@@ -281,8 +265,8 @@ def _resolve_template_and_lang(
 ) -> tuple[str, str]:
     """The built-in template family and the language the document prints in.
 
-    The language must be resolved before the issuer/labels are built —
-    otherwise a Polish layout would print English issuer data.
+    Resolve before building issuer and labels, or a Polish layout prints English issuer
+    data.
     """
     template_name = built_in_layout(profile, country)
     source = (_TEMPLATES_DIR / f'{template_name}.html').read_text(encoding='utf-8')
@@ -292,12 +276,10 @@ def _resolve_template_and_lang(
 def _quantity_totals_by_unit(
     lines: Iterable[DocumentLine],
 ) -> list[UnitTotal]:
-    """Quantity totals grouped by the unit the lines are in.
+    """Quantity totals grouped by the unit the lines are in, in order of first
+    appearance.
 
-    A grand total means something only inside one unit — 123 pieces and 2.5
-    kilograms add up to 125.5 of nothing, yet the totals row printed exactly
-    that. The groups come back in the order their units first appear, so a
-    layout printing them prints them in the order the document carries them.
+    A total across units (pieces and kilograms) means nothing.
     """
     groups: dict[str | None, UnitTotal] = {}
     for line in lines:
@@ -325,9 +307,8 @@ def _issuer_and_places(
 ) -> tuple[IssuerContext | None, str | None, str | None]:
     """The issuer block and the two place names the printout states.
 
-    Frozen at confirmation like the partner (``print_snapshot``); a document
-    confirmed before that has none and prints them live. The logo is never
-    frozen, so it always comes from the ``issuer`` passed in.
+    Frozen at confirmation (``print_snapshot``) like the partner; a document without one
+    prints them live. The logo is never frozen: it comes from *issuer*.
     """
     frozen = document.print_snapshot
     if not frozen:
@@ -372,19 +353,14 @@ def build_pdf_context(
 ) -> dict[str, Any]:
     """Build the Jinja2 render context for a document.
 
-    ``country`` is the organization's ISO code; English dates are written
-    day-first unless it is the US, as on the screen.
-
-    Shared between PDF generation and the placeholders catalog, so
-       the list of available fields cannot drift from what actually renders.
-       The language must already be resolved for the template family (see
-       ``_resolve_template_and_lang``).
+    ``country`` is the organization's ISO code; English dates are day-first unless it is
+    the US, as on screen. Also feeds the placeholders catalog, so the listed fields
+    cannot drift from what renders. The language must already be resolved
+    (``_resolve_template_and_lang``).
     """
-    # 1. Compute value-column visibility. Price and VAT are printed for the
-    # documents that carry them — receipts and issues — and only where the
-    # profile tracks value: a transfer, a correction or a scrap is offered no
-    # price field, so its printout asks no price question either (the same
-    # rule the screens read through `showsDocumentValue`).
+    # 1. Value columns: price and VAT only for types that carry them (receipts, issues)
+    #    and only where the profile tracks value, the screens' ``showsDocumentValue``
+    #    rule.
     current = current_values(document)
     correction_refs = cast(list[dict[str, object]], current.get('corrections', []))
     applied_corrections = [str(ref['number']) for ref in correction_refs]
@@ -402,16 +378,13 @@ def build_pdf_context(
         (line.expected_quantity or Decimal('0')) for line in document.lines
     )
     total_done = sum((line.done_quantity or Decimal('0')) for line in document.lines)
-    # The same totals per unit: a layout that prints quantities reads these,
-    # so a document in two units gets two totals instead of one sum of
-    # pieces and kilograms.
+    # Per unit, so two units get two totals.
     totals_by_unit = _quantity_totals_by_unit(document.lines)
     # The ordered column's total adds up the lines that name an order.
     total_ordered = sum((group['ordered'] for group in totals_by_unit), Decimal('0'))
 
-    # 3. Build partner/location context.
-    # Use snapshot for confirmed/completed documents (historical accuracy),
-    # fall back to live partner for drafts.
+    # 3. Partner/location context: the snapshot (historical accuracy) once confirmed,
+    #    the live partner for drafts.
     if document.partner_snapshot:
         partner_ctx = _PartnerContext.from_snapshot(document.partner_snapshot, lang)
     elif document.partner:
@@ -441,23 +414,16 @@ def build_pdf_context(
     corrected_doc_number = (
         document.corrected_document.number if document.corrected_document else None
     )
-    # A backorder keeps no note naming the receipt it continues (a stored sentence
-    # would be in one language for every reader), and its link column
-    # is what the screens read — so the printout names the original here,
-    # the same shape a correction prints its corrected document.
+    # A backorder stores no note; the original is named from its link, in the reader's
+    # language.
     backorder_of_number = (
         document.backorder_of.number if document.backorder_of else None
     )
-    # A return keeps no note sentence naming the document it reverses
-    # either; the stored ``returns`` relation is the pointer, exposed as a
-    # transient field by the read path, and the printout names the original
-    # from it in the reader's language. ``getattr`` because the placeholders
-    # catalog builds a context without a database read behind it.
+    # Likewise a return, from the field the read path attaches. ``getattr``: the
+    # placeholders catalog builds a context with no database read.
     return_of_number = getattr(document, 'return_of_number', None)
-    # The orders the lines were received against, read the same way: the
-    # read path attaches them from the lines' order links. A receipt made
-    # from the order's own page keeps the order number as its reference too;
-    # that reference is then not printed a second time.
+    # Order numbers attached by the read path from the lines' order links. A reference
+    # repeating one is not printed twice.
     source_order_number = (
         ', '.join(order['number'] for order in getattr(document, 'source_orders', []))
         or None
@@ -483,9 +449,8 @@ def build_pdf_context(
     is_internal_in = doc_type == 'INTERNAL_IN'
     is_internal_out = doc_type == 'INTERNAL_OUT'
     is_transfer = doc_type in ('INT', 'MM')
-    # A write-off prints why it was made, in the reader's words, and what
-    # the cost layers it drew were worth — the two things the document page shows
-    # and the binder copy carries too.
+    # A write-off prints its reason and what the cost layers it drew were worth, as the
+    # document page does.
     scrap_reason = (
         _get_scrap_reason_map(lang).get(document.reason_code, document.reason_code)
         if is_scrap(doc_type) and document.reason_code
@@ -499,9 +464,7 @@ def build_pdf_context(
 
     doc_variant = _document_variant(doc_type)
 
-    # 6. The shared header: every print family reads these names, so
-    #    the identity, the number, the status, the dates and the codes look
-    #    the same wherever they are printed.
+    # 6. The shared header: every print family reads these names.
     doc_status_map = core_api.pdf.get_doc_status_map(lang)
     own_date_row = _own_date_row(document, labels)
     # A completed document's scheduled day is the header's first date.
@@ -519,9 +482,7 @@ def build_pdf_context(
         'partner': partner_ctx,
         'issuer': issuer or IssuerContext(),
         'print_title': doc_title,
-        # The subtitle is the default name of the document type. It
-        # earns its line only when a profile has renamed the type — next to
-        # an unrenamed title it says the same thing twice.
+        # The type's default name, shown only when a profile renamed the type.
         'print_subtitle': doc_subtitle if doc_subtitle != doc_title else None,
         'print_number': document.number,
         'print_status': doc_status_map.get(document.status, document.status),
@@ -598,26 +559,21 @@ def render_document_html(
     """Render ``document`` to the HTML a PDF is made from.
 
     Args:
-        document: The fully-loaded ``Document`` ORM instance (lines eagerly loaded).
-        profile:  The organisation's ``DocumentProfile`` (may be ``None``).
-        lang:     ISO language code used for labels and defaults. Defaults to ``"en"``.
-        issuer:   Prebuilt issuer context (see ``build_issuer_context``). May be
-                  ``None`` — the block then renders empty.
-        user_template_html:
-                  The organization's own template body (a seeded copy of a
-                  built-in, or one written from scratch). When set, it
-                  replaces the filesystem family entirely and prints in the
-                  language it declares, else in ``lang``.
-        page_size:
-                  The paper the printout goes on, as ``print_page_size``
-                  stores it ('a4' or 'letter'). Applied to the rendered
-                  HTML, so a saved body from before the column existed
-                  follows the organization too.
-        country:  The organization's ISO country, which an ``auto`` layout
-                  follows (see ``built_in_layout``).
+        document: Fully loaded ``Document`` (lines eagerly loaded).
+        profile: The organisation's ``DocumentProfile``, may be ``None``.
+        lang: ISO language code for labels and defaults.
+        issuer: Prebuilt issuer context (``build_issuer_context``); ``None`` renders
+            the block empty.
+        user_template_html: The organization's own template body. When set, it
+            replaces the built-in family and prints in the language it declares,
+            else ``lang``.
+        page_size: 'a4' or 'letter' (``print_page_size``), applied to the rendered
+            HTML so older saved bodies follow too.
+        country: The organization's ISO country, for an ``auto`` layout
+            (``built_in_layout``).
 
     Returns:
-        The printable HTML — one document's page body.
+        The printable HTML: one document's page body.
     """
     # 1. Determine which template to use, and the language it prints in —
     #    a layout that declares its language overrides the UI language.
@@ -635,12 +591,9 @@ def render_document_html(
 
     # 7. Render HTML.
     if user_template_html:
-        # The organization's own template: sandboxed engine via the public
-        # PDF API (the same path purchase_orders uses), includes resolved
-        # from the module's templates directory, output sanitized by the
-        # engine itself.
-        # A layout that does not render prints through the family the profile
-        # names, as if no layout were stored.
+        # The organization's template runs in the sandbox via the public PDF API,
+        # includes resolved from this module's templates, output sanitized by the
+        # engine. One that does not render falls back to the profile's family.
         try:
             html_content = core_api.pdf.render_html(
                 user_template_html, context, templates_dir=_TEMPLATES_DIR
@@ -682,11 +635,7 @@ def generate_pdf(
     page_size: str = 'a4',
     country: str | None = None,
 ) -> bytes:
-    """Render ``document`` to a PDF binary (arguments as ``render_document_html``).
-
-    Returns:
-        Raw PDF bytes ready to stream to the HTTP response.
-    """
+    """Render ``document`` to PDF bytes (arguments as ``render_document_html``)."""
     return _svc.render_to_pdf(
         render_document_html(
             document, profile, lang, issuer, user_template_html, page_size, country
@@ -699,10 +648,9 @@ def print_packages(
 ) -> list[PrintedPackage]:
     """The packages as the packing slip prints them, each with its barcode.
 
-    The barcode carries the package code — the same code the package label
-    prints — so the slip in the box and the label on it can be matched.
-    *total* is how many packages the whole dispatch has: a slip printed for
-    one package still says "2 of 3".
+    The barcode is the package code the package label prints, so slip and label can be
+    matched. *total* counts the whole dispatch, so a one-package slip still says "2 of
+    3".
     """
     from .packing_service import package_code
 
@@ -750,11 +698,10 @@ async def generate_packing_slip_pdf_async(
     lang: str = 'en',
     organization: OrganizationDTO | None = None,
 ) -> bytes:
-    """Render the packing slip — one sheet per package in *packages*.
+    """Render the packing slip, one sheet per package in *packages*.
 
-    The slip is a template like any other printout: the organization's own
-    ``PACKING_SLIP`` default, else the built-in ``packing_slip.html``, chosen
-    by the caller (``pick_packing_slip_html``) and rendered in the sandbox.
+    The caller chooses the template (``pick_packing_slip_html``): the organization's
+    ``PACKING_SLIP`` default, else the built-in, rendered in the sandbox.
     """
     effective_lang = print_lang(template_html, lang)
     issuer = await build_issuer_context(organization, effective_lang)
@@ -783,11 +730,9 @@ def build_pick_list_context(
 ) -> dict[str, Any]:
     """The render context of a pick list over one or several dispatches.
 
-    Each document is shown with the Code128 of its number — the code the
-    scanner reads off the sheet to find the dispatch — and the lines come
-    already in walk order (see ``pick_list_service``). The shared header
-    carries no code of its own: a list over several dispatches has no single
-    number to encode.
+    Each document shows the Code128 of its number, which the scanner reads, and lines
+    come in walk order (``pick_list_service``). The shared header has no code: a list
+    has no single number.
     """
     labels = _get_labels(lang)
     return {
@@ -848,11 +793,9 @@ async def generate_pdf_async(
 ) -> bytes:
     """Async wrapper: offloads WeasyPrint PDF rendering to a thread pool.
 
-       ``organization`` (ORM or DTO) supplies the issuer identity — its name,
-    tax ID, address and logo are printed on the document. The logo
-       is embedded server-side as a data URI. ``user_template_html`` replaces
-       the filesystem template family with the organization's own template.
-       The issuer is built in the language the layout prints in.
+    ``organization`` supplies the issuer (name, tax ID, address, logo embedded as a data
+    URI), built in the layout's language. ``user_template_html`` replaces the built-in
+    template family.
     """
     country = getattr(organization, 'country', None)
     if user_template_html:
@@ -882,10 +825,9 @@ async def generate_merged_pdf_async(
 ) -> bytes:
     """One PDF holding every document in ``parts``, in the order given.
 
-    Each part is a document and the template body that prints its type (see
-    ``pick_print_template_html``) — documents of different types keep their
-    own layout and language. Every one starts on a fresh page, since each is
-    rendered on its own and only the finished pages are joined.
+    Each part is a document and the template body for its type
+    (``pick_print_template_html``), so types keep their own layout and language. Each
+    starts on a fresh page.
     """
     page_size = page_size_of(organization)
     country = getattr(organization, 'country', None)

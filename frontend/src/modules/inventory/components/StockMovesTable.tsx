@@ -15,6 +15,7 @@ import { momentLines } from "@/modules/shared/lib/momentLines";
 import { formatDate } from "@/utils/helpers";
 import {
   moveQuantityText,
+  moveReasonLabel,
   moveSourceKind,
 } from "@/modules/inventory/moveWording";
 import { useModules } from "@/contexts/ModulesContext";
@@ -26,7 +27,6 @@ import type { StockMoveRow } from "@/lib/api/stockMoves";
 import { MoveSource } from "./moves/MoveSource";
 import { ApiKeyName } from "./ApiKeyName";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
-import { archivedReasonLabel } from "@/modules/shared/lib/archiveReasons";
 
 interface StockMovesTableProps {
   moves: StockMoveRow[];
@@ -202,7 +202,7 @@ export function StockMovesTable({
                       )}
                       {move.reason && (
                         <Badge variant="outline">
-                          {archivedReasonLabel(t, move.reason)}
+                          {moveReasonLabel(t, move.reason)}
                         </Badge>
                       )}
                     </div>

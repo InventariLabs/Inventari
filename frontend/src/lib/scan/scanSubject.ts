@@ -2,13 +2,10 @@ import { extractApiErrorCode } from "@/lib/errors";
 import type { LabelScanView } from "@/types";
 
 /**
- * What the scan registry decided a code is.
- *
- * The registry resolves every kind of code the app prints — label codes,
- * product barcodes, storage-location codes, document numbers, and any of
- * those wrapped in a `?code=` URL — in a single chain. Screens must not keep
- * their own copy of that decision: each of them would know exactly one kind
- * and answer "not found" to the other four.
+ * What the scan registry decided a code is. It resolves label codes, product
+ * barcodes, location codes, document numbers, and any of those wrapped in a
+ * `?code=` URL. A screen must not decide this itself: it would know one kind
+ * and answer "not found" to the others.
  */
 export type ScanSubjectKind =
   | "product"
@@ -18,8 +15,8 @@ export type ScanSubjectKind =
   | "archivedLocation"
   | "document";
 
-/** Static keys, so the i18n gate can see them — a template literal is
- *  invisible to it, and an orphaned key is indistinguishable from a dead one. */
+/** Static keys, because the i18n gate cannot see a template literal and would
+ *  report the keys as unused. */
 export const ELSEWHERE_KEY: Record<ScanSubjectKind, string> = {
   product: "elsewhere.product",
   blankLabel: "elsewhere.blankLabel",
@@ -37,10 +34,9 @@ export interface ScanSubject {
   target: string;
 }
 
-//: The shape a label's short_code has, as the scanner recognises one: a
-//: prefix, a hyphen, a body. The hyphen is what keeps a label apart from a
-//: plain barcode, which is digits and nothing else — the rule itself lives
-//: in `backend/app/core/label_codes.py`, and this is its recognition side.
+//: The shape of a label's short code: a prefix, a hyphen, a body. The hyphen
+//: tells it from a plain barcode, which is only digits. The rule itself lives
+//: in `backend/app/core/label_codes.py`.
 const LABEL_CODE_SHAPE = /^[A-Z0-9]{1,12}-[A-Z0-9]{1,12}$/;
 
 /** Whether a scanned code is a printed label rather than a product's code. */
@@ -73,8 +69,7 @@ export function scanSubjectKind(result: LabelScanView): ScanSubjectKind {
     case "set_storage_context":
       return "storage";
     case "show_archived_info":
-      // A place is still a place when it is archived — named by what it was,
-      // not mistaken for a retired product whose code happened to be read.
+      // An archived place is named as a place, not as an archived product.
       return result.location ? "archivedLocation" : "archived";
     case "show_quick_add":
       return result.stock_summary?.template ? "product" : "blankLabel";
@@ -84,11 +79,9 @@ export function scanSubjectKind(result: LabelScanView): ScanSubjectKind {
 }
 
 /**
- * The thing that was scanned, named and addressed.
- *
- * `target` is where the code is handled, not merely where its record lives:
- * the product scanner takes `?code=` and replays the whole flow, so a reader
- * who followed the offer does not have to scan a second time.
+ * The thing that was scanned, named and addressed. `target` is where the code
+ * is handled, not only where its record lives: the product scanner takes
+ * `?code=` and replays the whole flow, so nobody has to scan twice.
  */
 export function scanSubject(
   result: LabelScanView,
@@ -126,8 +119,7 @@ export function scanSubject(
         name:
           result.stock_summary?.template?.name ??
           result.item?.name ??
-          // The product's name travels as a value now: the line under the
-          // status is a catalogue key, not the server's English sentence.
+          // The server sends the product's name beside a catalogue key.
           result.message_params?.product ??
           result.label_code,
         target: `/scan?code=${code}`,
@@ -137,9 +129,7 @@ export function scanSubject(
 
 /**
  * Where a code that nothing recognized can still be looked for: the product
- * list, with the code in its search box. The server answers that search with
- * the same fields a scan reads, so a match the scan missed is still one tap
- * away.
+ * list, with the code in its search box.
  */
 export function searchForCodeTarget(code: string): string {
   return `/inventory/items?search=${encodeURIComponent(code)}`;
@@ -147,7 +137,7 @@ export function searchForCodeTarget(code: string): string {
 
 /**
  * The toast action for a scan error: the search, when nothing recognized the
- * code (asking again cannot change that), and nothing for any other failure.
+ * code, and nothing for any other failure.
  */
 export function searchActionFor(
   error: unknown,

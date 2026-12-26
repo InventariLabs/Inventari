@@ -1,13 +1,8 @@
 """Filters a module adds to the documents list.
 
-The warehouse filters its documents by what it knows — the type, the status,
-the partner, a date. A module that keeps its own facts on the lines (a
-certificate, a customs code) knows what narrowing by them means, so it
-registers a provider here under its own name and a filter name, at its import
-time (like a pick order or a pre-post check). The list asks the provider when
-a reader turns that filter on and narrows to what it answers, on the server,
-where the paging and the count are — not over the page the reader happens to
-hold.
+A module that keeps its own facts on the lines (a certificate, a customs code) registers
+a provider under its name and a filter name, at import time. The list asks it when the
+reader turns the filter on and narrows on the server, where paging and count are.
 """
 
 from __future__ import annotations
@@ -36,9 +31,8 @@ def register_document_filter(
 ) -> None:
     """Claim a filter of the documents list for one module.
 
-    The list names it ``<module>:<name>``. Registering the same pair again
-    replaces the earlier provider, which keeps module reloads (and tests) from
-    accumulating stale entries.
+    The list names it ``<module>:<name>``. Registering the pair again replaces the
+    provider, so module reloads and tests do not pile up entries.
     """
     _FILTERS[(module, name)] = provider
 
@@ -48,10 +42,8 @@ async def resolve_document_filters_async(
 ) -> list[tuple[str, DocumentFilterDTO]]:
     """Ask each named filter's provider, beside the module that owns it.
 
-    A name nothing registered, and one whose module is switched off for the
-    organization, is refused rather than skipped: a list that quietly ignores
-    the filter it was asked for shows every document under a chip that says
-    it shows some.
+    An unregistered name, or one whose module is off for the organization, is refused:
+    skipping it would show every document under a chip that says some.
     """
     answers: list[tuple[str, DocumentFilterDTO]] = []
     for full_name in names:

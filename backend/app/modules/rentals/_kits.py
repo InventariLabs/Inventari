@@ -24,9 +24,9 @@ from app.core.module_sdk import (
     get_current_lang,
 )
 from app.core.public_api import core_api
-from app.modules.equipment.equipment_api import EquipmentAssetDTO, equipment_api
+from app.modules.equipment.equipment_api import EquipmentAssetDTO
 
-from ._availability import load_fleet
+from ._availability import Fleet, load_fleet, not_bookable
 from ._journal import moved_sides
 from .models import RentalKit, RentalKitMember
 from .schemas import (
@@ -43,11 +43,6 @@ JOURNAL_TARGET = AuditTargetType.RENTAL_KIT
 def _code_for(kit_id: UUID) -> str:
     """What a scanner reads: short, upper case, prefixed like an asset tag."""
     return f'KIT-{kit_id.hex[:8].upper()}'
-
-
-async def _assets(db: AsyncSession, org_id: UUID) -> dict[UUID, EquipmentAssetDTO]:
-    assets = await equipment_api.list_bookable_assets_async(db, org_id)
-    return {asset.id: asset for asset in assets}
 
 
 def _member_schema(
@@ -88,17 +83,17 @@ def _summary(kit: RentalKit, assets: dict[UUID, EquipmentAssetDTO]) -> str:
     return ', '.join(part for part in parts if part)
 
 
-def _validate_members(data: KitCreate, assets: dict[UUID, EquipmentAssetDTO]) -> None:
+def _validate_members(data: KitCreate, fleet: Fleet) -> None:
     seen: set[UUID] = set()
     for member in data.members:
         if member.item_id is not None:
-            if member.item_id not in assets:
-                raise ServiceRejectionError('rental_asset_not_bookable')
+            if member.item_id not in fleet.by_id:
+                raise not_bookable(fleet, member.item_id)
             if member.item_id in seen:
                 raise ServiceRejectionError('rental_kit_member_on_two_lines')
             seen.add(member.item_id)
             continue
-        if not any(asset.model == member.model for asset in assets.values()):
+        if member.model not in fleet.by_model:
             raise ServiceRejectionError('rental_model_not_in_fleet')
 
 
@@ -181,7 +176,7 @@ async def list_kits(db: AsyncSession, org_id: UUID) -> list[KitListRow]:
         .scalars()
         .all()
     )
-    assets = await _assets(db, org_id)
+    assets = (await load_fleet(db, org_id)).named
     return [
         KitListRow(
             id=kit.id,
@@ -221,14 +216,14 @@ async def kit_schema_by_id(db: AsyncSession, org_id: UUID, kit_id: UUID) -> KitS
     kit = await _load_kit(db, org_id, kit_id)
     if kit is None:
         raise NotFoundException('rental_kit', get_current_lang())
-    return _kit_schema(kit, await _assets(db, org_id))
+    return _kit_schema(kit, (await load_fleet(db, org_id)).named)
 
 
 async def create_kit(
     db: AsyncSession, org_id: UUID, data: KitCreate, user_id: UUID
 ) -> KitSchema:
-    assets = await _assets(db, org_id)
-    _validate_members(data, assets)
+    fleet = await load_fleet(db, org_id)
+    _validate_members(data, fleet)
     await acquire_advisory_lock(db, f'rentals:kits:{org_id}')
     name = data.name.strip()
     if not name:
@@ -265,15 +260,17 @@ async def create_kit(
     await db.flush()
     fresh = await _load_kit(db, org_id, kit.id)
     assert fresh is not None
-    await _journal(db, fresh, AuditAction.CREATE, user_id, _kit_shape(fresh, assets))
-    return _kit_schema(fresh, assets)
+    await _journal(
+        db, fresh, AuditAction.CREATE, user_id, _kit_shape(fresh, fleet.named)
+    )
+    return _kit_schema(fresh, fleet.named)
 
 
 async def update_kit(
     db: AsyncSession, org_id: UUID, kit_id: UUID, data: KitUpdate, user_id: UUID
 ) -> KitSchema:
     fleet = await load_fleet(db, org_id)
-    _validate_members(data, fleet.by_id)
+    _validate_members(data, fleet)
     await acquire_advisory_lock(db, f'rentals:kits:{org_id}')
     kit = await _load_kit(db, org_id, kit_id)
     if kit is None:

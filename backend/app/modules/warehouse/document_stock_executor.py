@@ -1,13 +1,8 @@
 """Stock executor dispatcher — routes document lines to operation handlers.
 
-The handlers live in sibling modules to keep this file focused on dispatch:
-  - _stock_executor_receipt: IN receipts
-  - _stock_executor_outbound: OUT dispatch + scrap
-  - _stock_executor_transfer: MM transfers
-  - _stock_executor_deltas: corrections + adjustments
-
-execute_stock_operations is the single public entry point.
-_execute_correction is re-exported for the unit-test mocks.
+``execute_stock_operations`` is the single public entry point; the handlers are the
+sibling ``_stock_executor_*`` modules. ``_execute_correction`` is re-exported for
+unit-test mocks.
 """
 
 from __future__ import annotations
@@ -49,12 +44,9 @@ async def execute_stock_operations(
 ) -> None:
     """Run the document's lines through the doors that move the stock.
 
-    *unit_confirmed_over_template* is the operator's answer from the
-    execution screen, riding the completion payload: a record whose unit
-    differs from the card it is being adopted into stops each door unless
-    the difference was confirmed. It is a completion-level answer — it
-    speaks for every line of the document, the way the dialog that produced
-    it does.
+    *unit_confirmed_over_template* is the operator's answer from the execution screen: a
+    record whose unit differs from the card it is adopted into stops each door unless
+    confirmed. It covers every line of the document.
     """
     # The shelves already moved for this document (a picking session took the
     # ingredients as they were picked); the document is the register's copy.
@@ -114,11 +106,9 @@ async def _execute_the_lines(
             )
         return
 
-    # Freight, duty and insurance are spread once, over the whole delivery,
-    # before the first line is posted: a share can only be worked out when
-    # every line is known, and the layers are written line by line.
-    # The putaway planner loads the organization's rules once for the same
-    # reason — every receipt line asks it where the goods belong.
+    # Freight, duty and insurance are spread over the whole delivery before the first
+    # line posts, since layers are written line by line. The putaway planner likewise
+    # loads the rules once.
     surcharges: dict[UUID, Decimal] = {}
     planner: ReceiptLocationPlanner | None = None
     returned = False
@@ -127,9 +117,8 @@ async def _execute_the_lines(
         surcharges, _fallbacks = await surcharges_async(db, doc)
         planner = await ReceiptLocationPlanner.for_document(db, doc, user_id=user_id)
 
-    # A snapshot: a dispatch line that took goods of several dates is split
-    # into one line per date while it is posted, and the new lines are
-    # already posted.
+    # A snapshot: a dispatch line that took several dates is split while posting, and
+    # the new lines are already posted.
     for line in list(doc.lines):
         if _executed_quantity(line) <= 0:
             continue

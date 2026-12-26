@@ -1,7 +1,5 @@
-"""Inventory period service — month-end closure and workflow guards.
-
-Period closure blocks document modifications (confirm, complete, cancel, update)
-for any document dated within the closed period.
+"""Month-end closure: a closed period blocks confirming, completing, cancelling
+and editing a document dated in it.
 """
 
 from datetime import UTC, date, datetime
@@ -21,9 +19,8 @@ from ._document_day import document_day_column, zone_name
 from ._types import PeriodData, PeriodEventData
 from .models import Document, DocumentStatus, InventoryPeriod
 
-# Re-export for intra-module relative imports (router.py, _document_workflow_crud.py).
-# The canonical definition lives in app.core.exceptions so every module can
-# import it without a cross-module dependency on the warehouse module.
+# Re-exported for intra-module imports. Defined in app.core.exceptions, so other
+# modules need no dependency on the warehouse module.
 __all__ = [
     'PeriodClosedError',
     'check_cost_day_period_open_async',
@@ -44,13 +41,10 @@ async def _get_user_name(
 
 
 def period_is_closed(period: InventoryPeriod) -> bool:
-    """Whether the month is locked right now, from which act came last.
+    """Whether the month is locked right now.
 
-    Both stamps are kept, so neither can be read alone. Reopening clears the
-    closure without erasing ``closed_at`` and ``closed_by``, so the evidence that
-    it happened and who was responsible survives — the one act in the whole
-    system where that evidence matters most. Now the
-    row holds both dates and the later one wins.
+    Reopening keeps ``closed_at`` and ``closed_by`` as evidence, so neither stamp
+    can be read alone: the later of closing and reopening wins.
     """
     if period.closed_at is None:
         return False
@@ -58,14 +52,8 @@ def period_is_closed(period: InventoryPeriod) -> bool:
 
 
 def period_label(year: int, month: int) -> str:
-    """A month as the period screen names it, in the reader's language.
-
-    A refusal in a Polish sentence said "Okres 2026-09" about the month the
-    screen calls "wrzesień 2026": the same period under a name the reader has
-    to translate before finding it on the list.
-    """
-    # Babel spells a locale with an underscore; ``pt-BR`` is how a language is
-    # stored here.
+    """A month as the period screen names it, in the reader's language."""
+    # Babel spells a locale with an underscore; a language is stored as ``pt-BR``.
     locale = get_current_lang().replace('-', '_')
     return format_date(date(year, month, 1), 'LLLL y', locale=locale)
 
@@ -142,8 +130,7 @@ async def _period_to_dict(db: AsyncSession, period: InventoryPeriod) -> PeriodDa
         'id': period.id,
         'year': period.year,
         'month': period.month,
-        # Stated rather than inferred: a non-NULL ``closed_at`` alone does not mean
-        # "closed", since reopening keeps the stamp.
+        # Not inferred from ``closed_at``: reopening keeps that stamp.
         'is_closed': period_is_closed(period),
         'closed_at': period.closed_at,
         'closed_by': await _get_user_name(db, period.organization_id, period.closed_by),
@@ -165,12 +152,10 @@ async def _log_period_event(
     closed: bool,
     notes: str | None,
 ) -> None:
-    """Put the closing — or the undoing of it — in the organization log.
+    """Journal a closing or a reopening.
 
-    The row holds the current state and the last stamp of each kind; the log
-    holds the sequence. A month closed in March, reopened in June and closed
-    again in July leaves three entries here and one row there, and only the
-    three entries can answer "who reopened my closed books, and when".
+    The row keeps the last stamp of each; only the log can say who reopened the
+    books, and when.
     """
     await core_api.audit_log.log_action_async(
         db,
@@ -188,9 +173,7 @@ async def _log_period_event(
     )
 
 
-#: A month is not finished while a document dated in it is still a draft, is
-#: waiting for approval, or is confirmed and not completed: the lock refuses
-#: every act that would end it.
+#: Unfinished statuses: the lock refuses every act that would finish them.
 _OPEN_STATUSES = (
     DocumentStatus.DRAFT.value,
     DocumentStatus.PENDING_APPROVAL.value,
@@ -201,12 +184,11 @@ _OPEN_STATUSES = (
 async def open_documents_in_period(
     db: AsyncSession, org_id: UUID, year: int, month: int, *, limit: int = 10
 ) -> tuple[int, list[Document]]:
-    """How many documents dated in a month are not finished, and the first few.
+    """How many documents dated in a month are unfinished, and the first few.
 
-    The date is the one the period guard reads: the scheduled date, else the
-    day the document was made. Closing the month over these leaves each one
-    unable to be confirmed, completed, edited or cancelled, so the screen
-    that closes asks before it does.
+    Dated as the period guard dates them: the scheduled date, else the day made.
+    Closing over them leaves each unable to be confirmed, completed, edited or
+    cancelled, so the screen asks first.
     """
     tz = await core_api.organizations.timezone_async(db, org_id)
     dated = document_day_column(zone_name(tz))
@@ -315,9 +297,8 @@ async def check_cost_day_period_open_async(
 ) -> None:
     """The guard a delivery cost asks about its day, when added and removed.
 
-    The receipt is posted and keeps its date, and a recorded cost cannot be
-    moved to another day, so the refusal names the cost and sends the reader
-    to whoever may reopen the period.
+    A recorded cost cannot move to another day, so the refusal names it and
+    points to whoever may reopen the period.
     """
     await _refuse_a_closed_period_async(db, org_id, on, 'period_closed_for_cost')
 
@@ -329,10 +310,8 @@ async def check_period_for_a_correction_async(
 ) -> None:
     """The guard a correction asks, at creation and before it is applied.
 
-    A correction carries no date of its own to edit: its period is the day it
-    was written, and the screen offers no field to move it. The refusal
-    therefore sends the reader to whoever may reopen the period, never to a
-    document date the correction does not have.
+    A correction's period is the day it was written and cannot be edited, so the
+    refusal points to whoever may reopen the period.
     """
     await _refuse_a_closed_period_async(db, org_id, on, 'period_closed_for_correction')
 
@@ -342,10 +321,8 @@ async def check_stock_change_period_open_async(
 ) -> None:
     """The guard Core's stock doors ask, through the period-guard registry.
 
-    A scan, a move, a quantity change or an import lands on the day it is
-    made: the person has no date to change, so the refusal sends them to
-    whoever may reopen the period rather than to a document date that the
-    screen they are on does not have.
+    A scan, move, quantity change or import lands on the day it is made, so the
+    refusal points to whoever may reopen the period.
     """
     await _refuse_a_closed_period_async(
         db, org_id, on, 'period_closed_for_stock_change'

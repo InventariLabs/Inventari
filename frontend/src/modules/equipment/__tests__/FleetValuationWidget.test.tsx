@@ -180,9 +180,10 @@ describe("FleetValuationWidget", () => {
       http.get("/api/v1/equipment/valuation", () =>
         HttpResponse.json({
           ...mockFleetValuation,
-          excluded_count: 3,
+          excluded_count: 4,
           excluded_unpriced_count: 2,
           excluded_retired_count: 1,
+          excluded_gone_count: 1,
           excluded_currency_count: 0,
         }),
       ),
@@ -197,6 +198,9 @@ describe("FleetValuationWidget", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText("Left out of the sum: 1 retired asset"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Left out of the sum: 1 asset with no stock left"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/another currency/)).not.toBeInTheDocument();
   });

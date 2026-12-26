@@ -22,20 +22,15 @@ from .schemas import InventoryPeriodCreate, InventoryPeriodSchema, OpenDocuments
 
 router = APIRouter()
 
-#: The months a period can be: the row is made on its first touch, so a path
-#: naming month 13 is refused. The years are the ones
-#: the list's own filter takes.
+#: A period row is made on first touch, so month 13 must be refused here. The years
+#: match the list filter's.
 _Year = Annotated[int, Path(ge=2000, le=2100)]
 _Month = Annotated[int, Path(ge=1, le=12)]
 
 
-#: The refusal sentence is translated eagerly by the service (the catalog key
-#: formats with the request language), so the 409 envelope names the language
-#: it already speaks — the same shape the 400 handler stamps on keyed
-#: rejections elsewhere (e.g. the stock-take status refusal). The sentence
-#: reaches real screens through stale client state: a page left open while
-#: another operator closes the period still offers the padlock, and that
-#: click is what a reader in any language ends up reading.
+# The service translates the refusal itself (the catalog key formats with the request
+# language), so the 409 envelope names its language. A page left open while someone else
+# closes the period still offers the padlock and lands here.
 
 
 @router.get('/periods', response_model=PaginatedResponse[InventoryPeriodSchema])

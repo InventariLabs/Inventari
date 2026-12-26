@@ -409,7 +409,8 @@
         "RESTORE": "Wiederherstellung",
         "SOFT_DELETE": "Archivierung",
         "PURGE": "Endgültige Löschung",
-        "HARD_DELETE": "Physische Löschung"
+        "HARD_DELETE": "Physische Löschung",
+        "IMPORT": "Import"
       },
       "revoked": "Widerruf",
       "invitationAccepted": "Annahme",
@@ -795,7 +796,11 @@
         "inspection_result": "Prüfergebnis",
         "interval_months": "Intervall (Monate)",
         "reminder_days": "Erinnerung (Tage vorher)",
-        "usual_performer": "Wer es meist macht"
+        "usual_performer": "Wer es meist macht",
+        "mode": "Importmodus",
+        "created": "Angelegte Zeilen",
+        "updated": "Aktualisierte Zeilen",
+        "failed": "Fehlgeschlagene Zeilen"
       },
       "showWholeChange": "Ganze Änderung anzeigen",
       "showLess": "Weniger anzeigen",
@@ -877,7 +882,8 @@
         "label": "Etikett",
         "ai_connection": "KI-Verbindung",
         "rental_kit": "Set",
-        "order_link": "Bestelllink"
+        "order_link": "Bestelllink",
+        "import": "Import"
       },
       "columns": {
         "timestamp": "Wann",
@@ -973,7 +979,10 @@
         "scope_list": "Preisliste",
         "scope_customer": "Kundenpreise",
         "availability_words": "In Worten",
-        "availability_exact": "Genaue Mengen"
+        "availability_exact": "Genaue Mengen",
+        "ADD": "Trotzdem anlegen",
+        "SKIP": "Unverändert lassen",
+        "OVERWRITE": "Überschreiben"
       },
       "rentalActions": {
         "PICKUP": "Ausgabe",
@@ -1035,7 +1044,8 @@
       "filtersLoadFailed": "Die Listen der Benutzer und Datensatztypen konnten nicht geladen werden, daher können den Filtern Optionen fehlen.",
       "copyId": "ID kopieren",
       "moduleEnabled": "Modul aktiviert",
-      "moduleDisabled": "Modul deaktiviert"
+      "moduleDisabled": "Modul deaktiviert",
+      "fromImport": "Aus dem Import von {{file}}"
     },
     "shell": {
       "groupAdmin": "Admin",
@@ -1525,7 +1535,8 @@
     "archiveNamed": "{{name}} archivieren",
     "cloneNamed": "{{name}} duplizieren",
     "closeToast": "Benachrichtigung schließen",
-    "toastsRegion": "Benachrichtigungen"
+    "toastsRegion": "Benachrichtigungen",
+    "whatIs": "Was bedeutet „{{field}}“?"
   },
   "dnd": {
     "instructions": "Drücken Sie die Leertaste, um ein Element aufzunehmen. Verwenden Sie beim Ziehen die Pfeiltasten, um es zu bewegen. Drücken Sie die Leertaste erneut, um es an der neuen Position abzulegen, oder Escape, um abzubrechen.",

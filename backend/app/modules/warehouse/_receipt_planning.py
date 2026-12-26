@@ -1,13 +1,8 @@
-"""The putaway decision, spoken before the goods are booked.
+"""Where a receipt line will land, decided before the goods are booked.
 
-Where a receipt line will land is answerable before execution: the read-side
-preview and the executor both go through one planner (``ReceiptLocationPlanner``),
-so the ranking lives once, rules load once per document, and a preview cannot
-quietly diverge from what execution does, because there is no second copy.
-
-The plan is computed at read time, never stored: rules may change between
-opening a document and executing it, and a stored preview would go stale the
-moment a rule changed.
+The preview and the executor share ``ReceiptLocationPlanner``, so they cannot
+diverge. The plan is computed at read time, never stored: rules may change before
+execution.
 """
 
 from __future__ import annotations
@@ -38,28 +33,21 @@ from .models import (
 )
 from .putaway_criteria import refused_shelves_async
 
-#: Decision sources, in the order the executor settles them: the serial
-#: record is one physical thing; the line's own shelf is the worker's
-#: answer to a full rack; then the rule, the document, the record.
-#:
-#: ``record`` is a safety net rather than a path anybody walks. Every
-#: receipt type sits in ``document_types._REQUIRES_TARGET``, so no request
-#: can create a receipt whose document target is null; the rung is reached
-#: only by a document that lost its target after validation saw it. It is
-#: covered by a unit test for exactly that reason — an unmeasured net reads
-#: as dead code to the next person tidying up.
+#: Decision sources in the order settled: serial record (one physical thing),
+#: the line's own shelf (the worker's answer to a full rack), rule, document,
+#: record. ``record`` is a safety net for a document that lost its target after
+#: validation; receipts require one.
 SOURCE_SERIAL = 'serial'
 SOURCE_LINE = 'line'
 SOURCE_RULE = 'rule'
 SOURCE_DOCUMENT = 'document'
 SOURCE_RECORD = 'record'
-#: Not a decision the planner takes but what a two-step warehouse does with
-#: it: the goods land in the receiving area, and the decision becomes the
-#: shelf the putaway task suggests.
+#: A two-step warehouse's landing: goods go to the receiving area and the
+#: decision becomes the shelf the putaway task suggests.
 SOURCE_RECEIVING = 'receiving'
 
-#: Deliveries from outside. Goods made in-house or returned internally are
-#: put where they belong in one step, receiving area or not.
+#: Only deliveries from outside use the receiving area; goods made or returned
+#: in-house are put away in one step.
 _RECEIVED_FROM_SUPPLIERS = frozenset({'IN', 'PZ'})
 
 
@@ -67,10 +55,8 @@ _RECEIVED_FROM_SUPPLIERS = frozenset({'IN', 'PZ'})
 class ReceiptLocationDecision:
     """Where one line will land, and who decided it.
 
-    ``rule_*`` fields are filled whenever a matching rule existed — even when
-    the line lost the ordering to the serial number or a named record — so the
-    journal can say "the rule said A-12, it landed on A-13" instead of only
-    showing the outcome.
+    ``rule_*`` are filled whenever a rule matched, even if the line lost to the
+    serial number or a named record, so the journal can show both shelves.
     """
 
     location_id: UUID | None
@@ -80,23 +66,17 @@ class ReceiptLocationDecision:
     rule_target_name: str | None = None
     rule_match_key: str | None = None
     rule_match_name: str | None = None
-    #: Set when a rule matched but could not take the line — its target is
-    #: archived or not a real shelf — and the decision fell to the next
-    #: level. The preview says why instead of showing an unexplained shelf.
+    #: Why a matched rule could not take the line (target archived, not a real
+    #: shelf), so the preview can say so.
     rule_warning: str | None = None
-    #: True when the rule's shelves are all too full: the plan names the
-    #: first shelf on the list anyway — the goods have already arrived —
-    #: and the numbers say by how much it is over.
+    #: The rule's shelves are all too full: the plan names the first anyway (the
+    #: goods have arrived), with numbers showing by how much.
     over_capacity: bool = False
-    #: Stock already headed to the chosen shelf (this product, this
-    #: document's earlier lines included) and the shelf's limit, in the
-    #: product's stock unit. Either can be None: no capacity set means no
-    #: limit, and no limit is not an overflow.
+    #: Stock already headed to the shelf (this product, earlier lines included)
+    #: and its limit, in the stock unit. None: no limit, which is not overflow.
     capacity_used: Decimal | None = None
     capacity_max: Decimal | None = None
-    #: The chosen shelf's whole fill in percent, set only when other
-    #: limited products share it — then this product's own pair alone
-    #: cannot explain why the shelf is full.
+    #: Whole-shelf fill in percent, only when other limited products share it.
     shelf_fill: int | None = None
 
 
@@ -109,9 +89,8 @@ class _Match:
     match_name: str | None
 
 
-# Specificity tiers (lower index = more specific). Ranking is the resolver's
-# contract: product > category > context tag > storage type, then priority
-# ASC, then most recently created first.
+# Specificity tiers, lower is more specific: product > category > context tag >
+# storage type, then priority ASC, then newest first.
 _TIER_PRODUCT = 0
 _TIER_CATEGORY = 1
 _TIER_CONTEXT_TAG = 2
@@ -127,12 +106,11 @@ def rank_putaway_matches(
     storage_type_code: str | None,
     match_names: dict[str, str | None],
 ) -> _Match | None:
-    """The best-matching rule, or None. Pure: no I/O, ranking only.
+    """The best-matching rule, or None. Pure: ranking only, no I/O.
 
-    A rule with several non-null match keys behaves as an OR — it fires when
-    any key matches, and the most specific matching key sets its tier.
-    ``match_names`` supplies display names for the keys that resolved to a
-    row (product and category); tags and type codes are their own names.
+    A rule with several match keys fires on any of them; the most specific one
+    that matches sets its tier. ``match_names`` holds display names for product
+    and category; tags and type codes name themselves.
     """
     best: tuple[tuple[int, int, int], _Match] | None = None
     for rule in rules:
@@ -157,8 +135,7 @@ def rank_putaway_matches(
         else:
             continue  # rule doesn't match this line
 
-        # ``created_at`` is a datetime — invert to ordinal so the natural
-        # tuple order (lower wins) prefers the most recent rule on a tie.
+        # Negated ordinal: the newer rule wins a tie.
         created_ord = -rule.created_at.toordinal() if rule.created_at else 0
         order = (tier, rule.priority, created_ord)
         match = _Match(rule=rule, match_key=key, match_name=match_names.get(key))
@@ -168,22 +145,17 @@ def rank_putaway_matches(
 
 
 class ReceiptPlanTarget:
-    """What the planner reads off a document: the organization and the shelf.
+    """What the planner reads off a document.
 
-    The one-screen receive form decides the plan before a document exists,
-    and these two fields are all the planner ever asks the document for.
-    Keeping the target this small is what lets the preview and the booking
-    share one decision: a preview that had to invent a document would be a
-    second copy by another name.
+    Small so the one-screen receive form, which has no document yet, shares the
+    decision with the booking.
     """
 
     __slots__ = ('type', 'organization_id', 'target_location_id')
 
     def __init__(self, organization_id: UUID, target_location_id: UUID | None) -> None:
-        # The one-screen form builds a receipt from a supplier, and that type
-        # is what decides whether the warehouse receives in one step or into
-        # its receiving area — a preview must answer that the way the posting
-        # will, or it would promise the shelf the goods never reach.
+        # The form builds a supplier receipt, and the type decides one-step or
+        # receiving area: the preview must answer as the posting will.
         self.type = 'IN'
         self.organization_id = organization_id
         self.target_location_id = target_location_id
@@ -192,9 +164,8 @@ class ReceiptPlanTarget:
 class ReceiptLocationPlanner:
     """The putaway decision for one receipt document.
 
-    Build one per document (``for_document``) or per destination shelf
-    (``for_target``): the organization's rules and the names the decision
-    needs are loaded once, not once per line.
+    Build one per document (``for_document``) or destination (``for_target``), so
+    rules and names load once, not per line.
     """
 
     def __init__(self, db: AsyncSession, doc: Document | ReceiptPlanTarget) -> None:
@@ -204,24 +175,21 @@ class ReceiptLocationPlanner:
         self._active_rules: list[PutawayRule] = []
         self._rule_locations: dict[UUID, list[UUID]] = {}
         self._targets: dict[UUID, Any] = {}
-        #: Locations goods are not kept in (receiving areas, quarantine and
-        #: what is inside them); a rule naming one steps aside.
+        #: Places goods are not kept in (receiving, quarantine, what is inside
+        #: them); a rule naming one steps aside.
         self._held_back: dict[UUID, str] = {}
         self._location_names: dict[UUID, str | None] = {}
         self._doc_type_code: str | None | None = None  # None = not loaded yet
         self._categories: dict[UUID, Any] = {}
         self._template_names: dict[UUID, str | None] = {}
-        # Capacity bookkeeping, all lazily cached per shelf: its limits
-        # per product, whether it takes one product only, the stock already
-        # standing there, and what THIS document's earlier lines sent there
-        # per product. The last one is what makes two lines of one delivery
-        # count together instead of each believing the shelf is empty.
+        # Per shelf, lazily: limits per product, single-product flag, standing
+        # stock, and what this document's earlier lines sent there, so two
+        # lines of one delivery count together.
         self._limits_at: dict[UUID, dict[UUID, Decimal]] = {}
         self._single_product: dict[UUID, bool] = {}
         self._stock_at: dict[UUID, dict[UUID, Decimal]] = {}
         self._planned_at: dict[UUID, dict[UUID, Decimal]] = {}
-        #: Where this receipt lands first when its warehouse receives in two
-        #: steps; ``None`` receives in one.
+        #: The first landing when the warehouse receives in two steps, else None.
         self.receiving_location_id: UUID | None = None
 
     @classmethod
@@ -231,13 +199,7 @@ class ReceiptLocationPlanner:
         organization_id: UUID,
         target_location_id: UUID | None,
     ) -> ReceiptLocationPlanner:
-        """The same planner for a receipt whose document is still a form.
-
-        The one-screen receive screen asks where each line will land before
-        it creates anything. It sends the destination shelf and the lines;
-        the decision comes from this planner, so what the screen shows and
-        what the posting does cannot disagree.
-        """
+        """The planner for a receipt that is still a form (no document yet)."""
         return await cls.for_document(
             db, ReceiptPlanTarget(organization_id, target_location_id)
         )
@@ -251,16 +213,12 @@ class ReceiptLocationPlanner:
         user_id: UUID | None = None,
         like: ReceiptLocationPlanner | None = None,
     ) -> ReceiptLocationPlanner:
-        """The planner for ``doc``; ``user_id`` when the receipt is being posted.
+        """The planner for ``doc``; pass ``user_id`` when the receipt is posted.
 
-        Posting may have to make the warehouse's receiving area (see
-        ``receiving_area_for_async``); a preview only reads it.
-
-        ``like`` is a planner already built for another document of the same
-        organization in the same read. Its rules and the shelves they name
-        are taken over instead of read again — a reader planning two hundred
-        open receipts read them two hundred times. Only those are shared:
-        what this document's own lines send where starts empty.
+        Posting may create the receiving area (``receiving_area_for_async``); a
+        preview only reads it. ``like``, a planner of the same organization in
+        the same read, lends its rules and shelves; what this document's lines
+        send where starts empty.
         """
         planner = cls(db, doc)
         if doc.type in _RECEIVED_FROM_SUPPLIERS:
@@ -288,8 +246,7 @@ class ReceiptLocationPlanner:
             .scalars()
             .all()
         )
-        # Every shelf on every rule's list, in walking order, then the name
-        # and state of them all.
+        # Each rule's shelves in walking order, then their names and state.
         rows = list(
             (
                 await db.execute(
@@ -314,9 +271,8 @@ class ReceiptLocationPlanner:
         await planner._load_targets(
             [*(row.location_id for row in rows), doc.target_location_id]
         )
-        # A rule whose every location is archived, or one of the virtual
-        # counterparts, cannot take goods: it is out of the running, and the
-        # decision says why it stepped aside instead of quietly ignoring it.
+        # A rule with no location able to take goods is out; the decision says
+        # why it stepped aside.
         planner._active_rules = [
             rule
             for rule in planner._rules
@@ -365,11 +321,10 @@ class ReceiptLocationPlanner:
             self._location_names[location_id] = location.name if location else None
 
     async def read_ahead(self, lines: Iterable[tuple[Any, UUID | None]]) -> None:
-        """Read at once what ``decide`` will need for many lines.
+        """Load at once what ``decide`` needs for many (record, card) lines.
 
-        Each line is its named record and its card. Only for a plan that posts
-        nothing between its lines: a shelf's stock is read here, once, and a
-        posting would change it.
+        Only for a plan that posts nothing between lines: shelf stock is read
+        once, and a posting would change it.
         """
         asked = list(lines)
         await self._load_template_names({card for _, card in asked if card is not None})
@@ -403,26 +358,18 @@ class ReceiptLocationPlanner:
     ) -> ReceiptLocationDecision:
         """Settle one line: serial record, line target, rule, document, record.
 
-        The serial number is settled first for the same reason as in the
-        executor: it is one physical thing, and nothing may put half of it
-        on another shelf. A shelf named on the line comes next — the worker
-        standing at a full rack outranks a rule written in advance. The rule
-        is asked before that ordering either way, so any outcome can say
-        which rule it set aside.
-
-        ``quantity_stock`` is this line's quantity in the product's stock
-        unit, and it is remembered against the shelf the decision chose —
-        the next line of the same document is measured against a shelf that
-        already knows what this one sent there.
+        A serial record is one physical thing and is never split; a shelf named
+        on the line outranks a rule. The rule is matched anyway, so any outcome
+        can say which rule it set aside. ``quantity_stock`` (stock unit) is
+        remembered against the chosen shelf for the document's next lines.
         """
         match = await self._best_match(
             named=named,
             stock_template_id=stock_template_id,
             rules=self._active_rules,
         )
-        # No usable rule matched — but a matching one whose target cannot
-        # take goods? Its warning rides along, and the decision falls to the
-        # next level.
+        # No usable rule: a matching one whose target cannot take goods still
+        # passes its warning along.
         skipped = None
         if match is None:
             skipped = await self._best_match(
@@ -442,9 +389,7 @@ class ReceiptLocationPlanner:
                 quantity_stock,
             )
             if by_rule is None:
-                # A module's criterion refused every shelf of the rule: the
-                # rule steps aside the way it does for an archived list, and
-                # the decision says so.
+                # A module's criterion refused every shelf: the rule steps aside.
                 match, skipped, warning = None, match, 'refused'
 
         if serial:
@@ -488,22 +433,16 @@ class ReceiptLocationPlanner:
         category_id: UUID | None,
         quantity_stock: Decimal | None,
     ) -> ReceiptLocationDecision | None:
-        """Walk the rule's list in order and settle on the first shelf the
-        goods fit.
+        """Settle on the first shelf of the rule's list that the goods fit.
 
-        A shelf a module's criterion refuses (``putaway_criteria``) is off
-        the list before the walk: it is not full, it is wrong for the goods,
-        so it is not the fallback either. ``None`` when every shelf is
-        refused — the rule cannot take the line at all.
+        Shelves a module's criterion refuses (``putaway_criteria``) are removed
+        first and are never the fallback; ``None`` when all are refused.
 
-        A shelf fits while the sum of its products' shares, this line's
-        included, stays within 100% (``_shelf_fill``); a product with no
-        limit there takes no share and always fits. A single-product shelf
-        with another product standing on it never does. A line goes to one
-        shelf whole: one that only partly fits sends it on to the next.
-        Nothing fits → the first shelf on the list takes the plan with an
-        over-capacity mark: the goods have already arrived, and a warning
-        can be read while a refusal only strands them.
+        A shelf fits while its products' shares, this line included, stay within
+        100% (``_shelf_fill``); a product with no limit takes no share. A
+        single-product shelf holding another product never fits. A line is not
+        split. Nothing fits: the first shelf takes the plan, marked over
+        capacity, since the goods have already arrived.
         """
         locations = [
             loc
@@ -547,10 +486,8 @@ class ReceiptLocationPlanner:
         *,
         over_capacity: bool,
     ) -> ReceiptLocationDecision:
-        """The rule's decision with the chosen shelf's numbers for the reader:
-        this product's pair, and the whole shelf's fill when other products
-        share it — with this line on it, so an over-full shelf says how full
-        it will be rather than how full it was."""
+        """The rule's decision with the shelf's numbers: this product's pair and,
+        when others share it, the whole fill including this line."""
         if location_id is None:
             return self._decision(match, None, SOURCE_RULE, over_capacity=over_capacity)
         quantities = await self._quantities_at(location_id)
@@ -629,7 +566,7 @@ class ReceiptLocationPlanner:
         return self._single_product[location_id]
 
     async def _standing_stock(self, location_id: UUID) -> dict[UUID, Decimal]:
-        """Every product's stock standing on the shelf, in its stock unit."""
+        """Each product's quantity on the shelf, in its stock unit."""
         await self._load_shelves([location_id])
         return self._stock_at[location_id]
 
@@ -654,9 +591,8 @@ class ReceiptLocationPlanner:
     ) -> bool:
         """Whether the line's quantity fits on this shelf.
 
-        The single-product promise comes before the capacity question: a
-        shelf that vowed to hold one product is full the moment another
-        product stands on it, whether or not anybody set a limit."""
+        A single-product shelf holding another product is full, limit or not.
+        """
         if await self._takes_single_product(location_id) and (
             stock_template_id is not None
             and any(
@@ -682,18 +618,14 @@ class ReceiptLocationPlanner:
         capacity_max: Decimal | None = None,
         shelf_fill: int | None = None,
     ) -> ReceiptLocationDecision:
-        """A decision carrying the rule it set aside, if a rule matched.
+        """A decision carrying the rule it set aside, if one matched.
 
-        The ordering may settle the line before the rule gets a word in —
-        a serial number, a named record — but the rule's say still rides
-        along, for the journal and for the reader comparing the two. A rule
-        skipped for an unusable target is reported the same way, with the
-        reason on top; ``warning`` names a reason the shelves' own state does
-        not show (``refused``: a module's criterion turned every one down).
+        A rule skipped for an unusable target is reported with the reason.
+        ``warning`` names a reason the shelves' state does not show (``refused``:
+        a module's criterion turned every one down).
         """
         rule_source = match or skipped
-        # The rule's shelves, in walking order; the head is what a reader
-        # compares the outcome against.
+        # The head of the rule's list is what a reader compares against.
         rule_targets = (
             self._rule_locations.get(rule_source.rule.id, []) if rule_source else []
         )
@@ -715,8 +647,7 @@ class ReceiptLocationPlanner:
         )
 
     def _first_location_warning(self, rule: PutawayRule) -> str | None:
-        """Why a rule could not take the line at all: the state of its
-        first shelf — the one a reader would have expected to win."""
+        """Why a rule could not take the line: the state of its first shelf."""
         locations = self._rule_locations.get(rule.id, [])
         return self._target_warning(locations[0] if locations else None)
 
@@ -729,10 +660,9 @@ class ReceiptLocationPlanner:
     ) -> _Match | None:
         """The best matching rule for this line, with match names resolved.
 
-        Match inputs mirror the executor exactly: the context tag comes from
-        the record's category, the storage type code from the document's
-        target location — a ``FREEZER`` rule fires when the delivery's
-        default destination is a freezer, not when the goods stand in one.
+        As in the executor, the context tag comes from the record's category and
+        the storage type from the document's target: a ``FREEZER`` rule fires
+        when the default destination is a freezer, not when goods stand in one.
         """
         category_id = named.category_id if named is not None else None
         context_tag: str | None = None
@@ -804,7 +734,7 @@ class ReceiptLocationPlanner:
         return self._doc_type_code
 
     async def location_name(self, location_id: UUID | None) -> str | None:
-        """The shelf's name, for a reader who does not hold UUIDs."""
+        """The shelf's name, or None."""
         if location_id is None:
             return None
         if location_id not in self._location_names:
@@ -817,21 +747,16 @@ class ReceiptLocationPlanner:
     def landing(self, decision: ReceiptLocationDecision) -> UUID | None:
         """Where the goods are booked: the decision, or the receiving area.
 
-        A serial number keeps its own record wherever it stands — it is one
-        physical thing, already somewhere.
+        A serial number stays where it stands.
         """
         if self.receiving_location_id is None or decision.source == SOURCE_SERIAL:
             return decision.location_id
         return self.receiving_location_id
 
     def booked(self, decision: ReceiptLocationDecision) -> ReceiptLocationDecision:
-        """The decision as the booking records it, the landing step included.
+        """The decision as booked: in a two-step warehouse, the receiving area.
 
-        Both readers of a plan — the saved document and the form that has no
-        row yet — have to answer where the goods are booked, not only where
-        the rules send them afterwards. A warehouse that receives in two
-        steps therefore names its receiving area here, whatever source the
-        decision came from.
+        Both the saved document and the form preview answer with it.
         """
         landing = self.landing(decision)
         if landing == decision.location_id:
@@ -839,7 +764,7 @@ class ReceiptLocationPlanner:
         return replace(decision, location_id=landing, source=SOURCE_RECEIVING)
 
     def _location_name(self, location_id: UUID | None) -> str | None:
-        """Sync read of a name ``for_document`` already resolved."""
+        """The already loaded name."""
         return self._location_names.get(location_id) if location_id else None
 
 
@@ -853,14 +778,10 @@ async def receipt_line_card_async(
 ) -> UUID | None:
     """The card the planner is asked about for one receipt line.
 
-    The executor settles the card before it asks where the goods go: the
-    line's own, its record's, the one a record without a card adopts, and —
-    once the receipt is confirmed — the one a bare barcode names. A plan
-    shown beforehand (the form's preview, the read of a draft, the count of
-    receipts waiting for space) has to ask with the same card, or a rule
-    written for it answers in the booking and not in the plan. Nothing is
-    minted here: a name no card answers to gets a fresh card at execution,
-    and a fresh card has no rules.
+    Must match the executor's choice (the line's card, its record's, the one a
+    card-less record adopts, the one a bare barcode names), or a rule answers in
+    the booking and not in the preview, draft read or waiting-for-space count.
+    Mints nothing: a new card has no rules.
     """
     if product_template_id is not None:
         return product_template_id
@@ -888,9 +809,7 @@ def _attach_to_line(line: Any, fields: dict[str, Any]) -> None:
 async def attach_receipt_plans(db: AsyncSession, doc: Document) -> None:
     """Put the planned shelf on every not-yet-executed receipt line.
 
-    Transient by design: set on the ORM objects for the read that asked,
-    never written back. The schema picks the attributes up; a document read
-    after execution shows ``executed_location_id`` as before and no plan.
+    Transient: set on the ORM objects for this read, never written back.
     """
     from . import document_types as dt
 
@@ -900,9 +819,7 @@ async def attach_receipt_plans(db: AsyncSession, doc: Document) -> None:
     for line in doc.lines:
         if line.executed_location_id is not None:
             continue
-        # The lines arrive with their items selectin-loaded, so the record a
-        # line names is already in memory — the same record the executor
-        # would fetch by id.
+        # ``line.item`` is selectin-loaded: the record the executor would fetch.
         named = line.item
         stock_template_id = await receipt_line_card_async(
             db,
@@ -911,11 +828,8 @@ async def attach_receipt_plans(db: AsyncSession, doc: Document) -> None:
             named=named,
             barcode=line.barcode,
         )
-        # Capacity speaks the product's stock unit; the line speaks the
-        # supplier's. The same conversion the executor makes, so the plan
-        # and the booking measure the same number. The plan counts what the
-        # document EXPECTS — before execution the done count is zero and
-        # would plan every line as an empty delivery.
+        # Capacity is in the stock unit, so convert as the executor does. The
+        # plan counts the expected quantity; done is zero before execution.
         try:
             quantity_stock = await core_api.uoms.to_stock_uom_async(
                 db,
@@ -925,9 +839,8 @@ async def attach_receipt_plans(db: AsyncSession, doc: Document) -> None:
                 line.uom_id,
             )
         except ServiceRejectionError as refusal:
-            # A unit that does not convert is this line's to correct, not a
-            # reason the whole document cannot be read: the line carries the
-            # sentence and has no plan.
+            # An unconvertible unit is the line's to correct: it carries the
+            # sentence and has no plan, and the document still reads.
             if refusal.key != 'uom_conversion_unavailable':
                 raise
             _attach_to_line(line, {'unit_conversion_error': str(refusal)})
@@ -940,9 +853,7 @@ async def attach_receipt_plans(db: AsyncSession, doc: Document) -> None:
                 quantity_stock=quantity_stock,
             )
         )
-        # Transient attributes on the ORM object, the way
-        # ``generated_backorder_id`` rides on the document: declared by the
-        # schema that reads them, never by the table that stores rows.
+        # Transient attributes on the ORM object, declared by the schema only.
         plan = {
             'planned_location_id': decision.location_id,
             'planned_location_name': await planner.location_name(decision.location_id),
@@ -967,9 +878,7 @@ async def most_stocked_shelf_async(
 ) -> UUID | None:
     """The shelf among *shelves* holding most of the product, if any does.
 
-    The one fallback both floor offers share — the phone's receiving card and
-    a put-away task nobody's rule names a shelf for — so the two cannot
-    disagree about where the product "already lies".
+    Shared by the phone's receiving card and put-away tasks so they agree.
     """
     found = await most_stocked_shelves_async(
         db, organization_id, shelves, [template_id]
@@ -1016,19 +925,12 @@ async def floor_shelf_offer_async(
     zone_id: UUID,
     template_id: UUID | None,
 ) -> tuple[UUID, str] | None:
-    """The shelf to offer the phone's card when the plan is a whole zone.
+    """The shelf the phone's card offers when the plan is a whole zone.
 
-    A delivery addressed to the warehouse, with no rule for its product,
-    plans onto the warehouse itself — true, and useless to the person
-    holding the box. Below that zone the card offers the shelf with most of
-    the product already on it (``stock``), else the shelf the last completed
-    receipt put goods on (``zone``). ``None`` when the zone has no shelves
-    below it — the document named a shelf, and that is the answer — or when
-    there is nothing to offer and the worker chooses.
-
-    An offer, not a decision: the executor never reads it. The card books it
-    by naming it as the line's shelf, which the planner then ranks as the
-    worker's own answer.
+    Below the zone: the shelf with most of the product (``stock``), else where
+    the last completed receipt put goods (``zone``). ``None`` when the zone has
+    no shelves below it, or nothing to offer. The executor never reads it; the
+    card books it as the line's shelf.
     """
     from . import document_types as dt
     from .models import Document, DocumentLine, DocumentStatus
