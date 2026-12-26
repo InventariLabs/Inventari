@@ -14,6 +14,11 @@ import { expectRowsAboveFold } from "./helpers/phone-first-record";
  */
 const HOW_MANY = [1, 2, 3, 4, 5, 6, 7];
 
+/** Far enough ahead that no row is drawn as expiring. */
+const EXPIRY = new Date(Date.now() + 1500 * 86_400_000)
+  .toISOString()
+  .slice(0, 10);
+
 const LISTS = [
   { path: "/partners", rows: 6 },
   { path: "/equipment/assets", rows: 6 },
@@ -245,7 +250,7 @@ test.describe("Phone lists of stock: six ordinary records on one screen", () => 
         quantity: 10,
         location_id: depot.id,
         category_id: category.id,
-        expiry_date: "2031-01-31",
+        expiry_date: EXPIRY,
       });
       const archived = await api.createItem(token, {
         name: `Oats ${tag} ${n}`,
@@ -286,7 +291,7 @@ test.describe("Phone lists of stock: six ordinary records on one screen", () => 
         product_template_id: malt.id,
         expected_quantity: 5,
         batch_number: `LOT-${tag}-${n}`,
-        expiry_date: "2031-01-31",
+        expiry_date: EXPIRY,
       })),
     });
     await api.confirmDocument(token, receipt.id);
