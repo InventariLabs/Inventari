@@ -226,10 +226,10 @@ async def end_order(
 ) -> SalesOrder:
     """Cancel the order's unshipped rest, or close it with what is left unshipped.
 
-    A refusal of an order waiting for confirmation needs a reason; ending a waiting
-    order the customer sent, other than by closing, is always a refusal, and the
-    customer is told. The state is checked before the version, so a person who lost to
-    the customer's withdrawal reads what happened.
+    A refusal of an order waiting for confirmation needs a reason. Cancelling a waiting
+    order the customer sent is a refusal too, and the customer is told; closing takes
+    only a confirmed order. The state is checked before the version, so a person who
+    lost to the customer's withdrawal reads what happened.
     """
 
     order = await load_order(db, org_id, order_id, for_update=True)

@@ -35,8 +35,8 @@ async def demo_label_sheet_async(
 ) -> tuple[list[ProductLabel], bytes]:
     """The sandbox's label sheet: the labels it prints, and the PNG of them.
 
-    Every sandbox answers with the same bytes: the labels carry no dates, and their
-    order uses no ids.
+    Sandboxes seeded from the same rows answer with the same bytes: the labels carry no
+    dates, and their order uses no ids.
     """
     shelves = await _shelf_labels(db, organization_id)
     products = await _product_labels(db, organization_id)

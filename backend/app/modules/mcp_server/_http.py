@@ -264,7 +264,7 @@ def build_server() -> MCPServer:
             'tools/list': CacheHint(ttl_ms=60_000, scope='private'),
             'resources/list': CacheHint(ttl_ms=60_000, scope='private'),
             'resources/templates/list': CacheHint(ttl_ms=60_000, scope='private'),
-            # A resource read answers from live stock, so it is never cached.
+            # A resource read answers from live stock: it is fresh for that one call only.
             'resources/read': CacheHint(ttl_ms=0, scope='private'),
         },
     )
