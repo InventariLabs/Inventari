@@ -18,7 +18,7 @@ import {
 import { productCode, type Item } from "@/types";
 import { useLocationsById } from "@/module-sdk";
 import type { StockTakeItem } from "../types/stock-takes";
-import { recordMarks } from "../recordMarks";
+import { recordMarks, type Twin } from "../recordMarks";
 import StockTakeAddItemForm from "./StockTakeAddItemForm";
 import StockTakeScanCamera from "./StockTakeScanCamera";
 
@@ -35,6 +35,8 @@ interface Props {
   searchElsewhere: Item[];
   /** The rows of this count: a hit on one of them is shown, not added. */
   lines: StockTakeItem[];
+  /** The record numbers the list prints, by item. */
+  twinOf: Map<string, Twin>;
   /** What the search of the current query came to, once it has answered. */
   searchNote: "failed" | "missed" | null;
   /** A code entered (Enter), read by a hardware scanner or by the camera. */
@@ -69,6 +71,7 @@ export default function StockTakeSearchSection({
   searchHere,
   searchElsewhere,
   lines,
+  twinOf,
   searchNote,
   onSubmitCode,
   scanAnswer,
@@ -117,11 +120,11 @@ export default function StockTakeSearchSection({
   const renderHit = (item: Item) => {
     const code = productCode(item);
     const line = lines.find((row) => row.item_id === item.id);
-    // Records of one product read alike by name and code: the place, batch
-    // and expiry tell them apart.
+    // Records of one product read alike by name and code: the place, batch,
+    // expiry and record number tell them apart.
     const apart = [
       places.get(item.location_id ?? "")?.name,
-      ...recordMarks(t, item, line),
+      ...recordMarks(t, item, line, twinOf.get(item.id)),
     ].filter(Boolean);
     // A listed row is only scrolled to, unless the query is its exact code.
     const adds = !line || item.barcode?.trim() === searchQuery.trim();
