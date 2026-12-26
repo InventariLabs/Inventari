@@ -1,15 +1,11 @@
-"""Rows a posting appends, written as sets once it has walked its lines.
+"""Rows a posting appends, written as sets instead of one at a time.
 
-A document that moves two hundred lines wrote, for each of them, a movement,
-a cost layer, a history row and a journal row — each with its own ``INSERT``
-and its own round trip, because each writer flushed as it went. Inside
-:func:`posting_batch` those writers hand their row to the batch instead, and
-the batch writes them together: one multi-row ``INSERT`` per table, when the
-block ends or when a statement is about to read the table they belong to.
+Inside :func:`posting_batch` the writers of movements, cost layers, history and
+journal rows hand their row to the batch, which writes one multi-row ``INSERT``
+per table when the block ends or when a statement is about to read that table.
 
-Only rows nothing else in the posting depends on belong here — the ledger and
-the journals the posting appends to. A row the lines depend on (a record, an
-anchor) is written as it was.
+Only rows nothing else in the posting depends on belong here. A row the lines
+depend on (a record, an anchor) is written directly.
 """
 
 from __future__ import annotations
@@ -36,26 +32,24 @@ class PostingBatch:
         #: Rows that no statement in the posting reads before it ends; a read of
         #: their table does not write them early.
         self.unread: set[int] = set()
-        #: How many waiting rows each table has that a read would have to
-        #: find; the check made before every statement is a lookup in this.
+        #: How many waiting rows a read would have to find, by table.
         self.visible: dict[str, int] = {}
         self.organizations_changed: set[UUID] = set()
-        #: The open cost layers of products, read and locked ahead of the
-        #: deliveries that drain them, by (organization, product).
+        #: Open cost layers read and locked ahead of the deliveries that drain
+        #: them, by (organization, product).
         self.open_layers: dict[tuple[UUID, UUID], list[Any]] = {}
-        #: What was waiting when each savepoint began, so a savepoint that is
-        #: rolled back takes back the rows added inside it and no more.
+        #: What was waiting when each savepoint began: its rollback takes back
+        #: only the rows added inside it.
         self.savepoints: dict[SessionTransaction, set[int]] = {}
-        #: Rows that were waiting when a savepoint began and were written while
-        #: it was open: its rollback takes their database rows back, so they
-        #: go back to waiting.
+        #: Rows waiting when a savepoint began and written while it was open:
+        #: its rollback removes them from the database, so they wait again.
         self.written_inside: dict[SessionTransaction, list[Any]] = {}
 
     def add(self, row: Any, *, unread: bool = False) -> None:
         """Hold *row* for the end of the posting.
 
-        *unread* says nothing in the posting looks for it before then, so a
-        statement over its table does not call for it early.
+        *unread* promises that nothing in the posting looks for it before then,
+        so a statement over its table does not write it early.
         """
         self.pending.append(row)
         if unread:
@@ -73,10 +67,7 @@ class PostingBatch:
                     del self.visible[table]
 
     def write_now(self, session: Session, tables: set[str]) -> None:
-        """Write the waiting rows of *tables* through the sync session.
-
-        For a statement about to read them.
-        """
+        """Write the waiting rows of *tables*, for a statement about to read them."""
         rows = [
             row
             for row in self.pending
@@ -94,8 +85,8 @@ class PostingBatch:
                 session.execute(insert(model), values)
 
     async def flush(self, db: AsyncSession) -> None:
-        # Emptied before anything is written, so a writer that reaches here
-        # again from inside the flush finds nothing to repeat.
+        # Emptied before anything is written, so a flush re-entered from inside
+        # this one repeats nothing.
         rows, self.pending = self.pending, []
         self.unread.clear()
         self.visible.clear()
@@ -110,11 +101,10 @@ class PostingBatch:
 
 
 def _by_table(rows: list[Any]) -> dict[Any, list[dict[str, Any]]]:
-    """The waiting rows as column values, grouped by the table they go to.
+    """The waiting rows as column values, grouped by model.
 
-    Written with a bulk insert rather than added to the session: the rows are
-    appended and never read back as objects, and tracking each of them in the
-    unit of work cost more than writing it.
+    For a bulk insert: the rows are never read back as objects, and tracking
+    them in the unit of work costs more than writing them.
     """
     grouped: dict[Any, list[dict[str, Any]]] = {}
     for row in rows:
@@ -131,7 +121,7 @@ def current_batch(db: AsyncSession) -> PostingBatch | None:
     """The batch of this session's posting, or ``None`` outside one."""
     session = getattr(db, 'sync_session', None)
     if session is None:
-        # A session double with no synchronous half has no posting either.
+        # A session double with no synchronous half.
         return None
     batch: PostingBatch | None = session.info.get(_KEY)
     return batch
@@ -161,11 +151,9 @@ async def posting_batch(db: AsyncSession) -> AsyncIterator[PostingBatch]:
 def _write_what_a_statement_reads(state: ORMExecuteState) -> None:
     """Write the waiting rows of the tables a statement touches before it runs.
 
-    The batch holds rows the database has not seen. Anything in the posting
-    that reads or updates those tables — the movements a check sums, the cost
-    layers a later line drains — would otherwise miss them, so the rows of
-    those tables are written first and the statement finds what it always
-    found. Rows of other tables go on waiting.
+    Otherwise a statement in the posting that reads or updates them (a check
+    summing movements, a line draining cost layers) would miss those rows. Rows
+    of other tables go on waiting.
     """
     batch: PostingBatch | None = state.session.info.get(_KEY)
     if batch is None or not batch.visible:
@@ -191,28 +179,26 @@ def _take_back_a_savepoints_rows(
         # Rolled back objects do not say what the database holds.
         batch.open_layers.clear()
     if batch is not None and previous_transaction.parent is None:
-        # The caller's own transaction went back: every row the block held was
-        # appended inside it, and none may be written into the next one.
+        # The caller's transaction is gone: none of the block's rows may be
+        # written into the next one.
         batch.pending = []
         batch.unread.clear()
         batch.visible.clear()
         batch.savepoints.clear()
         batch.written_inside.clear()
     elif batch is not None and previous_transaction.nested:
-        # A savepoint the batch never saw begin was open before the block: every
-        # row the block appended happened inside it, so none of them is its
-        # own to keep.
+        # A savepoint with no mark was open before the block, so every row the
+        # block appended is inside it and goes.
         before = batch.savepoints.pop(previous_transaction, set())
         written = batch.written_inside.pop(previous_transaction, [])
         gone = [row for row in batch.pending if id(row) not in before]
         batch._forget(gone)
         batch.pending = [row for row in batch.pending if id(row) in before]
         batch.unread &= before
-        # Written inside the savepoint, so gone from the database with it;
-        # they were not its own, so they are still owed, ahead of the rest.
-        # Only rows a read could look for are ever written early.
-        # A row written, taken back and written again is listed twice, and
-        # one an inner savepoint's rollback already put back is waiting.
+        # Gone from the database with the savepoint but waiting before it, so
+        # still owed, ahead of the rest. A row written, taken back and written
+        # again is listed twice, and one an inner savepoint's rollback already
+        # put back is waiting. Only rows a read could look for are written early.
         waiting = {id(row) for row in batch.pending}
         written = list(
             {id(row): row for row in written if id(row) not in waiting}.values()

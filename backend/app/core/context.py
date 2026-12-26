@@ -17,11 +17,10 @@ def build_module_context(
     organization_id: UUID | str | None,
     user: Any = None,
 ) -> ModuleContext:
-    """Build a ModuleContext with the standard event-bus wiring.
+    """Build a ModuleContext on the application's event bus.
 
-    Normalises ``organization_id`` to ``str`` (or None when absent —
-    the old inline ``str(user.organization_id)`` produced the literal
-    ``"None"`` for org-less callers).
+    ``organization_id`` becomes a ``str``, or stays None: ``str(None)`` would
+    pass for an organization called ``"None"``.
     """
     from app.core.events import event_bus
 
@@ -41,15 +40,9 @@ class ModuleContext:
     """
     What a module is handed to interact with the core system.
 
-    Tenant scoping lives in the event bus (``ctx.emit`` / ``ctx.subscribe``)
-    and in ``ctx.organization_id``. ``ctx.db`` is the request's raw ``Session``
-    and is not scoped to the organization — what keeps a module to its own
-    tenant is review and certification, not a boundary this object draws
-    (ADR-019).
-
-    Provides:
-    - ``ctx.db`` – the underlying ``Session`` (raw, not scoped).
-    - ``ctx.emit / ctx.subscribe`` – tenant-scoped event bus access.
+    ``emit`` / ``subscribe`` are scoped to ``organization_id``. The session it
+    carries (``_db``) is raw and not scoped: what keeps a module to its own
+    tenant there is review and certification, not this object (ADR-019).
     """
 
     def __init__(
@@ -64,9 +57,8 @@ class ModuleContext:
         self._event_bus = event_bus
         self.user = user
         self._db = db
-        #: Filled in by the interceptor pipeline on first use, then shared by
-        #: every hook dispatched through this context, so one request asks the
-        #: database once rather than once per interceptor.
+        #: Filled in by the interceptor pipeline on first use and shared by
+        #: every hook of this context, so one request asks the database once.
         self.enabled_modules = enabled_modules
 
     # ------------------------------------------------------------------
@@ -77,13 +69,9 @@ class ModuleContext:
     async def tenant_session(
         self, organization_id: str | UUID
     ) -> AsyncIterator[AsyncModuleScopedSession]:
-        """Per-tenant DB session with an explicit organization_id.
+        """A new session scoped to an explicit organization.
 
-        Use this in global modules that handle events for multiple
-        organizations and need to create a scoped session for a specific
-        tenant from the event payload.
-
-        Usage::
+        For global modules that handle events of many organizations::
 
             async with ctx.tenant_session(payload.organization_id) as db:
                 await my_tenant_read(db)
@@ -100,15 +88,10 @@ class ModuleContext:
 
     @asynccontextmanager
     async def global_session(self) -> AsyncIterator[AsyncSession]:
-        """Unscoped session for GLOBAL startup seeders (no tenant context).
+        """A new unscoped session for GLOBAL startup seeders.
 
-        Use ONLY for system-wide reference data (unit conversions,
-        ingredient defaults, etc.), never for tenant data.
-
-        Usage::
-
-            async with ctx.global_session() as db:
-                await seed_system_conversions(db)
+        Use ONLY for system-wide reference data (unit conversions, ingredient
+        defaults), never for tenant data.
         """
         from app.database import AsyncSessionLocal
 
@@ -124,13 +107,14 @@ class ModuleContext:
         event_name: SystemEvent | str,
         handler: Callable[[EventPayload], Any],
     ) -> None:
-        """Register a handler tightly scoped to this module's tenant context."""
+        """Subscribe *handler* to the events of this context's organization, or to
+        everyone's when it has none."""
 
         async def wrapper(payload: EventPayload) -> None:
             await maybe_await(handler, payload)
 
-        # Tenant scoping is enforced by the bus at dispatch time. The name is
-        # the module's function, not this closure: the delivery log keeps it.
+        # The bus filters by tenant at dispatch. The delivery log needs the
+        # module's function name, not this closure's.
         self._event_bus.subscribe(
             event_name,
             wrapper,
@@ -143,16 +127,11 @@ class ModuleContext:
     ) -> int:
         """Rewrite every organization's settings blob for *module_name*.
 
-        The per-organization pass for a settings shape change, meant to be
-        called from ``on_upgrade_async``: the hook runs once per
-        installation, while the data it needs to rewrite is saved once per
-        organization. Each blob older than the schema's declared ``version``
-        is offered to ``migrate(organization_id, from_version, settings)``
-        — see :meth:`CoreSettingsAPI.migrate_settings_async` for the
-        callback's contract.
-
-        Requires a database session on the context: the upgrade context
-        built at boot carries the boot session.
+        For a change of settings shape; call it from ``on_upgrade_async``, whose
+        context carries the boot session this requires. Each blob older than the
+        schema's declared ``version`` is offered to
+        ``migrate(organization_id, from_version, settings)``; the callback's
+        contract is on :meth:`CoreSettingsAPI.migrate_settings_async`.
         """
         from app.core.exceptions import ContractViolationError
         from app.core.public_api import core_api
@@ -169,11 +148,10 @@ class ModuleContext:
     async def emit(
         self, event_name: SystemEvent | str, payload: dict[str, Any]
     ) -> None:
-        """Emit an event, automatically scoping to the current organization if applicable.
+        """Emit an event, scoped to the context's organization if it has one.
 
-        Accepts ``SystemEvent`` enum values or plain strings.  Modules should
-        use the convention ``"<module>.<event_name>"`` for custom events
-        (e.g. ``"rental.reservation_created"``).
+        Name a custom event ``"<module>.<event_name>"``, e.g.
+        ``"rental.reservation_created"``.
         """
         if self.organization_id:
             tenant_payload = TenantEventPayload(

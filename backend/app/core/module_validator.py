@@ -1,12 +1,9 @@
-"""Module validation functions for the runtime registry.
+"""Manifest validation and the AST safety scan, as module discovery uses them
+(``_registry_class.py``).
 
-Provides manifest validation and AST safety analysis used during module
-discovery (``_registry_class.py``).  For the CLI variant used by
-``manage.py module validate``, see ``app.cli.module_validator``.
-
-Both share one scanner — :mod:`app.core.module_safety_analysis`. Only the
-wording of the reported violations differs; see that module for why the two
-were merged.
+``manage.py module validate`` uses ``app.cli.module_validator``; both share the
+scanner in :mod:`app.core.module_safety_analysis` and word its findings their
+own way.
 """
 
 from collections.abc import Callable
@@ -58,7 +55,7 @@ def _format_violation(finding: SafetyFinding) -> str:
 def _find_safety_violations(
     module_dir: Path, declared_capabilities: list[str]
 ) -> list[str]:
-    """Performs AST analysis to find forbidden imports and dangerous function calls."""
+    """The scan's findings (imports, calls, undeclared capabilities) as text."""
     return [
         _format_violation(finding)
         for finding in analyze_module_safety(module_dir, declared_capabilities)
@@ -66,16 +63,12 @@ def _find_safety_violations(
 
 
 def untrusted_title_refusal(module_dir: Path, manifest: ModuleManifest) -> str | None:
-    """Why the manifest's trust title is not *module_dir*'s to claim.
+    """Why *module_dir* may not claim its manifest's ``module_type``, or ``None``.
 
-    Who stands behind the module is the one fact a store reader cannot
-    guess. Until signatures exist (ADR-019), the registry is the only
-    issuer of first-party standing, and it issues it to the directories
-    the repository ships. A hand-placed directory keeping its manifest's
-    'official' or 'core' would be certifying the file its own dropper
-    wrote. A directory wearing a shipped name never reaches this check
-    unless it is the repository's own path — the reserved-name guard
-    already refused the rest.
+    Without signatures (ADR-019) only a directory the repository ships may be
+    'official' or 'core'; a hand-placed one would be certifying itself. A
+    directory wearing a shipped name is refused earlier, by the reserved-name
+    guard, unless it is the repository's own path.
     """
     if module_dir.name in REPO_SHIPPED_MODULES or manifest.module_type == 'community':
         return None
@@ -88,10 +81,9 @@ def untrusted_title_refusal(module_dir: Path, manifest: ModuleManifest) -> str |
 def manifest_refusal(module_dir: Path, manifest: ModuleManifest) -> str | None:
     """Why discovery refuses a manifest it could read, or ``None``.
 
-    The one answer for every gate in front of a start: discovery reads it
-    here, and ``module validate``, ``module install`` and ``module upgrade``
-    read it through ``app.cli.module_validator.validate_manifest``, so none
-    of them can pass a package the next start refuses.
+    ``module validate``, ``module install`` and ``module upgrade`` ask it too,
+    through ``app.cli.module_validator.validate_manifest``, so none of them
+    passes a manifest the next start refuses.
     """
     if manifest.name != module_dir.name:
         return (
@@ -101,10 +93,8 @@ def manifest_refusal(module_dir: Path, manifest: ModuleManifest) -> str | None:
 
     version_error = check_min_version(manifest.inventari_min_version)
     if version_error:
-        # A module built against a newer platform half-works at best: it will
-        # import a name that is not there yet, at some later moment, in front
-        # of a user. Refusing it here costs the module and says why; the
-        # rejection is recorded and the rest of the installation comes up.
+        # A module built against a newer platform would import a name that is
+        # not there yet, at some later moment, in front of a user.
         return f'Module {manifest.name!r} {version_error}.'
 
     return untrusted_title_refusal(module_dir, manifest)
@@ -113,10 +103,8 @@ def manifest_refusal(module_dir: Path, manifest: ModuleManifest) -> str | None:
 def _validate_manifest(
     module_dir: Path, reject_fn: Callable[[str, str], None]
 ) -> ModuleManifest | None:
-    """Validate manifest.json using the Pydantic schema.
-
-    Returns a typed ``ModuleManifest`` on success, ``None`` on failure.
-    """
+    """The manifest of *module_dir*, or ``None`` with the reason given to
+    *reject_fn*."""
     try:
         manifest = ModuleManifest.load(module_dir)
     except FileNotFoundError:

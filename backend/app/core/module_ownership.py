@@ -1,11 +1,8 @@
 """Whose records these are: the predicates every list filters by.
 
-One question with two directions — what a named vertical module counts as
-its own, and what a general (non-module) list may show — and they are
-mirrors of each other by construction. They sit in the core rather than in
-``app.services`` because the modules themselves ask them: the equipment
-list asks the core for "is this equipment" instead of keeping a copy, so a
-location row and the list cannot promise different assets.
+What a named vertical module counts as its own, and what a general (non-module)
+list may show, are mirrors of each other. They live in the core because modules
+ask them too, so a module's list and a location row cannot disagree.
 """
 
 from collections.abc import Callable, Iterable
@@ -25,29 +22,15 @@ from app.models.storage_location import StorageLocation
 def unclaimed_by_a_module(claimed_tags: set[str]) -> ColumnElement[bool]:
     """Rows a general (non-module) list is allowed to show.
 
-    Where a record is filed is the answer: a category claimed by a module
-    hides it, any other category keeps it. Filing an asset under an ordinary
-    category is the organization saying it is an ordinary record, and the
-    module that created it does not overrule that afterwards.
+    The category decides: one claimed by a module hides the record, any other
+    keeps it, even when a module created the record. Only a record without a
+    category falls through to its ``module_name`` or ``meta_data`` namespace.
 
-    Only a record with no category at all falls through to its own
-    ``module_name``, and that fall-through is the whole point. The rule used
-    to be the category alone, so an asset saved without one — the equipment
-    form never required a category — was indistinguishable from an ordinary
-    product. The equipment module had already learned to ask two questions
-    about its own records; the core still asked one.
-
-    The category side is asked as "not among the categories a module
-    claims", one set read once, rather than as "its category is not a
-    module's", a lookup correlated with each record. The two keep and drop
-    the same records — a filed record always has its category row — and the
-    database runs both as one hashed set, but the planner priced the
-    correlated form per record: counting what stands below a warehouse it
-    walked every record through an index instead of reading the table, and
-    the count cost more than three times what the same count cost without
-    the filter.
-    The set never correlates with the statement it sits in, even one that
-    joins ``categories`` itself.
+    Asked as "not among the claimed categories", one uncorrelated set. A lookup
+    correlated with each record keeps the same records, but the planner prices
+    it per record and walks an index instead of reading the table, more than
+    three times slower on a warehouse count. ``correlate(None)`` keeps the set
+    independent of a statement that joins ``categories`` itself.
     """
     claimed_modules = get_claimed_modules()
     if not claimed_tags and not claimed_modules:
@@ -69,9 +52,8 @@ def unclaimed_by_a_module(claimed_tags: set[str]) -> ColumnElement[bool]:
                 Item.module_name.is_(None),
                 Item.module_name.notin_(claimed_modules),
             ),
-            # The mirror of the namespace fall-through above: a record
-            # nobody stamped, carrying a claimed module's meta_data, belongs
-            # to that module on both sides or on neither.
+            # An unstamped record with a claimed module's meta_data is that
+            # module's, as in ``claimed_by_module``.
             *[
                 ~Item.meta_data[claimed].isnot(None)
                 for claimed in sorted(claimed_modules)
@@ -87,19 +69,15 @@ def claimed_by_module(
 ) -> ColumnElement[bool]:
     """Rows one named vertical module counts as its own.
 
-    The mirror of :func:`unclaimed_by_a_module`, and it reads the two
-    questions in the same order for the same reason: the category speaks
-    first, and ``module_name`` answers only for a record filed under none.
-    Read in the other order the two would disagree about one record — an
-    asset re-filed under an ordinary category would be missing from the
-    general list and present in the module's, which is the worst of both.
+    The mirror of :func:`unclaimed_by_a_module`, reading in the same order: the
+    category first, and ``module_name`` only for a record filed under none. In
+    the other order an asset re-filed under an ordinary category would show in
+    the module's list only.
 
-    *category_ids*, when the caller has read them, are the categories that
-    carry those tags (:func:`claimed_category_ids_async`). Named as values
-    written into the statement, they let the planner see how few records
-    stand under them and read them through the category index; asked
-    through the categories table, it guessed a fifth of the organization and
-    walked every record of a warehouse that keeps no equipment at all.
+    *category_ids*, when the caller has read them, are the categories that carry
+    those tags (:func:`claimed_category_ids_async`). As literal values they let
+    the planner see how few records stand under them and use the category index;
+    asked through the categories table, it walks every record.
     """
     if category_ids is not None:
         category_side: ColumnElement[bool] = Item.category_id.in_(
@@ -121,13 +99,9 @@ def claimed_by_module(
             Item.category_id.is_(None),
             or_(
                 Item.module_name == module_name,
-                # The namespace answers where ``module_name`` was never
-                # filled: a record written straight to the table (an import,
-                # a fixture, anything predating the column) carries the
-                # module's meta_data and nothing else. The equipment module
-                # read this marker in its own list while the core did not,
-                # which is how one record could be listed by the module and
-                # missing from the module's own locations.
+                # A record written straight to the table (an import, a fixture,
+                # anything older than the column) has no ``module_name``, only
+                # the module's meta_data.
                 Item.meta_data[module_name].isnot(None),
             ),
         ),
@@ -139,11 +113,7 @@ def item_belongs_to_module(
 ) -> bool:
     """Whether one loaded record is *module_name*'s own.
 
-    The Python reading of :func:`claimed_by_module`, for a row already read:
-    the category speaks first, and ``module_name`` — or the module's
-    ``meta_data`` namespace — answers only for a record filed under none. The
-    card route already holds its one row; a list asks the database the same
-    question.
+    :func:`claimed_by_module` in Python, for a row already read.
     """
     if item.category_id is not None:
         return item.category is not None and item.category.context_tag in context_tags
@@ -157,16 +127,11 @@ async def hidden_module_tags_async(
 ) -> set[str] | None:
     """The category tags a general report hides for this organization.
 
-    The organization's own setting decides, the one the general lists follow
-    (``show_module_data``): unless it shows module data, a record a vertical
-    module claims stays out of a general report the way it stays out of the
-    products list. ``None`` when nothing is hidden — the setting is on, or no
-    module claims a tag in this build, which is how the item list reads the
-    same setting (``claimed_tags or None``).
-
-    A report and the products list both read only the records their module
-    claims, so a household's statistics do not count the family laptop among
-    the food.
+    Unless the organization's ``show_module_data`` is on, a record a vertical
+    module claims stays out of general reports, as it stays out of the products
+    list: a household's statistics do not count the family laptop among the
+    food. ``None`` when nothing is hidden: the setting is on, or no module claims
+    a tag.
     """
     from app.core.module_scope import get_claimed_context_tags
     from app.models.organization import Organization
@@ -201,9 +166,9 @@ def outside_module_products(
 ) -> ColumnElement[bool]:
     """Rows of a per-product report whose product a general report keeps.
 
-    A report kept per product — the cost ledger, the stock on a date — cannot
-    leave out a record, only a product: one with a record a vertical module
-    claims goes as a whole. Always true when nothing is hidden.
+    Such a report (the cost ledger, the stock on a date) can leave out only a
+    whole product, so one with any record a vertical module claims goes. Always
+    true when nothing is hidden.
     """
     if not hidden_tags:
         return true()
@@ -218,11 +183,10 @@ def outside_module_products(
 async def claimed_category_ids_async(
     db: AsyncSession, organization_id: UUID, tag: str
 ) -> list[UUID] | None:
-    """The categories a module's tag claims, among those an organization uses.
+    """The categories a module's tag claims, among those an organization uses:
+    its own and the shared ones.
 
-    Its own categories and the shared ones — the only ones its records can
-    be filed under. ``None`` when *tag* names no registered module: such a
-    tag is a plain label, read off the category column as it was.
+    ``None`` when *tag* names no registered module: such a tag is a plain label.
     """
     claimed = get_context_tags_of(tag)
     if not claimed:
@@ -244,15 +208,10 @@ def items_with_context_tag(
 ) -> ColumnElement[bool]:
     """The filter behind a ``context_tag`` ask on items.
 
-    When the tag names a registered module, the ask is that module's own
-    question, and :func:`claimed_by_module` answers it — a record filed
-    under no category (the equipment form never required one) stands in
-    its module's lists, and a filter that read the category column alone
-    hid it from the dashboard and the fleet valuation the same ask feeds.
-
-    A tag no module declares is an organisation's plain label, and the
-    reading stays where it was: the category column, records filed under
-    no category excluded.
+    A tag that names a registered module is answered by
+    :func:`claimed_by_module`, which includes the module's records filed under
+    no category. Any other tag is an organization's plain label, matched on the
+    category alone.
 
     *category_ids* are the claimed categories, read beforehand
     (:func:`claimed_category_ids_async`).
@@ -276,16 +235,11 @@ _placements: dict[str, PlacementFn] = {}
 def register_record_placement(module_name: str, fn: PlacementFn) -> None:
     """Let a module say where its records stand while they are away from home.
 
-    A record's ``storage_location_id`` is its home, and a module may put it
-    somewhere else for a while without moving it: equipment checked out to a
-    place stands in that place until it is returned, and goes back home then.
-    The module's own list showed the place while the core's location counts
-    still read the home, so one location row promised an asset its link could
-    not produce and the place it stood in counted nothing. Registered here,
-    the module's answer is the one :func:`standing_location` gives every
-    reader of the same question. The owning module calls this at import time;
-    a module outside the repository has no placements of its own yet, and its
-    records stand at home.
+    ``storage_location_id`` is a record's home. A module may place it elsewhere
+    for a while, as equipment checked out to a place, without moving it;
+    :func:`standing_location` then gives every reader the same answer. Called by
+    the owning module at import time. A module outside the repository has no way
+    to register, so its records stand at home.
     """
     _placements[module_name] = fn
 
@@ -295,8 +249,7 @@ def _placement_column(
 ) -> ColumnElement[UUID] | None:
     """The place *module_name* put a record, correlated by record id.
 
-    ``None`` when the module registered no placement at all — its records
-    stand in their home column, and there is no subquery to ask.
+    ``None`` when the module registered no placement: its records stand at home.
     """
     fn = _placements.get(module_name)
     if fn is None:
@@ -307,11 +260,8 @@ def _placement_column(
 
 
 def standing_location(module_name: str, organization_id: UUID) -> ColumnElement[UUID]:
-    """Where one of *module_name*'s records stands now — the place a module
-    put it while it lasts, its own location otherwise.
-
-    For a module that registered no placement this is the home column itself.
-    """
+    """Where one of *module_name*'s records stands now: the place a module put
+    it while that lasts, its own location otherwise."""
     placed = _placement_column(module_name, organization_id)
     if placed is None:
         return Item.storage_location_id.expression
@@ -323,11 +273,9 @@ def record_placements(
 ) -> list[Select[tuple[UUID, UUID | None]]]:
     """Every module's placements of the organization, one select per module.
 
-    Each is ``select(<item id>, <location id>)``, as registered. A reader that
-    is not narrowed to one module — the delete guard, which must refuse every
-    place any module's record names — asks them all, and joins them to the
-    records they name: the work then follows the number of placements, not
-    the number of records (a correlated column per record is evaluated for
-    every record of the organization, checkouts or none).
+    Each is ``select(<item id>, <location id>)``, as registered. For a reader not
+    narrowed to one module, such as the delete guard, which must refuse every
+    place any module's record names. Joined to the records, the work follows the
+    number of placements; a correlated column would run for every record.
     """
     return [fn(organization_id) for _, fn in sorted(_placements.items())]

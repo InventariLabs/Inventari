@@ -1,21 +1,5 @@
-"""Per-module migration runner.
-
-Runs Alembic migrations for a single module using a separate version table
-(``alembic_version_<module>``), completely independent of core migrations.
-
-Usage::
-
-    from app.core.module_migrations import run_module_migrations
-
-    # Upgrade a module to head
-    run_module_migrations("api_keys", "upgrade")
-
-    # Downgrade a module to base
-    run_module_migrations("api_keys", "downgrade")
-
-    # Stamp without running
-    run_module_migrations("api_keys", "stamp", revision="head")
-"""
+"""Per-module Alembic migrations, independent of the core's: each module has its
+own version table (``alembic_version_<module>``)."""
 
 from __future__ import annotations
 
@@ -47,8 +31,8 @@ def module_migrations_dir(module_name: str) -> Path:
 def discover_modules_with_migrations(modules_root: Path | None = None) -> list[str]:
     """Return sorted names of modules that own a non-empty ``migrations/versions/``.
 
-    One definition shared by the migration runner, the doctor and the CLI, so a
-    module cannot be visible to one and invisible to another.
+    Shared by the migration runner, the doctor and the CLI, so they see the same
+    modules.
     """
     root = modules_root if modules_root is not None else MODULES_ROOT
     if not root.is_dir():
@@ -71,9 +55,8 @@ def _build_alembic_config(module_name: str, db_url: str) -> Config:
 
     cfg = Config()
     cfg.set_main_option('script_location', str(migrations_dir))
-    # The option is read back through configparser, which takes ``%`` for
-    # interpolation: a password with a URL-encoded character in it
-    # (``%24`` for ``$``) made every module's chain refuse to start.
+    # configparser reads the option back and interpolates ``%``, which a password
+    # with a URL-encoded character (``%24`` for ``$``) contains.
     cfg.set_main_option('sqlalchemy.url', db_url.replace('%', '%%'))
     # The env.py handles version_table via context.configure
     return cfg
@@ -92,20 +75,11 @@ def run_module_migrations(
 ) -> None:
     """Run a migration action for a single module.
 
-    Parameters
-    ----------
-    module_name:
-        The module name (e.g. ``"api_keys"``).
-    action:
-        ``"upgrade"`` — run upgrade to *revision* (default ``"head"``).
-        ``"downgrade"`` — run downgrade to *revision* (default ``"base"``).
-        ``"stamp"`` — stamp the version table to *revision* without running.
-        ``"current"`` — print current revision.
-    db_url:
-        Database URL. If ``None``, reads from ``DATABASE_URL`` env var.
-    revision:
-        Target revision for upgrade/downgrade/stamp. Defaults to ``"head"``
-        for upgrade and ``"base"`` for downgrade.
+    ``"upgrade"`` and ``"downgrade"`` run to *revision*; ``"stamp"`` sets the
+    version table to it without running anything; ``"current"`` prints the
+    current revision. For a downgrade the default ``"head"`` means ``"base"``.
+
+    *db_url* defaults to the ``DATABASE_URL`` environment variable.
     """
     import os
 
@@ -125,11 +99,9 @@ def run_module_migrations(
         command.downgrade(cfg, target)
     elif action == 'stamp':
         logger.info("Stamping module '%s' at %s", module_name, revision)
-        # ``purge`` empties the version table before it writes. Without it
-        # Alembic first resolves the revision the table holds, and a database
-        # that a newer checkout migrated holds one this checkout has no file
-        # for ("Can't locate revision") — the one situation in which the
-        # doctor sends the operator here.
+        # ``purge`` empties the version table first. Otherwise Alembic resolves
+        # the revision it holds, which fails ("Can't locate revision") on a
+        # database a newer checkout migrated: a case the doctor sends here.
         command.stamp(cfg, revision, purge=True)
     elif action == 'current':
         command.current(cfg)

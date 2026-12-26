@@ -93269,7 +93269,7 @@
           "seed_profile"
         ],
         "title": "ProductProfile",
-        "description": "Minimal product profile definition.\n\nExtended fields (route_overrides, nav_overrides, terminology) are deferred\nuntil white-label / dominant-module requirements are clearer."
+        "description": "What an organization that picks this profile starts with."
       },
       "ProductSearchResult": {
         "properties": {
@@ -96618,7 +96618,7 @@
           "name"
         ],
         "title": "ProfileStorageLocation",
-        "description": "A starting location a product profile seeds for a new organization.\n\n   Modules declare theirs in ``StorageLocationDeclaration``; a profile\n   declares them here. Core seeds whatever the organization's profile asks\nfor and knows no location names of its own \u2014 before it hardcoded\n   three on food storage types, so an organization on any other profile\n   silently got none."
+        "description": "A starting location a product profile seeds for a new organization.\n\nModules declare theirs in ``StorageLocationDeclaration``."
       },
       "ProfileSwitchDiffResponse": {
         "properties": {

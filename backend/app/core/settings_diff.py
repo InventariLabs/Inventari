@@ -1,34 +1,24 @@
-"""What moved between two readings of one settings record.
+"""What changed between two readings of one settings record, for the journal.
 
-A module's own configuration endpoints (a document profile, a purchase
-order's approval flag) must leave a trace, as the
-shared module-settings path does. Building the journal entry's
-before/after is mechanical and lives here once: name the top-level keys
-that changed, mask the leaves marked secret, and answer ``None`` when
-nothing moved — a journal records changes, not keystrokes.
+Shared by the module-settings path and the modules' own configuration
+endpoints, so both name the changed keys and mask the secrets the same way.
 """
 
 from typing import Any, cast
 
 from sqlalchemy import inspect
 
-#: The display form of a secret the reader is not shown. Lives here so a
-#: core helper and the crypto layer spell it identically; the crypto module
-#: re-exports it.
+#: Shown in place of a secret. The crypto module re-exports it.
 MASKED_VALUE = '**********'
 
-#: How a stored secret starts. Lives beside the mask for the same reason:
-#: the journal has to recognise a ciphertext without importing the crypto
-#: layer, which sits above it. ``crypto_service`` reads its own prefix from
-#: here so the two cannot drift apart.
+#: How a stored secret starts. Defined here because the journal must recognise a
+#: ciphertext without importing the crypto layer above it; ``crypto_service``
+#: reads its prefix from here.
 CIPHERTEXT_PREFIX = 'enc:'
 
-#: What the "after" side of a rotated secret reads as. Masking each side on
-#: its own collapses two different keys into the same ten asterisks, and the
-#: reading side drops a line whose halves are equal — so a key that had just
-#: been replaced showed up as a dash in the Details column. The value stays
-#: hidden; the fact that it moved does not. The reader's interface turns
-#: this into words, the way it already does for other sentinels.
+#: The "after" side of a replaced secret. Two masks would be equal, and the
+#: reading side drops a line whose halves are equal. The interface turns this
+#: into words.
 ROTATED_VALUE = 'ROTATED_VALUE'
 
 
@@ -47,29 +37,21 @@ async def journal_config_change(
     currency: str | None = None,
     money_keys: frozenset[str] = frozenset(),
 ) -> None:
-    """Journal one module-owned configuration write when — and only when —
-    it moved.
+    """Journal one module-owned configuration write, only if something changed.
 
-    `before` and `after` are the same record read on both sides of the
-    write (``after=None`` reads as a deletion); `keys` limits the snapshot
-    to what the payload could have moved, so unrelated column churn (a
-    timestamp the refresh bumps) cannot dress up as a change. The entry is
-    the same shape the shared module-settings path writes: actor, module,
-    subject, and a before/after naming the keys that moved.
+    `before` and `after` are the same record read on both sides of the write;
+    ``after=None`` reads as a deletion. `keys` limits the comparison to what the
+    payload could change, so a refreshed timestamp is not a change.
 
-    `secret_paths` names the leaves whose value the journal must not carry.
-    Left unsaid it is read from the module's own settings schema — the same
-    authority the shared settings path asks — so a module that declares a
-    secret gets it masked here too, on routes nobody remembered to tell.
+    `secret_paths` names the leaves to mask; None reads them from the module's
+    own settings schema.
 
-    `context` is which record the entry is about, written beside the two
-    sides whatever moved: an edit that changed only a shelf's limit still
-    names the shelf and the product, by id and by the name each had then
-    (AUDIT.md, "A reference is written with its name").
+    `context` says which record the entry is about, by id and by the name it had
+    then, and is written whatever changed (AUDIT.md, "A reference is written
+    with its name").
 
-    `money_keys` names the leaves that are amounts, and `currency` what they
-    are in: written beside the two sides only when one of them moved, so a
-    threshold reads as money and no other change carries a stray currency.
+    `money_keys` names the leaves that are amounts; `currency` is written only
+    when one of them changed.
     """
     from app.core.contracts import AuditAction, AuditTargetType
     from app.core.public_api import core_api
@@ -107,12 +89,10 @@ def _restricted(record: Any, keys: set[str]) -> dict[str, Any]:
 
 
 def _module_secret_paths(module: str) -> frozenset[tuple[str, ...]]:
-    """The leaves this module declares secret, read where the shared
-    module-settings path reads them: the module's own settings schema.
+    """The leaves the module's own settings schema declares secret.
 
-    A module-owned route journals rows, not the settings blob, so the two
-    vocabularies need not overlap — a module that names none of its columns
-    there gets the empty set, and the ciphertext backstop below still holds.
+    A module-owned route journals rows, whose columns the schema need not name;
+    the ciphertext check in ``_mask_leaf`` covers those.
     """
     from app.core.logging import get_logger
     from app.core.module_registry import module_registry
@@ -124,9 +104,8 @@ def _module_secret_paths(module: str) -> frozenset[tuple[str, ...]]:
     try:
         schema = instance.get_settings_schema()
     except Exception:  # noqa: BLE001 — a module's own code; logged with its traceback
-        # Masking nothing is the unsafe direction, so a module that cannot
-        # say what it keeps secret says so out loud. The ciphertext
-        # backstop below is what still holds while someone reads this.
+        # Masking nothing is the unsafe direction, so it is logged; the
+        # ciphertext check in ``_mask_leaf`` still holds.
         get_logger(__name__).exception(
             'Module %s raised in get_settings_schema()', module
         )
@@ -141,13 +120,11 @@ def _mask_leaf(
     path: tuple[str, ...],
     secret_paths: frozenset[tuple[str, ...]] | set[tuple[str, ...]],
 ) -> Any:
-    """One reading of one leaf, with a secret's value withheld.
+    """The value, or the mask when it is secret.
 
-    Two things make a value secret here. The schema saying so is the
-    contract; a value that is already stored as ciphertext is the backstop,
-    because a configuration column no schema describes would otherwise
-    reach a journal that roles outside that configuration can read — and
-    the gate over the declared path would stay green while it did.
+    Secret means declared so by the schema, or already stored as ciphertext: a
+    column no schema describes would otherwise reach a journal that roles
+    outside that configuration can read.
     """
     if not isinstance(value, str) or not value:
         return value
@@ -162,10 +139,9 @@ def _masked_pair(
     path: tuple[str, ...],
     secret_paths: frozenset[tuple[str, ...]] | set[tuple[str, ...]],
 ) -> tuple[Any, Any]:
-    """Both readings of one leaf, masked together rather than each alone.
+    """Both readings of one leaf, masked together.
 
-    Masking side by side is what turned a rotation into two identical
-    masks: the pair is the only place that still knows the values differed.
+    Only the pair still knows that two masked values differed.
     """
     if isinstance(before, dict) or isinstance(after, dict):
         before_fields = before if isinstance(before, dict) else None
@@ -197,19 +173,11 @@ def _masked_pair(
 
 
 def record_settings(record: Any) -> dict[str, Any]:
-    """A record as the plain JSON-safe settings dict it effectively is.
+    """A row or a mapping as a plain settings dict, rendered by ``audit_walk``.
 
-    Module-owned configuration lives in rows, not in the JSON blob the
-    shared settings path reads, and its columns carry UUIDs, timestamps and
-    structured values a journal entry cannot hold raw. They are rendered the
-    way every other journal entry renders them (``audit_value``): a UUID as
-    its string, a JSON column as a walked copy rather than its Python repr.
-    A plain mapping passes through with the same rendering.
-
-    A number -- a ``Decimal`` or a ``float``, at any depth -- stays a number
-    until the entry is written. As digits, the ``8.00`` a column holds and the
-    ``8`` a form posts read as a change, and every resave of an untouched
-    rate wrote one; a float is the same trap (``3.0`` against ``3``).
+    A number (``Decimal`` or ``float``, at any depth) stays a number: as digits,
+    the ``8.00`` a column holds and the ``8`` a form posts would read as a
+    change.
     """
     from app.services.audit_service import audit_walk
 
@@ -228,17 +196,12 @@ def changed_settings_snapshot(
     after: dict[str, Any],
     secret_paths: frozenset[tuple[str, ...]] | set[tuple[str, ...]] = frozenset(),
 ) -> dict[str, dict[str, Any]] | None:
-    """Before/after for the top-level keys that moved, secrets masked.
+    """Before/after for the top-level keys that changed, secrets masked, or
+    ``None`` when none did.
 
-    Detection reads the raw values; a secret is compared by whatever the
-    caller stored, so a resave of an unchanged secret shows up as no change
-    and a genuinely new value names the key while the snapshot shows only
-    the mask — and, where the value moved, says so rather than printing the
-    same ten asterisks twice.
-
-    Whether a key moved is ``audit_key``'s answer, the one every other
-    journal entry asks: a number as a number, a mapping whatever order its
-    keys came in. What is written is ``audit_value``'s.
+    Raw values are compared, by ``audit_key`` like every other journal entry: a
+    number as a number, a mapping whatever its key order. A replaced secret shows
+    as the mask and ``ROTATED_VALUE``, not as two equal masks.
     """
     from app.services.audit_service import audit_key, audit_value
 

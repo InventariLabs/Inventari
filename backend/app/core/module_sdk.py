@@ -1,56 +1,35 @@
-"""The backend module SDK — the one door through which a module reaches Core.
+"""The backend module SDK: the one door through which a module reaches Core.
 
-A module shipped in this tree and a module installed from outside see the same
-application, so they import from the same place. This module re-exports what a
-module may use: the API key scope registration, the lifecycle and context types, the
-interceptor and contribution classes, the HTTP exception surface, the FastAPI
-dependencies, a logger, the model bases, the system event names a subscription
-needs, the migration helpers a revision uses, the field type a scanned code
-arrives in, the lot-trace source a module names its movements through, the
-pagination envelopes with the helper that pages a query into one, the rate
-limiter and the catalogue refusal a login-free endpoint answers with, the helper
-that writes a location's path, the resolver that reads a free-text unit
-against the catalogue, the file an import hands its refused rows back in,
-the effective-expiry rule an opened package is judged by, the quantity
-check that says a record is what is left of one, the transaction-scoped
-advisory lock and the deferral of work until the caller's commit. Anything under ``app.`` that is not
-re-exported here is Core's own business: it may be renamed, split or deleted
+Shipped and installed modules import from the same place. Anything under
+``app.`` not exported here is Core's own and may be renamed, split or deleted
 between releases.
 
 Two gates defend the door:
 
-- the install-time safety scan (``module_safety_analysis``) allows a module
-  outside this repository to import only ``app.core.contracts``,
-  ``app.core.public_api`` and this module — the module's own package aside.
-  A path that is not one of those three is refused before the code is
-  imported;
-- ``module_sdk_snapshot.json`` freezes the names exported here and the
-  signatures of the hooks a module implements, the same additive-only way
-  ``core_api_snapshot.json`` freezes the facade. A removed or renamed export,
-  a parameter that moves or becomes required, or a new abstract method on a
-  hook base fails the architecture lint and needs a deliberate, reviewed
-  change.
+- the install-time safety scan (``module_safety_analysis``) lets a module from
+  outside this repository import only ``app.core.contracts``,
+  ``app.core.public_api``, this module, its own package and the declared API of
+  a shipped module it requires;
+- ``module_sdk_snapshot.json`` freezes the exported names and the signatures of
+  the hooks a module implements. Adding a name is fine; removing or renaming an
+  export, moving a parameter or making it required, or adding an abstract
+  method to a hook base fails the architecture lint. After an intentional
+  additive change, regenerate it::
 
-Some shipped modules import Core directly; those reaches are frozen in
-``module_import_surface_baseline.txt`` and only ever shrink. New code in a
-module — in this tree or outside it — imports from here.
+    python manage.py arch lint --update-module-sdk-snapshot
 
-Six registrations stay Core's own for now and are deliberately not re-exported:
-export enrichers (``app.core.export_enrichers``), record placement
+Shipped modules that import Core directly are frozen in
+``module_import_surface_baseline.txt``, which only shrinks; new code imports
+from here.
+
+Six registrations are deliberately not exported, because a name added here is a
+promise kept for every later release: export enrichers
+(``app.core.export_enrichers``), record placement
 (``app.core.module_ownership``), template ranking (``app.core.template_ranking``),
 supplier prices (``app.core.cost_estimates``), the period guard
 (``app.core.period_guard``) and the label renderers (``app.core.label_rendering``).
-The modules this repository ships register through them by importing Core
-directly; a module installed from outside has no door to them, and a name added
-here would be a promise kept for every release after. CONTRACTS_STABILITY.md
-lists them as in-tree only.
-
-Adding a name is not a breaking change: a module can ignore an export it does
-not use. Removing or renaming one is, because a module importing it stops
-working — the same rule ``core_api`` follows. Regenerate the snapshot after an
-intentional, additive change:
-
-    python manage.py arch lint --update-module-sdk-snapshot
+Shipped modules import them from Core; CONTRACTS_STABILITY.md lists them as
+in-tree only.
 """
 
 from __future__ import annotations
@@ -193,23 +172,18 @@ from app.schemas.validators import (
 )
 from app.services.identity_service import get_current_user
 
-# Deliberately absent, so a module author does not read this file as "everything
-# Core has": the sync ``get_db`` (the async session and the ``UserContextDTO``
-# are the supported pair, and ``get_current_user`` is exported for a module
-# that authenticates its own ASGI transport rather than a FastAPI route), the
-# ORM models, ``app.config`` and the core helpers that carry Core's own policy
-# (money, barcodes, file storage). A module asks ``core_api`` for data and
-# reads settings through the module settings API.
+# Deliberately absent: the sync ``get_db`` (the async session and
+# ``UserContextDTO`` are the supported pair), the ORM models, ``app.config`` and
+# the helpers that carry Core's own policy (money, barcodes, file storage). A
+# module asks ``core_api`` for data and reads settings through the module
+# settings API. ``get_current_user`` is for a module that authenticates its own
+# ASGI transport rather than a FastAPI route.
 #
-# Two declarative bases, two owners. ``ModuleModelBase`` (from the contracts)
-# is a base of the module's own: its metadata holds only the module's tables,
-# so Core's autogenerate never proposes them, and it is the one the guide puts
-# in front of a module installed from outside. ``CoreModelBase`` is the base
-# Core itself models on, re-exported here for the modules this repository
-# ships: their tables were declared on it before the SDK existed, their
-# relationships reach Core's mapped classes, and their test schema is built
-# from Core's metadata in one ``create_all``. A module from outside this
-# repository uses ``ModuleModelBase``.
+# A module from outside this repository models on ``ModuleModelBase``: its
+# metadata holds only the module's tables, so Core's autogenerate never proposes
+# them. ``CoreModelBase`` is Core's own base, exported for the shipped modules,
+# whose relationships reach Core's mapped classes and whose test schema is built
+# from Core's metadata.
 
 
 def product_profile_theme(profile_id: str | None) -> dict[str, str] | None:

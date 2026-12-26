@@ -1,28 +1,19 @@
 """Compare each module's ``alembic_version_<module>`` table against its code head.
 
-The failure this exists for: a module's schema gets ahead
-of its version table — tables or columns from revisions the version table has not
-reached already exist, because they were created out-of-band or by the old core
-baseline. The next restart runs those migrations, hits
-``relation already exists`` / ``column already exists``, and under
-``restart: unless-stopped`` the container loops. The documented recovery was
-``UPDATE alembic_version_<module> ...`` in psql on the customer's database, one
-crash at a time.
+A module's schema can get ahead of its version table, when DDL was applied
+out-of-band or by the old core baseline. The next start then fails on ``relation
+already exists``, and ``restart: unless-stopped`` loops the container. This
+pre-flight check names the module, the DDL already there and the ``db
+stamp-module`` command that fixes it.
 
-The doctor turns that into a pre-flight check: it names the module, says which
-DDL is already there, and prints the ``db stamp-module`` command that fixes it.
+Not drift, because reporting it would block ordinary deploys:
 
-What is deliberately *not* drift, because reporting it would block ordinary
-deploys:
-
-* an empty database — a fresh install has no version tables and no module tables,
-  and the doctor runs before the first migration in the instance's life;
-* a version behind head with no sign of the pending DDL — that is exactly what
-  the migration about to run is for;
-* an empty version table whose module tables all come from the core baseline —
-  ``db upgrade-modules`` already stamps that case at the base revision by itself
-  (status ``reconcilable``). The doctor only fails when that automatic
-  reconciliation would land on the wrong revision.
+* an empty database: the doctor runs before an instance's first migration;
+* a version behind head with no sign of the pending DDL: the migration about to
+  run is for that;
+* an empty version table whose module tables all come from the core baseline:
+  ``db upgrade-modules`` stamps those at the base revision by itself (status
+  ``reconcilable``). It is drift only when that stamp would be the wrong one.
 """
 
 from __future__ import annotations
@@ -59,8 +50,7 @@ DoctorStatus = Literal[
     'unknown_revision',
 ]
 
-#: Statuses that must stop a deploy. Everything else is a state the migration
-#: about to run handles on its own.
+#: Statuses that must stop a deploy; the migration about to run handles the rest.
 DRIFT_STATUSES: frozenset[str] = frozenset(
     {'schema_ahead', 'partial_schema', 'unknown_revision'}
 )
@@ -69,10 +59,8 @@ DRIFT_STATUSES: frozenset[str] = frozenset(
 class DoctorInfrastructureError(RuntimeError):
     """The database could not be inspected at all (down, unreachable, no perms).
 
-    Separate from drift on purpose: the caller fails *open* on this one. A
-    database that cannot be reached will stop the migration a second later
-    anyway, and blocking the boot here would replace a clear error with a
-    confusing one.
+    The caller fails *open* on this one: the migration will stop on it a second
+    later with a clearer error than a refused boot.
     """
 
 
@@ -159,17 +147,15 @@ def _call_name(node: ast.Call) -> str:
 
 def revision_ddl(revision_path: str) -> RevisionDDL:
     """DDL a migration applies, read from ``create_table`` / ``add_column`` calls
-       in its ``upgrade()``.
+    in its ``upgrade()``.
 
-       AST rather than execution: the doctor must not import migration modules. Only
-       literal arguments count — a table name built from a variable is skipped,
-       because under-reporting costs a missed warning while guessing would block a
-       deploy over a table that does not exist.
+    AST, because the doctor must not import migration modules. Only literal
+    arguments count: under-reporting costs a missed warning, while guessing
+    would block a deploy over a table that does not exist.
 
-       Only ``upgrade()`` is scanned. ``downgrade()`` typically re-creates whatever
-       the upgrade drops, and reading it reported a pending drop-column migration as
-    "column already exists" drift — the boot loop, where following the
-       suggested stamp would have skipped the migration entirely.
+    ``downgrade()`` is not read: it re-creates what the upgrade drops, so a
+    pending drop-column migration would look already applied, and the suggested
+    stamp would skip it.
     """
     tree = ast.parse(Path(revision_path).read_text(encoding='utf-8'))
     tables: set[str] = set()
@@ -193,7 +179,7 @@ def revision_ddl(revision_path: str) -> RevisionDDL:
         name = _call_name(node)
 
         # `create_table_if_absent` is the guarded form baseline migrations use
-        # (app/core/migration_helpers.py) — same DDL, so the doctor must see it.
+        # (app/core/migration_helpers.py).
         if name in ('create_table', 'create_table_if_absent') and node.args:
             table = _literal_str(node.args[0])
             if table:
@@ -213,8 +199,8 @@ def revision_ddl(revision_path: str) -> RevisionDDL:
     return RevisionDDL(frozenset(tables), frozenset(columns))
 
 
-#: ``ALTER TABLE`` written as SQL — ``op.execute`` with a literal, which a
-#: migration uses for ``IF [NOT] EXISTS`` — and the columns its clauses name.
+#: ``ALTER TABLE`` written as literal SQL in ``op.execute``, which a migration
+#: uses for ``IF [NOT] EXISTS``, and the columns its clauses name.
 _SQL_ALTER_TABLE = re.compile(
     r'ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(?:\w+\.)?"?(\w+)"?([^;]*)',
     re.IGNORECASE,
@@ -245,10 +231,8 @@ class RevisionChanges:
     """What a migration changes, as the schema comparison will name it.
 
     Wider than :class:`RevisionDDL`, which keeps only what a database can be
-    asked about afterwards: a column dropped or altered counts here too, and
-    so do indexes and constraints, by name. The three column sets stay apart
-    because they close different gaps — a revision that alters a column the
-    database lost does not bring it back.
+    asked about afterwards. The three column sets stay apart because they close
+    different gaps: altering a column the database lost does not bring it back.
     """
 
     added: frozenset[tuple[str, str]] = field(default_factory=frozenset)
@@ -258,7 +242,6 @@ class RevisionChanges:
 
     @property
     def columns(self) -> frozenset[tuple[str, str]]:
-        """Every column a revision touches, whatever it does to it."""
         return self.added | self.dropped | self.altered
 
     def __or__(self, other: RevisionChanges) -> RevisionChanges:
@@ -333,12 +316,11 @@ def suggest_stamp_revision(module_name: str, schema: SchemaState) -> str | None:
     """Highest revision whose DDL is fully present — the safe stamp target.
 
     Walks base → head and advances only on revisions that add DDL the database
-    can testify about. A revision that only creates an index or backfills data
-    leaves no evidence either way, so the suggestion stays on the last one that
-    does, and the operator can always pass an explicit revision.
+    can testify about; one that only creates an index or backfills data leaves
+    no evidence, so the operator may need to pass a later revision by hand.
 
-    Returns ``None`` when not even the first revision's DDL exists — there is
-    nothing to reconcile and the migrations should simply run.
+    ``None`` when not even the first such revision's DDL is there: the
+    migrations should simply run.
     """
     candidate: str | None = None
     accumulated = RevisionDDL()
@@ -440,11 +422,9 @@ def _pending_revisions(module_name: str, db_revisions: frozenset[str]) -> list[S
 
 
 def pending_module_changes(conn: Connection) -> RevisionChanges:
-    """What every module chain still has to change in this database.
+    """What ``db upgrade-modules`` is about to change in this database.
 
-    The revisions past the one each module's version table records — what
-    ``db upgrade-modules`` is about to run. A module with no version row has
-    every revision pending.
+    A module with no version row has every revision pending.
     """
     existing = inspect(conn).get_table_names()
     pending = RevisionChanges()
@@ -573,11 +553,9 @@ def unvalidated_constraints(engine: Engine) -> list[tuple[str, str]]:
     """Constraints added ``NOT VALID`` and never validated, as (table, name).
 
     Not drift, and never a reason to refuse a boot: such a constraint checks
-    every new write, it only says nothing about the rows that were there
-    before it. The archived ``schemafk01`` leaves a foreign key in this state on purpose
-    when the rows under it point at deleted parents, and the
-    doctor keeps naming it on every start, so the promise to finish it does
-    not live only in one migration's output.
+    every new write, just not the rows that were there before it. The archived
+    ``schemafk01`` leaves a foreign key so on purpose when its rows point at
+    deleted parents; the doctor names it on every start until it is finished.
 
     Raises ``DoctorInfrastructureError`` if the database cannot be inspected.
     """
@@ -595,11 +573,9 @@ def unvalidated_constraints(engine: Engine) -> list[tuple[str, str]]:
 
 
 def pending_core_revisions(engine: Engine) -> list[str]:
-    """The core revisions after the one the database records, oldest first.
+    """The core revisions ``db upgrade`` is about to apply, oldest first.
 
-    What ``db upgrade`` is about to apply to the core tables. Empty for a
-    database that records no revision (a fresh one has nothing to be behind
-    on) and for one already at head.
+    Empty at head, and for a database that records no revision.
 
     Raises ``DoctorInfrastructureError`` if the database cannot be inspected.
     """
@@ -634,12 +610,10 @@ class ColumnTypeDrift:
 def _complete_metadata(skip: Collection[str] = ()) -> MetaData:
     """``Base.metadata`` with every model imported: core, templates, each module.
 
-    A table joins the metadata only when the file declaring it is imported, and
-    a CLI process has imported none of them — ``app.models`` itself leaves some
-    core models out of its ``__init__``, so its submodules are walked one by one.
-    The modules named in *skip* are the ones discovery rejected: importing their
-    models runs the package that failed to load (or that is not allowed to), and
-    the backend does not load them either.
+    A table joins the metadata only when its file is imported, and
+    ``app.models.__init__`` leaves some core models out, so the submodules are
+    walked. *skip* names the modules discovery rejected: importing their models
+    would run a package that failed to load or is not allowed to.
     """
     import app.models as core_models
     from app.database import Base
@@ -668,19 +642,14 @@ def column_type_drift(
 ) -> list[ColumnTypeDrift]:
     """Columns present in both the models and the database, typed differently.
 
-    The case this exists for: a database that grew through an older chain kept
-    ``timestamp without time zone`` where the models declare
-    ``DateTime(timezone=True)``, and nothing reported it until a user saw times
-    shifted by their UTC offset. The comparison is Alembic's own
-    (``compare_type``), the one ``--autogenerate`` uses. Tables or columns that
-    exist on only one side are not reported here: a module that is not
-    installed has no tables, and that is not drift.
+    For a database whose older chain kept ``timestamp without time zone`` where
+    the models declare ``DateTime(timezone=True)``, which shifts times by their
+    UTC offset. The comparison is Alembic's ``compare_type``, as in
+    ``--autogenerate``. Tables or columns on one side only are not reported: a
+    module that is not installed has no tables.
 
-    Not a reason to refuse a boot either: the doctor runs before the
-    migrations, and the migration that fixes a drift is often the one about to
-    run.
-
-    The modules in *skip* are left out of the models (``_complete_metadata``).
+    Not a reason to refuse a boot: the doctor runs before the migrations, and
+    one of them may be the fix. *skip* is as in ``_complete_metadata``.
 
     Raises ``DoctorInfrastructureError`` if the database cannot be inspected.
     """

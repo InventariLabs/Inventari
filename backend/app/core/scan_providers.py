@@ -32,12 +32,7 @@ from app.services.storage_query_service import location_paths_async
 
 _DIGITS_BARCODE = re.compile(r'^\d{8,14}$')
 
-# Recognises a label short_code (e.g. STM-2BWO, B12-6UPR, DELL-LAT5540).
-# The shape is defined once, beside the constraint the creation schema
-# reads, because the two must agree about digits, or a sticker printed
-# by one is refused by the other: see
-# `app.core.label_codes`. Re-exported here so the provider chain and the
-# legacy scan service keep their existing import.
+# ``LABEL_CODE_PATTERN`` is imported from here by the scan service too.
 
 
 async def _scalars_first(db: AsyncSession, query: Select[Any]) -> Any:
@@ -53,10 +48,8 @@ async def _scalars_all(db: AsyncSession, query: Select[Any]) -> list[Any]:
 def _storage_context(storage: StorageLocation, label_code: str) -> LabelScanResponse:
     """The answer to a scan that names a shelf: the shelf becomes the context.
 
-    An archived shelf takes no more stock and cannot be a scan context, so the
-    answer names it as archived instead — every scan provider reads the place
-    through here, and a caller that only knows the live actions therefore
-    offers none of them.
+    An archived shelf takes no more stock and cannot be a context, so it is
+    answered as archived, with no live action to offer.
     """
     location = {
         'id': str(storage.id),
@@ -110,10 +103,9 @@ class StorageScanProvider:
     ) -> LabelScanResponse | None:
         """The location named by a code that a renumbering retired.
 
-        The retired code stays behind as a storage pool label aimed at the
-        location, and it need not have a label's shape (``SHELF1``,
-        ``A-02-01``) — the pool provider only looks at codes that do. The
-        scan is counted on the label like any pool label's.
+        The retired code stays as a storage pool label aimed at the location. It
+        need not have a label's shape (``SHELF1``, ``A-02-01``), and the pool
+        provider only looks at codes that do.
         """
         found = (
             await db.execute(
@@ -154,11 +146,8 @@ class LabelPoolScanProvider:
     async def handle(
         self, code: str, user: UserContextDTO, db: AsyncSession
     ) -> LabelScanResponse | None:
-        # Scope the lookup by organization so a foreign-org label falls
-        # through (returns None) to the next provider instead of raising 403,
-        # which leaked label existence across tenants. Returning None lets the
-        # scan chain keep trying (e.g. a barcode provider) without confirming
-        # to the caller that the code exists in another org.
+        # Scoped by organization, and None rather than a 403 for a foreign
+        # label: a refusal would reveal that the code exists in another tenant.
         label = await _scalars_first(
             db,
             select(LabelPool).where(
@@ -169,10 +158,9 @@ class LabelPoolScanProvider:
         if not label:
             return None
 
-        # Atomic increment to prevent lost updates under concurrent scans.
-        # The ORM-enabled UPDATE mirrors the incremented value onto the
-        # loaded object, so assigning it again here would count this scan
-        # twice: once in the row, once in the object flushed at commit.
+        # Incremented in the database so concurrent scans lose no update. The
+        # ORM-enabled UPDATE mirrors the value onto the loaded object, so
+        # assigning it here too would count the scan twice.
         from sqlalchemy import update
 
         await db.execute(
@@ -183,9 +171,7 @@ class LabelPoolScanProvider:
                 last_scanned_at=datetime.now(UTC),
             )
         )
-        # The count rides the caller's transaction: one scan, one commit,
-        # made by the request-scoped session — a count that survives a
-        # later failure of its own handling is a fact nobody asked for.
+        # Not committed here: the count goes with the caller's transaction.
 
         if label.label_type == 'STORAGE' and label.target_storage_location_id:
             storage = label.target_storage
@@ -243,8 +229,7 @@ class LabelPoolScanProvider:
             message_key='scan:result.product',
             message_params={'product': item.name},
             action='show_quick_actions',
-            # The shelf's name rides with the record: a document line picked
-            # from this scan says where its stock stands.
+            # A document line picked from this scan says where its stock stands.
             item={
                 **ItemSchema.model_validate(item).model_dump(),
                 'location_name': item.storage_location.name
@@ -265,16 +250,14 @@ def _template_payload(
 ) -> dict[str, Any]:
     """What the quick-add form needs to open on the product that was scanned.
 
-    Read from the catalogue row when the code named one — a template holds the
-    name, the brand, the unit and the unit weight whether or not the
-    organization has any of it on a shelf right now. The record adds what only
-    a record knows: which category it was filed under, where it stands and
-    whatever a vision capture left behind.
+    Identity comes from the catalogue row when the code named one, stock or no
+    stock. The record adds what only it knows: category, place, unit in use and
+    what a vision capture left behind.
     """
     source_template = template or (best_item.template if best_item else None)
     return {
-        # Lets a caller holding catalogue-only lines (a document line with a
-        # product but no stock record) tell whether the scan is that product.
+        # Lets a document line with a product but no stock record tell whether
+        # the scan is that product.
         'id': str(source_template.id) if source_template else None,
         'name': template.name if template else (best_item.name if best_item else None),
         'brand': template.brand
@@ -299,22 +282,20 @@ def _template_payload(
         if best_item and best_item.category_id
         else None,
         'location_id': storage_location_id,
-        # Unit weight, straight from the product template — that is where
-        # the quick-add form puts it back (ADR-015).
+        # From the template, where the quick-add form writes it back (ADR-015).
         'weight_value': source_template.weight_value if source_template else None,
         'weight_uom_id': str(source_template.weight_uom_id)
         if source_template and source_template.weight_uom_id
         else None,
-        # What one piece holds, for a card that measures in volume; the scan
-        # sheet restates a partly used package in it.
+        # What one piece holds; the scan sheet restates a partly used package
+        # in it.
         'volume_value': float(source_template.volume_value)
         if source_template and source_template.volume_value is not None
         else None,
         'volume_uom_id': str(source_template.volume_uom_id)
         if source_template and source_template.volume_uom_id
         else None,
-        # How long a pack keeps once opened: the sheet that opens one proposes
-        # its use-by from it.
+        # The sheet that opens a pack proposes its use-by from this.
         'opened_shelf_life_days': source_template.opened_shelf_life_days
         if source_template
         else None,
@@ -324,32 +305,25 @@ def _template_payload(
 
 class BarcodeScanProvider:
     async def can_handle(self, code: str) -> bool:
-        # Any code: a SKU or an alphanumeric barcode is as good a name for a
-        # product as an EAN. This is the last provider in the chain, so
-        # locations, labels, documents and Open Food Facts have all had their
-        # turn; what is left is answered from the catalogue or not at all.
+        # Any code: a SKU or an alphanumeric barcode names a product as well as
+        # an EAN does. This provider is the last in the chain.
         return bool(code)
 
     @staticmethod
     async def _template_for(
         code: str, user: UserContextDTO, db: AsyncSession
     ) -> ProductTemplate | None:
-        """The catalogue row this code names, the organization's own first.
+        """The catalogue row this code (a barcode or a SKU) names.
 
-        A template may be global — the shipped catalogue is one row shared by
-        every organization — and stock points at it by ``template_id`` all the
-        same. An organization that has its own row for the code means it, so
-        that one is preferred; the query orders it first. The code is a
-        barcode or a SKU: see :func:`template_by_code_query`.
+        The organization's own row comes before a global one, which every
+        organization shares; :func:`template_by_code_query` orders them so.
         """
         if user.organization_id is None:
             return None
-        # Annotated rather than returned straight: the shared helper answers
-        # Any, and mypy refuses to launder that through a typed signature.
+        # Annotated because the helper answers Any, which mypy refuses to return.
         row: ProductTemplate | None = await _scalars_first(
             db,
-            # The payload reads the unit off this row; a relationship touched
-            # outside a load raises rather than answering here.
+            # The payload reads the unit; a lazy load would raise here.
             template_by_code_query(user.organization_id, code).options(
                 joinedload(ProductTemplate.uom)
             ),
@@ -414,15 +388,13 @@ class BarcodeScanProvider:
             # FIFO's order: the record that landed first leaves first.
             'created_at': item.created_at.isoformat(),
             'opened_at': opened_at(item.meta_data),
-            # The day the record is judged by: the batch's date or, if
-            # earlier, the use-by given when it was opened. The sheet
-            # shows it and takes the earliest first.
+            # The batch's date or, if earlier, the use-by given when it was
+            # opened. The sheet takes the earliest first.
             'expiry_date': item.effective_expiry_date.isoformat()
             if item.effective_expiry_date
             else None,
             'location': item.storage_location.name,
-            # Two shelves can share a name; the path and the shelf's code
-            # tell them apart where the picker stands.
+            # Two shelves can share a name; the path and code tell them apart.
             'location_path': places['paths'].get(
                 item.storage_location_id, item.storage_location.name
             ),
@@ -438,16 +410,10 @@ class BarcodeScanProvider:
     ) -> LabelScanResponse | None:
         """Answer "what do I have of this?" for a code read off a package.
 
-        The barcode belongs to the product template: that is where a receipt
-        writes it, and ``uq_items_org_barcode_active`` lets only one active
-        record bear one — so asking the item column meant asking a column that
-        is empty in practice and could never hold the answer this branch is
-        written for anyway (it sums rows and lists places).
-
-        So identity comes from the template, and the item column answers only
-        for records that have no template. That is the precedence
-        ``find_stock_row_async`` already applies to a delivery naming a
-        product, and the two now agree.
+        The template decides, as in ``find_stock_row_async``: a receipt writes
+        the barcode there, and ``uq_items_org_barcode_active`` lets only one
+        active record bear one. The item column answers only for a code no
+        template carries.
         """
         template = await self._template_for(code, user, db)
 
@@ -459,8 +425,8 @@ class BarcodeScanProvider:
                 .where(
                     Item.template_id == template.id,
                     Item.organization_id == user.organization_id,
-                    # An asset in an equipment register is not warehouse
-                    # stock, even when it shares a template with some.
+                    # An asset in a module's register is not warehouse stock,
+                    # even when it shares a template with some.
                     Item.module_name.is_(None),
                 )
                 .options(joinedload(Item.storage_location), joinedload(Item.template))
@@ -483,13 +449,9 @@ class BarcodeScanProvider:
 
         if not all_items:
             if template is None:
-                # Digits are a package barcode nobody has registered yet: add
-                # the product. Any other text is no evidence of a product at
-                # all, so it stays unrecognized and the screen offers to add
-                # it when a product can carry the code, with a search beside
-                # that offer.
-                # A carton's GTIN is no product's barcode, so it is not one
-                # to add a product under.
+                # Digits are a package barcode nobody has registered yet. Other
+                # text is no evidence of a product and stays unrecognized, and a
+                # carton's GTIN is no product's barcode.
                 if not _DIGITS_BARCODE.match(code) or is_carton_gtin(code):
                     return None
                 return LabelScanResponse(
@@ -498,9 +460,7 @@ class BarcodeScanProvider:
                     message_key='scan:result.newProduct',
                     action='show_quick_add',
                 )
-            # Still "add one", but not from a blank form: the catalogue knows
-            # what was scanned. The empty New Product form was the visible
-            # half of this bug.
+            # Still "add one", but prefilled from the catalogue.
             return LabelScanResponse(
                 status='unassigned',
                 label_code=code,
@@ -566,9 +526,8 @@ class BarcodeScanProvider:
             'unit': best_item.uom.symbol if best_item.uom else None,
             'locations': locations,
             'template': template_payload,
-            # How the product leaves a shelf. The sheet lists records as they
-            # come; a document taking goods off a shelf has to pick one, and
-            # picks it by this.
+            # A document taking goods off a shelf picks the record by this; the
+            # items below are not in that order.
             'removal_strategy': strategy,
             'items': [self._stock_row(item, places) for item in active_items],
         }

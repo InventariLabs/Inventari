@@ -1,43 +1,27 @@
-"""The single AST safety scanner shared by the runtime loader and the CLI.
+"""The AST safety scan of a module, shared by the runtime loader and the CLI
+(``manage.py module validate`` and the packaging pipeline).
 
-This one scan serves the runtime loader (module discovery) and the CLI
-(``manage.py module validate`` and the packaging pipeline), so a rule that fires
-in one place fires in both.
+Findings are returned structured; each caller words them its own way.
 
-Rather than patch the copy, both callers now share this scanner. What stayed
-per-caller is only the wording: the registry reports violations relative to the
-module, the CLI prefixes each line with the module name for output that lists
-many modules at once. Findings are returned structured so each side can format
-them without the logic being duplicated again.
+Import paths are not the only ban. An object in ``FORBIDDEN_OBJECTS`` (the raw
+event bus) is reachable through every app module that imports it, so the scan
+also records each ``app.`` name a module reaches (``from X import a``, an
+attribute of an imported module, a relative import out of ``app/modules/``),
+resolves it against the running code and refuses what *is* a banned object.
 
-Paths are not the only ban. An object in ``FORBIDDEN_OBJECTS`` (the raw event
-bus) is reachable through every app module that imports it for its own use, so
-besides matching import paths the scan records each ``app.`` name a module
-reaches — ``from X import a``, an attribute on an imported module, a relative
-import that climbs out of ``app/modules/`` — and resolves it against the
-running code, refusing whatever turns out to *be* a banned object.
+An app module handed over as a value (``vars(m)``, ``m.__dict__``, ``globals()``,
+a list holding it) counts as reading every name it holds, so a harmless
+``hasattr(m, x)`` or ``print(m)`` on a module that holds a banned object is
+refused too. Reflection through non-module objects (a function's
+``__globals__``, ``inspect.getmodule``, ``gc``, ``sys.modules``) is not caught:
+per ADR-019 there is no runtime guard, and certification is the protection.
 
-The edge of that rule: the scan refuses a banned object reached by import,
-attribute, literal ``getattr``, or by an app module handed over as a value
-(``vars(m)``, ``m.__dict__``, ``globals()``, a list holding it), which counts
-as reading every name the module holds — so a harmless-looking ``hasattr(m, x)``
-or ``print(m)`` on such a module is refused too. It does not claim to stop
-reflection through non-module objects (a function's ``__globals__``,
-``inspect.getmodule``, ``gc``, ``sys.modules``): that is beyond a static scan,
-and per ADR-019 there is no runtime guard — certification is the protection.
+Routes are not judged either. The loader mounts a module's HTTP and WebSocket
+routes under ``/api/v1/<module>``, and ``ModuleIdentityMiddleware`` binds the
+module's identity to both, which is what limits them.
 
-Routes are outside the scan. A module's ``register_routes`` may return HTTP
-routes and WebSocket routes alike; the loader mounts both under
-``/api/v1/<module>``, and ``ModuleIdentityMiddleware`` binds the module's
-identity to either, so a WebSocket route runs with the same rights — and the
-same refusals — as the module's HTTP routes. What a route serves is not a
-shape an import scan can judge; the identity, bound at the handshake, is what
-limits it.
-
-Note on the failure mode: parsing an unexpected file raises broadly here and is
-reported as a finding rather than propagated. Both entry points catch the same wide set, so an oddity like a bad encoding
-fails that one module, not the whole validation run. A safety gate that
-crashes is a gate that gets skipped.
+A file that cannot be parsed, whatever the error, is a finding against that
+module: a gate that crashes is a gate that gets skipped.
 """
 
 from __future__ import annotations
@@ -70,10 +54,8 @@ from app.core.module_safety import (
 
 logger = get_logger(__name__)
 
-#: Bump when the scan's rules change, so cached verdicts from the old rules
-#: are not served. Derived from the policy constants themselves, so editing
-#: FORBIDDEN_IMPORT_PREFIXES or the capability map invalidates entries without
-#: anyone having to remember to.
+#: Part of the cache key. Derived from the policy constants, so editing one
+#: drops the verdicts of the old rules.
 _POLICY_VERSION = repr(
     (
         sorted(FORBIDDEN_IMPORT_PREFIXES),
@@ -98,11 +80,10 @@ FindingKind = Literal[
 class SafetyFinding:
     """One problem found in one file.
 
-    ``subject`` is whatever the finding is about — the import path, the called
-    name, or the parser's own message. ``capability`` is set only for
-    ``undeclared_capability``. ``hint`` carries the way out when there is one
-    (``off_surface_import`` names the SDK), so both reporters say the same
-    sentence without each inventing it.
+    ``subject`` is the import path, the called name, or the parser's message.
+    ``capability`` is set only for ``undeclared_capability``. ``hint`` is the way
+    out when there is one (``off_surface_import`` names the SDK), so both
+    reporters give the same one.
     """
 
     kind: FindingKind
@@ -117,9 +98,8 @@ class SafetyFinding:
 class _AppReference:
     """A dotted ``app.`` name one statement reaches, through the file's imports.
 
-    Kept apart from the findings because what it names is decided by the code
-    outside the module: the cache stores the reference, and whether it is a
-    banned object is answered fresh on every scan.
+    Not a finding yet: what it names depends on code outside the module, so the
+    cache stores the reference and every scan resolves it afresh.
     """
 
     path: str
@@ -128,11 +108,10 @@ class _AppReference:
 
 
 def _is_test_file(file_path: Path, module_dir: Path) -> bool:
-    """A test is a path INSIDE the module that runs through tests/.
+    """Whether the path inside the module runs through ``tests/``.
 
-    Matched relative to the module root on purpose: matching absolute
-    parts made any checkout under a directory named ``tests`` turn the
-    whole scan off — a clean report over a tree nobody read.
+    Relative to the module root: a checkout under a directory named ``tests``
+    would otherwise turn the whole scan off.
     """
     return 'tests' in file_path.relative_to(module_dir).parts
 
@@ -141,8 +120,7 @@ def _absolute_base(node: ast.ImportFrom, package: tuple[str, ...]) -> str:
     """The dotted module a ``from`` import names, resolved from its dots.
 
     ``from ...models.item import Item`` in ``app.modules.x`` is
-    ``app.models.item``; matching the relative remainder instead let a module
-    walk past every path ban by writing dots.
+    ``app.models.item``; the relative form must not walk past a path ban.
     """
     if not node.level:
         return node.module or ''
@@ -155,14 +133,10 @@ def _imported_names(
 ) -> list[str]:
     """Every dotted name an import statement brings into scope.
 
-    For ``from X import a, b`` that is ``X`` plus any ``X.a`` that a ban names
-    directly — a ban may target a symbol rather than a module, and the symbol
-    lives in the alias, not in ``node.module``.
-
-    Symbol-level names are added only when the module itself is not already
-    banned. The exemption lists match names exactly, so emitting
-    ``app.models.item.Item`` alongside ``app.models.item`` would slip past an
-    exemption written for the module and revoke it.
+    For ``from X import a, b`` that is ``X`` plus any ``X.a`` a ban names, since
+    a ban may target a symbol. The symbols are left out when ``X`` itself is
+    banned: exemptions match names exactly, so ``app.models.item.Item`` beside
+    ``app.models.item`` would escape an exemption written for the module.
     """
     if isinstance(node, ast.Import):
         return [alias.name for alias in node.names]
@@ -179,21 +153,15 @@ def _imported_names(
 
 
 def _is_forbidden(name: str) -> bool:
-    """Whether *name* is a ``FORBIDDEN_IMPORT_PREFIXES`` entry or inside one.
-
-    Bounded by the dot, as the capability map is (``_names_module``): a bare
-    prefix match refused ``socketserver`` as ``socket`` and
-    ``subprocess_tee`` as ``subprocess``.
-    """
+    """Whether *name* is a ``FORBIDDEN_IMPORT_PREFIXES`` entry or inside one."""
     return any(_names_module(name, banned) for banned in FORBIDDEN_IMPORT_PREFIXES)
 
 
 def _absolute_module(node: ast.ImportFrom, rel_path: Path) -> str | None:
     """The absolute name a ``from`` import reads, relative ones included.
 
-    A module lives at ``app.modules.<name>``, so three dots from its root
-    are ``app`` itself — a road the path ban, which reads ``node.module``
-    as written, never saw.
+    A module lives at ``app.modules.<name>``, so three dots from its root are
+    ``app`` itself. ``None`` when the dots climb above ``app``.
     """
     if not node.level:
         return node.module
@@ -238,8 +206,8 @@ def _target_pairs(target: ast.expr, value: ast.expr) -> list[tuple[str, ast.expr
             for t, v in zip(targets, values, strict=True)
             for pair in _target_pairs(t, v)
         ]
-    # ``a, *rest, z = ...``: the elements outside the star pair up by position
-    # from each end; the star name may hold any of those in between.
+    # ``a, *rest, z = ...``: names beside the star pair up by position from each
+    # end; the star name may hold any element in between.
     before, after = targets[:star], targets[star + 1 :]
     pairs: list[tuple[str, ast.expr]] = []
     for t, v in zip(before, values, strict=False):
@@ -287,10 +255,10 @@ def _match_pairs(node: ast.Match) -> list[tuple[str, ast.expr]]:
 
 
 def _binding_pairs(tree: ast.AST) -> list[tuple[str, ast.expr]]:
-    """Every ``(name, value)`` binding Python lets a file write.
+    """The ``(name, value)`` bindings a file writes.
 
-    Assignment (unpacked too), walrus, ``for`` over a literal container,
-    parameter and lambda defaults, and a ``match`` capture of the subject.
+    Assignment (unpacked too), walrus, ``for`` over a literal container, class
+    attributes, parameter and lambda defaults, and ``match`` captures.
     """
     pairs: list[tuple[str, ast.expr]] = []
     for node in ast.walk(tree):
@@ -374,17 +342,16 @@ def _literal_getattr_name(node: ast.Call) -> str | None:
 
 
 def _follow_aliases(tree: ast.AST, bindings: dict[str, set[str]]) -> None:
-    """Resolve candidate sets once per file, without enumerating alias routes.
+    """Add to *bindings* the paths every alias may hold.
 
-    Rebinding never erases a possible module. Propagate paths until no name
-    gains a candidate, so later bindings and cycles need no recursive walk.
+    Rebinding never erases a candidate. Paths are propagated until no name gains
+    one, so later bindings and cycles need no recursive walk.
     """
     aliases: dict[str, list[ast.expr]] = {}
     for name, value in _binding_pairs(tree):
         aliases.setdefault(name, []).extend(_value_leaves(value))
-    # The previous traversal stopped at a repeated assignment. Its paths
-    # therefore contain at most all the attributes written in alias values.
-    # Keep that finite ceiling: a dotted cycle must not grow paths forever.
+    # The longest path without repeating an assignment: a dotted cycle must not
+    # grow paths forever.
     max_depth = max(
         (path.count('.') for paths in bindings.values() for path in paths),
         default=0,
@@ -413,10 +380,9 @@ def _follow_aliases(tree: ast.AST, bindings: dict[str, set[str]]) -> None:
 def _app_references(tree: ast.AST, rel_path: Path) -> list[_AppReference]:
     """Every ``app.`` name the file reaches that the path ban has not judged.
 
-    Imports and assignments supply roots for the attribute chains. Only the
-    outermost link of a chain is recorded — resolution
-    walks it link by link. A name bound by a statement the path ban already
-    covers is left to that ban, so one reach is one finding.
+    Only the outermost link of an attribute chain is recorded; resolution walks
+    it link by link. A name bound by an absolute import the path ban covers is
+    left out, so one reach is one finding.
     """
     bindings: dict[str, set[str]] = {}
     references: list[_AppReference] = []
@@ -470,12 +436,11 @@ def _namespace_escapes(
 ) -> list[_AppReference]:
     """References for every way a module's whole namespace leaves the file.
 
-    ``vars(events)``, ``events.__dict__``, ``m = [events]``, ``getattr(events,
-    name)``: each hands the module over as a value, so which attribute is read
-    afterwards is data the scan cannot follow. The supported boundary is that
-    a module reached from ``app.`` is used by attribute (or literal
-    ``getattr``) only; any other use counts as reading *all* of its names, and
-    is refused when one of them is a ``FORBIDDEN_OBJECTS`` entry.
+    In ``vars(events)``, ``events.__dict__``, ``m = [events]`` or
+    ``getattr(events, name)`` the attribute read afterwards is data the scan
+    cannot follow. So any use of an ``app.`` module other than by attribute,
+    literal ``getattr`` or plain rebinding counts as reading *all* its names,
+    and is refused when one of them is a banned object.
     """
     followed: set[int] = set()  # expressions whose use is read link by link
     for node in ast.walk(tree):
@@ -512,8 +477,8 @@ def _namespace_escapes(
             continue
         refs += [_AppReference(f'{p}.**', rel_path, node.lineno) for p in paths]
     for node in ast.walk(tree):
-        # ``globals()['events']`` hands over every module the file imported
-        # as data, with no Name load to follow.
+        # ``globals()['events']`` hands over every module the file imported,
+        # with no Name load to follow.
         if (
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Name)
@@ -534,9 +499,8 @@ _MISSING = object()
 def _repository_module(name: str) -> object | None:
     """Import *name* if it is repository code, else ``None``.
 
-    Never a module directory the repository does not ship: resolving a name
-    must not execute the code the scan is there to judge, nor another
-    dropped module's.
+    Never from a module directory the repository does not ship: resolving a name
+    must not execute the code the scan is there to judge.
     """
     parts = name.split('.')
     if parts[:2] == ['app', 'modules'] and len(parts) > 2:
@@ -553,11 +517,9 @@ def _banned_in_namespace(
 ) -> str | None:
     """The dotted name of a banned object held in *module* or a module it holds.
 
-    A whole-namespace read (``vars()``, ``__dict__``, a computed ``getattr``)
-    exposes every name the module holds, not just what ``__all__`` or a star
-    import would, and reaches its submodules' namespaces next, so the search
-    covers all names and follows module-valued ones inside ``app.``. A star
-    import is narrower: *seen* is ``None`` and only the exports are searched.
+    A whole-namespace read exposes every name, not just the exports, and the
+    namespaces of the modules held, so those inside ``app.`` are followed.
+    *seen* is ``None`` for a star import, which searches only the exports.
     """
     if seen is None:
         exported: list[str] = getattr(module, '__all__', None) or [
@@ -586,10 +548,9 @@ def _banned_in_namespace(
 def _resolve_banned(path: str, banned: list[object]) -> str | None:
     """The prefix of *path* that is a banned object, or ``None``.
 
-    Walked the way Python binds it: an attribute of the module so far, else
-    its submodule. The walk goes through modules only — a banned object is
-    held in a module namespace, and reading attributes of arbitrary objects
-    would run their code.
+    Each step is an attribute of the module so far, else its submodule. Only
+    modules are walked: a banned object is held in a module namespace, and
+    reading attributes of arbitrary objects would run their code.
     """
     parts = path.split('.')
     current: object | None = _repository_module('app')
@@ -654,14 +615,13 @@ def _banned_object_findings(
 def _callable_aliases(tree: ast.AST) -> dict[str, set[str]]:
     """Local names bound to policed callables under another spelling.
 
-    ``from importlib import import_module as im`` and ``im = import_module``
-    both call the forbidden function, and the call matcher only sees ``im``.
-    A name keeps a *set* of sources, like ``_follow_aliases``: rebinding one
-    name to two policed callables must keep both. Sets only grow, so the loop
-    ends; a single value per name would flip between the two forever.
+    After ``from importlib import import_module as im`` the call matcher only
+    sees ``im``. A name keeps a *set* of sources: rebinding it to two policed
+    callables must keep both, and a single value would flip between them and
+    never settle.
     """
-    # The getters are followed too: ``g = getattr`` and a bound ``attrgetter``
-    # fetch a policed callable by name, which the call matcher cannot see.
+    # The getters too: ``g = getattr`` and a bound ``attrgetter`` fetch a policed
+    # callable by name.
     policed = {*FORBIDDEN_CALLS, 'open', *_GETTERS}
     aliases: dict[str, set[str]] = {}
     for node in ast.walk(tree):
@@ -687,8 +647,8 @@ def _callable_aliases(tree: ast.AST) -> dict[str, set[str]]:
 
 _CALLABLE_CARRIERS = frozenset({'map', 'filter', 'partial'})
 _GETTERS = frozenset({'getattr', 'attrgetter'})
-# ``attrgetter("x")`` is not ``x`` yet, only a promise to read it from whatever
-# it is called with; the source carries that pending name under this prefix.
+# ``attrgetter("x")`` reads ``x`` later, from whatever it is called with; the
+# source carries that pending name under this prefix.
 _FETCHES = 'attrgetter:'
 # Methods that hand back an element of their receiver, as ``d[k]`` does.
 _ELEMENT_READERS = frozenset({'get', 'pop', 'setdefault', '__getitem__'})
@@ -775,25 +735,19 @@ def _called_names(node: ast.Call, aliases: dict[str, set[str]]) -> set[str]:
 def _names_module(name: str, trigger: str) -> bool:
     """Whether *name* is the trigger module or a module inside it.
 
-    A bare prefix match read ``opening_stock_service`` as ``open`` and
-    ``system_health`` as ``sys``; the boundary is the dot, not the letter.
+    The boundary is the dot: ``opening_stock_service`` is not ``open``, nor
+    ``socketserver`` ``socket``.
     """
     return name == trigger or name.startswith(trigger + '.')
 
 
 def on_module_import_surface(name: str, module_name: str) -> bool:
-    """Whether an ``app.`` import *name* is on the declared module surface.
+    """Whether an ``app.`` import *name* is on the declared module surface: a
+    ``MODULE_IMPORT_SURFACE`` entry or the module's own package.
 
-    Three prefixes are the promise — ``app.core.contracts``,
-    ``app.core.public_api`` and ``app.core.module_sdk`` — and a module always
-    owns its own package. The check is the dot boundary, not the letters:
-    ``app.core.contracts_something`` is another module, not ``contracts``.
-
-    The scan applies this to a module the repository does not ship, where no
-    human review stands between the author and the running process. A shipped
-    module predates the door: its current reaches are frozen in
-    ``module_import_surface_baseline.txt`` and the architecture lint holds it
-    to that list instead.
+    The scan applies this to a module the repository does not ship. A shipped
+    module's reaches are frozen in ``module_import_surface_baseline.txt``, and
+    the architecture lint holds it to that list instead.
     """
     allowed = (*MODULE_IMPORT_SURFACE, f'app.modules.{module_name}')
     return any(name == prefix or name.startswith(prefix + '.') for prefix in allowed)
@@ -807,14 +761,11 @@ def _stays_on_the_surface(
 ) -> bool:
     """Whether an ``app.`` import *name* reaches only what the module may reach.
 
-    ``from app.core import module_sdk`` names ``app.core``, which is off the
-    surface, and binds ``app.core.module_sdk``, which is on it — the module
-    ``import app.core.module_sdk`` binds. So a ``from`` import whose package is
-    off the surface is judged by what each of its names binds; one name off
-    the surface refuses the statement, under the package's name. A declared
-    door reads the same way (``from app.modules.warehouse import
-    warehouse_api``), as the lint's frozen list already did for a shipped
-    module.
+    ``from app.core import module_sdk`` names ``app.core``, off the surface, but
+    binds ``app.core.module_sdk``, on it. So a ``from`` import whose package is
+    off the surface is judged by what each name binds; one name off the surface
+    refuses the statement, under the package's name. The same goes for a
+    declared door (``from app.modules.warehouse import warehouse_api``).
     """
 
     def allowed(dotted: str) -> bool:
@@ -832,17 +783,11 @@ def _stays_on_the_surface(
 def is_declared_module_door(name: str, required_modules: Collection[str]) -> bool:
     """Whether *name* is the public API of a shipped module the manifest requires.
 
-    The warehouse seams — a pre-post check, a work-item provider, a pick
-    order — are registered through ``warehouse_api``, so a module that may
-    reach only Core could extend the warehouse in documentation alone. The
-    door is the one the cross-module rule names for the modules shipped here:
-    ``app.modules.<m>.<m>_api``, exactly that path, of a module this
-    repository ships (its code was reviewed here; another installed module's
-    was not), and only for a module that lists ``<m>`` under ``requires`` —
-    the dependency is a written decision, the way the frozen list is one for
-    a shipped module. The rest of that module's tree stays closed; the
-    package spelling of the door itself (``from app.modules.warehouse import
-    warehouse_api``) is the same door (``_stays_on_the_surface``).
+    Extension points such as the warehouse's pre-post checks and pick orders are
+    registered through ``warehouse_api``, so an outside module needs that door.
+    It is exactly ``app.modules.<m>.<m>_api`` of a module this repository ships
+    (its code was reviewed here), and only for a module that lists ``<m>`` under
+    ``requires``. The rest of that module's tree stays closed.
     """
     parts = name.split('.')
     if len(parts) != 4 or parts[:2] != ['app', 'modules']:
@@ -858,10 +803,8 @@ def is_declared_module_door(name: str, required_modules: Collection[str]) -> boo
 def declared_required_modules(module_dir: Path) -> list[str]:
     """The ``requires`` list of the module's manifest, as the scan reads it.
 
-    Read here rather than passed in like the capabilities: the four callers
-    load the manifest for its capabilities alone, and the door is the scan's
-    rule, not theirs. An unreadable manifest requires nothing — the manifest
-    check refuses the module on its own account.
+    An unreadable manifest requires nothing here; the manifest check refuses
+    the module.
     """
     try:
         manifest = json.loads(
@@ -895,11 +838,10 @@ def _scan_import(
             continue
 
         if _is_forbidden(name):
-            # A trusted shipped module may reach internal 'app.' resources;
-            # third-party bans (subprocess, socket, ...) still apply to it.
-            # The set is the shipped directories, not every name that ever
-            # carried the trust: a trust decision a directory can claim by
-            # naming itself is no decision at all.
+            # A trusted shipped module may reach internal 'app.' resources; the
+            # other bans (subprocess, socket, ...) still apply to it. Only
+            # shipped directories count: a dropped one must not gain trust by
+            # its name.
             if module_name in TRUSTED_SHIPPED_MODULES and name.startswith('app.'):
                 continue
             findings.append(
@@ -912,11 +854,9 @@ def _scan_import(
             )
             continue
 
-        # Anything else under ``app.`` is Core's own business. The scan used
-        # to allow it, which made every helper a shipped module happened to
-        # import a contract nobody had promised to keep. A module installed
-        # from outside may reach the three promised prefixes and its own
-        # files; a module the repository ships is baselined by the lint.
+            # Anything else under ``app.`` is Core's own and carries no promise,
+            # so an outside module may not import it. The lint baselines the
+            # modules this repository ships.
         if (
             module_name not in REPO_SHIPPED_MODULES
             and (name == 'app' or name.startswith('app.'))
@@ -991,9 +931,8 @@ def _scan_call(
 def _cache_dir() -> Path:
     """Where scan results live between runs.
 
-    Under the system temp dir rather than the source tree: the result depends
-    only on file contents, several workers share it, and losing it costs one
-    rescan. ``INVENTARI_VALIDATION_CACHE_DIR`` overrides it for tests.
+    The system temp dir: workers share it, and losing it costs one rescan.
+    ``INVENTARI_VALIDATION_CACHE_DIR`` overrides it for tests.
     """
     override = os.environ.get('INVENTARI_VALIDATION_CACHE_DIR')
     base = Path(override) if override else Path(tempfile.gettempdir())
@@ -1001,38 +940,28 @@ def _cache_dir() -> Path:
 
 
 def _fingerprint(module_dir: Path, declared_capabilities: list[str]) -> str:
-    """Identity of one scan: every scanned file's content, plus the policy.
+    """Identity of one scan: every module file's content plus what else decides
+    the verdict.
 
-    Content hashing rather than mtime — a checkout, a container rebuild or a
-    volume mount all reset mtimes without changing a byte, which would throw
-    the cache away exactly when it is most useful. Reading the files is the
-    cheap part; parsing them is not.
-
-    The capability list is part of the key because it decides whether an
-    import is a violation, and the policy constants are too: bump
-    ``_POLICY_VERSION`` when the rules change, or a stale entry would answer
-    for a retired rule.
+    Content, not mtime: a checkout, a container rebuild or a volume mount resets
+    mtimes without changing a byte.
     """
     digest = hashlib.sha256()
     digest.update(_POLICY_VERSION.encode())
-    # The scanner's own code is part of the verdict too: a fix to how a rule
-    # is applied must not keep answering from entries the old logic wrote.
+    # The scanner's own code: a fix here must not answer from old entries.
     digest.update(Path(__file__).read_bytes())
-    # The module's own name changes the verdict — CORE_EXEMPTIONS and
-    # TRUSTED_SHIPPED_MODULES are keyed by it, so 'import subprocess' is a
-    # violation in one module and allowed in another with identical bytes.
+    # CORE_EXEMPTIONS and TRUSTED_SHIPPED_MODULES are keyed by the name, so the
+    # same bytes can pass in one module and fail in another.
     digest.update(module_dir.name.encode())
     digest.update(repr(sorted(declared_capabilities)).encode())
-    # So does what the manifest requires: it opens the door to that module's
-    # public API (``is_declared_module_door``).
+    # What the manifest requires opens a door (``is_declared_module_door``).
     digest.update(repr(declared_required_modules(module_dir)).encode())
     for py_file in sorted(module_dir.rglob('*.py')):
         digest.update(str(py_file.relative_to(module_dir)).encode())
         try:
             digest.update(py_file.read_bytes())
         except OSError:
-            # Unreadable now means the scan will report it; fold that into the
-            # key so the finding is not served from a run where it was fine.
+            # The scan will report it; keep that apart from a readable run.
             digest.update(b'<unreadable>')
     return digest.hexdigest()
 
@@ -1091,8 +1020,8 @@ def _store_cached(path: Path, scan: _Scan) -> None:
     }
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        # Write-then-rename: four workers start at once, and a half-written
-        # file read as valid JSON would be a safety verdict nobody computed.
+        # Write-then-rename: workers start at once, and a half-written file read
+        # as valid JSON would be a verdict nobody computed.
         tmp = path.with_suffix(f'.{os.getpid()}.tmp')
         tmp.write_text(json.dumps(payload), encoding='utf-8')
         tmp.replace(path)
@@ -1105,27 +1034,16 @@ def analyze_module_safety(
 ) -> list[SafetyFinding]:
     """Walk a module's Python files and report every safety problem found.
 
-    ``models.py`` and ``migrations/`` are scanned like every other file: the
-    first executes when the module package is imported, the second when the
-    module is installed, so either can carry a forbidden import into the
-    running system. Only the module's own ``tests/`` directories are
-    skipped — a scope decision, not a safety property. Inside the working
-    tree a ``tests/`` file is an ordinary importable part of the module
-    package (``import app.modules.<name>.tests.<file>`` executes it), so the
-    only thing keeping one out of a running system is the installer, which
-    drops ``tests/`` before copying anything. A module installed through the
-    CLI carries none; a tree bind-mounted or copied by hand still does.
-    Skipping them keeps the report reading like what an operator installs —
-    tests never survive that path — and spares the workshop: importing
-    foreign modules is the point of a test, so scanning them would turn
-    every exercise into a finding.
+    ``models.py`` runs when the package is imported and ``migrations/`` when the
+    module is installed, so both are scanned. Only the module's own ``tests/``
+    are skipped, since importing foreign modules is the point of a test. That is
+    a scope decision, not a safety property: ``import
+    app.modules.<name>.tests.<file>`` executes one. The CLI installer drops
+    ``tests/``, but a tree bind-mounted or copied by hand keeps them.
 
-    Results are cached by content fingerprint. Discovery parses several hundred
-    files in each of four workers on every restart, and the answer only changes
-    when the files do. Pass ``use_cache=False`` to force a fresh scan.
-    What the module's ``app.`` names resolve to depends on code outside it,
-    so that part is never served from the cache: the references are cached,
-    the identity check against ``FORBIDDEN_OBJECTS`` runs every time.
+    Results are cached by content fingerprint, because every worker scans at
+    every start; ``use_cache=False`` forces a fresh scan. The banned-object
+    check runs every time, as it depends on code outside the module.
     """
     if use_cache:
         cache_path = (
@@ -1166,11 +1084,9 @@ def _scan(module_dir: Path, declared_capabilities: list[str]) -> _Scan:
             )
             continue
 
-        # Every statement counts, including bodies under ``if TYPE_CHECKING:``:
-        # Python binds names in more ways than any heuristic can enumerate, so
-        # a guard honoured on faith is a pocket in every file the scan reads.
-        # A genuinely type-only import is a narrow CORE_EXEMPTIONS entry with
-        # a justification, not a rule the scanner guesses at.
+        # Bodies under ``if TYPE_CHECKING:`` count too: Python can rebind the
+        # guard in more ways than a scan can follow. A genuinely type-only import
+        # gets a CORE_EXEMPTIONS entry with a justification.
         aliases = _callable_aliases(tree)
         for node in ast.walk(tree):
             if isinstance(node, ast.Import | ast.ImportFrom):
