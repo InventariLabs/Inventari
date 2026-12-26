@@ -50,11 +50,10 @@ async def create_storage_hierarchy(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
     """Atomically create a full location chain: [Site →] [Zone →] Storage."""
-    # A router docstring is the endpoint's public description in the schema, so
-    # the reason lives here instead: a ``ValueError`` is bad input, not a missing
-    # location, so it never becomes a 404. The service raises ``NotFoundException`` where a referenced
-    # record really is missing, and the canonical mapping (§3) takes the rest
-    # to 400 with the reason the service gave.
+    # A comment, because the docstring is published in the schema. A ``ValueError`` is
+    # bad input, not a missing location, so it must not become a 404: the service raises
+    # ``NotFoundException`` where a referenced record is missing, and the canonical
+    # mapping turns the rest into a 400.
     require_org(current_user)
 
     return await svc_create_storage_hierarchy(db, data, current_user)
@@ -91,11 +90,10 @@ async def reorg_storages(
 ) -> Any:
     """Apply a batch of storage tree operations in one transaction.
 
-    Structural or business violations reject the whole batch (applied=False)
-    with per-operation reasons; nothing is written. A refused batch answers
-    207 Multi-Status so the wire itself distinguishes "saved" from "none of
-    it saved" — a 200 over a rejected batch read as success. A dry run saves
-    nothing by design and answers 200 with what each move would carry.
+    Structural or business violations reject the whole batch (applied=False) with
+    per-operation reasons; nothing is written, and the answer is 207 Multi-Status, so a
+    client can tell it from a saved one. A dry run saves nothing by design and answers
+    200 with what each move would carry.
     """
     require_org(current_user)
     result = await svc_execute_storage_reorg(db, data, current_user)
@@ -154,9 +152,8 @@ async def delete_storage(
     try:
         await svc_delete_storage(db, storage_model, current_user)
     except InterceptorError as exc:
-        # pattern: an interceptor vetoing the delete is a state
-        # conflict (e.g. production orders pinning the location), not a
-        # request-validation error — 409 with the interceptor's code.
+        # A veto is a state conflict (e.g. production orders pinning the location), so
+        # 409 with the interceptor's code.
         raise AppException(
             status_code=status.HTTP_409_CONFLICT,
             code=exc.error_code or 'INTERCEPTOR_ERROR',
@@ -218,9 +215,9 @@ async def number_storage_branch(
 ) -> Any:
     """Give a warehouse, or a branch of one, the codes its template makes.
 
-    Every code that changes stays behind as a pool label aimed at its
-    location, so the sticker on the shelf keeps scanning; the answer lists
-    the changes, and ``codes.reprint`` the stickers to replace.
+    Every code that changes stays behind as a pool label aimed at its location, so the
+    sticker on the shelf keeps scanning. The answer lists the changes, and
+    ``codes.reprint`` the stickers to replace.
     """
     from app.services.storage._codes import number_branch_async
 
@@ -247,7 +244,7 @@ async def mark_storages_reprinted(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Response:
-    """The new stickers of these locations are on the shelves.
+    """Record that the new stickers of these locations are on the shelves.
 
     The old codes keep scanning; the locations leave the list to reprint.
     """

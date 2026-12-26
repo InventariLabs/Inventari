@@ -29,8 +29,9 @@ let pauseEndsAt: number | null = null;
  * Run `send` with the clock held still at the real time and moved
  * `SCANNER_KEY_GAP_MS` on for every `tick`.
  *
- * The hook times a burst by `Date.now()` between keydowns, and a test's own
- * keys take however long the machine makes them take: on a loaded host a
+ * The hook times a burst by the keydowns' `timeStamp`, which jsdom reads from
+ * `Date.now()`, and a test's own keys take however long the machine makes
+ * them take: on a loaded host a
  * burst of thirteen events straddles the 50 ms rule and the code arrives in
  * pieces — a green branch failing a test it does not touch. Here the test
  * owns the clock: it does not move while React handles a key, so the gap

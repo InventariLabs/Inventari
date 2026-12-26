@@ -140,7 +140,7 @@ moduleRegistry.register({
   listFilterContributors: [
     {
       key: "maker-has-bom",
-      label: "maker:bomEntry.columnHeader",
+      label: "maker:bomEntry.filterLabel",
       requiredModule: "maker",
       queryKey: queryKeys.maker.bomTemplateIds(),
       fetchTemplateIds: async () =>

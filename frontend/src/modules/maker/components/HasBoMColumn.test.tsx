@@ -5,6 +5,8 @@ import de from "@/modules/maker/i18n/de.json";
 import fr from "@/modules/maker/i18n/fr.json";
 import es from "@/modules/maker/i18n/es.json";
 import pt from "@/modules/maker/i18n/pt.json";
+import { moduleRegistry } from "@/lib/moduleRegistry";
+import "@/modules/maker/module";
 
 /**
  * The column header names a property of the row; the cell answers whether the
@@ -18,6 +20,23 @@ import pt from "@/modules/maker/i18n/pt.json";
 const CATALOGS = { en, pl, de, fr, es, pt } as const;
 
 describe("the formula column header is not the badge text", () => {
+  it("labels the filter with what it keeps, not with the column's name", () => {
+    const filters = moduleRegistry.getListFilterContributors("items", [
+      "maker",
+    ]);
+    expect(filters.map((filter) => filter.label)).toEqual([
+      "maker:bomEntry.filterLabel",
+    ]);
+  });
+
+  it.each(Object.entries(CATALOGS))(
+    "%s words the filter as more than the column's noun",
+    (_lang, catalog) => {
+      const entry = (catalog as typeof en).bomEntry;
+      expect(entry.filterLabel.split(/\s+/).length).toBeGreaterThan(1);
+    },
+  );
+
   it.each(Object.entries(CATALOGS))(
     "%s keeps the property in the header and no naming noun in the cell",
     (_lang, catalog) => {

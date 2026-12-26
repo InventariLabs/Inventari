@@ -1,10 +1,8 @@
 """Public invitation router — zero-login validity check for a join link.
 
-Unauthenticated on purpose: the caller is the person the invitation was
-emailed to, arriving before they have an account. The endpoint answers one
-question — does this code still open a door — so the /join page can say
-"invalid or expired" on the screen instead of silently dropping the visitor
-on /login, where registering means an organization of their own.
+The caller was emailed the invitation and has no account yet. The /join page can say
+"invalid or expired" instead of dropping the visitor on /login, where registering would
+give them an organization of their own.
 """
 
 from typing import Any
@@ -22,9 +20,8 @@ from app.services._org_membership import invitation_preview, open_invitation
 
 class InvitationCheckResponse(BaseModel):
     valid: bool
-    #: What the visitor needs to see before creating an account: which
-    #: organization, who invited them, in what role, and the address the
-    #: invitation is for (None on an older bearer code).
+    #: What the visitor sees before creating an account. ``invited_email`` is None on an
+    #: older bearer code.
     organization_name: str | None = None
     inviter_name: str | None = None
     role: str | None = None
@@ -43,16 +40,14 @@ async def check_invitation(
 ) -> Any:
     """Whether a join link still works for its code.
 
-    The refusal is a bare 404: it must not separate "unknown code" from
-    "expired yesterday" — both tell the visitor the same thing, ask for a
-    fresh link — and it must not say whether a code ever existed, which a
-    probe could otherwise use to sweep the code space.
+    The refusal is a bare 404 that does not separate an unknown code from an expired
+    one: saying whether a code ever existed would let a probe sweep the code space.
     """
     invitation = await open_invitation(db, code)
     if invitation is None:
-        # The code is the one registering with a dead code answers (a stable
-        # contract); the sentence is not: this check never sees an address, so
-        # the registration advice of that key would be wrong here.
+        # The code is the one registering with a dead code answers (a stable contract).
+        # The sentence differs: this check never sees an address, so that key's
+        # registration advice would be wrong here.
         lang = get_current_lang()
         raise AppException(
             status_code=404,

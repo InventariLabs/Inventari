@@ -5,8 +5,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, deferred, mapped_column, relationship
 
-# Straight from `module_safety`, which imports nothing — `module_registry`
-# re-exports the same set but pulls in the loader, and this is a model.
+# `module_registry` re-exports the same set but pulls in the loader.
 from app.core.module_safety import ALWAYS_ON_MODULES, is_always_on
 from app.database import Base
 
@@ -18,9 +17,8 @@ if TYPE_CHECKING:
 
 
 class Organization(Base):
-    """
-    Organization - shared by multiple users.
-    All storage_locations belong to a organization, not to a user.
+    """An organization, shared by multiple users; the storage locations belong to it,
+    not to a user.
     """
 
     __tablename__ = 'organizations'
@@ -34,18 +32,9 @@ class Organization(Base):
         ForeignKey('users.id', use_alter=True)
     )
 
-    # Modules enabled for this organization.
-    #
-    # Before onboarding has asked anything, an organization has exactly what is
-    # not a choice: the always-on set. Onboarding then writes the chosen
-    # profile's list over this.
-    #
-    # It is not a hand-written list of eight: onboarding *adds* the
-    # profile to it rather than replacing it. So the answer to "what kind of place is
-    # this?" is a union, and a household picking "Food & Home" must not be
-    # handed the document register — numbering, accounting periods, approval
-    # thresholds — that its profile does not list and is not meant to. Two
-    # sources of truth, and this one won every time because it went first.
+    # Modules enabled for this organization, at first only the always-on set. Onboarding
+    # adds the chosen profile's modules to it, so a feature listed in this default would
+    # reach every organization, whatever its profile leaves out.
     enabled_modules: Mapped[list[str]] = mapped_column(
         JSON,
         # Effective always-on: a dropped directory named like a feature
@@ -92,13 +81,11 @@ class Organization(Base):
         mapped_column(JSON, nullable=True, server_default=None)
     )
 
-    # Modules the admin switched on (or back off) through POST /modules/toggle
-    # while onboarding still stood open. A fresh organization holds only the
-    # always-on set, so a non-empty list is an explicit decision the profile
-    # question never asked about — onboarding keeps those modules instead of
-    # overwriting them with the profile's chosen set, and consumes the record:
-    # onboarding runs once (a second setup answers 409), so the column never
-    # serves again. NULL whenever nothing was toggled by hand.
+    # Modules the admin switched on (or back off) through POST /modules/toggle before
+    # onboarding finished. A fresh organization holds only the always-on set, so these
+    # are explicit decisions, and onboarding keeps them beside the profile's set. It
+    # runs once (a second setup answers 409), so the column is read once. NULL whenever
+    # nothing was toggled by hand.
     pre_onboarding_manual_modules: Mapped[list[str] | None] = deferred(
         mapped_column(JSON, nullable=True, server_default=None)
     )
@@ -114,20 +101,16 @@ class Organization(Base):
     tax_id: Mapped[str | None] = mapped_column(String(50), nullable=True)
     country: Mapped[str | None] = mapped_column(String(2), nullable=True)
 
-    # The paper this organization's office prints on: 'a4' or 'letter'.
-    # NULL is "no opinion" — the country column answers (US/CA/MX print
-    # Letter, everyone else A4; resolved in ``app.core.print_page_size``).
-    # An explicit entry is for an office whose printer disagrees with its
-    # country. Deferred like the other late columns so a not-yet-migrated
-    # database does not crash on import.
+    # The paper this organization's office prints on: 'a4' or 'letter'. NULL lets the
+    # country column decide (``app.core.print_page_size``). Deferred like the other late
+    # columns, so a not-yet-migrated database does not crash.
     print_page_size: Mapped[str | None] = deferred(
         mapped_column(String(10), nullable=True, server_default=None)
     )
 
-    # Issuer identity for printed documents: structured address —
-    # country deliberately lives in the ``country`` column above, not here, so
-    # there is exactly one source of truth for it — and the logo file path in
-    # the org-scoped storage (<org_id>/organizations/logo.<ext>).
+    # Issuer identity for printed documents. The address holds no country: the
+    # ``country`` column above does. ``logo_url`` is the file path in the org-scoped
+    # storage (<org_id>/organizations/logo.<ext>).
     address: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     logo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
@@ -158,8 +141,7 @@ class Organization(Base):
     ) -> bool:
         """Module-enablement check against a raw ``enabled_modules`` value.
 
-        Shared by the ORM method and the CoreAPI column getter so the
-        logic lives in exactly one place.
+        Shared by the ORM method and the CoreAPI column getter.
         """
         from app.core.module_safety import is_always_on, is_withheld
 
@@ -182,12 +164,10 @@ class Organization(Base):
 
 
 class OrganizationInvitation(Base):
-    """
-    Invitation codes for joining an organization.
+    """Invitation codes for joining an organization.
 
-    An invitation names the address it was minted for, and keeps the trace of
-    the account that redeemed it. Rows issued before that — ``invited_email``
-    is NULL — stay bearer codes until they expire on their own.
+    A row names the address it was issued for and the account that redeemed it. With
+    ``invited_email`` NULL it is a bearer code.
     """
 
     __tablename__ = 'organization_invitations'
@@ -215,9 +195,8 @@ class OrganizationInvitation(Base):
     # The address the code was issued for. Redemption checks it, so a link
     # sitting in the wrong mailbox for a week is worth nothing.
     invited_email: Mapped[str | None] = mapped_column(String(255), default=None)
-    # Who redeemed it and when. `is_used` said that someone had, and the list
-    # had no way to name them; SET NULL keeps the row readable after the
-    # account is gone.
+    # Who redeemed it and when; SET NULL keeps the row readable after the account is
+    # gone.
     used_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('users.id', ondelete='SET NULL'), default=None
     )

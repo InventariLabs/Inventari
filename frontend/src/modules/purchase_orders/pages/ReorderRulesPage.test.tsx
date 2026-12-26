@@ -202,6 +202,21 @@ describe("ReorderRulesPage edit form state", () => {
     expect(within(sheet).getByText("All locations")).toBeInTheDocument();
   });
 
+  it.each(["phone", "desktop"])(
+    "inflects the count for the rules shown, not for all of them, on a %s",
+    async (screenSize) => {
+      if (screenSize === "phone") mockPhoneViewport();
+      render(<PageHost />, { wrapper: createWrapper() });
+      await screen.findByText("Latte cups");
+
+      fireEvent.change(screen.getByPlaceholderText(/search/i), {
+        target: { value: "no such product" },
+      });
+
+      expect(await screen.findByText("0 rules")).toBeInTheDocument();
+    },
+  );
+
   it("disables the add-rule CTA and shows the hint on an empty catalog", async () => {
     server.use(
       http.get("/api/v1/items/product-templates/count", () =>

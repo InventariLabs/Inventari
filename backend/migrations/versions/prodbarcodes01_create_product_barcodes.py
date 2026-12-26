@@ -6,7 +6,7 @@ others get a row each, so that a code names one product of an organization.
 No existing row changes.
 
 Revision ID: prodbarcodes01
-Revises: assistant01
+Revises: useridentity01
 Create Date: 2026-12-26
 """
 
@@ -16,7 +16,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = 'prodbarcodes01'
-down_revision: str | None = 'assistant01'
+down_revision: str | None = 'useridentity01'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

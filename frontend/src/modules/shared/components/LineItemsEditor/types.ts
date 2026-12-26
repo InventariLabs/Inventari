@@ -93,6 +93,12 @@ export type LineItemsMode = "document" | "purchase-order";
 
 export interface LineItemsEditorFeatures {
   scan?: boolean;
+  /**
+   * The host listens with `useScannerInput`: a code read while a line's name
+   * or number field has the focus is the reader's, and the field keeps what
+   * was typed in it.
+   */
+  hardwareScan?: boolean;
   quickAdd?: boolean;
   consolidate?: boolean;
   optionalFields?: boolean;

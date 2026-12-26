@@ -32,6 +32,7 @@ from ._document_rework_service import rework_to_draft_after_reject
 from ._document_workflow_crud import (
     get_or_raise,
     pin_lines_to_their_records_async,
+    planned_date_meta,
     set_module_meta_data_async,
 )
 from ._document_workflow_helpers import _apply_line_tax_rates
@@ -262,6 +263,9 @@ class WarehouseAPI:
         may then change its lines (``change_document_lines_async``) or cancel it
         (``cancel_document_async``). Without it a person changes it on the screens.
 
+        Merge ``planned_date_meta`` into ``meta_data`` when ``scheduled_date`` is
+        only the day you plan the goods to move.
+
         Pass ``hold_on_records_shelf`` when you planned each line's record
         yourself: under a source with places below it, the line is then held on
         its record's shelf instead of being planned over those places again.
@@ -399,9 +403,9 @@ class WarehouseAPI:
         """Complete a confirmed dispatch your module created, shipping what it holds.
 
         Every line ships the quantity held at confirmation, through the same stock
-        posting as completing it in the warehouse. A dispatch dated after today is
-        dated today, and takes a new number if that moves it to another numbering
-        period. Refused with
+        posting as completing it in the warehouse. A dispatch dated after today, or
+        on a planned date (``planned_date_meta``), is dated today, and takes a new
+        number if that moves it to another numbering period. Refused with
         ``DocumentChangeRefusedError``, nothing changed: a document your module
         did not create, one not confirmed (draft, waiting for approval, completed,
         cancelled), one with an open scanning session or packages, one in a closed
@@ -410,6 +414,17 @@ class WarehouseAPI:
         """
 
         return await complete_document_async(db, org_id, document_id, module, user_id)
+
+    @staticmethod
+    def planned_date_meta(day: date | None) -> dict[str, dict[str, object]]:
+        """``meta_data`` for a document whose ``scheduled_date`` is only a plan.
+
+        Give the same *day* as ``scheduled_date``, ``None`` for no date. Completion
+        then dates the document the day the goods move, earlier or later, unless a
+        person has chosen another date. Merge it with your own module's key.
+        """
+
+        return planned_date_meta(day)
 
     @staticmethod
     def shelf_life_meta(days: int) -> dict[str, dict[str, object]]:

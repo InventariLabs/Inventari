@@ -9,20 +9,17 @@ from app.database import Base
 
 
 class ItemExportJob(Base):
-    """A spreadsheet export that outgrew one request, and how far it has got.
+    """A spreadsheet export too long for one request, and how far it has got.
 
-    The sheet of every record of a hundred thousand products takes minutes to
-    write, longer than a phone or a proxy waits on one request. The endpoint
-    answers with this row instead, the workbook is written in the background
-    and stored at ``file_path``, and the screen reads ``processed`` of
-    ``total`` until ``status`` leaves ``running``; then it fetches the file.
+    The endpoint answers with this row, the workbook is written in the background and
+    stored at ``file_path``, and the screen reads ``processed`` of ``total`` until
+    ``status`` leaves ``running``.
 
-    ``updated_at`` moves with every report of progress. A job that is still
-    ``running`` long after it last moved belongs to a worker that is gone;
-    the status read says so
-    (:func:`app.services.items._export_job.read_job_async`). A job and its
-    file are deleted a day after the job started, by the daily table
-    retention (:mod:`app.services.table_retention`).
+    ``updated_at`` moves with every report of progress, so a job still ``running`` long
+    after it last moved belongs to a worker that is gone
+    (:func:`app.services.items._export_job.read_job_async`). The daily table retention
+    (:mod:`app.services.table_retention`) deletes a job and its file a day after the job
+    started.
     """
 
     __tablename__ = 'item_export_jobs'

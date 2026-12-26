@@ -1,23 +1,13 @@
 """The quants as the records tell them: a view over the records, not a table.
 
-``stock_quants_from_records`` sums the live records of each
-``(organization, product, shelf, batch, owner)`` group, and the reservation
-rows of the same group, into the columns the quant table had. The core baseline
-migration (``baseline_002``) creates it and says what each column is made of;
-its statement is the one that runs.
+``stock_quants_from_records`` sums the live records of each ``(organization, product,
+shelf, batch, owner)`` group and the reservation rows of the same group. The core
+baseline migration (``baseline_002``) creates it and says what each column is made of;
+its statement is the one that runs. What the view says is the stock;
+``docs/subsystems/STOCK.md`` names its readers.
 
-Its readers take stock from it: ``core_api.stock.list_quants_async``, which
-every module asks what stands on a shelf and what of it is free, the recipe
-catalog's stock totals, the stock on a date, the reconciliation's shelf
-pairs, a batch's numbers (its own screen and the batch list), the shelf
-occupancy behind a location delete, the reservation guard inside deleting a
-record and the CLI's reservation check; ``docs/subsystems/STOCK.md`` names
-where each lives. No quant table sits beside it
-(archived ``quantdrop01``): what the view says is the stock.
-
-It is a ``Table`` on its own ``MetaData``, not a model on ``Base``:
-``Base.metadata.create_all`` builds tables, and it would build this one as a
-table, empty and written by nobody.
+A ``Table`` on its own ``MetaData``, not a model on ``Base``:
+``Base.metadata.create_all`` would build it as a table, empty and written by nobody.
 """
 
 from __future__ import annotations
@@ -30,7 +20,7 @@ stock_quants_from_records = Table(
     Column('id', Uuid, primary_key=True),
     Column('organization_id', Uuid, nullable=False),
     Column('product_template_id', Uuid, nullable=False),
-    # NULL for records that stand on no shelf, which the quant table never held.
+    # NULL for records that stand on no shelf.
     Column('storage_location_id', Uuid),
     Column('lot_id', Uuid),
     Column('owner_id', Uuid),

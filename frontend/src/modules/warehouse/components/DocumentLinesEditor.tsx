@@ -42,6 +42,8 @@ interface DocumentLinesEditorProps {
   scannerError: string | null;
   isCameraActive: boolean;
   isTorchOn: boolean;
+  /** The host listens for a barcode reader: see `LineItemsEditorFeatures`. */
+  hardwareScan?: boolean;
   showValueFields?: boolean;
   showTaxField?: boolean;
   /**
@@ -268,6 +270,7 @@ export function DocumentLinesEditor({
   scannerError,
   isCameraActive,
   isTorchOn,
+  hardwareScan,
   showValueFields = false,
   showTaxField = false,
   defaultTaxRate,
@@ -543,6 +546,7 @@ export function DocumentLinesEditor({
       mode="document"
       features={{
         scan: true,
+        hardwareScan,
         quickAdd: true,
         consolidate: Boolean(onConsolidate),
         optionalFields: true,

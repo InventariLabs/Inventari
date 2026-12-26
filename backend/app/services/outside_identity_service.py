@@ -1,0 +1,207 @@
+"""Which account a verified outside identity signs in as.
+
+The only place an identity is linked. A session for it is opened by
+``app.api.auth._tokens.start_session_for_outside_identity``; modules have no
+way in (``docs/subsystems/CONTRACTS_STABILITY.md``, account identity).
+"""
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.contracts import AuditAction, AuditTargetType
+from app.core.db_utils import acquire_advisory_lock
+from app.core.exceptions import ForbiddenRejectionError
+from app.core.logging import get_logger
+from app.i18n.service import get_current_lang, get_error_message
+from app.models.organization import OrganizationInvitation
+from app.models.user import UNUSABLE_HASH, User
+from app.models.user_identity import UserIdentity
+from app.services._org_membership import join_organization
+from app.services.audit_service import log_action_async
+from app.services.auth_service import refuse_credential_change_in_demo
+
+logger = get_logger(__name__)
+
+
+@dataclass(frozen=True)
+class OutsideIdentity:
+    """What a provider's verified answer says about the person.
+
+    The caller has checked the answer itself (signature, issuer, audience,
+    expiry, nonce). ``email_verified`` is True only when the provider states
+    that the address is verified; silence is False.
+    """
+
+    issuer: str
+    subject: str
+    email: str | None
+    email_verified: bool
+    full_name: str | None = None
+
+    def __post_init__(self) -> None:
+        # An empty subject would hand one account to everybody who has none.
+        if not all(0 < len(name) <= 255 for name in (self.issuer, self.subject)):
+            raise ForbiddenRejectionError('outside_identity_incomplete')
+
+
+def _refusal(
+    identity: OutsideIdentity, key: str, *, reason: str | None = None
+) -> ForbiddenRejectionError:
+    logger.warning('Sign-in through %s refused: %s', identity.issuer, key)
+    if reason is None:
+        return ForbiddenRejectionError(key)
+    return ForbiddenRejectionError(key, reason=reason)
+
+
+def _refuse_closed_account(identity: OutsideIdentity, user: User) -> None:
+    """What the password form refuses: assistants, blocked and inactive accounts.
+
+    Not the lock after wrong passwords: anybody can set it, and it guards only
+    the password.
+    """
+    if user.is_assistant:
+        raise _refusal(identity, 'outside_identity_not_invited')
+    if user.is_blocked:
+        raise _refusal(
+            identity,
+            'user_blocked',
+            reason=user.blocking_reason
+            or get_error_message('user_blocked_no_reason', get_current_lang()),
+        )
+    if not user.is_active:
+        raise _refusal(identity, 'account_inactive')
+
+
+def _same_address(stored: str, given: str) -> bool:
+    """Case is ignored for ASCII only: Unicode case mapping turns look-alike
+    characters into ASCII letters, so another domain would match."""
+    if stored.isascii() and given.isascii():
+        return stored.lower() == given.lower()
+    return stored == given
+
+
+async def _account_at(db: AsyncSession, identity: OutsideIdentity) -> User | None:
+    """The one account holding the identity's address, locked, or None."""
+    email = identity.email or ''
+    candidates = await db.scalars(
+        select(User)
+        .where(or_(User.email == email, func.lower(User.email) == email.lower()))
+        .with_for_update()
+    )
+    matches = [user for user in candidates if _same_address(user.email, email)]
+    if len(matches) > 1:
+        raise _refusal(identity, 'outside_email_ambiguous')
+    return matches[0] if matches else None
+
+
+async def _invitation_for(
+    db: AsyncSession, identity: OutsideIdentity
+) -> OrganizationInvitation:
+    """The open invitation addressed to the identity's address."""
+    email = identity.email or ''
+    candidates = await db.scalars(
+        select(OrganizationInvitation)
+        .where(
+            func.lower(OrganizationInvitation.invited_email) == email.lower(),
+            OrganizationInvitation.expires_at > datetime.now(UTC),
+            OrganizationInvitation.is_used.is_(False),
+            OrganizationInvitation.revoked_at.is_(None),
+        )
+        .order_by(OrganizationInvitation.created_at.desc())
+    )
+    matches = [
+        invitation
+        for invitation in candidates
+        if _same_address(invitation.invited_email or '', email)
+    ]
+    if not matches:
+        raise _refusal(identity, 'outside_identity_not_invited')
+    if len({invitation.organization_id for invitation in matches}) > 1:
+        raise _refusal(identity, 'outside_identity_several_invitations')
+    return matches[0]
+
+
+async def _link_by_address(db: AsyncSession, identity: OutsideIdentity) -> User:
+    """Link a new identity to the member or invited person at its address.
+
+    An invited person with no account gets one without a password. Every other
+    case is refused before anything is written.
+    """
+    if identity.email_verified is not True or not identity.email:
+        raise _refusal(identity, 'outside_email_unverified')
+    # A link is a new credential, and the demo's accounts are shared.
+    refuse_credential_change_in_demo()
+
+    invitation: OrganizationInvitation | None = None
+    user = await _account_at(db, identity)
+    if user is None:
+        invitation = await _invitation_for(db, identity)
+        user = User(
+            email=invitation.invited_email,
+            hashed_password=UNUSABLE_HASH,
+            full_name=(identity.full_name or '')[:255] or None,
+            preferred_language=get_current_lang(),
+            is_active=True,
+        )
+        db.add(user)
+        await db.flush()
+    else:
+        _refuse_closed_account(identity, user)
+        # A provider that names a second person at a linked address has given
+        # the address to somebody else.
+        if await db.scalar(
+            select(UserIdentity.id)
+            .where(
+                UserIdentity.user_id == user.id,
+                UserIdentity.issuer == identity.issuer,
+            )
+            .limit(1)
+        ):
+            raise _refusal(identity, 'outside_identity_other_subject')
+        if user.organization_id is None:
+            invitation = await _invitation_for(db, identity)
+
+    db.add(
+        UserIdentity(user_id=user.id, issuer=identity.issuer, subject=identity.subject)
+    )
+    if invitation is not None:
+        await join_organization(db, invitation.code, user.id)
+    assert user.organization_id is not None  # a member, or has just joined
+    await log_action_async(
+        db,
+        organization_id=user.organization_id,
+        user_id=user.id,
+        action=AuditAction.UPDATE,
+        target_type=AuditTargetType.ORG_MEMBER,
+        target_id=user.id,
+        snapshot={'name': user.email, 'sign_in_provider': identity.issuer},
+    )
+    return user
+
+
+async def account_for_outside_identity_async(
+    db: AsyncSession, identity: OutsideIdentity
+) -> User:
+    """The account *identity* signs in as, linked on its first use.
+
+    Raises ``ForbiddenRejectionError`` with the reason. Does not commit.
+    """
+    # Two answers from one provider must not link the same identity twice.
+    await acquire_advisory_lock(
+        db, f'outside_identity:{identity.issuer}:{identity.subject}'
+    )
+    user = await db.scalar(
+        select(User)
+        .join(UserIdentity, UserIdentity.user_id == User.id)
+        .where(
+            UserIdentity.issuer == identity.issuer,
+            UserIdentity.subject == identity.subject,
+        )
+    )
+    if user is None:
+        return await _link_by_address(db, identity)
+    _refuse_closed_account(identity, user)
+    return user

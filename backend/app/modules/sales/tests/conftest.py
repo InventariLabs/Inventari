@@ -225,3 +225,38 @@ def in_days(frozen_clock: time_machine.Traveller) -> InDays:
         return (date.today() + timedelta(days=days)).isoformat()
 
     return _in_days
+
+
+@pytest.fixture
+def goods_issue_approvals(
+    client: TestClient,
+    headers: dict[str, str],
+    h: ModuleTestHelper,
+    sales_org: Organization,
+) -> Organization:
+    """A document workflow that parks a goods issue until somebody decides it."""
+
+    sales_org.enabled_modules = [*sales_org.enabled_modules, 'approvals']
+    h.db.commit()
+    h.set_module_settings(sales_org, 'approvals', {'allow_admin_self_approve': True})
+    created = client.post(
+        '/api/v1/approvals/workflows',
+        headers=headers,
+        json={
+            'target_type': 'document',
+            'requester_scope': {'everyone': True},
+            'is_active': True,
+            'expected_scope': {'holds': 'all'},
+            'name': 'Goods issue sign-off',
+            'stages': [
+                {
+                    'order': 1,
+                    'role': 'manager',
+                    'label': 'Manager Approval',
+                    'approver_user_ids': [],
+                }
+            ],
+        },
+    )
+    assert created.status_code == 201, created.text
+    return sales_org

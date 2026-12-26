@@ -21,10 +21,11 @@ from app.core.token_blacklist import token_blacklist
 from app.core.utils import pick_by_lang
 from app.i18n.service import get_error_message
 from app.models.organization import Organization, OrganizationInvitation
-from app.models.user import RegistrationRequest, User
+from app.models.user import UNUSABLE_HASH, RegistrationRequest, User
 from app.schemas.auth import EmailDeliveryCoverage
 from app.schemas.user import RegistrationRequestCreate, UserCreate
 from app.services.token_service import (
+    DUMMY_HASH,
     create_password_reset_token,
     get_password_hash,
     read_password_reset_claims,
@@ -160,9 +161,8 @@ async def authenticate_user_async(
     user = await db.scalar(select(User).where(User.email == email))
     # An assistant has no password; answered like an unknown address.
     if not user or user.is_assistant:
-        dummy_hash = '$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWrn96pzvCpJQ7Z3tilM9UAVhQ.qAA'
         # An equalising bcrypt round, in the thread pool so it stalls nobody.
-        await run_sync_in_thread(partial(verify_password, 'dummy_password', dummy_hash))
+        await run_sync_in_thread(partial(verify_password, 'dummy_password', DUMMY_HASH))
         return None
 
     # Hash before looking at the lock, so a locked account does not answer faster
@@ -636,6 +636,9 @@ class AuthService:
             user.full_name = update_data['full_name']
         if 'password' in update_data:
             refuse_credential_change_in_demo()
+            # Nothing to re-authenticate with: the mailed reset sets the first one.
+            if user.hashed_password == UNUSABLE_HASH:
+                raise ServiceRejectionError('account_has_no_password')
             # Re-authenticate, or a hijacked session could take the account over.
             current_password = update_data.get('current_password')
             if current_password:

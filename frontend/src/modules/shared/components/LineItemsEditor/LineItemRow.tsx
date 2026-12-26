@@ -14,6 +14,7 @@ import {
   LineItemValueFieldsDesktop,
   LineItemValueFieldsMobile,
 } from "./LineItemValueFields";
+import { readerProps } from "./readerProps";
 import type {
   LineItem,
   LineItemErrors,
@@ -466,6 +467,7 @@ export const LineItemRow = memo(function LineItemRow({
                     placeholder={labels.item}
                     className="px-2 font-medium"
                     error={error?.name}
+                    {...readerProps(features)}
                   />
 
                   {picker.panelOpen && (
@@ -524,6 +526,7 @@ export const LineItemRow = memo(function LineItemRow({
             labelClassName="xl:sr-only"
             error={error?.quantity}
             allowOpenRemainder={allowOpenRemainder}
+            {...readerProps(features)}
           />
           <div className="space-y-1.5 xl:space-y-0 xl:self-center">
             {/* A `<span>` and not a `<label>`, because the control beside it

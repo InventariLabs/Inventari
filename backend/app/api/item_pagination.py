@@ -1,7 +1,6 @@
 """Cursor-paginated endpoints for items — history feed and infinite-scroll list.
 
 Mounted at the same ``/items`` prefix as the main ``items`` router in ``main.py``.
-Kept in a separate module to keep ``api/items.py`` under the 500-LOC threshold.
 """
 
 from typing import Any

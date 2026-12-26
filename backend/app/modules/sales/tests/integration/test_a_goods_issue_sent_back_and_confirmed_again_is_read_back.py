@@ -13,7 +13,6 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import Session
 
-from app.core.testing import ModuleTestHelper
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.partner import Partner
@@ -34,41 +33,6 @@ from ._sources import PURCHASES, InDays, confirmed_purchase, finish_run, planned
 pytestmark = pytest.mark.integration
 
 APPROVALS = '/api/v1/approvals'
-
-
-@pytest.fixture
-def goods_issue_approvals(
-    client: TestClient,
-    headers: dict[str, str],
-    h: ModuleTestHelper,
-    sales_org: Organization,
-) -> Organization:
-    """A document workflow that parks a goods issue until somebody decides it."""
-
-    sales_org.enabled_modules = [*sales_org.enabled_modules, 'approvals']
-    h.db.commit()
-    h.set_module_settings(sales_org, 'approvals', {'allow_admin_self_approve': True})
-    created = client.post(
-        f'{APPROVALS}/workflows',
-        headers=headers,
-        json={
-            'target_type': 'document',
-            'requester_scope': {'everyone': True},
-            'is_active': True,
-            'expected_scope': {'holds': 'all'},
-            'name': 'Goods issue sign-off',
-            'stages': [
-                {
-                    'order': 1,
-                    'role': 'manager',
-                    'label': 'Manager Approval',
-                    'approver_user_ids': [],
-                }
-            ],
-        },
-    )
-    assert created.status_code == 201, created.text
-    return sales_org
 
 
 def _out_documents(db_session: Session, org: Organization) -> int:

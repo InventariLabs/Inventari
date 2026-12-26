@@ -28,18 +28,15 @@ if 'sqlite' in settings.DATABASE_URL:
         echo=settings.SQL_ECHO,
     )
 else:
-    # PostgreSQL and others.
-    # Dev: connects directly to Postgres (no PgBouncer) — SQLAlchemy pool only.
-    # Prod: sits behind PgBouncer (transaction pooling); app keeps per-worker
-    #   pools sized to stay within the backend's DEFAULT_POOL_SIZE budget.
-    #   Pool math per gunicorn worker: sync pool 20+10=30 conn, async pool
-    #   10+10=20 conn (see init_async_engine below) → 50 conn per worker.
-    #   Total demand = WEB_CONCURRENCY × 50 × replicas; it must stay below
-    #   PgBouncer's MAX_CLIENT_CONN and leave headroom under Postgres
-    #   max_connections (PgBouncer DEFAULT_POOL_SIZE caps the server side).
-    #   Prod (4x gunicorn, 1 replica): 4×(30+20)=200 client conn → PgBouncer
-    #   DEFAULT_POOL_SIZE=30 → PG max=50. See docs/SCALING.md before adding
-    #   a second replica.
+    # Dev connects straight to Postgres; prod sits behind PgBouncer (transaction
+    # pooling), and the per-worker pools are sized for it.
+    #
+    # Per gunicorn worker: sync pool 20+10=30, async pool 10+10=20 (see
+    # init_async_engine) → 50. Total demand = WEB_CONCURRENCY × 50 × replicas; it must
+    # stay below PgBouncer's MAX_CLIENT_CONN. PgBouncer's DEFAULT_POOL_SIZE caps the
+    # server side and must leave headroom under Postgres max_connections. Prod (4x
+    # gunicorn, 1 replica): 200 client conn → DEFAULT_POOL_SIZE=30 → PG max=50. See
+    # docs/SCALING.md before adding a second replica.
     engine = create_engine(
         settings.DATABASE_URL,
         echo=settings.SQL_ECHO,
@@ -61,8 +58,8 @@ def _build_async_url(sync_url: str) -> str:
     )
 
 
-# Lazy-initialized async engine — created inside lifespan to bind to the correct event loop.
-# Module-level creation would attach pool connections to the import-time loop (wrong loop).
+# Created inside the lifespan, so the pool binds to the running event loop and not to
+# the import-time one.
 async_engine = None
 AsyncSessionLocal = None
 
@@ -78,11 +75,11 @@ def init_async_engine() -> None:
         pool_timeout=30,
         pool_recycle=300,
         pool_pre_ping=True,
-        # The cache off keeps no statement the pooler may have moved to
-        # another server connection. It does not stop PgBouncer from sharing
-        # one prepared statement among every client that prepares the same
-        # text; the database's plan_cache_mode is what keeps such a statement
-        # planned for each organization (docker-compose.prod.yml).
+        # With the cache off, no statement is kept that the pooler may have moved to
+        # another server connection. It does not stop PgBouncer from sharing one
+        # prepared statement among clients that prepare the same text; the database's
+        # plan_cache_mode keeps such a statement planned for each organization
+        # (docker-compose.prod.yml).
         connect_args={
             'prepared_statement_cache_size': 0,
         },
@@ -130,13 +127,12 @@ def get_db():
 async def dispatch_committed_events(session: AsyncSession) -> None:
     """Hand the events the request wrote to the outbox to the bus, after the commit.
 
-    ``emit_transactional`` rides the request's transaction; production's relay
-    publishes the committed row, so this is a no-op there. Under TESTING the
-    event is buffered on the session and only this call dispatches it.
+    ``emit_transactional`` rides the request's transaction. In production the relay
+    publishes the committed row, so this is a no-op there; under TESTING the event is
+    buffered on the session and only this call dispatches it.
 
-    The work a service deferred with ``after_commit`` runs here too, and what
-    it wrote (a stored notification beside the push announcing it) is
-    committed after it.
+    The work a service deferred with ``after_commit`` runs here too, and what it wrote
+    is committed after it.
     """
     from app.core.db_utils import run_after_commit
     from app.core.events import event_bus
@@ -149,21 +145,15 @@ async def dispatch_committed_events(session: AsyncSession) -> None:
 async def get_async_db() -> AsyncGenerator[AsyncSession]:
     """Request-scoped async session that commits when the endpoint returns.
 
-    Inject it as ``Depends(get_async_db, scope='function')``. Without that
-    scope FastAPI defaults a dependency with ``yield`` to ``'request'``, which
-    unwinds *after* the response has been written to the socket — so the
-    ``COMMIT`` below runs once the client already holds the response. A caller
-    that uses an id it just received (create a list, then add an item to it)
-    then reads a snapshot that predates the INSERT and gets a 404 for a row it
-    was just handed. It is timing-dependent: invisible when a commit takes
-    microseconds, routine when the server is busy and durability is on.
+    Inject it as ``Depends(get_async_db, scope='function')``. Without that scope FastAPI
+    unwinds the dependency *after* the response is written to the socket, so a client
+    that uses an id it was just handed can get a 404: the ``COMMIT`` has not run yet. It
+    depends on timing and shows up under load. With the scope a 2xx means the write is
+    committed.
 
-    ``scope='function'`` ends the dependency after the path operation function
-    and before the response is sent, which is what makes a 2xx mean the write
-    is committed. A stream that needs to query while the response is being
-    written must not lean on this dependency at all — it borrows a fresh
-    ``AsyncSessionLocal`` per tick, so the pooled connection and the
-    transaction do not outlive the query.
+    A stream that queries while the response is being written must not use this
+    dependency: it borrows a fresh ``AsyncSessionLocal`` per tick, so the pooled
+    connection and the transaction do not outlive the query.
     """
     if AsyncSessionLocal is None:
         raise RuntimeError(

@@ -64,15 +64,13 @@ async def get_media_organization_id(
 ) -> UUID:
     """Auth for media serving: Bearer header first, refresh cookie fallback.
 
-    Authenticates exactly like ``get_current_user`` for XHR/fetch calls (which
-    carry the Bearer token), and additionally accepts the HttpOnly
-    ``refresh_token`` cookie for browser-native requests (``<img src>``,
-    attachment download) that cannot set the header.
+    Authenticates like ``get_current_user`` for calls that carry a header, and also
+    accepts the HttpOnly ``refresh_token`` cookie for browser-native requests (``<img
+    src>``, attachment download) that cannot set one.
 
-    It answers with the user's organization id and stops there: ownership
-    is the only question this route asks, so neither the organization record
-    nor the permissions are loaded for every picture on a page. A user with no
-    organization is refused with 403, as ``require_org`` refuses one.
+    Answers only the user's organization id, because ownership is the only question this
+    route asks: neither the organization record nor the permissions are loaded for every
+    picture on a page. A user with no organization is refused with 403.
     """
     # 1. Bearer or API-key header — resolve through the standard dependency.
     api_key = request.headers.get(API_KEY_HEADER)
@@ -103,12 +101,12 @@ async def get_media_organization_id(
     return user.organization_id
 
 
-#: A digest-named file never holds other bytes: the browser keeps it a year
-#: without asking. ``private`` because the bytes belong to one organization —
-#: a shared cache in front of the app must not hand them to anybody else.
+#: A digest-named file never holds other bytes, so the browser keeps it a year without
+#: asking. ``private`` because a shared cache must not hand one organization's bytes to
+#: another.
 _IMMUTABLE = 'private, max-age=31536000, immutable'
-#: Any other name can be overwritten in place, so every use revalidates
-#: against the ETag and an unchanged file costs a 304, not its bytes.
+#: Any other name can be overwritten in place, so every use revalidates against the
+#: ETag; an unchanged file costs a 304.
 _REVALIDATE = 'private, no-cache'
 
 
@@ -129,18 +127,17 @@ async def serve_upload(
 ) -> Any:
     """Serve an uploaded file with organization ownership verification.
 
-    Ownership is resolved by the upload path resolvers (core + module
-    contributions) — each covers one file family (item covers, attachments,
-    recipe covers, equipment attachments, …). File bytes are read through the
-    storage abstraction so this works for any configured backend (local or S3).
+    Ownership is resolved by the upload path resolvers (core + module contributions),
+    each covering one file family (item covers, attachments, ...). The bytes are read
+    through the storage abstraction, so any configured backend works (local or S3).
 
-    Authentication is primarily the ``Authorization: Bearer`` header (XHR/fetch
-    calls). Browser-native requests (``<img>``, attachment download) that can't
-    set that header fall back to the HttpOnly ``refresh_token`` cookie.
+    Authentication is the ``Authorization: Bearer`` header; browser-native requests
+    (``<img>``, attachment download) that can't set it fall back to the HttpOnly
+    ``refresh_token`` cookie.
 
-    Every file carries an ETag of its bytes and may be kept by the browser
-    only (``private``): a cover named by its digest for a year without asking
-    again, any other file revalidated on each use, unchanged costing a 304.
+    Every file carries an ETag of its bytes and may be cached by the browser only
+    (``private``): a cover named by its digest for a year without asking again, any
+    other file revalidated on each use.
     """
     # Path-traversal guard: reject any attempt to escape the uploads namespace.
     if '..' in filepath.split('/'):
@@ -150,8 +147,8 @@ async def serve_upload(
     if meta is None:
         return _not_found()
 
-    # Reads go straight to the storage service on the absolute path from the
-    # URL; ownership was already verified by the resolvers above.
+    # Reads go straight to the storage service on the path from the URL: the resolvers
+    # above already verified ownership.
     service = FileStorageService()
     if not await service.exists(filepath):
         return _not_found()

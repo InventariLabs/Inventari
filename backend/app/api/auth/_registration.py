@@ -52,28 +52,22 @@ async def register(
 ) -> Any:
     """Register a user directly — bootstrap or invite only.
 
-    Two callers are legitimate here, and the UI only ever produces those two:
-    the very first account on an empty installation, and someone holding a
-    valid invite code. Everyone else goes through ``/registration-request``,
-    which an operator approves.
+    Two callers are legitimate: the very first account on an empty installation, and
+    someone holding a valid invite code. Everyone else goes through
+    ``/registration-request``, which an operator approves.
 
-    The gate runs before the address is looked up, so a caller without an
-    invite gets the same answer whether or not the address has an account —
-    otherwise this endpoint doubles as an oracle listing who is here. The 409
-    below is reachable only once the caller has proved they hold a valid
-    invite, which is not a position an anonymous prober is in.
+    The invite is checked before the address is looked up, so a caller without one gets
+    the same answer whether or not the address has an account. The 409 for a taken
+    address is reachable only with a valid invite.
     """
-    # An account created without an explicit choice inherits the language the
-    # request arrived in. The sign-in screen already speaks it, and so does the
-    # onboarding that follows, so nobody has to hunt for the picker to get their
-    # own language back. An explicit choice from the form still wins.
+    # Without an explicit choice the account inherits the language the request arrived
+    # in, which the sign-in screen already speaks.
     if user_in.preferred_language is None:
         user_in.preferred_language = get_current_lang()
 
-    # An empty users table is the bootstrap window on an ordinary install. On a
-    # demo it is the gap between a reset dropping the schema and re-creating
-    # the demo account, and whoever registered in it would own the instance:
-    # the demo account is created by the reset alone.
+    # An empty users table is the bootstrap window on an ordinary install. On a demo it
+    # is the gap between a reset dropping the schema and re-creating the demo account,
+    # and whoever registered in it would own the instance.
     is_bootstrap = (
         await AuthService.get_user_count_async(db) == 0 and not settings.INVENTARI_DEMO
     )
@@ -83,10 +77,9 @@ async def register(
             db, user_in.invite_code, user_in.email
         )
     ):
-        # One sentence for every dead end — wrong address, expired, used,
-        # withdrawn, unknown — and one lookup behind it: anything that told
-        # them apart, in words or in time, would confirm that a code is live.
-        # The sentence itself names the likely fix.
+        # One sentence and one lookup for every dead end (wrong address, expired, used,
+        # withdrawn, unknown): anything that told them apart, in words or in time, would
+        # confirm that a code is live.
         raise catalogue_refusal(
             'organization_invite_invalid', lang=user_in.preferred_language
         )
@@ -107,9 +100,9 @@ async def get_init_status(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
     """Check if the system has any users, where the demo's inbox is, and who runs it."""
-    # A demo always reads as initialized: it is never set up by the first
-    # visitor (``/register`` refuses that), so the sign-in screen must not offer
-    # to. A comment, not docstring text: the docstring is the OpenAPI summary.
+    # A demo always reads as initialized: ``/register`` refuses to let a first visitor
+    # set it up, so the sign-in screen must not offer to. A comment, because the
+    # docstring is published in the API description.
     count = await AuthService.get_user_count_async(db)
     coverage = await AuthService.mail_delivery_coverage_async(db)
     return {
@@ -137,19 +130,14 @@ async def create_registration_request(
 ) -> Any:
     """Create a new registration request.
 
-    Answers the same way whichever branch runs: this endpoint is
-       public and anonymous, so a 409 for a taken address — or a distinct message
-       for one that already has a request on file — would turn it into an oracle
-       telling an attacker which addresses hold accounts here. Password reset
-       follows the same rule.
+    Answers the same way whether or not the address already has an account or a request
+    on file: the endpoint is public, and a distinct answer would tell anyone which
+    addresses hold accounts here.
     """
-    # A demo has no instance superuser, so a request lands where nobody can
-    # read it: the visitor would be told it was submitted and keep waiting,
-    # and the instance would hold a stranger's name and address until the
-    # nightly reset. Visitors need no account there, and the sign-in screen
-    # offers no request form; a caller reaching this endpoint directly is
-    # told why instead of being fed the usual answer. Password reset is
-    # refused on a demo for the same kind of reason.
+    # A demo has no instance superuser, so nobody could read the request: the visitor
+    # would keep waiting, and the instance would hold a stranger's name and address
+    # until the nightly reset. The caller is told why instead of being fed the usual
+    # answer.
     if settings.INVENTARI_DEMO:
         raise catalogue_refusal('demo_registration_locked')
 
@@ -220,18 +208,16 @@ async def approve_registration_request(
         [notification_service.to_dto(n) for n in admin_notifications],
     )
 
-    # Last: the mail queue commits on its own, and nothing after it may fail
-    # and take back the approval the link in the mail stands for.
+    # Last: the mail queue commits on its own, and nothing after it may fail and take
+    # back the approval the link in the mail stands for.
     smtp_config = await AuthService.get_org_smtp_config_async(
         db, current_user.organization_id
     )
     registration_link = f'/register?token={token}'
-    # The link goes by mail only where there is a mail server to take it. The
-    # queue accepts a row either way and fails it after its retries, so asking
-    # it would answer "sent" on an installation that never sends: the screen
-    # would say the mail left and the one copy of the token would be gone.
-    # Without SMTP the response says so and the administrator hands the link
-    # over (the invitation path does the same).
+    # Asked of the configuration, not the queue: the queue accepts a row either way and
+    # fails it after its retries, so on an installation without SMTP it would answer
+    # "sent" and the one copy of the token would be gone. Without SMTP the response says
+    # so and the administrator hands the link over.
     email_sent = False
     if email_service.is_configured(smtp_config):
         full_link = f'{settings.FRONTEND_URL.rstrip("/")}{registration_link}'
@@ -320,9 +306,8 @@ async def registration_link_info(
 ) -> Any:
     """Whose account an approval link finishes, so the form can show it.
 
-    The caller holds the link the administrator handed them: the address and
-    name they gave in the request go back to them. An unknown or spent token
-    is the same bare 404 the invitation check gives.
+    Returns the address and name given in the request. An unknown or spent token is a
+    bare 404, as in the invitation check.
     """
     req = await AuthService.get_request_by_token_async(db, token)
     if not req:
@@ -355,9 +340,8 @@ async def register_complete(
         email=req.email,
         password=user_in.password,
         full_name=user_in.full_name or req.full_name,
-        # The completion form's explicit choice wins; otherwise the request's
-        # captured language carries over, and failing that the language this
-        # request arrived in — never a hardcoded 'en'.
+        # The form's explicit choice wins, then the language captured with the request,
+        # then the one this request arrived in.
         preferred_language=(
             user_in.preferred_language or req.preferred_language or get_current_lang()
         ),

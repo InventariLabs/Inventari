@@ -8,8 +8,8 @@ or when the organization is onboarded):
     food_home     food storage types + food categories
     equipment_wms warehouse storage types
 
-Without an organization only the installation-wide data is seeded: units of
-measure, the one seed table with no owner column.
+Without an organization only the units of measure are seeded, the one seed table with no
+owner column.
 """
 
 import importlib
@@ -58,18 +58,15 @@ def seed_all(
 ):
     """Initialize seed data (sync — for CLI use).
 
-       Args:
-           profile: Seed profile name. Defaults to 'clean_core'. Ignored
-                    without *organization_id* —
-                    everything a profile brings except units of measure is
-    owned by one tenant.
-           organization_id: The organization the profile is applied to. When
-                    omitted only the installation-wide data (UoM) is seeded,
-                    which is all a database with no organizations can hold.
-           insert_only: When True (the default) rows that already exist are
-                    left as they are. ``False`` refreshes their definitions;
-                    a name the organization has changed stays protected in
-                    both modes — see ``upsert_storage_types``.
+    Args:
+        profile: Seed profile name, 'clean_core' by default. Ignored without
+            *organization_id*.
+        organization_id: The organization the profile is applied to. Without it
+            only the installation-wide data (UoM) is seeded.
+        insert_only: When True (the default), existing rows are left as they
+            are. ``False`` refreshes their definitions; a name the
+            organization has changed stays protected in both modes, see
+            ``upsert_storage_types``.
     """
     from app._seed_uom import seed_uom as _seed_uom
     from app.database import SessionLocal
@@ -94,9 +91,8 @@ def seed_all(
 def list_seedable_organizations(db: Session) -> list[tuple[UUID, str]]:
     """Organizations a profile can be applied to, oldest first.
 
-    A profile belongs to one tenant (AGENTS.md §4), so the command that applies
-    one has to know which tenants exist before it can tell "the only
-    organization there is" from "pick one".
+    A profile belongs to one tenant (AGENTS.md §4), so the command that applies one must
+    tell "the only organization there is" from "pick one".
     """
     from sqlalchemy import select
 
@@ -116,21 +112,16 @@ SEED_LOCK_KEY = 727302
 
 
 async def seed_all_async():
-    """Seed the installation-wide data at boot (async — for lifespan use).
+    """Seed the units of measure at boot (async — for lifespan use).
 
-    Only units of measure: they have no owner column. Storage types and
-    categories belong to an organization, and at first boot there is none —
-    they are seeded when an organization is created and when it picks a
-    profile (``apply_profile_seed``).
+    Storage types and categories belong to an organization: they are seeded when one is
+    created and when it picks a profile (``apply_profile_seed``). No-ops once UoM rows
+    exist (first-boot indicator).
 
-    No-ops once UoM rows exist (first-boot indicator).
-
-    Every worker of a fresh install runs this at the same moment. Each read an
-    empty ``uoms`` table before any of them had written, and the second to
-    insert the Pack reference unit broke ``uq_uom_category_reference``. The
-    workers now queue on a transaction-scoped advisory lock — released at the
-    commit, so the next one finds the rows and skips — and it holds through a
-    transaction-mode pooler, where a session-scoped one would not.
+    Every worker of a fresh install runs this at the same moment, and two inserting at
+    once break ``uq_uom_category_reference``. They queue on an advisory lock held to the
+    end of the transaction, so the next one finds the rows and skips; a session-scoped
+    lock would not hold through a transaction-mode pooler.
     """
     from sqlalchemy import text
 

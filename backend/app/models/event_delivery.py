@@ -13,16 +13,14 @@ from app.database import Base
 class EventDelivery(Base):
     """One event handler that failed, and what became of it.
 
-    The bus writes a row the first time a handler raises (or outlasts its
-    bound) on a stream delivery, instead of acknowledging the event and
-    forgetting it. The retry worker re-runs that handler alone — not the
-    event's other handlers, which already did their work — with backoff,
-    until it succeeds (``succeeded``) or runs out of attempts (``dead``:
-    the dead-letter queue, and an alert to the organization's admins).
+    The bus writes a row the first time a handler raises, or outlasts its bound, on a
+    stream delivery. The retry worker re-runs that handler alone, with backoff, until it
+    succeeds (``succeeded``) or runs out of attempts (``dead``: the dead-letter queue,
+    and an alert to the organization's admins). A handler that succeeds first time
+    leaves no row.
 
-    ``(event_id, handler)`` is unique: a redelivered event finds the row
-    and leaves the handler to the worker rather than running it twice.
-    Handlers that succeed first time leave no row.
+    ``(event_id, handler)`` is unique, so a redelivered event leaves the handler to the
+    worker instead of running it twice.
     """
 
     __tablename__ = 'event_deliveries'

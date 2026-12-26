@@ -28,6 +28,8 @@ describe("StockTakeScanChooser", () => {
           row({ id: "b", item_id: "item-b", lot_name: "LOT-B" }),
         ]}
         getItemById={() => expiring}
+        twinOf={new Map()}
+        blindMode={false}
         onChoose={vi.fn()}
         onClose={vi.fn()}
       />,
@@ -50,6 +52,8 @@ describe("StockTakeScanChooser", () => {
           row({ id, item_id: id, lot_name: id }),
         )}
         getItemById={(id) => buildItem({ effective_expiry_date: dated[id] })}
+        twinOf={new Map()}
+        blindMode={false}
         onChoose={vi.fn()}
         onClose={vi.fn()}
       />,
@@ -62,11 +66,40 @@ describe("StockTakeScanChooser", () => {
     ).toEqual(["item-soon", "item-late", "item-none"]);
   });
 
+  it("numbers two records that differ in nothing else, the first one first", () => {
+    render(
+      <StockTakeScanChooser
+        rows={[
+          row({ id: "b", item_id: "item-b", system_quantity: "3" }),
+          row({ id: "a", item_id: "item-a", system_quantity: "2" }),
+        ]}
+        getItemById={() => undefined}
+        twinOf={
+          new Map([
+            ["item-a", { position: 1, of: 2, added: "2026-03-01T06:50:00Z" }],
+            ["item-b", { position: 2, of: 2, added: "2026-03-02T06:56:00Z" }],
+          ])
+        }
+        blindMode={false}
+        onChoose={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const [first, second] = screen.getAllByRole("button", { name: /Basmati/ });
+    expect(first).toHaveTextContent(/Record 1 of 2.*added Mar 1,.*Expected: 2/);
+    expect(second).toHaveTextContent(
+      /Record 2 of 2.*added Mar 2,.*Expected: 3/,
+    );
+  });
+
   it("leaves the batch out for a row that has none", () => {
     render(
       <StockTakeScanChooser
         rows={[row({}), row({ id: "b", item_id: "item-b" })]}
         getItemById={() => undefined}
+        twinOf={new Map()}
+        blindMode={false}
         onChoose={vi.fn()}
         onClose={vi.fn()}
       />,

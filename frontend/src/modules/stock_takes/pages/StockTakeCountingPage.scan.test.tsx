@@ -266,7 +266,9 @@ describe("counting by scanning on the stock take screen", () => {
       name: /Yoghurt/,
     });
     expect(options).toHaveLength(2);
-    await userEvent.click(within(chooser).getByText("A-sti-3"));
+    await userEvent.click(
+      within(chooser).getByRole("button", { name: /A-sti-3/ }),
+    );
 
     await waitFor(() => expect(patches).toHaveLength(1));
     expect(patches[0]).toMatchObject({
@@ -623,6 +625,63 @@ describe("counting by scanning on the stock take screen", () => {
     const chooser = await screen.findByRole("dialog");
     expect(within(chooser).getAllByText(/expires/i)).toHaveLength(2);
     expect(patches).toHaveLength(0);
+  });
+
+  it("numbers two records of one product on one shelf wherever one is picked", async () => {
+    const records = ["cab-a", "cab-b"].map((id, index) => ({
+      id,
+      name: "Cable",
+      quantity: "1",
+      location_id: "loc-1",
+      created_at: `2026-03-0${index + 1}T06:50:00Z`,
+    }));
+    server.use(
+      http.get("/api/v1/stock-takes/1", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Stock Take 1",
+          location_id: "loc-1",
+          location_name: "Fridge",
+          status: "in_progress",
+          blind_mode: false,
+          items_count: 2,
+          items: [
+            { ...line("sti-a", "cab-a", "Cable", 0), shelf_location: "Fridge" },
+            { ...line("sti-b", "cab-b", "Cable", 0), shelf_location: "Fridge" },
+          ],
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }),
+      ),
+      http.get("/api/v1/locations/loc-1/items", () =>
+        HttpResponse.json(onePage(records)),
+      ),
+      http.get("/api/v1/items", () => HttpResponse.json(onePage(records))),
+    );
+    vi.mocked(labelsApi.scan).mockResolvedValue(
+      productScan(["cab-a", "cab-b"]),
+    );
+    const input = await renderPage("Cable");
+    await screen.findByText("Record 2 of 2");
+
+    enter(input, "5901234123457");
+
+    const chooser = await screen.findByRole("dialog");
+    expect(
+      within(chooser).getByRole("button", { name: /Record 2 of 2/ }),
+    ).toHaveTextContent(/added .*Expected: 2/);
+    await userEvent.click(
+      within(chooser).getByRole("button", { name: /close/i }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    fireEvent.change(input, { target: { value: "Cab" } });
+
+    expect(
+      await screen.findByRole("button", { name: /^Cable.*Record 2 of 2/ }),
+    ).toBeInTheDocument();
   });
 
   it("says the search failed instead of showing an empty result", async () => {

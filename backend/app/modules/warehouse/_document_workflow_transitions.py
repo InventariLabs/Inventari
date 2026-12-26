@@ -28,12 +28,13 @@ from ._document_workflow_crud import (
     _apply_execution_quantities,
     _build_partner_snapshot,
     _check_document_period_open,
-    _date_no_later_than_today_async,
+    _date_as_completed_async,
     _freeze_print_details,
     _get_doc_for_update,
     _release_quants_for_doc,
     _reserve_quants_for_doc,
     _unpin_the_lines,
+    is_dated_as_planned,
 )
 from ._document_workflow_helpers import (
     _lines_in_words,
@@ -497,7 +498,9 @@ async def _post_the_stock_of(
     """Everything of completing a document up to, not including, the commit."""
     await refuse_an_assistant_async(db, org_id, user_id)
     doc = await _get_doc_for_update(db, org_id, doc_id)
-    await _check_document_period_open(db, org_id, doc)
+    # A planned date is replaced below, so its month may be closed by now.
+    if not is_dated_as_planned(doc):
+        await _check_document_period_open(db, org_id, doc)
     # A hold whose module was switched off since stands down: the completion
     # posts the document as the confirmed one it was.
     await lift_a_stood_down_hold_async(db, org_id, doc, user_id)
@@ -515,7 +518,7 @@ async def _post_the_stock_of(
     # sessions.
     await refuse_while_held_async(db, org_id, doc)
     # Before the checks and the stock, which read the document's date.
-    await _date_no_later_than_today_async(db, org_id, doc)
+    await _date_as_completed_async(db, org_id, doc)
 
     # Ahead of the stock in one transaction, so a failed posting records no shipment.
     shipment = (

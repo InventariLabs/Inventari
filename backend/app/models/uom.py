@@ -21,12 +21,10 @@ PIECE_CATEGORY = 'Unit'
 
 
 class UomCategory(Base):
-    """
-    Category of units, e.g. Weight, Volume, Unit, Length.
-    Units can only be converted within the same category.
+    """Category of units, e.g. Weight, Volume, Unit, Length.
 
-    organization_id is NULL for system-provided categories,
-    set to a specific org UUID for tenant-specific categories.
+    Units can only be converted within the same category. organization_id is NULL for
+    system-provided categories.
     """
 
     __tablename__ = 'uom_categories'
@@ -51,11 +49,9 @@ class UomCategory(Base):
 
 
 class Uom(Base):
-    """
-    Unit of Measure, e.g. kg, g, lb, oz.
+    """Unit of Measure, e.g. kg, g, lb, oz.
 
-    organization_id is NULL for system-provided units,
-    set to a specific org UUID for tenant-specific units.
+    organization_id is NULL for system-provided units.
     """
 
     __tablename__ = 'uoms'
@@ -70,15 +66,10 @@ class Uom(Base):
     name: Mapped[str] = mapped_column(String(50))
     symbol: Mapped[str] = mapped_column(String(10))
 
-    #: How many reference units one of this unit is. A definition, not a
-    #: measurement, so it is exact: as ``double precision`` every SQL
-    #: expression that multiplied a stored quantity by it left ``numeric``
-    #: and finished the sum in binary floating point.
-    #:
-    #: Eighteen digits with nine after the point covers the range a unit
-    #: table needs — 3785.41 for a US gallon in millilitres at one end,
-    #: 0.001 for a milligram in grams at the other — with room for a
-    #: conversion somebody defines by hand.
+    #: How many reference units one of this unit is. Exact: against a ``double
+    #: precision`` factor every SQL expression that multiplies a stored quantity would
+    #: finish in binary floating point. The digits cover a US gallon in millilitres
+    #: (3785.41) and a milligram in grams (0.001).
     factor: Mapped[Decimal] = mapped_column(Numeric(18, 9), default=Decimal('1'))
     is_reference: Mapped[bool] = mapped_column(
         Boolean,
@@ -89,9 +80,8 @@ class Uom(Base):
         default=False,
     )
 
-    #: The smallest step this unit is counted in — 1 for pieces, 0.001 for
-    #: grams. Exact for the same reason as ``factor``: it is compared against
-    #: quantities that are ``numeric``.
+    #: The smallest step this unit is counted in — 1 for pieces, 0.001 for grams. Exact
+    #: like ``factor``: it is compared against ``numeric`` quantities.
     rounding: Mapped[Decimal] = mapped_column(Numeric(12, 6), default=Decimal('0.01'))
 
     category: Mapped['UomCategory'] = relationship(

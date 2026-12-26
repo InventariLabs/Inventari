@@ -46,10 +46,8 @@ async def create_announcement(
 ) -> Any:
     """Superuser-only: Create a new installation-wide announcement.
 
-    Announcements carry no ``organization_id`` — one row is read by every
-    organisation on the installation. An organisation admin writing one would
-    be writing into their neighbours' shell, so the write belongs to whoever
-    owns the installation, not to whoever owns a tenant.
+    Every organization on the installation reads it, so an organization's own admin may
+    not write one.
     """
     return await core_api.announcements.create_async(db, announcement_in, current_user)
 

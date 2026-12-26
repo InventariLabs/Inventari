@@ -42,7 +42,6 @@ class LabelPool(Base):
     )
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
 
-    # New fields
     label_type: Mapped[str] = mapped_column(
         String(50), default='GENERIC'
     )  # GENERIC, STORAGE, CATEGORY

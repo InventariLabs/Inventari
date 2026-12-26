@@ -35,6 +35,7 @@ import deWarehouse from "../../modules/warehouse/i18n/de.json";
 import plWarehouse from "../../modules/warehouse/i18n/pl.json";
 import ptWarehouse from "../../modules/warehouse/i18n/pt.json";
 import enWarehouse from "../../modules/warehouse/i18n/en.json";
+import deRecipes from "../../modules/recipes/i18n/de.json";
 import deEquipment from "../../modules/equipment/i18n/de.json";
 import esLauncher from "../../modules/launcher/i18n/es.json";
 
@@ -53,6 +54,12 @@ describe("catalogue wording", () => {
   it("names the Polish vision tab after what it does, not after label scanning", () => {
     expect(plLabels.quickAdd.tabVision).not.toMatch(/etykiet/i);
     expect(plLabels.quickAdd.tabVision).toMatch(/zdj/i);
+  });
+
+  it("clears a filter in German under another word than it deletes with", () => {
+    expect(deCommon.actions.clear).toBe("Zurücksetzen");
+    expect(deRecipes.filters.clear_tags).toBe(deCommon.actions.clear);
+    expect(deCommon.actions.delete).toBe("Löschen");
   });
 
   it("calls a piece of equipment's holder Inhaber in German, never Halterung", () => {

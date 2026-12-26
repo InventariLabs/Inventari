@@ -12,15 +12,11 @@ if TYPE_CHECKING:
 
 
 class StorageType(Base):
-    """
-    Storage location types - can be system-wide or organization-specific.
+    """Storage location types, system-wide or organization-specific.
 
-    System types (is_system=True) are seeded by Core (Shelf, Storage Room,
-    System) and extended by the active product profile, which adds the types
-    its vertical needs — see ``app/seed_profiles`` for what each one seeds.
-
-    Organization types (organization_id set, is_system=False):
-    - Custom types created by organizations
+    System types (is_system=True) are seeded by Core and by the active product profile
+    (``app/seed_profiles``). An organization's own have organization_id set and
+    is_system=False.
     """
 
     __tablename__ = 'storage_types'
@@ -61,10 +57,7 @@ class StorageType(Base):
     organization: Mapped['Organization'] = relationship(back_populates='storage_types')
 
 
-#: The one order every reader of an organization's storage types uses.
-#: Without an ORDER BY Postgres answers in heap order, which follows the
-#: table's physical layout and not the data; two rows sharing a type code
-#: (a legacy shape — creation refuses it now) would then resolve their
-#: collision by accident. Whoever takes "the row for this code" takes the
-#: first one in this order.
+#: The one order every reader of an organization's storage types uses. Two legacy rows
+#: may share a type code (creation refuses it), so whoever takes "the row for this code"
+#: takes the first in this order, not whichever Postgres returns.
 STORAGE_TYPE_ORDER = (func.lower(StorageType.name), StorageType.name, StorageType.id)

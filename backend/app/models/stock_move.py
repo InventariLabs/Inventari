@@ -1,24 +1,14 @@
-"""StockMove — explicit WMS stock movement record.
+"""StockMove — the stock ledger: one row for every change to physical stock.
 
-Every change to physical stock creates a StockMove row. This is the
-authoritative ledger for analytics (aging, FIFO/FEFO history, lot
-traceability, GS1/WMS compliance).
+The authoritative record for analytics (aging, FIFO/FEFO history, lot traceability). Not
+ItemHistory, a free-text audit log keyed by item_id that has no lots, does not tell
+receipts from deliveries and is not indexed for movement queries.
 
-Why not reuse ItemHistory?
-  - ItemHistory is a free-text audit log keyed by item_id.
-  - ItemHistory does not distinguish receipts from deliveries, has no
-    lot/quant granularity, and is not indexed for movement queries.
-  - StockMove is a structured record with from/to locations, quantity,
-    lot, and completion time — the same primitives any WMS exposes.
+The ledger is append-only and every row lands at ``state='done'``. No code transitions
+the column; it is kept for a future workflow.
 
-The ledger is append-only and every row lands directly at
-``state='done'``. There is no draft/confirm workflow above it and no
-code transitions the column — it is kept so a future workflow has a
-place to stand, not because a machine is running.
-
-The ``state`` and ``reference_type`` vocabularies are contracts
-(``app.core.contracts``) re-exported here: a module names their values
-without importing this file.
+The ``state`` and ``reference_type`` vocabularies are contracts (``app.core.contracts``)
+re-exported here: a module names their values without importing this file.
 """
 
 from __future__ import annotations
@@ -85,10 +75,8 @@ class StockMove(Base):
         index=True,
         nullable=True,
     )
-    # Whose goods the movement is about — the organization's own when NULL.
-    # One rule for every door (docs/subsystems/STOCK.md): the owner comes
-    # from the document line, and the movement says whose goods left the
-    # same way the reservation row and the quant say whose goods stand.
+    # Whose goods the movement is about, the organization's own when NULL. The owner
+    # comes from the document line (docs/subsystems/STOCK.md).
     owner_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('partners.id', ondelete='SET NULL'),
         index=True,
@@ -132,14 +120,11 @@ class StockMove(Base):
 
     __table_args__ = (
         Index('ix_stock_moves_org_template', 'organization_id', 'product_template_id'),
-        # The ledger's own sort order. The date a movement is *about* is
-        # ``completed_at`` falling back to ``created_at``, which is neither
-        # column on its own, so no index on either one can serve it: without
-        # this one Postgres reads the organization's whole ledger and sorts
-        # it in memory to hand back a page of fifty. The trailing id is the
-        # tiebreak the list pages on, and DESC has to be written down —
-        # a backward scan of the ascending index would order the id the
-        # wrong way.
+        # The ledger's own sort order, on the date a movement is *about*. No index on
+        # either column can serve the coalesce, and without this one a page sorts the
+        # organization's whole ledger. The trailing id is the tiebreak the list pages
+        # on; DESC has to be written down, because a backward scan of an ascending index
+        # would order the id the wrong way.
         Index(
             'ix_stock_moves_org_moved_at',
             'organization_id',
@@ -156,10 +141,9 @@ class StockMove(Base):
             'from_location_id IS NOT NULL OR to_location_id IS NOT NULL',
             name='ck_stock_moves_at_least_one_location',
         ),
-        # Idempotency for the one-time backfill script: rows translated
-        # from ItemHistory use (reference_type, reference_id) as a natural
-        # key.  New moves from _post_the_change_async have reference_type='item'
-        # and are not covered by this index.
+        # Idempotency for the backfill script: rows translated from ItemHistory use
+        # (reference_type, reference_id) as a natural key. New moves from
+        # _post_the_change_async have reference_type='item' and are not covered.
         Index(
             'uq_stock_moves_backfill_ref',
             'reference_type',

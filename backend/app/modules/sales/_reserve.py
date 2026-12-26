@@ -498,7 +498,8 @@ async def reserve(
         external_reference=order.number[:100],
         notes=order.note,
         lines=document_lines,
-        meta_data={MODULE: {'order_id': str(order.id), 'number': order.number}},
+        meta_data={MODULE: {'order_id': str(order.id), 'number': order.number}}
+        | warehouse_api.planned_date_meta(order.promised_date),
     )
     try:
         async with db.begin_nested():

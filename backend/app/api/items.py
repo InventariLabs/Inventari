@@ -55,9 +55,8 @@ from app.services.items import (
 router = APIRouter()
 router.include_router(import_export_router)
 router.include_router(queries_router)
-# templates_router must be registered before crud_router: its
-# `/product-templates` (no path param) would otherwise be swallowed by
-# `/{item_id}` (UUID) → 422 (template autocomplete).
+# Must be registered before crud_router: its `/product-templates` would otherwise be
+# swallowed by `/{item_id}` and answer 422.
 router.include_router(templates_router)
 router.include_router(crud_router)
 router.include_router(actions_router)
@@ -154,8 +153,8 @@ async def get_items(
 ) -> Any:
     """List of all user's products with advanced filters and pagination."""
 
-    # An empty value is "no filter", never "match nothing" — a chip whose ids
-    # have not loaded yet must not blank the list.
+    # An empty value is "no filter", never "match nothing": a chip whose ids have not
+    # loaded yet must not blank the list.
     parsed_template_ids = parse_template_ids(template_ids)
 
     claimed_tags: set[str] = set()
@@ -164,10 +163,9 @@ async def get_items(
 
         claimed_tags = get_claimed_context_tags()
 
-    # An explicit storage ask is more specific than the usage default: the
-    # virtual counterparts hold real records — the item the reader consumed
-    # to zero lives in one, and this list (the virtual location's "Open") is
-    # its way back into view.
+    # An explicit location is more specific than the usage default. The virtual
+    # counterparts hold real records, such as an item consumed to zero, and this list is
+    # the way back to them.
     if location_id is not None and location_usage == 'internal':
         location_usage = None
 
@@ -207,17 +205,17 @@ async def get_items(
             needs_attention=needs_attention,
             offset=offset,
             limit=limit,
-            # The scope is the reader's organization, named rather than
-            # listed location by location: the page is then walked in the
-            # organization's index order instead of read whole and sorted.
+            # Naming the organization, instead of listing its locations, lets the page
+            # be walked in the organization's index order rather than read whole and
+            # sorted.
             user_organization_id=current_user.organization_id,
             sort_by=sort_by,
             sort_order=sort_order,
             source_document_id=source_document_id,
             template_ids=parsed_template_ids or None,
             today=today,
-            # A large organization's list is not counted to the last row on
-            # every page; the footer's sums carry the exact count.
+            # A large organization's list is not counted to the last row on every page;
+            # the footer's sums carry the exact count.
             count_cap=LIST_COUNT_CAP,
             product_packs=packs if per_product else None,
         )
@@ -246,17 +244,14 @@ async def create_item(
 ) -> Any:
     """Add product manually.
 
-    ``unit_confirmed_over_template`` travels on the body (see ``ItemCreate``):
-    a unit that differs from the matched product template's is a deliberate
-    choice, and the request has to say so before the record is written.
+    ``unit_confirmed_over_template`` travels on the body (see ``ItemCreate``): a unit
+    that differs from the matched product template's is refused unless the request says
+    it was chosen on purpose.
 
-    Refusals are answered by the canonical mapping: the item limit
-    (``QuotaExceededError``) in the same envelope the scan door gives it, and
-    nothing else that travels this chain as a ``PermissionError`` borrows the
-    limit's words.
+    The item limit is refused in the same envelope the scan endpoint gives it.
 
-    ``Idempotency-Key`` names the save: sent again, it is answered with the
-    record the first save made instead of a second one.
+    ``Idempotency-Key`` names the save: sent again, it is answered with the record the
+    first save made instead of a second one.
     """
     return await once.run(
         lambda: create_item_service(db=db, item_in=item_in, user=current_user)
@@ -279,9 +274,7 @@ async def bulk_update_items(
         )
         return {'updated': count}
     except InterceptorError as exc:
-        # The same answer the single edit gives a module's veto: 422 with the
-        # interceptor's sentence and its own code, not a 500 from an unmapped
-        # exception and not a generic code that hides what was refused.
+        # As on the single edit: 422 with the interceptor's sentence and its own code.
         raise AppException(
             status_code=422,
             code=exc.error_code or 'INTERCEPTOR_ERROR',

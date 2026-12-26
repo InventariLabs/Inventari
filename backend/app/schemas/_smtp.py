@@ -1,8 +1,7 @@
-"""SMTP config schema used by /api/organizations/my/test-email and stored
-under org.settings.smtp.
+"""SMTP settings: the body of /api/organizations/my/test-email, stored under
+org.settings.smtp.
 
-Explicit validation so junk values are rejected with 422 instead of being saved and silently
-failing later.
+Validated, so a junk value is a 422 instead of mail that silently fails later.
 """
 
 from typing import Literal

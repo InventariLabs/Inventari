@@ -501,6 +501,7 @@
   },
   "bomEntry": {
     "columnHeader": "Fórmula",
+    "filterLabel": "Solo con fórmula",
     "editRecipe": "Editar fórmula",
     "createRecipe": "Crear fórmula",
     "openRecipe": "Abrir la fórmula de este producto"

@@ -513,6 +513,7 @@
   },
   "bomEntry": {
     "columnHeader": "Receptura",
+    "filterLabel": "Tylko z recepturą",
     "editRecipe": "Edytuj recepturę",
     "createRecipe": "Utwórz recepturę",
     "openRecipe": "Otwórz recepturę tego produktu"

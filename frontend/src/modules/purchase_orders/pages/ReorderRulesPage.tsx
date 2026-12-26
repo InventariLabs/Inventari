@@ -52,14 +52,12 @@ function RulesTop({
   location,
   onLocation,
   shown,
-  total,
 }: {
   search: string;
   onSearch: (value: string) => void;
   location: string;
   onLocation: (id: string) => void;
   shown: number;
-  total: number;
 }) {
   const { t } = useTranslation("purchase_orders");
   const onPhone = useRecordOnPhone();
@@ -68,7 +66,7 @@ function RulesTop({
     onChange: onSearch,
     placeholder: t("reorderRules.searchPlaceholder"),
   };
-  const countLabel = t("reorderRules.count", { count: total });
+  const countLabel = t("reorderRules.count", { count: shown });
   const place = {
     creatable: false,
     value: location,
@@ -364,7 +362,6 @@ export default function ReorderRulesPage() {
           location={locationFilter}
           onLocation={setLocationFilter}
           shown={filtered.length}
-          total={rules.length}
         />
       )}
 

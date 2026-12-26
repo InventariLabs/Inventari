@@ -501,6 +501,7 @@
   },
   "bomEntry": {
     "columnHeader": "Recipe",
+    "filterLabel": "Only with a recipe",
     "editRecipe": "Edit recipe",
     "createRecipe": "Create recipe",
     "openRecipe": "Open this product's recipe"

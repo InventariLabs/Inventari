@@ -32,7 +32,11 @@ import { PhonePricesTop } from "../components/PhonePricesTop";
 import { PriceCell } from "../components/PriceCell";
 import { PriceLists } from "../components/PriceLists";
 import { PriceRows } from "../components/PriceRows";
-import { PriceScopeFields } from "../components/PriceScopeFields";
+import {
+  PriceOwnerField,
+  PriceScopeFields,
+  type PriceOwnerFieldProps,
+} from "../components/PriceScopeFields";
 import { PriceSource } from "../components/OrderStateBadge";
 import { SettingsCard, ShipsFromSheet } from "../components/SettingsCard";
 import { usePriceLists, usePrices } from "../hooks/useSales";
@@ -64,8 +68,6 @@ export default function PricesPage() {
   const canWrite = useCanWrite("sales");
   const canManage = useHasPermission("sales:manage");
   const withMargin = useHasPermission("sales:margin");
-  const { isModuleEnabled } = useModules();
-  const partnersEnabled = isModuleEnabled("partners");
   const [scope, setScope] = useState<PriceScope>("base");
   const [listId, setListId] = useState("");
   const [partnerId, setPartnerId] = useState("");
@@ -158,22 +160,25 @@ export default function PricesPage() {
     editable:
       canWrite && (scope === "customer" || (scope === "base" && canManage)),
   };
+  const owner = {
+    scope,
+    listId,
+    onListChange: (next: string) => {
+      setOffset(0);
+      setListId(next);
+    },
+    partnerId,
+    onPartnerChange: (next: string) => {
+      setOffset(0);
+      setPartnerId(next);
+    },
+  };
   const scopeFields = (
     <PriceScopeFields
-      scope={scope}
+      {...owner}
       onScopeChange={(next) => {
         setOffset(0);
         setScope(next);
-      }}
-      listId={listId}
-      onListChange={(next) => {
-        setOffset(0);
-        setListId(next);
-      }}
-      partnerId={partnerId}
-      onPartnerChange={(next) => {
-        setOffset(0);
-        setPartnerId(next);
       }}
     />
   );
@@ -265,13 +270,8 @@ export default function PricesPage() {
             )
           }
         </QueryResult>
-      ) : scope === "customer" && !partnersEnabled ? null : (
-        <EmptyState
-          title={t(
-            scope === "list" ? "prices.chooseList" : "new.chooseCustomer",
-          )}
-          description={t("prices.chooseHint")}
-        />
+      ) : (
+        <NobodyChosen {...owner} />
       )}
       {canManage && onPhone ? (
         <ShipsFromSheet
@@ -285,6 +285,27 @@ export default function PricesPage() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** What stands in for the prices until a list or a customer is chosen. */
+function NobodyChosen(owner: PriceOwnerFieldProps) {
+  const { t } = useTranslation("sales");
+  const partnersEnabled = useModules().isModuleEnabled("partners");
+  const onPhone = useRecordOnPhone();
+  return (
+    <>
+      {/* A phone's filter sheet can close before anyone is chosen. */}
+      {onPhone ? <PriceOwnerField {...owner} /> : null}
+      {owner.scope === "customer" && !partnersEnabled ? null : (
+        <EmptyState
+          title={t(
+            owner.scope === "list" ? "prices.chooseList" : "new.chooseCustomer",
+          )}
+          description={t("prices.chooseHint")}
+        />
+      )}
+    </>
   );
 }
 

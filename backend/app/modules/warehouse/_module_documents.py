@@ -40,6 +40,7 @@ from ._document_workflow_crud import (
     _get_doc_for_update,
     _hold_line_on_shelf,
     _reserve_lines_async,
+    is_dated_as_planned,
 )
 from ._document_workflow_transitions import (
     CANCELLABLE_STATUSES,
@@ -210,7 +211,7 @@ async def complete_document_async(
     caller commits.
     """
     async with _savepoint(db):
-        doc = await _owned_document_async(db, org_id, doc_id, module)
+        doc = await _owned_document_async(db, org_id, doc_id, module, completing=True)
         if doc.status != DocumentStatus.CONFIRMED.value:
             raise DocumentChangeRefusedError(
                 'document_change_not_confirmed', why='status', number=doc.number
@@ -243,9 +244,17 @@ async def _savepoint(db: AsyncSession) -> AsyncIterator[None]:
 
 
 async def _owned_document_async(
-    db: AsyncSession, org_id: UUID, doc_id: UUID, module: str
+    db: AsyncSession,
+    org_id: UUID,
+    doc_id: UUID,
+    module: str,
+    *,
+    completing: bool = False,
 ) -> Document:
-    """The document under its row lock, refused unless *module* created it."""
+    """The document under its row lock, refused unless *module* created it.
+
+    Completing replaces a planned date, so the month of that one may be closed.
+    """
     try:
         doc = await _get_doc_for_update(db, org_id, doc_id)
     except ServiceRejectionError as exc:
@@ -257,6 +266,8 @@ async def _owned_document_async(
             number=doc.number,
             module=module,
         )
+    if completing and is_dated_as_planned(doc):
+        return doc
     on = await document_day_async(db, org_id, doc)
     try:
         await _check_document_period_open(db, org_id, doc, on=on)

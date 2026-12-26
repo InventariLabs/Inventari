@@ -1,10 +1,8 @@
 """Per-document stock reservation tracking.
 
-Each row is one document's hold on one grain of stock: the group's anchor
-(a product on a shelf), the batch and the owner, and how much. What a grain
-has promised is the sum of its rows, and the records' view reads it that
-way; releasing a document's hold deletes that document's rows and touches
-no other document's.
+Each row is one document's hold on one grain of stock: the group's anchor (a product on
+a shelf), the batch and the owner. What a grain has promised is the sum of its rows, so
+releasing a document's hold deletes that document's rows and touches no other's.
 """
 
 from __future__ import annotations
