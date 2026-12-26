@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import Session
 
 from app.models.item import Item
@@ -25,6 +26,7 @@ from app.models.uom import Uom
 from app.modules.maker.models import ProductionOrder
 from app.modules.purchase_orders.models import PartnerPricelist
 
+from ..conftest import stock_of
 from ._scene import API, order_of, place, read, stock_line
 from ._sources import PURCHASES, InDays, confirmed_purchase, planned_run
 
@@ -288,3 +290,35 @@ class TestAShortLineIsOrderedFromASupplier:
             json={'version': read(client, headers, order['id'])['version']},
         )
         assert again.status_code == 400, again.text
+
+    def test_goods_already_on_the_shelf_are_not_bought(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        async_engine_fixture: AsyncEngine,
+        db_session: Session,
+        sales_org: Organization,
+        making: None,
+        customer: Partner,
+        syrup: ProductTemplate,
+        shelf: StorageLocation,
+    ) -> None:
+        part = order_of(client, headers, customer, [stock_line(syrup, '30')])
+        whole = order_of(client, headers, customer, [stock_line(syrup, '12')])
+        stock_of(async_engine_fixture, db_session, sales_org, syrup, shelf, '12')
+
+        def _buy(order: dict[str, Any]) -> Any:
+            return client.post(
+                f'{API}/orders/{order["id"]}/lines/{order["lines"][0]["id"]}/supplier-order',
+                headers=headers,
+                json={'version': order['version']},
+            )
+
+        refused = _buy(whole)
+        assert refused.status_code == 400, refused.text
+        assert refused.json()['detail']['code'] == 'SALES_NOTHING_SHORT'
+
+        bought = _buy(part)
+        assert bought.status_code == 201, bought.text
+        [promise] = bought.json()['lines'][0]['promises']
+        assert promise['quantity'] == '18.000'

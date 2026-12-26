@@ -79,6 +79,8 @@
     "nothingYet": "No orders yet",
     "nothingYetHint": "Write the first order or offer, or bring orders in from a sheet.",
     "nothingYetHintReadOnly": "Orders and offers written by your team will appear here.",
+    "nothingWaits": "Nothing to do right now",
+    "nothingWaitsHint": "All your orders and offers are under Orders.",
     "todo": "To do",
     "todoHint": "What waits for a person, the most urgent first.",
     "filter": "Show",

@@ -511,6 +511,11 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
             owed_orders=len(owed_rows),
             to_confirm=len(incoming),
         ),
+        has_orders=bool(
+            await db.scalar(
+                select(exists().where(SalesOrder.organization_id == org_id))
+            )
+        ),
         todo=todo,
         owed=owed_rows,
     )

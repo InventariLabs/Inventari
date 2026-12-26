@@ -53,16 +53,16 @@
     {% for row in lines %}
     <tr>
       <td>{{ row.number }}</td><td>{{ row.name }}</td><td class="right">{{ row.quantity }}</td>
-      <td class="right">{{ row.unit_price }}</td><td class="right">{{ row.discount }}</td><td class="right">{{ row.tax }}</td>
-      <td class="right">{{ row.net }}</td><td class="right">{{ row.gross }}</td>
+      <td class="right">{{ row.unit_price|format_decimal }}</td><td class="right">{{ row.discount|format_decimal }}</td><td class="right">{{ row.tax|format_decimal }}</td>
+      <td class="right">{{ row.net|format_decimal }}</td><td class="right">{{ row.gross|format_decimal }}</td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
 <table class="totals">
-  <tr><td>{{ labels.total_net }}</td><td class="right">{{ totals.net }} {{ currency }}</td></tr>
-  <tr><td>{{ labels.total_vat }}</td><td class="right">{{ totals.tax }} {{ currency }}</td></tr>
-  <tr class="grand"><td>{{ labels.total_gross }}</td><td class="right">{{ totals.gross }} {{ currency }}</td></tr>
+  <tr><td>{{ labels.total_net }}</td><td class="right">{{ totals.net|format_decimal }} {{ currency }}</td></tr>
+  <tr><td>{{ labels.total_vat }}</td><td class="right">{{ totals.tax|format_decimal }} {{ currency }}</td></tr>
+  <tr class="grand"><td>{{ labels.total_gross }}</td><td class="right">{{ totals.gross|format_decimal }} {{ currency }}</td></tr>
 </table>
 {% if changes %}<div class="note"><strong>{{ labels.changed }}</strong><br>
 {% for change in changes %}{{ change.label }}: <s>{{ change.before }}</s> → <strong>{{ change.after }}</strong><br>{% endfor %}</div>{% endif %}

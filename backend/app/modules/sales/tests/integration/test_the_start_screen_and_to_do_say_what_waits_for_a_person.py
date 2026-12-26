@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+from sqlalchemy.orm import Session
 
 from app.core.contracts import WorkItemDTO, WorkItemQueryDTO
 from app.core.testing import ModuleTestHelper
@@ -17,6 +18,7 @@ from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.user import User
 from app.modules.sales._work_items import list_work_items_async
+from app.modules.sales.models import SalesOrder
 from tests.integration._shelf import run_in_async_session
 
 from ._scene import API, order_of, ship, stock_line
@@ -80,6 +82,40 @@ class TestTheStartScreenSaysWhatWaitsForAPerson:
         assert body['counts']['owed_orders'] == 1
         assert [o['number'] for o in body['owed']] == [shipped['number']]
         assert {t['kind'] for t in body['todo']} >= {'ready', 'late'}
+
+    def test_an_order_that_is_done_is_still_an_order(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        h: ModuleTestHelper,
+        db_session: Session,
+        customer: Partner,
+        syrup: ProductTemplate,
+        stocked: Item,
+        trading: dict[str, Any],
+    ) -> None:
+        def _start() -> dict[str, Any]:
+            body: dict[str, Any] = client.get(f'{API}/start', headers=headers).json()
+            return body
+
+        # Another organization's orders say nothing about this one's.
+        stranger = h.create_org('Stranger', ['sales'])
+        db_session.add(SalesOrder(organization_id=stranger.id, number='SO/X'))
+        db_session.commit()
+        assert _start()['has_orders'] is False
+
+        order = order_of(client, headers, customer, [stock_line(syrup, '10')])
+        ship(client, headers, order)
+        paid = client.post(
+            f'{API}/orders/{order["id"]}/payments',
+            headers=headers,
+            json={'amount': order['money']['total_gross'], 'method': 'cash'},
+        )
+        assert paid.status_code in (200, 201), paid.text
+
+        body = _start()
+        assert (body['todo'], body['owed']) == ([], [])
+        assert body['has_orders'] is True
 
     def test_to_do_gets_a_late_order_with_nothing_reserved_but_not_one_with_a_wz(
         self,

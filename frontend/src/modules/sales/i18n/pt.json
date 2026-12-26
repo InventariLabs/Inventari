@@ -79,6 +79,8 @@
     "nothingYet": "Ainda não há pedidos",
     "nothingYetHint": "Escreva o primeiro pedido ou oferta, ou traga pedidos de uma folha.",
     "nothingYetHintReadOnly": "Os pedidos e ofertas escritos pela sua equipa aparecerão aqui.",
+    "nothingWaits": "Agora não há nada por fazer",
+    "nothingWaitsHint": "Todos os pedidos e ofertas estão em Pedidos.",
     "todo": "Por fazer",
     "todoHint": "O que espera por uma pessoa, o mais urgente primeiro.",
     "filter": "Mostrar",

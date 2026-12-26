@@ -79,6 +79,8 @@
     "nothingYet": "Pas encore de commandes",
     "nothingYetHint": "Saisissez la première commande ou offre, ou importez des commandes depuis un tableur.",
     "nothingYetHintReadOnly": "Les commandes et offres saisies par votre équipe apparaîtront ici.",
+    "nothingWaits": "Rien à faire pour le moment",
+    "nothingWaitsHint": "Toutes les commandes et offres se trouvent sous Commandes.",
     "todo": "À faire",
     "todoHint": "Ce qui attend une personne, le plus urgent d'abord.",
     "filter": "Afficher",

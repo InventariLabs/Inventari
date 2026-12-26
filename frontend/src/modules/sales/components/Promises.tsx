@@ -86,7 +86,7 @@ export function PromiseText({
   );
 }
 
-/** What of a confirmed line no WZ holds and no source was asked for. */
+/** What of a confirmed line no WZ holds, no source was asked for and the shelf lacks. */
 function unpromisedOf(line: OrderLine): number {
   const awaited = (line.promises ?? [])
     .filter((promise) => promise.status === "open")
@@ -97,7 +97,11 @@ function unpromisedOf(line: OrderLine): number {
     Number(line.quantity_returned) -
     Number(line.quantity_reserved) -
     Number(line.quantity_sent_back ?? 0);
-  return Math.max(Math.round((unreserved - awaited) * 1000) / 1000, 0);
+  const onShelf = Number(line.goods_available ?? 0);
+  return Math.max(
+    Math.round((unreserved - awaited - onShelf) * 1000) / 1000,
+    0,
+  );
 }
 
 /** A line's promises on the order, and the way to promise what is still short. */

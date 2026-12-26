@@ -129,6 +129,16 @@ describe("keeping a typed price as the product's own", () => {
     expect(payloadOf(latest[0])?.unit_price).toBe("12.50");
   });
 
+  it("lets a long product name wrap instead of cutting it", async () => {
+    servePrice(null);
+    render(<Harness start={[unpriced()]} />);
+    await typePrice("12.50");
+
+    const button = await screen.findByRole("button", { name: KEEP });
+    expect(button).toHaveClass("whitespace-normal", "h-auto");
+    expect(button.querySelector(".truncate")).toBeNull();
+  });
+
   it.each(["", "0", "-3", "abc"])("offers nothing for %j", async (text) => {
     const lookups = servePrice(null);
     render(<Harness start={[unpriced()]} />);
