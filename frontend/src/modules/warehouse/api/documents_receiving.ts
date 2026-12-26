@@ -32,6 +32,9 @@ export interface WmsReceiveTracking {
   expiry_suggested?: boolean;
   /** The date turned down when the lot was on record with another one. */
   rejected_expiry_date?: string;
+  /** The lot and date speak for the line's whole count, not only for what the
+   *  count adds. */
+  whole_count?: boolean;
 }
 
 /** A line's count may also say which lots it is in. */

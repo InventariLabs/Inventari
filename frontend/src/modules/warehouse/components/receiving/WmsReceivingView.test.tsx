@@ -2061,6 +2061,8 @@ describe("a supplier's GS1 code on the receiving screen", () => {
       batch_number: "LOT-7",
       expiry_date: EXPIRY,
     });
+    // The lot is the carton's alone, not of what was counted before it.
+    expect(booked[0]).not.toHaveProperty("whole_count");
     expect(sent).toHaveLength(1);
   });
 

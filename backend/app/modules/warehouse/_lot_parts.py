@@ -199,6 +199,11 @@ def _same_lot(part: LotPart, batch: str | None, expiry: date | None) -> bool:
     )
 
 
+def _leaves_open(part: LotPart, batch: str | None, expiry: date | None) -> bool:
+    """Whether *batch* and *expiry* only fill in what *part* does not say."""
+    return part.batch_number in (None, batch) and part.expiry_date in (None, expiry)
+
+
 def tracking_for(
     line: DocumentLine,
     received: Decimal,
@@ -244,11 +249,13 @@ def book_parts(
     rejected: date | None = None,
     *,
     expiry_cleared: bool = False,
+    whole_count: bool = False,
 ) -> None:
     """Record that the line went from *received* to *total*, under that lot.
 
     A count that adds nothing and names a lot the line does not hold restates
-    the whole of it under that lot.
+    the whole of it under that lot. With *whole_count* the lot and date also
+    fill in what the goods already there leave unsaid.
     """
     if total <= 0:
         forget_parts(line)
@@ -257,6 +264,20 @@ def book_parts(
     tracking = tracking_for(
         line, received, batch, expiry, expiry_cleared=expiry_cleared
     )
+    if whole_count:
+        parts = merged(
+            [
+                replace(
+                    part,
+                    batch_number=tracking[0],
+                    expiry_date=tracking[1],
+                    rejected_expiry_date=rejected or part.rejected_expiry_date,
+                )
+                if _leaves_open(part, *tracking)
+                else part
+                for part in parts
+            ]
+        )
     added = total - received
     at = next(
         (

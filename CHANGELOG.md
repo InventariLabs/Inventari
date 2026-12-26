@@ -345,6 +345,9 @@ under each release's tag:
   early kept the planned date, so the register filed them in a month, or a year,
   still to come while the sales report counted them today. Documents already
   completed keep their date and number.
+- When a delivery is received on a phone, the lot and expiry date typed on a
+  product's card cover its whole count. Pieces scanned before the lot was typed
+  were booked without one. Goods already counted under another lot keep theirs.
 - A line of a shopping list ticked by mistake and unticked again returns to its
   place instead of moving to another one, also after a reload. The API reads
   the lines in the same order, most urgent first and then oldest first, and a

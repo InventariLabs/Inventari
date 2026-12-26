@@ -2890,6 +2890,28 @@ describe("the lot and expiry fields on a phone card", () => {
     });
   });
 
+  it("sends a typed lot for the whole count, the scanned pieces included", async () => {
+    const bodies = serveStarted(null, { received_quantity: 1 });
+    // Naming a lot over goods the line holds reads the lots back.
+    server.use(
+      http.get(`${BASE}/session-1`, () => HttpResponse.json(session([]))),
+    );
+    const user = userEvent.setup();
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", {
+      name: "Thermal paste 4 g",
+    });
+    await user.type(within(card).getByLabelText("Lot"), "CH-4711");
+    await user.click(screen.getByRole("button", { name: /Correct, finish/ }));
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({
+      batch_number: "CH-4711",
+      whole_count: true,
+    });
+  });
+
   it("says beside a typed lot that a lot on record does not take the suggested date", async () => {
     serveStarted(suggestedExpiry());
     const user = userEvent.setup();
