@@ -222,13 +222,16 @@ for (const viewport of VIEWPORTS) {
           stripHeight,
           `${language.code} strip is ${stripHeight} px tall at ${width} px`,
         ).toBeLessThanOrEqual(viewport.strip);
-        // The way to write to us is a button one can see: a thumb's target on a
-        // phone, no taller than a line of links on a desktop.
+        // The way to write to us is a button one can see: a thumb's target under
+        // a finger, no taller than a line of links with a mouse.
         const writeToUs = strip.getByRole("button", {
           name: language.writeToUs,
         });
         const { height: writeHeight } = (await writeToUs.boundingBox())!;
-        expect(writeHeight).toBe(isPhone ? 44 : 24);
+        const coarsePointer = await page.evaluate(
+          () => matchMedia("(pointer: coarse)").matches,
+        );
+        expect(writeHeight).toBe(isPhone || coarsePointer ? 44 : 24);
         if (!isPhone) {
           // A desktop keeps the strip one row tall, under the bar as the page scrolls.
           expect(position).toBe("sticky");
