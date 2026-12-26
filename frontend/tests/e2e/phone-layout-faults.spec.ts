@@ -61,7 +61,7 @@ function expectInsideViewport(
  * body above both. The scan page is the only page that shares the phone bar.
  */
 async function expectMoreSheetAboveScanner(page: Page) {
-  const more = page.getByRole("button", { name: "More" });
+  const more = page.getByRole("button", { name: "More", exact: true });
   await expect(more).toBeVisible({ timeout: 15000 });
   await more.click();
   await expect(more).toHaveAttribute("aria-expanded", "true");
