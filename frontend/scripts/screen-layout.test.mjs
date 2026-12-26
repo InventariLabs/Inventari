@@ -2,9 +2,11 @@
  * What the layout check does with what the browser measured: the key a fault
  * is reported by, and the sorting against the exceptions.
  */
+import { EventEmitter } from "node:events";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { faultKey, judgeFaults, unopenedLine } from "./screen-layout.mjs";
 import { visitWithRetry } from "./screen-layout-retry.mjs";
@@ -121,6 +123,125 @@ describe("the screens the check opens", () => {
 });
 
 describe("visitWithRetry", () => {
+  const job = { screen: "/launcher" };
+  let warn;
+  beforeEach(() => {
+    warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => warn.mockRestore());
+
+  /** A page with the events the retry listens to, and `methods` on top. */
+  const fakePage = (methods) => {
+    const main = { url: () => "chrome-error://chromewebdata/" };
+    return Object.assign(new EventEmitter(), {
+      mainFrame: () => main,
+      ...methods,
+    });
+  };
+
+  /**
+   * A browser that drops the first `drops` loads. As in Chromium, a dropped load
+   * is reported first and its error page opens later, interrupting any load
+   * started in between.
+   */
+  const droppingBrowser = (drops) => {
+    const events = [];
+    let loads = 0;
+    let errorPageDue = false;
+    const load = async (name) => {
+      if (errorPageDue) {
+        events.push(`${name} interrupted`);
+        throw new Error(
+          `page.${name}: interrupted by another navigation to "chrome-error://chromewebdata/"`,
+        );
+      }
+      loads += 1;
+      if (loads > drops) {
+        events.push(`${name} loaded`);
+        return;
+      }
+      events.push(`${name} dropped`);
+      errorPageDue = true;
+      setTimeout(() => {
+        errorPageDue = false;
+        events.push("error page");
+        page.emit("framenavigated", page.mainFrame());
+      }, 5);
+      throw new Error(`page.${name}: net::ERR_NETWORK_CHANGED (load ${loads})`);
+    };
+    const page = fakePage({
+      goto: () => load("goto"),
+      reload: () => load("reload"),
+      waitForLoadState: async () => events.push("wait"),
+    });
+    return { page, events };
+  };
+
+  it("lets the browser's error page open before the next load", async () => {
+    const { page, events } = droppingBrowser(1);
+
+    await visitWithRetry({ page }, job, () => page.goto());
+
+    expect(events).toEqual([
+      "goto dropped",
+      "error page",
+      "wait",
+      "reload loaded",
+      "goto loaded",
+    ]);
+    expect(page.listenerCount("framenavigated")).toBe(0);
+  });
+
+  it("lets the error page of a dropped reload open too", async () => {
+    const { page, events } = droppingBrowser(2);
+
+    await visitWithRetry({ page }, job, () => page.goto());
+
+    expect(events).toEqual([
+      "goto dropped",
+      "error page",
+      "wait",
+      "reload dropped",
+      "error page",
+      "wait",
+      "goto loaded",
+    ]);
+  });
+
+  it("fails with the browser's own error when every load is dropped", async () => {
+    const { page, events } = droppingBrowser(Infinity);
+
+    await expect(
+      visitWithRetry({ page }, job, () => page.goto()),
+    ).rejects.toThrow("net::ERR_NETWORK_CHANGED (load 3)");
+
+    expect(events.filter((event) => event === "goto dropped")).toHaveLength(2);
+    const printed = warn.mock.calls.map(([line]) => line);
+    expect(printed).toHaveLength(2);
+    expect(printed[0]).toContain("/launcher");
+    expect(printed[0]).toContain("net::ERR_NETWORK_CHANGED (load 1)");
+  });
+
+  it("goes on when a dropped load opens no error page", async () => {
+    vi.useFakeTimers();
+    try {
+      const page = fakePage({
+        reload: async () => {},
+        waitForLoadState: async () => {},
+      });
+      let attempts = 0;
+      const pending = visitWithRetry({ page }, job, async () => {
+        attempts += 1;
+        if (attempts === 1) throw new Error("page.goto: net::ERR_ABORTED");
+        return "opened";
+      });
+      await vi.runAllTimersAsync();
+      await expect(pending).resolves.toBe("opened");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   const navigationFailure = () =>
     new Error(
       "page.evaluate: Execution context was destroyed, most likely because of a navigation",
@@ -132,16 +253,16 @@ describe("visitWithRetry", () => {
     const load = new Promise((resolve) => {
       releaseLoad = resolve;
     });
-    const page = {
+    const page = fakePage({
       waitForLoadState: async () => {
         events.push("wait");
         await load;
       },
       reload: async () => events.push("reload"),
-    };
+    });
     let attempts = 0;
     const faults = new Map([["/ @1440: row", "shifted"]]);
-    const pending = visitWithRetry({ page }, {}, async () => {
+    const pending = visitWithRetry({ page }, job, async () => {
       events.push("visit");
       attempts += 1;
       if (attempts === 1) throw navigationFailure();
@@ -161,12 +282,12 @@ describe("visitWithRetry", () => {
 
   it("recovers when an ordinary failure is followed by a navigation", async () => {
     const events = [];
-    const page = {
+    const page = fakePage({
       waitForLoadState: async () => events.push("wait"),
       reload: async () => events.push("reload"),
-    };
+    });
     let attempts = 0;
-    const faults = await visitWithRetry({ page }, {}, async () => {
+    const faults = await visitWithRetry({ page }, job, async () => {
       attempts += 1;
       if (attempts === 1) throw new Error("network changed");
       if (attempts === 2) throw navigationFailure();
@@ -180,12 +301,12 @@ describe("visitWithRetry", () => {
 
   it("keeps a persistent navigation failure bounded and fatal", async () => {
     const events = [];
-    const page = {
+    const page = fakePage({
       waitForLoadState: async () => events.push("wait"),
       reload: async () => events.push("reload"),
-    };
+    });
     let attempts = 0;
-    const pending = visitWithRetry({ page }, {}, async () => {
+    const pending = visitWithRetry({ page }, job, async () => {
       attempts += 1;
       throw navigationFailure();
     });
@@ -197,12 +318,12 @@ describe("visitWithRetry", () => {
 
   it("keeps the existing two attempts for an ordinary browser failure", async () => {
     const events = [];
-    const page = {
+    const page = fakePage({
       waitForLoadState: async () => events.push("wait"),
       reload: async () => events.push("reload"),
-    };
+    });
     let attempts = 0;
-    const pending = visitWithRetry({ page }, {}, async () => {
+    const pending = visitWithRetry({ page }, job, async () => {
       attempts += 1;
       throw new Error("browser crashed");
     });
