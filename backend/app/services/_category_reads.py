@@ -12,51 +12,19 @@ def _merge_field_definitions(
     existing: list[dict[str, Any]] | None,
     update: list[dict[str, Any]] | None,
 ) -> list[dict[str, Any]]:
-    """Merge field_definitions while preserving is_system flags.
+    """Merge the field_definitions of a category *update*.
 
-    This is the merge of a category *update* and the home of the label rule.
-    The merge of a module's declared fields (label taken from the manifest)
-    is ``_merge_declared_field_definitions`` in ``app/core/_base_module.py``.
+    (Declared module fields are merged by ``_merge_declared_field_definitions`` in
+    ``app/core/_base_module.py``.)
 
-    - System fields (is_system=True) from the existing list are retained even if
-      absent from the update list — they cannot be removed by users.
-    - User-supplied fields are added or merged on top by key.
-    - Users cannot grant is_system=True to new or existing fields.
+    An incoming entry patches the stored one of its ``key``: it overrides the keys
+    it carries and keeps the rest. ``label: None`` carries no name and erases
+    nothing; ``''`` names a field blank. Users cannot grant ``is_system``.
 
-    The entry rule: an incoming entry is a patch, not a replacement. It
-    overrides the keys it carries and leaves the rest as stored — so an
-    entry that changes ``type`` or ``required`` and names no ``label`` keeps
-    the stored name instead of erasing it, and need not echo the stored
-    label back to be allowed to edit at all. ``label: None`` carries no
-    name either (it is the schema's own "unset", and full-model serializers
-    always send it), so it does not erase; naming a field blank is
-    ``label: ''``. Only a label the entry actually *says* is compared with
-    the stored one — by the lock one call up, not here.
-
-    The label lock itself: this merge enforces none. The lock lives one call
-    up, in ``update_category`` (``_category_writes``), which refuses a
-    payload that renames a system field *before* this function runs — so by
-    the time a system field reaches the merge, its label is either the
-    stored one (payload omitted the name, stored definition passes its name
-    through) or byte-identical to the stored one (the caller has already
-    verified the payload's copy). A user field's label is the user's own
-    words and merges verbatim — there is nothing to translate and nothing
-    to lock.
-
-    The deletion rule — the resolution, recorded because the pin looks like
-    a swallow: there is no delete verb for a system field in this contract,
-    so omission is silence about one, not a command to remove one. This
-    list is the roster of the client's own fields; its entries edit what
-    they name and its omissions drop what the client owns. A system field
-    is neither — its name AND its presence belong to the catalog
-    (``is_system`` is the catalog's flag), and nothing in a payload can say
-    "this one goes" any more than it can say "this one is renamed" (which
-    ``update_category`` refuses). Keeping the field and answering 200 with
-    it still in the body is the truth: the write did not touch it. A
-    refusal would invent a deletion the payload never made, and would force
-    every client to echo the whole catalog roster to change one field's
-    type — the very echo this contract must not require. The screen keeps
-    the same rule from its side: a system field's row has no remove control.
+    Omitting a user's field drops it, but system fields are kept: there is no
+    delete verb for them, and refusing would make every client echo the whole
+    catalog. Their label is locked one call up, in ``update_category``, which
+    refuses a rename before this runs.
     """
     if update is None:
         return existing or []
@@ -64,8 +32,7 @@ def _merge_field_definitions(
     existing_by_key: dict[str, dict[str, Any]] = {f['key']: f for f in (existing or [])}
     result: dict[str, dict[str, Any]] = {}
 
-    # Apply user's update as a patch over the stored entry, stripping any
-    # attempted is_system grants.
+    # Patch over the stored entry, stripping any attempted is_system grant.
     for field in update:
         key = field['key']
         prior = existing_by_key.get(key)
@@ -112,16 +79,10 @@ async def count_items_per_category_async(
 ) -> dict[UUID, int]:
     """How many products each category holds, keyed by category id.
 
-    A product is counted once however many records it has: a tin held on
-    three shelves and in two batches is five records and one product, and the
-    card says "products". A record without a catalogue card is its own
-    product. With *per_record*, every live record counts once: a screen whose
-    rows are physical things (assets) counts each one, however many share a
-    catalogue card.
-
-    One grouped query rather than a count per card: a list of 76 categories
-    would otherwise be 76 round trips. Categories nobody filed anything under
-    are absent from the result — callers default them to zero.
+    A product counts once however many records it has; a record without a
+    catalogue card is its own product. With *per_record* every live record counts,
+    for screens whose rows are physical things (assets). Categories with nothing
+    filed are absent: callers default them to zero.
     """
     counted = (
         func.count(Item.id)
@@ -159,13 +120,8 @@ async def get_by_id_async(
 async def existing_category_ids_async(
     db: AsyncSession, organization_id: UUID, category_ids: set[UUID]
 ) -> set[UUID]:
-    """Return the subset of *category_ids* visible to *organization_id*.
-
-    The batch twin of ``get_by_id_async``'s existence question, with its
-    exact semantics (the organization's own plus the system catalogue) —
-    one query, so a write validating a list of references does not pay
-    per line.
-    """
+    """The subset of *category_ids* visible to *organization_id*, in one query:
+    the batch form of ``get_by_id_async``."""
     if not category_ids:
         return set()
     rows = await db.scalars(
@@ -187,12 +143,10 @@ async def list_with_filters_async(
     include_inactive: bool = False,
     claimed_tags: set[str] | None = None,
 ) -> list[Category]:
-    """List categories visible to *organization_id* with optional filters.
+    """List system and organization categories.
 
-    Includes system categories (``organization_id IS NULL``) and org-specific
-    ones.  When *claimed_tags* is provided, categories whose ``context_tag`` is
-    in that set are excluded (module-context isolation).  Inactive categories
-    are filtered unless requested.
+    Those whose ``context_tag`` is in *claimed_tags* are excluded (module-context
+    isolation), and inactive ones unless requested.
     """
     from sqlalchemy import ColumnElement
 

@@ -1,10 +1,10 @@
 """
 SystemSettingsService — CRUD for global system settings.
 
-Every read goes to the database (primary-key lookup): a per-process cache would
-hide a write made by one gunicorn worker from the others for its whole TTL.
+Reads are not cached: a per-process cache would hide one gunicorn worker's write
+from the others for its TTL.
 
-Keys stored in system_settings table:
+Keys in the system_settings table:
   model_pricing        — per-model LLM cost table (input/output per 1k tokens)
   default_org_limits   — default AI/item/member limits for new organizations
 """
@@ -22,7 +22,7 @@ from app.models.system_setting import SystemSetting
 
 logger = get_logger(__name__)
 
-# Default values seeded at migration time — these are fallback if DB is empty
+# Fallbacks for when the database has no value.
 DEFAULT_MODEL_PRICING: dict[str, dict[str, Any]] = {
     'google/gemini-2.0-flash-001': {'input_per_1k': 0.000075, 'output_per_1k': 0.0003},
     'google/gemini-2.0-flash-exp:free': {'input_per_1k': 0.0, 'output_per_1k': 0.0},
@@ -63,7 +63,6 @@ async def get_setting_async(db: AsyncSession, key: str, default: Any = None) -> 
 
 
 async def get_default_org_limits_async(db: AsyncSession) -> dict[str, Any]:
-    """Async: return default org limits from system settings."""
     return cast(
         dict[str, Any],
         await get_setting_async(db, 'default_org_limits', DEFAULT_ORG_LIMITS),
@@ -71,7 +70,6 @@ async def get_default_org_limits_async(db: AsyncSession) -> dict[str, Any]:
 
 
 async def get_model_pricing_async(db: AsyncSession) -> dict[str, dict[str, Any]]:
-    """Async: return model pricing from system settings."""
     return cast(
         dict[str, dict[str, Any]],
         await get_setting_async(db, 'model_pricing', DEFAULT_MODEL_PRICING),
@@ -108,7 +106,6 @@ async def estimate_cost_async(
 
 
 async def get_all_settings_async(db: AsyncSession) -> list[dict[str, Any]]:
-    """Async: return all system settings."""
     rows = (await db.scalars(select(SystemSetting))).all()
     return [
         {

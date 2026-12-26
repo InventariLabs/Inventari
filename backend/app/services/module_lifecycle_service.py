@@ -1,26 +1,9 @@
-"""Async module lifecycle executor.
+"""Async executor of module enable/disable hooks.
 
-Runs enable/disable hooks for a batch of modules in the correct
-dependency order. Shared between the existing onboarding flow and the
-new profile switch service.
-
-Design:
-
-* The executor is **async-only** (per repo Sync/Async Rule).
-* Transaction ownership stays at the caller's level — the executor
-  never commits. It may flush (modules are free to write inside their
-  hooks) but never ends a transaction.
-* Event emission also stays at the caller — the executor does not
-  touch ``event_bus``.
-* Enable runs in the order of ``module_names`` (caller must pass
-  topological order so dependencies are enabled before dependents).
-* Disable runs in reverse order so dependents are disabled before
-  dependencies.
-* Both ``on_enable`` and ``on_disable`` may be sync OR async; the
-  executor awaits them if they return a coroutine.
-* Errors are surfaced as ``ModuleLifecycleError`` so the caller can
-  trigger a rollback.
-
+It never commits (hooks may flush) and emits no events: both are the caller's.
+The caller passes modules in topological order; disable runs them reversed.
+``on_enable`` and ``on_disable`` may be sync or async. Any hook failure is a
+``ModuleLifecycleError``, so the caller can roll back.
 """
 
 from __future__ import annotations
@@ -38,18 +21,12 @@ from app.core.module_identity import module_scope
 async def grant_default_permissions(
     module: BaseModule, organization_id: UUID, db: Any
 ) -> None:
-    """Give the module's declared permissions to the roles it names.
+    """Add the module's declared permissions to the organization's roles named in
+    their ``default_roles``.
 
-    A manifest permission with ``default_roles: ["manager"]`` lands on this
-    organization's role called ``manager``, if it has one. Roles are never
-    created here: inventing an org-wide role as a side effect of enabling a
-    module would be a surprising grant of authority. Where no role matches, the
-    permission stays unassigned and only admins (who bypass permission checks)
-    can use the feature until someone grants it explicitly.
-
-    Idempotent — enabling a module twice does not duplicate entries, and a
-    permission an admin deliberately removed is re-added only if the module is
-    enabled again.
+    Roles are never created here (that would grant authority by surprise), so an
+    unmatched permission stays with admins until granted. Idempotent; one an
+    admin removed comes back only if the module is enabled again.
     """
     wanted = [p for p in module.metadata.permissions if p.default_roles]
     if not wanted:
@@ -75,8 +52,7 @@ async def grant_default_permissions(
             role = roles.get(role_name)
             if role is None or perm.key in (role.permissions or []):
                 continue
-            # Reassign rather than append: JSONB columns are not mutation-tracked,
-            # so an in-place append would never reach the database.
+            # Reassign: JSONB is not mutation-tracked, an in-place append is lost.
             role.permissions = [*(role.permissions or []), perm.key]
 
     await db.flush()
@@ -103,26 +79,20 @@ async def enable_modules_async(
     db: Any,
     user: Any | None = None,
 ) -> None:
-    """Run enable hooks for ``modules`` in dependency order.
+    """Run enable hooks for ``modules`` in the order given.
 
     Args:
-        modules: Registered module instances. The caller is responsible
-            for ordering them so dependencies appear before dependents.
+        modules: Module instances, dependencies before dependents.
         organization_id: Target organization ID.
         db: Active ``AsyncSession``. The executor does NOT commit.
-        user: Optional ``UserContextDTO`` — passed to the module via
-            ``ModuleContext``. Required for modules whose ``on_enable``
-            accesses the user (e.g. Equipment).
+        user: Optional ``UserContextDTO`` for ``ModuleContext``; required by
+            modules whose ``on_enable`` uses it (e.g. Equipment).
 
-    Every enable path comes through here — onboarding, a profile switch, the
-    store's toggle and the demo seed — and each runs both hooks:
-    ``system_on_enable`` seeds what the module declares, then the module's own
-    ``on_enable``. Onboarding runs both as well, so a module that seeds in
-    ``on_enable`` reaches every onboarded organization.
+    Every enable path comes through here and runs both hooks:
+    ``system_on_enable`` seeds what the module declares, then ``on_enable``.
     """
     for module in modules:
-        # The hooks are the module's own code: run them under its identity so
-        # their settings/secret/event calls can speak for it.
+        # The hooks are module code: run them under its identity.
         with module_scope(module.metadata.name):
             await _enable_one_module(
                 module,
@@ -167,16 +137,13 @@ async def disable_modules_async(
     db: Any,
     user: Any | None = None,
 ) -> None:
-    """Run disable hooks for ``modules`` in reverse dependency order.
+    """Run disable hooks for ``modules`` in reverse order.
 
     Args:
-        modules: Registered module instances. The executor reverses
-            the order so dependents are disabled before their
-            dependencies.
+        modules: Module instances, dependencies before dependents.
         organization_id: Target organization ID.
         db: Active ``AsyncSession``. The executor does NOT commit.
-        user: Optional ``UserContextDTO`` — passed to the module via
-            ``ModuleContext``.
+        user: Optional ``UserContextDTO`` for ``ModuleContext``.
     """
     for module in reversed(list(modules)):
         with module_scope(module.metadata.name):

@@ -50,9 +50,8 @@ ALLOWED_EXTENSIONS = {
     '.xlsx',
 }
 
-#: What an item attachment may be. The extension list gates the filename as
-#: well as the declared type, because that is the promise the upload dialog
-#: on the item screen makes.
+#: What an item attachment may be. Extensions gate the filename too, as the
+#: item screen's upload dialog promises.
 ITEM_ATTACHMENT_POLICY = UploadPolicy(
     max_bytes=MAX_UPLOAD_SIZE,
     content_types=ATTACHMENT_CONTENT_TYPES,
@@ -150,24 +149,20 @@ class AttachmentService:
     ) -> ItemAttachment:
         """Validate an upload, store it, and create the attachment record.
 
-        Validation lives here rather than in the router so that every caller
-        gets it — a second caller added later cannot bypass the checks by not
-        repeating them. The rules themselves are ``ITEM_ATTACHMENT_POLICY``;
-        it raises ``FileTypeNotAllowedError`` (415),
+        Validation lives here, not in the router, so every caller gets it.
+        ``ITEM_ATTACHMENT_POLICY`` raises ``FileTypeNotAllowedError`` (415),
         ``FileSignatureMismatchError`` (400) or ``FileTooLargeError`` (413),
-        and the router maps those onto the codes in parentheses.
+        which the router maps to those codes.
 
-        The bytes go through file storage under ``<org>/attachments/``, the
-        same abstraction ``/uploads/`` serves from — whatever the backend. The
-        object is written before the row, and removed again when the row
-        cannot be, so a record never points at nothing. The journal entry
-        rides the row's commit: a file nobody can account for is not filed.
+        The bytes go to file storage under ``<org>/attachments/``, which
+        ``/uploads/`` serves on any backend. The object is written before the
+        row and removed if the row cannot be, so a record never points at
+        nothing. The journal entry commits with the row.
         """
         original_filename = os.path.basename(file.filename or 'unnamed')
         declared_type = file.content_type or 'application/octet-stream'
 
-        # Read once and keep the bytes: what we validate is exactly what we
-        # store, so the file cannot change between the check and the save.
+        # Read once: what is validated is exactly what is stored.
         content = await file.read()
         await file.seek(0)
 
@@ -203,8 +198,7 @@ class AttachmentService:
         )
         db.add(attachment)
         try:
-            # The router has just loaded the item in this session, so this is
-            # the identity map, not a second query.
+            # The router loaded the item in this session: no second query.
             item = await db.get(Item, item_id)
             await _journal_attachment(
                 db,
@@ -231,12 +225,10 @@ class AttachmentService:
     ) -> None:
         """Remove the record, then the stored object.
 
-        In that order: an object left behind by a failed delete is invisible
-        and harmless, a record left pointing at a deleted object is a 404
-        on the item screen. So the object goes only once the caller's
-        transaction has committed the delete. The journal entry goes in with
-        the row's removal: the file is gone for good, and the entry is all
-        that says it was there.
+        The object goes only after the caller's transaction commits: a leftover
+        object is harmless, a record pointing at a deleted one is a 404 on the
+        item screen. The journal entry commits with the removal and is all that
+        says the file was there.
         """
         stored_path = attachment.file_path
         await _journal_attachment(

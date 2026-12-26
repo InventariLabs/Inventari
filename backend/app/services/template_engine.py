@@ -93,13 +93,8 @@ _ALLOWED_TAGS = {
     'ul',
     'var',
     'wbr',
-    # Stylesheet blocks: the built-in templates (and their seeded copies)
-    # style the printout with a <style> block, and the criterion
-    # "renders correctly without any edits" demands the copy keep it. The
-    # CSS passes through untouched — the same posture the style *attribute*
-    # already has (nh3 does not sanitize CSS there either); WeasyPrint
-    # renders with a data-only URL fetcher, so a stylesheet cannot reach
-    # outside the PDF.
+    # The built-in layouts style the printout with <style>. Its CSS passes through,
+    # as in the style attribute; WeasyPrint's data-only fetcher keeps it inside.
     'style',
 }
 
@@ -120,18 +115,10 @@ _ALLOWED_ATTRIBUTES = {
 }
 
 
-#: The shell a full HTML document carries and a body fragment does not.
-#: A document-shaped template (the equipment protocol defaults, and any
-#: custom template modelled on them) keeps its shell through sanitization:
-#: a fragment sanitizer applied to a full document strips ``<!DOCTYPE>``,
-#: ``<html>``, ``<head>``, ``<meta charset>`` and ``<body>``, and the
-#: browser drops into quirks mode — different line heights, different
-#: table metrics — on the protocol the organization hands out by default.
-#: Ammonia parses fragments, so no tag vocabulary can make it keep the
-#: wrappers: the document pass below splits the shell off, cleans the
-#: head and the body as fragments, and re-wraps them with allowlisted
-#: attributes on ``<html>``/``<body>`` (a ``<body onload=...>`` must not
-#: survive its own re-wrap).
+#: A document-shaped template keeps its shell: a fragment sanitizer would strip
+#: ``<!DOCTYPE>``, ``<html>``, ``<head>`` and ``<body>`` and drop the browser into
+#: quirks mode. The document pass cleans head and body as fragments and re-wraps
+#: them with allowlisted attributes only (no ``<body onload>``).
 _DOCUMENT_HEAD_TAGS = {'meta', 'title'}
 
 _DOCUMENT_HEAD_ATTRIBUTES = {
@@ -150,34 +137,24 @@ _ATTRIBUTE_RE = re.compile(
 )
 
 
-#: The one place a ``data:`` URI is allowed: an image embedded in
-#: ``<img src>``. The printed Code128 (SVG) and QR (PNG) reach every print
-#: template this way, and so does the organization's logo in any format the
-#: logo upload takes (WebP included); nh3's default URL schemes have no
-#: ``data:``; without it the whole ``src`` vanishes and the printout comes out
-#: without either code. ``<img>`` never executes what it holds; the same URI
-#: in a link (``data:text/html``) is a document of its own, so everywhere
-#: else it is still dropped.
+#: ``data:`` is allowed only as an image in ``<img src>`` (printed codes, the
+#: logo), which never executes; a link could open a ``data:text/html`` document.
 _DATA_IMAGE_RE = re.compile(
     r'data:image/(?:png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]*'
 )
 
-#: The allowlisted attributes that hold a URL — the only ones a ``data:``
-#: document can hide in. Every other attribute is text: "Data:" is the
-#: Polish label for a date, and ``alt="Data: 14.10"`` is a caption, not a
-#: link. nh3 checks the scheme of ``href`` and ``src`` itself but not of
-#: ``cite``, so the filter below covers all three.
+#: Only these hold URLs; elsewhere "Data:" is text (Polish for date). nh3 checks
+#: the scheme of ``href`` and ``src`` but not of ``cite``.
 _URL_ATTRIBUTES = {'href', 'src', 'cite'}
 
-#: Control characters and spaces a URL parser drops from inside a scheme
-#: (``da\nta:`` is ``data:``), so the filter has to look past them too.
+#: URL parsers drop these from inside a scheme (``da\nta:`` is ``data:``).
 _URL_NOISE_RE = re.compile(r'[\x00-\x20]')
 
 _URL_SCHEMES = set(nh3.ALLOWED_URL_SCHEMES) | {'data'}
 
 
 def _only_data_images_in_img_src(tag: str, attribute: str, value: str) -> str | None:
-    """Attribute filter: keep ``data:`` only on an image's ``src``."""
+    """Keep ``data:`` only on an image's ``src``."""
     if attribute not in _URL_ATTRIBUTES:
         return value
     if _URL_NOISE_RE.sub('', value).lower().startswith('data:') and not (
@@ -222,13 +199,9 @@ def _reopen_tag(tag: str, raw_attributes: str, allowed: set[str]) -> str:
 def _sanitize_document(html: str, doctype: str | None) -> str:
     """Clean a full document and hand back a full document.
 
-    The head is cleaned with its own vocabulary (``meta``/``title`` beyond
-    the body's) because the HTML protocol endpoint serves this markup as a
-    page of its own, not only inside the sandboxed preview iframe — a
-    ``<script>`` hiding in the head must die like one in the body. What
-    sits between the shell's parts — stray markup before ``<html>``,
-    between ``</head>`` and ``<body>``, after ``</html>`` — is dropped or
-    cleaned rather than trusted: browsers fold it back into the document.
+    The head is cleaned too (plus ``meta``/``title``): the protocol endpoint
+    serves this as a page of its own. Markup between or after the shell's parts is
+    dropped or cleaned, since browsers fold it back in.
     """
     body = _BODY_SPAN_RE.search(html)
     if not body:
@@ -281,22 +254,13 @@ def _sanitize_document(html: str, doctype: str | None) -> str:
 
 
 def sanitize_html(body_html: str) -> str:
-    """Strip dangerous tags/attributes from user-authored HTML.
+    """Strip dangerous tags and attributes from user-authored HTML with nh3.
 
-    Uses nh3 (Rust-based HTML sanitizer) for robust protection against
-    XSS bypass techniques that regex-based approaches are vulnerable to.
+    Jinja spans are protected and restored verbatim, or nh3 would escape ``>``
+    inside them; the sandboxed engine is their boundary. This also keeps
+    ``{% include %}`` for ``inline_includes``, which runs after cleaning.
 
-    Jinja spans are protected before cleaning and restored verbatim
-    afterwards: nh3 escapes ``>`` in text nodes (``{% if x >= 0 %}`` would
-    become ``{% if x &gt;= 0 %}`` and fail to render with a
-    TemplateSyntaxError). A span is template code with the same trust level
-    as the HTML the author wrote around it — the sandboxed engine is the
-    actual boundary. The same treatment keeps ``{% include %}`` directives
-    alive for ``inline_includes``, which runs after cleaning.
-
-    A document-shaped input — a leading ``<!DOCTYPE>`` or a ``<body>`` tag
-    — goes through the document pass above, which returns a document
-    rather than a fragment.
+    Document-shaped input (``<!DOCTYPE>`` or ``<body>``) returns a document.
     """
     protected, spans = _stash_jinja_spans(body_html)
     doctype = _LEADING_DOCTYPE_RE.match(protected)
@@ -319,12 +283,9 @@ _JINJA_SPAN_RE = re.compile(r'\{%(?:.*?)%\}|{{(?:.*?)}}|{#(?:.*?)#}', re.DOTALL)
 
 
 def _stash_jinja_spans(body_html: str) -> tuple[str, list[tuple[str, str]]]:
-    """Replace Jinja spans with distinctive tokens so nh3 leaves them alone.
+    """Replace Jinja spans with per-call salted tokens so nh3 leaves them alone.
 
-    The token is salted per call so a collision with literal template text
-    is not something an author can arrange on purpose. Tokens inside content
-    nh3 removes entirely (e.g. a span inside <script>) vanish with it and
-    are never restored.
+    Tokens inside content nh3 removes (``<script>``) are never restored.
     """
     salt = secrets.token_hex(4)
     spans: list[tuple[str, str]] = []
@@ -345,13 +306,9 @@ def _never_less(self: Any, _other: Any) -> bool:
     return False
 
 
-# A value the check run was not given, which absorbs whatever is done to it.
-# A real document supplies the data a layout reads; the check supplies none (or
-# only an example), so an attribute, a call, arithmetic or a comparison on a
-# missing value must give a missing value back rather than fail — otherwise
-# the check would stop at the first ``{{ labels.footer }}`` and never reach the
-# rest of the layout. Built with ``type`` because Jinja's own operators are
-# typed as always raising, which a subclass cannot override.
+# A value the check run was not given: attributes, calls, arithmetic and
+# comparisons on it give a missing value instead of failing, so the whole layout
+# is checked. Built with ``type`` because Jinja types its operators as raising.
 _MissingValue = type(
     '_MissingValue',
     (ChainableUndefined,),
@@ -396,21 +353,15 @@ class TemplateEngine:
     """Shared Jinja2 sandboxed template engine for user-authored document templates."""
 
     def __init__(self, templates_dir: Path | None = None) -> None:
-        # An organization's own template resolves includes the same way a
-        # built-in does — its family's directory first, then the partials
-        # every family shares.
+        # Includes resolve from the family's directory, then the shared partials.
         from app.core.pdf_base_service import print_template_loader
 
-        # The core partials (print_header.html and friends) are a constant,
-        # not a parameter: an engine without a family directory still resolves
-        # {% include %} against them. A bare BaseLoader left the next caller
-        # no way to keep them.
+        # The core partials resolve even without a family directory.
         loader: BaseLoader = print_template_loader(templates_dir)
         self._env = sandbox.SandboxedEnvironment(
             loader=loader,
             autoescape=True,
-            # An empty value prints nothing, not the word "None": a partner
-            # without a tax id, an order without a supplier.
+            # An empty value prints nothing, not "None".
             finalize=_print_none_as_empty,
         )
         register_pdf_filters(self._env)
@@ -441,15 +392,10 @@ class TemplateEngine:
     ) -> None:
         """Refuse a body that cannot be compiled or rendered, naming its line.
 
-        Run on every save: a layout that fails fails every document printed
-        with it, and nothing at print time is left to say why. The body is
-        rendered the way a print renders it — through this engine's loader, so
-        an ``{% include %}`` resolves — on the module's example ``context``
-        (empty when it gives none), in which a missing
-        value (``document.number``, a filter handed nothing) neither stops the
-        render nor raises, so every line of the layout runs. What still fails
-        is the layout's own: a syntax error, an unknown filter, a missing
-        partial, ``{{ 1 / 0 }}``, ``{{ 'a' + 1 }}``.
+        Run on every save, as a print would render it, on the module's example
+        ``context``; missing values do not fail, so every line runs. What fails is
+        the layout's own: syntax, an unknown filter, a missing partial,
+        ``{{ 'a' + 1 }}``.
         """
         try:
             checking = self._env.overlay(undefined=_MissingValue)
@@ -462,21 +408,11 @@ class TemplateEngine:
             ) from exc
 
     def render(self, body_html: str | None, context: dict[str, Any]) -> str:
-        """Render template string with sandboxed Jinja2, then sanitize.
+        """Render with sandboxed Jinja2, then sanitize; empty for a None body.
 
-        Sanitization happens on the *rendered* output, not on the source:
-        a source-level nh3 pass reorders HTML around Jinja
-        spans — html5lib foster-parents text out of table context, so
-        ``{% for %}`` between ``<tbody>`` and ``<tr>`` ended up outside the
-        table and the seeded copy of a built-in layout was structurally
-        broken before it ever rendered. The rendered document has no Jinja
-        left, so cleaning it cannot mangle the template — and it is the
-        output that actually reaches the browser or the PDF.
-
-        If body_html is None, returns empty string.
-        When the engine was created with a templates_dir, ``{% include %}``
-        directives are resolved from the filesystem.  Otherwise body_html
-        must be a flat HTML string with no includes.
+        The *output* is sanitized, not the source: cleaning the source moves Jinja
+        out of table context. ``{% include %}`` resolves from the filesystem when
+        a templates_dir was given; otherwise the body must have none.
         """
         if not body_html:
             return ''

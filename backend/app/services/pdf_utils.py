@@ -1,8 +1,4 @@
-"""Shared PDF generation utilities.
-
-Consolidates Jinja2 filters, barcode generation, and partner address
-formatting used by both ``document_pdf_service`` and ``po_pdf_service``.
-"""
+"""Shared PDF helpers: Jinja filters, printed codes and partner addresses."""
 
 from __future__ import annotations
 
@@ -77,31 +73,20 @@ def filter_format_pct(value: Decimal | float | str | None, lang: str = 'en') -> 
 # ---------------------------------------------------------------------------
 # Printed code geometry
 # ---------------------------------------------------------------------------
-#
-# Two numbers decide whether a printed Code128 can be scanned: the module (the
-# width of the narrowest bar) and the bar height. They are set here, in
-# millimetres, and the image carries them as its intrinsic size — templates do
-# not scale it. Were it scaled, the image generated at 0.25 mm/module and stretched to a CSS
-# ``height`` would move both numbers at once, so raising the height would work
-# by accident, and lowering the bar to a sane height would narrow the modules back.
-#
-# ISO/IEC 15417 asks for a bar height of at least 6.35 mm or 15% of the symbol
-# length; 11 mm clears both for every number this app prints, at a third of
-# the ink the old 21 mm bar used.
+# A Code128 scans if its module (narrowest bar) and bar height are right. Both are
+# set here in mm and become the image's intrinsic size, which templates must not
+# scale. ISO/IEC 15417 asks for a height of at least 6.35 mm or 15% of the symbol
+# length.
 CODE128_MODULE_WIDTH_MM = 0.40
 CODE128_BAR_HEIGHT_MM = 11.0
-# The header column the codes live in. A number long enough to overflow it
-# narrows the module rather than running off the page — down to the floor,
-# never past it: a symbol that fits but cannot be read is worse than one that
-# overflows, so the floor is where fitting stops being the goal.
+# The header column for codes. A longer number narrows the module, never below the
+# floor: overflowing beats unreadable.
 CODE128_MAX_WIDTH_MM = 85.0
 CODE128_MIN_MODULE_WIDTH_MM = 0.25
 # Quiet zone, in modules, on each side (ISO/IEC 15417: at least 10).
 _CODE128_QUIET_MODULES = 10
 
-# A QR is read by a phone camera at arm's length; 0.6 mm per module is
-# comfortable for that, and the code grows with its payload instead of
-# packing more modules into a fixed square.
+# A phone camera reads this comfortably; the code grows with its payload.
 QR_MODULE_SIZE_MM = 0.6
 QR_MIN_SIZE_MM = 16.0
 QR_MAX_SIZE_MM = 20.0
@@ -109,11 +94,10 @@ QR_MAX_SIZE_MM = 20.0
 
 @dataclass(frozen=True)
 class PrintedCode:
-    """A code image together with the size it has to be printed at.
+    """A code image with the size it must print at.
 
-    ``data_uri`` is embeddable as-is; ``width_mm``/``height_mm`` are the
-    intrinsic size of the image, so a template that sets no CSS size prints it
-    correctly and one that sets an explicit size can state these numbers.
+    ``data_uri`` is embeddable; ``width_mm``/``height_mm`` are the intrinsic size,
+    so a template setting no CSS size prints it correctly.
     """
 
     data_uri: str
@@ -158,15 +142,10 @@ def generate_code128(
     max_width_mm: float = CODE128_MAX_WIDTH_MM,
     min_module_width_mm: float = CODE128_MIN_MODULE_WIDTH_MM,
 ) -> PrintedCode:
-    """Code128 as a vector image sized in millimetres.
+    """Code128 as an SVG sized in millimetres, sharp at any printer resolution.
 
-    SVG rather than PNG: the bars land on device pixels at whatever resolution
-    the printer works in, and the file is a tenth of the size.
-
-    The size is read back off the rendered canvas rather than predicted — the
-    quiet zone and the vertical margin are the renderer's business, and a
-    predicted number that drifts from the real one is how the geometry got
-    away from the templates in the first place.
+    The size is read off the rendered canvas: quiet zone and margins are the
+    renderer's.
     """
     svg, width_mm, height_mm = _render_code128_svg(
         value, module_width_mm, bar_height_mm
@@ -229,14 +208,9 @@ def generate_qr_base64(value: str) -> str:
 
 
 def country_name(code: str, lang: str = 'en') -> str:
-    """Localised name for an ISO 3166-1 alpha-2 code, falling back to the code.
+    """Localised name of an ISO 3166-1 alpha-2 code (Babel), else the input itself.
 
-    Resolved through Babel's CLDR territory tables ( follow-up): the
-       API accepts all 249 ISO codes, so the printed name must exist for every
-       one of them, in every supported language — a hand-maintained map of 40
-       codes printed a bare code (AE) for the other 209. ``lang`` falls back to
-       English like the label dictionaries. A value that is not a real code
-       (legacy free text) still prints as-is.
+    An unknown ``lang`` falls back to English.
     """
     locale = _BABEL_LOCALES.get(lang, _BABEL_LOCALES['en'])
     return locale.territories.get(code) or code

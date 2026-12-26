@@ -27,12 +27,7 @@ logger = get_logger(__name__)
 
 
 def generate_short_id(length: int = 6) -> str:
-    """Generate a random ``ORG-XXXXXX`` short id for an organization.
-
-    Public: relocated from ``app.api.organizations.generate_org_id`` so
-    Core services (e.g. ``bootstrap_service``) do not depend on the API
-    layer. Renamed to ``generate_short_id`` to match the column it fills.
-    """
+    """Generate a random ``ORG-XXXXXX`` short id for an organization."""
     chars = string.ascii_uppercase + string.digits
     return 'ORG-' + ''.join(secrets.choice(chars) for _ in range(length))
 
@@ -40,16 +35,11 @@ def generate_short_id(length: int = 6) -> str:
 async def seed_new_organization_async(
     db: AsyncSession, organization_id: UUID, user_id: UUID
 ) -> None:
-    """Give a freshly created organization its storage types and virtual places.
+    """Give a new organization its storage types and virtual places.
 
-    Storage types are owned by a tenant, so every organization needs its own
-    set from the moment it exists — SYSTEM in particular, which the virtual
-    places stand on. A profile chosen later adds its own types on top.
-
-    The virtual places (Consumed, Inventory Loss, Production) are made here
-    too, before anything can use stock up: a door that empties a record locks
-    its place's group with the shelf's, which it can only do for a place that
-    exists, and two operations making one at once would collide on its name.
+    Types are tenant-owned, and the virtual places stand on SYSTEM. Those places
+    are made up front: emptying a record locks its place's group with the
+    shelf's, and two operations creating one at once would collide on its name.
     """
     from app.seed_profiles.base import seed_neutral_storage_types
     from app.services.storage._defaults import ensure_virtual_locations_async
@@ -87,8 +77,7 @@ async def create_organization(
     creator.organization_id = organization.id
     creator.role = 'admin'
     await seed_new_organization_async(db, organization.id, creator.id)
-    # Founding a tenant is an access act the operator opens the journal to
-    # answer for: the entry rides the same transaction as the row.
+    # Founding a tenant is an access act; the entry shares the row's transaction.
     await log_action_async(
         db,
         organization_id=organization.id,
@@ -117,17 +106,10 @@ def _keep_the_ai_bindings(
 ) -> dict[str, Any]:
     """*incoming* with the AI purpose bindings put back as *stored* has them.
 
-    The organization's settings had two doors with two keys: this route,
-    which takes the settings block whole and asks for ``admin:access``, and
-    ``PUT /ai-connections/bindings``, which asks for ``org:settings:write``.
-    The block carries the bindings, so a custom role holding the one key
-    rebound the purposes the other key was meant to guard, and a screen
-    saving the block it had read before a binding was made rolled the binding
-    back. The bindings are now the second door's alone: whatever the request
-    carries in either of their homes — ``ai`` and the legacy
-    ``modules.<owner>.ai_default_connection_id`` — the stored value stays.
-    Everything else in the block is the organization's general settings, and
-    stays ``admin:access``'s.
+    This route takes the settings block whole under ``admin:access``, but the
+    bindings belong to ``PUT /ai-connections/bindings`` (``org:settings:write``),
+    and a stale save must not roll one back. Both their homes are restored:
+    ``ai`` and the legacy ``modules.<owner>.ai_default_connection_id``.
     """
     stored = stored or {}
     result = {**incoming}
@@ -182,13 +164,9 @@ async def apply_organization_update(
 def refuse_smtp_settings_in_demo(settings_blob: dict[str, Any] | None) -> None:
     """Refuse organization-level SMTP settings on the public demo.
 
-    A demo publishes its administrator login, so whoever is reading this is
-    that administrator: a saved host would be dialled by the demo server at
-    a stranger's request, and mail sent with it would escape the Mailpit
-    capture. The demo declares itself through ``settings.INVENTARI_DEMO``
-    (see ``docker-compose.demo.yml``); the send path ignores stored settings
-    for the same reason — see ``email_service._resolve_smtp_config``. Both
-    doors, one declaration.
+    The demo publishes its admin login, so a saved host would be dialled by the
+    demo server at a stranger's request, escaping the Mailpit capture. The send
+    path ignores stored settings too (``email_service._resolve_smtp_config``).
     """
     if not settings.INVENTARI_DEMO or not settings_blob:
         return
@@ -201,9 +179,7 @@ def changed_fields(
 ) -> dict[str, dict[str, Any]]:
     """Top-level keys whose value differs, as ``{'before': …, 'after': …}``.
 
-    Both sides arrive masked, so a changed SMTP password records that it
-    changed without recording what to. The audit entry names the settings an
-    administrator touched — "Permanent deletion" among them, so no change saves without a trace.
+    Both sides arrive masked, so no secret is recorded.
     """
     keys = set(before) | set(after)
     changed = {k for k in keys if before.get(k) != after.get(k)}
@@ -214,19 +190,14 @@ def changed_fields(
 
 
 def _address_line(address: dict[str, Any] | None) -> str | None:
-    """The address as one line a reader can take in, ``None`` when it is empty.
-
-    The journal's Detail column prints a string as it stands and an object as
-    raw JSON, and a street and a city are not a record to be read as one.
-    """
+    """The address as one line, ``None`` when empty; the journal would show an
+    object as raw JSON."""
     parts = [str(v).strip() for v in (address or {}).values() if v]
     return ', '.join(p for p in parts if p) or None
 
 
 def _audited_view(organization: Organization) -> dict[str, Any]:
-    # The tax ID, country and address are what every printed document says the
-    # organization is: a change to them is as much the journal's business as
-    # the name or the currency beside them.
+    # Printed documents state these, so a change to them is journalled too.
     return {
         'name': organization.name,
         'currency': organization.currency,
@@ -246,9 +217,8 @@ async def update_organization_audited(
 ) -> Organization:
     """Edit the organization's settings and journal what changed.
 
-    The SMTP block is validated on save, not only on test-email — otherwise
-    invalid values (bad port, malformed sender) persist silently. The row and
-    its audit entry share the caller's transaction.
+    SMTP is validated on save too, or a bad port or sender would persist. The row
+    and the journal entry share the caller's transaction.
     """
     refuse_smtp_settings_in_demo(org_in.settings)
     if org_in.settings and 'smtp' in org_in.settings:
@@ -288,11 +258,9 @@ async def set_organization_logo(
 ) -> None:
     """Point the organization at the logo stored at *path* (``None`` removes it).
 
-    The column write and its audit entry ride the caller's transaction, so an
-    audit failure takes the new ``logo_url`` back with it. The superseded file
-    is dropped last, once both rows are flushed. The column carries the
-    absolute storage path, hence the storage service rather than the
-    module-facing facade.
+    Column and journal entry ride the caller's transaction; the superseded file is
+    deleted last. The column holds the absolute storage path, hence the storage
+    service rather than the module-facing facade.
     """
     organization = await get_by_id_async(db, organization_id)
     if not organization:
@@ -310,8 +278,7 @@ async def set_organization_logo(
         target_id=organization.id,
         snapshot={'logo': 'uploaded' if path else 'removed'},
     )
-    # Replace: drop the previous file when it is a different path (e.g. a new
-    # extension), so the storage does not accumulate dead logos.
+    # Drop a previous file at another path (e.g. a new extension).
     if previous and previous != path:
         await FileStorageService().delete(previous)
 
@@ -328,9 +295,7 @@ async def create_default_locations(
     locations = await create_default_storage_locations_async(
         db, str(organization_id), str(user_id)
     )
-    # One entry per record, not one for the batch: the journal names each
-    # location the profile brought, and it rides the same transaction as the
-    # rows.
+    # One entry per location, in the same transaction as the rows.
     for location in locations:
         await log_action_async(
             db,

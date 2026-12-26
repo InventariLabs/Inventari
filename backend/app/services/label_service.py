@@ -30,10 +30,7 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-# Number of times generate_label_pool retries the whole batch when the
-# short_code UNIQUE constraint fires (defense-in-depth — should be rare
-# under the advisory lock, but covers edge cases like the transaction
-# being killed between SELECT and INSERT by a different session).
+# Whole-batch retries on a short_code collision, rare under the advisory lock.
 LABEL_POOL_MAX_RETRIES = 5
 
 
@@ -43,13 +40,10 @@ async def generate_short_code_async(
     max_attempts: int = 100,
     organization_id: UUID | None = None,
 ) -> str:
-    """Generates a short code unused by labels and locations.
+    """Generate a short code unused by labels and locations.
 
-    Both tables are unique per organization, so *organization_id* narrows the
-    search to the tenant the code is for — without it one tenant's rows would
-    keep shrinking every other tenant's code space. Omitting it falls back to
-    a table-wide search, which is stricter than the constraints require and
-    therefore always safe.
+    Both are unique per organization; without *organization_id* the whole table is
+    searched, which is stricter and so safe.
     """
     prefix = prefix.strip().replace('-', '').replace(' ', '').upper()
     for _ in range(max_attempts):
@@ -88,11 +82,8 @@ async def _draw_unused_short_codes_async(
 ) -> list[str]:
     """Draw *count* short codes free of both labels and locations.
 
-    Two statements for the whole batch rather than two per label: the codes
-    already taken under this prefix are read once, and the draw checks that set
-    in memory. The caller holds the per-prefix advisory lock, so nothing else
-    can take one of these between the read and the insert; the IntegrityError
-    retry above still covers the case where it somehow does.
+    The taken codes are read once per batch. The caller holds the per-prefix
+    advisory lock; its IntegrityError retry covers a collision anyway.
     """
     prefix = prefix.strip().replace('-', '').replace(' ', '').upper()
     like = f'{prefix}-%'
@@ -134,10 +125,8 @@ def _claimed_by_a_module(
 ) -> Select[Any]:
     """Keep the labels whose product one of *module_scopes* claims.
 
-    A module's read reaches the labels assigned to the module's records and
-    no others: the sheet draws the caption of the product a label is
-    assigned to, so the whole pool is the Core read's answer, not a module's.
-    An unassigned label belongs to no module and is dropped here too.
+    A module reads only labels assigned to its own records (the sheet prints the
+    product's caption), so unassigned ones drop out; the whole pool is Core's read.
     """
     if not module_scopes:
         return query
@@ -168,11 +157,8 @@ def _with_assigned_item(labels: list[LabelPool]) -> list[LabelPool]:
                 label.assigned_item.uom.symbol if label.assigned_item.uom else None
             )
             label.assigned_item_expiry = label.assigned_item.expiry_date
-            # What the label points at: the category the item is filed
-            # under, which a row about the label cannot know from the
-            # label's own purpose — a generic label assigned to an asset
-            # points at an asset, not at a product. The listing's
-            # joinedload carries the category for exactly this.
+            # The category's tag says what the label points at, which its own
+            # purpose cannot. The listing's joinedload carries the category.
             label.assigned_item_context_tag = (
                 label.assigned_item.category.context_tag
                 if label.assigned_item.category
@@ -191,14 +177,8 @@ class _CaptionSource(Protocol):
 
 
 def label_caption(label: _CaptionSource) -> str | None:
-    """What a person reads off the shelf.
-
-    A label's own description wins — somebody typed it for this label. With
-    none, the assigned product supplies one: its name, and the month and
-    year it expires where it has an expiry. The caption on the screenshots
-    that started this ("minced beef 8.2026") was typed by hand into the
-    description field while both halves of it were already on the record.
-    """
+    """What a person reads off the shelf: the label's own description, else the
+    assigned product's name, with its expiry month.year if it has one."""
     if label.description:
         return label.description
     name = getattr(label, 'assigned_item_name', None)
@@ -211,12 +191,8 @@ def label_caption(label: _CaptionSource) -> str | None:
 
 
 def _locked(stmt: Select[Any], for_update: bool) -> Select[Any]:
-    """*stmt* taking the row lock, read again past the session's copy.
-
-    ``populate_existing`` because a locking select otherwise hands back the
-    instance already in the session without its columns read again — the
-    state from before the wait.
-    """
+    """*stmt* with a row lock if asked, re-reading past the session's copy
+    (``populate_existing``), which holds the state from before the wait."""
     if not for_update:
         return stmt
     return stmt.with_for_update().execution_options(populate_existing=True)
@@ -231,15 +207,11 @@ async def _journal_binding_async(
     after: UUID | None,
     user_id: UUID | None,
 ) -> None:
-    """One entry for a label that changed the product it answers for.
+    """Journal a label that changed the product it answers for.
 
-    The entry reads the way every other one does (AUDIT.md, "A reference is
-    written with its name"): the label's code is its ``name``, the Target
-    column's answer, and each side that holds a product carries that product's
-    name beside the id — the id alone says nothing to the reader, and a freed
-    label is usually freed from a product since renamed or deleted. ``product``
-    is the card the call already holds; a side bound to another product is
-    named from its own row.
+    A reference is written with its name (AUDIT.md): the label's code is ``name``
+    and each side carries the product's name beside the id. *product* spares the
+    lookup for the side it matches.
     """
     if before == after:
         return
@@ -280,13 +252,9 @@ class LabelService:
     ) -> list[LabelPool]:
         """Generate a pool of N unique labels.
 
-        Concurrency: acquire pg_advisory_xact_lock keyed by (prefix) for the
-        duration of the batch, so two parallel requests for the same prefix
-        generate disjoint short_codes. The lock is released automatically at
-        the caller's commit/rollback. The retry loop is a defense-in-depth
-        measure for edge cases (e.g. lock-key collision across prefixes, or the
-        rare intra-batch random collision); each attempt runs in a savepoint so
-        a collision undoes only its own batch, never the caller's work.
+        A per-prefix ``pg_advisory_xact_lock``, held until the caller commits or
+        rolls back, keeps parallel batches disjoint. Each attempt runs in a
+        savepoint, so a collision never undoes the caller's work.
         """
         if user.organization_id is not None and request.target_location_id is not None:
             await ensure_org_visible_ids_async(
@@ -327,8 +295,7 @@ class LabelService:
             except IntegrityError as exc:
                 last_exc = exc
                 continue
-            # One statement for the whole batch. Refreshing per row turned a
-            # request for 500 labels into 500 more round trips.
+            # Reload the batch in one statement rather than refreshing each row.
             label_ids = [label.id for label in labels]
             if label_ids:
                 reloaded = (
@@ -422,9 +389,7 @@ class LabelService:
     async def unassign_label_async(
         db: AsyncSession, label: LabelPool, *, user_id: UUID | None = None
     ) -> LabelPool:
-        # Keep item.label_code consistent: clearing the binding on the LabelPool
-        # must also clear the cached FK on the Item, otherwise the Item keeps
-        # pointing at a label unassigned from it.
+        # Also clear the Item's cached label_code.
         from app.models.item import Item
 
         bound_to = label.item_id
@@ -456,9 +421,7 @@ class LabelService:
         *,
         user_id: UUID | None = None,
     ) -> LabelPool:
-        # Free any label assigned to this item before binding the
-        # new one, so the previous label does not become a permanent zombie
-        # (is_assigned stays True, item_id points nowhere).
+        # Free the item's previous label, or it stays is_assigned with no item.
         from app.models.item import Item
 
         item = await db.scalar(select(Item).where(Item.id == item_id))
@@ -555,9 +518,8 @@ class LabelService:
     ) -> LabelPool | None:
         """The label, or ``None``; ``for_update`` locks the row first.
 
-        A binding change locks the label before it reads the product it
-        journals as ``before``, so a concurrent change is waited for and read
-        rather than written over in the journal.
+        A binding change locks before reading the ``before`` product it journals,
+        so a concurrent change is waited for, not written over in the journal.
         """
         return cast(
             LabelPool | None,

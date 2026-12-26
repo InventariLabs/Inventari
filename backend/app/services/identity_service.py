@@ -31,15 +31,10 @@ from app.services.token_service import verify_token_async
 
 
 class _SessionToken(OAuth2PasswordBearer):
-    """The bearer token — unless the request carries an API key in its own header.
+    """The bearer token, unless the request carries an API key in its own header.
 
-    A request that sends only ``X-API-Key`` has no bearer token, and the
-    plain scheme would refuse it before the key is ever read.
-
-    A request with neither is refused here, in the coded envelope: the
-    scheme's own refusal (``auto_error``) was the framework's bare English
-    ``{"detail": "Not authenticated"}``, the one 401 of an authenticated
-    route a client could not branch on by ``code``.
+    A request with neither is refused here in the coded envelope, not with the
+    framework's bare ``Not authenticated``.
     """
 
     async def __call__(self, request: HTTPConnection) -> str | None:
@@ -51,7 +46,7 @@ class _SessionToken(OAuth2PasswordBearer):
         return token
 
 
-# The scheme keeps its published name: OpenAPI importers key on it.
+# OpenAPI importers key on this scheme name.
 oauth2_scheme = _SessionToken(
     tokenUrl='/api/v1/auth/login',
     scheme_name='OAuth2PasswordBearer',
@@ -66,11 +61,8 @@ _API_KEY_PERMISSIONS_ATTR = '_api_key_permissions'
 
 
 class InvalidApiKeyError(UnauthenticatedRejectionError):
-    """Always ``INVALID_API_KEY``; the sentence says what is wrong with the key.
-
-    A typo, a lapsed key and a revoked one each get their own sentence
-    (*reason*); any other refusal keeps the general one.
-    """
+    """Always ``INVALID_API_KEY``; *reason* picks the sentence (a typo, a lapsed or
+    a revoked key each have their own)."""
 
     def __init__(self, reason: str | None) -> None:
         super().__init__('invalid_api_key')
@@ -86,15 +78,11 @@ class InvalidApiKeyError(UnauthenticatedRejectionError):
 async def resolve_notification_user(
     user_id: UUID | str,
 ) -> tuple[UUID | None, UUID | None, bool]:
-    """Resolve a user's id, organization id, and blocked flag for the WebSocket.
+    """``(user_id, organization_id, is_blocked)`` for the WebSocket.
 
-    Opens a short-lived session — the WS endpoint must not hold a DB session
-    for the whole connection lifetime. Returns ``(user_id, organization_id,
-    is_blocked)``. ``user_id`` is None when the user does not exist or is
-    inactive (callers must refuse the connection in that case). The
-    organization is taken from the user record, never from a client-supplied
-    value. ``is_blocked`` is reported separately so the WS handler can
-    refuse a blocked-but-active user with a distinct close code.
+    A short-lived session, not held for the connection. ``user_id`` is None for a
+    missing or inactive user (refuse the connection). The organization comes from
+    the user record, never the client; a blocked user gets its own close code.
     """
     from app.database import AsyncSessionLocal
 
@@ -108,11 +96,8 @@ async def resolve_notification_user(
 
 
 def _note_request_country(user: User) -> None:
-    """Let a printed date follow the acting organization's country.
-
-    The organization is loaded with the user (``selectin``), so this costs no
-    query.
-    """
+    """Let printed dates follow the organization's country; the organization is
+    already loaded, so no query."""
     set_request_country(user.organization.country if user.organization else None)
 
 
@@ -122,16 +107,13 @@ async def get_current_user(
     api_key: str | None = Depends(api_key_header),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> User:
-    """
-    Fetch the currently logged in user based on the JWT token or an API key.
+    """The logged-in user, from the JWT or an API key.
 
-    A key travels in its own header. Sent as ``Authorization: Bearer`` it is
-    still honoured for one minor release — the response then carries a
-    ``Deprecation`` header (``app._middleware``) — and recognised there by its
-    prefix, the only way to tell it from a JWT in that header.
+    A key sent as ``Authorization: Bearer``, recognised by its prefix, is still
+    honoured for one minor release with a ``Deprecation`` header
+    (``app._middleware``).
     """
-    # Without the key's own header the scheme has already refused a request
-    # carrying no bearer token, so ``token`` is a string from here on.
+    # Without the key header the scheme already refused a missing bearer token.
     credential = api_key or token or ''
 
     # --- API Key flow ---
@@ -145,9 +127,8 @@ async def get_current_user(
         identity = await resolve_api_key(db, credential)
         if identity is None:
             raise InvalidApiKeyError(await explain_api_key_refusal(db, credential))
-        # A key issued for one job (a print agent, say) reaches only the
-        # endpoints that guard its scopes' permissions — refused here, before
-        # any route runs, because most reads ask for no permission at all.
+        # A scoped key reaches only the endpoints that guard its scopes'
+        # permissions; refused here, since most reads ask for no permission.
         if identity.scopes and not api_key_scopes_admit(
             identity.scopes, request.scope.get('route')
         ):
@@ -157,27 +138,20 @@ async def get_current_user(
         user = await db.get(User, identity.user_id)
         if not user or not user.is_active:
             raise UnauthenticatedRejectionError('api_key_owner_inactive')
-        # A blocked account keeps no credentials, machine ones included: the
-        # JWT path refuses it, so leaving API keys alive would make blocking a
-        # compromised account a partial measure.
+        # Blocking covers API keys too.
         if user.is_blocked:
             raise ForbiddenRejectionError(
                 'user_blocked',
                 reason=user.blocking_reason
                 or get_error_message('user_blocked_no_reason', get_current_lang()),
             )
-        # Enforce user-level revocation even for API keys: an admin who
-        # revokes a user's token family (e.g. on compromise) must also block
-        # API-key-authenticated requests, not only JWT ones.
+        # So does revoking the user's token family.
         if await token_blacklist.is_user_revoked(str(user.id)):
             raise UnauthenticatedRejectionError('token_invalid')
-        # Hand get_current_user_context what the key may do: the request acts
-        # with the key's own list, not its owner's. Not a mapped column, so it
-        # goes on the instance itself and dies with the request's session.
+        # The request acts with the key's list, not the owner's; kept on the
+        # instance, so it dies with the session.
         vars(user)[_API_KEY_PERMISSIONS_ATTR] = identity.permissions
-        # And name the credential to the journal: an entry written through
-        # this request is the key's work, not its owner's, and once the key is
-        # revoked the entry is the only thing that still ties the two.
+        # The journal names the key, which ties the entry to it after revocation.
         set_api_key_actor(
             identity.key_prefix, identity.name, is_assistant=user.is_assistant
         )
@@ -195,23 +169,13 @@ async def get_current_user(
 async def user_from_refresh_cookie(
     db: AsyncSession, refresh_token: str | None
 ) -> User | None:
-    """Resolve a user from the HttpOnly refresh_token cookie (read-only).
+    """The user of the HttpOnly refresh_token cookie, for media requests that
+    cannot send a bearer header. Never rotates or reissues tokens.
 
-    Browser-native requests (``<img>``, attachment download) cannot carry the
-    in-memory access token's ``Authorization: Bearer`` header. They do send the
-    refresh cookie, so media serving accepts it as a CDN-signed-cookie-
-    equivalent. This NEVER rotates or reissues tokens (unlike /auth/refresh) —
-    it only verifies the cookie to establish identity.
-
-    Returns None if the cookie is absent, malformed, expired, revoked, or the
-    user is inactive.
-
-    Unlike the ``/auth/refresh`` endpoint (which decodes with
-    ``verify_exp=False`` so it can read claims of a just-expired token before
-    rotating it), this function *authenticates* the request — so it MUST
-    honour ``exp``. An expired refresh cookie must not authenticate ``/uploads``
-    requests; otherwise a stale cookie acts as a perpetual bearer token for
-    media serving.
+    Returns None if the cookie is absent, malformed, expired, revoked, older than
+    a password change, not a refresh token, or the user is inactive, blocked or an
+    assistant. It authenticates, so unlike ``/auth/refresh`` it must honour
+    ``exp``.
     """
     if not refresh_token:
         return None
@@ -223,7 +187,7 @@ async def user_from_refresh_cookie(
             options={'verify_exp': True},
         )
     except jwt.ExpiredSignatureError:
-        # Expired refresh cookie must not authenticate media requests.
+        # An expired cookie must not authenticate.
         return None
     except jwt.PyJWTError:
         return None
@@ -234,19 +198,17 @@ async def user_from_refresh_cookie(
     # Only a refresh token belongs in this cookie.
     if payload.get('type') != 'refresh':
         return None
-    # Honour revocation (logout, token-family revoke) exactly like the bearer flow.
+    # Revocation (logout, token family) as in the bearer flow.
     if await token_blacklist.is_revoked(refresh_token):
         return None
     if await token_blacklist.is_user_revoked(user_id, session_id):
         return None
-    # The cookie must also die when the password changed after it was
-    # issued — otherwise a stolen cookie keeps serving media for 30 days.
+    # A password change kills the cookie too.
     if await token_blacklist.is_issued_before_credential_change(
         user_id, payload.get('iat')
     ):
         return None
-    # The organization is not needed to serve a file (its id is a column of
-    # the user), so the eager load that comes with the model is skipped.
+    # The organization is not needed to serve a file, so its eager load is skipped.
     user = await db.get(User, user_id, options=[lazyload(User.organization)])
     if user is None or not user.is_active or user.is_blocked or user.is_assistant:
         return None
@@ -270,8 +232,7 @@ async def _load_user_context(db: AsyncSession, current_user: User) -> UserContex
     organization = await _load_organization_dto(db, current_user)
 
     if key_permissions is not None:
-        # An assistant's keys carry no list of their own: each may do what the
-        # assistant may do at this moment, so narrowing it applies at once.
+        # An assistant's keys carry no list: they may do what it may do now.
         if current_user.is_assistant:
             key_permissions = frozenset(
                 await permissions_service.resolve_permission_strings_async(
@@ -281,20 +242,10 @@ async def _load_user_context(db: AsyncSession, current_user: User) -> UserContex
                     base_role=current_user.role,
                 )
             )
-        # The key's own list, chosen from its creator's permissions when it
-        # was issued — nothing of its owner's current grants.
-        #
-        # What keeps a key out of administration is that no list can hold
-        # `API_KEY_WITHHELD_PERMISSIONS`: every route asking for
-        # `org:settings:write` refuses a key — the AI connections, the
-        # equipment document templates, the SKU schema and the API key
-        # register — including the one somebody adds next month without
-        # reading this. Approvals, webhooks, invites and module toggles
-        # resolve the same way or through `get_current_admin_user`; the role
-        # is 'api_key', never 'admin', so the admin bypass in
-        # `has_permission` does not apply. The API key register keeps three
-        # explicit refusals of its own on top — a second lock on the door
-        # that issues the keys.
+        # Nothing of the owner's current grants. No key list can hold
+        # `API_KEY_WITHHELD_PERMISSIONS`, so every `org:settings:write` route
+        # refuses keys, and the role 'api_key' gets no admin bypass in
+        # `has_permission`. The API key register also refuses keys itself.
         system_perm_map = {p.value: p for p in SystemPermission}
         return UserContextDTO(
             id=current_user.id,
@@ -308,10 +259,7 @@ async def _load_user_context(db: AsyncSession, current_user: User) -> UserContex
             extra_permissions={p for p in key_permissions if p not in system_perm_map},
         )
 
-    # One resolution, shared with the fresh lookup modules make about
-    # somebody who is not on the request: role rows when there are any, the
-    # built-in level otherwise. Resolving it here as well is how the two
-    # answers drifted apart the last time.
+    # The same resolution as the fresh lookup modules make, so they cannot differ.
     perm_strings = await permissions_service.resolve_permission_strings_async(
         db,
         user_id=current_user.id,
@@ -346,14 +294,9 @@ async def get_current_user_context(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> UserContextDTO:
-    """Return a lightweight user context for module-facing endpoints.
+    """A lightweight user context for module-facing endpoints.
 
-    Loads permissions from DB roles assigned to the user.  Falls back to the
-    legacy role-string mapping if the user has no DB roles assigned (e.g.
-    during gradual migration or in test environments that seed users without
-    roles).
-
-    When the user authenticated via an API key, the role is overridden to
-    'api_key' and the permissions are the key's own list.
+    Permissions come from the user's DB roles, else the built-in level. With an
+    API key the role is 'api_key' and the permissions are the key's list.
     """
     return await _load_user_context(db, current_user)

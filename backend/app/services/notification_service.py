@@ -155,21 +155,13 @@ class NotificationService:
         meta_data: dict[str, Any] | None = None,
         exclude_user_id: UUID | None = None,
     ) -> list[Notification]:
-        """Persist in-app notifications for the instance's superusers.
+        """Persist in-app notifications for the instance's active superusers.
 
-        The readers of a request for access, which belongs to no
-        organization: its list, approval and refusal sit behind
-        ``get_superuser``, so the superusers are who can act on it. This
-        rings for superusers only, not for every ``role == 'admin'`` in every
-        organization: administrators would be told about a request they could
-        neither open nor decide, and about a person who had not asked them. An inactive
-        account cannot sign in to decide anything, so it is not told
-        either. ``exclude_user_id`` leaves out whoever made the act the notice
-        reports: a decision is news to the other superusers, not to the one
-        who has just taken it and was shown the result. ``title`` and
-        ``content`` accept a language table, resolved per superuser as
-        ``notify_org_admins_async`` does. Callers must commit, then call
-        ``core_api.notifications.publish_async(db, notifications)``.
+        For what belongs to no organization (a request for access): only
+        superusers can act on it, so organization admins are not told.
+        ``exclude_user_id`` leaves out whoever performed the act. ``title`` and
+        ``content`` accept a language table, resolved per superuser. Callers
+        commit, then call ``core_api.notifications.publish_async``.
         """
         query = select(User.id, User.preferred_language).where(
             User.is_superuser.is_(True), User.is_active.is_(True)
@@ -201,14 +193,10 @@ class NotificationService:
         key: NotificationDedupKey,
         since: datetime,
     ) -> bool:
-        """Return True if an unread notification exists for the org matching
-        the dedup key (``meta_data['type']`` + ``meta_data[key.ref_key]``),
-        created at or after ``since``.
+        """Whether an unread notification with this dedup key (``meta_data['type']``
+        and ``meta_data[key.ref_key]``) was created at or after ``since``.
 
-        Used by periodic workers to deduplicate alerts on a natural key
-        (org + reference + notification type + day) before inserting.
-        ``organization_id=None`` asks the same of the instance's superusers,
-        who hear what belongs to no organization.
+        ``organization_id=None`` asks among the instance's superusers.
         """
         audience = (
             User.is_superuser.is_(True)
@@ -233,12 +221,8 @@ class NotificationService:
     async def lookup_user_org_ids_async(
         db: AsyncSession, user_ids: list[UUID]
     ) -> dict[UUID, UUID | None]:
-        """Map user ids to their organization ids for the WS publish fan-out.
-
-        Column-level read: only ``id`` + ``organization_id`` are
-        fetched instead of full user rows. Deleted users are
-        omitted. Used by ``core_api.notifications.publish_async`` so the
-        public API never imports ``app.models.user`` directly.
+        """Map user ids to organization ids for the WS publish fan-out; deleted
+        users are omitted. Here so the public API need not import the User model.
         """
         if not user_ids:
             return {}
@@ -282,10 +266,8 @@ class NotificationService:
     ) -> int:
         """Mark the organization's unread notifications about one record read.
 
-        A notification points at a record through ``meta_data[ref_key]``. When
-        that record settles, the notices still asking for a decision on it have
-        nothing left to ask. Scoped to the organization through the recipient.
-        Returns the number of notifications changed.
+        ``meta_data[ref_key]`` names the record; once it settles they have nothing
+        left to ask. Returns the number changed.
         """
         org_users = select(User.id).where(User.organization_id == organization_id)
         result = await db.execute(
@@ -313,12 +295,9 @@ class NotificationService:
         db: AsyncSession,
         notifications: NotificationDTO | list[NotificationDTO] | None,
     ) -> None:
-        """Publish already-committed notifications to the WS hub via Redis.
-
-        Channels are ``notifications:user:{user_id}`` so each delivery is
-        scoped to a single recipient — no cross-user leak. Failures are logged
-        but never raised; the row is already persisted and the FE will refetch
-        on its next polling cycle.
+        """Publish already-committed notifications to the WS hub via Redis, on one
+        channel per recipient. Failures are logged, not raised: the row is stored
+        and the frontend refetches on its next poll.
         """
         if not notifications:
             return
@@ -372,20 +351,12 @@ class NotificationService:
         link: str | None = None,
         meta_data: dict[str, Any] | None = None,
     ) -> list[NotificationDTO]:
-        """Notify every member who administers *organization_id*.
+        """Notify every member who administers *organization_id*, custom roles
+        included (``permissions_service.administrators_async``).
 
-        An administrator is whoever holds the authority, not whoever carries
-        the role's name: the built-in level, and any custom role carrying
-        ``admin:access`` or ``system:config:write`` — see
-        ``permissions_service.administrators_async``. Every notice "for the
-        administrators" goes through here, so they all ask the same question.
-
-        ``title`` and ``content`` accept a language table; administrators are
-        then grouped by their ``preferred_language`` and each group gets the
-        text it can read.
-
-        Returns the persisted notifications so callers can pass them to
-        ``publish_async`` after their own ``db.commit()``.
+        ``title`` and ``content`` accept a language table, resolved by
+        ``preferred_language``. Returns the persisted notifications to pass to
+        ``publish_async`` after the caller's ``db.commit()``.
         """
         from app.services.user_service import UserService
 

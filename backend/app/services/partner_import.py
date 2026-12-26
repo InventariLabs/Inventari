@@ -1,14 +1,12 @@
 """Bulk partner import — XLSX/CSV rows into partners, once per partner.
 
-Every row goes through ``partner_service.create_async``, the door the form
-uses. A row is refused, with a reason, when it names a partner the
-organization already has: the same name in any letter case, or the same tax
-id (compared without spaces and punctuation), whether that partner sits in
-the database or a few rows up in the same file.
+Every row goes through ``partner_service.create_async``, like the form. A row
+naming a partner the organization already has is refused with a reason: the
+same name in any letter case, or the same tax id without spaces and
+punctuation, in the database or earlier in the file.
 
-A country may be written as its code or as its name in English or another
-maintained language. A row naming the company it belongs to is a contact
-person: it becomes part of that company, not a partner of its own.
+A country may be a code or a name in English or another maintained language.
+A row naming its company is a contact person and becomes part of that company.
 """
 
 import re
@@ -215,10 +213,9 @@ async def _attach_to_existing(
 ) -> bool:
     """Put the contacts onto the company the organization already has.
 
-    The first contact person fills an empty contact person; every one of them
-    becomes a line of the company's notes, the way it does for a company the
-    same file adds. ``False`` says the partner is gone, so the caller refuses
-    the rows by their company name.
+    The first fills an empty contact person; each becomes a line of the notes,
+    as for a company the file adds. ``False`` means the partner is gone, so
+    the caller refuses the rows by company name.
     """
     partner = await partner_service.get_async(db, org_id, partner_id, for_update=True)
     if partner is None:
@@ -230,8 +227,7 @@ async def _attach_to_existing(
     if lines:
         notes = partner.notes.split('\n') if partner.notes else []
         present = set(notes)
-        # A second upload of the same contact export must not write the same
-        # person into the notes again.
+        # A second upload of the same export must not add the same person again.
         added = list(dict.fromkeys(line for line in lines if line not in present))
         if added:
             changes['notes'] = '\n'.join([*notes, *added])
@@ -286,9 +282,8 @@ async def import_partners(
         imported += 1
         folded += len(contacts.pop(_name_key(partner_in.name), []))
 
-    # What is left belongs to a company this file did not add: it joins the
-    # company the organization already has, by the same name key the file
-    # matches with, or is refused by its company's name.
+    # What is left names a company this file did not add: it joins the one the
+    # organization has, by the same name key, or is refused by company name.
     for rows in contacts.values():
         partner_id = known.ids.get(_name_key(rows[0][1]))
         if partner_id is not None:

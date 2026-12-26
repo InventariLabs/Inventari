@@ -1,15 +1,7 @@
 """Applying a product profile's ``module_config`` — with a journal entry.
 
-Two paths apply a profile to an organization: first-run onboarding
-(``onboarding_service``) and a later switch (``profile_switch_service``).
-Both wrote the declared configuration straight into ``organization.settings``,
-so an organization could leave a switch with different approval thresholds
-and warning windows while the journal named nothing but the profile id — and
-the onboarding wizard named nothing at all.
-
-The write is one shape and lives here once. The journal entry is built from
-the same place and not from each caller: an audit trail every caller has to
-remember is the shape that lost it.
+Onboarding and a later profile switch both apply one, so the write and its
+journal entry live here and no caller can forget the entry.
 """
 
 from __future__ import annotations
@@ -51,16 +43,13 @@ async def apply_profile_module_config_async(
 ) -> list[str]:
     """Write a profile's per-module configuration, journaling what moved.
 
-    Each namespace goes through the shared settings API and, when the stored
-    values actually moved, earns the journal entry the settings screen
-    already writes: the module as the target, the keys that changed with
-    secret leaves masked. Configuration a module cannot take — a schema-less
-    module, a value the schema refuses — is skipped with a warning, and the
-    module is still enabled with its own defaults.
+    A namespace whose stored values changed gets the journal entry the settings
+    screen writes: the module as target, the changed keys, secrets masked. A
+    module with no schema, or a value the schema refuses, is skipped and logged,
+    and is still enabled with its defaults.
 
-    ``user_id`` is the actor the entry is written under; ``None`` is the
-    honest answer for the non-product callers and journals nothing under
-    anybody's name.
+    ``user_id`` is the entry's actor; ``None``, for non-product callers, names
+    nobody.
 
     Returns the modules whose stored settings changed.
     """
@@ -117,10 +106,8 @@ async def apply_profile_module_config_async(
             )
             continue
 
-        # ``write_module_settings_async`` shallow-merges the payload into the namespace,
-        # so the record it leaves behind is known here without re-reading it
-        # — and without assuming the caller's instance is the one the
-        # settings API happened to load.
+        # The write shallow-merges, so the stored record is known without
+        # re-reading, or assuming this instance is the one the write loaded.
         after = {**before, **cleaned}
         change = ModuleService.settings_change_snapshot(
             module_name, schema, before, after
@@ -135,9 +122,8 @@ async def apply_profile_module_config_async(
             action=AuditAction.UPDATE,
             target_type=AuditTargetType.MODULE,
             target_id=organization.id,
-            # ``subject`` is what tells this entry from a hand edit of the
-            # same namespace on the settings screen — the two write the
-            # same keys and would otherwise read identically.
+            # ``subject`` tells this entry from a hand edit of the same keys on
+            # the settings screen.
             snapshot={
                 'name': module_name,
                 'subject': f'profile:{profile_id}',

@@ -42,14 +42,13 @@ _SORTABLE_COLUMNS = {
     'type': Partner.type,
 }
 
-# The pair this module's update entry draws its keys from: `before` and
-# `after` are cut from the payload, so every key is a field the schema and
-# the model share (backend/scripts/export_audit_snapshot_keys.py).
+# `before` and `after` are cut from the payload, so every key is a field the schema
+# and model share (backend/scripts/export_audit_snapshot_keys.py).
 AUDIT_PAYLOAD_SCHEMA = ('PartnerUpdate', 'Partner')
 
 
 def _identity(partner: Partner) -> dict[str, Any]:
-    """What names a partner in the journal, after the row itself is gone."""
+    """What names a partner in the journal once the row is gone."""
     return {'name': partner.name, 'type': partner.type, 'code': partner.code}
 
 
@@ -108,21 +107,15 @@ async def create_async(
 async def _flush_partner_async(
     db: AsyncSession, partner: Partner, changes: dict[str, Any] | None = None
 ) -> None:
-    """Write the partner, answering a lost race for its name or code as a refusal.
+    """Write the partner, turning a lost race for its name or code into a refusal.
 
-    The look in ``_check_unique_async`` and the write are two statements: two
-    requests that met the same new name or code both looked, found nothing and
-    wrote, and the second hit the organization's unique key. The savepoint
-    keeps the surrounding transaction usable, and the answer is the one a
-    request arriving a moment later gets from the look — not a 500.
-
-    *changes* are set on the row inside the savepoint: ``begin_nested`` flushes
-    what is pending before it opens, so a change set beforehand would be written
-    outside it and a lost race would end the whole transaction.
+    The uniqueness look and the write are two statements. The savepoint keeps the
+    surrounding transaction usable. *changes* are set inside it, because
+    ``begin_nested`` flushes what is pending before it opens.
     """
     changes = changes or {}
-    # Read before the savepoint: its rollback expires the row, and a lazy load
-    # in the handler below would be I/O outside the event loop's greenlet.
+    # Read before the savepoint: its rollback expires the row, and a lazy load in
+    # the handler would be I/O outside the greenlet.
     name = changes.get('name', partner.name)
     partner_type = get_partner_type_label(changes.get('type', partner.type))
     code = changes.get('code', partner.code)
@@ -130,9 +123,7 @@ async def _flush_partner_async(
         async with db.begin_nested():
             for field, value in changes.items():
                 setattr(partner, field, value)
-            # Added inside the savepoint, so that its rollback takes a row
-            # that lost the race out of the session with it; a no-op for a
-            # partner already there.
+            # Added inside the savepoint, so its rollback drops a losing new row too.
             db.add(partner)
             await db.flush()
     except IntegrityError as exc:
@@ -192,11 +183,9 @@ async def get_async(
 ) -> Partner | None:
     """The partner, or ``None``; ``for_update`` locks the row first.
 
-    A write locks it before it reads what it journals as ``before``: a
-    concurrent edit is then waited for and read, not overwritten in the
-    journal by the state from before it. ``populate_existing`` because a
-    locking select otherwise hands back the instance already in the session
-    without its columns read again.
+    Writes lock before reading what they journal as ``before``, so a concurrent
+    edit is waited for and read; ``populate_existing`` rereads an instance
+    already in the session.
     """
     stmt = select(Partner).where(
         Partner.organization_id == org_id, Partner.id == partner_id
@@ -211,15 +200,10 @@ async def display_names_by_ids_async(
     org_id: uuid.UUID,
     partner_ids: Iterable[uuid.UUID],
 ) -> dict[uuid.UUID, str]:
-    """The display name of each partner these ids name, in one query.
+    """Display names of the partners these ids name, in one query.
 
-    A screen printing a name beside a stored partner id asks for exactly
-    the ids it shows: one read for the page instead of a fetch per row,
-    and no walk of the organization's whole partner book to resolve a
-    handful. Deactivated partners answer too — a document filed under one
-    still prints the name it was filed with — and an id another
-    organization owns, or that is deleted, is simply absent, so the
-    caller falls back to the name it froze with the row itself.
+    Deactivated partners answer too; an id of another organization, or a deleted
+    one, is absent, so the caller falls back to the name it stored with the row.
     """
     ids = list(dict.fromkeys(partner_ids))
     if not ids:
@@ -239,14 +223,10 @@ async def display_names_by_ids_async(
 async def ids_named_like_async(
     db: AsyncSession, org_id: uuid.UUID, term: str
 ) -> list[uuid.UUID]:
-    """Ids of this organization's partners whose name contains *term*.
+    """Ids of this organization's partners whose name contains *term*, ignoring
+    case; deactivated ones included.
 
-    The read a screen asks to match a document by the partner it names: it
-    answers with ids only, for the caller's own query, instead of
-    materializing a partner list that a limit could truncate. Match is
-    case-insensitive on the name alone, and deactivated partners answer —
-    a document filed under a vendor that has since been retired still has
-    to be found by that vendor's name.
+    Ids only, for the caller's own query, so no limit can truncate the match.
     """
     pattern = f'%{escape_ilike(term)}%'
     rows = await db.scalars(
@@ -263,8 +243,8 @@ async def list_identified_by_async(
 ) -> list[Partner]:
     """The active partners whose whole name, code or tax number is *text*.
 
-    Case and the space around words do not matter, nor does the punctuation a
-    tax number is printed with. A part of a name matches nobody.
+    Ignores case, extra spaces and a tax number's punctuation; a part of a name
+    matches nobody.
     """
     wanted = ' '.join(text.split()).lower()
     if not wanted:
@@ -340,11 +320,7 @@ async def get_with_stats_async(
     org_id: uuid.UUID,
     partner_id: uuid.UUID,
 ) -> PartnerListItem | None:
-    """The partner with the counts its list row carries, or ``None``.
-
-    A partner opened by its address has no list row behind it; its page shows
-    the same numbers the list does, counted the same way.
-    """
+    """The partner with the counts of its list row, or ``None``."""
     partner = await get_async(db, org_id, partner_id)
     if partner is None:
         return None
@@ -357,48 +333,24 @@ async def _attach_document_stats_async(
     org_id: uuid.UUID,
     partners: list[Partner],
 ) -> list[PartnerListItem]:
-    """Attach per-partner document collaboration stats.
+    """Attach per-partner document and purchase-order stats.
 
-       One grouped query over ``documents`` for the page's partner ids.
-       Turnover and last activity count only COMPLETED documents — one whose
-       goods actually arrived or left: a document waiting for approval, a
-       confirmed one or a draft adds nothing, so an ordered but undelivered
-       document never reads as business already done. The document count
-       beside them lists every document that has left draft and was not
-       cancelled, the same set the Documents tab shows, so the number above
-       the tab matches its rows.
+    Turnover and last activity count only COMPLETED documents, where goods moved.
+    The document count takes every document that is neither DRAFT nor CANCELLED,
+    the set the Documents tab shows.
 
-       Turnover is the net of the partner's business, not a sum of
-       magnitudes. A document with no relation behind it — a receipt from a
-       supplier or a delivery to a customer — adds its total. The direction
-       then follows the chain: a return reverses the direction of the
-       document it returns, so a return to a supplier or from a customer
-       takes its total away and a return of that return adds it back. A
-       correction — an undo included, whether its relation says ``corrects``
-       or ``reverses`` — keeps the direction of the document it corrects,
-       and its own total already carries the sign of the difference it
-       records: correcting part of a receipt takes that part away, while
-       correcting a return puts the same part back. Cancelling a document
-       drops it from the count and the total without changing what its
-       returns and corrections were worth.
+    Turnover is net: an unrelated document adds its total, a return takes it
+    away (a return of a return adds it back), and a correction or undo
+    (``corrects`` or ``reverses``) keeps the direction of the document it
+    corrects, its total already being the signed difference. Cancelling a
+    document does not change what its returns and corrections are worth.
 
-       Turnover is summed per ``currency`` and never mixes currencies:
-       ``total_amount`` carries a total only when the partner's completed
-       documents fall under exactly one currency (an unknown/NULL currency
-       counts as a single group); a partner whose completed documents are
-       absent or carry no value has a total of zero; otherwise it stays
-       ``None`` so the UI can say "multiple currencies" instead of labelling
-       a mixed sum with the organization's currency. A confirmed document's
-       sum is NULL and is left out of this check, so its currency cannot make
-       a single-currency total read as mixed. ``turnover_currency`` names the
-       currency of a shown total so the UI labels the amount correctly.
+    Currencies never mix: ``total_amount`` is set when the valued completed
+    documents share one currency (NULL counts as one), is zero when there are
+    none, and is ``None`` otherwise. ``turnover_currency`` names the currency.
 
-    A second grouped query counts the partner's purchase orders. It counts
-    EVERY order — all statuses, DRAFT and CANCELLED included — because the
-    link this number backs opens the purchase-order list, whose status filter
-    defaults to ALL. The documents count beside it deliberately excludes
-    DRAFT and CANCELLED; the difference between the two is intended, not
-    accidental.
+    The purchase-order count takes EVERY status, because the list it links to
+    defaults to all.
     """
     items: list[PartnerListItem] = [
         PartnerListItem.model_validate(p, from_attributes=True) for p in partners
@@ -492,9 +444,7 @@ async def _attach_document_stats_async(
             {'org': org_id, 'ids': [p.id for p in partners]},
         )
     ).all()
-    # One grouped query over the module's own table: every status counts,
-    # DRAFT and CANCELLED included — see the docstring above for why this
-    # differs from document_count.
+    # Every status, unlike document_count (see the docstring).
     po_rows = (
         await db.execute(
             text(
@@ -531,10 +481,7 @@ async def _attach_document_stats_async(
             ),
             default=None,
         )
-        # A currency with no gross total contributes nothing to turnover, so
-        # only rows with a non-NULL SUM participate in the single-currency
-        # check. Mixing two real currencies (or a real currency with unknown)
-        # leaves the total unset rather than emitting a cross-currency sum.
+        # Only rows with a value take part in the single-currency check.
         totals = [
             (r.currency, r.total_amount)
             for r in partner_rows
@@ -547,8 +494,7 @@ async def _attach_document_stats_async(
             item.turnover_currency = None
         elif len(currencies) == 1:
             item.total_amount = sum(amount for _, amount in totals)
-            # name the currency of the total so the UI can label the
-            # amount instead of guessing (or printing a bare number).
+            # Name the currency, so the UI does not guess.
             item.turnover_currency = next(iter(currencies))
         else:
             item.total_amount = None
@@ -569,8 +515,7 @@ async def update_async(
         return None
 
     updates = data.model_dump(exclude_unset=True)
-    # name, type and is_consumer back NOT NULL columns: a null naming one is
-    # refused by name (backend/AGENTS.md §2b) instead of reaching setattr.
+    # NOT NULL columns: a named null is refused (backend/AGENTS.md §2b).
     cleared = sorted(f for f in _NOT_CLEARABLE & updates.keys() if updates[f] is None)
     if cleared:
         raise ServiceRejectionError(
@@ -671,8 +616,7 @@ async def delete_async(
     items = (await db.scalars(items_q)).all()
     for item in items:
         item.partner_id = None
-    # Written before the row goes: after it, nothing is left to read the
-    # name from.
+    # Journalled before the row goes, while the name can still be read.
     await log_action_async(
         db,
         organization_id=org_id,
@@ -713,10 +657,8 @@ async def stock_at_places_async(
 ) -> PartnerStock:
     """What stands at the partner's places, per product, in quantity and value.
 
-    The places are the ones that name the partner and every place below them
-    (``services/storage/_partners.py``). The goods there are the
-    organization's stock, so they are valued the way the rest of it is: at
-    the organization's average cost of the product.
+    The places are those naming the partner and everything below them. The goods
+    are the organization's stock, valued at its average cost of the product.
     """
     from sqlalchemy import func
 

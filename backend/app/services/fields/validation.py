@@ -1,21 +1,7 @@
-"""Field value validation.
+"""Type-specific validation of field values; no database access.
 
-The new field types have richer value shapes than the legacy
-primitives:
-
-  - ``money``        value: ``{amount: number, currency: str}``
-  - ``multi-select`` value: ``string[]`` (each element must be in field.options)
-
-``validate_field_value(field, value)`` is the single helper that:
-  1. Routes by field type.
-  2. Enforces the value-shape contract.
-  3. Raises :class:`FieldValueError` on failure with the offending key in the
-     exception attributes for API-level diagnostics.
-
-Storage note: this helper does NOT touch the database. It validates a Python
-value (typically already pulled from / about to be written to
-``Item.meta_data``). Callers (item create/update, scan, etc.) wrap
-per-field values and call this once per field.
+``money`` is ``{amount: number, currency: str}``; ``multi-select`` is a list of
+the field's options.
 """
 
 from __future__ import annotations
@@ -28,11 +14,9 @@ from app.schemas.category import CategoryFieldDefinition
 
 
 class FieldValueError(ServiceRejectionError):
-    """Raised when a field value violates the type-specific contract.
+    """A field value breaks its type's contract.
 
-    A catalogued refusal, so the 400 handler answers it in the reader's
-    language. Carries the offending ``field_key`` so API error responses can
-    surface a useful per-field message.
+    A catalogued refusal (400); ``field_key`` names the field.
     """
 
     def __init__(
@@ -45,8 +29,7 @@ class FieldValueError(ServiceRejectionError):
         options: list[str] | None = None,
     ) -> None:
         self.field_key = field.key
-        # What a choice was refused against, for a door that words the
-        # refusal itself (the import, in the reader's language).
+        # For a caller that words the refusal itself (the import).
         self.value = value
         self.options = options
         params: dict[str, Any] = {'field': field.label or field.key}
@@ -55,17 +38,12 @@ class FieldValueError(ServiceRejectionError):
         super().__init__(key, **params)
 
 
-# Currency code: ISO 4217 shape (3 uppercase letters). We enforce the shape
-# only; the exhaustive code list is a future enhancement.
+# ISO 4217 shape only, not the code list.
 _ISO_4217_RE = _re.compile(r'^[A-Z]{3}$')
 
 
 def validate_field_value(field: CategoryFieldDefinition, value: Any) -> None:
-    """Validate a single field value against its :class:`CategoryFieldDefinition`.
-
-    Raises :class:`FieldValueError` on any contract violation. Returns
-    ``None`` on success.
-    """
+    """Raise :class:`FieldValueError` if *value* breaks *field*'s contract."""
     if value is None:
         if field.required:
             raise FieldValueError('custom_field_required', field=field)
@@ -126,9 +104,8 @@ def _validate_select(field: CategoryFieldDefinition, value: Any) -> None:
 # ── Whole-meta_data orchestration ──────────────────────────────────────
 
 
-#: The keys a category definition can carry for a column or a form field the
-#: product itself owns. A definition under one of them restyles that field
-#: (label, visibility); it is not a custom field a record has to fill.
+#: Keys of fields the product itself owns: a definition under one only restyles it
+#: (label, visibility) and is not a custom field to fill.
 _OWN_FIELD_KEYS = frozenset(
     {
         'name',
@@ -163,14 +140,11 @@ def refuse_missing_required_fields(
     metadata: Any,
     field_definitions: list[dict[str, Any]] | None,
 ) -> None:
-    """Refuse a new record that leaves a required custom field of its category empty.
+    """Refuse a new record that leaves a required custom field empty.
 
-    The add form has always stopped the reader at a required field; this is
-    the same rule for the doors that have no form — the import and the API —
-    so a category's "required" is a rule and not a hint of one screen. A field
-    the category hides is never offered, so none can be asked for it, and a
-    field the catalogue itself owns (``is_system``) is filled by the module
-    that declared it.
+    The rule for the doors without a form (import, API). Hidden fields,
+    ``is_system`` ones (filled by the declaring module) and the product's own
+    keys are exempt.
     """
     values = metadata if isinstance(metadata, dict) else {}
     for definition in field_definitions or []:
@@ -194,30 +168,20 @@ def validate_item_metadata_fields(
     metadata: Any,
     field_definitions: list[dict[str, Any]] | None,
 ) -> None:
-    """Validate every ``metadata`` value against the matching field_definition.
+    """Validate ``metadata`` (raw ``Item.meta_data``) against the category's field
+    definitions.
 
-    Called from the item create/update write paths to enforce the type-specific
-    value contract declared on the item's category. ``metadata`` is the raw
-    ``Item.meta_data`` dict; ``field_definitions`` is the category's definition
-    list (as returned by CoreAPI / stored in JSONB — a list of plain dicts).
-
-    Semantics (per the design spec's "advisory schema" principle):
-      - Keys NOT declared in ``field_definitions`` are left untouched (open
-        contract — module-namespaced data, ad-hoc custom fields, etc.).
-      - Keys that ARE declared must satisfy their type's value-shape contract;
-        a violation raises :class:`FieldValueError`.
-      - A missing key is always valid (requiredness is enforced elsewhere).
-      - ``metadata`` falsy (None / empty) is a no-op.
+    Advisory schema: undeclared keys are left alone and a missing key is valid
+    (requiredness is checked elsewhere); a declared value of the wrong shape raises
+    :class:`FieldValueError`. Empty ``metadata`` is a no-op.
     """
     if not metadata or not field_definitions:
         return
     if not isinstance(metadata, dict):
         return  # malformed shape is not this helper's concern
 
-    # Index the declared definitions by key. Each entry is a plain dict (as
-    # stored in JSONB); coerce into a CategoryFieldDefinition to reuse the per-type
-    # validators. Lenient construction (default type='text') so legacy defs
-    # without an explicit type still validate as text (pass-through).
+    # Lenient construction (``type`` defaults to 'text'), so legacy definitions
+    # without a type pass through.
     by_key: dict[str, CategoryFieldDefinition] = {}
     for fd in field_definitions:
         if isinstance(fd, dict):

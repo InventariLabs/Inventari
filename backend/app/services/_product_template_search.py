@@ -1,15 +1,5 @@
-"""Search and read-with-relations helpers for ProductTemplate.
-
-Extracted from ``product_template_service.py`` — search operations and the
-``get_with_uom`` helper that eager-loads a related UoM record. These are
-kept separate from the basic read/write operations because they are
-distinct user-facing concerns:
-
-- Reads: list / get / exists / lookup-by-barcode (catalog browsing).
-- Writes: create / update / delete / clone / create-stub (CRUD).
-- Searches (here): ranked + fuzzy + batch-fuzzy + get-with-uom (LLM and
-  import-pipeline helpers, called by the recipes module).
-"""
+"""ProductTemplate searches (ranked, fuzzy, batch-fuzzy) and ``get_with_uom``, the
+helpers for LLM and import pipelines, called by the recipes module."""
 
 from __future__ import annotations
 
@@ -42,11 +32,10 @@ async def search_ranked_async(
     query: str,
     limit: int = 10,
 ) -> list[ProductTemplate]:
-    """Search templates with priority ranking: exact barcode > exact SKU > ILIKE name.
+    """Search by barcode (exact), SKU or name, ranked in that order.
 
-    Returns results ordered by relevance rather than creation date. A
-    fragment shorter than ``db_utils.SUBSTRING_MIN_LENGTH`` matches the start of the
-    SKU and the name; a longer one matches anywhere in them.
+    A fragment shorter than ``db_utils.SUBSTRING_MIN_LENGTH`` matches the start of
+    the SKU and name; a longer one matches anywhere in them.
     """
     q = query.strip()
     if not q:
@@ -82,35 +71,12 @@ async def search_fuzzy_async(
     query: str,
     limit: int = 10,
 ) -> list[ProductTemplate]:
-    """Fuzzy ILIKE search across org + global templates, name-only.
+    """Name-only search over the organization's and global templates, ordered by name.
 
-    Tier 2 CoreAPI extension for ingredient-to-template matching in
-    recipes import. Distinct from ``search_ranked_async`` (which scores
-    barcode/SKU/name priority) — this method treats name-match as the
-    sole criterion and includes global (org_id IS NULL) templates.
-
-    A phrase that matches nothing as one substring is retried word by word,
-    requiring every word to appear somewhere in the name. That is what lets
-    typing "Ciecierzyca z puszki" into an ingredient field offer
-    "Ciecierzyca w puszce": the preposition and the ending differ, so the
-    whole phrase is a substring of nothing.
-
-    The fallback stays deliberately language-neutral — split on whitespace,
-    compare each word by its opening characters, require them all. Knowing
-    that a word *after* a preposition qualifies the goods rather than names
-    them is Polish grammar, and grammar belongs to the module that owns the
-    domain, not to a core serving every vertical in every language.
-
-    Args:
-        org_id: Calling organization scope.
-        query: Free-text name fragment.
-        limit: Safety cap (default 10).
-
-    Returns:
-        Templates whose name matches the query, scoped to org or global,
-        ordered alphabetically by name. Substring hits are returned in
-        exactly the order they always were; the word-wise pass runs only
-        when there are none.
+    A phrase matching nothing as one substring is retried word by word: every word
+    of at least ``_MIN_FALLBACK_WORD_LENGTH`` characters must appear, compared by
+    its opening characters ("Ciecierzyca z puszki" finds "Ciecierzyca w puszce").
+    Kept language-neutral: grammar belongs to the module that owns the domain.
     """
     q = query.strip()
     if not q:
@@ -150,11 +116,9 @@ def _word_condition(word: str) -> Any:
 def _build_accent_variants() -> dict[str, str]:
     """Each plain Latin letter, with the accented letters that fold to it.
 
-    The database cannot compare "ryz" with "Ryż" by itself (``ilike`` is
-    case-insensitive, not accent-insensitive) and the ``unaccent`` extension
-    is not part of every deployment. The classes are built from the same
-    ``anyascii`` the caller folds with, so no language is hard-coded; only
-    the single-letter folds are listed, the rest is the raw spelling's job.
+    ``ilike`` is not accent-insensitive and ``unaccent`` is not in every
+    deployment. Only single-letter folds are listed; the raw spelling covers the
+    rest.
     """
     variants: dict[str, set[str]] = {}
     for code_point in range(0xC0, 0x250):
@@ -189,18 +153,13 @@ def _accent_tolerant_regex(folded: str) -> str | None:
 
 
 def _names_containing(fragments: list[str]) -> Any:
-    """``name`` contains one of *fragments* in its own spelling, or folded.
+    """``name`` contains one of *fragments*, as spelled or folded.
 
-    The raw pattern per fragment covers every script and the multi-letter
-    folds ("ß" for "ss"). The accent-tolerant regex covers a fragment the
-    caller already folded ("ryz") against a name that kept its letters
-    ("Ryż 1 kg"); all of them go into ONE regex, because PostgreSQL keeps 32
-    compiled regexes per session and a query naming more recompiles on every
-    row (a recipes page names about sixty fragments).
-
-    Both read the name as stored. The raw patterns alone stay on the trigram
-    index; the regex does not, so the query scans the catalogue whenever a
-    fragment has an accented spelling.
+    The raw patterns cover every script and folds like "ß" → "ss"; the regex lets
+    "ryz" find "Ryż". All fragments go into ONE regex: PostgreSQL caches 32
+    compiled regexes per session, and more would recompile on every row. Unlike
+    the raw patterns it is off the trigram index, so an accented spelling means a
+    catalogue scan.
     """
     conditions = [
         ProductTemplate.name.ilike(f'%{escape_ilike(fragment)}%')
@@ -220,41 +179,23 @@ async def search_fuzzy_many_async(
     org_id: UUID,
     queries: list[str],
 ) -> dict[str, list[ProductTemplateCandidateDTO]]:
-    """Batch name-fragment search: each fragment → the templates containing it.
+    """Batch name search: each fragment → own or global templates containing it.
 
-    Tier 2 CoreAPI extension used by recipes availability checks. Runs one
-    SQL query with ``OR``-combined ILIKE patterns instead of N round-trips.
+    One query for all fragments. These are *candidates*: which one is the
+    ingredient takes the caller's domain knowledge (AGENTS.md, Core Neutrality),
+    so names travel back with the ids.
 
-    This returns *candidates*, not a verdict. Deciding which of them is
-    actually the ingredient the caller asked about needs to know what an
-    ingredient is, and that knowledge is domain- and language-specific
-    (AGENTS.md, Core Neutrality) — so it stays with the caller, and the
-    names travel back alongside the ids to make that possible.
+    Matching ignores diacritics ("Maslo" answers "Masło" and back), but a name
+    letter folding to several ("Weißbrot") is found only by a fragment spelled
+    with it, not by "weissbrot".
 
-    Matching is diacritic-insensitive: both the fragment and the template
-    name are folded to ASCII for the verdict, so a catalogue stored as
-    "Maslo" answers a query spelled "Masło" and the other way round. The
-    database narrows by the fragment as given (any script, "ß", "œ") and by
-    its ASCII fold against the accented Latin letters of a name ("ryz" finds
-    "Ryż"); a name whose letters fold to several ("Weißbrot" for "weissbrot")
-    is reached by the fragment spelled with them, not by the folded one.
-
-    Args:
-        org_id: Calling organization scope.
-        queries: Name fragments — one per thing being looked up.
-
-    Returns:
-        Dict mapping the original (lowered, stripped) fragment → the
-        candidates whose name contains it. Fragments with no candidate
-        map to ``[]``.
+    The result is keyed by the lowered, stripped fragment; no candidate → ``[]``.
     """
     cleaned = [q.strip().lower() for q in queries if q and q.strip()]
     if not cleaned:
         return {}
 
-    # A fragment and a name can disagree on diacritics in either direction,
-    # so narrow tolerantly and settle the exact verdict in Python below,
-    # where the same fold is available on both sides.
+    # Narrow tolerantly in SQL; the exact diacritic verdict is settled below.
     result = await db.execute(
         select(ProductTemplate.id, ProductTemplate.name).where(
             _names_containing(cleaned),

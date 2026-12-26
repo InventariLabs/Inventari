@@ -1,15 +1,12 @@
 # architecture: core_service_direct_db
-# This service lives in app/services/ (Core), not a module, so the architecture
-# linter (which scans app/modules/) does not gate it. Direct DB access here is
-# the canonical Core pattern (like other services in this package). Reads only.
+# In app/services/ (Core), which the architecture linter (app/modules/) does not
+# scan; direct DB access is the Core pattern.
 
 """Admin metrics service — superadmin analytics read-models.
 
-These queries live in Core so that a hosting (cloud) module can consume
-them through ``core_api.admin`` without importing ``app.models.*``.
-
-All functions are READ-ONLY (no flush, no commit). The router/session
-that calls them owns the transaction.
+In Core so a hosting (cloud) module can use them through ``core_api.admin``
+without importing ``app.models.*``. Read-only: no flush, no commit; the caller
+owns the transaction.
 """
 
 from __future__ import annotations
@@ -38,17 +35,15 @@ from app.services.analytics.outflows import deletion_reasons_for
 async def list_org_metrics_async(db: AsyncSession) -> list[AdminOrgMetricsDTO]:
     """List all organizations with SaaS metrics (member/item/storage/value/activity/waste).
 
-    Batched — 7 set-based queries instead of orgs × (6 + members)
-    round-trips. Each aggregate is grouped by organization_id in SQL and
-    joined in memory.
+    Aggregates are grouped by organization in SQL, so the query count does not
+    grow with organizations or members.
     """
     from sqlalchemy import and_
 
     organizations = (await db.scalars(select(Organization))).all()
     thirty_days_ago = datetime.now(UTC) - timedelta(days=30)
 
-    # Members + their 30-day action counts in one pass (LEFT JOIN keeps
-    # users with zero activity; count() over NULL is 0).
+    # LEFT JOIN keeps members with no activity; count() over NULL is 0.
     member_rows = (
         await db.execute(
             select(
@@ -114,14 +109,12 @@ async def list_org_metrics_async(db: AsyncSession) -> list[AdminOrgMetricsDTO]:
         Item.deletion_reason.in_(deletion_reasons_for(DISPOSAL_ACTIONS)),
     )
 
-    # Total inventory value: sum per org where item currency matches the
-    # organization's currency (original per-org semantics).
+    # Value per organization, counting only items in its currency.
     value_rows = (
         await db.execute(
             select(
                 Item.organization_id,
-                # Times the quantity: a price alone is not a value, and this
-                # summed one row of a thousand units the same as one unit.
+                # Times the quantity: a price alone is not a value.
                 func.sum(Item.quantity * func.coalesce(Item.purchase_price, 0)).label(
                     'total_value'
                 ),
