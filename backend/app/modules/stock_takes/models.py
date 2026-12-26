@@ -16,6 +16,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship, synonym
 
 from app.database import Base
@@ -222,6 +223,16 @@ class StockTakeItem(Base):
     is_discrepancy: Mapped[int] = mapped_column(
         Integer, default=0
     )  # 0 = no discrepancy, 1 = discrepancy detected
+    #: What is added to the number counted: goods that are the organization's
+    #: and rightly not on the shelf.
+    away_quantity: Mapped[Decimal] = mapped_column(
+        Numeric(QUANTITY_MAX_DIGITS, QUANTITY_SCALE),
+        default=Decimal('0'),
+        server_default='0',
+        nullable=False,
+    )
+    #: Why, and what still waits for an answer; a ``RowAway``.
+    away: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
@@ -239,11 +250,37 @@ class StockTakeItem(Base):
     item: Mapped['Item'] = relationship(back_populates='stock_take_items')
 
     @property
+    def accounted_quantity(self) -> 'Decimal | None':
+        """What the count says the record holds: the number counted, and what
+        is away. This is what closing the count writes."""
+        if self.counted_quantity is None:
+            return None
+        return self.counted_quantity + (self.away_quantity or Decimal('0'))
+
+    @property
     def difference(self) -> 'Decimal | None':
-        """Difference between counted and system quantity."""
-        if self.counted_quantity is not None and self.system_quantity is not None:
-            return self.counted_quantity - self.system_quantity
+        """Difference between the accounted and the system quantity."""
+        accounted = self.accounted_quantity
+        if accounted is not None and self.system_quantity is not None:
+            return accounted - self.system_quantity
         return None
+
+    def flag_discrepancy(self, tolerance_percent: 'Decimal | None') -> None:
+        """Mark the row when its difference is outside the count's tolerance.
+
+        A row without both numbers keeps its mark; one counted away from its
+        record's shelf is a difference of place, whatever the quantity says.
+        """
+        difference = self.difference
+        if difference is None or self.system_quantity is None:
+            return
+        threshold = (
+            abs(self.system_quantity) * tolerance_percent / 100
+            if tolerance_percent is not None and self.system_quantity != 0
+            else Decimal('0')
+        )
+        outside = abs(difference) > threshold
+        self.is_discrepancy = int(outside or self.expected_location_id is not None)
 
     counts: Mapped[list['StockTakeCount']] = relationship(
         'app.modules.stock_takes.models.StockTakeCount',

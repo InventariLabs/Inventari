@@ -414,6 +414,8 @@ ERRORS_DE: ErrorMessages = {
     'stock_take_tolerance_reason_missing': 'Bei {count} Position(en) liegt die Abweichung über der Toleranz und es fehlt der Grund. Geben Sie für jede einen Grund an und schließen Sie die Inventur dann ab.',
     'stock_take_tolerance_not_allowed': 'Eine Abweichung über der Toleranz anzunehmen erfordert die Berechtigung, Inventuren zu genehmigen.',
     'stock_take_awaiting_recount': 'Bei {count} Position(en) wurde eine erneute Zählung angefordert. Zählen Sie sie noch einmal und schließen Sie die Inventur dann ab.',
+    'stock_take_held_unanswered': 'Bei {count} Position(en) wurde weniger gezählt als gebucht, während Belege dort Ware reservieren: {lines}. Geben Sie für jede an, ob die reservierte Ware mitgezählt wurde, und schließen Sie die Inventur dann ab.',
+    'stock_take_close_held_unanswered': 'Bei {count} Position(en) an diesem Lagerort ist weniger da als gebucht, während Belege dort Ware reservieren: {lines}. Geben Sie an, ob die reservierte Ware mitgezählt wurde, und schließen Sie den Lagerort dann ab.',
     'stock_take_stock_moved': '{count} Position(en) wurden gegen einen Bestand gezählt, den das Lager nicht mehr hat. Sie wurden zur erneuten Zählung zurückgeschickt.',
     'stock_take_records_outside_list': '{count} Datensätze stehen an den gezählten Orten, sind aber nicht auf der Liste der Inventur. Fügen Sie sie vor dem Abschluss zur Inventur hinzu.',
     'stock_take_records_outside_list_one': 'Ein Datensatz steht an einem gezählten Ort, ist aber nicht auf der Liste der Inventur. Fügen Sie ihn vor dem Abschluss zur Inventur hinzu.',

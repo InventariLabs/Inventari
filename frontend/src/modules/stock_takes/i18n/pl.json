@@ -61,7 +61,8 @@
     "closedLocations": "Zamknięte miejsca",
     "closedEmpty": "Puste",
     "closedCounted": "Zamknięte",
-    "closedByAt": "{{name}}, {{at}}"
+    "closedByAt": "{{name}}, {{at}}",
+    "away": "Poza miejscem"
   },
   "empty": {
     "title": "Brak inwentaryzacji",
@@ -137,6 +138,32 @@
     "countAgainShort": "Policz ponownie",
     "countAgainFor": "Policz ponownie: {{name}}",
     "reasonNeeded": "Podaj powód"
+  },
+  "away": {
+    "outWith": "Wydane: {{name}}",
+    "picked": "Zebrano {{quantity}} do {{documents}}, już tu nie ma",
+    "pickedAdded": "Zebrano {{quantity}} do {{documents}}, doliczone do Twojej liczby",
+    "heldAdded": "Zarezerwowano {{quantity}} do {{documents}}, doliczone do Twojej liczby",
+    "heldCounted": "Zarezerwowano {{quantity}} do {{documents}}, jest w Twojej liczbie",
+    "question": "Zarezerwowano {{quantity}} do {{documents}}. Czy to jest w policzonej liczbie?",
+    "questionFor": "Towar zarezerwowany do dokumentu: {{name}}",
+    "yes": "Tak, policzone",
+    "yesFor": "Tak, policzone: {{name}}",
+    "no": "Nie, niepoliczone",
+    "noFor": "Nie, niepoliczone: {{name}}",
+    "change": "Zmień odpowiedź",
+    "changeFor": "Zmień odpowiedź: {{name}}"
+  },
+  "heldAtClose": {
+    "title": "Gdzie jest zarezerwowany towar?",
+    "message": "{{location}} nie jest jeszcze zamknięte. Dokumenty rezerwują tam towar, którego nie ma w policzonej ilości:",
+    "row": "{{name}}: {{quantity}} do {{documents}}",
+    "where": "Zarezerwowany towar",
+    "setAside": "Odłożony",
+    "setAsideMeans": "Zostaje na stanie i nie jest brakiem.",
+    "notSetAside": "Nieodłożony",
+    "notSetAsideMeans": "To, czego brakuje w policzonej ilości, trafi do raportu jako brak.",
+    "differs": "Jeśli odpowiedź jest różna dla różnych produktów, anuluj i odpowiedz przy każdym wierszu."
   },
   "actions": {
     "cancel": "Anuluj",

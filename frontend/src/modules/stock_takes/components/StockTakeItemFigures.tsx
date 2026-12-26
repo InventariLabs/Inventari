@@ -2,7 +2,10 @@ import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
 import type { StockTakeItem } from "@/modules/stock_takes/types/stock-takes";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
-import { expectedOnPlace } from "@/modules/stock_takes/countField";
+import {
+  accountedCount,
+  expectedOnPlace,
+} from "@/modules/stock_takes/countField";
 
 interface Props {
   stockTakeItem: StockTakeItem;
@@ -37,7 +40,9 @@ export default function StockTakeItemFigures({
     formatQuantityLocalized(t, value, unit, stockTakeItem.uom_rounding);
   const expectedHere = expectedOnPlace(stockTakeItem);
   const difference =
-    savedCount === null ? null : savedCount - Number(expectedHere);
+    savedCount === null
+      ? null
+      : accountedCount(savedCount, stockTakeItem) - Number(expectedHere);
 
   return (
     // A narrow card moves a whole figure to the next line: "(-250" is never

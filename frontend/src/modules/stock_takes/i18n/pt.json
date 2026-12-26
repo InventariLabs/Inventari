@@ -55,7 +55,8 @@
     "closedLocations": "Locais encerrados",
     "closedEmpty": "Vazio",
     "closedCounted": "Encerrado",
-    "closedByAt": "{{name}}, {{at}}"
+    "closedByAt": "{{name}}, {{at}}",
+    "away": "Fora do local"
   },
   "empty": {
     "title": "Nenhuma contagem de estoque",
@@ -131,6 +132,32 @@
     "countAgainShort": "Contar novamente",
     "countAgainFor": "Contar novamente: {{name}}",
     "reasonNeeded": "Falta o motivo"
+  },
+  "away": {
+    "outWith": "Entregue a {{name}}",
+    "picked": "{{quantity}} separado para {{documents}}, não está mais aqui",
+    "pickedAdded": "{{quantity}} separado para {{documents}}, somado à sua contagem",
+    "heldAdded": "{{quantity}} reservado para {{documents}}, somado à sua contagem",
+    "heldCounted": "{{quantity}} reservado para {{documents}}, incluído na sua contagem",
+    "question": "{{quantity}} reservado para {{documents}}. Você contou esses itens?",
+    "questionFor": "Mercadoria reservada para um documento: {{name}}",
+    "yes": "Sim, contados",
+    "yesFor": "Sim, contados: {{name}}",
+    "no": "Não contados",
+    "noFor": "Não contados: {{name}}",
+    "change": "Mudar resposta",
+    "changeFor": "Mudar resposta: {{name}}"
+  },
+  "heldAtClose": {
+    "title": "Onde está a mercadoria reservada?",
+    "message": "{{location}} ainda não foi encerrado. Documentos reservam ali mercadoria que falta na sua contagem:",
+    "row": "{{name}}: {{quantity}} para {{documents}}",
+    "where": "Mercadoria reservada",
+    "setAside": "Separada",
+    "setAsideMeans": "Ela continua no estoque e não é uma falta.",
+    "notSetAside": "Não separada",
+    "notSetAsideMeans": "O que falta na sua contagem é uma falta no relatório.",
+    "differs": "Se a resposta for diferente para cada produto, cancele e responda em cada linha."
   },
   "actions": {
     "cancel": "Cancelar",

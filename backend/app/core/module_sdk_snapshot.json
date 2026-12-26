@@ -43,6 +43,71 @@
       "kind": "class",
       "members": {}
     },
+    "AwayGoods": {
+      "bases": [
+        "object"
+      ],
+      "init": [
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "quantity",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "holder",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "off_the_shelf",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "record_id",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "template_id",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "location_id",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "lot_id",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "owner_id",
+          "required": false
+        }
+      ],
+      "kind": "class",
+      "members": {
+        "location_id": {
+          "kind": "attribute"
+        },
+        "lot_id": {
+          "kind": "attribute"
+        },
+        "owner_id": {
+          "kind": "attribute"
+        },
+        "record_id": {
+          "kind": "attribute"
+        },
+        "template_id": {
+          "kind": "attribute"
+        }
+      }
+    },
     "BaseContribution": {
       "bases": [
         "ABC"
@@ -3033,6 +3098,26 @@
       "kind": "function",
       "params": []
     },
+    "away_goods_async": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "db",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "organization_id",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "records",
+          "required": true
+        }
+      ]
+    },
     "catalogue_status_refusal": {
       "kind": "function",
       "params": [
@@ -4383,6 +4468,21 @@
         {
           "kind": "POSITIONAL_OR_KEYWORD",
           "name": "permissions",
+          "required": true
+        }
+      ]
+    },
+    "register_away_goods": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "module",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "provider",
           "required": true
         }
       ]

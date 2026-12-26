@@ -39036,7 +39036,7 @@
           "Stock Takes"
         ],
         "summary": "Close Stock Take Location",
-        "description": "Close one shelf of the count: what nobody counted on it is counted as 0.\n\nA shelf with nothing on it is confirmed as empty. Uncounted rows on other\nshelves keep waiting.",
+        "description": "Close one shelf of the count: what nobody counted on it is counted as 0.\n\nA shelf with nothing on it is confirmed as empty. Uncounted rows on other\nshelves keep waiting. While a document holds goods a row there falls short\nof, the shelf is closed only with ``held_counted``; without it nothing is\nwritten and the refusal names the rows.",
         "operationId": "close_stock_take_location_api_v1_stock_takes__stock_take_id__locations__location_id__close_post",
         "security": [
           {
@@ -39068,6 +39068,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ShelfClose"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Close Data"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -105573,6 +105590,76 @@
         ],
         "title": "RotationItem"
       },
+      "RowAway": {
+        "properties": {
+          "out_with": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Out With"
+          },
+          "picked_quantity": {
+            "type": "string",
+            "title": "Picked Quantity",
+            "default": "0"
+          },
+          "picked_for": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Picked For"
+          },
+          "held_quantity": {
+            "type": "string",
+            "title": "Held Quantity",
+            "default": "0"
+          },
+          "held_for": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Held For"
+          },
+          "held_counted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held Counted"
+          },
+          "held_added": {
+            "type": "string",
+            "title": "Held Added",
+            "default": "0"
+          },
+          "ask_quantity": {
+            "type": "string",
+            "title": "Ask Quantity",
+            "default": "0"
+          },
+          "ask_for": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ask For"
+          }
+        },
+        "type": "object",
+        "title": "RowAway",
+        "description": "What of a row's record is away from its shelf, and for whom."
+      },
       "RunBatchRead": {
         "properties": {
           "lot_id": {
@@ -106451,6 +106538,25 @@
         ],
         "title": "SheetAnalysisResponse",
         "description": "What the mapping step is told about an uploaded sheet.\n\nHeaders alone were not enough. The reader chose a mapping without seeing\na single value, so a sheet with a shifted header row \u2014 or one pandas split\non the wrong delimiter \u2014 looked correctly mapped, and the mismatch only\nshowed up after the rows had been written."
+      },
+      "ShelfClose": {
+        "properties": {
+          "held_counted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held Counted",
+            "description": "Answers for every row there still waiting for it: whether the goods held for documents were among those counted. False keeps them in stock, true makes them part of the shortage"
+          }
+        },
+        "type": "object",
+        "title": "ShelfClose",
+        "description": "What closing a shelf has to know beyond which one."
       },
       "ShelfClosed": {
         "properties": {
@@ -109635,6 +109741,18 @@
             "title": "Counted Quantity",
             "description": "Counted quantity"
           },
+          "held_counted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held Counted",
+            "description": "Answers the row's ``away.ask_quantity``: whether the goods held for documents were among those counted"
+          },
           "shelf_location": {
             "anyOf": [
               {
@@ -110041,6 +110159,21 @@
             "title": "Is Discrepancy",
             "default": 0
           },
+          "away_quantity": {
+            "type": "string",
+            "title": "Away Quantity",
+            "default": "0"
+          },
+          "away": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RowAway"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -110241,6 +110374,21 @@
             "type": "integer",
             "title": "Is Discrepancy",
             "default": 0
+          },
+          "away_quantity": {
+            "type": "string",
+            "title": "Away Quantity",
+            "default": "0"
+          },
+          "away": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RowAway"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created_at": {
             "type": "string",
@@ -110581,6 +110729,11 @@
             "title": "Items Count",
             "default": 0
           },
+          "out_items_count": {
+            "type": "integer",
+            "title": "Out Items Count",
+            "default": 0
+          },
           "counted_items_count": {
             "type": "integer",
             "title": "Counted Items Count",
@@ -110815,6 +110968,11 @@
           "items_count": {
             "type": "integer",
             "title": "Items Count",
+            "default": 0
+          },
+          "out_items_count": {
+            "type": "integer",
+            "title": "Out Items Count",
             "default": 0
           },
           "counted_items_count": {

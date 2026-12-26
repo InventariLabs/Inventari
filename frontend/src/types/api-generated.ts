@@ -10221,7 +10221,9 @@ export interface paths {
          * @description Close one shelf of the count: what nobody counted on it is counted as 0.
          *
          *     A shelf with nothing on it is confirmed as empty. Uncounted rows on other
-         *     shelves keep waiting.
+         *     shelves keep waiting. While a document holds goods a row there falls short
+         *     of, the shelf is closed only with ``held_counted``; without it nothing is
+         *     written and the refusal names the rows.
          */
         post: operations["close_stock_take_location_api_v1_stock_takes__stock_take_id__locations__location_id__close_post"];
         delete?: never;
@@ -32552,6 +32554,42 @@ export interface components {
             location: string;
         };
         /**
+         * RowAway
+         * @description What of a row's record is away from its shelf, and for whom.
+         */
+        RowAway: {
+            /** Out With */
+            out_with?: string | null;
+            /**
+             * Picked Quantity
+             * @default 0
+             */
+            picked_quantity: string;
+            /** Picked For */
+            picked_for?: string[];
+            /**
+             * Held Quantity
+             * @default 0
+             */
+            held_quantity: string;
+            /** Held For */
+            held_for?: string[];
+            /** Held Counted */
+            held_counted?: boolean | null;
+            /**
+             * Held Added
+             * @default 0
+             */
+            held_added: string;
+            /**
+             * Ask Quantity
+             * @default 0
+             */
+            ask_quantity: string;
+            /** Ask For */
+            ask_for?: string[];
+        };
+        /**
          * RunBatchRead
          * @description One batch a run's output was filed under, as it stands now.
          */
@@ -32878,6 +32916,17 @@ export interface components {
             preview_not_numbers: {
                 [key: string]: number[];
             };
+        };
+        /**
+         * ShelfClose
+         * @description What closing a shelf has to know beyond which one.
+         */
+        ShelfClose: {
+            /**
+             * Held Counted
+             * @description Answers for every row there still waiting for it: whether the goods held for documents were among those counted. False keeps them in stock, true makes them part of the shortage
+             */
+            held_counted?: boolean | null;
         };
         /**
          * ShelfClosed
@@ -34105,6 +34154,11 @@ export interface components {
              * @description Counted quantity
              */
             counted_quantity: number | string;
+            /**
+             * Held Counted
+             * @description Answers the row's ``away.ask_quantity``: whether the goods held for documents were among those counted
+             */
+            held_counted?: boolean | null;
             /** Shelf Location */
             shelf_location?: string | null;
             /** Notes */
@@ -34217,6 +34271,12 @@ export interface components {
              */
             is_discrepancy: number;
             /**
+             * Away Quantity
+             * @default 0
+             */
+            away_quantity: string;
+            away?: components["schemas"]["RowAway"] | null;
+            /**
              * Created At
              * Format: date-time
              */
@@ -34281,6 +34341,12 @@ export interface components {
              * @default 0
              */
             is_discrepancy: number;
+            /**
+             * Away Quantity
+             * @default 0
+             */
+            away_quantity: string;
+            away?: components["schemas"]["RowAway"] | null;
             /**
              * Created At
              * Format: date-time
@@ -34449,6 +34515,11 @@ export interface components {
              */
             items_count: number;
             /**
+             * Out Items Count
+             * @default 0
+             */
+            out_items_count: number;
+            /**
              * Counted Items Count
              * @default 0
              */
@@ -34555,6 +34626,11 @@ export interface components {
              * @default 0
              */
             items_count: number;
+            /**
+             * Out Items Count
+             * @default 0
+             */
+            out_items_count: number;
             /**
              * Counted Items Count
              * @default 0
@@ -58318,7 +58394,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ShelfClose"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

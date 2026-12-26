@@ -558,6 +558,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `list_lots_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None, product_template_ids: Collection[UUID] \| None=None) -> list[StockLotDTO]` | READ | Every batch of the organization, or of the products named, in one list. |
 | `list_quant_rows_async` | `(db: AsyncSession, organization_id: UUID, *, product_template_id: UUID \| None=None, location_id: UUID \| None=None, lot_id: UUID \| None=None, include_empty: bool=False, search: str \| None=None, limit: int=200, offset: int=0, count_cap: int \| None=None) -> tuple[list[StockQuantRowDTO], int]` | READ | A page of the stock list, and its count (stopped at ``count_cap``). |
 | `list_quants_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None, storage_location_id: UUID \| None=None, product_template_ids: list[UUID] \| None=None, storage_location_ids: list[UUID] \| None=None, drawable_only: bool=False, hidden_tags: set[str] \| None=None) -> list[StockQuantDTO]` | READ | The quants of the shelves; ``drawable_only`` leaves out the batches a draw would refuse (held, quarantined, recalled, expired). |
+| `list_shelf_reservations_async` | `(db: AsyncSession, organization_id: UUID, location_ids: Collection[UUID]) -> list[ReservationDTO]` | READ | Every reservation row on the named shelves, with its document named. |
 | `lock_async` | `(db: AsyncSession, organization_id: UUID, *, keys: Iterable[tuple[UUID, UUID \| None]]=(), reserved_for_document_id: UUID \| None=None) -> None` | WRITE | Lock every group of stock an operation will write, before the first write. |
 | `plan_draw_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, storage_location_id: UUID \| None, quantity: Decimal \| None, *, removal_strategy: str \| None=None, owner_id: UUID \| None=None, any_owner: bool=False, lot_id: UUID \| None=None, batchless: bool=False, undated: bool=False, require_active_lot: bool=True, by_record: bool=False, except_document_id: UUID \| None=None, among_shelves: Sequence[UUID] \| None=None, expires_from: date \| None=None) -> list[QuantConsumptionDTO]` | READ | Plan the draw ``take_from_the_records_async`` would make, read-only. |
 | `post_movement_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, quantity: Decimal, *, from_location_id: UUID \| None=None, to_location_id: UUID \| None=None, lot_id: UUID \| None=None, owner_id: UUID \| None=None, require_active_lot: bool=True, reference_type: str, reference_id: UUID, created_by: UUID \| None=None, records: Sequence[RecordPostDTO]=()) -> list[QuantConsumptionDTO]` | WRITE | State the records a movement is and write the movement, together. |
@@ -633,9 +634,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 350
+- **Total methods:** 351
 - **Namespaces:** 33
-- **Documented methods:** 350 (100%)
-- **READ methods:** 250 (71%)
-- **WRITE methods:** 100 (29%)
+- **Documented methods:** 351 (100%)
+- **READ methods:** 251 (72%)
+- **WRITE methods:** 100 (28%)
 

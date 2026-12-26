@@ -55,7 +55,8 @@
     "closedLocations": "Abgeschlossene Lagerorte",
     "closedEmpty": "Leer",
     "closedCounted": "Abgeschlossen",
-    "closedByAt": "{{name}}, {{at}}"
+    "closedByAt": "{{name}}, {{at}}",
+    "away": "Nicht am Lagerort"
   },
   "empty": {
     "title": "Keine Inventuren",
@@ -131,6 +132,32 @@
     "countAgainShort": "Erneut zählen",
     "countAgainFor": "Erneut zählen: {{name}}",
     "reasonNeeded": "Grund angeben"
+  },
+  "away": {
+    "outWith": "Ausgegeben an {{name}}",
+    "picked": "{{quantity}} für {{documents}} kommissioniert, nicht mehr hier",
+    "pickedAdded": "{{quantity}} für {{documents}} kommissioniert, zu Ihrer Zählung addiert",
+    "heldAdded": "{{quantity}} für {{documents}} reserviert, zu Ihrer Zählung addiert",
+    "heldCounted": "{{quantity}} für {{documents}} reserviert, in Ihrer Zählung enthalten",
+    "question": "{{quantity}} für {{documents}} reserviert. Haben Sie diese mitgezählt?",
+    "questionFor": "Für einen Beleg reservierte Ware: {{name}}",
+    "yes": "Ja, mitgezählt",
+    "yesFor": "Ja, mitgezählt: {{name}}",
+    "no": "Nein, nicht gezählt",
+    "noFor": "Nein, nicht gezählt: {{name}}",
+    "change": "Antwort ändern",
+    "changeFor": "Antwort ändern: {{name}}"
+  },
+  "heldAtClose": {
+    "title": "Wo ist die reservierte Ware?",
+    "message": "{{location}} ist noch nicht abgeschlossen. Belege reservieren dort Ware, die in Ihrer Zählung fehlt:",
+    "row": "{{name}}: {{quantity}} für {{documents}}",
+    "where": "Reservierte Ware",
+    "setAside": "Beiseitegestellt",
+    "setAsideMeans": "Sie bleibt im Bestand und ist kein Fehlbestand.",
+    "notSetAside": "Nicht beiseitegestellt",
+    "notSetAsideMeans": "Was in Ihrer Zählung fehlt, steht als Fehlbestand im Bericht.",
+    "differs": "Wenn die Antwort je Produkt verschieden ist, brechen Sie ab und antworten Sie in jeder Zeile einzeln."
   },
   "actions": {
     "cancel": "Abbrechen",

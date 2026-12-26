@@ -308,6 +308,16 @@ under each release's tag:
 - On a phone, copying an identifier, **Show whole change** and the links to
   documents in the audit log are easier to hit: they take a touch 37 to 44 px
   high instead of 24, and the entries are no taller.
+- A stock take no longer writes off goods that are rightly away from the shelf.
+  What a picking took for a delivery that is not completed is added to the
+  count by itself. Where a confirmed delivery only reserves goods, a count below
+  the books asks whether they were counted, and the stock take cannot be
+  completed, on screen or over the API (`held_counted`), until somebody
+  answers. Equipment that is out, issued or lent through Rentals, is shown with
+  who has it and is no longer set to 0 by closing its location or completing
+  the count, nor waited for in its progress. Closing a location where a
+  delivery reserves goods nobody counted asks where they are before it writes
+  anything; over the API the close takes `held_counted` too.
 - A thing that is not food is no longer asked about food. The product form
   showed **Shelf life** on a printer, and a screw used in the recipe of a shelf
   got **On the label** with *Allergens not checked yet*. Both now follow the

@@ -32,6 +32,7 @@ import {
   decimalsAllowedBy,
   fitsUnitStep,
 } from "@/modules/stock_takes/countingQuantity";
+import { accountedCount, isOut } from "@/modules/stock_takes/countField";
 import { useRecordOnPhone } from "@/module-sdk";
 import { useFormGuard } from "@/hooks/useFormGuard";
 import { extractApiError, isNotFoundError } from "@/lib/errors";
@@ -497,6 +498,8 @@ export function useStockTakeCounting(id: string | undefined) {
     itemId: string,
     text: string | undefined = countedRef.current[itemId],
     reason: DraftReason = reasonsRef.current[itemId] ?? NO_REASON,
+    /** An answer about goods held for a document, sent with the number. */
+    heldCounted?: boolean,
   ): Promise<boolean> => {
     // items already on the stock take list are saved through
     // PATCH …/items/{StockTakeItem.id}/count; only items found outside
@@ -507,7 +510,13 @@ export function useStockTakeCounting(id: string | undefined) {
     const quantity = countedAmount(text);
     if (quantity === null) return Promise.resolve(false);
     const itemNotes = notesRef.current[itemId] || "";
-    const key = JSON.stringify([quantity, itemNotes, reason.code, reason.note]);
+    const key = JSON.stringify([
+      quantity,
+      itemNotes,
+      reason.code,
+      reason.note,
+      heldCounted,
+    ]);
     const inFlight = inFlightSavesRef.current.get(itemId);
     if (inFlight && inFlight.key === key) return inFlight.promise;
 
@@ -526,6 +535,7 @@ export function useStockTakeCounting(id: string | undefined) {
             quantity,
             notes: itemNotes,
             ...reasonFields,
+            held_counted: heldCounted,
           });
         } else {
           const created = await surplusMutation.mutateAsync({
@@ -583,8 +593,14 @@ export function useStockTakeCounting(id: string | undefined) {
     return true;
   };
 
-  /** A row nobody has counted: no number saved and none in its box. */
+  const answerHeld = (itemId: string, heldCounted: boolean) => {
+    void handleSaveItem(itemId, undefined, undefined, heldCounted);
+  };
+
+  /** A row nobody has counted and somebody still can: no number saved, none
+   * in its box, and not an asset that is out. */
   const isUncounted = (itemId: string): boolean =>
+    !isOut(getStockTakeItem(itemId)) &&
     savedQuantityOf(itemId) === null &&
     countedAmount(countedRef.current[itemId]) === null;
 
@@ -767,8 +783,9 @@ export function useStockTakeCounting(id: string | undefined) {
     // all, which hid the reason a tolerance then refused to close without.
     if (stockTakeItem.expected_location_id) return "surplus";
     const system = Number(stockTakeItem.system_quantity);
-    if (counted < system) return "missing";
-    if (counted > system) return "surplus";
+    const accounted = accountedCount(counted, stockTakeItem);
+    if (accounted < system) return "missing";
+    if (accounted > system) return "surplus";
     return null;
   };
 
@@ -811,7 +828,13 @@ export function useStockTakeCounting(id: string | undefined) {
     (itemId) => countedAmount(countedQuantities[itemId]) !== null,
   ).length;
   const locationLevels = shelfLevels(stockTake?.items);
-  const totalCount = stockTake?.items_count || 0;
+  const rowCount = stockTake?.items_count || 0;
+  // An asset that is out is not waiting to be counted.
+  const totalCount =
+    rowCount -
+    (stockTake?.items ?? []).filter(
+      (item) => isOut(item) && item.counted_quantity == null,
+    ).length;
   const progress = totalCount > 0 ? (countedCount / totalCount) * 100 : 0;
   // The same number the server publishes as `discrepancies_count`.
   const discrepanciesCount =
@@ -878,6 +901,7 @@ export function useStockTakeCounting(id: string | undefined) {
     handleAddItem,
     handleAddNewItem,
     handleSaveItem,
+    answerHeld,
     startSave,
     isUncounted,
     countOneMore,
@@ -895,6 +919,7 @@ export function useStockTakeCounting(id: string | undefined) {
     countedCount,
     surplusCount,
     totalCount,
+    rowCount,
     progress,
     discrepanciesCount,
     unsavedCount,

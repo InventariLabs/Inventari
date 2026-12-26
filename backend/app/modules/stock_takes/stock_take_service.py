@@ -5,7 +5,7 @@ Other CRUD and query helpers for the router's handlers live in
 ``_stock_take_crud.py`` and are re-exported here.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -35,6 +35,15 @@ from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_plural_error_message
 from app.modules.warehouse.warehouse_api import warehouse_api
 
+from ._away import (
+    current_async,
+    is_out,
+    out_record_ids_async,
+    out_uncounted_async,
+    refuse_unanswered,
+    settle_every_row_async,
+)
+
 # Re-exported for the router.
 from ._stock_take_crud import (  # noqa: F401
     add_surplus_item,
@@ -48,6 +57,7 @@ from ._stock_take_crud import (  # noqa: F401
     get_stock_take_items_simple,
     list_closed_locations,
     list_stock_takes_filtered,
+    progress_percent,
     update_stock_take_fields,
     update_stock_take_status_service,
 )
@@ -407,7 +417,7 @@ def _shelf_postings(
             where_it_stands.quantity or Decimal('0')
         )
         counted[here] = counted.get(here, Decimal('0')) + Decimal(
-            str(row.counted_quantity)
+            str(row.accounted_quantity)
         )
         touched.update((key, here))
 
@@ -434,7 +444,7 @@ def _rows_over_cap(items: list[StockTakeItem]) -> list[dict[str, Any]]:
         if not item.system_quantity:
             continue
         cap = Decimal(str(_MAX_GROWTH_FACTOR)) * Decimal(str(item.system_quantity))
-        if Decimal(str(item.counted_quantity)) > cap:
+        if Decimal(str(item.accounted_quantity)) > cap:
             over_cap.append(
                 {
                     'item_id': str(item.item_id),
@@ -611,10 +621,22 @@ async def create_stock_take_from_storage(
     return stock_take
 
 
+def _out_uncounted(
+    items: Iterable[StockTakeItem | StockTakeItemWithDetails],
+) -> int:
+    return sum(1 for item in items if item.counted_quantity is None and is_out(item))
+
+
 async def calculate_stock_take_summary(
-    stock_take_id: UUID, db: AsyncSession
+    stock_take: StockTake,
+    db: AsyncSession,
+    shown: Sequence[StockTakeItemWithDetails] | None = None,
 ) -> dict[str, Any]:
     """Count items, counted items, differing rows and progress percent.
+
+    An asset that is out and was not counted is a row, and nothing to wait
+    for: progress leaves it out. *shown* are the count's rows with what is away
+    on them, when the caller has read them already.
 
     ``discrepancies_count`` is every counted row that differs from the system,
     tolerated or not: the N the completion dialog names, which the list card
@@ -631,26 +653,32 @@ async def calculate_stock_take_summary(
             .filter(
                 StockTakeItem.counted_quantity.isnot(None),
                 StockTakeItem.system_quantity.isnot(None),
-                StockTakeItem.counted_quantity != StockTakeItem.system_quantity,
+                StockTakeItem.counted_quantity + StockTakeItem.away_quantity
+                != StockTakeItem.system_quantity,
             )
             .label('discrepancies_count'),
         )
         .select_from(StockTakeItem)
-        .where(StockTakeItem.stock_take_id == stock_take_id)
+        .where(StockTakeItem.stock_take_id == stock_take.id)
     )
     row = result.one()
     items_count = row.items_count or 0
     counted_items_count = row.counted_items_count or 0
     discrepancies_count = row.discrepancies_count or 0
 
-    progress_percent = (
-        (counted_items_count / items_count * 100) if items_count > 0 else 0.0
-    )
+    if shown is not None:
+        out_items_count = _out_uncounted(shown)
+    else:
+        out = await out_uncounted_async(db, stock_take.organization_id, [stock_take])
+        out_items_count = out[stock_take.id]
     return {
         'items_count': items_count,
+        'out_items_count': out_items_count,
         'counted_items_count': counted_items_count,
         'discrepancies_count': discrepancies_count,
-        'progress_percent': progress_percent,
+        'progress_percent': progress_percent(
+            counted_items_count, items_count - out_items_count
+        ),
     }
 
 
@@ -664,38 +692,25 @@ def calculate_discrepancy_stats(
     row that differs inside it (2.1 counted against 2.3 at 10%) goes to
     ``tolerated_differences``, so it stays visible.
     """
-    perfect_matches = sum(
-        1
-        for item in items
-        if item.counted_quantity is not None
-        and item.system_quantity is not None
-        and item.counted_quantity == item.system_quantity
-    )
+    differences = [(item.difference, item.is_discrepancy) for item in items]
+    perfect_matches = sum(1 for difference, _ in differences if difference == 0)
     overstock = sum(
         1
-        for item in items
-        if item.is_discrepancy == 1
-        and item.counted_quantity is not None
-        and item.system_quantity is not None
-        and item.counted_quantity > item.system_quantity
+        for difference, flagged in differences
+        if flagged == 1 and difference is not None and difference > 0
     )
     understock = sum(
         1
-        for item in items
-        if item.is_discrepancy == 1
-        and item.counted_quantity is not None
-        and item.system_quantity is not None
-        and item.counted_quantity < item.system_quantity
+        for difference, flagged in differences
+        if flagged == 1 and difference is not None and difference < 0
     )
     tolerated_differences = sum(
-        1
-        for item in items
-        if item.is_discrepancy == 0
-        and item.counted_quantity is not None
-        and item.system_quantity is not None
-        and item.counted_quantity != item.system_quantity
+        1 for difference, flagged in differences if flagged == 0 and difference
     )
-    not_counted = sum(1 for item in items if item.counted_quantity is None)
+    # An asset that is out was not there to be counted.
+    not_counted = sum(
+        1 for item in items if item.counted_quantity is None
+    ) - _out_uncounted(items)
     return {
         'perfect_matches': perfect_matches,
         'overstock': overstock,
@@ -808,7 +823,7 @@ def _difference_of(item: StockTakeItem, record: ItemDTO | None) -> CountDifferen
     the posting corrects: the shelf a unit was found on, else the one its record
     stands on, which is outside the counted tree if the record has left it.
     """
-    assert item.item_id is not None and item.counted_quantity is not None
+    assert item.item_id is not None and item.accounted_quantity is not None
     return CountDifferenceDTO(
         item_id=item.item_id,
         location_id=(
@@ -820,7 +835,7 @@ def _difference_of(item: StockTakeItem, record: ItemDTO | None) -> CountDifferen
         ),
         product_template_id=record.template_id if record else None,
         name=item.item_name,
-        quantity_delta=item.counted_quantity - (item.system_quantity or Decimal('0')),
+        quantity_delta=item.accounted_quantity - (item.system_quantity or Decimal('0')),
         uom_id=item.uom_id,
         batch_number=item.lot.name if item.lot is not None else None,
         expiry_date=record.expiry_date if record else None,
@@ -866,7 +881,7 @@ async def _post_the_differences(
         for item in items
         if item.item_id
         and item.counted_quantity is not None
-        and item.counted_quantity != item.system_quantity
+        and item.accounted_quantity != item.system_quantity
     ]
     recorded = await warehouse_api.record_count_differences_async(
         db,
@@ -899,7 +914,7 @@ async def build_stock_take_report(
 ) -> StockTakeReport:
     """Build a stock take's report from its stored rows, whatever its status."""
     items = await _rows_of(db, stock_take)
-    summary = await calculate_stock_take_summary(stock_take.id, db)
+    summary = await calculate_stock_take_summary(stock_take, db)
     return await _report_of(
         db, stock_take, items, storage_dto, discrepancies=summary['discrepancies_count']
     )
@@ -943,7 +958,9 @@ async def _report_of(
         total_items=len(items),
         counted_items=counted_items,
         discrepancies=discrepancies,
-        progress_percent=(counted_items / len(items) * 100) if items else 0.0,
+        progress_percent=progress_percent(
+            counted_items, len(items) - _out_uncounted(reported)
+        ),
         perfect_matches=stats['perfect_matches'],
         overstock=stats['overstock'],
         understock=stats['understock'],
@@ -952,17 +969,71 @@ async def _report_of(
         all_items=reported,
         discrepancy_items=[item for item in reported if item.is_discrepancy == 1],
         tolerated_items=[
-            item
-            for item in reported
-            if item.is_discrepancy == 0
-            and item.counted_quantity is not None
-            and item.system_quantity is not None
-            and item.counted_quantity != item.system_quantity
+            item for item in reported if item.is_discrepancy == 0 and item.difference
         ],
         closed_locations=await list_closed_locations(db, stock_take.id),
         adjustment_document_id=stock_take.adjustment_document_id,
         adjustment_document_number=await _adjustment_number(db, stock_take),
     )
+
+
+async def _refuse_an_incomplete_count(
+    db: AsyncSession,
+    organization_id: UUID,
+    stock_take: StockTake,
+    items: list[StockTakeItem],
+) -> None:
+    """Keep a count that asks for every row open over the rows nobody counted.
+
+    Partial and cycle counts have the flag off and close with rows uncounted.
+    An asset that is out is not waiting to be counted.
+    """
+    uncounted = [row for row in items if row.counted_quantity is None]
+    if not stock_take.require_full_count or not uncounted:
+        return
+    out = await out_record_ids_async(
+        db, organization_id, [row.item_id for row in uncounted]
+    )
+    missing = [row for row in uncounted if row.item_id not in out]
+    if missing:
+        raise catalogue_refusal(
+            'stock_take_uncounted_items', plural=len(missing), count=len(missing)
+        )
+
+
+async def _refuse_held_goods_nobody_answered_for(
+    db: AsyncSession,
+    organization_id: UUID,
+    stock_take: StockTake,
+    items: list[StockTakeItem],
+) -> None:
+    """A shortage on held goods waits for the answer."""
+    refuse_unanswered(
+        await settle_every_row_async(
+            db, organization_id, items, stock_take.tolerance_percent
+        ),
+        'stock_take_held_unanswered',
+    )
+
+
+async def with_current_away(
+    db: AsyncSession,
+    stock_take: StockTake,
+    rows: list[StockTakeItem],
+    shown: list[StockTakeItemWithDetails],
+) -> list[StockTakeItemWithDetails]:
+    """*shown* with what is away as things stand now, while the count is open.
+
+    A pick made or a document confirmed after a row was counted changes what
+    the screen has to say and ask. A closed count keeps what it closed with.
+    """
+    if stock_take.status != StockTakeStatus.IN_PROGRESS:
+        return shown
+    records = await core_api.items.get_many_async(
+        db, stock_take.organization_id, [r.item_id for r in rows if r.item_id]
+    )
+    current = await current_async(db, stock_take.organization_id, rows, records)
+    return [row.model_copy(update={'away': current.get(row.id)}) for row in shown]
 
 
 async def _refuse_a_count_that_cannot_be_posted(
@@ -974,9 +1045,10 @@ async def _refuse_a_count_that_cannot_be_posted(
 ) -> tuple[dict[UUID, ItemDTO], int, int]:
     """Raise for every reason a count cannot be posted, before stock is written.
 
-    The one write is the recount marks flushed for stale rows. The order
-    matters: the period, rows awaiting a recount, stale rows, and only then each
-    difference's reason, the tolerance and the cap. Returns the shelf as it
+    It writes the recount marks of stale rows, and what is away from the
+    shelves. The order matters: the period, rows awaiting a recount, stale rows,
+    held goods nobody answered for, and only then each difference's reason, the
+    tolerance and the cap. Returns the shelf as it
     stands today, and how many rows were accepted past the tolerance and past
     the cap, for the audit entry.
     """
@@ -1013,6 +1085,11 @@ async def _refuse_a_count_that_cannot_be_posted(
     standing = await _the_shelf_today(db, organization_id, locked_stock_take)
     await _refuse_if_the_stock_moved(
         db, organization_id, locked_stock_take, items, standing
+    )
+
+    # Before the reasons: the answer changes which rows differ at all.
+    await _refuse_held_goods_nobody_answered_for(
+        db, organization_id, locked_stock_take, items
     )
 
     # Reasons before permission: a difference nobody has explained cannot be
@@ -1127,28 +1204,6 @@ async def _lock_an_open_count(db: AsyncSession, stock_take: StockTake) -> StockT
     return locked_stock_take
 
 
-async def _refuse_uncounted_rows(db: AsyncSession, stock_take: StockTake) -> None:
-    """Refuse a count that must cover every row and does not.
-
-    Partial and cycle counts have the flag off and close with rows uncounted.
-    """
-    if not stock_take.require_full_count:
-        return
-    count_result = await db.execute(
-        select(func.count())
-        .select_from(StockTakeItem)
-        .where(
-            StockTakeItem.stock_take_id == stock_take.id,
-            StockTakeItem.counted_quantity.is_(None),
-        )
-    )
-    uncounted = int(count_result.scalar() or 0)
-    if uncounted > 0:
-        raise catalogue_refusal(
-            'stock_take_uncounted_items', plural=uncounted, count=uncounted
-        )
-
-
 async def _post_the_count(
     db: AsyncSession,
     organization_id: UUID,
@@ -1190,7 +1245,7 @@ async def _post_the_count(
             continue
         differs = (
             item.system_quantity is None
-            or item.counted_quantity != item.system_quantity
+            or item.accounted_quantity != item.system_quantity
         )
         if item.expected_location_id is not None and item.storage_location_id:
             # A unit that owns its identity, found on another shelf: its
@@ -1237,7 +1292,7 @@ async def _write_the_counted_quantity(
     move_reference_id: UUID,
 ) -> None:
     """Write one counted row on its record, wherever the record stands now."""
-    assert item.item_id is not None and item.counted_quantity is not None
+    assert item.item_id is not None and item.accounted_quantity is not None
     # The reason goes into the product's own history too: it is where a person
     # looks first when a quantity has moved without a document.
     history_changes: dict[str, Any] = {
@@ -1266,17 +1321,17 @@ async def _write_the_counted_quantity(
             moved_away.location_id if moved_away else None,
             max(
                 Decimal('0'),
-                Decimal(str(item.system_quantity or 0)) - item.counted_quantity,
+                Decimal(str(item.system_quantity or 0)) - item.accounted_quantity,
             ),
         )
-    # The posting writes the record's own delta (counted minus recorded) as its
+    # The posting writes the record's own delta (accounted minus recorded) as its
     # movement and cost layer, in this transaction and under the group's anchor
     # lock, without reading the ledger.
     await core_api.items.update_quantity_async(
         db,
         organization_id,
         item.item_id,
-        item.counted_quantity,
+        item.accounted_quantity,
         user_id=user_id,
         history_changes=history_changes,
         # Sends the correction to the batch the row names; without it the write
@@ -1298,8 +1353,8 @@ async def finalize_stock_take(
 ) -> StockTakeReport:
     """Validate, optionally apply adjustments, mark COMPLETED and return a StockTakeReport."""
     locked_stock_take = await _lock_an_open_count(db, stock_take)
-    await _refuse_uncounted_rows(db, locked_stock_take)
     items = await _rows_of(db, locked_stock_take)
+    await _refuse_an_incomplete_count(db, organization_id, locked_stock_take, items)
     adjusted_items = 0
     over_cap_accepted = 0
     over_tolerance_accepted = 0
@@ -1321,6 +1376,9 @@ async def finalize_stock_take(
         standing = await _the_shelf_today(db, organization_id, locked_stock_take)
         await _refuse_if_records_stand_outside_the_list(
             db, organization_id, locked_stock_take, items, standing
+        )
+        await settle_every_row_async(
+            db, organization_id, items, locked_stock_take.tolerance_percent
         )
 
     locked_stock_take.status = StockTakeStatus.COMPLETED

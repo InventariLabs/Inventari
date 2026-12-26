@@ -108,6 +108,8 @@ export function useCountStockTakeItem(stockTakeId: string | undefined) {
       notes?: string;
       discrepancy_reason_code?: string | null;
       discrepancy_reason?: string | null;
+      /** Sent only with an answer about goods held for a document. */
+      held_counted?: boolean;
     }
   >(
     ({
@@ -116,12 +118,14 @@ export function useCountStockTakeItem(stockTakeId: string | undefined) {
       notes,
       discrepancy_reason_code,
       discrepancy_reason,
+      held_counted,
     }) =>
       stockTakesApi.countItem(stockTakeId!, stockTakeItemId, {
         counted_quantity: quantity,
         notes: notes || null,
         discrepancy_reason_code: discrepancy_reason_code ?? null,
         discrepancy_reason: discrepancy_reason ?? null,
+        ...(held_counted === undefined ? {} : { held_counted }),
       }),
     (qc) => {
       invalidation.stockTakes(qc, stockTakeId);
@@ -146,8 +150,12 @@ export function useRequestRecount(stockTakeId: string | undefined) {
 
 export function useCloseStockTakeLocation(stockTakeId: string | undefined) {
   const { t } = useTranslation(["stock_takes"]);
-  return useAppMutation<ShelfClosed, string>(
-    (locationId) => stockTakesApi.closeLocation(stockTakeId!, locationId),
+  return useAppMutation<
+    ShelfClosed,
+    { locationId: string; heldCounted?: boolean }
+  >(
+    ({ locationId, heldCounted }) =>
+      stockTakesApi.closeLocation(stockTakeId!, locationId, heldCounted),
     (qc) => {
       invalidation.stockTakes(qc, stockTakeId);
     },

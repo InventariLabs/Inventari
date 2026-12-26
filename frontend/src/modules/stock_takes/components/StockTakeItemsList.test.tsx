@@ -56,6 +56,7 @@ function renderList(showDiscrepancies: boolean) {
       onQuantityChange={() => {}}
       onQuantityStep={() => {}}
       onSave={() => {}}
+      onAnswerHeld={() => {}}
       onRequestRecount={() => {}}
     />,
   );

@@ -34,6 +34,7 @@ interface Props extends CountRowsQuery {
   onQuantityChange: (itemId: string, text: string) => void;
   onQuantityStep: (itemId: string, delta: number) => void;
   onSave: (itemId: string) => void;
+  onAnswerHeld: (itemId: string, heldCounted: boolean) => void;
   onRequestRecount: (itemId: string) => void;
   /** On a phone the rows are closed but one, and this is which. */
   phone?: Pick<PhoneCounting, "openId" | "onToggle" | "onSaveAndNext">;
@@ -63,6 +64,7 @@ export default function StockTakeItemsList({
   onQuantityChange,
   onQuantityStep,
   onSave,
+  onAnswerHeld,
   onRequestRecount,
   phone,
 }: Props) {
@@ -135,6 +137,7 @@ export default function StockTakeItemsList({
       onQuantityChange,
       onQuantityStep,
       onSave,
+      onAnswerHeld,
     };
   };
 

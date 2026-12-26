@@ -21,6 +21,7 @@ import StockTakeProgress from "../components/StockTakeProgress";
 import StockTakeSearchSection from "../components/StockTakeSearchSection";
 import StockTakeOutsideItemsBar from "../components/StockTakeOutsideItemsBar";
 import StockTakeFilters from "../components/StockTakeFilters";
+import StockTakeHeldAtClose from "../components/StockTakeHeldAtClose";
 import StockTakeItemsList from "../components/StockTakeItemsList";
 import StockTakeShelfBar from "../components/StockTakeShelfBar";
 import { useCanWrite } from "@/hooks/useCanWrite";
@@ -111,6 +112,7 @@ export default function StockTakeCountingPage() {
     handleAddItem,
     handleAddNewItem,
     handleSaveItem,
+    answerHeld,
     startSave,
     isUncounted,
     countOneMore,
@@ -128,6 +130,7 @@ export default function StockTakeCountingPage() {
     countedCount,
     surplusCount,
     totalCount,
+    rowCount,
     progress,
     discrepanciesCount,
     unsavedCount,
@@ -383,7 +386,7 @@ export default function StockTakeCountingPage() {
         showDiscrepancies={showDiscrepancies}
         onShowAll={() => setShowDiscrepancies(false)}
         onShowDiscrepancies={() => setShowDiscrepancies(true)}
-        totalCount={totalCount}
+        totalCount={rowCount}
         discrepanciesCount={discrepanciesCount}
         surplusCount={surplusCount}
         locationLevels={locationLevels}
@@ -415,6 +418,7 @@ export default function StockTakeCountingPage() {
         onQuantityChange={handleQuantityChange}
         onQuantityStep={handleQuantityStep}
         onSave={handleSaveItem}
+        onAnswerHeld={answerHeld}
         onRequestRecount={handleRequestRecount}
         phone={onPhone ? phoneCounting : undefined}
       />
@@ -430,6 +434,7 @@ export default function StockTakeCountingPage() {
       />
 
       <ConfirmDialog {...confirmDialogProps} />
+      <StockTakeHeldAtClose counting={shelfCounting} lines={lines} />
     </div>
   );
 }

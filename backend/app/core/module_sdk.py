@@ -71,6 +71,7 @@ from app.core.audit_actor import (
     audit_actor_scope,
     current_actor,
 )
+from app.core.away_stock import AwayGoods, away_goods_async, register_away_goods
 from app.core.context import ModuleContext
 from app.core.contracts import ModuleModelBase
 from app.core.contributions import (
@@ -228,6 +229,7 @@ __all__ = [
     'PRICE_MAX_DIGITS',
     'PRICE_SCALE',
     'AppException',
+    'AwayGoods',
     'BaseContribution',
     'BaseModule',
     'CategoryInterceptor',
@@ -281,6 +283,7 @@ __all__ = [
     'ValidationException',
     'assistant_is_acting',
     'audit_actor_scope',
+    'away_goods_async',
     'catalogue_status_refusal',
     'cell_text',
     'current_actor',
@@ -323,6 +326,7 @@ __all__ = [
     'product_profile_theme',
     'record_settings',
     'register_api_key_scope',
+    'register_away_goods',
     'register_held_back_locations',
     'register_lot_trace_source',
     'read_only_post',

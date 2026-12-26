@@ -23,6 +23,7 @@ function row(overrides: Partial<StockTakeItem>): StockTakeItem {
     discrepancy_reason_code: null,
     discrepancy_reason: null,
     is_discrepancy: 1,
+    away_quantity: "0",
     created_at: "2026-08-13T10:00:00Z",
     updated_at: "2026-08-13T10:30:00Z",
     ...overrides,

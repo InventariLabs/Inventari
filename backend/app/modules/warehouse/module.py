@@ -4,7 +4,9 @@ from uuid import UUID
 
 from app.core.context import ModuleContext
 from app.core.define_module import define_module
+from app.core.module_sdk import register_away_goods
 
+from ._away_goods import away_goods_async
 from ._over_receipt import migrate_ceiling_setting
 
 
@@ -52,6 +54,10 @@ def _register_held_back_locations() -> None:
 
 
 _register_held_back_locations()
+
+
+# Tell Core what documents have picked or hold on a shelf, for a count of it.
+register_away_goods('warehouse', away_goods_async)
 
 
 def _approvals_installed() -> bool:

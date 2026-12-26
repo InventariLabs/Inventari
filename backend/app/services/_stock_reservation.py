@@ -8,12 +8,12 @@ owner) and how much, and what a grain has promised is the sum of its rows.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from decimal import Decimal
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import (
@@ -22,6 +22,7 @@ from app.core.contracts import (
     ReservedSliceDTO,
 )
 from app.core.contracts import ReservationResultDTO as ReservationResult
+from app.core.db_utils import in_ids
 from app.core.logging import get_logger
 from app.models.product_template import ProductTemplate
 from app.models.stock_anchor import StockAnchor
@@ -438,8 +439,34 @@ async def document_reservations_async(
     Unlike :func:`reservation_holds_by_documents_async`, which sums a
     document's rows per product and shelf for a queue, this keeps each row's
     line and quantity so a read can tell what one document line still holds.
-    Product and shelf come from the row's anchor in the same statement.
     """
+    return await _reservation_rows_async(
+        db, organization_id, StockReservation.document_id == document_id
+    )
+
+
+async def shelf_reservations_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    location_ids: Collection[UUID],
+) -> list[ReservationDTO]:
+    """Every reservation row on the named shelves, whichever document holds it."""
+    if not location_ids:
+        return []
+    return await _reservation_rows_async(
+        db,
+        organization_id,
+        in_ids(StockAnchor.storage_location_id, list(location_ids)),
+    )
+
+
+async def _reservation_rows_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    which: ColumnElement[bool],
+) -> list[ReservationDTO]:
+    """Reservation rows, oldest first, each with the product and the shelf of
+    its anchor read in the same statement."""
     rows = (
         await db.execute(
             select(
@@ -448,10 +475,7 @@ async def document_reservations_async(
                 StockAnchor.storage_location_id,
             )
             .join(StockAnchor, StockAnchor.id == StockReservation.anchor_id)
-            .where(
-                StockReservation.organization_id == organization_id,
-                StockReservation.document_id == document_id,
-            )
+            .where(StockReservation.organization_id == organization_id, which)
             .order_by(
                 StockReservation.created_at,
                 StockReservation.id,
