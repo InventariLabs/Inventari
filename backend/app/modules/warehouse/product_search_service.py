@@ -18,7 +18,7 @@ async def search_products_async(
     query: str,
     limit: int = 10,
 ) -> list[ProductHit]:
-    """Async product search with priority ranking via CoreAPI."""
+    """Product search ranked by priority."""
 
     q = query.strip()
     if not q:
@@ -27,14 +27,13 @@ async def search_products_async(
     templates = await core_api.product_templates.search_ranked_async(
         db, org_id, q, limit=limit
     )
-    # One lookup per distinct unit, not per hit: a page of cards mostly
-    # shares a handful of them.
+    # One lookup per distinct unit, not per hit.
     symbols: dict[UUID, str | None] = {}
     for uom_id in {t.uom_id for t in templates if t.uom_id}:
         uom = await core_api.uoms.get_async(db, uom_id, org_id)
         symbols[uom_id] = uom.symbol if uom else None
-    # The price lives on the stock records, not on the template; a document
-    # line that buys the product again starts from what it last cost.
+    # The price is on stock records, not the template: a line buying again starts
+    # from the last cost.
     prices = await core_api.items.latest_purchase_prices_async(
         db, org_id, [t.id for t in templates]
     )
@@ -58,52 +57,24 @@ async def search_stock_items_async(
 ) -> list[StockHit]:
     """Search the stock on hand, narrowed to *location_id* when there is one.
 
-    The location is a filter, not the reason to search stock at all: a scrap
-    document names no shelf of its own, and its search does not fall back to the
-    catalogue for want of a location, since the stock executors could do nothing
-    with those entries.
+    A shelf is exact: its own records, nothing below. A zone offers its whole
+    subtree, each line pinned to the shelf its record stands on, and every row
+    names its shelf. A scrap names no location and searches the whole
+    organization's stock, never the catalogue, whose entries no executor can take.
 
-    The location is a zone or a shelf. A shelf is exact: it holds its own
-    records and nothing below it. A zone (a location with locations under
-    it) offers the stock of its whole subtree, because a document naming it
-    takes from the shelves below, each line on the shelf its record stands
-    on. Either way each result names the shelf it stands on, which is what
-    the line will be pinned to.
+    Records with nothing on them are not offered. ``merge`` folds records
+    nothing on the row tells apart (same product and shelf, no date, no serial)
+    into one row with the shelf's total: only for executors that pull across
+    records (dispatch, scrap; FEFO). A transfer moves a single record and gets
+    rows one by one.
 
-    Each result names the shelf it stands on. Without a location the search
-    covers the whole organisation, so two hits can share a name and a
-    best-before while sitting on different shelves — without the shelf in the
-    row, the only thing telling them apart was the quantity.
+    A place at a partner holds goods for that partner only. *partner_id* is the
+    one the document serves: other partners' places are left out, and rows at a
+    partner's place name the partner.
 
-    Records nothing on the row can tell apart — same product, same shelf, no
-    date, no serial — collapse into one hit carrying the shelf's total, the
-    number the engine works with. The executor checks and pulls by product
-    and shelf (FEFO across records), so interchangeable records are one row
-    of stock, not several identical choices.
-
-    Records with nothing on them are not offered. A line built on an empty
-    record starts life promising goods that are not there; a shelf can still
-    serve a take via its other records, but this row has nothing to give the
-    picker standing in front of it.
-
-    ``merge`` folds records nothing on the row can tell apart into one hit —
-    but only for the documents whose executor pulls across records. A
-    dispatch and a scrap answer with one row per shelf; a transfer moves a
-    single record and gets the rows one by one, because a merged row
-    promising seven would move whichever record the line named and leave
-    the other behind.
-
-    A place that stands at a partner holds goods offered to that partner
-    only. *partner_id* is the one the document serves: a zone offers its
-    places at another partner to nobody (``zone_shelves_async``, the scope
-    its draw takes), a search of the whole organization for a partner
-    leaves out the places of every other one, and each row at a partner's
-    place names that partner.
-
-    ``reserved`` answers with the other half: the matching records that are on
-    the shelf with all of their stock reserved, one row each whatever
-    ``merge`` says, offering nothing. A picker that was offered no row asks
-    this to tell "reserved" from "not there".
+    ``reserved`` returns instead the matching records whose stock is all
+    reserved, one row each whatever ``merge`` says, so a picker can tell
+    "reserved" from "not there".
     """
 
     q = query.strip()
@@ -117,8 +88,8 @@ async def search_stock_items_async(
         )
 
     if merge and not reserved:
-        # The summing happens in SQL, before the page is cut — a Python
-        # merge after LIMIT made the shelf total depend on the page size.
+        # Summed in SQL before the page is cut; merging after LIMIT would make
+        # the total depend on page size.
         summary = await core_api.items.search_stock_summary_async(
             db,
             org_id,
@@ -160,13 +131,9 @@ async def _offered_records_async(
 ) -> list[StockHit]:
     """The first *limit* records a transfer can offer, one row each.
 
-    With ``reserved``, the first *limit* records it cannot, for that reason.
-
-    A record whose stock is all spoken for is not offered, and it is only
-    known to be one after the page is read. Cutting the page first would let
-    a screen of reserved records push the free one past the page and answer
-    "nothing found" about a shelf that still holds it, so the next page is
-    read until *limit* rows are offered or the records run out.
+    With ``reserved``, the first *limit* it cannot for that reason. A fully
+    reserved record is known only after the page is read, so further pages are
+    read until *limit* rows are offered or none remain.
     """
     offered: list[StockHit] = []
     cursor_ts = None
@@ -177,7 +144,7 @@ async def _offered_records_async(
             org_id,
             storage_ids=storage_ids,
             search=search,
-            # In SQL, before the LIMIT cut — see the floor's own comment.
+            # In SQL, before the LIMIT cut.
             quantity_above=Decimal('0'),
             cursor_ts=cursor_ts,
             cursor_id=cursor_id,
@@ -222,11 +189,9 @@ async def _name_the_partners_async(
 ) -> list[StockHit]:
     """Name the partner of a row at a partner's place; drop one at another partner's.
 
-    A zone has left the places below it at another partner out already; what
-    is left to drop is a row of a search of the whole organization, or of a
-    place that itself stands at another partner — a dispatch from it to
-    *partner_id* would be refused. A search that serves nobody, a scrap's,
-    keeps every row, named.
+    Only an organization-wide search, or a place itself at another partner, still
+    has such rows (a dispatch to *partner_id* would be refused). A search
+    serving nobody (a scrap) keeps every row, named.
     """
 
     at = await core_api.locations.partner_by_place_async(db, org_id)
@@ -254,23 +219,13 @@ async def _apply_shelf_claims_async(
 ) -> list[StockHit]:
     """Drop shelves whose stock is spoken for, and re-price rows to match.
 
-    Reservations claim stock before the goods move, and the claim a new
-    line implies is refused at confirmation — a row promising "in stock"
-    that cannot be reserved sends the picker to a shelf that was never
-    going to serve this document. A shelf the records' view has no group
-    for at all has no reservation machinery behind it and keeps its rows.
+    Offering reserved stock would fail at confirmation. A shelf with no quant
+    group has no reservation machinery and keeps its rows.
 
-    Under the pulling executors (``merge``) a merged row is capped by both its
-    group's total (the undated records only — the dated ones travel as rows of
-    their own) and the shelf's claimable pool, which covers every record
-    standing here. A transfer dialog (no merge) gets the same pool split
-    across its one-row-per-record rows: its executor moves a single record,
-    so a row promises what that record can still give, not its gross count
-    beside a hold another document already made. The pool belongs to the
-    shelf, so it is handed out to the rows earliest best-before first — the
-    sum of the offered rows never exceeds it, and a document built from the
-    whole offer reserves what it names. Ten gross with three spoken for
-    builds a document for seven, not one that dies at confirmation.
+    With ``merge``, a row is capped by its group total and the shelf's claimable
+    pool. Without it (a transfer) each row gets what its own record can still
+    give. The pool is handed out earliest best-before first, so the offered rows
+    never exceed it.
     """
 
     template_ids = list(
@@ -305,24 +260,13 @@ async def _apply_shelf_claims_async(
 
     kept = [r for r in rows if _keep(r)]
     if not merge:
-        # A transfer names one record per row: give each row what its own
-        # record can still give, with the hold split across the shelf's
-        # records the way a draw leaves it. A row with nothing free is not
-        # offered: a line built from it could not be booked.
+        # A transfer names one record per row; a row with nothing free cannot be
+        # booked, so it is not offered.
         return await _offer_what_each_record_can_give_async(db, org_id, kept)
-    # The group's total covers only the records nothing tells apart; the
-    # shelf's claimable pool covers every record standing here, dated ones
-    # included — and those travel as rows of their own. The pool is handed out
-    # in FEFO order — earliest best-before first, undated records last, since
-    # nothing on them can spoil — not re-read per row: a cap that re-read it
-    # promised the same stock once per row, so four rows under a pool of two
-    # offered eight and a document built from that offer died at
-    # confirmation. A row the rows before it drained offers nothing and is
-    # not offered at all — a deliberate shape: the picker offers rows a
-    # document can book, and a zero row would invite a line that reserves
-    # nothing. The handout order is FEFO too: under a shortage the row that
-    # survives is the one the picker has to walk to anyway, never whichever
-    # record the query happened to return first.
+    # The pool covers every record on the shelf, dated ones too (those are rows of
+    # their own). Hand it out in FEFO order, undated last, subtracting as we go:
+    # re-reading it per row would offer the same stock several times. A drained
+    # row is not offered, since its line would reserve nothing.
     for row in sorted(kept, key=lambda r: r.get('expiry_date') or '9999-12-31'):
         key = (row['product_template_id'], row['location_id'])
         available = row['available_quantity']
@@ -345,8 +289,8 @@ async def _state_what_a_summed_row_draws_async(
 ) -> None:
     """Put on each summed row all a write-off of it can take.
 
-    That draw takes the free undated stock, which is more than the row offers
-    while a hold on dated stock comes out of the shelf's pool.
+    That is the free undated stock, more than the row offers while a hold on
+    dated stock comes out of the shelf's pool.
     """
     summed = [r for r in rows if r['merged'] and r['product_template_id']]
     free = await core_api.stock.free_for_draws_async(
@@ -373,9 +317,9 @@ def _state_what_the_shelf_holds(
 ) -> None:
     """Put on each row what a draw wider than its own record can take.
 
-    A line may draw on every record of its batch, of the shelf's batchless
-    stock or of the product there. A picker cannot add these up from its rows:
-    a summed row names no batch, and a page may not hold every record.
+    A line may draw on every record of its batch, the shelf's batchless stock or
+    the product there; rows cannot be added up (summed rows name no batch, pages
+    may be partial).
     """
     for row in rows:
         key = (row['product_template_id'], row['location_id'])
@@ -404,9 +348,9 @@ async def _offer_what_each_record_can_give_async(
 ) -> list[StockHit]:
     """Set each row's ``available_quantity`` from its record's free stock.
 
-    The shelf's list and the picker read the same availability: a record's
-    gross quantity less the part of its group's hold the draw leaves on it.
-    Rows with free stock are kept; with ``reserved``, the rows without.
+    The availability the shelf's list shows too: the record's quantity less the
+    group's hold the draw leaves on it.
+    Rows with free stock are kept; with ``reserved``, those without.
     """
 
     wanted_by_shelf: dict[str, set[str]] = {}
@@ -477,11 +421,8 @@ def _item_dto_to_dict(
             if not merged and lot_names and item.lot_id is not None
             else None
         ),
-        # A per-record row says the day its record was added — the date the
-        # product card prints, not an instant a browser would shift into its
-        # own zone — since on a shelf of unmarked twins the quantity was the
-        # only thing telling them apart. A merged row is a shelf total, not
-        # a record, so it names no day at all.
+        # The day the record was added, as the product card prints it (not an
+        # instant a browser would shift). A merged row is a total and names none.
         'added_date': None if merged else item.added_date,
         'name': item.name,
         'sku': None,
@@ -493,8 +434,7 @@ def _item_dto_to_dict(
         'is_stub': False,
         'expiry_date': item.expiry_date.isoformat() if item.expiry_date else None,
         'serial_number': item.serial_number,
-        # A code typed in the line's search names this record when it is the
-        # record's own label; a merged row is not one record.
+        # The record's own label, typed in the search; a merged row has none.
         'label_code': None if merged else item.label_code,
         'location_id': str(item.location_id),
         'location_name': item.location_name,

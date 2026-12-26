@@ -87,11 +87,8 @@ logger = get_logger(__name__)
 
 _PRINTABLE_STATUSES = frozenset({'CONFIRMED', 'COMPLETED'})
 
-#: Every documents endpoint sits behind the module's own permissions.
-#: Mounting the guard here rather than per endpoint means a new sub-router is
-#: covered the day it is added — moving stock is never an unguarded side effect
-#: of being an organization member. The HTTP method carries the read/write
-#: distinction honestly across this module: its POSTs all write.
+#: Guarded here, not per endpoint, so a new sub-router is covered when added:
+#: membership alone never moves stock. Every POST in this module writes.
 router = APIRouter(
     dependencies=[
         Depends(require_module('warehouse')),
@@ -134,9 +131,8 @@ async def create_document(
 ) -> DocumentSchema:
     """Create a DRAFT document.
 
-    ``Idempotency-Key`` names the save: the same key sent again (a retry
-    after the answer was lost) is answered with the draft the first save
-    wrote instead of a second draft.
+    Sending the same ``Idempotency-Key`` again (a retry after a lost answer)
+    returns the draft the first call wrote.
     """
     doc = await services.create_document(
         db, org_id, data, current_user.id, post_key=idempotency_key
@@ -158,21 +154,17 @@ async def post_new_document(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> DocumentSchema:
-    """Create a document from scratch and post it, in one transaction.
+    """Create a document and post it in one transaction.
 
-    The one-screen actions (receipt, dispatch, move) send a whole document
-    here instead of writing a draft and walking it through two more calls.
-    Creation, confirmation and completion run the same service functions as
-    the step-by-step doors, in one transaction, so a refusal writes nothing.
+    For the one-screen receipt, dispatch and move. It runs the same steps as
+    creating, confirming and completing separately, so a refusal writes nothing.
 
-    ``Idempotency-Key`` names the press: the same key sent again (a double
-    click, a retry after the answer was lost) is answered with the document
-    the first press made instead of posting a second one.
+    Sending the same ``Idempotency-Key`` again (a double click, a retry) returns
+    the document the first call made instead of posting another.
 
-    A surplus past the over-receipt tolerance is a question for a holder of
-    the permission: answered 409 ``SURPLUS_NEEDS_CONFIRMATION``, naming the
-    surplus and its line, until the same press comes back with
-    ``confirm_surplus``.
+    A surplus past the over-receipt tolerance, from a holder of the permission,
+    is answered 409 ``SURPLUS_NEEDS_CONFIRMATION`` naming the surplus and its
+    line, until the request is repeated with ``confirm_surplus``.
     """
     may_exceed = current_user.has_permission('warehouse:receive_over_tolerance')
     try:
@@ -205,15 +197,14 @@ async def duplicate_document(
     """Create a new DRAFT document as a copy of ``doc_id``.
 
     Copies type, partner, locations, scheduled_date, notes, external_reference,
-    the currency the prices were written in, a scrap's or a return's reason,
-    and all lines (expected_quantity, template, name/brand/barcode, uom,
-    batch, serial, expiry, unit_price, tax_rate). A scheduled_date in a closed
-    month becomes today; a closed current month refuses (PERIOD_CLOSED).
-    The duplicate always starts in DRAFT with an identifier of its own — even
-    if the source is COMPLETED or CANCELLED — and takes a number when it is
-    confirmed. Done quantities are NOT copied. A copy of a return is a return
-    of the same document and is refused when that has too little left to give
-    back; a correction is refused (DOCUMENT_CORRECTION_NOT_DUPLICABLE).
+    currency, a scrap's or return's reason and all lines (expected_quantity,
+    template, name/brand/barcode, uom, batch, serial, expiry, unit_price,
+    tax_rate), but not done quantities. A scheduled_date in a closed month
+    becomes today; a closed current month is refused (PERIOD_CLOSED). The copy
+    is a DRAFT whatever the source's status and takes a number on confirmation.
+    A copy of a return is a return of the same document, refused when too little
+    is left to give back; a correction is refused
+    (DOCUMENT_CORRECTION_NOT_DUPLICABLE).
     """
     doc = await services.duplicate_document(db, org_id, doc_id, current_user.id)
     return await document_answer_async(db, org_id, doc)
@@ -296,13 +287,12 @@ async def list_documents(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> DocumentRowListResponse:
-    """The documents list: one summed row per document, its lines left out.
+    """The documents list: one summed row per document, without lines.
 
-    The document's own screen (``GET /documents/{id}``) carries the lines.
+    ``GET /documents/{id}`` carries the lines.
     """
-    # A warehouse is a place with shelves under it, and a document names the
-    # place it went to or came from: "this warehouse" is the subtree, its own
-    # name included, on either side of the document.
+    # "This warehouse" means its subtree, itself included, on either side of the
+    # document.
     location_ids = (
         [
             location_id,
@@ -311,8 +301,7 @@ async def list_documents(
         if location_id is not None
         else None
     )
-    # A completed document stays with the place its shelf stood in when it was
-    # done, however far the shelf has been carried since.
+    # A completed document stays where its shelf stood when done, even if moved.
     location_epochs = (
         await core_api.locations.subtree_epochs_async(db, org_id, location_id)
         if location_id is not None
@@ -353,10 +342,8 @@ async def list_documents(
         sort_order=sort_order,
         lines='rows',
     )
-    # The stage is derived, never stored — the same answer the To do queue
-    # reads, so a document whose session somebody left open says so on the
-    # list too. The register is where that walk is started again, and a row
-    # that hides an open session reads as work nobody has begun.
+    # Derived, never stored, like the To do queue's, so an open session shows on
+    # the list too.
     stage_updates = await work_stage_updates_async(db, org_id, documents)
     tz = await core_api.organizations.timezone_async(db, org_id)
     return DocumentRowListResponse.from_slice(
@@ -380,14 +367,12 @@ async def download_documents_pdf(
 ) -> Response:
     """The chosen documents as one PDF, in the order of ``ids``.
 
-    One request instead of one download per document. All or nothing: a
-    document that is not confirmed or completed (or not the organization's)
-    refuses the whole file, naming every one at fault, so a stack of paper is
-    never silently shorter than the selection.
+    All or nothing: a document that is not confirmed or completed (or not the
+    organization's) refuses the whole file, naming every one at fault, so the
+    stack is never silently short.
     """
     err_lang = get_current_lang()
-    # A request that names no language prints in the reader's own, not in
-    # English: the sheet goes to the person who asked for it.
+    # Without a named language, print in the reader's, not English.
     lang = lang or err_lang
     docs = []
     for doc_id in dict.fromkeys(ids):
@@ -446,7 +431,7 @@ async def get_document(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> DocumentSchema:
-    """One document, with the version an edit names in ``If-Match`` as the ETag."""
+    """One document; the ETag is the version an edit sends as ``If-Match``."""
     lang = get_current_lang()
     doc = await services.get_document(db, org_id, doc_id)
     if not doc:
@@ -460,8 +445,8 @@ async def get_document(
             update={'hold_stood_down': await works_as_confirmed_async(db, org_id, doc)}
         )
     # Old approvals overwrote the confirmer with the approver. Recover the
-    # original act from the journal, not from the requester (a manual request
-    # may have been raised by somebody else). This only enriches the response.
+    # original act from the journal (a manual request may come from someone
+    # else). Enriches the response only.
     approved = [
         decision
         for decision in (result.approval.decisions if result.approval else [])
@@ -532,13 +517,8 @@ async def _approval_snapshot(
 ) -> ApprovalSnapshot | None:
     """The newest request about the document as its card draws it.
 
-    The enriched read is the one that carries each decision's approver name;
-    without it the card could say the request was approved but not by whom,
-    and the approver would have no place of their own beside the confirmer.
-
-    Asked only while the approvals module is on for the organization, and
-    imported only then: the warehouse loads and shows its documents without
-    it, and a switched-off module has no trace to show.
+    The enriched read carries each decision's approver name. Asked and imported
+    only while the approvals module is on: the warehouse works without it.
     """
     if not await core_api.organizations.is_module_enabled_async(
         db, org_id, 'approvals'
@@ -612,8 +592,7 @@ async def set_line_target(
 ) -> DocumentSchema:
     """Name (or clear) the shelf one receipt line will land on.
 
-    The response is the whole document, the line's plan already recomputed:
-    the picker's change and the preview it refreshes are one round trip.
+    Returns the whole document with the line's plan recomputed.
     """
     doc = await services.set_line_target_async(
         db, org_id, doc_id, line_id, data.target_location_id, current_user.id
@@ -622,7 +601,7 @@ async def set_line_target(
     return DocumentSchema.model_validate(doc)
 
 
-#: A module's name, as its manifest spells it: the key its fields live under.
+#: A module's name as in its manifest: the key its fields live under.
 _ModuleKey = Annotated[str, Path(pattern=r'^[a-z][a-z0-9_]*$', max_length=64)]
 
 
@@ -638,9 +617,8 @@ async def set_document_meta_data(
 ) -> DocumentSchema:
     """Replace one module's own fields on the document; ``{}`` removes them.
 
-    Other modules' fields stay as they are. Open until the document is
-    completed or cancelled, so a field a pre-post check asks for can still be
-    filled in on a confirmed document.
+    Other modules' fields stay. Open until the document is completed or
+    cancelled, so a confirmed one can still get a field a pre-post check needs.
     """
     doc = await services.set_module_meta_data_async(
         db, org_id, doc_id, module, values, current_user.id
@@ -702,11 +680,9 @@ async def post_document(
 ) -> DocumentSchema:
     """Confirm and complete a draft in one transaction.
 
-    The whole movement the draft describes is posted as planned. Where the
-    profile requires an approval the call parks the document in
-    PENDING_APPROVAL instead, and the approval that releases it completes it.
-    The body carries no quantities — only the lot and expiry a receipt's
-    execution screen asked for.
+    Posts the draft as planned; where the profile requires an approval, parks it
+    in PENDING_APPROVAL instead and the releasing approval completes it. The body
+    carries no quantities, only a receipt's lot and expiry.
     """
     try:
         doc = await services.post_document_now(
@@ -795,14 +771,11 @@ async def download_document_pdf(
     try:
         from .document_pdf_service import generate_pdf_async
 
-        # the issuer identity (name, tax ID, address, logo) comes from
-        # the organization, not from the document profile — one copy for every
-        # print family that needs it.
+        # The issuer identity (name, tax ID, address, logo) comes from the
+        # organization, not the document profile.
         organization = await core_api.organizations.get_async(db, org_id)
-        # The printout answers to the document's type: the organization's
-        # default template FOR THIS TYPE wins, the profile's one-layout
-        # choice is the fallback for types without their own template, and
-        # None renders the filesystem family as before.
+        # The organization's default template for this type wins, else the
+        # profile's layout; None renders the filesystem templates.
         from ._print_template_pick import pick_print_template_html
 
         user_template_html = await pick_print_template_html(

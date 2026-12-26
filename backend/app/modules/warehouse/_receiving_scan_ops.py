@@ -1,10 +1,8 @@
-"""Receiving's scan matching — one door, then the shared rule.
+"""Receiving's scan matching; after a match the shared
+``_wms_scan_ops.execute_scan_async`` applies the rule.
 
-A receiving scan arrives by barcode only, and matching a barcode to a line
-is what receiving does differently: a line built from the UI carries no
-template, so its own stored barcode answers, and a product already received
-gets the ``already_received`` answer instead of a silent miss. Everything
-after a match is ``_wms_scan_ops.execute_scan_async``, shared by both.
+A line built from the UI carries no template, so its stored barcode answers, and
+a product already received gets ``already_received``, not a silent miss.
 """
 
 from __future__ import annotations
@@ -71,11 +69,10 @@ async def refuse_short_receive_unconfirmed_async(
     line_id: UUID,
     quantity: Decimal,
 ) -> ScanAnswer | None:
-    """The scan's shelf refusal for a quantity keyed in by hand.
+    """The shelf refusal for a quantity keyed in by hand.
 
-    The short-receive route — which "Receive full amount" calls — books a
-    quantity without a scan, so it answers to the same rule: goods received
-    (quantity above zero) need the putaway shelf confirmed; zero stays free.
+    Short receive ("Receive full amount" too) books without a scan, so any
+    quantity above zero needs the putaway shelf confirmed.
     """
     if quantity <= 0:
         return None
@@ -105,11 +102,9 @@ def _needs_lot_expiry(
 ) -> bool:
     """Whether a quantity booked against this line must first be dated.
 
-    One question for every door that books a received quantity: a FEFO
-    product reaches the shelf undated and sorts last unless the lot the goods
-    arrive under has a date, from the document line or with the call. A lot
-    other than the one the line holds needs a date of its own. The lot may
-    stay empty.
+    Every booking door asks it: an undated FEFO product sorts last, so the lot it
+    arrives under needs a date, from the document line or the call. A lot other
+    than the line's needs its own. The lot may stay empty.
     """
     return (
         doc_line is not None
@@ -130,8 +125,7 @@ def _needs_lot_expiry_answer(
     status: str = 'needs_lot_expiry',
     gs1: Gs1Code | None = None,
 ) -> ScanAnswer:
-    """The answer that records nothing and asks for the lot and expiry,
-    filled in with what the scanned code carried."""
+    """Records nothing; asks for lot and expiry, prefilled from the scanned code."""
     return scan_response(
         RECEIVING,
         status,
@@ -154,17 +148,21 @@ def _code_lot_answer(
     template: object | None,
     gs1: Gs1Code,
 ) -> ScanAnswer:
-    """The question a scan asks when its code names a lot or a date: the
-    person confirms them before anything is booked. A dated product whose
-    code carries no date is asked for one."""
+    """Ask to confirm the lot or date a code carries before anything is booked.
+
+    A dated product whose code carries no date is asked for one.
+    """
     undated = _needs_lot_expiry(doc_line, template, gs1.lot, gs1.lot_date)
     status = 'needs_lot_expiry' if undated else 'confirm_lot'
     return _needs_lot_expiry_answer(line, status, gs1)
 
 
 def _unknown_code_answer(barcode: str, gs1: Gs1Code | None) -> ScanAnswer:
-    """The answer to a code no product carries. A carton's names no product,
-    so the person picks the line, and the code's lot and date go with it."""
+    """The answer to a code no product carries.
+
+    A carton code names no product, so the person picks the line, and the code's
+    lot and date go with it.
+    """
     code = gs1.product_code if gs1 else normalize_barcode(barcode)
     if is_carton_gtin(code):
         return scan_response(
@@ -229,12 +227,9 @@ async def _stated_expiry_async(
     *,
     expiry_suggested: bool,
 ) -> tuple[date | None, bool]:
-    """The date the goods state, ignoring a card's suggestion for a known lot.
+    """The date the goods state, and whether a card's suggestion was dropped.
 
-    Returns the date and whether a suggestion was dropped. A suggestion is
-    kept for a lot not yet on record, whose date it becomes; a lot already
-    on record keeps its own date, so the proposal is not a date this
-    delivery stated.
+    The suggestion stands for a new lot; a lot on record keeps its own date.
     """
     if not expiry_suggested or expiry_date is None or doc_line is None:
         return expiry_date, False
@@ -430,22 +425,19 @@ async def short_receive_async(
     parts: list[LotPart] | None = None,
     **confirm: Unpack[ShortReceiveDetail],
 ) -> WmsPickLine | ScanAnswer:
-    """The one door "Receive full amount" and the short-receive sheet share.
+    """Book a quantity, for "Receive full amount" and the short-receive sheet.
 
-    Returns the booked line, or, as a dict, the scan-style answer that asks
-    first and records nothing: the shelf to confirm, the lot and expiry of a
-    FEFO product, or which date is right for a lot known with another. The
-    questions sit here, not in the route, so a door added later that books a
-    quantity through this function cannot skip them. A quantity of zero is
-    asked nothing but the shelf rule's own: nothing arrived.
+    Returns the booked line, or a scan-style answer that records nothing and asks
+    first: the shelf, a FEFO product's lot and expiry, or which date is right.
+    The questions sit here so a later caller cannot skip them. A quantity of zero
+    is asked nothing: nothing arrived.
 
-    *parts* states the whole count lot by lot and replaces what the line
-    held; without it, what the count adds arrived under *batch_number* and
-    *expiry_date*. *expiry_named* says the call included the date field,
-    so a null date is a deliberate no-date rather than silence.
-    *expiry_suggested* says the date is only the product card's suggestion
-    for a new lot, so a lot already on record keeps its own date instead.
-    *confirm* is passed on to ``confirm_short_receive_async``.
+    ``parts`` states the whole count by lot, replacing what the line held;
+    without it, what the count adds arrived under ``batch_number`` and
+    ``expiry_date``. ``expiry_named``: the call included the date field, so a
+    null means no date. ``expiry_suggested``: the date is only the card's
+    suggestion for a new lot. ``confirm`` goes to
+    ``confirm_short_receive_async``.
     """
     if parts is not None:
         parts = merged(parts)
@@ -559,8 +551,7 @@ async def short_receive_async(
 
 
 def _unmatched_answer(received: list[WmsPickLine], product_name: str) -> ScanAnswer:
-    """The answer to a product no waiting line wants: *received* are the lines
-    of it already dealt with."""
+    """The answer to a product no waiting line wants; *received* are its done lines."""
     if not received:
         return scan_response(
             RECEIVING,
@@ -591,8 +582,7 @@ def _line_for_lot(
     doc_lines: dict[UUID, DocumentLine],
     lot: str | None,
 ) -> WmsPickLine | None:
-    """The line the scanned goods go to, of those for their product: two
-    waiting for two lots are told apart by the one that names theirs."""
+    """The line the goods go to: of those for the product, one naming their lot."""
     named = [
         ln
         for ln in matching
@@ -658,9 +648,7 @@ async def scan_receive_async(
     def _line_matches(doc_line: DocumentLine | None) -> bool:
         return _line_matches_scan(doc_line, template.id, barcode)
 
-    # One query for every DocumentLine the loops below can consult — a
-    # per-line SELECT made a missed scan cost one query per session line,
-    # twice (once over pending, once over already-received).
+    # One query for every DocumentLine the loops below consult.
     line_ids = [ln.document_line_id for ln in all_session_lines]
     doc_lines = {
         row.id: row
@@ -712,10 +700,8 @@ async def scan_receive_async(
     if doc_line is not None and unconfirmed and gs1 and carried:
         return _code_lot_answer(matched_line, doc_line, template, gs1)
     if doc_line is not None:
-        # A scan carries a code and a quantity, so a FEFO product would reach
-        # the shelf undated and sort last, and a known lot could arrive with
-        # another date. Nothing is recorded: the same scan is sent again with
-        # the answer.
+        # A scan carries only a code and a quantity, so a FEFO product would
+        # arrive undated, or a known lot with another date: ask, record nothing.
         question = await _ask_about_booking_async(
             db,
             org_id,
@@ -744,10 +730,9 @@ async def scan_receive_async(
         and carries_a_lot
         and result['status'] == RECEIVING.done_word
     ):
-        # Only an accepted scan records its lot; one that says nothing is more
-        # of the lot booked last, which the count alone already says. Read
-        # again: the scan took the document's lock, and another writer of the
-        # line may have committed meanwhile.
+        # Only an accepted scan records its lot; one naming none is more of the
+        # lot booked last. Refreshed: the scan locked the document, and another
+        # writer of the line may have committed meanwhile.
         await db.refresh(doc_line)
         total = doc_line.done_quantity
         await _answer_the_lot_async(

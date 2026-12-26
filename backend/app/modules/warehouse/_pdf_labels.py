@@ -1,8 +1,4 @@
-"""i18n labels, status maps, and type-title resolution for PDF generation.
-
-Extracted from ``document_pdf_service`` — pure data dicts with no DB access.
-All dictionaries are keyed by display-slot → localized string.
-"""
+"""Localized labels, status maps and type titles for the PDFs; pure data."""
 
 from __future__ import annotations
 
@@ -709,10 +705,8 @@ def _resolve_doc_title(
 # ---------------------------------------------------------------------------
 # Discrepancy codes
 # ---------------------------------------------------------------------------
-#
-# The printout names the code in the words the screens show for it, not with
-# the stored constant "SHORTAGE", since a supplier or a driver has no reason to
-# know that constant. The reason follows a colon only when one was given.
+# The words the screens show for a code, not the stored constant; the reason
+# follows a colon only when one was given.
 
 _DISCREPANCY_LABELS_EN: dict[str, str] = {
     'SHORTAGE': 'Shortage',
@@ -785,9 +779,7 @@ def _get_discrepancy_map(lang: str) -> dict[str, str]:
 # ---------------------------------------------------------------------------
 # Scrap reasons
 # ---------------------------------------------------------------------------
-#
-# The binder copy of a write-off says why, in the words the document page
-# uses for the same code, not the stored constant.
+# The words the document page uses for the same codes.
 
 _SCRAP_REASON_LABELS_EN: dict[str, str] = {
     'DAMAGED': 'Damaged',

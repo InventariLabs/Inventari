@@ -1,11 +1,9 @@
 """The home-shelf question a receipt in one step asks.
 
-A warehouse that receives straight onto its shelves has no put-away task to
-ask from, so the question is asked of the posted receipt: for each product
-whose line was put on a shelf other than the one the rules suggest, is that
-shelf now the product's home? The rules, the refusals, the silenced products
-and the fixed-places setting are the put-away's (``home_shelf_service``); a
-warehouse that receives in two steps is not asked here, its put-away asks.
+With no put-away task to ask from, the posted receipt asks whether a shelf other
+than the suggested one is now the product's home. Rules, refusals, silenced
+products and the fixed-places setting are the put-away's
+(``home_shelf_service``); a warehouse receiving in two steps is asked there.
 """
 
 from __future__ import annotations
@@ -29,12 +27,11 @@ from .putaway_schemas import HomeShelfOffer
 async def receipt_home_shelf_offers_async(
     db: AsyncSession, org_id: UUID, doc: Document
 ) -> list[HomeShelfOffer]:
-    """The offers a posted receipt makes, one for each product at most.
+    """The offers a posted receipt makes, at most one per product.
 
-    Only a line that names its own shelf asks: a line left to the rules
-    followed the suggestion by definition. The offer for a shelf the rules
-    already name first, and for one chosen because the suggested shelf could
-    not take the goods, is none (``home_shelf_offer_async``).
+    Only a line naming its own shelf asks. A shelf the rules already name first,
+    or one chosen because the suggested shelf could not take the goods, makes no
+    offer (``home_shelf_offer_async``).
     """
     if doc.status != DocumentStatus.COMPLETED.value or not dt.is_receipt(doc.type):
         return []

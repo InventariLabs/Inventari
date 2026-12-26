@@ -47,10 +47,9 @@ async def list_tax_rates(db: AsyncSession, org_id: UUID) -> list[TaxRate]:
 async def get_tax_rate(
     db: AsyncSession, org_id: UUID, rate_id: UUID, *, for_update: bool = False
 ) -> TaxRate | None:
-    """``for_update`` reads the rate under its row lock, for a write that
-    journals what it changed: a request that reached the rate while another
-    was changing it waits for that commit and reads what it really changes,
-    so the same edit saved twice at once is journalled once."""
+    """``for_update`` reads under the row lock, for a write that journals its
+    change: a concurrent request waits for the commit and journals what it really
+    changes, so the same edit saved twice at once is journalled once."""
     query = select(TaxRate).where(
         TaxRate.id == rate_id,
         TaxRate.organization_id == org_id,
@@ -66,19 +65,14 @@ async def _ensure_single_default(
     user_id: UUID | None,
     exclude_id: UUID | None = None,
 ) -> None:
-    """Take the default off the rate that holds it. Losing the flag is a change
-    to that rate of its own, journalled under its name beside the entry of the
-    rate that took it (AUDIT.md: one row per record).
+    """Take the default off the rate that holds it, journalled as that rate's own
+    change (AUDIT.md: one row per record).
 
-    The holder is read under its row lock: a request that read it while another
-    was clearing it waits for that commit, and the re-read finds the
-    default flag cleared — cleared once, journalled once.
-
-    The row lock alone does not make the default single: with no holder there
-    is no row to wait on, and a request released from the old holder's row does
-    not see the rate another request has just committed as the default. So the
-    organization's default is changed under one lock, taken before the read —
-    the next request reads after the first has committed."""
+    The holder is read under its row lock, so a concurrent clear is journalled
+    once. With no holder there is no row to wait on, and a released waiter does
+    not see a default another request just committed, so the default changes
+    under the organization's advisory lock, taken before the read.
+    """
     await acquire_advisory_lock(db, f'tax-default:{org_id}')
     query = select(TaxRate).where(
         TaxRate.organization_id == org_id,
@@ -129,12 +123,9 @@ async def update_tax_rate(
     **fields: Any,
 ) -> TaxRate | None:
     if fields.get('is_default') is True:
-        # Before the rate's own row: the default moves under the
-        # organization's lock, and a writer waiting for that lock while
-        # holding a rate is one half of a deadlock — the promotion holds the
-        # lock and waits for the row the re-save holds. Nothing below takes a
-        # row before this one, so the order is the same for every writer, and
-        # ``_ensure_single_default``'s own take is the same transaction's.
+        # The advisory lock before the rate's row lock, the order every writer
+        # keeps: the reverse deadlocks with a promotion that holds the lock and
+        # waits for this row. ``_ensure_single_default`` retakes it.
         await acquire_advisory_lock(db, f'tax-default:{org_id}')
     tr = await get_tax_rate(db, org_id, rate_id, for_update=True)
     if not tr:

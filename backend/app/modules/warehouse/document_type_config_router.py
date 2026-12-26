@@ -26,20 +26,15 @@ from .schemas import (
     DocumentTypeConfigUpdate,
 )
 
-# The upsert journals the payload's own field names (`keys=set(payload)`),
-# so the snapshot-key exporter reads this pair the way it reads a dict
-# literal (`AGENTS.md §3`: the declaration sits beside the writer it
-# speaks for). The delete endpoint journals the settings the dropped record
-# held — the fields the update schema can set, not the row's identity and
-# stamps — a universe the model side of this pair names.
+# The upsert journals the payload's own field names, so the snapshot-key exporter reads
+# this pair like a dict literal (``AGENTS.md §3``). Delete journals the dropped record's
+# settings (the update schema's fields), which the model side names.
 AUDIT_PAYLOAD_SCHEMA = ('DocumentTypeConfigCreate', 'DocumentTypeConfig')
 
 router = APIRouter(dependencies=[Depends(require_module('warehouse'))])
 
-#: The settings that point at a storage location. The journal writes the
-#: location's name beside each id (AUDIT.md, "A reference is written with
-#: its name"), so the Detail column reads a shelf and not eight characters of
-#: its id.
+#: Location settings; the journal writes the name beside each id (AUDIT.md, "A reference
+#: is written with its name").
 _LOCATION_SETTINGS = ('default_source_location_id', 'default_target_location_id')
 
 

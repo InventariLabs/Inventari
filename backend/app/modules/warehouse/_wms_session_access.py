@@ -1,22 +1,15 @@
 """The door to an existing WMS session: under this document, owned by this user.
 
-A session row names exactly one document and one user. The URL names the
-document again, and the caller is whoever holds the token; both facts are
-checked here, once, so every operation past ``start`` answers the same way
-instead of each router remembering its own half. A session that is not under
-the URL's document is 404 — the resource is not there to operate on — and a
-session somebody else opened is 409 ``SESSION_HELD_BY_OTHER_USER`` carrying
-the holder's name and the session id: the same refusal ``start`` already
-gives and the release dialog already reads, so a session refused here can be
-released through the release door exactly like a held document.
+Checked once for every operation past ``start``: a session not under the URL's
+document is 404; one somebody else holds is 409 ``SESSION_HELD_BY_OTHER_USER``
+with the holder's name and the session id, as ``start`` answers, so the release
+dialog works on it too.
 
-The owner-only rule is deliberate (session operations belong to the person
-holding the session; another person's work enters through a named act, never
-through a silent scan). Two acts cross the ownership line, both open to
-anyone who may write documents: ``take_over_session_async`` moves the
-session with its scans to the caller, and ``release`` puts it back and
-discards them. ``cancel`` is the holder's own way out of their session.
-Every door asks for the document, never for the owner.
+Operations are owner-only on purpose. Another person's work enters by a named
+act, open to anyone who may write documents: ``take_over_session_async`` moves
+the session with its scans, ``release`` puts it back and discards them.
+``cancel`` is the holder's own way out. Every door asks for the document, never
+for the owner.
 """
 
 from __future__ import annotations
@@ -61,9 +54,8 @@ async def _holder_name_async(
 def _session_held_conflict(exc: SessionHeldByOtherUserError) -> ConflictException:
     """The 409 envelope ``start`` and the operation door both answer with.
 
-    A session of the caller's own that a start over several documents ran
-    into is ``SESSION_HELD_BY_YOU``: the screen offers to continue it, not to
-    take it over from the person at the keyboard.
+    The caller's own session, met by a start over several documents, is
+    ``SESSION_HELD_BY_YOU``: the screen offers to continue it, not take it over.
     """
     details = {
         'held_session_id': str(exc.session_id),
@@ -86,13 +78,11 @@ async def _get_session_for_document_async(
     org_id: UUID,
     resource: str,
 ) -> WmsPickSession:
-    """The document's session, or 404 — the URL names both, they must agree.
+    """The document's session, or 404: the URL names both, they must agree.
 
-    Loads regardless of session status: ``complete`` answers an already
-    finished session idempotently, so its door must reach the row the
-    operation will read, not only an active one. The lines ride along so the
-    read endpoints can answer from the row this returns. A session over
-    several dispatches is reached through any of them.
+    Loads in any status (``complete`` answers a finished session idempotently),
+    with its lines. A session over several dispatches is reached through any of
+    them.
     """
     session = await db.scalar(
         select(WmsPickSession)
@@ -122,9 +112,8 @@ async def _get_owned_session_for_document_async(
 ) -> WmsPickSession:
     """As above, and 409 when somebody else holds the session now.
 
-    The sentence says the session is held by the other person, not that they
-    opened it: a screen that kept scanning after a handover meets this refusal,
-    and it has to tell its reader who has the session and that its scans stop.
+    The sentence says "held by", not "opened by": a screen still scanning after a
+    handover must tell its reader who has the session and that its scans stop.
     """
     session = await _get_session_for_document_async(
         db,
@@ -152,17 +141,13 @@ async def take_over_session_async(
 ) -> None:
     """Move an open session, with every scan on it, to *user_id*.
 
-    The act for the colleague who finishes what somebody else began: the
-    lines keep their tallies, only the holder changes. Both names go into the
-    audit log beside the session's documents, so the record says who handed
-    what to whom. Taking over one's own session is a no-op and writes nothing.
-    The tasks of an open session's documents that nobody holds become the
-    caller's with it; a task somebody was given stays theirs.
-    A session that is already closed has nothing left to hand over, unless
-    *finished* says it is the summary being handed on: the one the document's
-    start returns to whoever opens it, whose Undo skip and answers go through
-    the holder's door and would otherwise refuse everybody but the person who
-    skipped.
+    Both names are audit-logged with the session's documents. Taking over one's
+    own session writes nothing. Tasks of an open session's documents that nobody
+    holds become the caller's; a task somebody was given stays theirs.
+
+    A closed session is refused unless *finished* says its summary is handed on:
+    the one a document's start returns, whose Undo skip and answers go through
+    the holder's door.
     """
     if not finished and session.status not in ('active', 'paused'):
         raise ServiceRejectionError('wms_session_not_found')
@@ -185,9 +170,7 @@ async def take_over_session_async(
     if finished:
         return
     for document_id in await session_document_ids_async(db, session):
-        # Suppressed: the conditional claim refuses a task somebody else
-        # holds, which leaves it theirs and is no reason to refuse the
-        # session.
+        # The conditional claim refuses a task somebody else holds: it stays theirs.
         with suppress(ConflictException):
             await assign_work_item_async(
                 db,

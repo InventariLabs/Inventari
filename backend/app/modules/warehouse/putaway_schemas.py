@@ -15,10 +15,8 @@ from app.core.exceptions import ServiceRejectionError
 class PutawayRuleCreate(BaseModel):
     """At least one match key and one target shelf must be set.
 
-    ``location_ids`` is the rule's ordered list — the resolver walks it in
-    order, first fit wins. ``target_location_id`` still works and reads as
-    a list of one, so existing callers keep speaking the old shape; it is
-    the deprecated spelling.
+    ``location_ids`` is the rule's ordered list, walked in order, first fit wins.
+    ``target_location_id`` is the deprecated spelling of a list of one.
     """
 
     product_template_id: UUID | None = None
@@ -58,8 +56,7 @@ class PutawayRuleUpdate(BaseModel):
     category_id: UUID | None | None = None
     context_tag: str | None | None = Field(default=None, max_length=100)
     location_type_code: str | None | None = Field(default=None, max_length=50)
-    # Replaces the whole ordered list when present; an empty list is a
-    # refusal, not a clearing — a rule without a shelf points nowhere.
+    # Replaces the whole list; an empty one is refused, not a clearing.
     location_ids: list[UUID] | None = None
     target_location_id: UUID | None = None
     priority: int | None = Field(default=None, ge=0)
@@ -72,11 +69,11 @@ class PutawayRuleLocationOut(BaseModel):
     location_id: UUID
     position: int
     location_name: str | None = None
-    # False when the shelf cannot take goods right now — archived, or one
-    # of the virtual counterparts. The resolver skips such a shelf.
+    # False when the shelf cannot take goods (archived or virtual); the resolver
+    # skips it.
     active: bool = True
-    # Why such a shelf takes none: ``archived``, ``not_internal``,
-    # ``receiving`` or ``quarantine``. ``None`` while it takes goods.
+    # Why: ``archived``, ``not_internal``, ``receiving`` or ``quarantine``; None
+    # while it takes goods.
     unavailable_reason: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -89,23 +86,21 @@ class PutawayRuleOut(BaseModel):
     category_id: UUID | None
     context_tag: str | None
     location_type_code: str | None
-    # The head of the rule's ordered list; None only if a rule somehow has
-    # no shelves, which creation refuses.
+    # Head of the ordered list; None only for a rule with no shelves, which
+    # creation refuses.
     target_location_id: UUID | None = None
-    # The rule's ordered shelf list, resolved by the router with names and
-    # live states. ``target_location_*`` above mirror the head of the list.
+    # Ordered shelves with names and live state; ``target_location_*`` mirror the
+    # head.
     locations: list[PutawayRuleLocationOut] = Field(default_factory=list)
     priority: int
     is_active: bool
     created_at: datetime
-    # Read-only display names resolved by the router (not stored columns).
+    # Display names resolved by the router, not stored.
     product_template_name: str | None = None
     category_name: str | None = None
     target_location_name: str | None = None
-    # Resolved by the router with the same read that resolves the name:
-    # False when the target cannot take goods right now — archived, or one
-    # of the virtual counterparts. The rules list marks such rules instead
-    # of letting them read as ordinary, working ones.
+    # False when the target cannot take goods (archived or virtual); the rules
+    # list marks such rules.
     target_location_active: bool = True
 
     model_config = ConfigDict(from_attributes=True)
@@ -120,7 +115,7 @@ class PutawayCapacityCreate(BaseModel):
 
 
 class PutawayCapacityUpdate(BaseModel):
-    """Only the number moves; shelf and product are the entry's identity."""
+    """Only the number changes; shelf and product identify the entry."""
 
     max_quantity: Decimal = Field(gt=0)
 
@@ -134,14 +129,10 @@ class PutawayCapacityOut(BaseModel):
     # Read-only, resolved by the router for a reader without UUIDs.
     location_name: str | None = None
     product_template_name: str | None = None
-    # The limit speaks the product's stock unit; the symbol rides along so
-    # the screen can say "10 kg" instead of a bare number that reads the
-    # same for pieces. None when the template carries no unit.
+    # The stock unit's symbol, so the screen can say "10 kg". None without a unit.
     product_unit_symbol: str | None = None
-    # The replenishment side of the same (location, product) pair, read at
-    # response time: when the rule wants more than the shelf holds, the
-    # warning rides along instead of the two numbers disagreeing in
-    # silence. Absent rule → null and False.
+    # The same pair's replenishment rule, read at response time, to warn when it
+    # wants more than the shelf holds. No rule: null and False.
     reorder_max_quantity: Decimal | None = None
     reorder_over_capacity: bool = False
 
@@ -191,11 +182,9 @@ class WarehouseReceivingUpdate(BaseModel):
 class PutawayOccupancyEntry(BaseModel):
     """One product on a shelf: what stands there against its limit.
 
-    Quantities speak the product's stock unit — the same unit the limit
-    was declared in, so the two compare without a conversion. ``share`` is
-    the product's part of the shelf in percent; the shelf's fill is the sum
-    of them. A product without a limit here has neither a limit nor a
-    share: it is unmeasured, not zero.
+    Quantities are in the product's stock unit, like the limit. ``share`` is its
+    part of the shelf in percent. Without a limit here there is no share:
+    unmeasured, not zero.
     """
 
     product_template_id: UUID
@@ -209,27 +198,21 @@ class PutawayOccupancyEntry(BaseModel):
 class PutawayOccupancyCell(BaseModel):
     """One shelf in the occupancy grid.
 
-    ``fill`` is the shelf's fill in percent: the sum of every limited
-    product's share, the same sum the putaway planner decides by.
-    ``status`` reads it as ``empty`` / ``no_limit`` / ``ok`` /
-    ``nearly_full`` (from 85%) / ``over``; ``unmeasured`` says a product
-    stands here without a limit, so part of the shelf is not counted.
-    ``capacity_used`` / ``capacity_max`` are the pair of the product taking
-    the largest share, and ``capacity_product_name`` says whose. All of
-    them are null on a shelf nobody limited — such a cell shows
-    ``items_count`` instead of a percentage.
+    ``fill`` is the sum in percent of every limited product's share, as the
+    putaway planner decides. ``status`` is ``empty`` / ``no_limit`` / ``ok`` /
+    ``nearly_full`` (from 85%) / ``over``; ``unmeasured`` means a product without
+    a limit stands here uncounted. ``capacity_used`` / ``capacity_max`` belong
+    to the product with the largest share, named by ``capacity_product_name``.
+    ``fill`` and the capacity fields are null on an unlimited shelf, which shows
+    ``items_count`` instead.
 
-    ``entries`` lists every product on the shelf in the read of one
-    location. The overview of the whole floor lists the limited products
-    only — the segments of the bar — and the one product of a shelf that
-    holds one; ``products`` counts them all, and the reader asks the
-    location's own read for the rest.
+    ``entries`` lists every product in one location's read. The whole-floor
+    overview lists only limited products, and the product of a single-product
+    shelf; ``products`` counts them all.
     """
 
-    # No defaults: every cell carries all of these, and a default would
-    # make the generated type optional where the wire never omits it —
-    # forcing the reader into `?? []` guards against a case that cannot
-    # happen. Null, where it appears, is the meaningful answer: no limit.
+    # No defaults: a default would make the generated type optional though the
+    # wire never omits the field. Null means no limit.
     location_id: UUID
     location_name: str | None
     entries: list[PutawayOccupancyEntry]
@@ -248,10 +231,8 @@ class PutawayOccupancyCell(BaseModel):
 class PutawayOccupancySignal(BaseModel):
     """A sentence the company overview quotes.
 
-    Two shapes behind one code field: a shelf that is nearly full names the
-    shelf and its fill; the count of receipt lines with nowhere to go names
-    only a count. The unused half stays null rather than becoming a second
-    endpoint.
+    A nearly full shelf names the shelf and fill; receipt lines with nowhere to
+    go carry only a count. The unused fields stay null.
     """
 
     code: str
@@ -271,9 +252,8 @@ class PutawayOccupancyOut(BaseModel):
 class PutawayPreviewLineIn(BaseModel):
     """One line of a receipt the receive screen has not saved yet.
 
-    The fields mirror what the executor reads off a document line: the
-    record (or catalogue product), the quantity in the unit it was stated
-    in, and the shelf the worker named over the plan.
+    Fields mirror a document line: record or catalogue product, quantity in its
+    stated unit, and the shelf named over the plan.
     """
 
     item_id: UUID | None = None
@@ -281,16 +261,15 @@ class PutawayPreviewLineIn(BaseModel):
     quantity: Decimal = Field(ge=0)
     uom_id: UUID | None = None
     target_location_id: UUID | None = None
-    #: The lot the row names: a lot already on record keeps its own date, so
-    #: the card offers no shelf-life suggestion for it.
+    #: A lot already on record keeps its own date, so no shelf-life suggestion.
     batch_number: str | None = Field(default=None, max_length=100)
 
 
 class PutawayPreviewRequest(BaseModel):
     """Where a delivery is going, and the lines it brings.
 
-    ``target_location_id`` is the document's destination — the shelf a rule
-    loses to and the one an unruled line lands on.
+    ``target_location_id`` is the document's destination: rules override it, and
+    unruled lines land on it.
     """
 
     target_location_id: UUID
@@ -300,9 +279,8 @@ class PutawayPreviewRequest(BaseModel):
 class PutawayPreviewLineOut(BaseModel):
     """Where one unsaved line will land, and who decided.
 
-    Named exactly as ``DocumentLine``'s plan fields so the same sentence
-    component and the same reading rule serve the saved document and the
-    form being filled in.
+    Field names match ``DocumentLine``'s plan fields so one component serves the
+    saved document and the form.
     """
 
     planned_location_id: UUID | None = None
@@ -315,8 +293,8 @@ class PutawayPreviewLineOut(BaseModel):
     planned_capacity_used: Decimal | None = None
     planned_capacity_max: Decimal | None = None
     planned_shelf_fill: int | None = None
-    #: The expiry the line's product card proposes when it names none and
-    #: its lot is new; the form shows it before the receipt exists.
+    #: The expiry the product card proposes when the line names none and its lot
+    #: is new.
     proposed_expiry_date: date | None = None
     #: What to scan for the line: its product card's barcode or SKU.
     product_code: str | None = None
@@ -325,11 +303,9 @@ class PutawayPreviewLineOut(BaseModel):
 class PutawayOccupancySummary(BaseModel):
     """What a location holds, counted over the shelves under it.
 
-    ``average_fill`` is taken over the shelves with a limit only — a shelf
-    nobody limited has no fill, and counting it as zero would make a
-    warehouse of unlimited shelves look empty. A shelf past its limit counts
-    as 100% there, so one overflow does not hide ten shelves with room.
-    ``full`` includes the shelves over their limit.
+    ``average_fill`` covers limited shelves only (unlimited ones have no fill),
+    each capped at 100% so one overflow does not hide shelves with room.
+    ``full`` includes shelves over their limit.
     """
 
     shelves: int
@@ -341,12 +317,11 @@ class PutawayOccupancySummary(BaseModel):
 
 
 class PutawayOccupancyNode(BaseModel):
-    """One location of the occupancy tree, in walk order.
+    """One location of the occupancy tree.
 
-    The list is depth first and each parent stands before its children, so a
-    reader folds a branch by skipping the rows deeper than it. ``cell`` is set
-    on a shelf (a location with nothing under it, or one that holds stock or
-    a limit itself); ``summary`` on a location that has others under it.
+    Listed depth first, parents before children. ``cell`` is set on a shelf (no
+    children, or holding stock or a limit itself), ``summary`` on a location with
+    others under it.
     """
 
     location_id: UUID
@@ -363,9 +338,8 @@ class PutawayOccupancyNode(BaseModel):
 class PutawayOccupancyOverview(BaseModel):
     """Every warehouse and shelf of the organization in one answer.
 
-    The cells carry their fill, not their contents: a floor of two thousand
-    shelves holds hundreds of thousands of product groups, and sending them
-    all made the answer tens of megabytes and tens of seconds.
+    Cells carry fill, not contents: all product groups of a large floor would
+    make the answer tens of megabytes.
     """
 
     nodes: list[PutawayOccupancyNode]
@@ -376,9 +350,8 @@ class HomeShelfOffer(BaseModel):
     """What a put-away says about the shelf the goods were put on.
 
     ``set``: the product has no home shelf and this one is offered. ``change``:
-    it has another and this one is offered in its place. ``refused``: this
-    shelf cannot be a home, and ``reason`` (``receiving``, ``quarantine`` or
-    ``not_stock``) says why.
+    it has another, and this one is offered instead. ``refused``: this shelf
+    cannot be a home; ``reason`` says why.
     """
 
     kind: Literal['set', 'change', 'refused']
@@ -387,7 +360,7 @@ class HomeShelfOffer(BaseModel):
     product_name: str | None = None
     location_id: UUID
     location_name: str | None = None
-    #: The home the product has now, where ``change`` offers to replace it.
+    #: The current home, which ``change`` offers to replace.
     usual_location_id: UUID | None = None
     usual_location_name: str | None = None
 

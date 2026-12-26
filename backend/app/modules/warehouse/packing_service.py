@@ -1,16 +1,11 @@
-"""Packing a picked dispatch: packages, what each holds, and the one rule.
+"""Packing a picked dispatch: its packages and what each holds.
 
-The rule is that a package holds only goods that were picked and are not in
-another package yet — the picked quantity is the line's ``done_quantity``,
-which the picking session writes as the goods come off the shelf. Packing is
-optional: a dispatch with no packages completes exactly as it did before
-packages existed. It is also open only while the dispatch is CONFIRMED; once
-the dispatch is completed its packages say what was shipped, and a record of
-what was shipped does not change afterwards.
+A package holds only picked goods (the line's ``done_quantity``) that no other
+package holds. Packing is optional and open only while the dispatch is
+CONFIRMED: once completed, its packages record what was shipped.
 
-Every write takes the document's row first (``_get_doc_for_update``), the
-same door the status transitions use, so packing and completing one dispatch
-serialize instead of each deciding on a state the other is replacing.
+Every write takes the document row first, as the status transitions do, so
+packing and completion serialize.
 """
 
 from __future__ import annotations
@@ -135,18 +130,16 @@ def _picked(line: DocumentLine) -> Decimal:
 
 
 async def assert_packed_within_done_async(db: AsyncSession, doc: Document) -> None:
-    """Refuse to complete a dispatch whose packages hold more than it shipped.
+    """Refuse to complete a dispatch whose packages hold more than it ships.
 
-    Completion may settle on fewer goods than were picked — a count came out
-    short — and the packages, which are what the slip, the labels and the
-    shipment's package count describe, would then say more left than did.
+    Completion may settle on less than was picked; the slip, the labels and the
+    shipment's package count would then overstate what left.
     """
     packed = packed_by_line(await list_packages_async(db, doc.organization_id, doc.id))
     for line in doc.lines:
         held = packed.get(line.id, _ZERO)
         done = line.done_quantity or _ZERO
-        # Only a line with goods in a package is bound: a correction's signed
-        # delta is below zero without ever having been packed.
+        # Only packed lines are bound: a correction's signed delta is below zero.
         if held > 0 and held > done:
             raise ServiceRejectionError(
                 'packing_exceeds_done',
@@ -172,14 +165,10 @@ async def assert_pick_not_packed_async(
     *,
     refusal: str = 'wms_undo_line_is_packed',
 ) -> None:
-    """Refuse a door that would take a line's picked goods back to zero.
+    """Refuse to lower a line to zero picked while a package holds its goods.
 
-    A package may already hold them. Undo, skip and the session's cancel all
-    lower ``done_quantity`` to zero, and each names its own sentence — the
-    goods come out of the package first, whichever door the reader is
-    standing at — so the caller hands the refusal its door's key. A session
-    line whose document line is gone stands behind no package, so nothing
-    holds the door shut for it.
+    For undo, skip and session cancel; the caller passes its own refusal key. A
+    session line whose document line is gone holds nothing.
     """
     if line is None:
         return
@@ -197,11 +186,8 @@ async def assert_packed_within_quantity_async(
 ) -> None:
     """Refuse a count that would settle the line below what its packages hold.
 
-    The same rule ``assert_packed_within_done_async`` holds at completion,
-    asked at the door the reader is standing at: a short-confirm that ships
-    fewer goods than a box already holds is refused here, not left to
-    completion to discover. A count the packages fit passes, and a line
-    whose document line is gone stands behind no package.
+    The rule of ``assert_packed_within_done_async``, applied already at the
+    short-confirm. A line whose document line is gone holds nothing.
     """
     if line is None:
         return
@@ -216,8 +202,8 @@ async def assert_packed_within_quantity_async(
 
 
 async def _next_number_async(db: AsyncSession, doc: Document) -> int:
-    # The highest number standing, plus one; the document row is locked while
-    # it is taken, so two packers cannot both take the same one.
+    # The caller holds the document row lock, so two packers cannot take the same
+    # number.
     highest = await db.scalar(
         select(func.max(DocumentPackage.number)).where(
             DocumentPackage.document_id == doc.id
@@ -233,8 +219,7 @@ async def _log_async(
     action: AuditAction,
     snapshot: dict[str, object],
 ) -> None:
-    # The package is the document's content, so its journal entry sits on the
-    # document — next to the confirmation and the completion it falls between.
+    # Journalled on the document, beside its confirmation and completion.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=doc.organization_id,
@@ -323,9 +308,7 @@ async def set_line_async(
 ) -> DocumentPackage:
     """Make the package hold *quantity* of the line; zero takes it out.
 
-    The bound is what was picked of the line less what the other packages
-    already hold — the same goods cannot be in two boxes, and goods still on
-    the shelf are in none.
+    Bounded by what was picked less what the other packages hold.
     """
     doc = await _locked_document_async(db, org_id, doc_id)
     _assert_packable(doc)
@@ -395,14 +378,12 @@ async def scan_into_package_async(
 ) -> DocumentPackage:
     """Put *quantity* more of the scanned product into the package.
 
-    With no *package_id* it goes into the newest package, and one is opened
-    only once the scan has passed every check.
+    With no *package_id* it goes into the newest package; one is opened only
+    after the scan passes every check.
 
-    The line is found as the picking session finds it (``_line_matches_scan``),
-    so a code the picker scanned off the shelf is one the packer can scan into
-    the box. Of several lines naming the product — two lots, say — the first
-    with anything left to pack takes the scan; when none has, the first one
-    answers with the over-packing refusal, which says how much is left.
+    Codes match as in picking (``_line_matches_scan``). Of several lines of the
+    product (two lots, say) the first with something left to pack takes it; with
+    none, the first answers with the over-packing refusal and what is left.
     """
     doc = await _locked_document_async(db, org_id, doc_id)
     _assert_packable(doc)
@@ -425,9 +406,8 @@ async def scan_into_package_async(
     line = next((ln for ln in matching if _picked(ln) - packed[ln.id] > 0), matching[0])
     left = _picked(line) - packed[line.id]
     if quantity > left:
-        # Said here rather than by ``set_line_async``: its bound counts what
-        # this package already holds as available to it again, and "2 left"
-        # of a line already in the box would send the packer looking for 2.
+        # Refused here: ``set_line_async``'s bound counts what this package holds
+        # as available again, so it would report the wrong amount left.
         raise ServiceRejectionError(
             'packing_exceeds_picked',
             name=line.name or '',
@@ -456,12 +436,10 @@ async def delete_package_async(
     package_id: UUID,
     user_id: UUID | None,
 ) -> None:
-    """Remove a package; what it held is unpacked again, not unpicked.
+    """Remove a package; its goods are unpacked, not unpicked.
 
-    The packages after it move down one, so the numbers stay 1..N and a slip
-    or a label saying "package N of M" never names a box beyond M. A printout
-    that carries the total is stale once a package is added or removed, so
-    the boxes are relabelled either way; closing the gap keeps them honest.
+    Later packages move down one so numbers stay 1..N and "package N of M" never
+    points past M.
     """
     doc = await _locked_document_async(db, org_id, doc_id)
     _assert_packable(doc)
@@ -483,8 +461,7 @@ async def delete_package_async(
     )
     await db.delete(package)
     await db.flush()
-    # One at a time, lowest first: each takes the number just freed, which
-    # the unique (document, number) pair checks row by row.
+    # One flush each, lowest first: (document, number) is unique, row by row.
     for moved in later:
         moved.number -= 1
         await db.flush()
@@ -496,11 +473,7 @@ async def pack_all_async(
     doc_id: UUID,
     user_id: UUID | None,
 ) -> DocumentPackage:
-    """One package holding everything picked and not packed yet.
-
-    The common case of a dispatch that leaves as a single box, in one step
-    instead of one per line.
-    """
+    """One package holding everything picked and not packed yet."""
     doc = await _locked_document_async(db, org_id, doc_id)
     _assert_packable(doc)
     packed = packed_by_line(await list_packages_async(db, org_id, doc.id))
@@ -599,8 +572,7 @@ async def packing_slip_pdf_async(
 ) -> tuple[str, bytes]:
     """``(file name, PDF)`` of one package's slip, or of every package's.
 
-    Printable once confirmed and after completion too — the slip of a
-    shipped dispatch is what a returned box is checked against.
+    Printable after completion too: a returned box is checked against it.
     """
     from ._print_template_pick import pick_packing_slip_html
     from .document_pdf_service import generate_packing_slip_pdf_async, print_packages
@@ -648,10 +620,8 @@ async def package_label_png_async(
 ) -> tuple[str, bytes]:
     """``(file name, PNG)`` of the package's label, drawn by the printing module.
 
-    The label prints the package code under its QR — the code the slip's
-    barcode carries — and says whom the box is for and which of how many it
-    is. The QR opens the dispatch, as the document's own printed QR does:
-    that is the record a person holding the box wants to see.
+    Under the QR is the package code, as on the slip's barcode; the QR opens the
+    dispatch.
     """
     from app.config import settings
     from app.core.async_utils import run_sync_in_thread
@@ -682,11 +652,9 @@ async def print_package_label_async(
     width_mm: float,
     height_mm: float,
 ) -> UUID:
-    """Send the package's label to a printer's queue; the job's id.
+    """Queue the package's label (as the download draws it) for a print agent.
 
-    The label the download draws — the same code, words and QR — queued for
-    the print agent next to the printer, so a packer at a label printer does
-    not open a file and print it by hand for every box.
+    Returns the job's id.
     """
     from app.modules.printing.printing_api import printing_api
 
@@ -698,8 +666,8 @@ async def print_package_label_async(
         short_code=label.short_code,
         caption=label.description,
         qr_url=qr_url,
-        # The label says whom the package is for: the queue shows the job to
-        # the warehouse's readers, not to every reader of products.
+        # The label names the recipient, so the queued job is for warehouse
+        # readers, not every reader of products.
         read_permission='warehouse:read',
         agent_id=agent_id,
         width_mm=width_mm,

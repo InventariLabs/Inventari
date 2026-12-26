@@ -1,41 +1,25 @@
 """The floor's queue: what each document waits for, derived from its own rows.
 
-To do tells a document nobody has started from one whose session is open and
-from one already picked and packed, and a dispatch picked short and packed does
-not offer *Pick* again.
+No new document status; the stage is read from what the work left behind:
 
-Nothing here adds a document status. The stage is read from what the work
-already left behind:
+* an open session: ``in_progress``, naming its holder; resume it;
+* a finished session (or quantities recorded without one) with packages covering the
+  picked quantity: ``packed``, ready to complete;
+* packages carrying part of the pick: ``picked``; finish packing;
+* nothing in a package: ``picked``; complete. An empty box is not packing, so a
+  warehouse that does not pack never sees ``packed``;
+* every line done in full and nothing left to pack: ``ready``; complete (the hand-over
+  for a fully packed dispatch). A dispatch gets here only packed; a receipt has no
+  packing, so it is ``ready`` in full and ``picked`` short;
+* nothing recorded: ``to_start``; open its session.
 
-* an open session — ``in_progress``, naming its holder, and the next action
-  is to resume it;
-* a finished session (or quantities recorded without one) with packages
-  that cover the picked quantity — ``packed``, ready to complete;
-* a finished session whose packages carry part of the pick — ``picked``,
-  and the next action is to finish packing;
-* a finished session with nothing in a package at all — ``picked``, and the
-  next action is to complete: the warehouse does not pack this document. An
-  empty box is not packing, so it changes neither the stage nor the action.
-  A warehouse that never packs never sees ``packed``;
-* a finished session in which every line was done in full, with nothing
-  left to pack — ``ready``, and the next action is to complete (the
-  hand-over for a dispatch whose packages cover the whole document). Only a
-  packed dispatch gets here: a warehouse that does not pack stays at
-  ``picked``. A receipt has no packing, so a receipt received in full is
-  ``ready`` and one received short stays ``picked``;
-* nothing recorded — ``to_start``, and the next action opens its session.
+Receipts and internal receipts are inbound; dispatches, internal issues and transfers
+are outbound.
 
-Receipts and internal receipts are the inbound list; dispatches, internal
-issues and transfers are outbound. A transfer leaves shelves the way a
-dispatch does, so it belongs beside them rather than in a list of its own.
-
-Beside the two lists, To do names what is nobody's next action until somebody
-answers for it — the backorder draft a short completion raised, the documents
-this person can approve and the goods held in quarantine — and the drafts the
-reader themselves started and left unfinished. A named batch names itself; a
-receipt holds the goods it put on the quarantine shelf without one, by a
-reservation owned by that receipt. Those reads are read-only; each row sends
-the reader to the screen where the decision is taken.
+Besides the two lists, To do names what waits on someone's answer (backorder drafts,
+documents this person can approve, goods in quarantine) and the reader's own unfinished
+drafts. A batch hold names itself; a batchless one is a reservation owned by the
+receipt. These reads are read-only.
 """
 
 from __future__ import annotations
@@ -79,14 +63,12 @@ NextAction = Literal[
 INBOUND_TYPES: tuple[str, ...] = (dt.IN, dt.INTERNAL_IN)
 OUTBOUND_TYPES: tuple[str, ...] = (dt.OUT, dt.INT, dt.INTERNAL_OUT)
 
-#: A session in one of these is over; the document, not the session, is what
-#: still waits. ``cancelled`` is not here: its scans were thrown away, so the
-#: document is back at the start.
+#: A session in one of these is over. ``cancelled`` is not here: its scans were thrown
+#: away, so the document is back at the start.
 _FINISHED_SESSION_STATUSES = frozenset({'completed', 'short_pick', 'short_receive'})
 
-#: A session still being scanned in: running, or left with its sheet closed.
-#: Both hold the document against a new start — the second one is what a
-#: close mid-way leaves behind — so both are work the floor walks back into.
+#: A session still being scanned in, running or with its sheet closed; both block a new
+#: start.
 _OPEN_SESSION_STATUSES = frozenset({'active', 'paused'})
 
 _ZERO = Decimal('0')
@@ -112,8 +94,8 @@ async def _sessions_by_document_async(
 ) -> dict[UUID, list[WmsPickSession]]:
     """Every live or finished session touching one of these documents.
 
-    A picking session may cover several dispatches; each of them must see the
-    session, not only the one stored as its first document.
+    A picking session may cover several dispatches, not only the one stored as its
+    first; each sees it.
     """
     if not doc_ids:
         return {}
@@ -154,8 +136,7 @@ async def _packing_by_document_async(
 ) -> dict[UUID, dict[UUID, Decimal]]:
     """How much of each line stands in a package on these documents.
 
-    A package with no lines, or with zero quantities, contributes nothing:
-    an empty box is not the start of packing.
+    Empty packages and zero quantities contribute nothing.
     """
     if not doc_ids:
         return {}
@@ -188,8 +169,7 @@ async def _packing_by_document_async(
 def _packed_covers_pick(doc: Document, packed: dict[UUID, Decimal]) -> bool:
     """Whether every picked line stands in a package in full.
 
-    A document with packages but nothing picked has not covered anything: the
-    work is still to pick it.
+    With nothing picked, packages cover nothing.
     """
     picked = [line for line in doc.lines if (line.done_quantity or _ZERO) > 0]
     if not picked:
@@ -215,14 +195,11 @@ async def work_stage_updates_async(
 ) -> dict[UUID, WorkStage]:
     """The stage, next action and holder each document's row should carry.
 
-    Returned as schema field updates rather than written onto the ORM rows: the
-    fields are transient (``DocumentSchema`` publishes them with a ``None``
-    default) and Pydantic's ``from_attributes`` has no column to read them from,
-    so the row is built once, here, and copied with the answer.
+    Returned as schema field updates, not written onto the ORM rows: the fields are
+    transient (``DocumentSchema`` defaults them to ``None``).
 
-    With ``approvals_enabled``, a row about to be started whose rule now asks
-    for an approval and has none carries ``request_approval`` instead: the
-    queue must not promise a session the gate will refuse.
+    With ``approvals_enabled``, a row about to be started that needs an approval and has
+    none carries ``request_approval``, since the session gate would refuse it.
     """
     if not documents:
         return {}
@@ -272,9 +249,8 @@ async def work_stage_updates_async(
 
         packed = packed_by_document.get(doc.id, {})
         covered = _packed_covers_pick(doc, packed)
-        # Nothing in a package means the warehouse does not pack this
-        # document, so completing is the only step left. A box without lines
-        # leaves ``packed`` empty too: it is not the start of packing.
+        # Nothing in a package (no box, or one without lines) means this document is not
+        # packed: only completing is left.
         stage = 'packed' if covered else 'picked'
         if _done_in_full(doc) and (covered or dt.is_receipt(doc.type)):
             stage = 'ready'
@@ -285,11 +261,9 @@ async def work_stage_updates_async(
             'stage_holder_id': None,
         }
 
-    # A document confirmed before the rule reached it is still waiting to be
-    # started, but the taking session would refuse it: its next action is the
-    # request that sends it back for a signature, not the pick the row used
-    # to promise. Only rows about to start are asked about — one already under
-    # way got past the gate when it opened.
+    # A document confirmed before the rule reached it would be refused by the session,
+    # so its next action is the approval request. Only rows about to start are asked;
+    # one under way passed the gate.
     starting = [
         doc
         for doc in documents
@@ -309,11 +283,10 @@ async def work_stage_updates_async(
 async def _documents_needing_approval_async(
     db: AsyncSession, org_id: UUID, documents: list[Document]
 ) -> set[UUID]:
-    """Which of these documents the approval rule covers, by its one answer.
+    """Which of these documents the approval rule covers.
 
-    The approvals module owns the rule; this asks it about a page at once,
-    naming each document with the person who confirmed it. An installation
-    without the package has no rule, and nothing here needs a signature.
+    The approvals module owns the rule; each document is named with the person who
+    confirmed it. Without the package nothing needs a signature.
     """
     try:
         from app.modules.approvals.approvals_api import approvals_api
@@ -335,13 +308,10 @@ async def todo_documents_async(
     approvals_enabled: bool = False,
     location_ids: list[UUID] | None = None,
 ) -> tuple[list[Document], int, list[Document], int, dict[UUID, WorkStage]]:
-    """The two lists of the floor's queue, each with its own server total.
+    """The two lists of the floor's queue, each with its own server total and offset.
 
-    ``location_ids`` keeps the documents that go to or come from one of those
-    places, the way the document list does.
-
-    Each side pages on its own offset: the lists have different lengths, so a
-    shared offset would skip rows on the shorter one.
+    ``location_ids`` keeps the documents that go to or come from one of those places, as
+    the document list does.
     """
     end_of_day = datetime.combine(date_to, time(23, 59, 59))
     inbound, inbound_total = await list_documents(
@@ -388,10 +358,8 @@ async def completed_documents_async(
 ) -> tuple[list[Document], int]:
     """Receipts and dispatches posted since ``since``, newest first.
 
-    The work that was done, for the part of To do that shows it: nothing here
-    is asked of anybody any more. With ``location_epochs`` a document stands
-    in the place its shelf was in when it was done, however far the shelf has
-    been carried since.
+    For the part of To do showing work done. With ``location_epochs`` a document stands
+    in the place its shelf was in when it was done.
     """
     return await list_documents(
         db,
@@ -402,9 +370,8 @@ async def completed_documents_async(
         location_ids=location_ids,
         location_epochs=location_epochs,
         limit=limit,
-        # Newest posted first, by the time the card prints: ordered by when
-        # it was typed in, an order written last week and dispatched a minute
-        # ago was the card a short column left out.
+        # By posting time, which the card prints: by creation, an old order dispatched
+        # just now would drop off a short column.
         sort_by='completed_at',
         sort_order='desc',
         # A done task names its document and counts its lines
@@ -421,8 +388,7 @@ async def line_tallies_async(
 ) -> dict[UUID, tuple[int, int]]:
     """Per document: how many lines it has, and how many were done in full.
 
-    What a task card counts, counted in the database: a day's posted
-    documents carried thousands of lines into memory to be counted.
+    Counted in the database, not by loading a day's lines.
     """
     if not document_ids:
         return {}
@@ -451,12 +417,9 @@ async def own_drafts_async(
 ) -> tuple[list[Document], int]:
     """The unfinished drafts this person typed, newest first.
 
-    A draft is the author's own work until it is confirmed or discarded:
-    only they see it, and only they see their own list. The drafts the
-    application raised carry a ``backorder_id`` and stand in the decisions
-    block; a document a module wrote carries ``created_by_module``, and a
-    record of stock another step already took carries
-    ``stock_already_applied``.
+    Until confirmed or discarded, only its author sees it here. Excluded: the
+    application's drafts (``backorder_id``), module-written ones (``created_by_module``)
+    and records of stock already moved (``stock_already_applied``).
     """
     return await list_documents(
         db,
@@ -482,14 +445,10 @@ async def backorder_drafts_async(
     limit: int,
     location_ids: list[UUID] | None = None,
 ) -> tuple[list[Document], int]:
-    """The drafts a short completion raised, oldest first.
+    """The drafts a short completion raised (``backorder_id``), oldest first.
 
-    A draft waits on somebody to confirm it (the goods are still owed) or
-    cancel it (they are not). Only the documents the application raised are
-    here: a draft a person typed has no ``backorder_id`` and is listed for
-    its author as their own work (``own_drafts_async``). Each row carries the
-    number of the document it continues, so the reader knows which order is
-    short.
+    Each waits to be confirmed (the goods are still owed) or cancelled, and carries the
+    number of the document it continues.
     """
     drafts, total = await list_documents(
         db,
@@ -529,13 +488,10 @@ async def awaiting_approval_documents_async(
 ) -> tuple[list[Document], int]:
     """The documents this person can approve or reject, newest first.
 
-    Same rule as the approvals queue: the approvals module must be on, the
-    reader must hold ``approvals:approve`` and the request's open stage must
-    name them. A request parked where nobody can decide it is not a decision
-    this person can take, so it stays out of the block. A switched-off module
-    is answered here, before the lookup; anything the lookup raises is a
-    defect and travels as one, because an empty list would tell the approver
-    there is nothing to decide.
+    The approvals queue's rule: module on, reader holds ``approvals:approve`` and is
+    named by the request's open stage. A module switched off is answered before the
+    lookup; errors from the lookup propagate, as an empty list would say there is
+    nothing to decide.
     """
     if not await core_api.organizations.is_module_enabled_async(
         db, org_id, 'approvals'
@@ -574,10 +530,8 @@ async def _receipt_quarantine_holds_async(
 ) -> tuple[list[QuarantineHoldSchema], int]:
     """The goods a completed receipt holds on the quarantine shelf.
 
-    A line held back without a batch has no lot to carry the hold, so the
-    receipt keeps a reservation on the goods instead. The outstanding rows —
-    what a transfer or a scrap has not released yet — are the holds, summed
-    per receipt and product, and named by the receipt that placed them.
+    A line held back without a batch has no lot, so the receipt keeps a reservation.
+    What no transfer or scrap has released is summed per receipt and product.
     """
     held_receipt_ids = list(
         (
@@ -595,9 +549,8 @@ async def _receipt_quarantine_holds_async(
     )
     if not held_receipt_ids:
         return [], 0
-    # The stock side of the hold — the group, its sum, the product, its unit
-    # and the shelf — is one read through the contract; the document's own
-    # number and date stay here, because the document table is the module's.
+    # Stock figures come through the contract; document number and date are the module's
+    # own table.
     holds = await core_api.queries.get_reservations_held_by_documents_async(
         db, org_id, held_receipt_ids
     )
@@ -644,10 +597,8 @@ async def _receipt_quarantine_holds_async(
             continue
         reasons.setdefault((document_id, template_id), reason or code)
 
-    # The record the held goods stand in, so the release form opens on the
-    # goods instead of asking the reader to find them: the stock search
-    # hides a shelf whose stock is fully reserved, and these goods are
-    # reserved by the receipt being released.
+    # The held record, so the release form opens on the goods: stock search hides a
+    # fully reserved shelf, and this receipt reserves them.
     item_by_group: dict[tuple[UUID, UUID], UUID] = {}
     grouped_items = await core_api.items.list_with_template_async(
         db,
@@ -690,10 +641,8 @@ async def quarantine_holds_async(
 ) -> tuple[list[QuarantineHoldSchema], int]:
     """The goods held back, with what is left of each and why it is held.
 
-    A named batch is released on the batch's own screen; goods held without
-    one are named by the receipt that placed them, and their release or
-    write-off is a transfer or a scrap off the quarantine shelf. Rows come
-    from the same reads as those screens, so the numbers agree.
+    A named batch is released on its own screen; goods held without one by a transfer or
+    scrap off the quarantine shelf. Same reads as those screens, so numbers agree.
     """
     lots, lots_total = await core_api.stock.list_lot_rows_async(
         db,

@@ -28,11 +28,8 @@ async def reserve_for_document_async(
     undated: bool = False,
     require_active_lot: bool = True,
 ) -> Any:
-    """Reserve available stock for a document line via CoreAPI.
-
-    Per-document reservation records are created for safe per-document
-    release.
-    """
+    """Reserve available stock for a document line, recorded per document so that
+    each document releases its own."""
     from app.core.public_api import core_api
 
     return await core_api.stock.reserve_for_document_async(

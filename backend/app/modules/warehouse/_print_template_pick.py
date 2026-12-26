@@ -1,9 +1,6 @@
 """Which HTML a printout renders: the type's own template, else the profile's.
 
-The template's ``document_type`` column decides which layout prints: the PDF
-endpoint takes the template of the document's own type, so a receipt never
-wears a scrap layout. The data model keeps one default per (organization,
-module, document_type); this is the reading that honours it.
+The data model keeps one default per (organization, module, document_type).
 """
 
 from __future__ import annotations
@@ -28,12 +25,10 @@ async def pick_print_template_html(
 ) -> str | None:
     """The user template HTML this document prints through, or ``None``.
 
-    The organization's default template for the document's own type wins —
-    a per-type promise is more specific than the profile's
-    one-layout-for-everything choice, which stays the fallback for types
-    without their own template (and covers the layout families copied from
-    the built-ins, which name no document type at all). ``None`` lets the
-    built-in family render, exactly as before either of the two exists.
+    The default template of the document's own type wins over the profile's
+    one-layout choice, the fallback for types without one (which also covers
+    copies of built-in layouts: they name no type). ``None`` lets the built-in
+    family render.
     """
     typed = await core_api.templates.get_default_async(
         db, org_id, 'warehouse', document_type
@@ -61,11 +56,10 @@ _TEMPLATES_DIR = Path(__file__).parent / 'templates'
 async def _pick_own_type_html(
     db: AsyncSession, org_id: UUID, template_type: str, built_in: str
 ) -> str:
-    """The organization's default template of *template_type*, else the built-in file.
+    """The organization's default *template_type* template, else the built-in file.
 
-    No profile fallback here: the profile's layout lays out a document, and a
-    packing slip or a pick list printed through it would be the dispatch note
-    again.
+    No profile fallback: the profile lays out a document, and would print a slip
+    or a pick list as the dispatch note.
     """
     typed = await core_api.templates.get_default_async(
         db, org_id, 'warehouse', template_type

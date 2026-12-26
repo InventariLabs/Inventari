@@ -1,21 +1,8 @@
-"""PutawayRule model — automated receiving location routing.
+"""PutawayRule: where received goods are routed.
 
-Lives in the ``warehouse`` module because:
-  - Putaway is a receiving-decision concern (consumer is the receipt
-    executor in ``_stock_executor_receipt.py``).
-  - No Core-level concept is needed; the model maps domain-specific
-    matching criteria to a target storage location.
-  - Follows the same module-local precedent as
-    ``ReorderRule`` in ``purchase_orders/models.py``.
-
-Each rule matches a receipt line on up to four optional keys
-(``product_template_id``, ``category_id``, ``context_tag``,
-``storage_type_code``); at least one must be non-null
-(enforced by CHECK constraint). Resolution specificity
-descends in that order — the resolver picks the most specific
-match, falling back to doc.target_location_id when no rule applies.
-``priority`` (lower wins) breaks ties within the same specificity tier.
-``is_active`` allows soft-deactivation without losing history.
+At least one match key is set (a CHECK constraint). Resolution: product
+template, then category, context tag, storage type; ``priority`` (lower wins)
+within a tier; with no rule the document's ``target_location_id`` stands.
 """
 
 from __future__ import annotations
@@ -45,13 +32,9 @@ if TYPE_CHECKING:
 class PutawayRule(CoreModelBase):
     """Auto-route receiving lines to a target storage location.
 
-       A rule matches when ANY of its non-null match keys matches the line
-    (OR semantics) — e.g. a rule with ``category_id=DAIRY`` and
-       ``storage_type_code=FREEZER`` fires for a DAIRY line headed anywhere,
-       or for any line headed to a FREEZER. When several keys of one rule
-       match, the most specific one decides the rule's ranking tier
-       (product_template > category > context_tag > storage_type_code);
-       within the same tier ``priority`` (lower wins) decides.
+    A rule matches when ANY of its set keys matches: ``category_id=DAIRY`` with
+    ``storage_type_code=FREEZER`` fires for a dairy line headed anywhere, or any
+    line headed to a freezer. Its most specific matching key sets its tier.
     """
 
     __tablename__ = 'putaway_rules'
@@ -86,14 +69,11 @@ class PutawayRule(CoreModelBase):
     )
     context_tag: Mapped[str | None] = mapped_column(String(100), nullable=True)
     storage_type_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
-    #: The name the API gives this column: a client meets a location type,
-    #: the table keeps its storage_type spelling.
+    #: The API says location type; the table keeps its ``storage_type`` spelling.
     location_type_code: Mapped[str | None] = synonym('storage_type_code')
 
-    # The rule's shelves, in the order the resolver walks them. Lives on
-    # ``PutawayRuleLocation`` rows — an ordered list rather than one target
-    # column, because a first shelf filling up is not the end
-    # of the conversation.
+    # The shelves, in walk order, are ``PutawayRuleLocation`` rows: a first
+    # shelf filling up is not the end.
 
     # Tie-breaker within the same specificity tier
     priority: Mapped[int] = mapped_column(Integer, nullable=False, default=100)

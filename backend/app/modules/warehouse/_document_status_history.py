@@ -10,9 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .models import Document, DocumentStatusChange
 
-#: The step recorded when a refusal sends a document back to a draft.
-#: It is not a status the row holds — the row is DRAFT again — but it is
-#: the fact the timeline shows between the submission and the rework.
+#: The step recorded when a refusal sends a document back to draft. Not a status the row
+#: holds, but a fact the timeline shows.
 REJECTED = 'REJECTED'
 
 
@@ -43,10 +42,9 @@ async def attach_status_history_async(
 ) -> None:
     """Read the document's timeline onto *doc* as ``status_history``.
 
-    The document row itself stays free of the collection: a list page or a
-    transition answer must not pay for another query, and a merely flushed
-    row would try to lazy-load inside validation. Only a caller that shows
-    the document's timeline attaches it here.
+    Not a relationship on the row: lists and transition answers must not pay for the
+    query, and a merely flushed row would lazy-load inside validation. Only a caller
+    that shows the timeline attaches it.
     """
     rows = (
         await db.scalars(

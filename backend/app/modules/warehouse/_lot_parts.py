@@ -1,14 +1,10 @@
 """The lots one receipt line arrived in.
 
-A delivery of one product is often several lots, each with its own expiry.
-While it is being received the document line keeps the whole count, so short
-and over receipts are measured on the sum, and records beside it which part
-of that count is which lot. Posting writes the document one line per lot.
-
-A line of one lot says so in its own ``batch_number`` and ``expiry_date``;
-the record under ``meta_data['warehouse']`` exists for what those two columns
-cannot hold: the further lots, and the date a person turned down when two
-were on offer for one lot.
+While it is received, the line keeps the whole count, so short and over receipts
+are measured on the sum, with the split by lot beside it; posting writes one
+line per lot. A one-lot line uses its ``batch_number`` and ``expiry_date``;
+``meta_data['warehouse']`` holds what they cannot: further lots and the date
+turned down when two were on offer for one lot.
 """
 
 from __future__ import annotations
@@ -39,8 +35,7 @@ _NO_EXPIRY = 'no_expiry'
 def expiry_cleared(line: DocumentLine) -> bool:
     """Whether a count on this line deliberately stated no expiry date.
 
-    A line with no date otherwise takes the one its product card proposes
-    when it is posted; a worker who clears the date means it stays empty.
+    Posting otherwise fills an empty date with the product card's proposal.
     """
     return bool(_own_record(line).get(_NO_EXPIRY))
 
@@ -61,11 +56,9 @@ class LotPart:
     batch_number: str | None
     expiry_date: date | None
     quantity: Decimal
-    #: Set when a person was asked which date is right for the lot: the one
-    #: they turned down. ``expiry_date`` is the one they chose.
+    #: The date a person turned down when asked; ``expiry_date`` is the one chosen.
     rejected_expiry_date: date | None = None
-    #: ``expiry_date`` is only the product card's suggestion for a new lot,
-    #: not a date the delivery stated; a lot already on record ignores it.
+    #: ``expiry_date`` is only the card's suggestion: a lot on record ignores it.
     expiry_suggested: bool = False
 
 
@@ -199,8 +192,7 @@ def record_parts(line: DocumentLine, parts: Sequence[LotPart]) -> None:
 def _same_lot(part: LotPart, batch: str | None, expiry: date | None) -> bool:
     """Whether goods saying *batch* and *expiry* are more of *part*.
 
-    What the goods do not say cannot tell them apart; what they do say has to
-    be what the part says.
+    What they leave unsaid cannot tell them apart.
     """
     return (batch is None or batch == part.batch_number) and (
         expiry is None or expiry == part.expiry_date
@@ -217,13 +209,11 @@ def tracking_for(
 ) -> tuple[str | None, date | None]:
     """The lot and date the next goods booked on the line arrive under.
 
-    *received* is what the line holds already. Goods that say nothing are more
-    of the lot booked last. Goods that name another lot or another date than
-    the ones held open a part of their own. On a line that holds nothing yet,
-    what the paperwork says fills in what the goods leave out, unless the two
-    disagree: then the goods are what arrived, and only what they say counts.
-    *expiry_cleared* says the goods deliberately stated no date, which the
-    receipt's own date must not override.
+    *received* is what the line already holds. Goods that say nothing are more of
+    the lot booked last; another lot or date opens its own part. On an empty line
+    the paperwork fills what the goods leave out, unless the two disagree: then
+    only what the goods say counts. *expiry_cleared*: the goods stated no date on
+    purpose, which the receipt's own date must not override.
     """
     parts = parts_of(line, received)
     if expiry_cleared:
@@ -336,10 +326,9 @@ def refuse_held_goods_over_several_lots(held: Decimal, lots: int) -> None:
 async def split_lines_by_lot_async(db: AsyncSession, doc: Document) -> None:
     """Write each line that arrived in several lots as one line per lot.
 
-    The order's link, the price and the shelf go with every line; the
-    expected quantity is shared out so that the lines still expect what the
-    one line did, with a shortfall staying on the first and a surplus shared
-    in proportion.
+    The order's link, price and shelf go with every line. The expected quantity
+    is shared out so the sum stays: a shortfall stays on the first line, a
+    surplus is shared in proportion.
     """
     for line in list(doc.lines):
         parts = parts_of(line, line.done_quantity or Decimal('0'))

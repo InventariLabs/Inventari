@@ -24,6 +24,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.module_sdk import ServiceRejectionError
 from app.core.public_api import core_api
 from app.modules.equipment.equipment_api import EquipmentAssetDTO, equipment_api
 
@@ -184,9 +185,9 @@ class Fleet:
 
     ``assets``, ``by_id`` and ``by_model`` are the bookable units: what a
     booking may name, what a lock key is built from and what availability
-    counts. A retired unit is out of them unless somebody still holds it, the
-    register's own rule. ``named`` carries every unit, the retired ones
-    included, for the names a stored booking or block still shows.
+    counts. A unit that is retired or has no stock left is out of them unless
+    somebody still holds it, the register's own rule. ``named`` carries every
+    unit, those included, for the names a stored booking or block still shows.
     """
 
     assets: list[EquipmentAssetDTO]
@@ -222,9 +223,18 @@ async def load_fleet(db: AsyncSession, org_id: UUID) -> Fleet:
     bookable = [
         asset
         for asset in everything
-        if asset.status != 'RETIRED' or asset.assignment_id is not None
+        if (asset.status != 'RETIRED' and asset.in_stock)
+        or asset.assignment_id is not None
     ]
     return Fleet.of(bookable, {asset.id: asset for asset in everything})
+
+
+def not_bookable(fleet: Fleet, item_id: UUID) -> ServiceRejectionError:
+    """The refusal of a unit a booking may not name, with why it may not."""
+    asset = fleet.named.get(item_id)
+    if asset is not None and not asset.in_stock:
+        return ServiceRejectionError('rental_asset_gone')
+    return ServiceRejectionError('rental_asset_not_bookable')
 
 
 async def load_world(

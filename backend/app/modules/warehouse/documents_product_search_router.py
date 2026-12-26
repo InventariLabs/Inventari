@@ -127,9 +127,10 @@ async def read_gs1_code(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> ScannedGoods | None:
-    """What a supplier's GS1 code says: the GTIN to look the product up by
-    and the lot and date for its row. ``null`` for any other code. The code's
-    lot is flagged when the product already holds it on record."""
+    """What a supplier's GS1 code says: the GTIN to look the product up by, and the lot
+    and date for its row. ``null`` for any other code. The lot is flagged when the
+    product already has it on record.
+    """
     org_id = require_org(current_user)
     gs1 = parse_gs1(code)
     if gs1 is None:

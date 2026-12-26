@@ -1,11 +1,9 @@
 """Carrying reserve stock to a pick face, from the alert's own proposal.
 
-The purchase orders module decides that a location is short and what reserve
-can cover; this module owns the move. The orders module hands over the
-proposal it derived (``warehouse_api.post_reserve_replenishment_async``), the
-shelf scan the profile asks for is checked here, and the transfer is created
-and posted through the same one-step door as any typed Move — so the period,
-approval and stock rules are the ones every transfer runs under.
+The purchase orders module decides what is short and hands over its proposal
+(``warehouse_api.post_reserve_replenishment_async``); this module checks the
+shelf scan and posts a transfer through the one-step door of a typed Move, under
+its period, approval and stock rules.
 """
 
 from __future__ import annotations
@@ -30,11 +28,9 @@ async def _check_the_shelf_scan_async(
     source_location_id: UUID,
     scanned_code: str | None,
 ) -> None:
-    """Refuse a move from a shelf nobody scanned, when the profile asks for it.
+    """Refuse a move from an unscanned shelf when the profile asks for shelf scans.
 
-    The rule is the picking session's: once the organization asks for a shelf
-    to be confirmed by scan, the straw that says "I am taking it off this
-    shelf" is a scan, not a location id carried by a form.
+    As in picking, a location id carried by a form is not proof.
     """
     profile = await get_profile(db, org_id)
     if profile is None or not profile.confirm_shelf_by_scan:
@@ -58,11 +54,9 @@ async def post_reserve_replenishment_async(
 ) -> Document:
     """Post the internal move a reorder rule's alert proposes.
 
-    The proposal is derived by the caller from live stock: a task rendered
-    minutes ago is a hint, not the quantity to move. An expired proposal —
-    the shelf was filled meanwhile, or somebody else carried the reserve
-    away — is refused in the reader's language instead of posting an empty
-    or invented document.
+    The caller derives the proposal from live stock. An expired one (shelf
+    filled, reserve gone) is refused, localized, instead of posting an empty or
+    invented document.
     """
     from ._document_workflow_crud import create_document
     from ._document_workflow_transitions import post_document_now

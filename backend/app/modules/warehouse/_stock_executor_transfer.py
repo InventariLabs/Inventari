@@ -1,8 +1,7 @@
 """Stock executor — transfer (MM) operations.
 
-Extracted from document_stock_executor.py to keep the dispatcher under
-the 400-LOC module guideline. The goods that move are the record's: the
-batch the line names, or the record's own, with its owner.
+The goods that move are the record's: the batch the line names, or the record's own,
+with its owner.
 """
 
 from __future__ import annotations
@@ -42,32 +41,17 @@ async def _split_record_for_partial_line(
 ) -> tuple[UUID | None, list[RecordPostDTO]]:
     """Leave what the line does not name behind, as a record of its own.
 
-    A partial transfer moves the record along with what the line names, and the
-    stock moves only the line's quantity, so the two books agree. The remainder
-    stays
-    on the shelf it stood on as a new record with the same card and the
-    same goods. The identity fields — barcode, serial number — are not
-    copied: they name this record, not the stock in it, and they travel
-    with it. A serialized record therefore cannot take a partial line at
-    all. What describes the stock does ride: the image, the receipt date
-    the rotation analytics read, the freeze date inside meta_data (the
-    field's only home since its column was dropped), and the card itself,
-    by id — weight and volume live on the card, so the remainder under it
-    reads the same ones.
+    A partial transfer moves the record with the line's quantity; the remainder stays on
+    its shelf as a new record with the same card. Barcode and serial number name this
+    record and travel with it, so a serialized record takes no partial line. What
+    describes the stock is copied: image, receipt date, ``meta_data`` freeze date;
+    weight and volume are the card's.
 
-    The number the record rides with is not written here: it goes back as a
-    :class:`RecordPostDTO`, and the movement pass below states it inside the
-    stock's locks, beside the movement it writes. The remainder record
-    is created here — it is identity work, a new record the door opens.
+    The moved record's number is returned as a :class:`RecordPostDTO` for the movement
+    pass to state inside the stock's locks; only the remainder is created here.
 
-    Returns the shelf the remainder was left on and the record posts to
-    carry; the shelf is None, and the posts empty, when the line named the
-    whole record.
-
-    A line naming more than the record holds is refused. The record would
-    go whole while the movement took the line's full quantity off the
-    shelf, and the difference would stay on the shelf's other records,
-    which the ledger already counted as gone.
+    Returns the remainder's shelf and the record posts; None and empty when the line
+    named the whole record. A line naming more than the record holds is refused.
     """
     record_quantity = item.quantity or Decimal('0')
     if executed_quantity > record_quantity:
@@ -98,11 +82,8 @@ async def _split_record_for_partial_line(
         db,
         doc.organization_id,
         ItemCreateDTO(
-            # Named after the card, not after the record; the card itself is
-            # carried by id, so the create pipeline cannot answer to the name
-            # and file the remainder under a twin (two cards of one name must
-            # not answer instead). Identity fields — barcode, serial number —
-            # stay with the record.
+            # Named after the card and linked by id, so a same-named twin card cannot
+            # answer; barcode and serial stay with the record.
             name=item.template_name or item.name,
             template_id=item.template_id,
             category_id=item.category_id,
@@ -115,12 +96,7 @@ async def _split_record_for_partial_line(
             metadata=dict(item.meta_data) if item.meta_data else None,
             purchase_price=item.purchase_price,
             currency=item.currency,
-            # The remainder is the same goods: the batch and owner stay, and
-            # so does everything that describes the stock — the image, and
-            # the receipt date the rotation analytics read. freeze_date has
-            # no field of its own here because it travels inside meta_data
-            # (its column is gone); weight and volume belong to the card the
-            # remainder stays under, not to the record.
+            # Same goods: batch, owner and what describes the stock carry over.
             image_url=item.image_url,
             added_date=item.added_date,
             lot_id=item.lot_id,
@@ -155,11 +131,8 @@ async def _refuse_a_record_that_left(
 ) -> None:
     """Refuse a transfer whose record has left the shelf it takes from.
 
-    The movement takes the goods off the shelf the line takes from — its pin
-    when a zone named the document's source, else the document's source. When
-    another transfer has carried the record elsewhere since this document
-    was confirmed, going on would take off that shelf goods which are not
-    there, and move a record that already moved.
+    Another transfer may have moved it since confirmation, so going on would take goods
+    off a shelf they are not on.
     """
     source_id = line_source_shelf(line, doc, item)
     if source_id is None or item.location_id in (None, source_id):
@@ -193,11 +166,8 @@ async def transfer_item(
     """MM transfer: move the record to the target location, with its movement."""
     if not line.item_id:
         raise ServiceRejectionError('document_transfer_lines_reference_items')
-    # Read under the record's own lock, after the stock's. The document loaded
-    # the record along with its lines before this transaction waited for the
-    # stock, and a transfer that held the stock meanwhile may have split the
-    # record or carried it off. Working the remainder out from that earlier
-    # number left a second remainder behind: stock nobody had received.
+    # Read under the record's lock, after the stock's: a transfer meanwhile may have
+    # split or moved it, and an earlier read would leave a second remainder.
     item = await core_api.items.get_for_update_async(
         db, doc.organization_id, line.item_id
     )
@@ -206,11 +176,8 @@ async def transfer_item(
     await _refuse_a_record_that_left(db, doc, line, item)
     executed_quantity = _executed_quantity(line)
     stock_template_id = line.product_template_id or item.template_id
-    # A record that predates its card holds its stock outside the ledger —
-    # and this door's ledger writes were gated on the very id such a row
-    # does not have, so the goods changed shelves while the register read
-    # empty. The card comes first, the same adoption the receipt runs, and
-    # the blocks below treat the row as the carded stock it now is.
+    # A record that predates its card holds stock outside the ledger: adopt the card
+    # first, as the receipt does.
     adopted = stock_template_id is None
     if adopted:
         stock_template_id = await _adopt_card_async(
@@ -222,17 +189,11 @@ async def transfer_item(
             unit_confirmed_over_template=unit_confirmed_over_template,
         )
         line.product_template_id = stock_template_id
-        # The record was read before the adoption: the snapshot it rides on
-        # still says cardless, and a split below would answer to the name and
-        # file the remainder under a card of its own. The card the record
-        # joined rides the snapshot too.
+        # The earlier read says cardless; without this a split would file the remainder
+        # under a new card.
         item.template_id = stock_template_id
         await db.flush()
-        # The card is the record's now, and so is the shelf it stands on: the
-        # stock it already held was never in the register, so the move below
-        # would take off a shelf that reads empty and put down what the ledger
-        # never held. Posting the opening first is what makes this a move of
-        # stock the register knows, like any other.
+        # Post the opening first, so this moves stock the register knows.
         await _post_opening_balance_async(
             db,
             doc,
@@ -241,16 +202,12 @@ async def transfer_item(
             template_id=stock_template_id,
             location_id=item.location_id or doc.source_location_id,
         )
-    # The line may name the supplier's unit; the shelf is kept in the
-    # product's. Converted once here, so the record and the movement
-    # cannot disagree about what the number means.
+    # Line unit to stock unit, once, so record and movement agree.
     executed_quantity = await core_api.uoms.to_stock_uom_async(
         db, doc.organization_id, stock_template_id, executed_quantity, line.uom_id
     )
     lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
-    # The shelf the record stands on is the one it leaves, whether the
-    # document names that shelf or the record carries it. A held batchless
-    # receipt reserved its goods there; carrying them off is the release.
+    # Carrying a held batchless receipt off its shelf is the release.
     if stock_template_id is not None:
         await _release_the_quarantine_hold_async(
             db,
@@ -260,18 +217,13 @@ async def transfer_item(
             quantity=executed_quantity,
             lot_id=lot_id if lot_id is not None else item.lot_id,
         )
-    # The move below takes from doc.source_location_id — the document's
-    # word, the reverse of the opening balance above, which follows the
-    # record's own shelf. Confirmation has already refused the one
-    # document where the two orders would disagree. The structural check
-    # comes before any write: a document without a destination is refused
-    # whether or not its line would split.
+    # The movement takes from the source (the opening used the record's shelf;
+    # confirmation refuses where they differ). Refuse a missing destination before any
+    # write.
     if not doc.target_location_id:
         raise ServiceRejectionError('transfer_needs_target_location')
-    # A line may name less than the record holds: the record rides with the
-    # line's quantity and the rest stays put (see the helper). The shelf the
-    # remainder was left on is also the shelf the movement leaves, when the
-    # document names no source of its own.
+    # A partial line leaves the rest put; that shelf is also the one the movement leaves
+    # when the document names no source.
     remainder_location_id, record_posts = await _split_record_for_partial_line(
         db, doc, item, executed_quantity, user_id
     )
@@ -291,17 +243,9 @@ async def transfer_item(
 
     if stock_template_id is None:
         return
-    # One call states the record the line carried and writes the movement
-    # from the source to the target: a named lot moves as itself, otherwise
-    # the record's own batch does. A hold stops goods from being used, not
-    # from being carried — moving a quarantined batch into a quarantine area
-    # is the point of having one — so the named lot is not asked to be
-    # active.
-    #
-    # A transfer that names no source shelf receives at the target: the
-    # batch it names lands there with the movement in that says so. It used
-    # to raise the quant and write no movement at all. A partial line has a
-    # shelf it leaves either way — the one the remainder stands on.
+    # One call states the record and writes the movement. A named lot need not be
+    # active: a hold stops use, not carrying (e.g. into quarantine). With no source
+    # shelf the movement is an ``in`` at the target.
     from_location_id = line.source_location_id or doc.source_location_id
     if partial and from_location_id is None:
         from_location_id = remainder_location_id
@@ -334,18 +278,12 @@ async def _carry_the_records_stock(
 ) -> None:
     """Move the stock the record holds: its batch and owner, as themselves.
 
-    A batch the line names is the one that moves. Naming none, the record's
-    own batch and owner move — the removal strategy would pick by age or
-    expiry and carry another batch's stock under this record's name.
+    A batch the line names wins; else the record's own batch and owner, not what the
+    removal strategy would pick.
 
-    A batch whose records, once the line has left, cannot cover what is
-    promised out of it — the rest held for documents already confirmed —
-    refuses the transfer: the promise would be left standing on fewer units
-    than it holds.
-
-    ``record_posts`` ride the movement that lands: the number the record
-    rides with is stated inside the stock's locks, by the pass that writes
-    the movement.
+    The transfer is refused if the batch's records left behind cannot cover what
+    confirmed documents are promised from it. ``record_posts`` ride the movement, inside
+    the stock's locks.
     """
     await core_api.stock.post_movement_async(
         db,

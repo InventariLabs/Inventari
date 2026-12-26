@@ -104,10 +104,9 @@ async def undo_document_endpoint(
 ) -> DocumentSchema:
     """Reverse a just-posted receipt, issue or move in one transaction.
 
-    Answers with the reversing correction: it is a document of the register
-    in its own right, and its number is what the original's history names.
-    Where an approval stands in front of the correction, the reversal waits at
-    PENDING_APPROVAL and posts when the approval is granted.
+    Answers with the reversing correction, its own document in the register,
+    which the original's history names by number. Behind an approval it waits at
+    PENDING_APPROVAL and posts when granted.
     """
     doc = await undo_document(
         db,

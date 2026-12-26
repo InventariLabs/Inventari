@@ -44,14 +44,11 @@ _PASTED_FILENAME = 'pasted-rows.csv'
 def parse_pasted_text(text: str) -> pd.DataFrame:
     """Parse pasted clipboard text (Excel/Sheets) into a DataFrame.
 
-    Reads through the core's tolerant CSV reader (delimiter picked from the
-    header's shape, clipboard-first: tab, then semicolon, then comma — a
-    paste from a spreadsheet is tabs, and the comma inside a header cell
-    ("Name, full") is part of the name), skips blank lines, strips
-    surrounding whitespace from each cell, and normalises NaN to None.
-    Returns an empty DataFrame (no columns) when the input is blank. A
-    paste past the row cap is refused with the same words the file upload
-    refuses it.
+    Uses the core's tolerant CSV reader, delimiter picked from the header's shape (tab,
+    then semicolon, then comma: a comma inside a header cell like "Name, full" is part
+    of the name). Blank lines are skipped, cells stripped, NaN becomes None. Blank input
+    gives an empty DataFrame with no columns; a paste past the row cap is refused with
+    the file upload's words.
     """
     if not text or not text.strip():
         return pd.DataFrame()
@@ -78,13 +75,10 @@ def parse_pasted_text(text: str) -> pd.DataFrame:
 
 
 async def analyze_pasted_text(text: str) -> PastedPreview:
-    """Analyse pasted text and return the same shape as :func:`analyze_import_file`.
+    """Analyse pasted text into the same shape as :func:`analyze_import_file`.
 
-    The frontend reuses the same preview UI for file uploads and pasted text,
-    so the response contract (``headers`` / ``preview_rows`` /
-    ``preview_rows_as_written`` / ``total_rows``) must match exactly. The
-    preview rides in two readings as it does for a file: the day a date
-    column will be stored, and the cells as they were pasted.
+    The frontend reuses the file preview UI, so the response contract (``headers`` /
+    ``preview_rows`` / ``preview_rows_as_written`` / ``total_rows``) must match exactly.
     """
     df = parse_pasted_text(text)
     if df.empty:
@@ -108,8 +102,7 @@ async def analyze_pasted_text(text: str) -> PastedPreview:
 def _row_number(index: SupportsInt) -> int:
     """The row as the import preview numbers it: data rows from 1, no header.
 
-    One numbering for the whole import screen — the preview the reader
-    chooses the mapping on, and the refusals the result screen lists.
+    The mapping preview and the refusals on the result screen share this numbering.
     """
     return int(index) + 1
 
@@ -124,9 +117,8 @@ async def _load_draft_document_or_raise(
 ) -> Document:
     """Fetch the document, or raise 404/400 when not found or not in DRAFT status.
 
-    The document is read under its row lock, the one a confirm takes:
-    lines pasted while a confirm is in flight wait for it, and are refused
-    once the document has left draft.
+    Read under its row lock, the one a confirm takes: lines pasted during a confirm
+    wait, and are refused once the document has left draft.
     """
     doc = (
         await db.execute(
@@ -159,8 +151,8 @@ def _build_import_response(
 ) -> ImportedLines:
     """Compose the response body for the import call.
 
-    A line carries everything the line form holds, so the create form can
-    take the lines of an import it read before any document existed.
+    A line carries everything the line form holds, so the create form can take the lines
+    of an import read before any document existed.
     """
     return {
         'imported': imported,
@@ -201,14 +193,11 @@ async def _name_the_stock_record(
 ) -> bool:
     """Give a line that takes goods off a shelf the record it will take from.
 
-    Confirmation refuses a dispatch, issue, transfer or scrap line naming
-    only a product, so import gives each such line its record, and a document
-    built from a sheet confirms. The record is the first one the
-    draw would take: on the document's source shelf (every shelf when it
-    names none), in the product's removal strategy's order, among the stock
-    nobody has reserved, whoever owns it — the scope the dispatch itself
-    takes in, a zone's places at a partner other than *partner_id* left out.
-    Returns False when there is nothing free to name.
+    Confirmation refuses a dispatch, issue, transfer or scrap line naming only a
+    product. The record is the first the draw would take: on the source shelf (every
+    shelf when none), in the product's removal strategy's order, among unreserved stock
+    of any owner, leaving out a zone's places at a partner other than *partner_id*.
+    Returns False when nothing is free.
     """
     if line.product_template_id is None:
         return False
@@ -247,23 +236,20 @@ async def _maybe_create_stub_for_line(
     sku: str | None = None,
     need_barcode: bool = True,
 ) -> bool:
-    """If the line is unmatched, create a stub template via
-    ``quick_create_stub_async`` and attach it. Returns True if a stub was
-    created (line.product_template_id is now populated).
+    """If the line is unmatched, create a stub template via ``quick_create_stub_async``
+    and attach it. Returns True if a stub was created (``line.product_template_id`` is
+    then set).
 
-    With ``need_barcode`` a row without one stays unmatched — the option the
-    document import offers is worded around barcodes. Opening stock turns it
-    off: every row must end with a product, or posting the draft puts goods on
-    the shelf that no movement and no cost layer has heard of.
+    With ``need_barcode`` a row without one stays unmatched, as the document import
+    option is about barcodes. Opening stock turns it off: every row must end with a
+    product, or posting puts goods on the shelf with no movement or cost layer.
 
-    The stub is the row's own product: it keeps the row's SKU and is kept in
-    the unit the row is written in, so its line converts to the stock unit.
+    The stub keeps the row's SKU and unit, so its line converts to the stock unit.
     """
     if line.product_template_id is not None:
         return False
-    # _build_document_line refuses rows whose name is missing, so a persisted
-    # line.name should be a real string at runtime. Guard anyway to keep
-    # mypy happy (line.name: Mapped[str | None]).
+    # Rows with no name are refused earlier; the guard is for mypy (line.name is str |
+    # None).
     if not line.name or (need_barcode and not barcode):
         return False
     from .product_stub_service import quick_create_stub_async
@@ -294,10 +280,8 @@ async def _refuse_a_unit_the_product_cannot_take(
 ) -> None:
     """Refuse the row whose unit does not convert to its product's stock unit.
 
-    Every posting converts the line into the stock unit, and the document
-    detail does too: a line that cannot would leave a draft nobody can read.
-    The refusal names both units and rides the row, like any other the sheet
-    holds.
+    Posting and the document detail convert every line, so it would leave a draft nobody
+    can read. The refusal names both units and rides the row.
     """
     # The line already in the card's own unit (a row that named none) needs
     # no conversion: the card's unit rides on the line's snapshot.
@@ -327,9 +311,9 @@ async def _lines_from_rows(
 ) -> ImportedLines:
     """Build a line from every row and report what became of each.
 
-    With *doc_id* the lines join that document's session; without one they
-    are only read back, for a form that has no document yet. A refused row
-    leaves nothing behind and comes back in a file named after *filename*.
+    With *doc_id* the lines join that document's session; without one they are only read
+    back. A refused row leaves nothing behind and comes back in a file named after
+    *filename*.
     """
     uom_resolver = UomResolverAsync(db, org_id)
     sheet = SheetColumns(df)
@@ -394,16 +378,13 @@ async def _lines_from_rows(
                 no_stock.append({'row': _row_number(index), 'name': line.name})
             line_number += 1
         except (ValueError, SQLAlchemyError, InvalidOperation) as e:
-            # The number the reader just saw. The mapping step numbers the
-            # rows of *data* from 1, so the header is not row 1 and a refusal
-            # points at the row the reader sees.
+            # Rows of *data* are numbered from 1, so the header is not row 1.
             if isinstance(e, ValueError) and is_reader_facing_value_error(e):
                 # A refusal this codebase wrote, in the request's language.
                 errors.append(refusal_row(e, row=_row_number(index)))
             else:
-                # A library's text (SQL, a decimal's class name) is not the
-                # reader's to see: the traceback goes to the log, the row gets
-                # the generic sentence.
+                # A library's text (SQL, a class name) is not the reader's to see: log
+                # the traceback, give the row the generic sentence.
                 logger.exception('Document import row %d failed', _row_number(index))
                 errors.append(
                     refusal_row(
@@ -443,17 +424,13 @@ async def import_lines_from_dataframe(
 ) -> ImportedLines:
     """Import lines from an already-parsed DataFrame into a DRAFT document.
 
-    Shared by :func:`import_lines_from_file` (CSV/Excel upload) and
-    :func:`import_lines_from_text` (clipboard paste). Acquires the
-    per-document import lock, loads the draft, iterates rows building
-    DocumentLines, and flushes — the caller owns the commit, so the lines
-    compose with whatever else the caller is writing (the opening-stock
-    import in particular is one unit of work, not this import plus a
-    second transaction for whose value the draft waits).
+    Shared by :func:`import_lines_from_file` (CSV/Excel) and
+    :func:`import_lines_from_text` (paste). Takes the per-document import lock and
+    flushes; the caller owns the commit, so the opening-stock import stays one unit of
+    work.
 
-    When ``create_stubs_for_unmatched`` is True, unmatched rows that carry a
-    barcode auto-create a stub ProductTemplate via quick_create_stub_async
-    and are imported as matched.
+    With ``create_stubs_for_unmatched``, unmatched rows that carry a barcode get a stub
+    ProductTemplate and are imported as matched.
     """
     await _acquire_document_import_lock(db, doc_id)
     doc = await _load_draft_document_or_raise(db, doc_id, org_id)
@@ -488,14 +465,11 @@ async def read_lines_for_new_document(
 ) -> ImportedLines:
     """Read the rows into lines for a document still being written.
 
-    The create form had no import at all: import wrote into a saved draft,
-    and a draft cannot be saved without a line — so an order arriving as a
-    spreadsheet was typed in by hand. The lines come back for the form to
-    hold beside the ones typed; nothing is written but the stubs the caller
-    asked for, and the document is saved the way any other is.
+    A draft cannot be saved without a line, so the create form takes these; nothing is
+    written but the stubs the caller asked for.
 
-    A type that takes from a source shelf is refused without one: every
-    record a line names stands on it.
+    A type that takes from a source shelf is refused without one: every record a line
+    names stands on it.
     """
     if dt.requires_source(doc_type) and source_location_id is None:
         raise ServiceRejectionError('document_type_requires_source_location')
@@ -551,9 +525,7 @@ async def import_lines_from_text(
 ) -> ImportedLines:
     """Import lines from pasted clipboard text into a DRAFT document.
 
-    Parses the text with :func:`parse_pasted_text` (auto-detected delimiter)
-    and delegates to :func:`import_lines_from_dataframe`. Raises HTTPException
-    (400) when the text is empty or unparseable.
+    Raises HTTPException (400) when the text is empty or unparseable.
     """
     df = parse_pasted_text(text)
     if df.empty:

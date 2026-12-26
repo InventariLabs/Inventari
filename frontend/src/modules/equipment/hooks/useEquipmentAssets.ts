@@ -28,6 +28,15 @@ export function useEquipmentAssets(params: EquipmentAssetListParams = {}) {
   });
 }
 
+/** Asked only of an asset with no stock left; the list's rows carry it. */
+export function useAssetDeparture(itemId: string, gone: boolean) {
+  return useModuleQuery("equipment", {
+    queryKey: queryKeys.equipment.assets.departure(itemId),
+    queryFn: () => equipmentAssetsApi.getDeparture(itemId),
+    extraEnabled: gone,
+  });
+}
+
 export function useEquipmentAsset(itemId: string) {
   return useQuery<EquipmentAssetItem>({
     queryKey: queryKeys.equipment.assets.detail(itemId),

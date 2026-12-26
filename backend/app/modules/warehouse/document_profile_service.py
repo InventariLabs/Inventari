@@ -1,13 +1,10 @@
 """Document profile presets, reads and the country's legal answers.
 
-A profile carries two axes at once. A preset supplies the shape — how the
-organization works: numbering, type labels, visible line fields, print
-template, value tracking. The country supplies the law — the rate its
-documents apply and whether a partner's tax id is expected (see
-``country_tax_rules``). The profile row holds an explicit entry only when
-somebody made one; where it says ``None``, the organization answers, the
-same way ``default_currency`` defers to the organization currency. On the
-warehouse documents that default only warns; an invoice keeps it strict.
+A preset gives the shape (numbering, type labels, line fields, print template, value
+tracking); the country gives the law (tax rate, whether a partner tax id is expected,
+``country_tax_rules``). The profile row holds an entry only when somebody made one;
+``None`` defers to the organization, as ``default_currency`` does. On warehouse
+documents that default only warns; an invoice keeps it strict.
 """
 
 from decimal import Decimal
@@ -46,9 +43,8 @@ PRESETS: dict[str, dict[str, Any]] = {
     'PL Magazyn': {
         'value_tracking_enabled': True,
         'tax_handling': TaxHandling.PER_LINE_RATE.value,
-        # no pinned rate — see the currency note at the bottom of this
-        # preset: a preset is a way of working, not a country, and a rate
-        # enters the net/tax/gross arithmetic rather than labelling it.
+        # No pinned rate, like the currency below: a preset is a way of working, not a
+        # country, and a rate enters the arithmetic.
         'default_tax_rate': None,
         'require_partner_tax_id': None,
         'numbering_format': '{TYPE_LABEL}/{YEAR}/{MONTH}/{SEQ:04d}',
@@ -60,10 +56,8 @@ PRESETS: dict[str, dict[str, Any]] = {
             'INTERNAL_IN': 'PW',
             'INTERNAL_OUT': 'RW',
             'CORRECTION': 'KOR',
-            # The seven types the interface offers share one shape: the
-            # Polish paperwork code, which the label shows in brackets and
-            # the numbering prefix writes. Scrap had a label and no code —
-            # "Złomowanie" alone, beside six bracketed siblings.
+            # The offered types share one shape: the Polish paperwork code, shown in
+            # brackets in the label and written by the numbering prefix.
             'SCRAP': 'ZL',
             # A customer order (the sales module), as Polish trade software
             # names it: zamówienie klienta.
@@ -97,18 +91,11 @@ PRESETS: dict[str, dict[str, Any]] = {
         # see the PL Magazyn note — the organization currency wins.
         'default_currency': None,
     },
-    # The three national presets are not the same kind of thing, on purpose.
-    # ``PL Magazyn`` tracks values and a per-line VAT rate because a Polish
-    # warehouse document (PZ, WZ) is a book-keeping record: it carries the
-    # goods' value into the accounts. ``UK Warehouse`` and ``DE Lager`` do
-    # not: a goods-received note or a Lieferschein is a delivery note, it
-    # states what moved and carries no amount or tax. So ``DE Lager`` is a
-    # delivery note without tax — ``value_tracking_enabled`` False,
-    # ``tax_handling`` NONE — and it does not ask for the partner's tax id
-    # either: the USt-IdNr. is an invoice matter, and a document with no tax
-    # field would refuse a confirm for a number it never prints. An
-    # organization that wants the check turns it on in its profile (see
-    # ``country_tax_rules``).
+    # The national presets differ on purpose. A Polish PZ/WZ is a book-keeping record,
+    # so ``PL Magazyn`` tracks values and per-line VAT. A goods-received note or
+    # Lieferschein carries no amount or tax, so ``UK Warehouse`` and ``DE Lager`` do
+    # not, and ``DE Lager`` asks no partner tax id (USt-IdNr. is an invoice matter); a
+    # profile can turn the check on (``country_tax_rules``).
     'DE Lager': {
         'value_tracking_enabled': False,
         'tax_handling': TaxHandling.NONE.value,
@@ -129,12 +116,9 @@ PRESETS: dict[str, dict[str, Any]] = {
         'print_template': 'auto',
         'default_currency': None,
     },
-    # France and Spain, like the three above, carry the local paperwork
-    # vocabulary and no law: the rate and the tax-id requirement are the
-    # country's (``country_tax_rules``). The codes follow common practice:
-    # bon de réception / bon de livraison / bon de transfert, and albarán de
-    # entrada / de salida / traspaso. The ``auto`` print layout writes both
-    # in the print language, like ``UK Warehouse`` and ``DE Lager``.
+    # France and Spain carry the local paperwork vocabulary and no law: rate and tax-id
+    # requirement are the country's (``country_tax_rules``). The ``auto`` layout writes
+    # them in the print language.
     'FR Entrepôt': {
         'value_tracking_enabled': False,
         'tax_handling': TaxHandling.NONE.value,
@@ -178,10 +162,9 @@ PRESETS: dict[str, dict[str, Any]] = {
     'Full Value': {
         'value_tracking_enabled': True,
         'tax_handling': TaxHandling.SIMPLE_RATE.value,
-        # no pinned rate — this preset ships with the equipment_wms
-        # profile, which is a way of working, not a country: a rate here would
-        # apply silently to organizations in every country. An untaxed document is worth
-        # its net, so an empty rate costs the profile nothing.
+        # No pinned rate: this preset ships with the equipment_wms profile, not a
+        # country, so a rate would apply silently everywhere. An untaxed document is
+        # worth its net.
         'default_tax_rate': None,
         'require_partner_tax_id': None,
         'numbering_format': '{TYPE}/{YEAR}/{SEQ:03d}',
@@ -211,11 +194,9 @@ async def create_default_profile(
 ) -> DocumentProfile:
     """Give the organization the Simple profile, unless somebody just did.
 
-    Two first postings of one organization can both find no profile and both
-    arrive here. A plain insert made the second one fail on
-    ``uq_document_profile_org`` — a 500 for a user who did nothing wrong.
-    ``ON CONFLICT DO NOTHING`` waits for the other transaction's row and
-    leaves it alone, and the read after it returns whichever row stands.
+    Two first postings can both find no profile; ``ON CONFLICT DO NOTHING`` waits for
+    the other's row instead of failing on ``uq_document_profile_org``, and the read
+    returns whichever stands.
     """
     await await_if_awaitable(
         db.execute(
@@ -244,16 +225,10 @@ async def name_quarantine_shelf(
 ) -> DocumentProfile:
     """Take *location_id* as the profile's quarantine shelf, if it names none.
 
-    Onboarding calls this with the shelf the product profile seeds under
-    ``QUARANTINE_LOCATION_CODE``, so a fresh organization can receive a
-    damaged unit and finish the receipt without an administrator opening the
-    document settings first. Without a name the receipt is refused at
-    completion — after the receiving session has recorded everything, and in
-    front of whoever on the floor may not open those settings.
-
-    A shelf somebody already named stays: the answer is theirs to change,
-    here or in the document settings section. The caller owns the
-    transaction — this writes nothing the caller's commit does not settle.
+    Onboarding passes the seeded ``QUARANTINE_LOCATION_CODE`` shelf, so a fresh
+    organization can finish a receipt with a damaged unit without opening document
+    settings; without a shelf, completion is refused. A shelf already named stays. The
+    caller owns the transaction.
     """
     profile = await get_or_create_profile(db, org_id)
     if profile.quarantine_location_id is None:
@@ -264,11 +239,10 @@ async def name_quarantine_shelf(
 async def resolve_document_currency(
     db: AsyncSession, org_id: UUID, profile: DocumentProfile
 ) -> str | None:
-    """documents follow the organization currency.
+    """The currency the organization's documents use.
 
-    The profile's ``default_currency`` is only an explicit override. When it
-    is empty, the organization's currency is the source of truth — presets no
-    longer hardcode EUR (or any other currency) over the organization.
+    The profile's ``default_currency`` is only an explicit override; empty, the
+    organization's currency applies.
     """
     if profile.default_currency:
         return profile.default_currency
@@ -281,11 +255,9 @@ async def resolve_document_tax_rate(
 ) -> Decimal | None:
     """The rate the organization's documents apply.
 
-    Mirrors ``resolve_document_currency``: the profile's ``default_tax_rate``
-    is only an explicit override. When it is empty the country's standard
-    rate stands, so a Polish organization on a warehouse profile applies 23%
-    without a visit to Settings. A country with no row leaves the rate empty
-    — an untaxed document is worth its net.
+    The profile's ``default_tax_rate`` is only an explicit override; empty, the
+    country's standard rate applies. A country with no row leaves it empty: an untaxed
+    document is worth its net.
     """
     if profile.default_tax_rate is not None:
         return profile.default_tax_rate
@@ -299,10 +271,8 @@ async def country_tax_rate_async(db: AsyncSession, org_id: UUID) -> Decimal | No
     return rule.default_tax_rate if rule else None
 
 
-#: How a warehouse document treats a partner that has no tax id.
-#: ``required`` refuses a confirmation; ``warn`` lets it through and marks the
-#: document for the screen to warn about the missing number; ``none`` says
-#: nothing.
+#: How a warehouse document treats a partner with no tax id: ``required`` refuses
+#: confirmation, ``warn`` allows it and marks the document, ``none`` is silent.
 PartnerTaxIdPolicy = Literal['required', 'warn', 'none']
 
 
@@ -311,11 +281,9 @@ async def resolve_partner_tax_id_policy(
 ) -> PartnerTaxIdPolicy:
     """How the organization's warehouse documents treat a missing partner tax id.
 
-    An explicit entry in the profile decides: True refuses the document, False
-    asks nothing. With no entry the country answers, and the country's default
-    is a warning rather than a refusal — the person sees the missing number and
-    can go on. An invoice relies on the strict question in
-    ``resolve_partner_tax_id_required`` instead.
+    An explicit profile entry decides: True refuses, False asks nothing. With none, the
+    country answers, and its default is a warning. Invoices use the strict
+    ``resolve_partner_tax_id_required``.
     """
     if profile.require_partner_tax_id is not None:
         return 'required' if profile.require_partner_tax_id else 'none'
@@ -335,9 +303,9 @@ async def partner_tax_id_warns_async(
 ) -> bool:
     """Whether a warehouse document naming *partner_id* should show a warning.
 
-    True only when the country's default asks for the number and the partner
-    is a business that has none: an explicit profile entry either refuses
-    elsewhere or asks nothing, and a private person is never asked for one.
+    True only when the country's default asks for the number and the partner is a
+    business without one; an explicit profile entry never warns, and a private person is
+    never asked.
     """
     if partner_id is None:
         return False
@@ -354,12 +322,10 @@ async def resolve_partner_tax_id_required(
 ) -> bool:
     """Whether an invoice depends on a partner's tax id.
 
-    The strict reading of the same country default: the profile field is
-    tri-state, ``None`` is "no opinion", and True or False is an explicit entry
-    that wins over the country. With no opinion the country answers — and a
-    country with no row (or no country at all) requires nothing. Warehouse
-    documents warn on the country default instead (see
-    ``resolve_partner_tax_id_policy``).
+    The profile field is tri-state: True or False wins over the country, ``None`` lets
+    the country answer, and a country with no row (or no country) requires nothing.
+    Warehouse documents only warn on the country default
+    (``resolve_partner_tax_id_policy``).
     """
     if profile.require_partner_tax_id is not None:
         return profile.require_partner_tax_id
@@ -404,17 +370,14 @@ async def apply_preset(
 async def apply_country_preset(
     db: AsyncSession | Session, org_id: UUID, country: str | None
 ) -> DocumentProfile | None:
-    """Apply the preset of the organization's country, keeping the profile's
-    choice of value tracking and tax handling.
+    """Apply the preset of the organization's country, keeping the profile's choice of
+    value tracking and tax handling.
 
-    Onboarding offers the country's paperwork (document names, numbering,
-    print layout) on top of the working style the product profile picked.
-    Several country presets switch value tracking off and set their own tax
-    mode, which would silently undo a profile that turned value tracking on
-    and keep the country's standard rate off the first document. Those
-    settings are carried over from what is already stored (value tracking
-    off, as on a fresh profile, when nothing is).
-    Returns ``None`` when the country has no preset.
+    Onboarding adds the country's paperwork (names, numbering, layout) on top of the
+    product profile's working style. Several country presets would switch value tracking
+    off and set their own tax mode, so the stored values are carried over (value
+    tracking off when nothing is stored). Returns ``None`` when the country has no
+    preset.
     """
     rule = get_country_rule(country)
     if rule is None or rule.document_preset is None:

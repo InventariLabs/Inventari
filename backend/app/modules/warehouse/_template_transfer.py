@@ -1,12 +1,9 @@
 """Export and import of a document template as one file.
 
-A template leaves the installation as a single JSON file and arrives on
-another through the same door a hand-typed template uses. The file is
-untrusted data: the import parses it, checks every field it references
-against the context the renderer actually carries, and renders it on the
-example document — nothing more. What passes is saved through the ordinary
-create path, so the sandboxed engine and the render-time sanitizer stay
-the only things that ever execute it.
+The file is untrusted: the import checks every field it references against the
+render context, renders it on the example document and saves it through the
+ordinary create path, so only the sandboxed engine and the render-time sanitizer
+ever execute it.
 """
 
 from __future__ import annotations
@@ -27,8 +24,7 @@ from app.core.exceptions import (
 from app.core.public_api import core_api
 from app.core.template_schemas import BODY_MAX_LENGTH, DocumentTemplateSchema
 
-#: Marks the file as this project's template export. A stranger's JSON with
-#: the same field names but another kind is refused, not guessed at.
+#: A file of another kind is refused even if its field names match.
 EXPORT_KIND = 'inventari.document-template'
 EXPORT_VERSION = 1
 
@@ -42,11 +38,9 @@ def _refuse(key: str, **kwargs: Any) -> ValidationException:
 
 
 def build_export_file(template: DocumentTemplateSchema) -> tuple[str, bytes]:
-    """One file carrying everything the import needs to recreate it.
+    """``(filename, bytes)`` with everything the import needs.
 
-    Returns ``(filename, bytes)``. Deliberately no instance identity — no
-    ids, no timestamps, no organization — the file must land on another
-    installation as if the template had been typed there.
+    No ids, timestamps or organization: the file must land as if typed there.
     """
     payload = {
         'kind': EXPORT_KIND,
@@ -68,9 +62,7 @@ def _export_filename(name: str) -> str:
 def parse_export_file(raw: bytes) -> dict[str, Any]:
     """Read one exported file and refuse anything that is not one.
 
-    Unknown extra fields are ignored, not refused — a file exported by a
-    newer version still imports what this version understands, and the
-    version gate above is where forward-incompatibility is decided.
+    Unknown extra fields are ignored; the version decides forward compatibility.
     """
     try:
         data = json.loads(raw)
@@ -89,8 +81,7 @@ def parse_export_file(raw: bytes) -> dict[str, Any]:
         )
     return {
         'name': _required_text(data, 'name', _NAME_MAX),
-        # The same ceiling the create schema puts on the editor's save —
-        # an import must not produce a template the editor cannot keep.
+        # The editor's own ceiling, so an import makes nothing it cannot save.
         'body_html': _required_text(data, 'body_html', BODY_MAX_LENGTH),
         'document_type': _optional_text(data, 'document_type', _TYPE_MAX, 'DEFAULT'),
         'is_default': _optional_bool(data, 'is_default', False),
@@ -125,15 +116,11 @@ def _optional_bool(data: dict[str, Any], key: str, default: bool) -> bool:
 
 
 def validate_body(body_html: str) -> None:
-    """Parse, check every referenced field, render — the import's whole
-    evaluation of the file.
+    """Parse, check every referenced field, render.
 
-    The existence oracle is the real render context (internal keys
-    included): the catalog hides ``doc_variant`` or ``discrepancy_map``
-    from authors, yet the shipped layouts — and so every copy of them a
-    user exports — are written in terms of them. A reference that exists
-    renders; one that does not would print nothing, and is refused here,
-    by name, while the file is still at hand.
+    Checked against the real render context, internal keys included: the shipped
+    layouts, and exported copies, use keys the catalog hides from authors. A
+    missing reference would print nothing, so it is refused by name.
     """
     env = SandboxedEnvironment()
     try:
@@ -158,41 +145,29 @@ def validate_body(body_html: str) -> None:
         )
 
     try:
-        # The same render, on the same example document, the preview and
-        # the placeholders catalog use — includes resolved from the
-        # module's own directory and no further.
+        # The preview's render and example document; includes resolve no further
+        # than the module's own directory.
         core_api.pdf.render_html(body_html, context, templates_dir=_templates_dir())
     except Exception as exc:  # an untrusted file's every failure is a refusal
         raise template_render_refusal(exc) from exc
 
 
-#: Names a template does not take from the render context: the loop
-#: variable Jinja puts inside every ``{% for %}``, and the environment's
-#: own globals (``range``, ``namespace``, …).
+#: Names Jinja provides itself: ``loop`` and the environment's globals.
 _TEMPLATE_PROVIDED = frozenset({'loop', *SandboxedEnvironment().globals})
 
 
 def _names(ast: nodes.Template) -> tuple[set[str], set[str]]:
     """Every name the template assigns, and every one it reads.
 
-    A plain walk, not ``meta.find_undeclared_variables``: that one treats a
-    name assigned inside a ``{% for %}`` body (``{% set total = … %}``) as
-    undeclared even when read in the same body — and the shipped layouts
-    total their columns exactly that way, so the standard oracle would
-    refuse every copy of them.
-
-    A macro is the same kind of name: ``{% macro cell(…) %}`` assigns it,
-    the layout calls it, and neither the call nor the definition reads the
-    render context for it. The Macro node carries the name as a string —
-    a Name walk alone sees the call's load and never a store, so a layout
-    with a macro of its own (the pl_pz totals row) would be refused as
-    referencing a field that does not exist.
+    Not ``meta.find_undeclared_variables``: it calls a name set inside a
+    ``{% for %}`` undeclared, which the shipped layouts do for column totals.
+    A macro's name is assigned too, but the Macro node holds it as a string, so
+    a Name walk alone would refuse it.
     """
     stored: set[str] = set()
     loaded: set[str] = set()
     for node in ast.find_all(nodes.Name):
-        # 'param' is a macro argument — assigned by the call, not read
-        # from the context.
+        # 'param' is a macro argument: assigned by the call, not from context.
         if node.ctx in ('store', 'param'):
             stored.add(node.name)
         else:
@@ -202,29 +177,17 @@ def _names(ast: nodes.Template) -> tuple[set[str], set[str]]:
     return stored, loaded
 
 
-#: Marks a value the example context cannot produce for a chain the AST
-#: carries — the chain is left to the render, not refused on a guess.
+#: A chain the example context cannot produce: left to the render, not refused.
 _UNRESOLVED = object()
 
 
 def _unknown_attribute_paths(ast: nodes.Template, context: dict[str, Any]) -> list[str]:
     """Dotted references the example context cannot resolve.
 
-    The root check above answers ``{{ madeup }}``; this answers
-    ``{{ partner.nonexistent_field }}`` — which renders as an empty
-    paragraph, silence where the author asked a question. Every attribute
-    chain in the AST is followed on the example context, the same oracle
-    the root check reads, so a typo is named the way the placeholders
-    catalog writes it: as a dotted path.
-
-    Loop variables are bound from their iterated value —
-    ``{% for line in document.lines %}`` makes ``line`` an example line —
-    so a bogus column on a line is refused exactly like one on the
-    document. A chain the example cannot carry — an optional the layout
-    guards with ``{% if … %}`` and leaves ``None`` here, or a name the
-    template assigns itself (``{% set %}``, a macro parameter, Jinja's
-    own ``loop``) — is left to the render: refusing it would turn away a
-    layout that works on real data.
+    ``{{ partner.nonexistent_field }}`` would render empty, so it is named by its
+    dotted path, loop variables included (bound from what they iterate). A chain
+    the example cannot carry (a guarded optional that is ``None`` here, a name
+    the template assigns, ``loop``) is left to the render.
     """
     values = _bind_loops(ast, context)
     unknown: list[str] = []
@@ -249,8 +212,7 @@ def _unknown_attribute_paths(ast: nodes.Template, context: dict[str, Any]) -> li
 
 
 def _bind_loops(ast: nodes.Template, context: dict[str, Any]) -> dict[str, Any]:
-    """The example context plus every loop variable bound to an example
-    element — the walk's answer to "what is ``line`` here"."""
+    """The example context plus each loop variable bound to an example element."""
     values = dict(context)
     for node in ast.find_all(nodes.For):
         source = _static_value(node.iter, values)
@@ -272,9 +234,7 @@ def _bind_loops(ast: nodes.Template, context: dict[str, Any]) -> dict[str, Any]:
 
 
 def _static_value(node: nodes.Node, values: dict[str, Any]) -> Any:
-    """The value a Jinja expression stands for when it is a plain dotted
-    chain from a name the example context resolves; ``_UNRESOLVED``
-    otherwise (a call, a filter, a name no example value answers)."""
+    """The value of a plain dotted chain, else ``_UNRESOLVED``."""
     if isinstance(node, nodes.Name):
         return values.get(node.name, _UNRESOLVED)
     if isinstance(node, nodes.Getattr):
@@ -294,9 +254,7 @@ def _static_value(node: nodes.Node, values: dict[str, Any]) -> Any:
 
 
 def _chain(node: nodes.Getattr) -> tuple[str, list[str]] | None:
-    """The dotted path a Getattr node spells: ``(root, [attr, …])`` from
-    the outermost attribute down to the name it hangs on. Anything but a
-    plain load of a name — a call, a subscript — is not a chain."""
+    """The dotted path as ``(root, attrs)``; ``None`` unless it hangs on a name."""
     attrs = [node.attr]
     current: nodes.Node = node.node
     while isinstance(current, nodes.Getattr):
@@ -321,9 +279,7 @@ def _target_names(target: nodes.Node) -> list[str]:
 
 
 def _first_element(source: Any) -> Any:
-    """The element a loop's first pass would see. Jinja iterates a dict's
-    keys; a sequence yields its first item; anything else, or nothing to
-    iterate, is no example at all."""
+    """The element a loop's first pass would see, or ``_UNRESOLVED``."""
     if isinstance(source, (list, tuple, str)):
         return source[0] if source else _UNRESOLVED
     if isinstance(source, dict):
@@ -332,16 +288,13 @@ def _first_element(source: Any) -> Any:
 
 
 def _has_attribute(value: Any, attr: str) -> bool:
-    """Whether Jinja's lookup finds anything here — attribute first, then
-    subscript, the same two doors ``environment.getattr`` tries."""
+    """Whether Jinja's lookup finds anything: attribute, then subscript."""
     try:
         getattr(value, attr)
         return True
     except AttributeError:
         pass
     except Exception:  # noqa: BLE001 — a property that raises is not a readable field
-        # A property that raises on the example document is not a field a
-        # template can read; the render will say so in its own words.
         return False
     try:
         value[attr]
@@ -364,9 +317,7 @@ def _templates_dir() -> Any:
 
 
 def _example_context() -> dict[str, Any]:
-    # Imported here, not at the top: the router imports this module for its
-    # endpoints, and the example document lives there — the same context
-    # the preview and the placeholders catalog are built from.
+    # Imported here: the router, where the example lives, imports this module.
     from .documents_templates_router import _example_context as build_example
 
     return build_example()
