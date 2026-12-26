@@ -864,15 +864,15 @@ but is not there, so that it is not written off as a shortage:
   whether those goods still stand there. A count below the books on such a line
   says what is reserved and for which documents, and asks **Did you count
   them?** *No, not counted* adds all of them to your count, above the books if
-  you also found more than expected; *Yes, I counted them* keeps
-  your number as it is, so the rest is a shortage. **Change answer** takes an
-  answer back, and a new number asks again. A count that matches the books asks
-  nothing.
+  you also found more than expected; *Yes, I counted them* keeps your number as
+  it is, so the rest is a shortage. **Change answer** takes an answer back, and
+  a new number asks again. A count that matches the books asks nothing.
 - **Equipment that is out** — issued to a person, deployed to a place or lent
   through Rentals. The line says who or where has it. It is not a missing
-  piece, and it is added only as far as your number falls short of the books: you can leave it uncounted, even in a count that requires every line,
-  and closing its location leaves it alone. If you find it on the shelf after
-  all, count it; checking it in is still done in Equipment or Rentals.
+  piece: you can leave it uncounted, even in a count that requires every line,
+  and closing its location leaves it alone. A count of 0 does not write it off
+  either. If you find it on the shelf after all, count it; checking it in is
+  still done in Equipment or Rentals.
 
 **Closing a location.** When you are done with a shelf, press **Close
 location** on the bar that names it. Whatever was expected there and you did
