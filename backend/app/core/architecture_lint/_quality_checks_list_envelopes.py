@@ -1,25 +1,14 @@
 """Guardrail: every list endpoint answers with a documented pagination envelope.
 
-``docs/subsystems/PAGINATION.md`` names three envelopes —
-``PaginatedResponse``, ``KeysetPaginatedResponse``, ``CursorPaginatedResponse``
-— and ``app.schemas.pagination`` holds them. A route declares
-``response_model=list[...]`` instead and FastAPI publishes the list as a bare
-JSON array: a client cannot page it, and its screen falls over before the
-organization reaches a few thousand rows. Wrapping it later changes the
-response type, which is why every list moved in one release.
+A bare JSON array cannot be paged, and wrapping it later changes the response
+type. The envelopes are in ``app.schemas.pagination``
+(``docs/subsystems/PAGINATION.md``).
 
-A route answers with an envelope or carries
-``# list-envelope-exception: <reason>`` in its registration — a list that is
-not a collection of rows (a bulk result, a fixed vocabulary) says why here,
-next to the route, where the next reader finds it.
+A list that is not a collection of rows (a bulk result, a fixed vocabulary)
+carries ``# list-envelope-exception: <reason>`` in its registration.
 
-A list reaches the client three ways, and the scan reads all of them:
-``response_model=list[X]``, an optional list (``list[X] | None``,
-``Optional[list[X]]``), and a decorated handler annotated ``-> list[X]`` with
-no ``response_model``, from which FastAPI infers the model.
-
-The scan is AST-based: a ``response_model=list[...]`` named in a docstring is
-prose, not a finding.
+Caught: ``response_model=list[X]``, an optional list, and a decorated handler
+annotated ``-> list[X]`` with no ``response_model``.
 """
 
 from __future__ import annotations
@@ -42,9 +31,8 @@ _ROUTE_REGISTRARS = frozenset({'add_api_route', 'add_route'})
 class BareListRoute:
     """One route registration whose ``response_model`` is a bare list.
 
-    ``ordinal`` is the 1-based position of this registration among the
-    registrations of the same function, so a second bare list added next to a
-    baselined one is a new, uncovered site rather than a free rider.
+    ``ordinal`` (1-based, per function) makes a second bare list next to a
+    baselined one a new, uncovered site.
     """
 
     rel_path: str
@@ -66,11 +54,10 @@ def _is_route_registration(node: ast.Call) -> bool:
 
 
 def _is_bare_list_annotation(node: ast.expr | None) -> bool:
-    """Is *node* a list — ``list[...]``, ``list``, ``List[...]`` or an optional one?
+    """Is *node* a list — ``list[...]``, ``list``, ``List[...]``?
 
-    ``list[X] | None``, ``Optional[list[X]]`` and ``Union[list[X], None]``
-    publish the same array (or ``null``) a plain list does, so an optional
-    wrapper does not hide it.
+    An optional wrapper does not hide it: the same array (or ``null``) is
+    published.
     """
     if isinstance(node, ast.Name):
         return node.id in {'list', 'List'}
@@ -115,10 +102,8 @@ def _exception_reason(source_lines: list[str], node: ast.Call) -> str | None:
 def _decorated_functions(
     tree: ast.AST,
 ) -> dict[int, ast.FunctionDef | ast.AsyncFunctionDef]:
-    """Map each decorator expression to the function it decorates.
-
-    A route registered with a decorator and no ``response_model`` takes its
-    model from the function's return annotation, so the check reads it there.
+    """Map each decorator expression to the function it decorates, for the
+    return annotation.
     """
     functions: dict[int, ast.FunctionDef | ast.AsyncFunctionDef] = {}
     for node in ast.walk(tree):
@@ -131,10 +116,8 @@ def _decorated_functions(
 def _decorator_owners(tree: ast.AST) -> dict[int, str]:
     """Map each decorator expression to the function or class it decorates.
 
-    ``_enclosing_qualname`` answers by line range, and a decorator sits above
-    its function's ``def`` line — outside that range. Without this map every
-    decorated route is keyed ``<module>@N``, which tells the next reader
-    nothing about which endpoint moved.
+    A decorator sits above the ``def`` line, outside the range
+    ``_enclosing_qualname`` reads, so without this routes key as ``<module>@N``.
     """
     owners: dict[int, str] = {}
 
@@ -160,9 +143,8 @@ def _decorator_owners(tree: ast.AST) -> dict[int, str]:
 def collect_bare_list_routes(roots: list[Path]) -> list[BareListRoute]:
     """Every bare-list route registration under *roots*, tests excluded.
 
-    A registration that carries ``# list-envelope-exception: <reason>`` with a
-    sentence after the marker is not a finding; the marker with no reason is,
-    because an exception nobody explained is a suppression.
+    The exception marker counts only with a reason of at least
+    ``_EXCEPTION_MIN_REASON_WORDS`` words.
     """
     routes: list[BareListRoute] = []
     for root in roots:

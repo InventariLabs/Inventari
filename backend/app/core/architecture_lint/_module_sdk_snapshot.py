@@ -1,26 +1,19 @@
 """module SDK snapshot: additive-only stability for the module contract.
 
-``contracts_snapshot.json`` freezes the DTO shapes a module exchanges with the
-core, ``core_api_snapshot.json`` freezes the facade it calls, and this file
-freezes the third half: what ``app.core.module_sdk`` exports and the shape of
-the hooks a module implements. Before it existed, ``BaseModule``,
-``define_module``, ``ModuleContext``, the interceptor and contribution classes
-were contracts in fact — every external module subclasses or raises through
-them — and in no gate at all: a renamed hook or a new abstract method passed
-every check in the repository and broke every module outside it the day it
-shipped.
+It freezes what ``app.core.module_sdk`` exports and the shape of the hooks a
+module implements; an outside module subclasses or raises through them.
 
-What is recorded, per exported name:
+Recorded per exported name:
 
 - the kind (function, class, value);
 - a function's parameters, in call order, with their requiredness;
 - a class's constructor parameters, its base classes, and the methods and
-  properties it defines itself (the hooks it offers), each with its
-  parameters and whether it is abstract;
-- a value (a registry or pipeline singleton) the same methods of its type,
-  when the type is this repository's own.
+  properties it defines itself, each with its parameters and whether it is
+  abstract;
+- for a value (a registry or pipeline singleton), its type and, when the type is
+  this repository's own, that type's methods.
 
-The policy mirrors the facade, because the failure is the same shape:
+The policy mirrors the facade:
 
 - name removed from ``__all__``                        -> ::error
 - kind changed                                         -> ::error
@@ -31,17 +24,12 @@ The policy mirrors the facade, because the failure is the same shape:
 - concrete method becoming abstract                    -> ::error
 - new *abstract* method on a hook base                 -> ::error
 
-Additive changes pass silently: new exported names, new optional parameters,
-new optional fields, new concrete methods, and required -> optional
-relaxations. A module can ignore an export it does not use, but it cannot
-survive an export it uses going away.
+New exported names, optional parameters and fields, concrete methods, and
+required -> optional, pass.
 
-There is no deprecation window yet, because none can be honoured before the
-first public release: 0.11.0 is the first version a module outside this
-repository can be built against, so every removal before it breaks nobody.
-After it, a removal is a deliberate change to this snapshot — a reviewed JSON
-diff that says what a module author has to change — not a side effect of a
-refactor.
+There is no deprecation window: none can be honoured before 0.11.0, the first
+version an outside module can be built against. After it, a removal is a
+deliberate change to this snapshot, a reviewed JSON diff.
 
 Regenerate after an intentional, additive change:
 
@@ -59,11 +47,10 @@ from ._core_api_snapshot import _diff_params, _signature_of
 
 SNAPSHOT_VERSION = 1
 
-#: Attributes a framework writes onto a class for its own bookkeeping. They
-#: are not part of the module contract, and recording them would turn a
-#: pydantic or SQLAlchemy upgrade into a breaking-change report. Everything
-#: else a class defines is frozen, including the SQLAlchemy ``metadata`` a
-#: module's migration environment reads off ``ModuleModelBase``.
+#: Framework bookkeeping, not contract: recording it would turn a pydantic or
+#: SQLAlchemy upgrade into a breaking change. Everything else a class defines is
+#: frozen, including the SQLAlchemy ``metadata`` a module's migration
+#: environment reads off ``ModuleModelBase``.
 _FRAMEWORK_ATTRIBUTES = frozenset(
     {'model_config', 'model_fields', 'model_computed_fields'}
 )
@@ -72,9 +59,8 @@ _FRAMEWORK_ATTRIBUTES = frozenset(
 def _member_entry(attr: Any) -> dict[str, Any]:
     """What one class-level name means for a module.
 
-    ``property`` is a hook too (``BaseModule.metadata`` and
-    ``register_routes`` are abstract properties a module implements), so it is
-    recorded by name and abstractness rather than dropped as a non-callable.
+    A ``property`` is a hook too (``BaseModule.metadata`` is abstract), so it is
+    not dropped as a non-callable.
     """
     if isinstance(attr, property):
         return {
@@ -105,11 +91,8 @@ def _member_entry(attr: Any) -> dict[str, Any]:
 def _init_signature(obj: type) -> list[dict[str, Any]]:
     """A class's constructor parameters, or nothing when Python cannot say.
 
-    ``inspect.signature`` raises for a class inheriting a C-level ``__init__``
-    it cannot inspect (``ValueError`` subclasses such as ``PeriodClosedError``
-    are the ones in this surface). The constructor is still the contract for
-    the classes that define one; for the rest there is nothing to record, and
-    a snapshot that cannot be built is worse than one that is smaller.
+    ``inspect.signature`` raises for an inherited C-level ``__init__``
+    (``ValueError`` subclasses such as ``PeriodClosedError``).
     """
     try:
         return _signature_of(obj)
@@ -140,12 +123,10 @@ def _entry(name: str) -> dict[str, Any]:
         return _class_entry(obj)
     if inspect.isroutine(obj):
         return {'kind': 'function', 'params': _signature_of(obj)}
-    # A registry or pipeline singleton: the name carries the object; its type
-    # is what a module may rely on, and a rename of the type is the signal.
+    # A registry or pipeline singleton: a rename of its type is the signal.
     entry: dict[str, Any] = {'kind': 'value', 'type': type(obj).__name__}
-    # A module calls the singleton's methods (``scan_registry.register``), so
-    # those are the contract too -- but only for a type this repository owns;
-    # a re-exported typing alias has no methods of ours to freeze.
+    # A module calls the singleton's methods (``scan_registry.register``), but
+    # only a type of this repository has methods of ours to freeze.
     if type(obj).__module__.startswith('app.'):
         entry['members'] = _class_entry(type(obj))['members']
     return entry

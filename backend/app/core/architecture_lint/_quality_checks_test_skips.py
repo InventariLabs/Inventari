@@ -1,31 +1,13 @@
 """A test that skips itself has to say why, who answers for it, and until when.
 
-``pytest.skip()`` inside a test body turns a missing precondition into a
-yellow ``s`` in a line of green dots, and nobody reads that line. Fifteen
-were in this suite; eleven fired in every run. One asked for a route that
-had never existed and skipped on the 404, so tenant isolation of product
-templates was checked by nothing. Another looked for a template directory
-under a path that had been wrong since the day it was written. Both were
-green for months.
+A ``pytest.skip()`` on a missing precondition stays green while nothing is
+tested. Skips that depend on where a test runs are registered in
+``app/core/test_skip_baseline.txt`` with an owner and an expiry, since such a
+reason can stop being true unnoticed.
 
-Most of those tests could set their own precondition, and now do. What is
-left skips because of where it runs — the three documentation-drift tests that
-read a repository the backend container mounts — and those
-are written down in
-``app/core/test_skip_baseline.txt``, one entry per test, with an owner and an
-expiry, because an environmental reason is also a premise that stops being
-true without anyone noticing.
-
-Two findings, both blocking:
-
-- a ``pytest.skip()`` call in a test that has no entry — make the test assert
-  its precondition, or register the reason;
-- an entry whose test runs without skipping — the list may not describe
-  code that is gone, or it becomes the next thing nobody reads.
-
-Registered skips come out as ``::notice``. Fixtures and helpers outside test
-functions are not scanned: a fixture that skips says so to every test that
-uses it, and ``skipif`` markers are visible at the definition.
+Both findings block: a skip with no entry, and an entry whose test runs
+without skipping. Registered skips are ``::notice``. Fixtures, helpers outside test
+functions and ``skipif`` markers are not scanned.
 """
 
 from __future__ import annotations
@@ -69,10 +51,9 @@ def _tests_with_node_ids(
 
 
 def _check_test_skips(roots: Iterable[Path], registered: set[str]) -> list[str]:
-    """Emit a finding per unregistered skip and per entry with no skip behind it.
+    """One finding per unregistered skip and per entry with no skip behind it.
 
-    Keyed by pytest node id without a line number: an entry keyed on a line
-    stops matching the moment anything above it is edited.
+    Keyed by pytest node id, not line, so edits above do not break the match.
     """
     findings: list[str] = []
     skipping: set[str] = set()

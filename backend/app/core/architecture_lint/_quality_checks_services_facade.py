@@ -1,28 +1,13 @@
 """Core services never import the ``core_api`` facade.
 
-The facade exists for modules. A service going through it loops back
-(``services → core_api → services``) and hides the dependency between two
-services behind a middleman: the reader of ``items/_stock_quant.py`` cannot
-see that it calls ``stock_moves_service`` and ``valuation_service``, because
-the import says ``core_api``. The one-number state model (ADR-022) turns
-those doors into direct imports (inside the functions, as today, because the
-import cycle is why the facade was used); without a rule, the next change
-quietly brings the facade back.
+The facade is for modules; a service using it loops back
+(``services → core_api → services``) and hides which service calls which.
 
-The list of places that may still import the facade is empty, and a new line
-in it is a service that went back through the middleman. A place is keyed
-``path::Class::function`` — the innermost function holding the import,
-``<module>`` at module level — never by line, which moves whenever anything
-above it is edited. Two findings, both blocking:
-
-- a place with no entry in ``app/core/services_public_api_import_baseline.txt``
-  — import the service it calls directly, inside the function when the
-  import cycle demands it;
-- an entry with nothing left behind it — delete the line, then rewrite the
-  sizes, so the room a paid debt leaves cannot be spent by the next one.
-
-Docstrings that mention the facade are prose, not imports, and the suite
-under ``app/services/**`` may use the facade the way any test may.
+A place allowed to import it is keyed ``path::Class::function`` (``<module>`` at
+module level), never by line, in
+``app/core/services_public_api_import_baseline.txt``. Blocking: a place with no
+entry, and an entry with no import left. Docstrings are not imports, and tests
+under ``app/services/**`` may use the facade.
 """
 
 from __future__ import annotations
@@ -33,20 +18,15 @@ from pathlib import Path
 
 from ._constants import _is_test_file, _rel, _rel_parts
 
-#: The facade this rule is about. Submodules count: they are the same door.
+#: Submodules count too.
 _FACADE = 'app.core.public_api'
-#: Its package: ``from app.core import public_api`` is the same door.
+#: For ``from app.core import public_api``.
 _FACADE_PARENT = 'app.core'
 
 
 def _resolve_import(node: ast.ImportFrom, package: tuple[str, ...]) -> str:
-    """The dotted module a ``from`` import reads, relative imports included.
-
-    ``from app.core.public_api import x`` names the module outright; inside
-    ``app/services``, ``from ..core.public_api import x`` is the same door
-    spelled relative — Python resolves it against the file's package, and so
-    does this. A bare ``from . import public_api`` names a submodule of the
-    file's own package, not the facade.
+    """The dotted module a ``from`` import reads, relative imports resolved
+    against the file's package.
     """
     parts = tuple((node.module or '').split('.')) if node.module else ()
     if not node.level:
@@ -61,15 +41,11 @@ def _from_spelling(node: ast.ImportFrom) -> str:
 
 
 def _imports_facade(stmt: ast.stmt, package: tuple[str, ...]) -> str | None:
-    """The import statement spelled as source, or None when it is not one.
+    """The import statement spelled as source, or None if not of the facade.
 
-    The facade has four spellings, each legal relative as well:
-    ``from app.core.public_api import x`` and ``from
-    app.core.public_api.stock import x`` name the module outright; ``import
-    app.core.public_api[.x]`` is the same dependency as a dotted name;
-    ``from app.core import public_api`` imports it as a name from its parent
-    package. ``from app.core import db_facade`` and friends are other doors
-    and not this rule's business.
+    Covers ``from app.core.public_api[.x] import y``, ``import
+    app.core.public_api[.x]`` and ``from app.core import public_api``, absolute
+    or relative. ``from app.core import db_facade`` is not this rule's business.
     """
     if isinstance(stmt, ast.ImportFrom):
         module = _resolve_import(stmt, package)

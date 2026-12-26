@@ -1,8 +1,4 @@
-"""Architecture lint for module boundaries.
-
-Public surface re-exported from submodules for backward compatibility.
-Entry point ``main`` is invoked by ``manage.py arch lint``.
-"""
+"""Architecture lint for module boundaries, run by ``manage.py arch lint``."""
 
 from __future__ import annotations
 

@@ -1,22 +1,10 @@
 """A baseline may shrink on its own; growing it takes a deliberate act.
 
-Eight architecture gates split their findings into blocking ``::error`` and
-grandfathered ``::notice`` purely on whether a key appears in a ``.txt``
-file next to the code. The comment at the top of each of those files says
-the list only ever gets shorter. Nothing enforced it: appending one line
-silenced a finding, in the same commit as the code that caused it, and the
-build stayed green.
-
-So the sizes live in one committed file. An ordinary run compares them and
-refuses any mismatch; ``--write-baseline-sizes`` is the only way to change
-it. That does not make a suppression impossible -- nothing can -- but it
-moves it out of the file the reviewer skims and into a one-line diff whose
-whole content is "this gate now covers less than it did".
-
-Shrinking fails too, with a different message. A ratchet that lets the
-number drift down without being written back is a ratchet with slack: the
-next addition would spend the room a paid debt left behind, and no diff
-would show it.
+A gate's ``.txt`` list silences any key appended to it, so the sizes of all
+lists live in one committed file. A plain run refuses any mismatch, and only
+``--write-baseline-sizes`` changes it, which puts a new suppression in a
+one-line diff. Shrinking fails too, or the next addition would spend the slack
+unseen.
 """
 
 from __future__ import annotations
@@ -25,11 +13,10 @@ import ast
 import importlib
 from pathlib import Path
 
-#: Suppression lists live beside the code they cover, in ``app/core/``. The
-#: audit-coverage allowlist is counted although it is no debt: each line is a
-#: write the journal gate skips, so it grows by the same visible
-#: act. (``transaction_owner_allowlist.txt`` is not: a legal owner of a
-#: transaction is not a gap in the gate.)
+#: Suppression lists in ``app/core/``. The audit-coverage allowlist counts
+#: although it is no debt: each line is a write the journal gate skips.
+#: ``transaction_owner_allowlist.txt`` does not: a legal transaction owner is no
+#: gap in the gate.
 _BASELINE_GLOBS = ('*_baseline.txt', '*_deferrals.txt', 'audit_coverage_allowlist.txt')
 
 
@@ -48,17 +35,11 @@ WHITELIST_KEY = 'vulture_whitelist.py'
 
 
 def _whitelist_count(path: Path) -> int:
-    """Names the whitelist marks as used outside the reserved section.
+    """Names the whitelist marks as used outside the reserved section, which has
+    its own owner/expiry rule.
 
-    The reserved section is held to owner/expiry by its own rule; every
-    other entry is a claim "a caller exists, the scanner cannot see it" that
-    nothing but this count would notice growing. What counts as a use is
-    vulture's own notion, not a list of statement shapes kept here (four
-    rounds of shapes — comment spellings, ``assert``, ``del``, ``__all__``
-    strings, aliased imports, longer attribute chains — each left one the
-    counter did not know). So the file, with the reserved lines blanked, is
-    handed to vulture's scanner and the number of distinct names it recorded
-    as used is the count.
+    Vulture's own scanner counts them: any list of statement shapes kept here
+    would miss some way of marking a name used.
     """
     # vulture ships no type information; loading it by name keeps mypy quiet
     # without a suppression.
@@ -190,14 +171,10 @@ def _check_baseline_sizes(
 def _check_stale_entries(
     baseline: set[str], live: set[str], baseline_name: str
 ) -> list[str]:
-    """Emit ``::error`` for every baseline entry that matches no finding.
+    """``::error`` for every baseline entry that matches no finding.
 
-    The size ratchet only sees how many entries a list has; it cannot tell a
-    live entry from one whose code was deleted or moved. Such an entry reads
-    as a recorded decision -- "we know about this risk" -- about a risk that
-    is gone, and it keeps the list longer than the debt it stands for. It
-    blocks (rather than informs) because the fix is mechanical: delete the
-    line, then lower the ratchet with ``--write-baseline-sizes``.
+    The size ratchet cannot tell a live entry from one whose code was deleted or
+    moved. It blocks because the fix is mechanical.
     """
     return [
         f'::error file=app/core/{baseline_name},title=Architecture: stale baseline entry::'

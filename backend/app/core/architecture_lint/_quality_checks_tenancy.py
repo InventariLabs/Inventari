@@ -1,40 +1,26 @@
-"""Shape checks on tenancy, and a note on what they cannot see.
+"""Shape checks on tenancy. They do not prove tenant isolation.
 
-The name says "tenancy", which a reader will take to mean "tenant isolation
-is checked". It is not, and the gap is worth stating where somebody reading a
-green build will see it: **neither guard can see a foreign key written from a
-request payload**. Both work on shapes -- a signature, the presence of a word
-in a file -- and a handler that takes an id from the caller and stores it
-without asking whose row it is has the right shape and the wrong behaviour.
-That class is caught by tests, one per reference, not by this file. It has
-already been the cause of one real defect (a storage type, an assignee and a
-service partner, all accepted from any organisation).
+**No guard here sees a foreign key written from a request payload**: a handler
+that stores a caller's id without asking whose row it is has the right shape.
+Tests catch that, one per reference.
 
 Three guards:
 
 1. ``_check_public_api_optional_org`` — forbids
-   ``organization_id: UUID | None = None`` in ``app/core/public_api/``
-   signatures. An optional org that defaults to None silently disables the
-   tenant filter (cross-org reads). The org must be required; legitimate
-   global/system-row access goes through an explicit
-   ``include_global: bool = False`` parameter instead -- one the body
-   actually reads, since a parameter nobody consults is a switch, not a
-   decision.
+   ``organization_id: UUID | None = None`` in ``app/core/public_api/``, which
+   silently disables the tenant filter. Global/system rows go through an explicit
+   ``include_global: bool = False`` that the body actually reads.
 
-2. ``_check_escape_hatch_org_filter`` — every file declaring the
-   ``allow_direct_db_access`` escape hatch must reference
-   ``organization_id`` somewhere (proxy for "queries are org-scoped").
-   Alembic ``migrations/env.py`` files are exempt by construction: they
-   import models for metadata/autogenerate but never query tenant data
-   (carve-out S-2026-08-01). Remaining justified exceptions live in
-   ``app/core/escape_hatch_org_filter_baseline.txt`` and emit ``::notice``;
-   new violations emit ``::error``.
+2. ``_check_escape_hatch_org_filter`` — every ``allow_direct_db_access`` file
+   must mention ``organization_id`` (a proxy for org-scoped queries). Alembic
+   ``migrations/env.py`` files are exempt: they query no tenant data. Exceptions
+   in ``app/core/escape_hatch_org_filter_baseline.txt`` emit ``::notice``, new
+   violations ``::error``.
 
 3. ``_check_public_api_missing_org`` — a cross-module API method addressed by a
    row identifier must carry the tenant: an ``organization_id``, an
    ``OrganizationDTO`` / ``UserContextDTO`` parameter, or a declared
-   ``@without_org_scope('<reason>')``. It reads the signature and the
-   decorator, not the body (see its docstring).
+   ``@without_org_scope('<reason>')``.
 """
 
 from __future__ import annotations
@@ -58,12 +44,8 @@ _OPT_OUT_PARAM_NAMES = frozenset({'include_global'})
 def _iter_args_with_defaults(
     node: ast.FunctionDef | ast.AsyncFunctionDef,
 ) -> Iterator[tuple[ast.arg, ast.expr | None]]:
-    """Every parameter of *node* paired with its default, if it has one.
-
-    ``posonlyargs`` belongs here: ``ast.arguments.defaults`` covers
-    positional-only and ordinary positional parameters as one run, so a
-    function declaring ``def f(db, organization_id, /)`` was invisible to
-    both guards below — its org parameter simply did not exist for them.
+    """Every parameter of *node* paired with its default, ``posonlyargs``
+    included (``defaults`` spans them and the ordinary positionals as one run).
     """
     positional = [*node.args.posonlyargs, *node.args.args]
     defaults = node.args.defaults
@@ -77,18 +59,9 @@ def _iter_args_with_defaults(
 def _reads_parameter(node: ast.FunctionDef | ast.AsyncFunctionDef, name: str) -> bool:
     """True when the body of *node* actually reads the parameter *name*.
 
-    An opt-out that nothing consults is not a decision about global rows, it
-    is a way to turn the guard off in one line. Passing the value on
-    (``inner(include_global=include_global)``) counts as a read: the value
-    leaves this function, and what the callee does with it is not visible
-    from here.
-
-    That is also where the chain stops, and it is worth saying instead of
-    promising: a *public* callee that drops the parameter is caught when its
-    own signature is read by the same rule, but the rule skips every
-    ``_``-prefixed function, so handing the flag to a private
-    ``_load_rows(db, item_id, include_global)`` that ignores it reads as a
-    live opt-out here and nothing downstream ever looks.
+    Passing the value on counts, since what the callee does is not visible. A
+    public callee that drops it is caught at its own signature; a ``_``-prefixed
+    one is skipped, so there the opt-out reads as live and nothing looks further.
     """
     for statement in node.body:
         for sub in ast.walk(statement):
@@ -142,20 +115,14 @@ def _check_public_api_optional_org(public_api_dir: Path) -> list[str]:
 
 
 #: ``_for_user`` marks a method scoped to the caller's own user id. It sits
-#: before the ``_async`` suffix in practice (``list_for_user_async``), so match
-#: the segment rather than the tail of the name.
+#: before ``_async`` (``list_for_user_async``), so match the segment, not the
+#: tail.
 _OPT_OUT_NAME_MARKER = '_for_user'
 
 
 def _takes_identifier(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
-    """True when the function is addressed by some row identifier.
-
-    ``*_id`` / ``*_ids`` covers the shapes that matter: a method reachable by
-    an id alone is exactly the one whose isolation depends on the caller
-    passing an id from its own organization (confused deputy). ``email``
-    counts too — it addresses a single user row and is far easier to guess
-    than a UUID, which is what makes cross-org lookup by email worse, not
-    milder.
+    """True when the function is addressed by a row identifier: ``*_id``,
+    ``*_ids`` or ``email``, which is easier to guess than a UUID.
     """
     for arg, _default in _iter_args_with_defaults(node):
         name = arg.arg
@@ -166,9 +133,7 @@ def _takes_identifier(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     return False
 
 
-#: A parameter of one of these types carries the tenant: the organization is
-#: the argument itself (``OrganizationDTO``) or sits on it
-#: (``UserContextDTO.organization_id``), so there is no second id beside it.
+#: A parameter of one of these types carries the tenant itself.
 _TENANT_CARRIER_TYPES = frozenset({'OrganizationDTO', 'UserContextDTO'})
 #: The explicit opt-out, ``@without_org_scope('<reason>')``; see
 #: ``app/core/public_api/_scope.py``.
@@ -178,9 +143,8 @@ _OPT_OUT_DECORATOR = 'without_org_scope'
 def _annotation_type_name(annotation: ast.expr | None) -> str | None:
     """The bare type name of an annotation, or None for anything fancier.
 
-    ``UserContextDTO``, ``dto.UserContextDTO`` and the quoted spelling are the
-    type itself. ``UserContextDTO | None`` is not: a caller may leave the
-    carrier out, and then nothing names the tenant.
+    Dotted and quoted spellings count; ``UserContextDTO | None`` does not, since
+    a caller may leave the carrier out.
     """
     if isinstance(annotation, ast.Constant) and isinstance(annotation.value, str):
         return annotation.value.rsplit('.', 1)[-1].strip()
@@ -202,9 +166,8 @@ def _takes_tenant_carrier(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
 def _has_declared_opt_out(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     """True when the method wears ``@without_org_scope('<non-blank reason>')``.
 
-    A bare decorator, an empty call, a blank string or a reason computed at
-    import time does not count: the reason is what makes this a decision and
-    not a way to turn the guard off in one line.
+    The reason must be a literal: a bare decorator, a blank or a computed one
+    does not count.
     """
     for decorator in node.decorator_list:
         if not isinstance(decorator, ast.Call):
@@ -229,14 +192,8 @@ def _has_declared_opt_out(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
 def _iter_cross_module_api_files(
     public_api_dir: Path, modules_dir: Path | None
 ) -> Iterator[Path]:
-    """Every file whose functions one module calls on another's behalf.
-
-    Core's ``public_api`` was the whole list until it turned out not to be:
-    a module publishes its own cross-module surface as ``<name>_api.py``, and
-    those are read by sibling modules under exactly the same conditions —
-    an id arrives from the caller, and whether it belongs to the caller's
-    organization is the caller's word. The rule that Core's facade lives by
-    now covers them too.
+    """Every file whose functions one module calls on another's behalf: Core's
+    ``public_api`` and each module's ``<name>_api.py``.
     """
     for py_file in sorted(public_api_dir.rglob('*.py')):
         if py_file.name == '__init__.py':
@@ -255,31 +212,18 @@ def _iter_cross_module_api_files(
 def _check_public_api_missing_org(
     public_api_dir: Path, baseline: set[str], modules_dir: Path | None = None
 ) -> list[str]:
-    """Flag cross-module API methods that take an id but no organization.
+    """Flag cross-module API methods that take ``db`` and an id but no
+    organization.
 
-    The sibling rule ``_check_public_api_optional_org`` catches an *optional*
-    org; a signature with no org parameter at all slipped through, which is
-    how a whole batch of them passed CI unnoticed. Isolation then rests on
-    the calling module passing an id from its own organization.
+    Scans Core's ``public_api`` and, with *modules_dir*, the modules' ``*_api.py``.
+    Not findings: an ``organization_id`` or ``org_id`` parameter; an
+    ``OrganizationDTO`` or ``UserContextDTO`` one; a read ``include_global`` or a
+    ``_for_user`` name; ``@without_org_scope('<reason>')`` (rows with no org
+    column, addressed through the user, or a deliberate cross-org repair).
+    ``_``-prefixed functions are skipped.
 
-    ``modules_dir`` extends the scan to each module's own cross-module facade
-    (``app/modules/**/*_api.py``). Leaving those out was not a decision, and
-    it showed: a method fetching a Core row by bare id, with the org check
-    living in whichever caller happened to remember, reads as clean.
-
-    Four shapes are not findings. Three the rule reads from the signature: an
-    ``organization_id`` parameter; an ``OrganizationDTO`` or ``UserContextDTO``
-    parameter, which carries the tenant itself; and the opt-outs the
-    optional-org rule already names, an explicit ``include_global`` parameter
-    or a ``_for_user`` suffix. The fourth is a decision written at the
-    method: ``@without_org_scope('<reason>')`` for rows with no organization
-    column, rows addressed through the user, or a deliberate cross-organization
-    repair.
-
-    What the shapes cannot show is that the body keeps the promise: a method
-    that takes a ``UserContextDTO`` and never reads its organization, or wears
-    the decorator with a reason that is not true, reads as clean. The signature
-    is checked here; whether the call scopes is for the tests of the method.
+    Only the signature and decorator are read: a body that never scopes reads as
+    clean, and that is for the method's tests.
     """
     entries: list[str] = []
     for py_file in _iter_cross_module_api_files(public_api_dir, modules_dir):
@@ -363,44 +307,24 @@ def _check_escape_hatch_org_filter(app_root: Path, baseline: set[str]) -> list[s
     return entries
 
 
-#: SQLAlchemy constructs that start a statement. ``text`` is here because raw
-#: SQL is exactly where a tenant filter is easiest to forget and hardest to
-#: read back.
+#: SQLAlchemy constructs that start a statement; ``text`` because raw SQL is
+#: where a tenant filter is easiest to forget.
 #:
-#: Recognised by bare name, which is also the limit of this check: the same
-#: constructs behind a module attribute (``sa.select(...)``), the unit-of-work
-#: get (``db.get(Model, id)``) and the legacy ORM (``.query(...)``) are not
-#: read at all. Matching those means matching an attribute name, which turns
-#: every ``.get(`` on a dict and every ``.query(`` on any other receiver into
-#: a statement. The escape-hatch corpus uses none of the three forms today, so
-#: the class they leave open is empty rather than silent -- the check's
-#: docstring says the same where a reader of the gate will find it.
+#: Matched by bare name, so ``sa.select(...)``, ``db.get(Model, id)`` and
+#: ``.query(...)`` are not read: matching attribute names would turn every dict
+#: ``.get(`` into a statement. The escape-hatch files use none of the three.
 _QUERY_STARTERS = frozenset({'select', 'update', 'delete', 'insert', 'text'})
 
-#: Builder methods whose arguments carry the filters. "Is this query
-#: org-scoped" is a question about those arguments and nothing else: an
-#: organization in the result columns or in the ordering picks no subset of
-#: rows, so ``select(Item.organization_id).where(Item.id == item_id)`` reads
-#: as a search hit for the word, not as a scope. ``filter_by`` is here for
-#: its keywords — ``filter_by(organization_id=...)`` scopes the query as
-#: much as the ``where`` spelling does.
+#: Builder methods whose arguments carry the filters, the only place an org
+#: scopes a query: result columns and ordering select no subset of rows.
 #:
-#: A join condition is left out on purpose, and not because it narrows
-#: nothing: an inner join's ``ON`` clause narrows the paired rows as a
-#: ``WHERE`` clause would. It narrows the pairing, though, not the rows of
-#: the entity the statement selects — in ``select(Item).join(
-#: S, S.organization_id == organization_id)`` every Item still comes back,
-#: paired with S's rows of the org. Whether the condition reaches the
-#: selected entity is an ownership invariant between the two tables that no
-#: shape here can read, and an outer join narrows nothing at all. The
-#: statement's own filter clauses are where this codebase writes the tenant,
-#: so they are what this check reads; the same condition moved there is
-#: accepted with no change of meaning.
+#: Join conditions are left out on purpose: an inner join's ``ON`` narrows the
+#: pairing, not the rows of the selected entity, and an outer join nothing. The
+#: same condition moved to ``where`` is accepted.
 _FILTER_METHODS = frozenset({'where', 'filter', 'filter_by'})
 
-#: Calls that take a collection of values. A local fetched for one
-#: organization and then passed as that collection is a column comparison in
-#: the only clause it can be one -- ``Item.storage_id.in_(storage_ids)``.
+#: Calls that take a collection: ids fetched for one organization and passed as
+#: it (``Item.storage_id.in_(storage_ids)``) scope the query.
 _ORG_SET_METHODS = frozenset({'in_', 'notin_', 'any', 'has'})
 
 
@@ -413,13 +337,8 @@ def _parent_map(tree: ast.AST) -> dict[ast.AST, ast.AST]:
 
 
 def _statement_root(call: ast.Call, parents: dict[ast.AST, ast.AST]) -> ast.AST:
-    """The outermost node of the builder chain *call* starts.
-
-    ``select(X).join(Y).where(...)`` parses inside-out, so the ``select``
-    call alone says nothing about the filters hung off it. Walking up while
-    the parent is still receiving this node -- ``.where`` on it, or the call
-    of that attribute -- gives the whole statement as one subtree, which is
-    what "is this query org-scoped" is a question about.
+    """The outermost node of the builder chain *call* starts: the ``select`` call
+    alone says nothing about the filters hung off it.
     """
     node: ast.AST = call
     while True:
@@ -438,13 +357,8 @@ def _names_read(node: ast.AST) -> set[str]:
 
 
 def _without_conditionals(node: ast.AST) -> Iterator[ast.AST]:
-    """Every node under *node*, with conditional expressions skipped whole.
-
-    ``X if flag else Y`` is one expression, and a comparison written in a
-    branch is not a filter: neither half of
-    ``.where(Item.id == item_id if True else Item.organization_id == org)``
-    restricts the rows, and reading the branch as a scope turned the check
-    into a search for a word with one extra step.
+    """Every node under *node*, conditional expressions skipped whole: a
+    comparison in an ``X if flag else Y`` branch is not a filter.
     """
     stack = [node]
     while stack:
@@ -491,19 +405,11 @@ def _enclosing_scope(
 
 
 def _org_derived_names(scope: ast.AST) -> set[str]:
-    """Local names carrying something derived from the organization.
+    """Local names derived from the organization, transitively: a filter list
+    built next door, or ids fetched for one organization.
 
-    A filter list is routinely built next door and splatted in
-    (``conditions = _window_conditions(org_id, ...)`` then
-    ``.where(*conditions)``), and a query restricted to ids that were
-    themselves fetched for one organization is scoped too. Both are followed
-    here, transitively, to a fixed point.
-
-    Deliberately not followed: names bound by ``for`` targets or tuple
-    unpacking. A value that reached a loop variable from an org-scoped query
-    is an argument about the code around it, not about the query -- and it
-    is the argument that stops holding the first time somebody moves the
-    loop. Those stay visible.
+    ``for`` targets and tuple unpacking are deliberately not followed, so those
+    stay reported.
     """
     derived: set[str] = set(_ORG_PARAM_NAMES)
     assignments: list[tuple[str, ast.expr]] = []
@@ -534,14 +440,10 @@ def _org_derived_names(scope: ast.AST) -> set[str]:
 
 
 def _filter_arguments(root: ast.AST) -> Iterator[ast.AST]:
-    """Every argument of the filter calls in *root*.
+    """Every argument of the ``where``/``filter``/``filter_by`` calls in *root*.
 
-    ``.where(...)`` and ``.filter(...)`` carry theirs positionally,
-    ``.filter_by(...)`` in keywords — all three restrict the rows, so all
-    three are read. The keyword node is yielded whole rather than its value:
-    the name on the left of the equality is half of the filter
-    (``filter_by(organization_id=...)``), and it is what
-    :func:`_is_org_reference` reads.
+    Keyword nodes are yielded whole: in ``filter_by(organization_id=...)`` the
+    name is what :func:`_is_org_reference` reads.
     """
     for node in ast.walk(root):
         if not isinstance(node, ast.Call):
@@ -555,19 +457,12 @@ def _filter_arguments(root: ast.AST) -> Iterator[ast.AST]:
 
 
 def _derived_value_restricts(node: ast.AST, derived: set[str]) -> bool:
-    """True when *node* is an org-derived local in a position that filters rows.
+    """True when *node* is an org-derived local in a position that filters rows:
+    splatted (``.where(*conditions)``) or passed to a set comparison
+    (``.in_(storage_ids)``).
 
-    Two positions qualify, and both are how this codebase writes a scoped
-    query: a clause list built next door and splatted in
-    (``conditions = _window_conditions(org_id, ...)``, then
-    ``.where(*conditions)``), and ids fetched for one organization and used as
-    the collection of a set comparison
-    (``Item.storage_id.in_(storage_ids)``). A derived local anywhere else does
-    not, and it is the difference between a filter and a coincidence:
-    ``label = str(organization_id)`` followed by ``Item.name == label``
-    compares names. The comparison that does name the organization on one side
-    (``Item.organization_id == label``) needs no branch here -- that mention
-    is what :func:`_mentions_org_without_conditionals` reads.
+    Elsewhere it does not count: ``label = str(organization_id)`` then
+    ``Item.name == label`` compares names.
     """
     if isinstance(node, ast.Starred):
         return bool(_names_read_without_conditionals(node) & derived)
@@ -617,25 +512,9 @@ def _unscoped_queries(tree: ast.AST) -> Iterator[tuple[str, int, str]]:
 def _check_escape_hatch_query_scoping(app_root: Path, baseline: set[str]) -> list[str]:
     """Emit entries for individual escape-hatch queries with no org filter.
 
-    The sibling file-level check asks whether ``organization_id`` appears
-    anywhere in the file, which a docstring satisfies. This one reads the
-    statement and asks the narrower question: does a clause handed to
-    ``where()`` / ``filter()`` / ``filter_by()`` name an organization,
-    directly or through a local built from one? An organization anywhere
-    else in the statement -- the result columns, the ordering, a conditional
-    expression -- selects no subset of rows, so ``select(Item).where(Item.id
-    == item_id).order_by(Item.organization_id)`` is reported even when the
-    word occurs ten lines above in a different function. A join condition is
-    the one other place an organization can narrow rows; why it is not read
-    as the scope is stated at ``_FILTER_METHODS``.
-
-    Deliberately out of scope, named here so it is read as a decision rather
-    than found as a gap: ``sa.select(...)`` (the same construct behind a
-    module attribute), ``db.get(Model, id)`` and the legacy ORM
-    ``.query(...)``. Those are matched by attribute name, which would turn
-    every ``.get(`` on a dict and every ``.query(`` on any other receiver into
-    a statement; the escape-hatch corpus uses none of the three forms today,
-    so the class they leave open is empty. ``_QUERY_STARTERS`` says the same.
+    A clause handed to ``where()`` / ``filter()`` / ``filter_by()`` must name an
+    organization, directly or through a local built from one. See
+    ``_QUERY_STARTERS`` and ``_FILTER_METHODS`` for what is not read.
     """
     entries: list[str] = []
     for py_file in sorted(app_root.rglob('*.py')):
@@ -672,11 +551,8 @@ def _check_escape_hatch_query_scoping(app_root: Path, baseline: set[str]) -> lis
 
 
 def _declares_only(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
-    """True for a body that only states a signature: ``...``, ``pass``, a
-    docstring, ``raise NotImplementedError``.
-
-    Protocols, abstract methods and stubs promise the parameter to an
-    implementation; whether it is read is the implementation's question.
+    """True for a body that only states a signature (``...``, ``pass``, a
+    docstring, ``raise NotImplementedError``): protocols, abstract methods, stubs.
     """
     for statement in node.body:
         if isinstance(statement, ast.Pass):
@@ -715,18 +591,16 @@ def _functions_with_qualname(
 
 
 def _check_unread_org_parameter(app_root: Path, baseline: set[str]) -> list[str]:
-    """Functions that take ``organization_id``/``org_id`` and never read it.
+    """Functions that take ``organization_id``/``org_id`` and never read it, the
+    shape a forgotten filter leaves.
 
-    A parameter naming the tenant that the body then ignores is the shape a
-    forgotten filter leaves: of four omissions planted on purpose, two had
-    it, and every other gate stayed green over both. Handing the value on
-    counts as reading it (see ``_reads_parameter``), which is also this
-    check's edge: a helper that receives the organization and drops it is
-    caught at the helper's own signature, and one that receives it inside
-    another object is not caught at all.
+    Handing the value on counts as reading it (``_reads_parameter``): a helper
+    that drops it is caught at its own signature, one receiving it inside another
+    object is not caught.
 
     Keys are ``app/<path>.py::Qualname``; a baselined key is a notice.
     """
+
     entries: list[str] = []
     for py_file in sorted(app_root.rglob('*.py')):
         if _is_test_file(py_file, app_root):

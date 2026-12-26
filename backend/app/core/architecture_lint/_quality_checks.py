@@ -1,22 +1,10 @@
-"""Quality-check entry points for the architecture linter.
-
-This module is split into focused submodules by check category:
-
-- ``_quality_checks_size`` — frontend file size + sync/async pair checks
-- ``_quality_checks_modules`` — cross-module imports + ``get_db`` in async def
-- ``_quality_checks_api`` — CoreAPI return-type leak (Guardrail 2)
-- ``_quality_checks_twins`` — sync/async function twins (Guardrail 1)
-- ``_quality_checks_toctou`` — TOCTOU risk + pattern helpers (Guardrail 3)
-- ``_quality_checks_migrations`` — module-migrations check + table extraction
-- ``_quality_checks_services`` — escape-hatch marker forbidden in Core services
-
-The original ``_quality_checks.py`` is kept as a thin re-export shim so
-existing callers (and tests) can still import from a single namespace.
+"""Re-export shim: the quality checks of the architecture linter in one
+namespace, for existing callers and tests.
 """
 
 from __future__ import annotations
 
-# Re-export the public symbols used by ``_main.py`` and the unit tests.
+# Used by ``_main.py`` and the unit tests.
 from ._quality_checks_api import (  # noqa: F401
     _check_coreapi_async_naming,
     _check_public_api_return_types,

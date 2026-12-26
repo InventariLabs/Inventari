@@ -52,11 +52,8 @@ def _iter_forbidden_imports(
 ) -> list[tuple[int, str]]:
     """Every forbidden import in *tree*, as ``(line, import path)``.
 
-    One walk serves the four scans in this module. ``ImportFrom`` names one
-    module; ``Import`` binds a list, and every alias is checked — the layer
-    scans read every alias, since one that read only the first would let
-    ``import os, app.models.item`` slip past. An import under ``if TYPE_CHECKING:`` is a hint, not
-    a dependency, and stays out.
+    Every alias of ``import a, b`` is checked. An import under
+    ``if TYPE_CHECKING:`` is a hint, not a dependency, and stays out.
     """
     type_checking_lines = _collect_type_checking_line_ranges(tree)
     found: list[tuple[int, str]] = []
@@ -115,10 +112,9 @@ def _module_tables(module_dir: Path) -> set[str]:
 def _declared_module_writes(file_path: Path, source: str, modules_root: Path) -> bool:
     """Whether the file lifts the write ban with a ``# module_writes:`` line.
 
-    The marker lifts the ban for the whole file, so it holds only for tables
-    the module owns: every name it gives must be a model class (or a table
-    name) declared in the module's own package. A name from anywhere else —
-    a Core model — is exactly the write the ban exists for, and exits.
+    The marker lifts the ban for the whole file, so every name it gives must be a
+    model class (or table name) declared in the module's own package; a foreign
+    name, or none, ends the whole lint run with an error.
     """
     match = MODULE_WRITES_PATTERN.search(source)
     if match is None:
@@ -266,11 +262,8 @@ def _check_layer_imports(
 ) -> list[str]:
     """Flag ORM imports in one layer whose purity the gate certifies.
 
-    Contracts, the public API and the API layer answer the same question —
-    does this file couple the layer to the ORM — and differed only in the
-    sentence a finding speaks. One scan, one policy: a file that cannot be
-    read or parsed is skipped here, and the module scan is the one that
-    names the gaps it walked past.
+    A file that cannot be read or parsed is skipped; the module scan names such
+    gaps.
     """
     errors: list[str] = []
     for py_file in root.rglob('*.py'):
@@ -302,11 +295,9 @@ def _check_public_api_violations(public_api_root: Path) -> list[str]:
 def _check_contracts_violations(contracts_root: Path) -> list[str]:
     """Scan contracts/ layer for ORM imports (app.models, app.database).
 
-    The contracts layer must stay free of the core's ORM: its DTOs are pure
-    Pydantic models, and the one SQLAlchemy name the layer carries is the
-    module model base (``module_models.ModuleModelBase``) — a declarative base
-    of the module's own, never the core's, so module tables stay out of the
-    core metadata. Mirrors _check_public_api_violations.
+    The one SQLAlchemy name the layer carries is ``ModuleModelBase``, a
+    declarative base of the module's own, so module tables stay out of the core
+    metadata.
     """
     return _check_layer_imports(
         contracts_root,
@@ -325,12 +316,8 @@ def _collect_import_violations(file_path: Path, tree: ast.AST) -> list[Violation
 
 
 def collect_module_import_violations(modules_root: Path) -> list[Violation]:
-    """Forbidden imports across a module tree, unreadable files skipped.
-
-    The ``--write-baseline`` walk. ``find_module_boundary_violations``
-    needs each file's source for the escape-hatch check, so it reads and
-    parses its own loop; both answer the same "cannot be read or parsed"
-    the same way — skip, and let the module scan name the gap.
+    """Forbidden imports across a module tree, for ``--write-baseline``;
+    unreadable files are skipped.
     """
     violations: list[Violation] = []
     for py_file in modules_root.rglob('*.py'):
@@ -370,12 +357,9 @@ def find_module_boundary_violations(
         if _is_model_file(py_file) or _is_alembic_env(py_file, root):
             continue
 
-        # A file that is not valid Python is reported as a finding, so it does
-        # not take the whole gate down with a traceback and leave every other
-        # check unrun. Reading and
-        # parsing happen once here; a file that fails is skipped and named
-        # where the skip belongs — ``_check_cross_module_imports`` walks the
-        # same module tree and reports it as "not read".
+        # An unparseable file must not take the gate down with a traceback;
+        # ``_check_cross_module_imports`` reports it as "not read".
+
         try:
             source = py_file.read_text(encoding='utf-8')
             tree = ast.parse(source, filename=str(py_file))

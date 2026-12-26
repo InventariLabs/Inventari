@@ -1,15 +1,9 @@
 """Let the checks of one lint run share what a collector found.
 
-A baseline's stale-entry check asks the same collectors the checks above it
-asked, over the same trees, a few seconds later. Inside ``main`` a collector's
-answer is kept and handed to the next caller; outside a run — a test pointing
-a collector at a temporary tree it edits between calls — every call reads the
-files again. A collector's result is read, never changed, by every caller.
-
-The same holds for a parsed file: two dozen collectors parse the same few
-hundred sources, so inside a run ``ast.parse`` hands back the tree it built
-for a source the first time and no check rewrites a tree it was given, and
-walking a whole module lists its nodes the first time.
+Inside ``main`` a collector's answer is kept and handed to the next caller (the
+stale-entry checks ask again); outside a run every call reads the files again, as
+tests editing a temporary tree need. Parsed trees and module walks are shared the
+same way, so callers must never change a result or a tree they were given.
 """
 
 from __future__ import annotations
@@ -34,7 +28,7 @@ def _hashable(value: Any) -> Any:
 
 
 def once_per_run[**P, R](collector: Callable[P, R]) -> Callable[P, R]:
-    """Keep *collector*'s result for the arguments it was called with, for one run."""
+    """Keep *collector*'s result per arguments for one run."""
 
     @functools.wraps(collector)
     def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
@@ -67,7 +61,7 @@ def shared_run() -> Iterator[None]:
         source: str, filename: str = '<unknown>', *args: Any, **kwargs: Any
     ) -> ast.Module:
         if args or kwargs:
-            # A caller outside the lint (vulture's scan) with options of its own.
+            # An outside caller (vulture's scan) with its own options.
             foreign: ast.Module = parse(source, filename, *args, **kwargs)
             return foreign
         key = (filename, source)
@@ -79,7 +73,7 @@ def shared_run() -> Iterator[None]:
         if not isinstance(node, ast.Module):
             return walk(node)
         if id(node) not in walked:
-            # The entry holds the tree, so its id names it for the whole run.
+            # Holding the tree keeps its id unique for the whole run.
             walked[id(node)] = (node, list(walk(node)))
         return iter(walked[id(node)][1])
 

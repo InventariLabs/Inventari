@@ -1,18 +1,11 @@
-"""Contracts snapshot: additive-only stability enforcement for public DTOs.
+"""Contracts snapshot: additive-only stability for public DTOs.
 
-A committed JSON snapshot of every public contract in
-``app.core.contracts`` (Pydantic DTOs and enums). The lint compares the live
-contracts against the snapshot and rejects breaking changes:
+The lint compares ``app.core.contracts`` (DTOs and enums) with a committed JSON
+snapshot. ``::error``: a removed contract, field or enum member; a changed field
+type; a field becoming required; a new required field. New contracts, optional
+fields and enum members, and required -> optional, pass.
 
-- removed contract / field / enum member          -> ::error
-- field type change                                -> ::error
-- optional field becoming required                 -> ::error
-- new *required* field                             -> ::error
-
-Additive changes pass silently: new contracts, new *optional* fields, new enum
-members, and required -> optional relaxations.
-
-See ``docs/subsystems/CONTRACTS_STABILITY.md`` for the full policy.
+Policy: ``docs/subsystems/CONTRACTS_STABILITY.md``.
 """
 
 from __future__ import annotations
@@ -36,15 +29,9 @@ _MODULE_PATH_RE = re.compile(r'\b(?:[a-z_][\w]*\.)+(?=[A-Z])')
 def _normalize_type_repr(text: str) -> str:
     """Make a snapshot type repr import-order independent.
 
-    A field annotated through a forward reference snapshots as either
-    ``ForwardRef('UomDTO | None')`` or the resolved
-    ``app.core.contracts._core_dtos.UomDTO | None`` depending on when
-    ``model_rebuild()`` ran in the current process. Both spellings denote
-    the same contract type, so the diff compares normalized forms:
-    ForwardRef unwrapped, dotted module paths stripped (``a.b.C`` -> ``C``).
-    On Python 3.14 the repr of a reference pydantic marks as a class carries
-    ``is_class=True``, which is the same type again — the keyword argument is
-    dropped with the wrapper.
+    A forward-referenced type reads as ``ForwardRef('X')`` or as the resolved
+    dotted path, depending on when ``model_rebuild()`` ran, so both are reduced
+    to ``X``. Python 3.14 adds ``is_class=True``, dropped with the wrapper.
     """
     match = _FORWARD_REF_RE.fullmatch(text)
     if match:
@@ -58,9 +45,8 @@ def build_snapshot() -> dict[str, Any]:
     from app.core._event_types import SystemEvent
     from app.core.llm.enums import LlmCapability
 
-    # Enums a module outside the repo names but that live outside
-    # ``contracts.__all__``: the event names it subscribes to and the
-    # capability it declares for an LLM purpose.
+    # Enums outside ``contracts.__all__`` that external modules name: events they
+    # subscribe to and the capability of an LLM purpose.
     named_from_outside: dict[str, type] = {
         'SystemEvent': SystemEvent,
         'LlmCapability': LlmCapability,
@@ -179,7 +165,7 @@ def _diff_model_fields(
             )
         elif not old_field['required'] and new_field['required']:
             errors.append(f'{name}.{fname}: optional field became required')
-        # required -> optional is a relaxation and is allowed.
+        # required -> optional is allowed.
     for fname in sorted(new_fields):
         if fname not in old_fields and new_fields[fname]['required']:
             errors.append(

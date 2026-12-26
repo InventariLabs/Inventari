@@ -1,39 +1,19 @@
-"""Guardrail: a service, a core module or a vertical module never commits
-and never rolls back.
+"""Guardrail: services, core and vertical modules never commit or roll back.
 
-One convention owns transactions in this codebase: services and core flush,
-and the CALLER commits — for a request that is the request-scoped session
-(``app/database.py::get_async_db``), which commits once, on success, before
-the response is written. A ``db.commit()`` in the middle of the stack slices
-the caller's unit of work in two (the committed half cannot be rolled back),
-and a ``db.rollback()`` there erases everything the caller wrote before
-asking — journal entries included. Both operations are gated.
+They flush and the caller commits; for a request that is
+``app/database.py::get_async_db``, once, on success. A mid-stack commit splits
+the caller's unit of work, and a rollback erases everything the caller wrote,
+journal entries included.
 
-The gate matches the OPERATION, not the receiver's variable name: any
-``.commit()`` or ``.rollback()`` call in the scanned layers is a finding,
-whatever the session happens to be called. Name-based matching was blind
-twice over — ``sess = db; await sess.commit()`` renamed the receiver out of
-sight, and legal owners with their own session (``ledger_db``, ``self._db``)
-were invisible to it. Non-session objects do not commit in these layers;
-when one appears, the finding is the right answer.
+Any ``.commit()``/``.rollback()`` call counts, whatever the receiver is named.
 
-Explicit commits belong to transaction owners: the request dependency
-itself, CLI entry points, seeds, and background jobs that hold no request
-session. Those functions are listed in
-``transaction_owner_allowlist.txt`` — a positive grant, not debt — and the
-gate stays silent inside them, whatever the session is called and however
-many times they commit.
+Transaction owners (the request dependency, CLI, seeds, background jobs) are
+listed in ``transaction_owner_allowlist.txt``: a grant, not debt. Other sites
+ride ``transaction_ownership_baseline.txt`` (commits) or
+``transaction_rollback_baseline.txt``, keyed per site ``path::qualname@N``, the
+Nth such operation in that function, so an added one is uncovered.
 
-Everything else that still commits or rolls back mid-stack rides a
-baseline — ``transaction_ownership_baseline.txt`` for commits,
-``transaction_rollback_baseline.txt`` for rollbacks — until its own
-conversion wave. Baseline keys are per SITE, ``path::qualname@N``, where N
-is the Nth such operation inside that function: a wave that removes a
-commit removes exactly its line, and a second commit added to a baselined
-function is a new, uncovered site — not a free rider on the old key.
-
-Files under ``app/core/architecture_lint/`` are skipped — the gate reads
-about commits more often than it makes them.
+``app/core/architecture_lint/`` is skipped.
 """
 
 from __future__ import annotations
@@ -56,11 +36,10 @@ _MESSAGES = {
 
 @dataclass(frozen=True)
 class _TransactionSite:
-    """One ``.commit()``/``.rollback()`` call, keyed so sites never merge.
+    """One ``.commit()``/``.rollback()`` call.
 
-    ``ordinal`` is the 1-based position of this operation among the same
-    operations in the same function, so the key identifies the site, not
-    the function: a function holding two commits owes two baseline lines.
+    ``ordinal`` is 1-based among the same operations in the same function, so
+    the key identifies the site.
     """
 
     rel_path: str
@@ -83,9 +62,7 @@ class _TransactionSite:
 def _enclosing_qualname(tree: ast.AST, lineno: int) -> str:
     """The dotted name of the innermost function/class containing *lineno*.
 
-    A key part, never a line number: a line number would shift with every
-    edit above the call, and a key that moves is a key that stops covering
-    what it promised.
+    Used in keys instead of the line number, which moves with every edit above.
     """
     best = ''
     for node in ast.walk(tree):
@@ -119,8 +96,7 @@ def _collect_transaction_sites(roots: list[Path]) -> list[_TransactionSite]:
                 tree = ast.parse(src)
             except (SyntaxError, OSError, UnicodeDecodeError):
                 continue
-            # The tree, not the text: a commit named in a docstring, a
-            # comment or an error message is prose, not a transaction.
+            # The tree, not the text: prose naming a commit does not count.
             calls: list[tuple[int, int, str, str]] = []
             for node in ast.walk(tree):
                 if not isinstance(node, ast.Call):
@@ -159,7 +135,7 @@ def _check_transaction_ownership(
     rollback_baseline: set[str] | None = None,
     owner_allowlist: set[str] | None = None,
 ) -> tuple[list[str], list[str]]:
-    """Emit ``::error``/``::notice`` per mid-stack commit and rollback.
+    """``::error``/``::notice`` per mid-stack commit and rollback.
 
     Args:
         roots: the directories to scan (``app/services``, ``app/core``,
@@ -168,13 +144,10 @@ def _check_transaction_ownership(
             accepted for now.
         rollback_baseline: the same shape for rollbacks.
         owner_allowlist: function-level ``relative/path.py::qualname`` keys
-            whose transactions are legal — background jobs, module routers
-            holding their own session, seeds, CLI entry points, test
-            helpers.
+            whose transactions are legal.
 
     Returns:
-        tuple[list[str], list[str]]: GitHub-PR-formatted annotations,
-        commits first, rollbacks second.
+        Annotations: commits first, rollbacks second.
     """
     commit_base = commit_baseline or set()
     rollback_base = rollback_baseline or set()

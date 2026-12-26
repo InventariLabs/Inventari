@@ -1,17 +1,13 @@
 """Sync/async function twin check (Guardrail 1).
 
-A twin is when the same module defines both ``foo()`` and ``foo_async()``
-(or ``foo_sync()``). The sync variant should be deleted — async-only is
-the project rule (AGENTS.md §Sync/Async).
+A twin is one module defining both ``foo()`` and ``foo_async()`` (or
+``foo_sync()``); the sync variant should be deleted (AGENTS.md §Sync/Async).
 
-A pair split across two files counts only when one half drives the other:
-the async door offloads the sync implementation through ``run_sync`` /
-``run_sync_in_thread`` and imports it from the module that defines it.
-Names that merely rhyme — a bare name used outside an offload, an
-unimported name, two halves that never meet — are not a pair, and
-blocking on them would make this gate read vocabulary instead of calls.
+A pair split across two files counts only when the async half offloads the sync
+one through ``run_sync`` / ``run_sync_in_thread`` and imports it from the module
+that defines it: names that merely rhyme are not a pair.
 
-Baselined twins emit ``::notice`` so they stay visible without blocking.
+Baselined twins emit ``::notice``.
 """
 
 from __future__ import annotations
@@ -31,17 +27,11 @@ _OFFLOAD_CALLS = frozenset({'run_sync', 'run_sync_in_thread'})
 class _FileFacts:
     """What the twin rules ask of one file.
 
-    ``kinds`` is every function it defines and ``offloads`` maps a
-    function to the ``(published name, source module)`` pairs it hands to
-    ``run_sync`` / ``run_sync_in_thread``. A pair carries the binding, not
-    just the name: the published name is what the defining module calls
-    the function, so the search never depends on which spelling the call
-    site chose, and the source keeps apart two modules that publish the
-    same name — ``from a import get_x_sync as ax`` beside ``from b import
-    get_x_sync as bx`` is two bindings, and an offload of one is no
-    evidence about the other. ``offloads`` is per file on purpose: it
-    answers "does this file know *that* function", which is what separates
-    a pair from a coincidence.
+    ``kinds`` is every function it defines. ``offloads`` maps a function to the
+    ``(published name, source module)`` pairs it hands to ``run_sync`` /
+    ``run_sync_in_thread``: the published name so the call site's alias does not
+    matter, the source so two modules publishing one name stay apart. It is per
+    file: does this file know *that* function.
     """
 
     rel: Path
@@ -60,11 +50,7 @@ class _TreeIndex:
 def _collect_defs(app_root: Path) -> _TreeIndex:
     """Every function definition in the tree, plus what each file knows.
 
-    ``defs`` maps a name to its kinds and the files holding them; ``files``
-    carries each file's module and the per-file facts. The rules below ask
-    questions across files (does this file define the base? did this
-    function import and offload the sibling?), and a flat name list cannot
-    answer those.
+    ``defs`` maps a name to its kinds and the files holding them.
     """
     defs: dict[str, dict[str, set[Path]]] = {}
     files: dict[Path, _FileFacts] = {}
@@ -116,15 +102,8 @@ def _import_bindings(
 ) -> dict[str, set[tuple[str, str]]]:
     """What a file imports from other modules, under which local spelling.
 
-    ``bindings`` maps a local spelling to the ``(published name, source
-    module)`` pairs a ``from`` import bound it to — keyed by the spelling
-    the file uses at the call site, because that is what an offload writes,
-    and carrying the source with the name so two modules publishing the
-    same function stay two bindings. ``from x import get_y`` binds
-    ``get_y`` to ``('get_y', 'x')``; ``... import get_y as gy`` binds
-    ``gy`` to the same pair.
-
-    Only ``from`` imports bind a function name; ``import a.b`` binds ``a``,
+    Maps the spelling used at the call site to ``(published name, source
+    module)`` pairs. Only ``from`` imports count: ``import a.b`` binds ``a``,
     which cannot be the bare name of a sibling.
     """
     bindings: dict[str, set[tuple[str, str]]] = {}
@@ -146,11 +125,8 @@ def _import_bindings(
 def _resolve_import(node: ast.ImportFrom, package: tuple[str, ...]) -> str | None:
     """The dotted module a ``from`` import reads, relative imports included.
 
-    ``from app.services.x import foo`` and, inside ``app/services``,
-    ``from .x import foo`` are the same import — the ``app.`` prefix is the
-    directory the tree is rooted at, not part of any name below it. A bare
-    ``from . import foo`` names a submodule or a re-export and nothing else,
-    so it resolves to no module at all.
+    The ``app.`` prefix is dropped, being the directory the tree is rooted at. A
+    bare ``from . import foo`` resolves to no module.
     """
     if not node.module:
         return None
@@ -171,10 +147,8 @@ def _is_offload(func: ast.AST) -> bool:
 def _offloaded_names(scope: ast.AST) -> set[str]:
     """The names this function hands to an offload call.
 
-    ``db.run_sync(get_x_sync)`` and ``run_sync_in_thread(lambda:
-    _render_pdf_sync(html))`` are the two spellings in the corpus; a name
-    sitting anywhere inside the argument counts, because the lambda *is*
-    the offload.
+    Any name inside an argument counts: in ``lambda: _render_pdf_sync(html)``
+    the lambda is the offload.
     """
     names: set[str] = set()
     for node in ast.walk(scope):
@@ -199,12 +173,8 @@ def _drives(
 ) -> Path | None:
     """The file whose sync ``target`` this door offloads, if any.
 
-    The offload call is half the evidence and the binding is the other
-    half: ``db.run_sync(get_x_sync)`` names *some* ``get_x_sync``, and only
-    the binding says it is the one defined over there rather than a local,
-    a parameter, or another module's function with the same spelling. The
-    binding keeps its source, so an alias of one module's ``get_x_sync``
-    cannot stand for another's.
+    The offload call only names *some* ``target``; the import binding, with its
+    source, says it is the one defined over there.
     """
     drives = facts.offloads.get(door, set())
     for rel in index.defs.get(target, {}).get('sync', set()):
@@ -228,18 +198,16 @@ def _twin_sibling(
 ) -> str | None:
     """The other half of this twin, if ``n`` has one.
 
-    Three shapes say yes: the base is a plain ``def`` in the same file; the
-    async door offloads a sync half it imported from the file defining it;
-    or ``n`` is the sync half of a ``_sync``/``_async`` pair whose base was
-    never written, and the async half sits beside it or drives it. An async
-    base is a naming alias, not a twin.
+    Three shapes: the base is a plain ``def`` in the same file; the async door
+    offloads a sync half it imported from the file defining it; or ``n`` is the
+    sync half of a ``_sync``/``_async`` pair with no base, and the async half
+    sits beside it or drives it. An async base is a naming alias, not a twin.
     """
     if _defines_sync(index, facts, base):
         return base
     if not n.endswith('_sync'):
-        # `n` is the door. It drives the base, or — with no base written —
-        # its own _sync sibling, which is how the split timeline pair is
-        # spelled. `n` itself is a definition, never its own sibling.
+        # `n` is the door. It drives the base or, with no base written, its own
+        # _sync sibling. `n` is never its own sibling.
         for target in (base, base + '_sync'):
             if target != n and _drives(index, facts, n, target):
                 return target
@@ -263,22 +231,8 @@ def _base_of(n: str) -> str | None:
 def _check_sync_async_function_twins(
     app_root: Path, baseline: set[str] | None = None
 ) -> list[str]:
-    """Emit ``::error`` for function-level sync/async twins.
-
-    Three shapes are twins: ``foo`` and ``foo_async`` (or ``foo_sync``) in
-    one file — the original rule; the pair split across files, where the
-    async door offloads the sync implementation it imported from the file
-    defining it (``get_activity_timeline_async`` wrapping
-    ``get_activity_timeline_sync``); and ``foo_sync``/``foo_async`` with no
-    ``foo`` written anywhere, related the same way. A shared name that
-    never reaches an offload, or reaches one without the import, is a
-    coincidence — coincidence is not a call, and it is not a finding.
-
-    The base must be a plain ``def`` — an async base makes the pair a
-    naming alias (one name delegating to the ``_async`` spelling), not a
-    twin, so it is nobody's finding.
-
-    Baselined twins emit ``::notice`` so they stay visible without blocking.
+    """``::error`` for each function-level sync/async twin, ``::notice`` for
+    baselined ones. :func:`_twin_sibling` says which shapes are twins.
     """
     baseline = baseline or set()
     errors: list[str] = []

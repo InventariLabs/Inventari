@@ -1,14 +1,6 @@
-"""TOCTOU risk check (Guardrail 3) and its pattern-matching helpers.
-
-TOCTOU = Time-Of-Check-Time-Of-Use. Detects the read-modify-write pattern
-``select()`` followed by ``db.add()/delete/setattr/.field =`` without
-``with_for_update()``, ``pg_advisory_xact_lock`` or the
-``acquire_advisory_lock`` helper that wraps it.
-
-The pattern helpers (``_has_select``, ``_has_mutation``, ``_has_lock`` …)
-live here because they are only used by ``_check_toctou_risk`` and pulling
-them out would force callers to import from a separate module for what is
-logically one check.
+"""TOCTOU risk check (Guardrail 3): ``select()`` then ``db.add()/delete/setattr/
+.field =`` with no ``with_for_update()``, ``pg_advisory_xact_lock`` or
+``acquire_advisory_lock``.
 """
 
 from __future__ import annotations
@@ -20,10 +12,8 @@ from pathlib import Path
 from ._constants import _is_test_file, _rel, _rel_parts
 from ._run_cache import once_per_run
 
-# Matched textually against the function body, so a lock taken through a
-# helper has to be named here too — otherwise extracting the raw SQL into a
-# shared function silently blinds this check and 19 already-locked functions
-# start reporting as new TOCTOU risks.
+# Matched textually in the function body, so a helper that takes a lock must be
+# named here, or functions locking through it are reported.
 _LOCK_PATTERNS = (
     'with_for_update',
     'pg_advisory_xact_lock',
@@ -140,13 +130,8 @@ def collect_toctou_risks(modules_root: Path) -> dict[str, tuple[str, int, str]]:
 def _check_toctou_risk(
     modules_root: Path, baseline: set[str] | None = None
 ) -> list[str]:
-    """Emit ``::error`` for read-modify-write functions without row locking.
-
-    Detects the TOCTOU (Time-Of-Check-Time-Of-Use) pattern:
-    ``select()`` followed by ``db.add()/delete/setattr/.field =`` without
-    ``with_for_update()`` or ``pg_advisory_xact_lock``.
-
-    Baselined functions emit ``::notice``.
+    """``::error`` for read-modify-write functions without a lock
+    (:func:`collect_toctou_risks`); baselined ones emit ``::notice``.
     """
     baseline = baseline or set()
     errors: list[str] = []

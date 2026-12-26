@@ -1,17 +1,11 @@
 """Guardrail: a workbook is never written on the event loop.
 
-Writing a spreadsheet is Python from the first row to the last, and pandas'
-``to_excel`` holds the interpreter for the whole sheet. Called from an async
-function — a route or an async helper a route awaits — it stops every other
-request of the worker until the file is ready: building the 50,000-row
-movement ledger took 7.6 seconds, and the worker answered nothing meanwhile.
-
-The synchronous builders in :mod:`app.core.xlsx_export` are therefore
-refused inside an ``async def`` under ``app/api`` and the modules' routers.
-A route asks :func:`app.core.xlsx_export.xlsx_response_async`, which writes
-the workbook on a thread, or in a process of its own for a long sheet, or
-hands the sync builder to an executor in a nested function — a call there
-does not run in the async body and is not a finding.
+Writing a spreadsheet holds the interpreter for the whole sheet, so inside an
+async function every other request of the worker waits. The synchronous builders
+of :mod:`app.core.xlsx_export` are refused inside an ``async def`` under
+``app/api`` and the modules' routers: use
+:func:`app.core.xlsx_export.xlsx_response_async`, or hand the builder to an
+executor in a nested function.
 """
 
 from __future__ import annotations
@@ -23,9 +17,8 @@ from pathlib import Path
 from ._constants import _is_test_file, _rel_parts
 from ._quality_checks_transaction_ownership import _enclosing_qualname
 
-#: The helpers that build a whole workbook before they return. The response
-#: wrappers around an already-built file are not here: ``xlsx_file_response``
-#: only streams what a job wrote, so an async route may hand it a file.
+#: Helpers that build a whole workbook before returning. ``xlsx_file_response``
+#: is not one: it only streams a file a job wrote.
 _BLOCKING_BUILDERS = frozenset(
     {
         'to_xlsx_response',
@@ -58,12 +51,9 @@ def _called_name(call: ast.Call) -> str | None:
 
 
 def _calls_in_the_async_body(function: ast.AsyncFunctionDef) -> list[ast.Call]:
-    """Calls that run in *function*'s own body, not in a nested callable.
+    """Calls that run in *function*'s own body, on the event loop.
 
-    A nested ``def`` or ``lambda`` is the shape of an offload — the executor
-    runs it elsewhere — so its body is not walked. Everything else the async
-    body evaluates (branches, loops, comprehensions, arguments) runs on the
-    event loop and is.
+    A nested ``def`` or ``lambda`` is how work is offloaded, so it is skipped.
     """
     calls: list[ast.Call] = []
     pending: list[ast.AST] = list(function.body)

@@ -1,23 +1,9 @@
 """An assertion that admits a success and a refusal at once cannot fail.
 
-``assert resp.status_code in (200, 400, 422)`` passes when the endpoint
-answers, passes when it refuses, and passes when somebody changes which of
-those it does. It reads like cover and is none: twenty-six of them were
-found in this suite, and every one had been green through every change to
-the code beneath it.
-
-The shape is not always visible to a grep, which is half of why they
-accumulated: four of the twenty-six were spelled with ``status.HTTP_*``
-constants and missed by a scan that looked for digits. This check parses
-instead, so both spellings count the same.
-
-Only test files are scanned, and only ``in`` comparisons inside an
-``assert``. A production ``if code in (200, 404)`` is a branch, not a
-claim, and a test that deliberately accepts several *successes*
-(``in (200, 201)``) is narrowing a shape rather than hedging a verdict —
-neither is the thing that cannot fail. The finding is a 2xx and a >= 400
-in the same set: the one combination where the assertion has stopped
-choosing.
+Parses rather than greps, so ``status.HTTP_*`` constants count like digits. Only
+``in`` comparisons inside an ``assert`` in test files are checked, and only a 2xx
+with a >= 400 in one set: ``in (200, 201)`` narrows a shape, and a production
+``if code in (200, 404)`` is a branch.
 """
 
 from __future__ import annotations
@@ -29,7 +15,7 @@ from pathlib import Path
 
 from ._constants import _rel
 
-#: ``status.HTTP_404_NOT_FOUND`` -> 404. The prefix is fixed by starlette.
+#: ``status.HTTP_404_NOT_FOUND`` -> 404.
 _HTTP_CONST = re.compile(r'^HTTP_(\d{3})_')
 
 
@@ -76,11 +62,9 @@ def _test_functions(
 def _check_mixed_status_assertions(
     roots: Iterable[Path], baseline: set[str] | None = None
 ) -> list[str]:
-    """Emit a finding per assertion that accepts a 2xx and a 4xx together.
+    """One finding per assertion that accepts a 2xx and a >= 400 together.
 
-    Keyed by ``path::test_name`` rather than by line, because a line number
-    moves whenever anything above it is edited and a baseline keyed on one
-    would go stale without anybody touching the finding.
+    Keyed by ``path::test_name``, not line, so the baseline does not go stale.
     """
     baseline = baseline or set()
     findings: list[str] = []

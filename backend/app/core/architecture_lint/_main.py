@@ -140,9 +140,7 @@ from ._violations import (
     find_module_boundary_violations,
 )
 
-#: Multi-line guidance printed after a failed lint run. Describes the happy
-#: path (CoreAPI quick reference), the read-only escape hatch, and the
-#: module-local-writes rule.
+#: Guidance printed after a failed lint run.
 ARCHITECTURE_LINT_HELP = """\
 Allowed access from modules should go through app.core.public_api \
 and app.core.contracts.
@@ -296,11 +294,9 @@ def build_parser() -> argparse.ArgumentParser:
 #: Where a row's status is decided: the modules' services and the core's.
 _STATUS_LOCK_ROOTS = (MODULES_ROOT, SERVICES_ROOT)
 
-#: One entry per category a check can baseline: ``key -> (label, baseline
-#: file)``. ``--quiet`` prints the count of each exactly once, in the closing
-#: summary, under this label; ``baselined`` in ``_run_checks`` is keyed the
-#: same way. A test reads both and fails when a key is recorded there that
-#: has no entry here, so a new baselined check cannot go uncounted.
+#: ``key -> (label, baseline file)`` per category a check can baseline, keyed
+#: like ``baselined`` in ``_run_checks``. ``--quiet`` prints each count once in
+#: the closing summary; a test fails on a key recorded there without an entry.
 _BASELINED_SUMMARY: dict[str, tuple[str, str | None]] = {
     'get_db': ('baselined get_db in async def', None),
     'migration': (
@@ -384,10 +380,8 @@ _BASELINED_SUMMARY: dict[str, tuple[str, str | None]] = {
 
 
 def _print_baselined_counts(baselined: dict[str, list[str]]) -> None:
-    """Print the count of every baselined category, once, with its list.
-
-    The single place ``--quiet`` reports accepted debt; the per-file notices
-    of the verbose mode (CI annotations) are not repeated here.
+    """Print the count of every baselined category, once, with its list: the one
+    place ``--quiet`` reports accepted debt.
     """
     for key, (label, baseline_file) in _BASELINED_SUMMARY.items():
         notices = baselined.get(key)
@@ -408,10 +402,7 @@ def _print_failure_summary(
     api_import_baseline: list[Violation],
     violations: list[Violation],
 ) -> None:
-    """Print the per-category failure counts and the forbidden-import details.
-
-    Only called from ``main()`` when at least one error category is non-empty.
-    """
+    """Print the per-category failure counts and the forbidden-import details."""
     if api_errors:
         print(
             f'Architecture lint failed: {len(api_errors)} direct DB writes in API layer.'
@@ -463,11 +454,9 @@ def _print_failure_summary(
 def _fails_the_run(findings: Sequence[object]) -> bool:
     """Whether a check's findings fail the run: anything but a ``::warning``.
 
-    A warning is printed — an annotation in CI, a line in ``make lint`` and
-    in the pre-commit hook — and refuses nothing. It is the shape a dated
-    exception takes once its date passes (``_baselines._expired``), and the
-    shape of what a scan could not read. A finding that is not an annotation
-    line (the forbidden-import check hands back objects) always fails.
+    Warnings are expired dated exceptions and what a scan could not read. A
+    finding that is not an annotation line (the forbidden-import check returns
+    objects) always fails.
     """
     return any(
         not (isinstance(entry, str) and entry.startswith('::warning'))
@@ -486,12 +475,12 @@ def _emit(entries: Iterable[str]) -> list[str]:
 def _stale_baseline_errors() -> list[str]:
     """Entries of the key-matched baselines that no finding matches.
 
-    Left out on purpose: ``services_public_api_import`` and ``test_skip``
-    (each runs its own stale check), the audit-style lists whose entries are
-    not finding keys (``refusal_sentences``, ``manifest_permission_deferrals``,
-    ``module_migrations``, ``get_db``), and the lists that are empty today
-    (``core_api_model_leak``, ``coreapi_signature_legality``,
-    ``escape_hatch_*``, ``unread_org_parameter``, ``mixed_status_assert``).
+    Left out on purpose: ``services_public_api_import`` and ``test_skip`` (own
+    stale checks), lists whose entries are not finding keys
+    (``refusal_sentences``, ``manifest_permission_deferrals``,
+    ``module_migrations``, ``get_db``), and lists empty today
+    (``core_api_model_leak``, ``coreapi_signature_legality``, ``escape_hatch_*``,
+    ``unread_org_parameter``, ``mixed_status_assert``).
     """
     allow = _load_transaction_owner_allowlist()
     sites = [
@@ -572,11 +561,9 @@ def _emit_baselined(
 ) -> tuple[list[str], list[str]]:
     """Print a check that separates blocking errors from baselined notices.
 
-    Eight checks share this shape: the errors go out one per line, the notices
-    go out per file for GitHub annotations and are held back under ``--quiet``,
-    where the closing summary (:func:`_print_baselined_counts`) reports their
-    count once. Returns both lists because ``main`` still needs the errors for
-    the exit code and the notices for that summary.
+    Notices are held back under ``--quiet``; the closing summary
+    (:func:`_print_baselined_counts`) reports their count. Returns
+    ``(errors, notices)``.
     """
     errors: list[str] = []
     notices: list[str] = []
@@ -591,10 +578,8 @@ def _emit_baselined(
 
 
 def _emit_test_skips(*, quiet: bool) -> tuple[list[str], list[str]]:
-    """Skips inside test bodies against their registry, the registry's own errors first.
-
-    Eleven of fifteen such skips fired in every run, one of them a tenant
-    isolation test asking for a route that never existed.
+    """Skips inside test bodies against their registry, the registry's own errors
+    first.
     """
     registry, registry_errors = _load_test_skip_baseline()
     errors = _emit(registry_errors)
@@ -606,12 +591,7 @@ def _emit_test_skips(*, quiet: bool) -> tuple[list[str], list[str]]:
 
 
 def _write_route_baselines(args: argparse.Namespace) -> bool:
-    """Write a route-keyed baseline and report whether one was asked for.
-
-    The raw-HTTPException ledger and the list-envelope ledger are the same
-    shape — a route's behaviour recorded per site — and grouping them keeps
-    the write-mode dispatcher inside its complexity budget.
-    """
+    """Write a route-keyed baseline and report whether one was asked for."""
     if args.write_raw_http_exception_baseline:
         _write_raw_http_exception_baseline()
         return True
@@ -639,11 +619,7 @@ def _write_raw_http_exception_baseline() -> None:
 def _emit_contract_checks(
     args: argparse.Namespace, baselined: dict[str, list[str]]
 ) -> tuple[list[str], list[str]]:
-    """Emit the tenant-presence and raw-HTTPException gates.
-
-    Grouped in one helper because ``main`` sits at the statement ceiling;
-    the two checks share their shape and nothing else.
-    """
+    """Emit the tenant-presence and raw-HTTPException gates."""
     request_scope_errors, baselined['request_scope'] = _emit_baselined(
         _check_request_scope(APP_ROOT, _load_request_scope_baseline()),
         quiet=args.quiet,
@@ -661,9 +637,7 @@ def _write_request_scope_baseline() -> None:
     from ._quality_checks_request_scope import collect_unscoped_endpoints
 
     keys = set(collect_unscoped_endpoints(APP_ROOT))
-    # Written here rather than through _write_baseline: this list is
-    # not import paths, and a header describing the wrong shape is
-    # worse than none — the next reader trusts it.
+    # Not _write_baseline: its header would describe import paths.
     REQUEST_SCOPE_BASELINE_FILE.write_text(
         '\n'.join(
             [
@@ -704,12 +678,8 @@ def _write_refusal_ledger() -> int:
 
 
 def _write_facade_baselines(args: argparse.Namespace) -> bool:
-    """Write one of the two facade baselines and report whether one was asked for.
-
-    The services that still import the ``core_api`` facade, and the facade's
-    write methods that still take no ``UserContextDTO``: both are ratchet
-    floors over the same surface, kept here so the write-mode dispatcher
-    stays inside its complexity budget.
+    """Write one of the two facade baselines and report whether one was asked
+    for.
     """
     from ._constants import (
         COREAPI_WRITE_USER_CONTEXT_BASELINE_FILE,
@@ -739,10 +709,9 @@ def _write_facade_baselines(args: argparse.Namespace) -> bool:
 
 
 def _run_write_modes(args: argparse.Namespace) -> int | None:
-    """Handle the modes that write a file and exit.
+    """Handle the modes that write a file.
 
-    Returns the exit code for those modes, or ``None`` when the run is an
-    ordinary lint.
+    Returns their exit code, or ``None`` for an ordinary lint run.
     """
     if args.write_baseline:
         all_violations = collect_module_import_violations(MODULES_ROOT)
@@ -778,8 +747,7 @@ def _run_write_modes(args: argparse.Namespace) -> int | None:
             + ', '.join(f'{name} {count}' for name, count in rewrite.counts.items())
             + '.'
         )
-        # Totals alone let a debt swap places unseen — one site paid off, one
-        # new one written, same number on the line.
+        # Totals alone would hide one site paid off and another added.
         for entry in rewrite.added:
             print(f'  + {entry}')
         for entry in rewrite.removed:
@@ -846,12 +814,7 @@ def _run_write_modes(args: argparse.Namespace) -> int | None:
 
 
 def _run_snapshot_write_modes(args: argparse.Namespace) -> bool:
-    """Regenerate one of the two surface snapshots when asked to, and say so.
-
-    The DTO snapshot stays above with the other baseline writers; the two
-    *surface* snapshots share this helper so the growing list of write modes
-    does not keep pushing one function over the complexity guard.
-    """
+    """Regenerate one of the two surface snapshots when asked to, and say so."""
     if args.update_core_api_snapshot:
         count = write_core_api_snapshot(args.core_api_snapshot)
         print(
@@ -895,9 +858,8 @@ def _print_api_import_findings(
 def _print_escape_hatch_notices(
     escape_hatch_files: list[tuple[Path, str]], *, quiet: bool
 ) -> None:
-    """Announce the approved L2 read bypasses, one annotation per file.
-
-    ``--quiet`` prints nothing here: the closing summary carries the count.
+    """Announce the approved L2 read bypasses, one annotation per file; nothing
+    under ``--quiet``.
     """
     if quiet:
         return
@@ -934,10 +896,8 @@ def _emit_i18n_findings() -> tuple[list[str], list[str]]:
 
 
 def _emit_core_isolation_errors() -> list[str]:
-    """No app.modules.* imports inside Core.
-
-       app/services and app/api are Core too: restricting the scan to app/core/
-    left the real violations unguarded — every one found lived there.
+    """No app.modules.* imports inside Core, ``app/services`` and ``app/api``
+    included.
     """
     errors: list[str] = []
     for scanned_dir in (
@@ -968,10 +928,8 @@ def _print_pass_summary(
 
 
 def _emit_tenancy_checks(*, quiet: bool, baselined: dict[str, list[str]]) -> list[str]:
-    """The tenancy shape checks, in order; their blocking errors, joined.
-
-    Each records its baselined notices under its own key in *baselined*, for
-    the closing counts.
+    """The tenancy shape checks; returns their blocking errors and records
+    baselined notices in *baselined*.
     """
     # 17. Tenancy: no optional `organization_id=None` in public_api.
     optional_org_errors = _emit(_check_public_api_optional_org(PUBLIC_API_ROOT))
@@ -1021,10 +979,7 @@ def _emit_tenancy_checks(*, quiet: bool, baselined: dict[str, list[str]]) -> lis
 def _emit_module_surface_errors() -> list[str]:
     """Every shipped module import that is not on the declared surface.
 
-    The findings are split in two lists because they answer different
-    questions — a live import nobody froze, and a frozen entry whose import is
-    gone — but both block: the list only ever shrinks, and adding to it is a
-    decision that has to be written down.
+    An unfrozen live import and a frozen entry whose import is gone both block.
     """
     baseline, baseline_errors = _load_module_import_surface_baseline()
     return _emit(_check_module_import_surface(MODULES_ROOT, baseline)) + _emit(
@@ -1035,15 +990,9 @@ def _emit_module_surface_errors() -> list[str]:
 def _emit_surface_checks(
     args: argparse.Namespace,
 ) -> tuple[list[str], list[str], list[str], list[str]]:
-    """The declared surface, read from four angles.
-
-    ``contracts_snapshot.json`` freezes the DTO shapes crossing the seam,
-    ``core_api_snapshot.json`` freezes the facade surface those DTOs are
-    passed to, ``module_sdk_snapshot.json`` freezes what a module imports to
-    register itself and the hook signatures it implements, and
-    ``module_import_surface_baseline.txt`` freezes the core paths the shipped
-    modules still reach. They are one concern — the contract between Core and a
-    module — so they are emitted together.
+    """The contract between Core and a module: three additive-only snapshots
+    (DTOs, ``core_api`` facade, module SDK) and the frozen list of core paths
+    the shipped modules still import.
     """
     return (
         _emit(check_contracts_snapshot(args.contracts_snapshot)),
@@ -1056,9 +1005,8 @@ def _emit_surface_checks(
 def _external_module_migration_errors() -> list[str]:
     """Migration gaps of modules that live outside the repo tree.
 
-    Two configured roots may be one directory (in the container
-    ``/modules-workspace`` and the repo-root twin are), so a root is read once
-    per resolved path: otherwise every module there is reported twice.
+    Each resolved root is read once: two configured roots may be one directory
+    (``/modules-workspace`` and its repo-root twin in the container).
     """
     errors: list[str] = []
     seen: set[Path] = set()
@@ -1073,9 +1021,7 @@ def _external_module_migration_errors() -> list[str]:
 def main() -> int:
     """Run every architecture check in order; 0 when nothing blocks.
 
-    The checks are deliberately listed one after another rather than looped
-    over: their inputs, baselines and output shapes differ, and the numbering
-    is the order a reader of the CI log sees.
+    The order is the one a reader of the CI log sees.
     """
     with shared_run():
         return _run_checks()
@@ -1118,9 +1064,8 @@ def _run_checks() -> int:
     # 5. sync/async file duplication pattern
     _emit(_check_sync_async_file_pairs(APP_ROOT))
 
-    # 5b. The escape-hatch marker is reserved for module code; forbid it in
-    # Core services (app/services/**) where Core writes to Core-owned models
-    # legitimately and the read-only marker would be misleading.
+    # 5b. The escape-hatch marker is reserved for module code: Core services
+    # write Core models legitimately.
     services_escape_hatch_errors = _emit(
         _check_services_escape_hatch_marker(SERVICES_ROOT)
     )
@@ -1140,12 +1085,9 @@ def _run_checks() -> int:
     # 8. i18n translations for all modules
     i18n_errors, i18n_warnings = _emit_i18n_findings()
 
-    # 10. Cross-module imports (must use public API) — blocking: a leak into
-    # a sibling's private service is named here and fails the gate.
-    # The same check also names what it could not read (symlinked directory,
-    # unparsable file) as ``::warning``: printed, because a scan nobody can
-    # audit is worth less than a red one, and non-blocking, because what sits
-    # behind the link is a review call rather than a verdict this tool can make.
+    # 10. Cross-module imports (must use the public API). What the check could
+    # not read (symlinked directory, unparsable file) is a non-blocking
+    # ``::warning``.
     cross_module_findings = _emit(_check_cross_module_imports(MODULES_ROOT))
     cross_module_errors = [
         entry for entry in cross_module_findings if not entry.startswith('::warning')
@@ -1187,9 +1129,8 @@ def _run_checks() -> int:
         quiet=args.quiet,
     )
 
-    # 14b/14d. Guardrails: an endpoint that touches the DB must hold the
-    # tenant; a new raw HTTPException raise answers detail as a bare string,
-    # and the baseline freezes the legacy population per site.
+    # 14b/14d. An endpoint touching the DB must hold the tenant; no new raw
+    # HTTPException raise (the baseline freezes old sites).
     request_scope_errors, raw_http_exception_errors = _emit_contract_checks(
         args, baselined
     )
@@ -1198,9 +1139,8 @@ def _run_checks() -> int:
     # envelope, or says why it is not a collection.
     list_envelope_errors = _emit(_check_list_envelopes([API_ROOT, MODULES_ROOT]))
 
-    # 14f. Guardrail: a workbook is written off the event loop. Writing a
-    # sheet holds the interpreter for the whole file, so an async route that
-    # builds one stops every other request of the worker until it is ready.
+    # 14f. A workbook is written off the event loop, or one export stops every
+    # other request of the worker.
     xlsx_async_errors = _emit(_check_async_workbook_builds([API_ROOT, MODULES_ROOT]))
 
     # 14c. Guardrail: a module's secret must be bound to that module.
@@ -1253,8 +1193,7 @@ def _run_checks() -> int:
         quiet=args.quiet,
     )
 
-    # 20b. Contract shape: a CoreAPI write method takes the acting user
-    # whole (`user: UserContextDTO`); the methods from before the rule are
+    # 20b. A CoreAPI write method takes `user: UserContextDTO`; older ones are
     # listed and only leave the list.
     write_user_errors, baselined['write_user_context'] = _emit_baselined(
         _check_core_api_write_user_context(
@@ -1263,9 +1202,8 @@ def _run_checks() -> int:
         quiet=args.quiet,
     )
 
-    # 21. Test hygiene: an assertion may not accept a success and a refusal
-    # at once. Twenty-six such assertions were found in the suite, each one
-    # green through every change to the code it was pointed at.
+    # 21. Test hygiene: an assertion may not accept a success and a refusal at
+    # once; it would stay green through any change.
     mixed_status_errors, baselined['mixed_status'] = _emit_baselined(
         _check_mixed_status_assertions(
             (MODULES_ROOT, TESTS_ROOT), _load_mixed_status_assert_baseline()
@@ -1273,10 +1211,9 @@ def _run_checks() -> int:
         quiet=args.quiet,
     )
 
-    # 22. Guardrail: a service, a core module or a vertical module never
-    # commits and never rolls back — the caller owns the transaction; the
-    # baselines hold the sites still waiting for their conversion wave,
-    # the allowlist the functions that hold their own session.
+    # 22. Services, core and vertical modules never commit or roll back: the
+    # caller owns the transaction. Baselines hold unconverted sites, the
+    # allowlist the functions with their own session.
     commit_findings, rollback_findings = _check_transaction_ownership(
         [SERVICES_ROOT, CORE_DIR, MODULES_ROOT],
         commit_baseline=_load_transaction_ownership_baseline(),
@@ -1292,11 +1229,9 @@ def _run_checks() -> int:
         quiet=args.quiet,
     )
 
-    # 23. Guardrail: a core service never imports the core_api facade — the
-    # facade is for modules, and a service going through it loops back
-    # (services → core_api → services), hiding the dependency between two
-    # services behind a middleman. The places still on the detour are listed
-    # and only leave the list.
+    # 23. A core service never imports the core_api facade, which is for
+    # modules: it loops back (services → core_api → services). The listed places
+    # only leave the list.
     services_facade_errors, baselined['services_facade'] = _emit_baselined(
         _check_services_facade_imports(
             SERVICES_ROOT, _load_services_public_api_import_baseline()
@@ -1304,11 +1239,10 @@ def _run_checks() -> int:
         quiet=args.quiet,
     )
 
-    # 24. Guardrail: every write path reaches the organization journal — a
-    # mutating route and a CoreAPI write method must reach log_action_async
-    # in their own module or in Core. The baseline holds the paths that do
-    # not yet (or cannot), one reasoned entry each; the size ratchet makes
-    # adding one a visible act.
+    # 24. Every mutating route and CoreAPI write method reaches log_action_async
+    # in its own module or Core; the baseline holds one reasoned entry per path
+    # that does not.
+
     audit_baseline, audit_baseline_errors = _load_audit_coverage_baseline()
     audit_errors, baselined['audit_coverage'] = _emit_baselined(
         _check_audit_coverage(APP_ROOT, audit_baseline),

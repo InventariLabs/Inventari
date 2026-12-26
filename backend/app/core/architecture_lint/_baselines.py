@@ -48,11 +48,8 @@ def _write_baseline(
     keys: set[str],
     key_format: str = 'relative/path.py::import.path',
 ) -> None:
-    """Write a key list, saying in the file itself what a key looks like.
-
-    The format line is a parameter because not every baseline holds import
-    paths, and a header that describes the wrong shape is worse than none:
-    the next reader trusts it.
+    """Write a key list whose header states the key format, which differs per
+    baseline.
     """
     content = [
         '# Architecture lint baseline',
@@ -63,46 +60,31 @@ def _write_baseline(
 
 
 def _load_bare_emit_baseline() -> set[str]:
-    """Emit call sites that were already here when the ratchet went in.
-
-    A plain key list, not a dated-premise list: these are not judgement
-    calls anybody made, they are what the tree happened to contain. The
-    number only ever goes down, and every entry that leaves is one place
-    where the event and the data commit together.
+    """Emit call sites grandfathered when the ratchet went in; the number only
+    goes down.
     """
     return _load_baseline(BARE_EMIT_BASELINE_FILE)
 
 
 def _load_mixed_status_assert_baseline() -> set[str]:
-    """Assertions taking a 2xx and a 4xx at once, grandfathered by name.
+    """Assertions taking a 2xx and a 4xx at once, keyed ``path::test_name``.
 
-    Keyed ``path::test_name``, and empty — the only state this list should
-    ever be in. It opened with two entries whose tests were being deleted on
-    another branch, and emptied the day that branch landed. A new entry is a
-    decision to keep an assertion that cannot fail, and the size ratchet
-    turns that decision into a one-line diff somebody has to approve.
+    Meant to stay empty: an entry keeps an assertion that cannot fail.
     """
     return _load_baseline(MIXED_STATUS_ASSERT_BASELINE_FILE)
 
 
 def _load_request_scope_baseline() -> set[str]:
-    """Endpoints that are global by design, written down rather than assumed.
-
-    Superuser views that span tenants, everything that runs before a
-    session exists, and the public pages reached by a signed token. A
-    plain key list: these are not deferred fixes, they are the answer to
-    "which endpoints have no organization", and it should be short.
+    """Endpoints that are global by design: superuser views spanning tenants,
+    everything before a session exists, public pages reached by a signed token.
+    Not deferred fixes; the list should stay short.
     """
     return _load_baseline(REQUEST_SCOPE_BASELINE_FILE)
 
 
 def _load_raw_http_exception_baseline() -> set[str]:
-    """Raw ``raise HTTPException`` sites accepted until their conversion.
-
-    Keyed ``path::qualname@N`` — the Nth raw raise inside that function.
-    The list only ever gets shorter: each site that moves to a typed
-    ``AppException`` removes exactly its line, and a second raw raise added
-    to a baselined function is a new, uncovered site.
+    """Raw ``raise HTTPException`` sites accepted until conversion to a typed
+    ``AppException``, keyed ``path::qualname@N`` (the Nth in that function).
     """
     return _load_baseline(RAW_HTTP_EXCEPTION_BASELINE_FILE)
 
@@ -125,12 +107,8 @@ def _load_toctou_risk_baseline(
 ) -> tuple[set[str], list[str]]:
     """Select-then-mutate sites accepted for now, each with a dated premise.
 
-    These entries carry the most convincing kind of wrong answer: a written
-    justification nobody re-read. One of them said the only real race was
-    serialised by an advisory lock which, when the sentence was written,
-    hashed its key with Python's per-process ``hash()`` and serialised
-    nothing. The entry was green, reviewed, and false. Hence the date: a
-    premise has to be re-checked, not merely recorded.
+    A premise can be false (e.g. a lock that serialises nothing), so it has to be
+    re-checked, not merely recorded.
     """
     return _load_owned_entries(
         TOCTOU_RISK_BASELINE_FILE,
@@ -144,9 +122,8 @@ def _parse_surface_block_header(
 ) -> tuple[str | None, list[str]]:
     """Validate one ``<module> | owner= | expires= | reason`` line.
 
-    Returns the module name and any findings. ``None`` means the block is
-    void: its paths cannot be trusted to a module whose header is not a
-    decision. A block past its date is still a decision — it warns and holds.
+    Returns the module name and any findings. ``None`` voids the block. A block
+    past its date warns and holds.
     """
     parts = [part.strip() for part in raw.split('|')]
     if len(parts) < 4 or not parts[3]:
@@ -203,15 +180,9 @@ def _load_module_import_surface_baseline(
           <app path>
           <app path>
 
-    The unit is the module because the decision is one per module: it was
-    written before ``app.core.module_sdk`` existed, so its files reach the
-    core helpers they need directly — and another module through that
-    module's public API — and the set of paths it reaches is frozen as it
-    stands. The block lists every path, so a new import shows up twice — in
-    the check and in this file's diff. Owner and date are mandatory for the
-    same reason they are on every other debt list: a known gap without either
-    goes quiet, and a line that outlives its premise reads as a decision
-    nobody is re-checking — so a passed date warns (:func:`_expired`).
+    The decision is one per module, and every path is listed so a new import
+    shows in this file's diff too. Owner and date are mandatory; a passed date
+    warns (:func:`_expired`).
     """
     if not MODULE_IMPORT_SURFACE_BASELINE_FILE.exists():
         return {}, []
@@ -221,9 +192,7 @@ def _load_module_import_surface_baseline(
     modules: dict[str, set[str]] = {}
     errors: list[str] = []
     current: str | None = None
-    #: A header that failed above voids its block: the paths under it have
-    #: already been answered for, and repeating "sits under no module line"
-    #: for every one of them buries the one error that matters.
+    #: A header that failed voids its block: one error, not one per path under it.
     voided = False
 
     for lineno, raw in enumerate(
@@ -263,13 +232,9 @@ def _load_audit_coverage_baseline(
 ) -> tuple[set[str], list[str]]:
     """Write paths that reach no journal entry, from both of their lists.
 
-    The gate cannot tell the two kinds apart, so the lists do. A path that
-    cannot journal by design (login runs before a session; a working note is
-    nobody's record but its author's) sits in ``audit_coverage_allowlist.txt``
-    with its reason and no date: the decision does not lapse, and adding one
-    is a line in the diff with its reason beside it. A path that simply lost
-    its entry is debt, in ``audit_coverage_baseline.txt`` with an owner and a
-    date that warns once it passes.
+    By-design ones (login runs before a session; a working note is its author's)
+    sit in ``audit_coverage_allowlist.txt``, dateless; debt sits in
+    ``audit_coverage_baseline.txt`` with an owner and a date.
     """
     by_design, design_findings = _load_audit_coverage_allowlist()
     debt, debt_findings = _load_audit_coverage_debt(today)
@@ -288,18 +253,14 @@ def _load_audit_coverage_debt(
 
 
 def _load_audit_coverage_allowlist() -> tuple[set[str], list[str]]:
-    """Write paths that do not journal by design, each with its reason.
+    """Write paths that do not journal by design.
 
     Format, one entry per line::
 
         <key> | <reason>
 
-    No owner and no date, on purpose: an exception that is right by design
-    does not become wrong on a day, and a date on it either forces a re-read
-    nobody planned or is decoration someone re-dates under pressure. What
-    keeps it honest is the reason, which is mandatory, and the diff that adds
-    it. A dated line is refused here: a date marks debt, and debt goes in
-    ``audit_coverage_baseline.txt``.
+    The reason is mandatory. No owner or date: a date marks debt, so a dated line
+    is refused and belongs in ``audit_coverage_baseline.txt``.
     """
     path = AUDIT_COVERAGE_ALLOWLIST_FILE
     if not path.exists():
@@ -335,45 +296,32 @@ def _load_audit_coverage_allowlist() -> tuple[set[str], list[str]]:
 
 
 def _load_transaction_ownership_baseline() -> set[str]:
-    """Mid-stack commit sites accepted until their conversion wave.
-
-    One key per site, ``path::qualname@N`` — the Nth commit inside that
-    function. The four conversions that came with the rule (storage
-    delete, storage hierarchy, quant consumption, label scan) are NOT
-    here; what is here still owes its commit to its caller.
+    """Mid-stack commit sites accepted until converted, ``path::qualname@N`` (the
+    Nth commit in that function). Each still owes its commit to its caller.
     """
     return _load_baseline(TRANSACTION_OWNERSHIP_BASELINE_FILE)
 
 
 def _load_services_public_api_import_baseline() -> set[str]:
-    """Service places that still import the core_api facade, listed by place.
-
-    Keyed ``path::Class::function``. What the tree held when the check went
-    in, and nothing is ever added: the number goes down one place at a time,
-    as each is rewired to import the service it calls directly — the
-    one-number state model (ADR-022) pays the state-model share,
-    the facades outside the state model are their own debt.
+    """Service places that still import the core_api facade, keyed
+    ``path::Class::function``. Nothing is ever added: each leaves as it is rewired
+    to import the service it calls.
     """
     return _load_baseline(SERVICES_PUBLIC_API_IMPORT_BASELINE_FILE)
 
 
 def _load_transaction_rollback_baseline() -> set[str]:
-    """Mid-stack rollback sites accepted until their conversion wave.
-
-    Same shape as the commit baseline; a rollback erases the caller's
-    unit of work just as surely as a commit slices it.
+    """Mid-stack rollback sites accepted until converted, keyed like the commit
+    baseline.
     """
     return _load_baseline(TRANSACTION_ROLLBACK_BASELINE_FILE)
 
 
 def _load_transaction_owner_allowlist() -> set[str]:
-    """Functions that OWN their transaction and may commit/rollback freely.
-
-    Function-level keys, ``path::qualname`` — background jobs, module
-    routers holding their own session, seeds, CLI entry points, session
-    wrappers, test helpers. A positive grant, deliberately not a
-    ``*_baseline.txt``: growing the list of legal owners is not the gate
-    covering less.
+    """Functions that own their transaction and may commit/rollback freely, keyed
+    ``path::qualname``: background jobs, module routers holding their own
+    session, seeds, CLI entry points, session wrappers, test helpers. A grant,
+    not a baseline.
     """
     return _load_baseline(TRANSACTION_OWNER_ALLOWLIST_FILE)
 
@@ -391,8 +339,7 @@ def _load_escape_hatch_query_scope_baseline(
 ) -> tuple[set[str], list[str]]:
     """Per-query escape-hatch suppressions, each with an owner and a date.
 
-    Unlike its file-level sibling this list names a single function, so an
-    entry cannot quietly cover a query added next to it later.
+    An entry names one function, so it cannot cover a query added beside it.
     """
     return _load_owned_entries(
         ESCAPE_HATCH_QUERY_SCOPE_BASELINE_FILE,
@@ -432,15 +379,8 @@ def _load_owned_entries(
 
         <key> | owner=<who> | expires=<YYYY-MM-DD> | <reason>
 
-    A suppression with no owner and no date is how a known gap goes quiet
-    for months, and a written reason nobody re-reads is worse than no check
-    at all: a green gate standing on a premise that stopped being true is
-    more convincing than a red one. Both fields are mandatory and both are
-    checked here. A date that has passed warns and the entry still holds
-    (:func:`_expired` says why it refuses nothing).
-
-    *noun* names the kind of entry in the finding, because the reader of a
-    build needs to know which list to open.
+    Owner, date and reason are mandatory. A passed date warns and the entry still
+    holds (:func:`_expired`). *noun* names the kind of entry in the finding.
     """
     if not path.exists():
         return set(), []
@@ -501,16 +441,11 @@ def _load_owned_entries(
 def _expired(
     where: str, lineno: int, noun: str, key: str, deadline: date, owner: str
 ) -> str:
-    """The ``::warning`` a dated exception gives once its date has passed.
+    """The ``::warning`` for a dated exception past its date; it keeps holding.
 
-    A warning, not an error, and the entry keeps holding. A date in the code
-    refuses whoever commits that day, not whoever owns the entry: in a
-    public repository that is an outside contributor who cannot settle the
-    entry, and every released version would turn red for good the day after.
-    Under that pressure the line gets re-dated anyway, which records nothing.
-    So the date reminds — in the pre-commit hook, ``make lint`` and CI — and
-    the owner settles the entry or moves the date in a commit that says what
-    was deferred and why.
+    An error would refuse whoever commits that day, not the entry's owner: in a
+    public repository an outside contributor, and every released version would
+    turn red for good.
     """
     return (
         f'::warning file={where},line={lineno},title=Architecture: {noun} expired::'
@@ -525,9 +460,8 @@ def _load_test_skip_baseline(
 ) -> tuple[set[str], list[str]]:
     """Tests that skip because of where they run, each with an owner and a date.
 
-    Only the environment belongs here. A skip on missing data is a test that
-    passes when the feature is deleted, and the fix for it is an assertion,
-    not an entry.
+    Only the environment belongs here: a skip on missing data passes when the
+    feature is deleted, so it needs an assertion instead.
     """
     return _load_owned_entries(
         TEST_SKIP_BASELINE_FILE,
@@ -541,9 +475,9 @@ def _load_manifest_permission_deferrals(
 ) -> tuple[set[str], list[str]]:
     """Manifest permissions declared but enforced nowhere, deferred on purpose.
 
-    The list is empty and meant to stay that way; the file's own header says
-    what it costs to enforce a key.
+    Meant to stay empty.
     """
+
     return _load_owned_entries(
         MANIFEST_PERMISSION_DEFERRALS_FILE,
         noun='permission deferral',

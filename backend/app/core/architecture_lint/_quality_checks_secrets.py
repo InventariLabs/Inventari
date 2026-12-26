@@ -1,11 +1,8 @@
 """A module's secret has to be bound to that module.
 
-Binding exists and works — the module name is authenticated data inside
-the cipher, so a stored value cannot be read as another module's and
-cannot be edited into one. What was missing is that nothing used it: the
-module-facing write helper encrypted with the app-wide key, and a secret
-saved through it read back as any module's. This check is the part that
-keeps the fix from quietly coming undone.
+Binding puts the module name in the cipher's authenticated data, so a value
+cannot be read as another module's. A module using the app-wide helpers instead
+skips it; this check refuses that.
 """
 
 from __future__ import annotations
@@ -15,23 +12,14 @@ from pathlib import Path
 
 from ._constants import _is_test_file, _rel, _rel_parts
 
-# ---------------------------------------------------------------------------
-# Module secrets: a module may not write a secret nobody owns
-# ---------------------------------------------------------------------------
-
-#: The app-wide crypto surface. These bind nothing — a value written
-#: through them reads back as any module's secret — so they belong to core
-#: code handling the installation's own credentials (SMTP, a provider API
-#: key), never to a module holding one organization's.
+#: Unbound calls: a value written through them reads back as any module's secret.
+#: For Core's own credentials (SMTP, a provider key), never for a module.
 _APP_WIDE_SECRET_CALLS = (
     ('secrets', 'encrypt'),
     ('secrets', 'decrypt'),
 )
 
-#: The installation-wide helpers themselves, wherever a module reaches them
-#: from — ``core_api.settings.encrypt_app_secret``, ``crypto_service.
-#: encrypt_app_secret``, or the name imported bare — and whether they are
-#: called or handed on: the name is the whole question.
+#: The app-wide helpers, reached from anywhere, called or only passed on.
 _APP_WIDE_SECRET_NAMES = frozenset({'encrypt_app_secret', 'decrypt_app_secret'})
 
 
@@ -56,16 +44,9 @@ def _app_wide_secret_call(node: ast.AST) -> str | None:
 
 
 def _check_module_secret_binding(modules_root: Path) -> list[str]:
-    """Emit ``::error`` for a module reaching for the unbound crypto surface.
+    """``::error`` for a module reaching for the unbound crypto surface.
 
-    A module's secret belongs to that module: the name is authenticated
-    data inside the cipher, so the stored text cannot be read as another
-    module's and cannot be edited into one. The app-wide calls produce a
-    value with no owner, which is how a key saved by one module read back
-    as any module's — measured, not theorised.
-
-    No baseline: the tree has no such call site, and the point of writing
-    the check on the same day as the fix is that it never acquires one.
+    No baseline, and none should appear.
     """
     errors: list[str] = []
     for py_file in sorted(modules_root.rglob('*.py')):
