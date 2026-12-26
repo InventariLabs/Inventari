@@ -1,16 +1,9 @@
 """The demo instance and the one command that rebuilds it.
 
-A public demo is a database strangers write to. Left alone it fills with
-whatever they tried — half-finished documents, test partners, an item called
-"asdf" — and within a week it stops showing the product and starts showing its
-own wear. The answer is not moderation but a short life: the instance is
-rebuilt from the seed on a schedule, and nothing in it is expected to survive.
-
-``demo reset`` is that rebuild, and it is deliberately the destructive command
-with the loudest guard in this CLI. ``db reset`` refuses in production and asks
-the operator to type the database name; this one refuses in production *and*
-refuses anywhere that has not declared itself a demo, because it is meant to be
-run by a timer with nobody watching, and a timer cannot be asked to confirm.
+A public demo is a database strangers write to, so it is rebuilt from the seed on a
+schedule and nothing in it survives. ``demo reset`` runs from a timer that cannot be
+asked to confirm, so unlike ``db reset`` it refuses in production *and* on any
+instance that has not declared itself a demo.
 """
 
 from __future__ import annotations
@@ -43,36 +36,27 @@ from app.core.currencies import default_currency_for
 
 demo_app = typer.Typer(no_args_is_help=True)
 
-#: The environment variable an instance sets to say what it is. Nothing infers
-#: it: a database named ``inventari_demo`` on somebody's laptop is still their
-#: laptop, and guessing from the name is how a reset finds the wrong machine.
+#: Set by an instance to declare itself a demo. Never inferred: a database named
+#: ``inventari_demo`` on a laptop is still somebody's laptop.
 DEMO_MARKER_ENV = 'INVENTARI_DEMO'
 
-#: Where the demo stack's Mailpit answers its HTTP API. Set by
-#: ``docker-compose.demo.yml`` on the reset service; unset everywhere else,
-#: because a development machine has no inbox beside the database.
+#: The HTTP API of the demo stack's Mailpit; set only on the reset service in
+#: ``docker-compose.demo.yml``.
 DEMO_INBOX_API_URL_ENV = 'DEMO_INBOX_API_URL'
 
-#: How long the mail catcher beside the demo may take before the reset stops
-#: waiting. Deliberately short: the rebuild must not be held hostage by it.
+#: Short on purpose: the mail catcher must not hold up the rebuild.
 DEMO_INBOX_TIMEOUT_SECONDS = 10
 
-#: Written to the organization after every rebuild, so the instance can say how
-#: old it is without anyone reading the container logs.
+#: Written to the organization after every rebuild, so the instance knows its age.
 LAST_RESET_KEY = 'demo_last_reset_at'
 
-#: The seed fills a warehouse — food and equipment, documents and orders — so
-#: this is the profile whose modules match what the visitor will find.
+#: The warehouse profile matches what the seed fills.
 DEMO_PROFILE_ID = 'equipment_wms'
 
-#: The warehouse profile leaves the kitchen half switched off, which on a demo
-#: means Production and Recipes greet the visitor with "Module Not Enabled"
-#: over rows the seed had already written. The demo shows everything it seeds,
-#: so the profile's list is widened by the four the seeder also fills — and by
-#: API Keys and MCP Server, which seed nothing: a visitor connects an AI agent
-#: with a key issued in their own sandbox (docs/DEMO.md), never with one the
-#: demo publishes, so the screen that issues it has to be there on the first
-#: click.
+#: Modules the warehouse profile leaves off: those the seeder also fills (else "Module
+#: Not Enabled" over seeded rows), plus API Keys and MCP Server, so a visitor can
+#: connect an AI agent with a key issued in their own sandbox (docs/DEMO.md), never
+#: with a published one.
 DEMO_EXTRA_MODULES = [
     'maker',
     'recipes',
@@ -85,19 +69,14 @@ DEMO_EXTRA_MODULES = [
     'order_link',
 ]
 
-#: Modules that seed no rows but that the demo switches on because the server
-#: can serve them: module name -> the AI purpose it depends on. The photo tab
-#: in Quick Add belongs to ``vision``, and the demo's own model (``.env``)
-#: serves it, so a visitor should not have to find Settings > Modules first.
-#: A module is enabled only when ``env_fallback_serves`` says that purpose has a
-#: model behind it — a demo run without a vision-capable key would otherwise
-#: show a tab whose button is disabled.
+#: Modules that seed no rows: module name -> the AI purpose it needs. Each is enabled
+#: only when ``env_fallback_serves`` finds a model for that purpose, so a demo without
+#: such a key shows no disabled tab.
 DEMO_AI_MODULES = {'vision': 'vision.extract'}
 
 
-#: What the demo-reset service sets ``INVENTARI_ENV`` to. It runs on the
-#: production compose with ``DEBUG`` off, so it needs a name of its own; only
-#: this command accepts it, ``db reset`` and the ``qa`` fixtures do not.
+#: ``INVENTARI_ENV`` of the demo-reset service, which runs the production compose with
+#: ``DEBUG`` off. Only this command accepts it, not ``db reset`` or the ``qa`` fixtures.
 DEMO_ENVIRONMENT = 'demo'
 
 
@@ -108,9 +87,7 @@ class DemoGuardError(RuntimeError):
 def guard_demo_instance() -> None:
     """Refuse unless this instance has declared itself a demo and its data disposable.
 
-    Separate from the command so the test suite can call the decision rather
-    than the side effect — a guard whose only caller is the thing it guards can
-    only be tested by letting it through.
+    Separate from the command so tests can check the decision without the reset.
     """
     try:
         check_disposable_install(
@@ -153,10 +130,8 @@ def _seed_everything(items: int, admin_email: str, admin_password: str) -> dict:
     console.print(f'  Creating {admin_email}...')
     from app.cli.commands_user import provision_admin
 
-    # This is the operator's own account; visitors get organizations of
-    # their own and never sign in with it. It is an organization admin only:
-    # the instance-wide powers of a superuser (block accounts, announce to all
-    # users, decide registrations) stay out of reach.
+    # The operator's own account, not for visitors. Deliberately not a superuser: no
+    # instance-wide powers (block accounts, announce, decide registrations).
     provision_admin(
         email=admin_email,
         password=admin_password,
@@ -172,9 +147,8 @@ def _seed_everything(items: int, admin_email: str, admin_password: str) -> dict:
         items=items, admin_email=admin_email, report=console.print
     )
 
-    # The shared seed is the one every stack runs and ``--clean`` takes apart
-    # again by its markers; what only a public instance needs — no marker on
-    # screen, no module on its empty state — is a step of its own.
+    # Kept apart from the shared seed, which every stack runs and ``--clean`` removes
+    # by its markers: only a public instance needs this.
     console.print('  Dressing the demo for visitors...')
     import seed_demo_showcase
 
@@ -188,17 +162,12 @@ def _seed_everything(items: int, admin_email: str, admin_password: str) -> dict:
 async def _own_async_session() -> AsyncIterator[AsyncSession]:
     """A session on the CLI's async engine, disposed and unbound afterwards.
 
-    A CLI process never enters the API lifespan that binds the application's
-    async engine, so the command binds one for its work. Once the work ends,
-    the engine is disposed and the handles are cleared: a process that invoked
-    a command keeps no session factory bound to a closed loop.
+    A CLI never enters the API lifespan that binds the engine; clearing the handles
+    leaves no session factory bound to a closed loop.
     """
     from app import database
 
-    # The async engine is built inside the API's lifespan, which a CLI never
-    # enters — bind it to this loop before asking for a session. The factory
-    # starts life as None, so read it into a name the type checker can narrow
-    # rather than calling the module attribute.
+    # Read into a local name the type checker can narrow (the factory starts as None).
     database.init_async_engine()
     engine = database.async_engine
     session_factory = database.AsyncSessionLocal
@@ -218,12 +187,8 @@ async def _own_async_session() -> AsyncIterator[AsyncSession]:
 async def _complete_onboarding(admin_email: str) -> None:
     """Answer the setup wizard, because a visitor must not be asked to.
 
-    A reset that stops before this reports success and leaves an instance that
-    opens on "Choose your workflow". Two things are wrong with that on a public
-    demo: the visitor is asked a question about somebody else's organization,
-    and the first one to answer it changes what everybody after them sees until
-    the next rebuild. The seeded rows are food, equipment, documents and
-    purchase orders, so the profile that matches them is the warehouse one.
+    Otherwise the demo opens on "Choose your workflow" and the first visitor to answer
+    changes what everybody sees until the next rebuild.
     """
     async with _own_async_session() as db:
         await apply_demo_onboarding(db, admin_email)
@@ -232,12 +197,8 @@ async def _complete_onboarding(admin_email: str) -> None:
 async def apply_demo_onboarding(db, admin_email: str) -> None:
     """The onboarding itself, against a session somebody else owns.
 
-    Split from the caller above so it can be tested. The wrapper builds its own
-    engine from ``settings.DATABASE_URL``, and inside the test suite that names
-    a database which does not exist — the workers each run against their own.
-    Code that opens its own connection is code the suite cannot reach, which is
-    how the other function in this repo doing the same thing came to be red on
-    ``dev`` with nobody able to run it.
+    Split from the caller so tests can run it: the wrapper builds its own engine from
+    ``settings.DATABASE_URL``, which names no real database inside the suite.
     """
     from sqlalchemy import select
 
@@ -280,16 +241,9 @@ async def apply_demo_onboarding(db, admin_email: str) -> None:
 async def _enable_extra_modules(db, org, user) -> None:
     """Switch on the modules the warehouse profile does not offer.
 
-    The wizard refuses a selection outside the profile's own list, and rightly
-    so — it is answering "what kind of place is this?" rather than "what is
-    installed?". A demo is the case where the honest answer is *all of it*: the
-    seeder writes production runs and recipes whatever the profile says, and a
-    module left off shows "Module Not Enabled" over rows that already exist.
-    So the extras are enabled afterwards, through the same lifecycle executor
-    onboarding itself uses.
-
-    The AI modules (``DEMO_AI_MODULES``) join them only when the server's own
-    model serves what they need.
+    The wizard refuses a selection outside the profile's list, so these are enabled
+    afterwards, through the lifecycle executor onboarding uses. ``DEMO_AI_MODULES``
+    join only when the server's own model serves what they need.
     """
     from app.core.llm import registry
     from app.core.module_registry import module_registry
@@ -313,17 +267,11 @@ async def _enable_extra_modules(db, org, user) -> None:
 async def allow_the_demo_address_async(db, organization_id) -> None:
     """Let the MCP endpoint answer on the address the demo is published at.
 
-    The endpoint refuses a ``Host`` it was not told about — the protection
-    against DNS rebinding — and admits the loopback names plus the hosts the
-    organization saved under MCP Server's ``allowed_hosts``. A visitor's
-    sandbox is seeded before anyone arrives, so nobody could have saved the
-    demo's own host in it, and an agent pointed at the demo would be answered
-    421. The seed saves it: the host of ``FRONTEND_URL``, which the demo
-    compose file sets to ``https://${DOMAIN}`` for the service that seeds.
-    Only that host — any other is refused as on every install — and nothing
-    for a ``FRONTEND_URL`` on the local machine, which a local ``make
-    demo-reset`` has and loopback already covers. The visitor sees it in the
-    module's settings, like any host an administrator adds.
+    The endpoint refuses (421) a ``Host`` that is neither loopback nor in the
+    organization's ``allowed_hosts`` (DNS rebinding protection), and nobody can have
+    saved the demo's host in a sandbox seeded in advance. So the seed saves the host
+    of ``FRONTEND_URL`` (``https://${DOMAIN}`` in the demo compose file), visible in
+    the module's settings, and nothing for a local one.
     """
     from urllib.parse import urlsplit
 
@@ -341,11 +289,8 @@ async def allow_the_demo_address_async(db, organization_id) -> None:
 def empty_demo_inbox(api_url: str) -> None:
     """Delete every message the demo's Mailpit holds.
 
-    The demo sends no real email: every message a visitor triggers — a purchase
-    order, an invitation — is caught by Mailpit and shown in a public inbox.
-    Emptying it belongs to the rebuild, because an address a stranger typed
-    yesterday must not still be on display today. Mailpit's API deletes all of
-    them on ``DELETE /api/v1/messages``.
+    The demo sends no real email: Mailpit catches it in a public inbox, where an
+    address a stranger typed must not outlive the rebuild.
     """
     response = httpx.delete(
         f'{api_url.rstrip("/")}/api/v1/messages',
@@ -357,11 +302,8 @@ def empty_demo_inbox(api_url: str) -> None:
 def _clear_the_demo_inbox() -> None:
     """Empty the public inbox, and never let it stop the rebuild.
 
-    Mailpit is one small container beside the instance; it can be restarting,
-    renamed or simply not there, and a reset that aborts before the drop
-    because the inbox refused leaves yesterday's data in place — the failure
-    becomes the visitor's, which is the worse trade. So any failure here is a
-    warning and the rebuild continues; the next run tries again.
+    A reset aborted before the drop would leave yesterday's data in place, so any
+    failure is only a warning.
     """
     api_url = os.getenv(DEMO_INBOX_API_URL_ENV, '').strip()
     if not api_url:
@@ -397,18 +339,13 @@ def _drop_schema() -> None:
 def empty_uploads_directory(root: Path) -> int:
     """Delete everything under ``root`` and keep ``root`` itself; return how many entries went.
 
-    The directory stays because on the demo stack it is a mounted volume, and a
-    mount point cannot be removed from inside the container. Symbolic links are
-    unlinked, never followed: a link a visitor somehow planted must not carry
-    the deletion out of the uploads directory.
+    ``root`` stays because it is a mounted volume on the demo stack. Symbolic links
+    are unlinked, never followed out of the directory.
 
-    Refuses a root that is not an absolute directory, that leads to the
-    filesystem root, or that holds this very module: the path comes from a
-    setting, and an empty or mistyped one — ``/`` or ``/app``, which on a dev
-    stack is the host's source tree — must stop here rather than reach
-    ``rmtree``. The spelling does not matter — ``/var/..`` and a link to ``/``
-    are the root as much as ``/`` is — so the path is resolved before it is
-    compared.
+    Refuses a root that is not an absolute directory, that leads to the filesystem
+    root, or that holds this module: the path comes from a setting, and ``/`` or
+    ``/app`` (the host's source tree on a dev stack) must not reach ``rmtree``. The
+    path is resolved first, so ``/var/..`` or a link to ``/`` counts as ``/``.
     """
     if (
         not root.is_absolute()
@@ -433,13 +370,8 @@ def empty_uploads_directory(root: Path) -> int:
 async def empty_object_storage() -> int:
     """Delete every object object storage holds; how many went.
 
-    The same reason as the directory's half: the rows that pointed at the
-    objects went with the schema, so from here on they are objects nothing
-    can reach, adding up every day. Opened through the storage service from
-    the application's own configuration rather than a copy of the settings —
-    the way the showcase step opens it — and, like the directory, after the
-    drop and before the seed, which writes objects of its own that must
-    survive.
+    Call after the drop, which orphans the objects, and before the seed, which writes
+    objects that must survive.
     """
     from app.core.file_storage.service import FileStorageService
 
@@ -450,13 +382,9 @@ async def empty_object_storage() -> int:
 def _clear_the_uploads() -> None:
     """Remove the files visitors uploaded, and never let it stop the rebuild.
 
-    The rows that pointed at them went with the schema, so from here on they
-    are files nothing can reach, adding up every day. Run before the seed,
-    which writes files of its own that must survive. Whichever backend holds
-    them goes: the local directory, or — with object storage — every object
-    in the configured bucket. A failure is a warning for the reason the
-    inbox's is: the rebuild is the part the demo cannot run without, and the
-    next reset tries again.
+    Run before the seed, which writes files that must survive. Empties the local
+    directory or, with object storage, the whole configured bucket. A failure is only
+    a warning.
     """
     from app.config import settings
 
@@ -494,12 +422,10 @@ def _record_reset_time() -> None:
 async def cap_demo_ai_requests_async(db, monthly: int) -> None:
     """Write the demo's monthly AI ceiling into the instance-wide default limits.
 
-    The demo answers AI from one key in the server's environment, which no
-    organization can see or bound, and ``ai_requests_monthly`` defaults to no
-    limit. The default limits are what every organization without limits of
-    its own answers to — the operator's and each visitor's — and a visitor
-    cannot write them. Set by every rebuild, because the rebuild drops the
-    schema a limit set by hand would live in.
+    The demo answers AI from one key in the server's environment, and
+    ``ai_requests_monthly`` defaults to no limit. The defaults bind every
+    organization without limits of its own, and visitors cannot write them. Set by
+    every rebuild, because the rebuild drops the schema.
     """
     from app.services.system_settings_service import (
         get_default_org_limits_async,
@@ -533,16 +459,13 @@ def reset(
 ):
     """Rebuild the demo instance from scratch. DESTRUCTIVE, and meant to be.
 
-    Drops the schema, empties the uploaded files, re-applies every migration,
-    seeds the system data, the administrator and the demo rows. Safe to run on a fresh database and on one
-    that is already seeded — both end at the same place, which is what lets a
-    timer call it without knowing which it found.
+    Drops the schema, empties the uploaded files, re-applies every migration and
+    seeds the system data, the administrator and the demo rows. Works on a fresh and
+    on a seeded database alike, so a timer can call it.
 
-    Runs under the migration advisory lock (``app.cli._migration_lock``): a
-    backend starting beside the rebuild — the demo's first rebuild happens at
-    the same moment as the stack's first start — waits for it instead of
-    migrating into a schema that is being dropped, and the sweep that empties
-    the database spares the session holding it.
+    Runs under the migration advisory lock (``app.cli._migration_lock``), so a backend
+    starting beside it waits instead of migrating into a schema being dropped; the
+    sweep that empties the database spares the session holding the lock.
     """
     try:
         guard_demo_instance()
@@ -567,19 +490,17 @@ def reset(
     console.print(f'\nSign in as [bold]{admin_email}[/] / [bold]{admin_password}[/]')
 
 
-#: The visitors' sandbox administrators. ``example.com`` is the domain kept for
-#: documentation, so no message to one of them can reach a real inbox.
+#: The visitors' sandbox administrators. ``example.com`` is reserved for documentation,
+#: so no mail to them reaches a real inbox.
 SANDBOX_EMAIL_DOMAIN = 'sandbox.example.com'
 
 
 def open_sandbox_account(db) -> tuple:
     """A new organization and its administrator, for one visitor of the demo.
 
-    The account is an organization admin, never a superuser, and it is created
-    inactive: it waits in the pool with a password nobody knows, and handing it
-    to a visitor is what activates it (``demo_sandbox_service``). Takes the
-    caller's session so the test suite can open one on its own database.
-    Returns ``(organization_id, user_id, email)``.
+    The account is an organization admin, never a superuser, and is created inactive
+    with a password nobody knows; handing it to a visitor activates it
+    (``demo_sandbox_service``). Returns ``(organization_id, user_id, email)``.
     """
     import secrets
 
@@ -613,11 +534,7 @@ def open_sandbox_account(db) -> tuple:
 
 
 def sandboxes_to_seed(state, *, target: int, cap: int) -> int:
-    """How many sandboxes to seed now: up to ``target`` waiting, none past the cap.
-
-    A sandbox seeded beyond what the cap still lets visitors claim before the
-    reset would never be handed out.
-    """
+    """How many sandboxes to seed now: up to ``target`` waiting, none past the cap."""
     claimable = cap - state.claimed
     return max(0, min(target, claimable) - state.ready)
 
@@ -663,9 +580,8 @@ def fill_pool(
 ):
     """Seed visitors' sandboxes until the pool holds enough. Run by the demo-reset loop.
 
-    One sandbox takes several seconds to seed, too long for a visitor to wait
-    on a click, so they are seeded here in advance. Seeds none past the daily
-    cap: a sandbox nobody may claim before the reset is wasted work.
+    Seeding takes several seconds, too long to wait for on a click. Seeds none past
+    the daily cap, since nobody could claim it before the reset.
     """
     try:
         guard_demo_instance()

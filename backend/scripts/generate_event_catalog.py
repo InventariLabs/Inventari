@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """Generate docs/subsystems/EVENTS.md from the event payload registry.
 
-The event catalog is auto-generated from
-``app.core.contracts.events.EVENT_PAYLOAD_TYPES`` (single source of truth)
-plus deprecation metadata from ``app.core._event_deprecations`` — same
-pattern as ``generate_core_api_reference.py`` for CORE_API.md.
+The sources are ``app.core.contracts.events.EVENT_PAYLOAD_TYPES`` and the
+deprecation metadata in ``app.core._event_deprecations``.
 
 Usage:
     docker compose exec -T backend python scripts/generate_event_catalog.py > docs/subsystems/EVENTS.md
@@ -120,10 +118,8 @@ def main() -> int:
                 f'CHECK FAILED: {target} does not exist — run without --check to generate it.'
             )
             return 1
-        # Compared the way the drift test compares: the committed file is
-        # written through print() (see Usage), which ends it with one more
-        # newline than the catalog it printed, and an exact comparison failed
-        # on that newline alone.
+        # Trailing space ignored: the file is written through print() (see Usage),
+        # which adds one newline to the catalog.
         if target.read_text().rstrip() != catalog.rstrip():
             print(f'CHECK FAILED: {target} is out of sync — regenerate it.')
             return 1

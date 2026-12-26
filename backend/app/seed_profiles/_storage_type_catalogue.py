@@ -1,25 +1,11 @@
 """The cross-profile catalogue of seeded storage-type names.
 
-An organization's type picker holds rows from every profile and module it has
-ever been on, each written in the language of the seeding that created it.
-Localizing only the active profile's seed left the picker bilingual — six
-Polish rows beside six English ones in one dropdown.
-
-The rule the per-profile seeders already apply — a row still bearing a
-literal is one nobody has renamed — extends across profiles here: the
-catalogue knows every name every seeder can write, in every language, so a
-row bearing ANY of them is identified as untouched whatever profile it came
-from. Localization is not one-way and not final: a still-literal row follows
-the reader of every seeding that runs with one, so an organization that
-reads German after reading Polish is not sentenced to Polish names — while a
-name that differs from every literal is the organization's own, written once
-by hand, and no seeding ever rewrites it.
-
-Why the reader's language and not the organization's: ``Organization`` has no
-language column to read — the language of a session lives on the user
-(:attr:`app.models.user.User.preferred_language`) — so a seeding with an
-actor speaks the request's language, the person acting now. A seeding without
-one (a migration) keeps what is on the row.
+A picker holds rows from every profile and module the organization has been on,
+each in the language of its seeding. The catalogue knows every name any seeder can
+write, in every language, so a row bearing one is known to be untouched and follows
+the language of each seeding done by a user (``User.preferred_language``;
+``Organization`` has none). A name matching no literal is the organization's own and
+is never rewritten.
 """
 
 from uuid import UUID
@@ -38,12 +24,8 @@ _NAMES_BY_CODE: dict[str, dict[str, str]] | None = None
 def seeded_storage_type_names() -> dict[str, dict[str, str]]:
     """Every storage-type name this installation can seed, by code and language.
 
-    Sources: the base neutral set, every product profile's list, and every
-    registered module's declarations — a picker can hold rows from all of
-    them whatever profile the organization is on now. ``en`` (the
-    declaration's own name) is always present; other languages appear as
-    declared. Built once and cached: the declarations are static for the
-    life of the process.
+    From the neutral set, every profile's list and every registered module's
+    declarations. ``en`` is always present. Cached for the life of the process.
     """
     global _NAMES_BY_CODE
     if _NAMES_BY_CODE is not None:
@@ -85,22 +67,14 @@ def localize_seeded_storage_types(
 ) -> int:
     """Move every still-literal storage-type row into the reader's language.
 
-    A row whose name is one of the names the catalogue knows for its code —
-    the install-day English or another reader's translation — is rewritten in
-    the current session's language, whatever profile or module seeded it. A
-    name that matches no literal is the organization's own and is left
-    exactly as it stands; so is a row whose code no declaration carries.
-    Rewriting is repeatable by design: the next reader who picks a profile
-    moves still-literal rows again, in the other direction if their language
-    differs. Only the name moves — behaviour, icon, settings and schema stay
-    as the organization has them.
+    A row whose name the catalogue knows for its code is rewritten in the current
+    session's language, whichever profile or module seeded it; other names, and
+    codes no declaration carries, are left. Only the name changes.
 
-    The caller owns the transaction; this function neither commits nor
-    flushes a commit.
+    The caller owns the transaction: this neither commits nor flushes.
 
     Returns:
-        The number of rows rewritten (0 when the reader's language already
-        stands on every literal row).
+        The number of rows rewritten.
     """
     from app.i18n.service import get_current_lang
     from app.models.storage_type import StorageType

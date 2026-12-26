@@ -1,30 +1,20 @@
 """Package signing and verification for community module installs.
 
-The trust model (ADR-019) is certification, and the signature is what
-makes "certified" checkable instead of claimable: the package author
-signs a digest of the package content with an Ed25519 key, and the
-installer verifies that signature against keys the deployment trusts.
+Certification (ADR-019): the author signs a digest of the package with an Ed25519
+key and the installer checks it against keys the deployment trusts.
 
-- The digest covers module.yaml and every file of the declared
-  components, walked in a stable order, so any byte a stranger touches
-  breaks the signature. The signature file itself (``module.sig``) is
-  outside the digest for the obvious reason.
-- The signed payload binds the digest to the module's name and version,
-  so a signature made for one package cannot be replayed on another.
-- ``module.sig`` names its format, and the payload's first line names it
-  too: the file walk, the digest framing and the payload text together
-  are format 1. Changing any of them is a new format with a number of its
-  own, and the verifier keeps reading format 1 — signatures already in
-  the field were made with it, and nothing else can tell them apart from
-  a package modified after signing.
-- Trusted keys come from ``MODULE_SIGNING_PUBLIC_KEYS`` — entries
-  separated by commas or newlines, each ``key_id=<base64 public key>``;
-  an entry without a key id is skipped with a warning. Nothing configured
-  means nothing is trusted: every install is unsigned and needs the
-  explicit switch.
+- The digest covers module.yaml and every file of the declared components, in a
+  stable order; ``module.sig`` is outside it.
+- The signed payload binds the digest to the module's name and version, so a
+  signature cannot be replayed on another package.
+- The file walk, digest framing and payload text together are format 1, named in
+  ``module.sig`` and the payload's first line. Changing any is a new format, and
+  the verifier keeps reading format 1 for signatures already in the field.
+- Trusted keys come from ``MODULE_SIGNING_PUBLIC_KEYS``: comma or newline
+  separated ``key_id=<base64 public key>``; an entry without an id is skipped with
+  a warning. Nothing configured means nothing is trusted.
 
-Verification never mutates anything; the installer decides what an
-unverified or unsigned package means for the flow.
+Verification never mutates anything; the installer decides what follows.
 """
 
 from __future__ import annotations
@@ -55,18 +45,13 @@ logger = get_logger(__name__)
 
 SIGNATURE_FILE = 'module.sig'
 SUPPORTED_ALGORITHM = 'ed25519'
-# The format ``sign_module`` writes. A later one is added beside format 1,
-# never in its place: ``verify_module_signature`` then picks the payload
-# by the number it reads, and format 1 keeps its own walk even if the
-# installer's copy changes (``package_walk`` feeds both today).
+# The format ``sign_module`` writes. A later one is added beside format 1, never
+# replacing it: ``verify_module_signature`` picks the payload by number, and format
+# 1 keeps its own walk even if the installer's copy changes.
 SIGNATURE_FORMAT = 1
 
-# Formats the safety scan cannot read but the runtime can execute:
-# sourceless bytecode loads through the sourceless file loader, native
-# extensions through the extension loader, and the OS maps the raw
-# libraries on request. Nothing a module legitimately ships lives in
-# these — code arrives as .py source, the only thing the scan can vouch
-# for.
+# Executable by the runtime but unreadable to the safety scan (sourceless bytecode,
+# native extensions, raw libraries). Legitimate modules ship .py source only.
 UNREADABLE_EXECUTABLE_SUFFIXES = frozenset(
     {'.pyc', '.pyo', '.so', '.pyd', '.dll', '.dylib'}
 )
@@ -97,32 +82,12 @@ class SignatureVerification:
 def packaged_files(source_dir: Path, meta: ModuleYaml) -> list[Path]:
     """The exact file set a package consists of, in stable order.
 
-    One walk serving both readers of a package: the digest hashes this
-    list and the installer copies this list, so what was signed is — file
-    for file — what gets installed. Two walks with two policies was the
-    hole: ``rglob`` never descended into a symlinked directory while
-    ``copytree`` cheerfully expanded it, and ``__pycache__`` was hashed
-    out but copied in, so a stale bytecode cache could stand in for the
-    signed source.
-
-    The walk refuses symlinks outright (a package containing one is not a
-    self-contained package and cannot be signed meaningfully), refuses
-    files whose format the runtime executes while the safety scan cannot
-    read it — sourceless bytecode and native binaries, which would
-    otherwise ride in behind a scan report that is true only of the
-    source files — skips ``__pycache__`` bytecode, and drops every
-    ``tests/`` directory on **both** halves — the author's workbench does
-    not ship, and hashing what will not install would let a signature
-    vouch for files the running system never sees. ``module.yaml`` is
-    hashed for identity but is not itself installed — its identity fields
-    land in ``manifest.json`` through the metadata merge.
-
-    The frontend half's tests are left out of the package, on the grounds that
-    a frontend test cannot run by being copied: nothing in the bundle imports
-    it. That holds for the bundle and is beside the point: vitest has no
-    ``include``, so it collects ``**/*.{test,spec}.*`` from the whole tree, and
-    a stranger's test file would run in node, with the file system, for anyone
-    who typed ``npm run test:run`` after installing.
+    One walk for both the digest and the installer's copy, so what was signed is
+    what gets installed. It refuses symlinks and executables the safety scan cannot
+    read (bytecode, native binaries), skips ``__pycache__`` and drops every
+    ``tests/`` directory on both halves: vitest would collect a frontend test from
+    the whole tree and run it in node. ``module.yaml`` is hashed but not installed;
+    its identity fields reach ``manifest.json`` through the metadata merge.
     """
     return package_walk(source_dir, meta)[0]
 
@@ -130,12 +95,8 @@ def packaged_files(source_dir: Path, meta: ModuleYaml) -> list[Path]:
 def package_walk(source_dir: Path, meta: ModuleYaml) -> tuple[list[Path], list[Path]]:
     """``(shipped, dropped)`` — the package, and what the walk left out.
 
-    The second list is why this exists: dropping the author's tests is a
-    decision the installer is entitled to make, but making it in silence
-    hands back a tree nobody asked for. A module whose fixtures or
-    vendored library sit in a directory named ``tests`` installs short of
-    what was sent, and without this list the author finds out from a
-    runtime error and the certifier from an unexplained hole.
+    The second list lets the installer say what it dropped: a fixture or vendored
+    library in a ``tests`` directory would otherwise go missing silently.
     """
     files: list[Path] = [source_dir / 'module.yaml']
     dropped: list[Path] = []
@@ -170,10 +131,9 @@ def package_walk(source_dir: Path, meta: ModuleYaml) -> tuple[list[Path], list[P
 def module_tree_digest(source_dir: Path, meta: ModuleYaml) -> str:
     """sha256 over module.yaml and every declared component file (format 1).
 
-    Files are hashed in the order ``package_walk`` returns them, each as
-    the UTF-8 POSIX relative path, a NUL byte, the length as 8 bytes
-    big-endian, the bytes themselves and a NUL byte, so the digest cannot
-    be rearranged without changing.
+    In ``package_walk`` order, each as the UTF-8 POSIX relative path, a NUL byte,
+    the length as 8 bytes big-endian, the bytes and a NUL byte, so the digest
+    cannot be rearranged without changing.
     """
     hasher = hashlib.sha256()
     files = packaged_files(source_dir, meta)
@@ -239,12 +199,8 @@ def _trusted_keys() -> dict[str, Ed25519PublicKey]:
             continue
         key_id, _, b64 = (part.strip() for part in entry.partition('='))
         if not key_id or not b64:
-            # A key without an id is not trusted: a signature names the key it
-            # was made with, and an id this installation made up would never
-            # match it. A bare key also carries its own '=' — the padding of a
-            # 32-byte Ed25519 key — so it reads as an id with no key behind it;
-            # the warning says what is missing rather than call the key
-            # invalid base64.
+            # No id, no trust: a signature names its key. A bare base64 key also
+            # lands here (its '=' padding splits it), hence this wording.
             logger.warning(
                 '[module-signing] a MODULE_SIGNING_PUBLIC_KEYS entry has no key '
                 'id — list it as <key_id>=<base64 public key>, with the id the '
@@ -269,8 +225,8 @@ def verify_module_signature(
 ) -> SignatureVerification:
     """Verify the package signature against the deployment's trusted keys.
 
-    Never mutates anything and never raises for a bad package — the
-    refusal is the installer's decision, made with the reason in hand.
+    Never mutates anything and never raises for a bad package: the installer
+    refuses, with the reason.
     """
     sig_path = signature_file or source_dir / SIGNATURE_FILE
     if not sig_path.exists():
@@ -287,8 +243,7 @@ def verify_module_signature(
             outcome='invalid',
         )
     if not isinstance(data, dict):
-        # Valid JSON of another shape — an array, a string — has no keys to
-        # read below, and an AttributeError there is a traceback, not a refusal.
+        # Valid JSON of another shape would raise AttributeError below.
         return SignatureVerification(
             ok=False,
             reason='signature file is unreadable: its JSON is not an object',
@@ -296,9 +251,7 @@ def verify_module_signature(
         )
 
     if data.get('format') != SIGNATURE_FORMAT:
-        # No format at all is a signature from before formats existed, so the
-        # way forward is re-signing; a number this installation does not know
-        # comes from a newer Inventari.
+        # No format predates formats (re-sign); an unknown one is a newer Inventari.
         hint = (
             'it predates signature formats; sign the module again'
             if data.get('format') is None
@@ -347,9 +300,7 @@ def verify_module_signature(
     try:
         payload = signed_payload(meta, module_tree_digest(source_dir, meta))
     except ValueError as exc:
-        # The walk refuses packages it cannot vouch for (symlinks,
-        # executable formats the scanner cannot read); such a package has
-        # no well-defined, scannable content to verify against.
+        # A refused package (symlinks, unreadable executables) cannot be verified.
         return SignatureVerification(ok=False, reason=str(exc), outcome='invalid')
     for candidate_id, public_key in candidates.items():
         try:
@@ -360,10 +311,8 @@ def verify_module_signature(
         except InvalidSignature:
             continue
 
-    # A failed check cannot tell a changed package from a different key: the
-    # same bytes fail both ways. Saying "modified after signing" alone sent an
-    # operator whose installation lists another key under the signer's id
-    # hunting for a tampering that never happened.
+    # A changed package and a different key under the same id fail the same way,
+    # so do not claim tampering alone.
     if key_id is not None:
         reason = (
             f'signature does not verify with the key this installation trusts '

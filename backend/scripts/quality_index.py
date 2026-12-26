@@ -2,8 +2,8 @@
 """
 Inventari Quality Index — automated code health score.
 
-Purely automated metrics. No manual bug counts.
-Track the trend, not the absolute number. Target: never go down.
+Automated metrics only, no manual bug counts. Track the trend, not the absolute
+number: it should never go down.
 
 Usage:
     make quality-index

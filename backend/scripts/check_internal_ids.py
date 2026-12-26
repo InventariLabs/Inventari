@@ -1,53 +1,22 @@
 #!/usr/bin/env python3
 """Backlog identifiers do not belong in a public tree.
 
-The backlog is private. An identifier like ``INV-<number>`` in a comment
-points a reader of this repository at something they cannot open, and it
-stands in for the reason instead of giving it: a comment saying "see
-<epic>-<number>" is a comment with no content for everybody outside one
-machine.
+The backlog is private: an identifier such as ``INV-<number>``, or the dated name
+of a private decision record, points an outside reader at something they cannot
+open. Citations of *published* documents (AGENTS.md and UI_GUIDELINES sections,
+ADR numbers, RFCs) stay.
 
-So the rule is the one AGENTS.md already states — no task id anywhere in
-this repository — and this is the part that keeps it true for the tree.
-The same holds for a private decision record: its dated name is a pointer
-nobody outside can follow.
-Test files are read like every other file: a module test or a frontend spec
-sits in the public tree exactly like production code, and its docstring is
-read by the same outsider. Citations of *published* documents are a
-different thing and stay: AGENTS.md sections, UI_GUIDELINES sections, ADR
-numbers, RFCs. They name something the reader can open.
-
-Each baseline entry names its finding by file, identifier and the line's
-own text — never by line number. An edit above a baselined line moves its
-address; naming the content keeps the entry on the reference it was
-written for, and a line that loses the identifier leaves an entry that
-suppresses nothing, which is itself a failure.
-
-The scan runs on the whole public tree (``--public-tree``): every
-directory that ships — ``backend``, ``frontend``, ``docs``, ``.github``,
-``scripts``, ``docker`` and the rest — and every file at the repository
-root. A task id sitting in a README, a migration docstring, a test title or
-a build script is read by exactly the outsider it must not reach, so
-nothing is exempt by location: tests, migrations, scripts, JSON and TOML are
-read like production code. An audit before publication found that the old
-roots (``backend/app``, ``frontend/src`` and the documents) left the test
-trees, the migrations and the frontend scripts unread, which is where most
-of the identifiers had gone to live. The gate and its own suite are read
-too: the suite plants identifiers to prove the scan reads files, and it
-assembles each of them at run time, so no file is exempt by name.
-
-File names are read too: a test called ``Page.eq9.test.tsx`` or
-``test_phase_c.py`` carries the plan step in its name.
+``--public-tree`` scans every directory that ships and every file at the
+repository root; nothing is exempt by location, this gate's own suite included
+(it assembles its planted identifiers at run time). File names are read too.
 
 Usage: ``check_internal_ids.py --public-tree`` or
 ``check_internal_ids.py <root> [<root> ...]``. Findings not in
-``internal_id_baseline.txt`` fail the run. Every baseline entry names an
-owner and an expiry, and an expired entry fails the run too — a suppression
-nobody re-reads is how a gap goes quiet for months. An entry whose line no
-longer carries the identifier fails the run as well: dead weight that
-pretends the list is shrinking while only its key rots. The baseline is
-maintained by hand — one line per live finding, and
-``internal_id_baseline_sizes.txt`` bumped to match; there is no write flag.
+``internal_id_baseline.txt`` fail the run. A baseline entry names its finding by
+file, identifier and line text, not line number, and needs an owner and an
+expiry; an expired entry, or one whose line lost the identifier, fails the run
+too. The baseline is kept by hand, with ``internal_id_baseline_sizes.txt`` bumped
+to match; there is no write flag.
 """
 
 from __future__ import annotations
@@ -62,23 +31,19 @@ from datetime import date
 from itertools import accumulate
 from pathlib import Path
 
-#: The one prefix the public tree may name. The maintainers' other prefixes
-#: are not published here: listing them would tell every reader what the
-#: private board is divided into, which is what this gate hides. They are
-#: read from a private file, first found of
+#: The one prefix the public tree may name. The private ones are not listed here
+#: (that would show how the board is divided); they are read from the first
+#: found of:
 #:
 #:   1. the path in ``INVENTARI_ID_PREFIXES``,
 #:   2. ``internal_id_prefixes.local`` next to this script (gitignored).
 #:
-#: One entry per line, ``#`` comments; an entry is a prefix, optionally
-#: followed by the longest number it is read with (``XX 3``). A checkout
-#: without either still catches ``INV-<number>``, which is what a clean
-#: public clone gets.
+#: One entry per line, ``#`` comments; an entry is a prefix, optionally followed
+#: by the longest number it is read with (``XX 3``). A checkout without either
+#: still catches ``INV-<number>``.
 #:
-#: The public prefix reads five digits, the width the board's numbering
-#: needs. A private prefix without a number of its own keeps
-#: ``_SHORT_DEFAULT``: its long tails are data (an asset code, a barcode),
-#: not task numbers.
+#: The public prefix reads five digits; a private one without its own limit reads
+#: ``_SHORT_DEFAULT``, as longer tails are data (an asset code, a barcode).
 _PUBLIC_PREFIXES = {'INV': 5}
 _SHORT_DEFAULT = 4
 _LOCAL_PREFIXES = Path(__file__).resolve().parent / 'internal_id_prefixes.local'
@@ -114,11 +79,9 @@ def load_prefixes(path: Path | None = None) -> dict[str, int]:
 
 
 def ticket_pattern(prefixes: dict[str, int]) -> re.Pattern[str]:
-    """A task number has no leading zero: ``INV-0042`` is a label code in a
-    fixture, not a ticket. The public prefix reads five digits, the width the
-    board's numbering needs; a prefix whose long tails are data (an
-    asset-code format, a barcode) is listed with a shorter limit and read
-    only up to it."""
+    """A task number has no leading zero (``INV-0042`` is a fixture's label code),
+    and each prefix is read only up to its digit limit.
+    """
     parts = [
         rf'\b{word}-[1-9]\d{{0,{digits - 1}}}\b'
         for word, digits in sorted(
@@ -130,13 +93,9 @@ def ticket_pattern(prefixes: dict[str, int]) -> re.Pattern[str]:
 
 _TICKET = ticket_pattern(load_prefixes())
 
-#: Internal plan vocabulary that points at the same private material, and
-#: paths into the private plans directory.
-#:
-#: Deliberately not here: a bare "Phase 1" / "Phase 2". Half of them describe
-#: an algorithm ("phase 1 claims the batch, phase 2 makes the call") and the
-#: other half a plan step, and a checker that cannot tell them apart trains
-#: people to write around it. The vocabulary below has no innocent reading.
+#: Internal plan vocabulary and paths into the private plans directory. A bare
+#: "Phase 1" is deliberately absent: it often describes an algorithm, which a
+#: checker cannot tell from a plan step.
 _PLAN_WORDS = re.compile(
     r'\b(?:Wave|WAVE|Fala|FALA)\s+\d'
     r'|\bFaza\s+[\dA-Z]'
@@ -156,9 +115,7 @@ _PLAN_WORDS = re.compile(
     r'|(?<![\w/])lessons\.md'
     # an ignore-file line that names the private directories themselves.
     r'|^\s*/?(?:plans|tasks)/?\s*$'
-    # any case: the plan files are named in prose too — a lowercase plan
-    # path sat in a .txt header for months because the pattern demanded
-    # capitals in the file name.
+    # any case: plan files are named in prose too.
     r'|(?<![\w/])plans/[A-Za-z0-9_-]+\.md'
     # the private lessons file, cited by path the same way.
     r'|(?<![\w/])tasks/lessons\.md'
@@ -169,39 +126,19 @@ _PLAN_WORDS = re.compile(
 )
 
 #: Every alternative of ``_PLAN_WORDS`` contains one of these (a decision
-#: record's name carries the year of its date). The
-#: pattern costs about a second per alternative over the million and a half
-#: lines of the tree, and this one search drops all but a few thousand of them
-#: before it runs. A new alternative needs its own word here.
+#: record's name carries its year); a new alternative needs its word here. The
+#: prefilter spares the slow pattern all but a few thousand lines.
 _PLAN_NEEDLE = re.compile(
     r'Wave|WAVE|Fala|FALA|Faza|Opcja|QA|Phase|AC|docs/|tasks|plans|lessons\.md|-20'
 )
 
-#: Every task number has a dash followed by a digit from one to nine, whatever
-#: the prefix. The search is a fraction of the cost of the ticket pattern's
-#: dozens of alternatives and drops nearly every line before it runs.
+#: Every task number has a dash and a non-zero digit: a cheap prefilter for the
+#: ticket pattern.
 _TICKET_HINT = re.compile(r'-[1-9]')
 
-#: Markdown and plain text sit in the public tree exactly like code: a
-#: README line or a baseline-file header is read by the same outsider, and
-#: two measured leaks (a task id in AGENTS.md, a private plan path in a
-#: .txt header) sat invisible for months because these suffixes were not
-#: here. The gate's own baseline is the one .txt that must stay unscanned —
-#: its lines ARE identifiers by design, every one of them.
-#:
-#: ``.yml`` joined the same way every suffix must — on a measured finding,
-#: not speculation: a task id sat in a comment in
-#: ``.github/workflows/ci.yml`` while the suffix filter skipped the file.
-#: Deliberately not here: structured data (.json, .sql, .csv). The measured
-#: carriers of prose are .md, .txt and .yml; a data format joins when it
-#: carries a finding — the way it stands, the scope is a decision this
-#: comment owns rather than an accident of history.
-#:
-#: Since the pre-publication audit the structured formats are read as well
-#: (.json, .toml, .ini, .yaml) together with the scripts and templates
-#: (.mjs, .cjs, .js, .sh, .html, .mako, .css, .cfg): the audit found ids in
-#: ``pyproject.toml``, a QA-surface JSON and a dozen build scripts, none of
-#: which a suffix list written for prose would ever open.
+#: Prose, code, config and template formats are all read, as identifiers have
+#: turned up in each. This gate's own baseline must stay unscanned: its lines
+#: are identifiers by design.
 _SUFFIXES = {
     '.py',
     '.ts',
@@ -223,8 +160,7 @@ _SUFFIXES = {
     '.css',
 }
 
-#: Suffixless files the scan reads by name: the ``Makefile`` is prose too,
-#: and it carried two ids while a filter that trusts suffixes skipped it.
+#: Suffixless files the scan reads by name.
 _SUFFIXLESS_FILES = {
     'Makefile',
     'Caddyfile',
@@ -250,8 +186,7 @@ _SKIP = (
     # generated or vendored, no prose of ours
     'package-lock.json',
     'uv.lock',
-    # the coverage run's report: gitignored, one line of ten megabytes that
-    # the plan pattern needed seconds to read
+    # the coverage report: gitignored, one ten-megabyte line, slow to scan
     'coverage.json',
 )
 #: A file name that carries a plan step: ``Page.eq9.test.tsx``,
@@ -273,14 +208,11 @@ _PUBLIC_DIRS = (
     'modules-workspace',
     '.devcontainer',
 )
-#: The roots that must exist: the rest are optional in a given checkout, but a
-#: container without ``frontend/`` would otherwise scan a third of the tree
-#: and report it clean.
+#: These roots must exist: a container without ``frontend/`` would otherwise
+#: report a third of the tree clean.
 _REQUIRED_PUBLIC_DIRS = ('backend', 'frontend', 'docs')
-#: Directories under docs/ that are gitignored and never reach publication
-#: — the same list check_docs_paths.py skips. They are absent from a fresh
-#: clone but present in a working tree, and a gate that changes colour with
-#: the operator's untracked files is not a gate.
+#: Gitignored directories under docs/, the list check_docs_paths.py also skips:
+#: the result must not depend on a checkout's untracked files.
 _DOCS_EXCLUDED_DIRS = frozenset(
     {'business', 'marketing', 'plans', 'reviews', 'superpowers', 'ux'}
 )
@@ -300,14 +232,10 @@ Hit = tuple[str, int, str, str]
 def _display(path: Path) -> str:
     """The path as the baseline spells it, independent of the checkout layout.
 
-    The baseline is a committed file, so its keys cannot depend on where the
-    checker ran. ``backend/`` prefixes anything under the backend directory,
-    which keeps them equal between a checkout at the repository root and the
-    container, where that directory is mounted at ``/app``. The same checkout
-    is mounted a second time at ``/repo`` (read-only, whole tree — see
-    docker-compose.yml), which the documents-and-tests scan walks too:
-    stripping that prefix keeps a container finding keyed the way the host
-    wrote it, instead of resurrecting every baselined line as new.
+    Anything under the backend directory is prefixed ``backend/``, though the
+    container mounts it at ``/app``. The ``/repo`` prefix of the second,
+    read-only mount (docker-compose.yml) is stripped, so container findings key
+    as the host wrote them.
     """
     resolved = path.resolve()
     try:
@@ -324,10 +252,8 @@ def _display(path: Path) -> str:
 
 
 def public_tree_roots(repo_root: Path | None = None) -> list[Path]:
-    """Every directory that ships, plus each file at the repository root.
-
-    ``make lint`` and the suite both call this, so the Makefile and the test
-    cannot drift apart the way two hand-kept root lists did.
+    """Every directory that ships, plus each file at the repository root. Shared
+    by ``make lint`` and the suite, so their root lists cannot drift.
     """
     root = repo_root or Path(os.environ.get('INVENTARI_REPO_ROOT') or _REPO_ROOT)
     missing = [name for name in _REQUIRED_PUBLIC_DIRS if not (root / name).is_dir()]
@@ -378,9 +304,8 @@ def _files_under(root: Path) -> Iterator[Path]:
 def _candidate_lines(text: str) -> list[tuple[int, str]]:
     """``(line number, line)`` for each line that may hold a finding.
 
-    One search over the whole text finds where the ticket hint and the plan
-    needle occur; only the lines around those places go on to the full
-    patterns. Searching line by line made a million and a half calls a scan.
+    The prefilters run once over the whole text, as searching line by line made a
+    million and a half calls a scan.
     """
     places = [match.start() for match in _TICKET_HINT.finditer(text)]
     places += [match.start() for match in _PLAN_NEEDLE.finditer(text)]
@@ -395,11 +320,8 @@ def _candidate_lines(text: str) -> list[tuple[int, str]]:
 def scan(roots: list[Path]) -> list[Hit]:
     """``(relative path, line number, the identifier, the line)`` for each hit.
 
-    A root may be a directory or a single file — the public documents
-    (AGENTS.md, README.md, the guides) are passed as files, and a file
-    feeds itself to the loop rather than expanding to nothing. A root
-    that does not exist is an error, never an empty scan: a checkout the
-    gate cannot see must fail the run, not report a smaller tree clean.
+    A root may be a directory or a single file. A root that does not exist is an
+    error, never an empty scan.
     """
     found: list[Hit] = []
     for root in roots:
@@ -433,10 +355,7 @@ def new_findings(roots: list[Path], baseline: set[str]) -> list[Hit]:
 
 
 def stale_entries(roots: list[Path], baseline: set[str]) -> list[str]:
-    """Baseline entries no live line matches, sorted.
-
-    An entry whose identifier has left the tree suppresses nothing and
-    hides nothing: the gate reports it, and the fix is deletion, not
+    """Baseline entries no live line matches, sorted; the fix is deletion, not
     renewal.
     """
     covered = {hit_key(hit) for hit in scan(roots)}
@@ -490,10 +409,8 @@ def load_baseline(path: Path | None = None) -> tuple[set[str], list[str]]:
 
         <path>:<identifier>:<line text> | owner=<who> | expires=<YYYY-MM-DD> | <reason>
 
-    Owner and expiry are mandatory and both are checked, the way the
-    architecture baselines check theirs. An entry that is malformed or past
-    its date suppresses nothing and is reported — a gate that cannot read
-    its own baseline must not report clean.
+    Owner and expiry are mandatory and checked. A malformed or expired entry
+    suppresses nothing and is reported.
     """
     path = path or _BASELINE
     if not path.exists():
@@ -518,45 +435,38 @@ def load_baseline(path: Path | None = None) -> tuple[set[str], list[str]]:
 
 # --- commit messages -------------------------------------------------------
 #
-# The history is published with the tree, so a commit message is read by the
-# same outsider as a comment. It describes what changed and why, in prose: no
-# task or plan identifier, no branch name, nothing that narrates who made the
-# change. A GitHub issue reference ("Fixes #12") and a commit hash name public
-# things and pass.
+# A commit message is published with the tree: no task or plan identifier, no
+# branch name, nothing about who made the change. A GitHub issue reference
+# ("Fixes #12") and a commit hash are public and pass.
 
-#: Words the maintainers keep out of the published history are read from a
-#: private file the way the prefixes above are, so the public tree does not
-#: list them: ``INVENTARI_PRIVATE_WORDS``, then ``internal_private_words.local``
-#: next to this script (gitignored). One regular expression per line, matched
-#: in any case; ``#`` starts a comment line. A checkout without the file
-#: checks identifiers and branch names only.
+#: Words kept out of the published history come from a private file:
+#: ``INVENTARI_PRIVATE_WORDS``, then ``internal_private_words.local`` next to
+#: this script (gitignored). One regular expression per line, matched in any
+#: case; ``#`` starts a comment line. Without it only identifiers and branch
+#: names are checked.
 _LOCAL_PRIVATE_WORDS = Path(__file__).resolve().parent / 'internal_private_words.local'
 
 #: Milestones of the private board (``m-101``).
 _MILESTONE = re.compile(r'\bm-\d+\b', re.IGNORECASE)
 #: A work branch, with or without its remote: ``fix/the-thing``,
-#: ``origin/feature/x``. The same token is a file path just as often
-#: (``docs/api/openapi.json``); ``_is_path`` tells the two apart.
+#: ``origin/feature/x``. ``_is_path`` tells these from file paths.
 _BRANCH_REF = re.compile(
     r'(?<![\w/.-])(?:origin/)?'
     r'(?:feature|feat|fix|bugfix|hotfix|chore|docs?|refactor|perf|test|spike|release)'
     r'/[\w.-]+(?:/[\w.-]+)*',
     re.IGNORECASE,
 )
-#: A branch the checkout knows is matched only when a separator makes it read
-#: as a branch (``staging-lane``, ``release/0.14``): a one-word name such as
-#: ``main`` or ``dev`` is an ordinary English word too, and matching it would
-#: read every "main screen" as a branch. The prefixed names ``_BRANCH_REF``
-#: reads stay there.
+#: A known branch is matched only when a separator makes it read as one
+#: (``release/0.14``): ``main`` or ``dev`` are ordinary words. Prefixed names are
+#: left to ``_BRANCH_REF``.
 _BRANCH_SEPARATOR = re.compile(r'[^\w]')
 _FILE_SUFFIX = re.compile(r'\.[A-Za-z]\w{0,5}$')
 #: The subject git writes for a merge when nobody wrote one.
 _GIT_MERGE_SUBJECT = re.compile(
     r'^merge\s+(?:commit|branch|remote-tracking|pull request)\b', re.IGNORECASE
 )
-#: ...and the one of them a branch gets every time it catches up with dev.
-#: Every branch does that, usually with ``--no-edit``, so the hook writes the
-#: prose for it instead of refusing the merge.
+#: ...and the one a branch gets each time it catches up with dev, for which the
+#: hook writes the prose instead of refusing the merge.
 _DEV_MERGE_SUBJECT = re.compile(
     r"^Merge (?:remote-tracking )?branch '(?:origin/)?dev'(?: of \S+)?(?: into \S+)?$"
 )
@@ -564,9 +474,8 @@ PROSE_DEV_MERGE = 'Merge the development line'
 _SCISSORS = '# ------------------------ >8 ------------------------'
 _GIT_MERGE_FINDING = "git's own merge subject, not prose"
 _BRANCH_FINDING = 'a branch name'
-#: What reads short of prose without making anything private public. The hook
-#: refuses it while a reword is free; after the push a reword rewrites
-#: published history, so the push-side check reports it and lets it through.
+#: Not private, only poor prose: the hook refuses it while a reword is free, the
+#: push-side check just reports it, as a reword would rewrite published history.
 _WORDING_ONLY = frozenset({_GIT_MERGE_FINDING, _BRANCH_FINDING})
 
 #: ``(what kind of thing, the text that is it)`` for each finding.
@@ -576,8 +485,7 @@ MessageFinding = tuple[str, str]
 def load_private_words(path: Path | None = None) -> re.Pattern[str] | None:
     """The private word list as one pattern, or None without a file.
 
-    A line that is not a valid expression fails loudly: a list that silently
-    dropped an entry would let exactly that word through.
+    An invalid expression fails loudly: a dropped entry would let its word through.
     """
     if path is None:
         path = _private_file('INVENTARI_PRIVATE_WORDS', _LOCAL_PRIVATE_WORDS)
@@ -605,11 +513,9 @@ def _is_path(token: str, repo_root: Path) -> bool:
 
 
 def load_branches(repo: Path | None = None) -> set[str]:
-    """The branch names the checkout knows, local and remote, unqualified.
-
-    A message can name a private working branch that carries no ``fix/``-style
-    prefix, and the same repository knows the name without the public tree
-    listing it. A checkout that is not a repository (or has no git) knows none.
+    """The branch names the checkout knows, local and remote, unqualified, so a
+    branch without a ``fix/``-style prefix is caught too. Empty without a
+    repository or git.
     """
     root = repo or _REPO_ROOT
     try:
@@ -643,10 +549,8 @@ def load_branches(repo: Path | None = None) -> set[str]:
 
 
 def _branch_reference(branches: Iterable[str]) -> re.Pattern[str] | None:
-    """One pattern for the branch names known here that read as a branch.
-
-    A name ``_BRANCH_REF`` already matches is left to it, so one token is not
-    reported twice.
+    """One pattern for the known branch names that read as a branch, less those
+    ``_BRANCH_REF`` already matches.
     """
     names = sorted(
         {
@@ -726,8 +630,8 @@ def check_commit_msg_file(
 ) -> int:
     """The ``commit-msg`` hook: refuse a message that is not prose.
 
-    git's default subject for catching a branch up with dev is replaced by
-    prose in place; anything else is refused with what to write instead.
+    git's default subject for catching a branch up with dev is replaced in place;
+    anything else is refused with what to write instead.
     """
     text = path.read_text(encoding='utf-8')
     first, _, rest = text.partition('\n')
@@ -813,9 +717,7 @@ def main() -> int:
     stale = stale_entries(roots, baseline)
 
     if not new and not problems and not stale:
-        # Entries and unique keys are different numbers when several lines
-        # share one content key; saying both keeps "the list is shrinking"
-        # measurable against either count.
+        # Several lines can share one content key, so report both counts.
         entries = sum(
             1
             for line in _BASELINE.read_text().splitlines()

@@ -1,40 +1,24 @@
 #!/usr/bin/env python3
 """Gate: a test must not hard-code a calendar date that "now" will overtake.
 
-A fixture such as ``expiry_date = '2027-01-31'`` reads as "far in the future"
-on the day it is written. On 2027-01-31 it silently turns into "in the past",
-and the test goes on passing or failing about something other than what its
-name says. Nothing marks that day in advance, so the gate looks for the
-literals instead.
+``expiry_date = '2027-01-31'`` silently turns from future into past, so the gate
+looks for such literals.
 
-What is flagged: an absolute date written in a test file — an ISO literal
-(``2027-01-31``, with or without a time) or a constructor call
-(``date(2027, 1, 31)``, ``datetime(2027, 1, 31, ...)``, ``new Date(2027, 0,
-31)``) — that falls on or after today. A date already in the past cannot
-become a time bomb: it stays in the past. A date in 2099 or later is a
-sentinel for "never" and is out of reach of any clock a test will see. The gate therefore only ever gets
-greener as the calendar moves; it never turns red on its own, and a literal
-that was fine yesterday is not reported today.
+Flagged: an absolute date in a test file — an ISO literal (with or without a
+time) or a constructor call (``date(2027, 1, 31)``, ``datetime(...)``,
+``new Date(2027, 0, 31)``) — on or after today. A past date stays past, and 2099
+or later is a sentinel for "never", so the clock alone never turns the gate red.
 
-What is not flagged is whatever lives in ``time-bomb-allowlist.json``: an entry
-names a file and a literal and carries a reason (a format or round-trip test
-that never compares with the clock, a sentinel such as 2099-01-01 that stands
-for "never"). An entry without a reason fails the gate. An entry covers every
-occurrence of that literal in that file, so line numbers drifting does not
-break it. An entry whose literal no longer fires is reported, not failed:
-it may have passed into the past, and the gate must not go red by the clock.
+``time-bomb-allowlist.json`` exempts a literal in a file (every occurrence) and
+requires a reason, such as a round-trip test that never reads the clock. An entry
+without one fails; an entry that no longer fires is only reported.
 
-The better fix is nearly always to write the date relative to the clock
-(``date.today() + timedelta(days=30)``, ``addDays(new Date(), 30)``); the
-allowlist is for the few places where a fixed date is the point.
+Prefer a date relative to the clock (``date.today() + timedelta(days=30)``,
+``addDays(new Date(), 30)``).
 
-A second rule covers the clock itself. A backend test file may not read it at
-import time — ``_TODAY = date.today()`` or ``datetime.now(UTC)`` in a module
-(or class) body, a decorator or a default argument. Python imports a test
-module at collection; the app stamps and judges by the clock when the request
-arrives. On a run that crosses midnight UTC the two disagree by a day and the
-test fails for no reason in the code. Read the clock inside the test or a
-helper function, where the call and the request are moments apart.
+Second rule: a backend test file may not read the clock at import time (module or
+class body, decorator, default argument). Collection and request can straddle
+midnight UTC and disagree by a day; read it in the test or a helper.
 
 Standard library only: it runs on the host, where ``make lint`` lives.
 
@@ -56,12 +40,10 @@ from typing import NamedTuple
 _ROOT = Path(__file__).resolve().parents[2]
 _ALLOWLIST = Path(__file__).with_name('time-bomb-allowlist.json')
 
-# Test files only, and every root a gate collects them from. Backend: what
-# pytest.ini's ``testpaths`` names — Python files under backend/tests, under
-# any ``tests`` directory inside backend/app (module-local suites), and
-# ``test_*.py`` beside the code. Frontend: ``*.test.ts(x)`` anywhere in src,
-# the ``*.test.mjs`` of the lint scripts, and everything under frontend/tests
-# (the Playwright specs and their helpers).
+# Test files only, in every root a gate collects them from. Backend: pytest.ini's
+# ``testpaths`` (backend/tests, any ``tests`` directory in backend/app, and
+# ``test_*.py`` beside the code). Frontend: ``*.test.ts(x)`` in src, the lint
+# scripts' ``*.test.mjs``, and all of frontend/tests.
 _SENTINEL_YEAR = 2099
 
 _BACKEND_TEST = re.compile(
@@ -120,10 +102,8 @@ def scan_text(path: str, text: str) -> list[Hit]:
 
 
 def _import_time_nodes(body: list[ast.stmt]) -> list[ast.AST]:
-    """The nodes Python evaluates while it imports a module with this body.
-
-    A function body waits for a call; its decorators and defaults do not. A
-    class body runs at once, so its statements count and are read the same way.
+    """The nodes Python evaluates while importing a module with this body: class
+    bodies, decorators and defaults, but not function bodies.
     """
     nodes: list[ast.AST] = []
     for stmt in body:

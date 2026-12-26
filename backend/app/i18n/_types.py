@@ -2,36 +2,25 @@ from typing import Literal, NotRequired, TypedDict, cast, get_args
 
 Language = Literal['en', 'pl', 'de', 'fr', 'es', 'pt', 'ru']
 
-#: The set of languages the backend speaks. Derived from the `Language`
-#: literal above — that literal is the single source of truth, and every
-#: other place that needs the set reads it from here (or from
-#: `app.i18n.SUPPORTED_LANGUAGES`, the same object) instead of keeping a
-#: copy of its own. A hand-kept second list is what drifts when a language
-#: is added.
+#: The set of languages the backend speaks, derived from the `Language` literal. Read
+#: it from here (or `app.i18n.SUPPORTED_LANGUAGES`) instead of keeping a copy.
 SUPPORTED_LANGUAGES: tuple[Language, ...] = cast(
     'tuple[Language, ...]', get_args(Language)
 )
 
-#: The languages that may ship below full coverage. Every other language is
-#: maintained: a change brings all of them and the gates require the full
-#: set. A community language is written by whoever speaks it, catches up in
-#: batches, and answers in English for any key it has not got yet — no change
-#: has to translate it. The frontend declares the same split in
-#: `frontend/src/i18n/languages.ts`; a parity gate holds the two together.
-#: A language joins this tuple when a speaker of it writes it, and the
-#: machinery is here so that it needs no new code.
+#: Languages that may ship below full coverage, answering in English for missing
+#: keys; no change has to translate them. All others are maintained and required by
+#: the gates. The frontend declares the same split in
+#: `frontend/src/i18n/languages.ts`, held together by a parity gate.
 COMMUNITY_LANGUAGES: tuple[Language, ...] = ('ru',)
 
-#: The languages every change must carry in full: what the gates, the parity
-#: tests next to a module's catalogs and the stock error catalog require.
+#: The languages every change must carry in full.
 MAINTAINED_LANGUAGES: tuple[Language, ...] = tuple(
     language for language in SUPPORTED_LANGUAGES if language not in COMMUNITY_LANGUAGES
 )
 
 
 class ErrorMessages(TypedDict):
-    """Type definition for error messages dictionary."""
-
     sales_order_not_found: str
     sales_order_line_not_found: str
     sales_price_not_found: str
@@ -807,9 +796,8 @@ class ErrorMessages(TypedDict):
     document_wms_receiving_active_few: NotRequired[str]
     document_confirm_invalid_status: str
     document_lines_need_stock_row: str
-    #: Counted-noun forms (see `service.get_plural_error_message`): the base
-    #: key is the many/other form, `_one`/`_few` the categories languages name
-    #: separately.
+    #: Counted-noun forms (`service.get_plural_error_message`): the base key is the
+    #: many/other form.
     document_lines_need_stock_row_one: NotRequired[str]
     document_lines_need_stock_row_few: NotRequired[str]
     document_receipt_lines_need_product: str
@@ -961,11 +949,8 @@ class ErrorMessages(TypedDict):
     validation_missing: str
     validation_string_too_long: str
     validation_string_too_short: str
-    #: Counted-noun forms, suffixed with the CLDR plural category the message
-    #: needs in that language (see `service.get_plural_error_message`). The
-    #: base key above is the form for the categories no language has to name
-    #: separately, so a language whose counted noun does not inflect carries
-    #: none of these.
+    #: Counted-noun forms by CLDR category (`service.get_plural_error_message`); the
+    #: base key covers categories a language does not name.
     validation_string_too_long_one: NotRequired[str]
     validation_string_too_long_few: NotRequired[str]
     validation_string_too_short_one: NotRequired[str]
@@ -1214,8 +1199,6 @@ class ErrorMessages(TypedDict):
 
 
 class ShoppingLabels(TypedDict):
-    """Type definition for shopping related labels."""
-
     default_name_template: str
     month_1: str
     month_2: str
@@ -1235,14 +1218,13 @@ class ShoppingLabels(TypedDict):
     suggestion_frequently_consumed: str
     #: The note a purchase order made from a shopping list starts with.
     po_note_from_list: str
-    #: A Grocy move's summary line for the shopping lists it brought, and the
-    #: clause for the entries an earlier move already brought.
+    #: A Grocy move's summary line for the shopping lists brought, and the clause
+    #: for entries an earlier move brought.
     grocy_lists_brought: str
     grocy_lists_skipped: str
 
 
-# Functional syntax because one symbol the catalogue carries — "fl oz" — is
-# not a valid Python identifier.
+# Functional syntax: "fl oz" is not a valid identifier.
 UnitLabels = TypedDict(
     'UnitLabels',
     {

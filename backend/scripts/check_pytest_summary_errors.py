@@ -1,10 +1,8 @@
 """Fail when the pytest summary line carries errors, not only failures.
 
-An ERROR at setup is not a failed test: the summary reads green to anyone
-filtering for "failed", and the exit code dies in whatever pipe the run was
-pushed through. The suite feeds this script the run's log; any summary line
-counting a non-zero number of errors fails the check, so a run whose tests
-did not execute cannot pass as if nothing happened.
+An ERROR at setup is not a failed test: a run filtered for "failed" reads green,
+and a pipe swallows the exit code. This reads the run's log and fails on a
+summary line counting one or more errors.
 """
 
 from __future__ import annotations
@@ -13,9 +11,7 @@ import re
 import sys
 from pathlib import Path
 
-# Only the double-ruled summary lines (===== 12 passed, 2 errors =====) —
-# test output and assertion messages may mention "1 error" in their own
-# lines without meaning the run carried one.
+# Only the ``=====`` summary lines: test output may mention "1 error" on its own.
 _SUMMARY_WITH_ERRORS = re.compile(r'^=+ .*[1-9][0-9]* errors?\b', re.MULTILINE)
 
 

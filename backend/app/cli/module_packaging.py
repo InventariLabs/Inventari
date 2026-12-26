@@ -1,13 +1,9 @@
 """
 Community module packaging — install and uninstall logic.
 
-Handles the full lifecycle of a community module package:
-  - Parsing module.yaml (unified cross-layer manifest)
-  - Copying backend/ and frontend/ trees into the correct in-tree locations
-  - Running AST safety validation before finalizing the copy
-  - Tracking state in backend/data/community_modules.json (deployment state,
-    outside the tracked tree)
-  - Reversible: rolls back copied files if validation fails
+Copies a package's ``backend/`` and ``frontend/`` trees into the tree, AST-validates
+the backend and rolls the copy back if it fails. Installed modules are tracked in
+backend/data/community_modules.json (deployment state, outside the tracked tree).
 """
 
 import json
@@ -60,10 +56,8 @@ def _is_git_source(source: str) -> bool:
 def _reject_option_like(value: str, label: str) -> None:
     """Refuse a value git would read as a flag.
 
-    ``git checkout --detach <rev>`` takes the rev positionally, and ``--`` is
-    not a fix there: it separates *pathspecs*, so ``checkout --detach -- <rev>``
-    treats the rev as a path and fails. Screening the input is the only place
-    this can be closed.
+    The input has to be screened: ``git checkout --detach -- <rev>`` would read the
+    rev as a path, so ``--`` cannot guard it.
     """
     if value.startswith('-'):
         raise OperatorError(f'{label} may not start with "-": {value!r}')
@@ -72,10 +66,8 @@ def _reject_option_like(value: str, label: str) -> None:
 def _clone_at_rev(source: str, rev: str, tmp: Path) -> None:
     """Clone *source* into *tmp* and check out exactly *rev*.
 
-    Tries a shallow clone of the ref first (works for tags and branches), and
-    falls back to a full clone plus checkout, which is the only thing that
-    works for a bare commit SHA on servers that refuse to serve arbitrary
-    objects.
+    Falls back from a shallow clone to a full one plus checkout, the only way to
+    reach a bare commit SHA on servers that refuse to serve arbitrary objects.
     """
     _reject_option_like(rev, 'Revision')
     _reject_option_like(source, 'Source')
@@ -102,9 +94,7 @@ def _clone_at_rev(source: str, rev: str, tmp: Path) -> None:
         text=True,
     )
     if checkout.returncode != 0:
-        # Not the checkout's stderr: an unknown rev makes git argue about a
-        # path argument to --detach, which reads as a problem the user never
-        # caused. Say what is missing and how to look, and stop there.
+        # Not git's stderr: for an unknown rev it complains about a path argument.
         raise OperatorError(
             f'Revision {rev!r} not found in {source}. '
             f'Check what the remote offers: git ls-remote --tags {source}'
@@ -114,15 +104,13 @@ def _clone_at_rev(source: str, rev: str, tmp: Path) -> None:
 def resolve_source(
     source: str, rev: str | None = None
 ) -> tuple[Path, bool, str | None]:
-    """Resolve *source* to a local Path.
+    """Resolve *source* (a local directory or a git URL) to a local Path.
 
-    Returns (path, is_tmp, commit) where is_tmp=True means the caller should
-    clean up, and *commit* is the SHA that was checked out (``None`` for local
-    directories). Supports local directory paths and git HTTPS/SSH URLs.
+    Returns (path, is_tmp, commit): the caller cleans up when is_tmp, and commit is
+    the checked-out SHA (``None`` for a directory).
 
-    A git source requires *rev*: installing whatever happens to be on the
-    default branch means two installs of "the same" module can differ, and
-    there is nothing to audit afterwards.
+    A git source requires *rev*: a default branch moves, so two installs could
+    differ and neither could be audited.
     """
     if _is_git_source(source):
         if not rev:
@@ -184,11 +172,9 @@ def install_module(
 def _refuse_on_an_image_only_install(done: str = 'installed') -> None:
     """Stop before anything is fetched when the module trees are not mounted.
 
-    ``docker-compose.images.yml`` runs the published images and mounts neither
-    module tree, so what an install or an upgrade writes lands in the
-    container's own layer and is gone at the next recreate, while the frontend
-    half has nowhere to go at all. A production backend with no frontend tree
-    is that stack.
+    ``docker-compose.images.yml`` mounts neither tree, so the backend half would be
+    gone at the next recreate and the frontend half has nowhere to go. A
+    production backend with no frontend tree is that stack.
     """
     if not uses_production_compose() or FRONTEND_MODULES_DIR.exists():
         return
@@ -236,18 +222,16 @@ def _check_install_guards(
         console.print(
             f"[red]✗ Module '{name}' is already installed (v{tracking[name]['version']}).[/]"
         )
-        # An uninstall is not a route between two versions: the default on_uninstall
-        # hook runs a DROP TABLE, so the upgrade path is the one that keeps the data.
+        # Not uninstall and reinstall: with --drop-data that drops the module's
+        # tables, while the upgrade keeps them.
         console.print(
             f'[red]  To move to another version: [bold]module upgrade <source>[/bold] '
             f'(keeps the data). To remove it: [bold]module uninstall {name}[/bold].[/]'
         )
         raise SystemExit(1)
 
-    # 5. Guard: in-tree collision, on either side. A module's frontend lands
-    # beside the core's own directories under frontend/src/modules/, and a
-    # tree already standing there is either the core's or a leftover nobody
-    # tracks — writing into it would overwrite files the install does not own.
+    # 5. Guard: in-tree collision, on either side. An existing directory is the
+    # core's or an untracked leftover, and must not be overwritten.
     if (BACKEND_MODULES_DIR / name).exists():
         console.print(
             f'[red]✗ Directory backend/app/modules/{name} already exists and is not tracked '
@@ -285,13 +269,9 @@ def _check_install_guards(
 def _merge_yaml_metadata_into_manifest(dest_backend: Path, meta: ModuleYaml) -> None:
     """Write module.yaml's identity fields into the copied manifest.json.
 
-    The registry reads manifest.json only, and the scaffold puts the fields the
-    author is told to edit (author, description, license, homepage) in
-    module.yaml — copying the backend tree verbatim dropped them, so every
-    community module introduced itself to the store as the core team with an
-    empty description. module.yaml wins wherever it says something ('unknown'
-    is the parser's placeholder for an absent author, not an author); the
-    manifest's own values stand otherwise.
+    The registry reads only manifest.json, while authors are told to edit these
+    fields in module.yaml. module.yaml wins where it says something ('unknown' is
+    the parser's placeholder for an absent author).
     """
     manifest_path = dest_backend / 'manifest.json'
     if not manifest_path.exists():
@@ -310,10 +290,9 @@ def _merge_yaml_metadata_into_manifest(dest_backend: Path, meta: ModuleYaml) -> 
 
 
 def _validate_copied_backend(dest_backend: Path) -> None:
-    """Run AST safety validation on the files that were just copied.
+    """Run AST safety validation on the copied files.
 
-    Called only after the caller has recorded the copy, so a failure here is
-    still rolled back.
+    Call only after the copy is recorded, so that a failure is rolled back.
     """
     console.print('  Running AST safety validation...')
     violations = _run_ast_validation(dest_backend)
@@ -323,9 +302,8 @@ def _validate_copied_backend(dest_backend: Path) -> None:
             console.print(f'    [red]- {v}[/]')
         raise RuntimeError('Safety validation failed')
 
-    # A package discovery cannot import is rejected at the next start, after
-    # the installer has said "installed successfully" — refused here instead,
-    # while the files can still be rolled back.
+    # Discovery would reject this at the next start, after "installed successfully";
+    # refuse while the files can still be rolled back.
     from app.cli.module_validator import validate_importable
 
     console.print('  Importing the backend package...')
@@ -338,9 +316,8 @@ def _validate_copied_backend(dest_backend: Path) -> None:
 
     console.print('  [green]✓ Backend validation passed.[/]')
 
-    # A deprecated method still works until its removal release — the
-    # install refuses nothing and names the migration debt the author
-    # owes, the same lines `module validate` reports.
+    # Deprecated methods work until their removal release, so they only warn, with
+    # the same lines as `module validate`.
     from app.cli.module_validator import (
         validate_deprecated_core_api,
         validate_manifest_icon,
@@ -350,13 +327,12 @@ def _validate_copied_backend(dest_backend: Path) -> None:
     for finding in validate_deprecated_core_api(dest_backend):
         console.print(f'  [yellow]![/] {finding}')
 
-    # An icon outside the catalogue's list is drawn as a generic package: the
-    # module installs, and the author is told which name to change.
+    # An unlisted icon only warns: it is drawn as a generic package.
     for finding in validate_manifest_icon(dest_backend):
         console.print(f'  [yellow]![/] {finding}')
 
-    # So is a permission action outside the vocabulary: the key works, and
-    # renaming it later means a migration over every organization's roles.
+    # An unknown permission action only warns: the key works, but renaming it later
+    # needs a migration over every organization's roles.
     for finding in validate_permission_actions(dest_backend):
         console.print(f'  [yellow]![/] {finding}')
 
@@ -364,14 +340,10 @@ def _validate_copied_backend(dest_backend: Path) -> None:
 def _refuse_unwritable_module_trees(*, backend: bool, frontend: bool) -> None:
     """Stop before copying when a mounted module tree is not writable.
 
-    The production compose file mounts these trees from the deployment
-    checkout, which belongs to whoever cloned it — ``root`` included — while
-    the installer runs as the image's ``appuser``. A raw ``EACCES`` halfway
-    through the copy names neither the cause nor the one command that fixes
-    it, so the refusal carries the remedy instead. The frontend tree is only
-    checked when it exists: a missing one has its own warning and a supported
-    backend-only install, and a directory the copy creates is checked through
-    its parent by the copy itself.
+    Production mounts the trees from the deployment checkout, owned by whoever
+    cloned it (``root`` included), while the installer runs as ``appuser``; the
+    refusal names the remedy. A missing frontend tree is not checked: it is a
+    supported backend-only install, with its own warning.
     """
     trees = [BACKEND_MODULES_DIR] if backend else []
     if frontend and FRONTEND_MODULES_DIR.exists():
@@ -405,8 +377,7 @@ def _copy_component(
     source_dir: Path, walked: list[Path], component: str, dest: Path
 ) -> None:
     """Copy the walked files of one half of the package (``backend`` or
-    ``frontend``) to *dest*, keeping their place inside that half. A
-    ``module.yaml`` is the package's description and never ships."""
+    ``frontend``) to *dest*. ``module.yaml`` never ships."""
     root = source_dir / component
     for path in walked:
         if (
@@ -422,13 +393,10 @@ def _copy_component(
 def stage_package_backend(package_dir: Path, into: Path) -> Path | None:
     """Lay a package's backend out under *into* the way ``module install`` does.
 
-    Under the name ``module.yaml`` gives it and with the files the install
-    copies (``package_walk``: no ``tests/``, no bytecode, no symlink), so
-    ``module validate`` reads an author's package as the installer and the
-    next start will — a package keeps its manifest in ``backend/``, where no
-    check that reads ``<name>/manifest.json`` looks. ``None`` for a package
-    that declares no backend half; a package the installer cannot read
-    raises ``OperatorError`` with the installer's reason.
+    Same name and same files, so ``module validate`` reads an author's package as
+    the installer will (checks look for ``<name>/manifest.json``, a package keeps
+    it in ``backend/``). ``None`` for a package with no backend half; an
+    unreadable package raises ``OperatorError`` with the installer's reason.
     """
     meta = _parse_module_yaml(package_dir)
     if not meta['components'].get('backend', True):
@@ -451,8 +419,8 @@ def _copy_module_files(
 ) -> tuple[bool, bool]:
     """Copy the declared components, rolling both back if either fails.
 
-    Returns which halves actually landed — the frontend one is skipped rather
-    than failed when the frontend tree is not mounted in this container.
+    Returns which halves landed; the frontend one is skipped, not failed, when the
+    frontend tree is not mounted.
     """
     _refuse_unwritable_module_trees(backend=has_backend, frontend=has_frontend)
     dest_backend = BACKEND_MODULES_DIR / name
@@ -461,14 +429,10 @@ def _copy_module_files(
     copied_frontend = False
 
     try:
-        # One enumeration for the digest and this copy (package_walk), so
-        # what was verified is — file for file — what lands on disk. Both
-        # halves drop tests/ (the author's workbench, not runtime code: a
-        # payload under backend/tests/ would land importable as
-        # app.modules.<name>.tests.<file>, and one under frontend/tests/
-        # would be collected by the repository's own vitest run) and
-        # __pycache__ bytecode; symlinks are refused at the walk. What the
-        # walk dropped is named below rather than left to be discovered.
+        # The digest and this copy share one walk (package_walk), so what was
+        # verified is what lands. It refuses symlinks and drops __pycache__ and
+        # tests/ (they would be importable, or collected by the repository's
+        # vitest run); what it dropped is named below.
         from ._module_signing import package_walk
 
         walked, dropped = package_walk(source_dir, meta)
@@ -490,16 +454,12 @@ def _copy_module_files(
             # 9. AST safety validation on the copied files
             _validate_copied_backend(dest_backend)
 
-            # The manifest is what the registry reads; the author's identity
-            # fields live in module.yaml. Landing inside the try keeps a
-            # manifest rewrite failure inside the rollback.
+            # Inside the try, so a failed manifest rewrite is rolled back too.
             _merge_yaml_metadata_into_manifest(dest_backend, meta)
 
         if has_frontend:
-            # The question is not whether a frontend/ tree exists somewhere but
-            # whether this process can write a module into it. On the dev stack
-            # docker-compose bind-mounts it; a deployment compose file does not,
-            # and there the install belongs on the host.
+            # Mounted by the dev compose file, not by a deployment one; there the
+            # install belongs on the host.
             if not FRONTEND_MODULES_DIR.exists():
                 console.print(
                     f'[yellow]⚠ The frontend module tree is not reachable from here '
@@ -536,17 +496,13 @@ def _print_next_steps(
 ) -> None:
     console.print('')
     console.print('[yellow]Next steps:[/]')
-    # The commands depend on the stack that ran the install, not on the one
-    # the author happens to use: the production frontend is nginx with no
-    # npm in it, and a bare `docker compose` there starts the development
-    # stack instead of the deployment.
+    # The commands depend on the stack that ran the install: production's frontend
+    # is nginx with no npm, and a bare `docker compose` there starts the dev stack.
     for command in deployment_steps(backend=copied_backend, frontend=copied_frontend):
-        # soft_wrap: a wrapped line is still copyable, but an operator reading
-        # it learns the wrong command boundary.
+        # soft_wrap: a wrapped line hides where a command ends.
         console.print(f'  {command}', soft_wrap=True)
     if frontend_missing:
-        # The work that is left belongs here, next to the work that is done —
-        # a warning printed further up scrolls past and reads as advice.
+        # Said last: a warning further up scrolls past.
         console.print(
             '  [yellow]This module ships screens that did not install, so it '
             'will run with no interface.[/]'
@@ -569,15 +525,10 @@ def _verify_package_signature(
 ) -> dict[str, str]:
     """Decide what this deployment thinks of the package's signature.
 
-    Runs before a single file is copied. Three outcomes, handled
-    separately on purpose: a verified signature records who signed it;
-    an *unsigned* package — no signature file at all — installs only
-    after the explicit switch, with the risk named; an *invalid*
-    verification (tampered content, untrusted key, unreadable signature)
-    is evidence of a problem, not the absence of one, and no switch
-    accepts it. ``signature_verified_at`` is written only for a verified
-    package — a timestamp on an unsigned record would describe a
-    verification that never happened.
+    Runs before any file is copied. A verified signature records the signer; an
+    unsigned package installs only with the explicit switch; a failed
+    verification (tampered, untrusted key, unreadable) no switch accepts.
+    ``signature_verified_at`` is written only for a verified package.
     """
     from ._module_signing import verify_module_signature
 
@@ -595,9 +546,8 @@ def _verify_package_signature(
 
     if result.outcome == 'invalid':
         if result.missing_trusted_keys:
-            # The package is signed and the content may be unmodified; this
-            # installation has no key to say either way. The publisher has
-            # nothing to fix — the operator has one line to add.
+            # The content may well be unmodified: the fix is the operator's (add a
+            # key), not the publisher's.
             console.print(
                 '[red]✗ Refusing to install: this deployment trusts no module '
                 "signing keys, so it cannot vouch for the publisher's "
@@ -660,8 +610,7 @@ def _do_install(
         meta = _parse_module_yaml(source_dir)
     except ValueError as exc:
         if not (source_dir / 'module.yaml').exists():
-            # The temp clone is gone by the time this prints — name the place
-            # the user pointed at, not the scratch directory it unpacked to.
+            # Name what the user pointed at: the temp clone is gone by now.
             at_rev = f' at revision {source_rev}' if source_rev else ''
             console.print(
                 f'[red]✗ module.yaml not found in {original_source}{at_rev}.[/]'
@@ -676,9 +625,7 @@ def _do_install(
         f"[blue]Installing module '[bold]{name}[/bold]' v{meta['version']}...[/]"
     )
 
-    # 1a. Signature verification — before a single file is copied, so a
-    # tampered package never reaches the AST validator, let alone the
-    # module tree.
+    # 1a. Signature verification, before any file is copied or validated.
     signature_record = _verify_package_signature(
         source_dir,
         meta,
@@ -717,9 +664,7 @@ def _do_install(
     )
     _save_tracking(tracking)
 
-    # A module that declared screens and did not get them is not installed —
-    # it is half installed, and the half that is missing is the one the user
-    # would have gone looking for.
+    # Declared screens that did not install make the install half done.
     frontend_missing = declares_frontend and not copied_frontend
 
     if frontend_missing:
@@ -740,9 +685,7 @@ def _do_install(
     )
 
     if frontend_missing:
-        # The backend half is on disk and tracked, so this is not a rollback —
-        # it is a job left unfinished, and a caller that scripts installs has
-        # to be able to tell the difference between that and a whole one.
+        # No rollback, but exit non-zero so scripts can tell this from a full install.
         raise SystemExit(1)
 
 
@@ -756,16 +699,12 @@ def uninstall_module(
 ) -> None:
     """Remove an installed community module.
 
-    By default this removes code, not data. The module's tables stay
-    exactly as they are, and what the uninstall would leave behind is
-    counted and printed first, so the operator decides with the numbers
-    in hand.
+    By default this removes code, not data: the module's tables stay, and what is
+    left behind is counted and printed before the operator confirms.
 
-    ``drop_data=True`` runs the module's ``on_uninstall`` hook, whose
-    default implementation downgrades the module's migrations to base —
-    ``DROP TABLE`` on every table the module owns, for every organization
-    on this installation. Dropping them is an explicit choice, confirmed by
-    typing the word ``data``, never a side effect of removing the code.
+    ``drop_data=True`` runs the ``on_uninstall`` hook, which by default downgrades
+    the module's migrations to base (``DROP TABLE`` on every table it owns, for
+    every organization), confirmed by typing ``data``.
     """
 
     # 1. Guard: not a core module
@@ -801,35 +740,27 @@ def uninstall_module(
         console.print('  Uninstall those modules first.')
         raise SystemExit(1)
 
-    # 4. What stays behind, counted while the module's files are still on
-    # disk (the table names come from its models) and before anything is
-    # asked of the operator.
+    # 4. What stays behind. Before any prompt, while the module's models (the
+    # source of the table names) are still on disk.
     _print_orphan_report(name, drop_data=drop_data)
 
-    # 5. Confirmation. Two different questions, because they have two
-    # different answers: removing code is reversible by reinstalling,
-    # dropping the tables is not reversible at all.
+    # 5. Confirmation: removing code is reversible, dropping tables is not.
     if not force:
         _confirm_uninstall(name, drop_data=drop_data)
     elif drop_data:
-        # --force skips the type-'data' gate; the operator gets told so
-        # BEFORE anything is removed, not in a summary line afterwards.
+        # --force skips the typed 'data' gate: say so BEFORE anything is removed.
         console.print(
             f"[red]--force: skipping the type-'data' confirmation. This will "
             f'DROP every table module {name!r} owns, with the data of every '
             f'organization on this installation. This cannot be undone.[/]'
         )
 
-    # 6. Run the module's on_uninstall hook BEFORE deleting files —
-    # only when the operator asked for the data to go. The default hook
-    # downgrades the module's migrations to base; a custom hook may add
-    # its own cleanup. A hook failure aborts the uninstall so the files
-    # and the database stay consistent.
+    # 6. Run on_uninstall BEFORE deleting files, and only when the data is to go.
+    # A hook failure aborts the uninstall, keeping files and database consistent.
     dest_backend = BACKEND_MODULES_DIR / name
     dest_frontend = FRONTEND_MODULES_DIR / name
-    # Removing the files needs the same write access as installing them. Check
-    # before the on_uninstall hook: a data drop that runs and then cannot
-    # remove the code leaves the module half-uninstalled.
+    # Check write access before the hook: a data drop followed by a failed delete
+    # leaves the module half-uninstalled.
     if dest_backend.exists() or dest_frontend.exists():
         _refuse_unwritable_module_trees(
             backend=dest_backend.exists(), frontend=dest_frontend.exists()
@@ -840,11 +771,8 @@ def uninstall_module(
     module_tables: list[str] = []
     tables_left: list[str] | None = None
     if drop_data and entry.get('has_backend', True) and dest_backend.exists():
-        # Named while the files are still on disk. After the hook they are
-        # how the summary asks the database what the drop actually did —
-        # the hook's return value only says it came back without an
-        # exception, which a downgrade that skipped or dropped nothing
-        # also does.
+        # Collected before the hook: the summary checks the database for them, as a
+        # hook that returns cleanly may have dropped nothing.
         module_tables = sorted(_module_table_names(name))
         tables_dropped = _run_on_uninstall_hook(name)
         hook_skipped = not tables_dropped
@@ -864,13 +792,9 @@ def uninstall_module(
     del tracking[name]
     _save_tracking(tracking)
 
-    # 9. Forget the installation record, so installing this module again is
-    # an installation and not a no-op. The registry decides whether to run
-    # ``on_install`` by comparing the module's version against this row; a
-    # row left behind means a reinstall of the same version runs no install
-    # hook at all — no seed, no defaults, no per-module setup — while the
-    # entrypoint's ``db upgrade-modules`` quietly recreates the tables. The
-    # module comes back looking installed and behaving like it never was.
+    # 9. Forget the installation record. The registry runs ``on_install`` only when
+    # the version differs from this row, so a stale row means a reinstall gets no
+    # seed or defaults while ``db upgrade-modules`` recreates the tables.
     _forget_installation_record(name)
 
     console.print(f'\n[green]✓ Module [bold]{name}[/bold] uninstalled.[/]')
@@ -896,26 +820,18 @@ def _print_drop_summary(
     tables_left: list[str] | None,
     tables_dropped: bool,
 ) -> None:
-    """Speak about the drop the way the schema, not the hook, answered.
+    """Report the drop from what was checked in the schema, not from the hook.
 
-    "The hook ran" is not evidence of a drop — a skipped downgrade and an
-    empty ``downgrade()`` both return without an exception — so every
-    branch here is derived from what was actually checked, and a claim
-    nobody checked stays unspoken.
+    A skipped downgrade or an empty ``downgrade()`` returns cleanly, so a claim
+    nobody verified is not made.
 
-    The tables-survive branch keeps a green exit on purpose: the files are
-    already gone, so a non-zero exit would change nothing on disk or in
-    the database, while the operator still gets the truth, the named
-    survivors, and the command to finish the job by hand. Exit codes
-    answer "did the uninstall complete"; this summary answers "what did
-    it actually do".
+    Surviving tables still exit 0: the files are already gone, and the exit code
+    says the uninstall completed; the summary names the survivors and the command
+    to finish by hand.
     """
     if drop_data and hook_skipped:
-        # The files are gone but the hook never ran: the module was not in
-        # the registry (a rejected import, typically a broken module.py),
-        # so its migration downgrade — the thing that drops the tables —
-        # did not happen either. Claiming "dropped" here would contradict
-        # the database two lines below the promise.
+        # The module was not in the registry (typically a broken module.py), so its
+        # migration downgrade did not run.
         console.print(
             '[yellow]Its tables and their data were NOT dropped: the module '
             'never loaded into the registry, so the drop-hook could not run. '
@@ -924,20 +840,15 @@ def _print_drop_summary(
             'hand with `python manage.py db`.[/]'
         )
     elif drop_data and tables_left is None and module_tables:
-        # The hook ran, but the schema could not be read afterwards, so
-        # the drop is unverified. Saying "dropped" here would celebrate
-        # something nobody checked.
+        # The schema could not be read, so the drop is unverified.
         console.print(
             '[yellow]The drop-hook ran, but the summary could not read the '
             "schema to verify the drop. Check the module's tables by hand "
             'with `python manage.py db` before reinstalling.[/]'
         )
     elif drop_data and tables_left:
-        # The hook ran clean, but the database still holds tables the
-        # module owns: a missing migrations directory skips the downgrade
-        # quietly and an empty downgrade() drops nothing, both returning
-        # without an exception. The operator asked for the data to go —
-        # the summary names what actually survived it.
+        # A missing migrations directory or an empty downgrade() drops nothing
+        # without raising: name what survived.
         console.print(
             f'[yellow]The drop-hook ran, but {len(tables_left)} of its table(s) '
             f'are still in the database: {", ".join(tables_left)}. The '
@@ -945,23 +856,18 @@ def _print_drop_summary(
             'with `python manage.py db` before reinstalling.[/]'
         )
     elif drop_data and tables_dropped and module_tables:
-        # The set is named and the schema says it is gone — the one shape
-        # where "dropped" is a claim somebody verified.
+        # Named tables, verified gone: the only case that says "dropped".
         console.print('[yellow]Its tables and their data were dropped.[/]')
     elif drop_data and tables_dropped:
-        # The hook ran, but no table names were ever collected (the
-        # collector reads __tablename__ and create_table, not every way a
-        # migration can make a table). "Dropped" about a set nobody could
-        # list verifies nothing — the claim is withheld, not softened.
+        # No table names were collected (only __tablename__ and create_table are
+        # read), so "dropped" would verify nothing.
         console.print(
             '[yellow]The drop-hook ran, but the module owns no tables this '
             'tool could name, so the drop is unverified. Check what remains '
             'by hand with `python manage.py db` before reinstalling.[/]'
         )
     elif drop_data:
-        # The backend files were already gone, so no hook ran and no table
-        # was touched. Saying "dropped" here was a lie the operator could
-        # only catch by checking the database afterwards.
+        # The backend files were already gone, so no hook ran.
         console.print(
             "[yellow]Its tables were not touched: the module's backend files "
             'were already gone, so there was nothing to run the drop against. '
@@ -977,21 +883,16 @@ def _print_drop_summary(
 def _print_orphan_report(name: str, *, drop_data: bool) -> None:
     """Print what this uninstall leaves behind (or is about to destroy).
 
-    The counts are the same either way; what changes is what they mean.
-    Without ``--drop-data`` they are what survives, and the report is
-    reassurance plus a to-do list. With it, the module's own tables are
-    what is being dropped, and the rest still survives — orphaned, this
-    time for real, because the code that could interpret it is gone.
+    With ``--drop-data`` the module's own tables are dropped; the rest still
+    survives, orphaned, because the code that read it is gone.
     """
     from ._module_orphans import collect_orphans
 
     report = collect_orphans(name)
     groups = list(report.groups)
     if report.failures:
-        # An unchecked report and an empty one are different answers, and
-        # the operator decides whether to add --drop-data on the strength
-        # of this line. It said "No stored data was found" when the probe
-        # had never run, which is the one thing the line must not do.
+        # A failed probe must not read as "No stored data was found": the operator
+        # decides about --drop-data from this.
         console.print(
             f"[red]Could not check what module '{name}' leaves behind: a "
             'check failed. That is not the same as the module having '
@@ -1026,8 +927,7 @@ def _print_orphan_report(name: str, *, drop_data: bool) -> None:
         console.print('[red]--drop-data will destroy, for every organization:[/]')
         _lines(doomed, dropped=True)
     if surviving:
-        # The flag drops the module's schema and nothing else. Everything
-        # here outlives it, and now without the code that could read it.
+        # The flag drops only the module's schema.
         console.print('[yellow]Left behind even with --drop-data:[/]')
         _lines(surviving)
     console.print('')
@@ -1036,11 +936,8 @@ def _print_orphan_report(name: str, *, drop_data: bool) -> None:
 def _confirm_uninstall(name: str, *, drop_data: bool) -> None:
     """Ask before removing, and ask differently when data is at stake.
 
-    A yes/no prompt is the right weight for "remove the code". It is the
-    wrong weight for "drop every table this module owns, for every
-    organization on this installation", which is why that one is not a
-    yes/no at all: the operator types the word ``data``, which cannot be
-    hit by reflex or by a stray newline in a script.
+    Dropping tables (every organization) takes the typed word ``data``, which a
+    reflex or a stray newline in a script cannot produce.
     """
     import typer
 
@@ -1068,11 +965,9 @@ def _confirm_uninstall(name: str, *, drop_data: bool) -> None:
 def _forget_installation_record(name: str) -> None:
     """Delete the ``module_installations`` row for *name*.
 
-    Without this, the row outlives the module and the next install of the
-    same version is read as "already installed": ``on_install`` never
-    runs. The row is bookkeeping about an absent module, so
-    it goes with the module. A database that cannot be reached is a
-    warning and not a failed uninstall — the files are already gone.
+    A leftover row makes a reinstall of the same version skip ``on_install``. An
+    unreachable database is a warning, not a failed uninstall: the files are
+    already gone.
     """
     from sqlalchemy.exc import SQLAlchemyError
 
@@ -1104,9 +999,7 @@ def _forget_installation_record(name: str) -> None:
 def _module_table_names(name: str) -> set[str]:
     """Tables the module owns, read from its models and migrations.
 
-    Collected while the module's files are still on disk — after the
-    uninstall there is nothing left to read them from, and they are what
-    the summary checks the database against.
+    Call while its files are still on disk.
     """
     from app.core.architecture_lint._quality_checks import (
         _collect_module_tablenames,
@@ -1118,10 +1011,7 @@ def _module_table_names(name: str) -> set[str]:
 def _tables_still_present(table_names: list[str]) -> list[str] | None:
     """Which of the module's tables the database still holds.
 
-    Asked after the drop-hook ran, because the hook's return value only
-    says it came back without an exception. ``None`` means the schema
-    could not be read at all — the caller then refuses to claim a drop
-    it did not verify.
+    ``None`` means the schema could not be read, so no drop may be claimed.
     """
     from sqlalchemy import create_engine, inspect
     from sqlalchemy.exc import SQLAlchemyError
@@ -1145,15 +1035,10 @@ def _tables_still_present(table_names: list[str]) -> list[str] | None:
 
 
 def _run_on_uninstall_hook(name: str) -> bool:
-    """Invoke the module's ``on_uninstall`` hook.
+    """Invoke the module's ``on_uninstall`` hook (by default: migrations down to base).
 
-    The default hook downgrades the module's Alembic migrations to base.
-    A hook failure aborts the uninstall (files are left in place) so the
-    module code and the database schema stay consistent.
-
-    Returns whether the hook actually ran — ``False`` when the module
-    never made it into the registry, which is exactly the case where the
-    drop did not happen and the summary must not claim it did.
+    A failure aborts the uninstall, leaving the files. Returns ``False`` when the
+    module is not in the registry: the hook did not run and nothing was dropped.
     """
     from app.core.context import ModuleContext
     from app.core.events import event_bus
@@ -1166,9 +1051,7 @@ def _run_on_uninstall_hook(name: str) -> bool:
             f'[yellow]⚠ Module {name!r} not found in the registry — '
             f'skipping on_uninstall hook.[/]'
         )
-        # The caller must know the hook did not run: its summary says
-        # whether the tables were dropped, and only this boolean connects
-        # that sentence to what actually happened.
+        # The summary must not claim a drop.
         return False
 
     console.print('  Running on_uninstall hook (migration downgrade)...')

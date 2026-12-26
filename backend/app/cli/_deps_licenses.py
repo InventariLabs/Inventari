@@ -1,17 +1,12 @@
 """Licence classification for declared dependencies.
 
-This answers "what did we install". Without it, nothing reads the licences of
-what the manifests declare, and a GPL package listed as a runtime dependency
-in ``pyproject.toml`` passes unnoticed.
+Checks the licences of what the manifests declare, limited to what ships: the
+backend runtime set (``uv export --no-dev`` intersected with installed metadata)
+and the frontend production tree (``npm ls --omit=dev``). Dev dependencies are
+never distributed, so they cannot block a release.
 
-Scope is what actually ships. Backend: the runtime set from
-``uv export --no-dev`` intersected with installed distribution metadata.
-Frontend: the production tree from ``npm ls --omit=dev``. Dev dependencies are
-never distributed, so they must not be able to block a release.
-
-Multiple licences on one package are read as alternatives ("MIT or GPL" means
-we may take MIT), which is what a list of PyPI classifiers and an SPDX ``OR``
-both mean. An SPDX ``AND`` is the opposite and every part has to pass.
+Several licences on one package are alternatives ("MIT or GPL"), as PyPI
+classifiers and SPDX ``OR`` mean; with SPDX ``AND`` every part has to pass.
 """
 
 from __future__ import annotations
@@ -44,8 +39,8 @@ ALLOWED = {
     'Zlib',
 }
 
-# Copyleft or source-available: incompatible with a commercial licence, or not
-# open source at all. A hit here fails the gate.
+# Copyleft or source-available: incompatible with a commercial licence, or not open
+# source. A hit fails the gate.
 BLOCKED = {
     'AGPL-3.0',
     'BUSL-1.1',
@@ -59,8 +54,8 @@ BLOCKED = {
     'SSPL-1.0',
 }
 
-# Usable, but only under conditions somebody has to have decided on: dynamic
-# linking for LGPL, attribution for CC-BY, per-file copyleft for MPL-1.1.
+# Usable only under conditions somebody has decided on (LGPL dynamic linking, CC-BY
+# attribution, MPL-1.1 per-file copyleft).
 REVIEW = {
     'CC-BY-4.0',
     'LGPL',  # version left unstated by the metadata
@@ -71,8 +66,7 @@ REVIEW = {
     'UNKNOWN',
 }
 
-# Packages whose metadata cannot be trusted at face value. Every entry needs a
-# reason — a bare name here is an unexplained hole in the gate.
+# Packages whose metadata cannot be taken at face value. Every entry needs a reason.
 EXCEPTIONS: dict[str, tuple[str, str]] = {
     'qrcode': (
         'BSD-3-Clause',
@@ -91,8 +85,8 @@ EXCEPTIONS: dict[str, tuple[str, str]] = {
     ),
 }
 
-# Ordered longest-first so "LGPLv2+" is not read as "GPL" and "MPL 1.1" is not
-# read as "MPL-2.0". First match wins.
+# Ordered so "LGPLv2+" is not read as "GPL", nor "MPL 1.1" as "MPL-2.0". First match
+# wins.
 _ALIASES: tuple[tuple[str, str], ...] = (
     ('AFFERO GENERAL PUBLIC', 'AGPL-3.0'),
     ('AGPL', 'AGPL-3.0'),
@@ -102,8 +96,7 @@ _ALIASES: tuple[tuple[str, str], ...] = (
     ('LGPL-3', 'LGPL-3.0'),
     ('LGPLV2', 'LGPL-2.1'),
     ('LGPL-2', 'LGPL-2.1'),
-    # Version left unstated (psycopg2 says only "LGPL with exceptions") — do
-    # not invent one.
+    # psycopg2 states no version ("LGPL with exceptions"): do not invent one.
     ('LESSER GENERAL PUBLIC', 'LGPL'),
     ('LGPL', 'LGPL'),
     ('GENERAL PUBLIC LICENSE V3', 'GPL-3.0'),
@@ -131,8 +124,7 @@ _ALIASES: tuple[tuple[str, str], ...] = (
     ('CDDL', 'CDDL-1.0'),
     ('MIT-CMU', 'MIT-CMU'),
     ('CMU', 'MIT-CMU'),
-    # MIT-0 (cffi) drops the attribution clause; reading it as plain MIT would
-    # state a stricter licence than the one the package ships under.
+    # MIT-0 (cffi) has no attribution clause, so must not be read as MIT.
     ('MIT-0', 'MIT-0'),
     ('MIT', 'MIT'),
     ('APACHE', 'Apache-2.0'),
@@ -209,17 +201,16 @@ def _verdict_for(licence: str) -> str:
         return 'blocked'
     if licence in REVIEW:
         return 'review'
-    # Something nobody has classified yet. Blocking would break the build on
-    # every newly-published licence name; passing it silently is how the last
-    # gate missed a GPL package. So: a decision, from a human.
+    # Unclassified: blocking would break on every new licence name, passing silently
+    # would miss a GPL package, so a human decides.
     return 'review'
 
 
 def classify(licences: list[str], *, conjunctive: bool = False) -> str:
     """Return the verdict for a set of licence identifiers.
 
-    Alternatives (the default) pass on the best option available; a conjunctive
-    set has to satisfy every part.
+    Alternatives (the default) pass on the best option; a conjunctive set must pass
+    every part.
     """
     if not licences:
         return 'review'
@@ -310,8 +301,7 @@ def collect_backend(backend_dir: Path) -> list[Dependency]:
                 c for c in (meta.get_all('Classifier') or []) if c.startswith('License')
             ]
             free_text = (meta.get('License') or '').strip()
-            # A whole licence body is sometimes pasted into the field; only the
-            # first line can carry a name.
+            # Sometimes a whole licence text is pasted: only line one can be a name.
             free_text = free_text.splitlines()[0] if free_text else ''
             raw = ' | '.join(classifiers) or free_text
             candidates = [normalize_licence(c) for c in classifiers]
@@ -356,8 +346,7 @@ def collect_frontend(frontend_dir: Path) -> list[Dependency]:
     """Read licences of the frontend production tree from ``npm ls``."""
     out = _run(['npm', 'ls', '--omit=dev', '--all', '--parseable'], frontend_dir)
     found: list[Dependency] = []
-    # Keyed by name *and* version: npm legitimately installs two versions of
-    # the same package at different depths, and both are shipped.
+    # By name *and* version: npm ships two versions of a package at different depths.
     seen: set[tuple[str, str]] = set()
 
     for line in out.splitlines():

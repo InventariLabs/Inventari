@@ -1,9 +1,4 @@
-"""FREEZER category seed data for the Food & Home profile.
-
-Pure data — no DB access. The orchestrator
-:mod:`app.seed_profiles._food_home_categories` imports
-``FREEZER_CATEGORIES`` and persists the rows.
-"""
+"""FREEZER category seed data for the Food & Home profile. No DB access."""
 
 from typing import Any
 

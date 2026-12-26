@@ -1,64 +1,30 @@
 #!/usr/bin/env python3
 """Gate: lines this branch changed must be covered by the test suite.
 
-The line is drawn at changed lines, not at the global percentage: a global floor
-lets whole modules land untested because an old, heavily covered half of the
-tree pays for them. CI enforced this with
+Changed lines rather than a global percentage, which lets untested modules hide
+behind well-covered old code. ``diff-cover`` cannot run where the report is made
+(the backend container has no usable ``.git``), so the container writes the
+report and this script reads it on the host, through the ``./backend:/app``
+mount.
 
-    uv run diff-cover coverage.xml --compare-branch=origin/dev --fail-under=80
+It reads the JSON report (``--cov-report=json``): standard library only, and its
+file keys are relative to the tree the suite ran in.
 
-and nothing enforced it locally. ``diff-cover`` is still a dev dependency
-(``backend/pyproject.toml``), but it cannot run where the coverage report is
-produced: the backend container mounts ``./backend`` at ``/app`` and holds no
-``.git`` — and in a checkout made by ``git worktree``, ``.git`` is a file
-naming an absolute *host* path — while
-``diff_cover.git_path.GitPathTool.set_cwd`` shells out to
-``git rev-parse --show-toplevel`` unconditionally. It dies before it
-reads the report, even when handed a ready-made diff with ``--diff-file``. The
-host has git but no usable uv or diff-cover. So the work is split: the container
-writes the report, this script reads it where git is, and both halves see the
-same tree through the ``./backend:/app`` mount.
+WHAT IS COMPARED, as ``diff-cover`` does:
 
-The report is the JSON one (``--cov-report=json``) rather than the XML one CI
-used, for a reason worth naming: it is read with the standard library alone,
-needs no XML parser, and its file keys are already relative to the tree the
-suite ran in — where the XML report's paths are stated against a ``<source>``
-directory that then has to be mapped back.
+- Three-dot diff: from ``git merge-base <base> HEAD`` to the working tree, so an
+  uncommitted edit is judged against a report of the same bytes.
+- Only *added* lines count.
+- An added line whose code (without its trailing comment) equals a line its hunk
+  removed is a comment edit and carries no verdict. Each removed line excuses one
+  added line, so a duplicated statement still counts.
+- A changed line counts only when the report lists it.
+- No measurable changed line is not a failure.
 
-WHY NOT MOUNT THE GIT DIRECTORY INSTEAD. That would mean giving the container a
-repository whose paths answer ``git diff`` the way the report's keys do: either
-mounting a worktree pointer file that names a host path, or hard-coding a
-sibling-directory layout into ``docker-compose.yml``.
-
-WHAT IS COMPARED. Deliberately faithful to ``diff-cover``:
-
-- Three-dot diff — ``git merge-base <base> HEAD``, then ``git diff`` from there
-  — matching diff-cover's default ``--diff-range-notation=...`` and CI's
-  ``--compare-branch``. The far end is the working tree rather than HEAD, so an
-  edit made since the last commit is judged against a report that describes the
-  same bytes; on a clean checkout the two are identical.
-- Only *added* lines count. Removed lines are not the author's debt.
-- An added line whose code — the line without its trailing comment — equals a
-  line its hunk removed is a comment edit, not new code, and carries no
-  verdict, the way a comment line carries none. Without this, rewording the
-  ``noqa`` reason on an ``except`` line no test reaches reads as an uncovered
-  change. Each removed line excuses one added line, so a statement duplicated
-  under a new comment still counts.
-- A changed line counts only when the report lists it. A line the report does
-  not mention — a comment, a blank line, a branch that never executes — carries
-  no verdict either way.
-- No measurable changed line is not a failure; it is a run with nothing to say.
-
-WHERE IT IS STRICTER. A changed Python file under the covered source tree that
-the report does not describe at all is an error, not silence. ``--cov=app``
-makes coverage.py list every file under ``app/``, imported or not, so a changed
-``app/*.py`` missing from the report means the report predates the change — and
-reading a stale report would let exactly the new, untested code this gate
-exists for pass unseen. A changed Python file newer than the report itself is
-refused for the same reason. A missing report is likewise an error, never a
-pass. Non-Python files under ``app/`` (baseline lists, snapshots) are exempt:
-coverage never describes them, so demanding a verdict for one would make every
-change to a data file look like a stale report.
+WHERE IT IS STRICTER. A changed ``app/*.py`` the report does not describe is an
+error (``--cov=app`` lists every file, so the report predates the change), as are
+a changed Python file newer than the report and a missing report. Non-Python
+files under ``app/`` are exempt, as coverage never describes them.
 """
 
 from __future__ import annotations
@@ -105,15 +71,9 @@ def git(*args: str) -> str:
 def changed_lines(compare_branch: str) -> dict[str, set[int]]:
     """Lines added on this branch, per path relative to ``backend/``.
 
-    The range is the merge base to the *working tree*, not to HEAD: the
-    coverage report describes the files on disk, and comparing it against lines
-    committed somewhere else would judge a change and a report that describe
-    different bytes — an edit made after the last commit would be invisible.
-    On a clean checkout this is exactly the commit range CI compared. Untracked
-    files are not in the diff; `git add` them first.
-
-    Only the backend tree is returned: the coverage report describes that tree,
-    and a diff path it cannot name is not its business.
+    From the merge base to the *working tree*, not HEAD, as the report describes
+    the files on disk. Untracked files are not in the diff: `git add` them first.
+    Only the backend tree is returned, which the report describes.
     """
     base = git('merge-base', compare_branch, 'HEAD').strip()
     if not base:
@@ -127,9 +87,8 @@ def changed_lines(compare_branch: str) -> dict[str, set[int]]:
 def added_lines(diff: str) -> dict[str, set[int]]:
     """New-file line numbers of the lines a ``-U0`` diff adds, minus comment edits.
 
-    A hunk is read by the counts its header declares, so a removed line that
-    starts with ``--`` or an added one that starts with ``++`` is never taken
-    for a file header.
+    A hunk is read by its header's counts, so a line starting ``--`` or ``++`` is
+    never taken for a file header.
     """
     changed: dict[str, set[int]] = {}
     current: set[int] | None = None
@@ -185,9 +144,8 @@ def _code(line: str) -> str:
     """The line without its trailing comment, as Python's tokenizer sees it.
 
     A ``#`` inside a string literal is code. A line the tokenizer cannot read
-    on its own — one that opens a bracket or a multi-line string — is returned
-    whole, so it is excused only by an identical removed line: such a comment
-    edit is still judged, as it was before comments were set aside.
+    alone (it opens a bracket or multi-line string) is returned whole, so only an
+    identical removed line excuses it.
     """
     try:
         for token in tokenize.generate_tokens(iter([line]).__next__):
@@ -202,13 +160,8 @@ def read_coverage(path: Path) -> tuple[dict[str, dict[str, set[int]]], tuple[str
     """Return ``(measured lines under backend/, described top-level roots)``.
 
     ``measured`` is ``{path relative to backend/: {'covered': set, 'missed':
-    set}}``, read from the JSON report ``--cov-report=json`` writes. Its file
-    keys are already relative to the directory the suite ran in — the backend
-    tree — so they line up with the diff paths directly.
-
-    The roots are the top-level directories the report describes (``app/`` for
-    ``--cov=app``). A changed file beneath one of them has to appear in the
-    report, which is how a report written before the change is caught.
+    set}}``. The roots are the top-level directories the report describes
+    (``app/``); a changed file beneath one must appear in the report.
     """
     try:
         data = json.loads(path.read_text(encoding='utf-8'))
@@ -298,15 +251,9 @@ def check_freshness(
 ) -> None:
     """Refuse to judge a change with a report written before it.
 
-    The report is line-numbered data, so a report from before the edit simply
-    does not mention the new lines — and lines it does not mention carry no
-    verdict. Reading it anyway would answer green for the one thing this gate
-    exists to catch. The report is written after the suite; a changed source
-    file newer than it means the order was broken.
-
-    Only files the report has something to say about are checked — Python under
-    a described root. Editing a backend script, or a data file beside one, is
-    not a reason to re-run the suite.
+    Such a report does not mention the new lines, so they would carry no verdict.
+    Only Python under a described root is checked; editing a backend script or a
+    data file needs no new suite run.
     """
     if not roots:
         return

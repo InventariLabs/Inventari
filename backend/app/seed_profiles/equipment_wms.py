@@ -1,15 +1,9 @@
 """
-Equipment / WMS seed profile.
+Equipment / WMS seed profile: storage location types for equipment tracking
+(behavior_mode STOCK/NONE).
 
-Contains:
-  - WMS-oriented storage types with neutral behavior_mode (STOCK/NONE).
-
-Note: equipment *categories* (LAPTOP, DESKTOP, SERVER, etc.) and the
-default *storage locations* ("Main Warehouse", "Equipment Store") are
-seeded automatically by the equipment module's ``system_on_enable()`` from
-its metadata declarations when the module is enabled for an organization.
-This profile only provides the storage location types suitable for
-equipment tracking.
+Equipment categories and the default storage locations are seeded by the equipment
+module's ``system_on_enable()``, not here.
 """
 
 from uuid import UUID
@@ -36,19 +30,14 @@ def seed_equipment_storage_types(
 ) -> None:
     """Add WMS-oriented storage types: no EXPIRY/FREEZING behavior.
 
-    Only the two types the equipment module does not declare itself. The
-    module's own types carry the equipment field set (serial number,
-    manufacturer, model, IP, status); this profile does not seed
-    near-duplicates of those ("IT Rack / Server Room", "Asset Storage") with
-    the neutral set: two entries for one place would choose their fields at
-    random. Those duplicates are retired: fresh installations never see them,
-    and existing rows are held back from the picker like every other retired
-    code.
+    Only the types the equipment module does not declare itself: a near-duplicate
+    ("IT Rack / Server Room", "Asset Storage") would give one place two field sets.
+    Those codes are retired and held back from the picker.
 
     Args:
         db: Active SQLAlchemy session.
         organization_id: The organization that owns the seeded rows.
-        insert_only: When True, existing rows are left untouched.
+        insert_only: As in ``seed_neutral_storage_types``.
         commit: When True (default), commits at the end.
     """
     storage_types = EQUIPMENT_WMS_STORAGE_TYPES
@@ -74,8 +63,7 @@ def seed_equipment_storage_types(
         db.flush()
 
 
-#: The equipment profile's storage types, declared at module level so the
-#: cross-profile literal catalogue can read them without running a seed.
+#: Module level, so the cross-profile name catalogue can read it without seeding.
 EQUIPMENT_WMS_STORAGE_TYPES: list[_StorageTypeData] = [
     {
         'name': 'Tool Room',
@@ -121,9 +109,8 @@ def seed_equipment_wms(
 ) -> None:
     """Apply the Equipment/WMS profile: base + equipment storage types.
 
-    ``organization_id`` owns the seeded storage types. Equipment categories
-    and the default locations are seeded per organization by the module's
-    ``system_on_enable()``, not by this profile.
+    ``organization_id`` owns the storage types; categories and default locations
+    come from the module's ``system_on_enable()``.
     """
     seed_base_all(
         db,

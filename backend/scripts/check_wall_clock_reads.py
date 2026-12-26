@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Gate: backend tests read the held clock, not the moving one.
 
-A test that reads today or now on the moving clock asserts a moment the code
-under test reads a little later, and on a run that crosses midnight UTC the
-two disagree by a day. The root ``frozen_clock`` fixture holds the clock for
-a whole test; this gate counts the reads that are made without it and refuses
-a file that reads more than ``wall-clock-baseline.json`` records. A new file
+A test that reads today or now on the moving clock can disagree by a day with the
+code under test on a run that crosses midnight UTC. The root ``frozen_clock``
+fixture holds the clock for a whole test; a file that reads it more often without
+that fixture than ``wall-clock-baseline.json`` records is refused. A new file
 starts at none.
 
 A read is ``date.today()``, ``datetime.today()``, ``datetime.now()``,
@@ -15,13 +14,13 @@ application's ``utc_now()``. It is held, and not counted, when the file takes
 (``usefixtures`` or an argument), or when it stands inside ``with
 time_machine.travel(...)``.
 
-Every recorded file carries a reason it keeps the moving clock: usually that
+Every recorded file carries the reason it keeps the moving clock, usually that
 the code under test orders moments it stamps itself (FIFO layers, a
 newest-first journal), so a held clock ties the stamps. Lower the counts with
-``--write-baseline``; it keeps each reason and leaves a new entry's reason
-empty, which this gate refuses until somebody writes it. A test that takes
-the fixture only to leave the count, while its assertions still depend on the
-moving clock, is for the reviewer to catch.
+``--write-baseline``: it keeps each reason and leaves a new entry's reason empty,
+which is refused until somebody writes it. A test that takes the fixture only to
+leave the count, while still depending on the moving clock, is for the reviewer
+to catch.
 
 Tracked files only. Standard library only: it runs on the host, where
 ``make lint`` lives.

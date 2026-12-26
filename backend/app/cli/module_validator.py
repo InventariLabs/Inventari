@@ -1,11 +1,8 @@
 """Module validation (manifest + AST safety checks).
 
-Moved from the deprecated top-level validate_module.py script.
-Used by ``manage.py module validate`` and the module packaging pipeline.
-
-The safety scan itself lives in :mod:`app.core.module_safety_analysis`, shared
-with the runtime registry so this gate cannot again end up laxer than the
-loader it is supposed to run ahead of.
+Used by ``manage.py module validate`` and the module packaging pipeline. The safety
+scan lives in :mod:`app.core.module_safety_analysis`, shared with the runtime
+registry so this gate is never laxer than the loader.
 """
 
 import ast
@@ -32,11 +29,9 @@ logger = get_logger(__name__)
 def validate_manifest(module_dir: Path) -> list[str]:
     """Validate manifest.json the way module discovery reads it.
 
-    The schema, then the refusals discovery makes from a manifest it could
-    read — the name against the directory, the platform floor and the trust
-    title — from the function discovery itself calls. ``module install`` and
-    ``module upgrade`` run this over the files they just copied, so a package
-    they accept is one the next start loads.
+    The schema, then discovery's own refusals (name against directory, platform
+    floor, trust title), so what ``install`` and ``upgrade`` accept loads at the
+    next start.
     """
     try:
         manifest = ModuleManifest.load(module_dir)
@@ -51,10 +46,8 @@ def validate_manifest(module_dir: Path) -> list[str]:
 def validate_manifest_icon(module_dir: Path) -> list[str]:
     """Warn about a manifest ``icon`` the catalogue cannot draw.
 
-    The frontend knows a closed list of icons and draws a generic package for
-    any other name, so the author would otherwise find out only by looking at
-    the catalogue. A warning rather than an error: the module works, and an
-    unreadable manifest is ``validate_manifest``'s finding.
+    The frontend draws a generic package instead. An unreadable manifest is
+    ``validate_manifest``'s finding.
     """
     try:
         icon = ModuleManifest.load(module_dir).icon
@@ -72,11 +65,9 @@ def validate_manifest_icon(module_dir: Path) -> list[str]:
 def validate_permission_actions(module_dir: Path) -> list[str]:
     """Warn about a permission whose action is outside the vocabulary.
 
-    The key is stored by name in every organization's roles, so the word is
-    cheap to change before release and a data migration after it. A warning
-    rather than an error: the key works, and a module that means it says why
-    in ``permission_action_exceptions``. An entry there that explains no such
-    key is reported too, so the list cannot drift away from the keys.
+    Keys are stored by name in roles, so renaming after release needs a data
+    migration. A module that means it says why in ``permission_action_exceptions``;
+    an entry there matching no such key is reported too.
     """
     try:
         manifest = ModuleManifest.load(module_dir)
@@ -135,9 +126,8 @@ def validate_safety(module_dir: Path, declared_capabilities: list[str]) -> list[
     ]
 
 
-#: Imports each package the way discovery does — as ``app.modules.<name>`` —
-#: from wherever its directory is, and prints ``{name: reason}`` for the ones
-#: that fail as the last line of its output.
+#: Imports each package as ``app.modules.<name>``, as discovery does, from wherever
+#: it is, and prints ``{name: reason}`` for the failures as the last output line.
 _IMPORT_PROBE = """
 import importlib.util
 import json
@@ -169,15 +159,9 @@ _BACKEND_ROOT = Path(__file__).resolve().parents[2]
 def validate_importable(module_dirs: list[Path]) -> list[str]:
     """Report each backend package that cannot be imported, and why.
 
-    The safety scan reads import paths, not the names they import, so a typo
-    in ``from app.core.module_sdk import ...`` passed every check here and
-    surfaced only at the next start, when discovery rejected the module.
-    Asking the interpreter is the only check that sees what discovery will.
-
-    The probe runs in a fresh interpreter: the process asking may hold an
-    older copy of the same package (an upgrade replaces one discovery has
-    already imported), and a package that imports cleanly still declares
-    models on the shared metadata, which must not leak into the caller.
+    The safety scan reads import paths, not imported names, so only the interpreter
+    sees what discovery will. It runs fresh: this process may hold an older copy
+    of the package, and imported models must not leak onto its metadata.
     """
     packages = [d.resolve() for d in module_dirs if (d / '__init__.py').is_file()]
     if not packages:
@@ -197,8 +181,7 @@ def validate_importable(module_dirs: list[Path]) -> list[str]:
     try:
         failures = json.loads(result.stdout.rstrip().rsplit('\n', 1)[-1])
     except ValueError:
-        # The probe did not finish (a package that exits the interpreter on
-        # import): no package in it can be called importable.
+        # The probe did not finish (e.g. a package exits on import): none passed.
         why = result.stderr.strip()[-400:] or f'exit code {result.returncode}'
         return [
             f'{d.name}: the backend package cannot be imported — {why}'
@@ -213,16 +196,9 @@ def validate_importable(module_dirs: list[Path]) -> list[str]:
 def validate_deprecated_core_api(module_dir: Path) -> list[str]:
     """Report module code that uses a deprecated core_api method.
 
-    Warning, not error, on purpose: the window exists so a module keeps
-    working while it migrates — the runtime warns on every call (see
-    ``install_runtime_warnings``) and the removal release deletes the
-    method. This scan is how the author learns about the deadline months
-    earlier, at validate and install time, with the method name and the
-    release in hand.
-
-    Static scanning sees direct ``core_api.<namespace>.<method>`` chains,
-    called or merely referenced; a usage reached through an alias hides
-    from this scan the same way it hides from the safety scan.
+    A warning, not an error: the method works until the removal release (with a
+    runtime warning), and the author learns of it at validate and install time.
+    Sees ``core_api.<namespace>.<method>`` chains, not aliased usage.
     """
     from app.core._core_api_deprecations import deprecated_facade_chains
 
@@ -238,8 +214,7 @@ def validate_deprecated_core_api(module_dir: Path) -> list[str]:
         try:
             tree = ast.parse(py_file.read_text(encoding='utf-8'))
         except SyntaxError:
-            # An unparseable file is the safety scan's parse_error finding;
-            # this scan stays quiet rather than reporting the file twice.
+            # Already the safety scan's parse_error finding.
             continue
         for node in ast.walk(tree):
             if not isinstance(node, ast.Attribute):
@@ -265,20 +240,9 @@ def validate_deprecated_core_api(module_dir: Path) -> list[str]:
 def skipped_paths(module_dir: Path) -> list[str]:
     """What the safety scan cannot read, named as ``rel -> target``.
 
-    ``Path.rglob`` does not descend into symlinked directories, so a module
-    carrying one that points outside the tree holds files the scan never
-    read — and a clean report over a tree nobody read is exactly what this
-    gate must not produce. Three shapes, named for what they are:
-
-    - a link resolved **inside** the tree is not reported: the walk reads
-      that content at its real path, and calling it "skipped" would name a
-      hole where there is none;
-    - a link resolved **outside** the tree is unread content and is named —
-      deciding whether the target belongs to the module is the reviewer's
-      call, not the tool's;
-    - a **dangling** link (target does not exist) is named as dangling:
-      ``is_dir`` is false for it, so the old check let it pass the report
-      in silence — unreadable is not unread.
+    ``Path.rglob`` does not descend into symlinked directories. A link resolved
+    inside the tree is not reported (read at its real path); one resolved outside
+    is unread content; a dangling one is named as dangling.
     """
     skipped: list[str] = []
     if not module_dir.is_dir():
@@ -293,8 +257,7 @@ def skipped_paths(module_dir: Path) -> list[str]:
             skipped.append(f'{rel} -> {target} (dangling: target does not exist)')
             continue
         if not path.is_dir():
-            # A symlinked file is opened (and read) at the link's path, so
-            # there is nothing unread to name here.
+            # A symlinked file is read at the link's path.
             continue
         if path.resolve().is_relative_to(real_root):
             continue
@@ -302,24 +265,21 @@ def skipped_paths(module_dir: Path) -> list[str]:
     return skipped
 
 
-#: The maintained languages other than `en`. A community language is never
-#: required of a module, official or not: it falls back to English per key.
+#: The maintained languages other than `en`. A community language is never required
+#: of a module: it falls back to English per key.
 REQUIRED_LANGUAGES = [lang for lang in MAINTAINED_LANGUAGES if lang != 'en']
 
 
 def is_strict_i18n(module_dir: Path) -> bool:
     """True when this module owes every maintained language, not just ``en``.
 
-    Core and official modules ship with the product, so an untranslated string
-    there is a product defect. A community module is written by someone who may
-    speak one language, and demanding a placeholder catalog per language only
-    ever produced empty files.
+    Core and official modules ship with the product; a community author may speak
+    one language.
     """
     try:
         module_type = ModuleManifest.load(module_dir).module_type
     except (FileNotFoundError, ValueError, TypeError, json.JSONDecodeError) as exc:
-        # An unreadable manifest must not hide i18n findings — fall back to the
-        # lenient default and let manifest validation report the real problem.
+        # Lenient default; manifest validation reports the real problem.
         logger.warning(
             'manifest.json unreadable for %s; falling back to community defaults',
             module_dir,
@@ -332,12 +292,9 @@ def is_strict_i18n(module_dir: Path) -> bool:
 def validate_i18n(module_dir: Path) -> list[tuple[str, str]]:
     """Check that a module has the required i18n language files.
 
-    Severity rules:
     - ``en.json`` is always required (error).
-    - Other maintained languages (pl, de, fr, es, pt) are required for *core* and *official*
-      modules (error) and not reported at all for *community* modules: English
-      is the only language a package owes, and a warning per language it
-      chose not to ship reads as a problem per language above "validation passed".
+    - Other maintained languages (pl, de, fr, es, pt) are required for *core* and
+      *official* modules (error) and not reported for *community* ones.
     - A missing ``i18n/`` directory is reported at the appropriate severity.
     """
     results: list[tuple[str, str]] = []

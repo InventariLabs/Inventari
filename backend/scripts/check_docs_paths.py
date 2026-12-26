@@ -1,38 +1,22 @@
 #!/usr/bin/env python3
 """Drift gate: file paths referenced in public docs must exist.
 
-Public documentation (README, AGENTS, the module guides, ``docs/**``) is a
-contract with the reader — a path in backticks is a promise that the file is
-there. This script parses inline-code spans from the tracked public docs and
-asserts each repo-relative path resolves in the working tree.
+Parses inline-code spans from the tracked public docs (README, AGENTS, the module
+guides, ``docs/**``) and asserts each repo-relative path resolves in the working
+tree.
 
 Scope decisions:
 - Only spans that look like paths are checked: they contain ``/`` and carry a
   plausible extension, or they name a known root-level file (``manage.py``,
-  ``Makefile``, ...). Bare identifiers (``module.py``, ``CoreAPI``) are prose,
-  not paths.
-- Didactic placeholders (``my_module``, ``your-domain.com``) and glob
-  patterns are allowlisted below — keep the list short and commented.
-- Historical annotations in ADRs are skipped when the line carries an explicit
-  marker (``(removed since)``, ``(today: ...)``): the ADR is a record of what
-  was true when written, and the marker says so.
+  ``Makefile``, ...). Bare identifiers (``module.py``, ``CoreAPI``) are prose.
+- Didactic placeholders (``my_module``, ``your-domain.com``) and glob patterns
+  are allowlisted below; keep the list short and commented.
+- ADR lines with an explicit marker (``(removed since)``, ``(today: ...)``) are
+  skipped as history.
 
-WHY THIS IS A SCRIPT AND NOT ONLY A TEST. It used to live solely in
-``backend/tests/integration/test_docs_paths_drift.py``, which skipped whenever
-the docs directory was not mounted — and it was not mounted in the containers
-everybody actually works in. The suite therefore reported green by skipping,
-while the check itself had been red on ``dev`` for a long stretch: five broken
-references nobody could see, because the only place the colour showed was a CI
-run, and CI ran on ``main`` alone. A gate whose red is unreachable is not a
-gate. Run from ``make lint`` on the host, where the checkout is complete, it
-is read in the loop people work in; the test stays so the CI run keeps it too,
-and ``docker-compose.yml`` now mounts these documents into the backend
-container so the test measures them there as well instead of skipping.
-
-Those two readers must see the same input, or the container's green means less
-than it looks like. ``_REQUIRED`` below is what stops a partial mount from
-shrinking the check quietly: a document this tree cannot see is a failure, not
-a smaller scan.
+Run from ``make lint`` on the host; the drift test runs it too, with the
+documents mounted into the backend container by ``docker-compose.yml``.
+``_REQUIRED`` fails a partial mount instead of letting it shrink the scan.
 """
 
 from __future__ import annotations
@@ -43,11 +27,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Two parents above this file is the repository root in a checkout. Inside the
-# backend container the file sits at /app/scripts/, so that arithmetic lands on
-# `/` — which holds none of the checkout. docker-compose.yml mounts the
-# repository read-only and names it, so the readers can be pointed at the same
-# tree the host and CI read.
+# Two parents up is the repository root in a checkout but `/` in the backend
+# container, so docker-compose.yml mounts the repository read-only and names it.
 _ROOT = Path(
     os.environ.get('INVENTARI_REPO_ROOT') or Path(__file__).resolve().parents[2]
 )
@@ -68,11 +49,8 @@ _ROOT_DOCS = [
     'frontend/UI_GUIDELINES.md',
 ]
 
-# Every document above is tracked, so one that is missing means the tree this
-# is reading is not the tree it claims to be — a partial checkout, or a
-# container that mounts some of these and not others. Either way the check must
-# say so rather than scan the rest and report success: a gate that shrinks its
-# own input is the failure this script was extracted to fix.
+# Every document above is tracked, so a missing one means a partial checkout or
+# mount: fail rather than scan the rest and report success.
 _REQUIRED = tuple(_ROOT_DOCS) + ('docs',)
 
 # A span is a candidate path when it contains a slash and ends in a known
@@ -83,11 +61,9 @@ _KNOWN_EXTENSION = re.compile(
 _KNOWN_TOP_DIR = re.compile(
     r'^(backend|frontend|docs|scripts|migrations|load_tests|print-agent|\.github)/'
 )
-# Docs refer to backend files as `app/...` and to frontend files as `src/...`
-# — a span resolves when it exists under ANY of these prefixes. The module
-# roots are a pair on purpose: a subsystem guide names a backend module file
-# the same shorthand way it names a frontend one (`approvals/_services.py`),
-# and for a long time only the frontend half of that pair was here.
+# Docs write backend files as `app/...` and frontend ones as `src/...`; a span
+# resolves under ANY of these prefixes, module shorthand
+# (`approvals/_services.py`) included for both halves.
 _RESOLVE_ROOTS = (
     '',
     'backend/',
@@ -144,9 +120,8 @@ _INLINE_CODE = re.compile(r'`([^`\n]+)`')
 _NOT_A_PATH = re.compile(r'[\s*<>{}$()|;&"\']|://')
 
 
-# Directories no document of this repository lives in: dependencies, build output and caches (and every
-# dot-directory but `.github`: agent and editor settings are not documents). Only read when git cannot
-# enumerate the tracked files (a container that mounts the tree without a usable `.git`).
+# Dependencies, build output, caches and dot-directories but `.github`. Read only
+# when git cannot list tracked files (a mount without a usable `.git`).
 _WALK_SKIPPED_DIRS = {
     '.git',
     '.venv',
@@ -196,12 +171,9 @@ def _walked_markdown() -> list[Path]:
 
 
 def iter_public_docs() -> list[Path]:
-    """Every Markdown document of the repository, not a list somebody has to keep.
-
-    A named list left nineteen tracked documents outside the gate, among them the
-    tests README and the deployment guide, and a path that rotted in one of them
-    passed `make lint`. The tracked files are the public set; the walk is the same
-    set read from a tree git cannot see."""
+    """Every Markdown document of the repository, as git tracks them, or walked
+    from a tree git cannot see; a hand-kept list would miss documents.
+    """
     return _tracked_markdown() or _walked_markdown()
 
 
@@ -229,9 +201,8 @@ def candidate_paths(line: str) -> list[str]:
     return out
 
 
-# A path passed to a test runner or an interpreter sits in a fenced command, not
-# in an inline span, so the span reader never sees it — and it is the one a
-# newcomer copies and runs first.
+# A path in a fenced command (test runner, interpreter) is not an inline span, and
+# is what a newcomer runs first.
 _COMMAND_LINE = re.compile(r'\b(pytest|vitest|python3?)\b')
 _COMMAND_PATH = re.compile(r'(?<![\w/.-])((?:[\w.-]+/)+[\w.-]+\.(?:py|tsx?))\b')
 
@@ -246,9 +217,8 @@ def command_paths(line: str) -> list[str]:
     ]
 
 
-# A `file:123` reference is true on the day it is written and false after the
-# next edit above it; the reference reader cannot tell. ADRs are exempt: they
-# record the code as it was when the decision was taken, and say so.
+# A `file:123` reference goes false at the next edit above it. ADRs are exempt:
+# they record the code as it was.
 _LINE_REFERENCE = re.compile(
     r'^[\w./-]+\.(?:py|pyi|ts|tsx|js|mjs|ya?ml|sh|toml):\d+(?:-\d+)?$'
 )

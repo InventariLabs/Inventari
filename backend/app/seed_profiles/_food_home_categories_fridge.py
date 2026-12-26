@@ -1,9 +1,4 @@
-"""FRIDGE category seed data for the Food & Home profile.
-
-Pure data — no DB access. The orchestrator
-:mod:`app.seed_profiles._food_home_categories` imports
-``FRIDGE_CATEGORIES`` and persists the rows.
-"""
+"""FRIDGE category seed data for the Food & Home profile. No DB access."""
 
 from typing import Any
 
@@ -22,9 +17,7 @@ FRIDGE_CATEGORIES: list[dict[str, Any]] = [
                 'label': 'Lactose free',
                 'type': 'select',
                 'options': ['No', 'Yes'],
-                # A seeded field's words are the platform's copy, so they are
-                # catalogued like its label (see items:fields.<key>) rather
-                # than stored in whatever language the seeding ran in.
+                # Platform copy, so catalogued like the label (items:fields.<key>).
                 'options_i18n': {
                     'No': 'items:fieldOptions.lactose_free.No',
                     'Yes': 'items:fieldOptions.lactose_free.Yes',
@@ -48,9 +41,7 @@ FRIDGE_CATEGORIES: list[dict[str, Any]] = [
                 'label': 'Lactose free',
                 'type': 'select',
                 'options': ['No', 'Yes'],
-                # A seeded field's words are the platform's copy, so they are
-                # catalogued like its label (see items:fields.<key>) rather
-                # than stored in whatever language the seeding ran in.
+                # Platform copy, so catalogued like the label (items:fields.<key>).
                 'options_i18n': {
                     'No': 'items:fieldOptions.lactose_free.No',
                     'Yes': 'items:fieldOptions.lactose_free.Yes',

@@ -1,20 +1,6 @@
 """
-Inventari Shell Plus - Developer Experience (DX) Tool
-===================================================
-
-This script provides an interactive Python REPL for the Inventari backend,
-heavily inspired by Django's `shell_plus`. It is designed to make database
-inspection and debugging as frictionless as possible for open-source contributors
-and self-hosters.
-
-Key Features:
-- 🚀 Auto-Imports: Automatically discovers and imports all SQLAlchemy models
-  (from Core and all installed Modules) into the local namespace.
-- 🗄️ Ready DB Session: Provides a pre-configured, connected `db` session object.
-- 🎨 IPython Support: Automatically uses IPython if installed for syntax
-  highlighting, magic commands, and tab-completion.
-- 🤫 Silent Mode: Suppresses verbose SQLAlchemy engine logs by default for a
-  cleaner REPL experience.
+Interactive Python REPL for the backend, after Django's `shell_plus`: all models
+and a `db` session are already in the namespace; IPython is used if installed.
 
 Usage:
     docker compose exec backend python shell.py
@@ -66,8 +52,7 @@ def main():
         'SessionLocal': SessionLocal,
     }
 
-    # 3. Auto-import all models (like Django shell_plus)
-    # Ensure models are loaded by importing them
+    # 3. Auto-import all models
 
     # Also load models from modules
     try:

@@ -50,10 +50,8 @@ def reset(
             raise typer.Exit(code=1)
 
     engine = create_engine(database_url)
-    # The same lock the backend's entrypoint holds while it migrates: a reset
-    # that ran beside a migration would drop the schema under it, and the
-    # sweep below spares the lock session on the promise that it is waiting,
-    # not working (app.cli._migration_lock).
+    # The lock the entrypoint holds while migrating, so the schema is not dropped under
+    # a migration (the sweep below spares the lock session, app.cli._migration_lock).
     with hold_migration_lock(), engine.connect() as conn:
         console.print('Terminating other connections...')
         conn.execute(
@@ -125,10 +123,8 @@ def _resolve_seed_organization(
 ) -> UUID | None:
     """The tenant a seed run applies to; ``None`` when there is none to pick.
 
-    A named organization has to exist: an id that names nothing would seed
-    nothing, which is the silent no-op this command is being pulled out of.
-    Without a name, one organization is unambiguous and several are the
-    operator's decision — neither is guessed.
+    A named organization must exist, or the seed would silently do nothing. Without a
+    name a single organization is taken; with several the operator must choose.
     """
     listed = '\n'.join(f'  {name} — {org_id}' for org_id, name in organizations)
 
@@ -176,14 +172,12 @@ def upgrade(
 ):
     """Apply database migrations (alembic upgrade).
 
-    When upgrading to ``head``, per-module migrations
-    (``alembic_version_<module>`` tables) are applied too — otherwise module
-    columns added after the core baseline (e.g. the maker settings) stay
-    missing and the API 500s on fresh deploys.
+    Upgrading to ``head`` also applies the per-module migrations
+    (``alembic_version_<module>`` tables); without them the API 500s on fresh
+    deploys.
 
-    Runs under the migration advisory lock the backend's entrypoint holds while
-    it migrates, so a bootstrap that calls this beside a container's first
-    start queues behind it instead of racing it on the same empty database.
+    Runs under the migration advisory lock the backend's entrypoint holds, so a
+    bootstrap beside a container's first start queues behind it.
     """
     from alembic import command
     from alembic.config import Config
@@ -240,8 +234,8 @@ def migrate(message: str = typer.Argument(..., help='Migration message')):
 def _migration_db_url() -> str:
     """URL for migration-time work — ``MIGRATION_DATABASE_URL`` when set.
 
-    It points straight at Postgres so the session-scoped advisory lock in
-    entrypoint.sh does not travel through a transaction-mode pooler.
+    It goes straight to Postgres, so the session-scoped advisory lock does not travel
+    through a transaction-mode pooler.
     """
     import os
 
@@ -302,12 +296,8 @@ def _print_column_type_drift(
 def _report_rejected_modules() -> set[str]:
     """Name every module discovery rejects, why, and how to take it out.
 
-    The backend starts without a rejected module — the registry logs the
-    reason and loads the rest — so a rejection is not a reason to refuse the
-    boot. It was one by accident: the column-type check below imported every
-    module's models, a package that cannot be imported raised out of the
-    doctor, and the entrypoint restarted the container forever while blaming
-    the migration state.
+    The backend starts without a rejected module, so a rejection never fails the
+    doctor: failing would restart the container forever.
     """
     from app.core.module_registry import module_registry
     from app.core.module_tracking import load_module_tracking
@@ -343,12 +333,10 @@ def _report_rejected_modules() -> set[str]:
 def doctor():
     """Check every module's version table against its migration chain.
 
-    Exit 0 when the state is consistent (including an empty database, which is
-    what a fresh install looks like), 1 on drift. Runs from entrypoint.sh before
-    the migrations, so a broken state produces one readable error instead of a
-    restart loop. Constraints still waiting for validation, columns whose type
-    differs from the models', and modules discovery rejects are listed too, but
-    they never fail the check.
+    Exit 0 when consistent (an empty database included), 1 on drift. Runs from
+    entrypoint.sh before the migrations, so a broken state gives one readable error
+    instead of a restart loop. Constraints awaiting validation, columns whose type
+    differs from the models' and rejected modules are listed but never fail the check.
     """
     from sqlalchemy.exc import SQLAlchemyError
 
@@ -376,8 +364,8 @@ def doctor():
         type_drift = column_type_drift(engine, skip=rejected)
         pending_core = pending_core_revisions(engine) if type_drift else []
     except DoctorInfrastructureError as exc:
-        # Fail open: an unreachable database is not drift, and the migration
-        # running right after this will fail loudly on its own.
+        # Fail open: an unreachable database is not drift, and the migration that
+        # follows fails loudly on its own.
         console.print(f'[yellow]![/] Cannot inspect the database: {exc}')
         console.print('Skipping the migration check; the migration itself will report.')
         return
@@ -432,28 +420,23 @@ def doctor():
     raise typer.Exit(code=1)
 
 
-#: The revision the chain was flattened to before v0.11.0. A database that grew
-#: through that chain carries a revision id this checkout does not know; it
-#: is stamped onto this one instead of replaying the absent chain.
+#: The revision the chain was flattened to before v0.11.0; a database from the old
+#: chain is stamped onto it.
 LEGACY_CHAIN_BASELINE = 'baseline_002'
 
-#: The last revision the previous chain reached. Only a database that records
-#: it is stamped: an earlier revision can carry the same schema and still miss
-#: a data-only one — ``docurl01`` rewrote stored notification links after
-#: ``poolcode01`` widened a column, and no schema comparison can see a row.
+#: The last revision of the previous chain, the only one that is stamped: an earlier
+#: one can have the same schema and still miss a data-only revision (``docurl01``),
+#: which no schema comparison sees.
 LEGACY_CHAIN_PREVIOUS_HEAD = 'docvis01'
 
 
 def _module_chain_changes(gap, pending) -> bool:
     """Whether one ``compare_metadata`` entry is a pending module revision's work.
 
-    A column entry counts when a pending revision does to that very column
-    what the gap asks for: adds the one the database lacks, drops the one it
-    has spare, alters the one that differs. Altering a column the database
-    lost does not bring it back. An index or constraint counts when a pending
-    revision names it, or when every column it covers is one a pending
-    revision touches. A modification is a list of entries, and counts only as
-    a whole.
+    A column entry counts when a pending revision does to that column what the gap
+    asks (add, drop, alter; an alter does not bring back a lost column). An index or
+    constraint counts when a pending revision names it or touches every column it
+    covers. A modification (a list of entries) counts only as a whole.
     """
     for entry in gap if isinstance(gap, list) else [gap]:
         kind = entry[0]
@@ -483,10 +466,8 @@ def _module_chain_changes(gap, pending) -> bool:
     return True
 
 
-#: What the core revisions after the baseline remove. A database stamped from
-#: the previous chain still carries these, and the upgrade that follows the
-#: stamp drops them, so their absence from the models is not a reason to refuse
-#: it. Tables, ``(table, column)`` pairs, and indexes on tables that stay.
+#: What core revisions after the baseline remove: tables, ``(table, column)`` pairs and
+#: indexes on tables that stay. A stamped database still has them until the upgrade.
 _DROPPED_AFTER_BASELINE_TABLES = {'item_type_definitions'}
 _DROPPED_AFTER_BASELINE_COLUMNS = {('items', 'item_type')}
 _DROPPED_AFTER_BASELINE_INDEXES = {
@@ -495,9 +476,7 @@ _DROPPED_AFTER_BASELINE_INDEXES = {
 }
 
 
-#: The indexes the core revisions after the baseline build on tables the
-#: previous chain already had. The models declare them, so a database stamped
-#: from the previous chain lacks them until the upgrade that follows the stamp.
+#: Indexes those revisions add on tables the previous chain already had.
 _ADDED_AFTER_BASELINE_INDEXES = {
     'ix_items_org_archived_at',
     'ix_notifications_user_read_created',
@@ -506,7 +485,7 @@ _ADDED_AFTER_BASELINE_INDEXES = {
     'ix_storage_locations_partner_id',
 }
 
-#: The same for the columns those revisions add, as ``(table, column)`` pairs.
+#: The columns they add, as ``(table, column)`` pairs.
 _ADDED_AFTER_BASELINE_COLUMNS = {
     ('stock_moves', 'reason'),
     ('stock_moves', 'api_key_name'),
@@ -523,17 +502,17 @@ _ADDED_AFTER_BASELINE_COLUMNS = {
     ('users', 'is_assistant'),
 }
 
-#: The foreign keys those revisions put on the columns they add, by name.
+#: The foreign keys they put on the columns they add, by name.
 _ADDED_AFTER_BASELINE_FOREIGN_KEYS = {'fk_storage_locations_partner_id'}
 
-#: The columns those revisions give another type, as ``(table, column)`` pairs.
+#: The columns they give another type, as ``(table, column)`` pairs.
 _RETYPED_AFTER_BASELINE_COLUMNS = {
     ('ai_usage_logs', 'estimated_cost_usd'),
     ('items', 'purchase_price'),
     ('stock_valuation_layers', 'unit_cost'),
 }
 
-#: The columns those revisions let take NULL, as ``(table, column)`` pairs.
+#: The columns they let take NULL, as ``(table, column)`` pairs.
 _RELAXED_AFTER_BASELINE_COLUMNS = {('users', 'preferred_language')}
 
 
@@ -588,13 +567,9 @@ def _dropped_after_baseline(gap) -> bool:
 def _unexplained_gaps(gaps: list, pending) -> list:
     """The gaps the baseline answers for: the ones no later revision closes.
 
-    The flattening rebuilt the core chain only. Every module keeps its own
-    chain and migrates after the stamp, so a column a module added since the
-    previous chain is a revision its chain still has to run, not a sign the
-    database is not the one the baseline builds — and refusing it made the
-    stamp impossible for any release that brings a module migration. Only
-    what those revisions change is set aside: a column the database lost, on
-    a module's table as much as on the core's, no chain brings back.
+    Only the core chain was flattened; module chains migrate after the stamp, so what
+    their pending revisions change is set aside. A column the database lost, on any
+    table, is brought back by no chain and stays a gap.
     """
     return [
         gap
@@ -609,19 +584,14 @@ def _unexplained_gaps(gaps: list, pending) -> list:
 def stamp_baseline():
     """Mark a pre-0.11 database as the new baseline, after checking it.
 
-    The chain was rebuilt before the first release: one baseline revision
-    replaces every revision that came before it. A database that grew through
-    that chain is already at the schema the baseline creates, so replaying it
-    is both impossible (its revision ids are gone) and pointless. This writes
-    the new revision into ``alembic_version`` — but only for a database that
-    records the chain's last revision and whose schema matches the models,
-    short of what the module chains still have to change after it. An
-    earlier revision can look the same and still miss a data-only one, and a
-    schema gap would stay hidden until something reads the missing column.
+    One baseline revision replaced the whole earlier chain, so this writes it into
+    ``alembic_version`` instead of replaying anything, and only for a database that
+    records the chain's last revision and whose schema matches the models, apart from
+    what module chains still have to change.
 
-    Each installation needs one run, before the new release's backend
-    starts: the entrypoint migrates on boot and cannot get past the revision
-    it does not know. ``DEPLOYMENT.md`` has the command in the update procedure.
+    Each installation needs one run, before the new release's backend starts: the
+    entrypoint migrates on boot and cannot get past the unknown revision.
+    ``DEPLOYMENT.md`` has the command in the update procedure.
     """
     from alembic.config import Config
     from alembic.runtime.migration import MigrationContext
@@ -694,10 +664,8 @@ def stamp_baseline():
         )
         raise typer.Exit(code=1)
 
-    # Written directly rather than through ``alembic stamp``: the command
-    # resolves the revision it finds in the table, and this one deliberately
-    # does not exist in this checkout any more. The check above already proved
-    # the schema is the one the baseline builds.
+    # Written directly: ``alembic stamp`` would try to resolve the recorded revision,
+    # which this checkout lacks. The check above proved the schema is the baseline's.
     engine = _sync_engine()
     try:
         with engine.begin() as connection:
@@ -728,10 +696,9 @@ def stamp_module(
 ):
     """Record a module as being at *revision* without running its migrations.
 
-    Refuses unless the tables that revision's chain creates actually exist —
-    stamping ahead of the schema hides the missing DDL until the first query
-    fails. ``--force`` overrides, for the case where the tables live under a
-    different name than the migration created.
+    Refuses unless the tables that revision's chain creates exist, since stamping
+    ahead of the schema hides missing DDL until a query fails. ``--force`` overrides,
+    for tables named differently from what the migration created.
     """
     from sqlalchemy import text
 
@@ -799,20 +766,13 @@ def stamp_module(
 def upgrade_modules():
     """Apply per-module Alembic migrations (alembic_version_<module> tables).
 
-    Module tables were originally created by the archived core ``baseline_001``
-    migration. After the module-migration isolation, each
-    module owns its own migration chain. This command reconciles the two:
+    Module tables were first created by the archived core ``baseline_001``; each
+    module now owns its chain. For every module:
 
-    1. For each module whose version table is empty AND whose tables
-       already exist in the database (created by the core baseline),
-       stamps to ``001_initial`` to skip the now-redundant initial
-       migration.
-    2. For new modules whose tables do NOT exist in the baseline,
-       skips the stamp so the module's own ``001_initial`` migration
-       creates them from scratch.
-    3. Upgrades every module to ``head`` (applying incremental module
-       migrations like ``po_reorder_rules`` that were added after the
-       core baseline).
+    1. With an empty version table and its tables already there, stamps
+       ``001_initial`` to skip that migration.
+    2. With tables missing, does not stamp, so ``001_initial`` creates them.
+    3. Upgrades to ``head``.
     """
     _upgrade_all_modules()
 
@@ -820,15 +780,9 @@ def upgrade_modules():
 def _module_rejection_reason(module_name: str) -> str | None:
     """Why discovery refuses this module, or None when it loads.
 
-    Two witnesses, because neither sees every refusal on its own. Discovery
-    records the authoritative verdicts — safety violations in code that is
-    perfectly importable, manifest mismatches, dependencies that fell away
-    transitively — but it only records modules it actually looked at, and a
-    migrations directory can outlive its module's package. The import probe
-    catches that leftover; the records catch everything the interpreter
-    happily accepts. (The import probe alone was the first gate: it stamped
-    a safety-rejected module, because forbidden code is ordinary, importable
-    Python.)
+    Both checks are needed: discovery's records catch refusals of importable code
+    (safety violations, manifest mismatches, lost dependencies), and the import probe
+    catches a migrations directory that outlived its package.
     """
     from app.core.module_registry import module_registry
 
@@ -837,11 +791,8 @@ def _module_rejection_reason(module_name: str) -> str | None:
             return record.reason
     import importlib
 
-    # The package is imported, not the `module` submodule — the same thing
-    # module discovery imports. A module that keeps its class in
-    # `__init__.py` with no `module.py` loads fine there and must load fine
-    # here; a broken `module.py` fails both, because the scaffold's
-    # `__init__` imports it transitively.
+    # Import the package, as discovery does: a module may keep its class in
+    # `__init__.py` with no `module.py`.
     try:
         importlib.import_module(f'app.modules.{module_name}')
     except Exception:  # noqa: BLE001 — any import failure is a rejection here
@@ -854,11 +805,9 @@ def _should_stamp_at_baseline(
 ) -> bool:
     """Stamp 001_initial only when every module table is already in the DB.
 
-    A community module's tables were never part of the core baseline, so
-    stamping over them would mark migrations applied that never ran — the
-    tables get created only when the module's own migrations run for real.
-    A tableless reading (nothing the module owns was found) keeps the old
-    reconcile path: with nothing to reconcile, the stamp is harmless.
+    Stamping over missing tables (a community module's were never in the core
+    baseline) would mark unrun migrations as applied. With no tables found at all the
+    stamp is harmless.
     """
     return not module_tables or all(t in existing_tables for t in module_tables)
 
@@ -875,8 +824,7 @@ def _upgrade_all_modules():
         run_module_migrations,
     )
 
-    # The rejection verdicts below are discovery's own records; without a
-    # scan this process would read an empty registry and gate on nothing.
+    # The rejection verdicts are discovery's records; without a scan there are none.
     bootstrap_db()
 
     db_url = _migration_db_url()
@@ -908,10 +856,8 @@ def _upgrade_all_modules():
 
         stamped = False
         if needs_stamp:
-            # Only stamp at 001_initial when the module's tables already
-            # exist (baseline reconciliation). For new modules whose tables
-            # were never part of the baseline, skip the stamp so migrations
-            # run from scratch and actually create the tables.
+            # Stamp only when the tables already exist, else let the migrations create
+            # them.
             module_tables = _collect_module_tablenames(MODULES_ROOT / module_name)
             if not _should_stamp_at_baseline(module_tables, existing_tables):
                 console.print(
@@ -944,18 +890,10 @@ def _upgrade_all_modules():
 def reservation_disagreements(session) -> list:
     """The groups whose promises exceed what the records put on the shelf.
 
-    ``stock_quants_from_records`` is the register's own answer for one
-    (product, shelf, batch, owner) group: ``quantity`` is what the live
-    records hold there, ``reserved_quantity`` is what the reservation rows
-    of that group promise, summed per the grain they name. Both numbers sit
-    in the view, so this reads the records and the rows; the quant table,
-    whose running total was the other opinion this command compares against,
-    is gone.
-
-    Nothing here reports ``over``: there is no cached total left to stand
-    higher than the rows. What is reported is ``short`` — a shelf holding less than documents already
-    claim on it, including a promise with no record under it at all, which
-    the view reports as quantity 0.
+    Per (product, shelf, batch, owner) group of ``stock_quants_from_records``,
+    ``quantity`` is what the live records hold and ``reserved_quantity`` what the
+    reservation rows promise. Reports only ``short``, including a promise with no
+    record under it (quantity 0); with no cached total there is no ``over``.
     """
     from sqlalchemy import select
 
@@ -982,13 +920,11 @@ def reservation_disagreements(session) -> list:
 def check_reservations() -> None:
     """Compare what the records put on a shelf with what documents promise there.
 
-    The reservation rows say who holds what of a group; the live records say
-    how much of it the shelf carries. When a document claims more than the
-    records carry, the next operation would take stock somebody is already
-    promised, and no screen shows it — this command does.
+    When documents claim more than the live records carry, the next operation can
+    take stock somebody is already promised, and no screen shows it.
 
-    Exit 0 when every shelf carries what its promises add up to, 1 when one
-    does not, listing the groups:
+    Exit 0 when every shelf carries what its promises add up to, 1 when one does
+    not, listing the groups:
 
       short — the promises exceed the records: stock somebody is holding
               can be taken by the next operation, or nothing stands under
