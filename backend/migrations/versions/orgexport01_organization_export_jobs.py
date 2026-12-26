@@ -1,7 +1,7 @@
 """organization export jobs - the copy of all data an administrator asks for
 
 Revision ID: orgexport01
-Revises: assistant01
+Revises: useridentity01
 Create Date: 2026-12-26
 """
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = 'orgexport01'
-down_revision: str | None = 'assistant01'
+down_revision: str | None = 'useridentity01'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

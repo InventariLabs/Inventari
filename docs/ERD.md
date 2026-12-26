@@ -287,5 +287,6 @@ says.
 | `item_import_jobs` | `backend/app/models/item_import_job.py` — progress of a spreadsheet import that runs in the background |
 | `idempotency_keys` | `backend/app/core/idempotency.py` — the answer a write gave, kept for a day under the `Idempotency-Key` its client sent, so a retry is answered instead of written twice |
 | `item_export_jobs` | `backend/app/models/item_export_job.py` — progress of a spreadsheet export that runs in the background, and where its workbook is kept for a day |
+| `organization_export_jobs` | `backend/app/models/organization_export_job.py` — progress of the copy of an organization's data that an administrator asks for, and where its ZIP is kept for a day |
 | `organization_invitations` | `docs/GDPR_MANUAL_PROCEDURE.md` — invitations to join an organization |
 | `registration_requests` | `docs/GDPR_MANUAL_PROCEDURE.md` — sign-up requests awaiting approval |
