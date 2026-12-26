@@ -9,8 +9,6 @@ import {
   PHONE_QUERY,
   PageActions,
   type PageAction,
-  PhoneList,
-  PhoneListTop,
   useMediaQuery,
 } from "@/module-sdk";
 import LoadingSpinner from "@/components/LoadingSpinner";
@@ -33,13 +31,8 @@ import {
   useRefreshTemplateCopy,
 } from "@/modules/shared/hooks/useDocumentTemplates";
 import { TemplatesEmptyState } from "@/modules/shared/components/TemplatesEmptyState";
-import {
-  TemplateCard,
-  type TemplateCardProps,
-} from "@/modules/shared/components/TemplateCard";
-import { TemplatePhoneRow } from "@/modules/shared/components/TemplatePhoneRow";
+import { DocumentTemplateList } from "@/modules/shared/components/DocumentTemplateList";
 import { TemplateEditorModal } from "@/modules/shared/components/TemplateEditorModal";
-import { matchesSearch } from "@/modules/equipment/lib/matchesSearch";
 import { ModelCatalog } from "@/modules/equipment/components/ModelCatalog";
 import ModelEditModal from "@/modules/equipment/components/ModelEditModal";
 import type { EquipmentModel } from "@/modules/equipment/api/equipment";
@@ -132,54 +125,6 @@ const PLACEHOLDER_DESCRIPTIONS = [
     descriptionKey: "templates.placeholders.document_number",
   },
 ];
-
-/** The document templates: cards, or searched and framed rows on a phone. */
-function DocumentTemplateList({
-  templates,
-  cardProps,
-}: {
-  templates: DocumentTemplate[];
-  cardProps: Omit<TemplateCardProps, "template">;
-}) {
-  const { t } = useTranslation(["equipment", "common"]);
-  const isPhone = useMediaQuery(PHONE_QUERY);
-  const [search, setSearch] = useState("");
-
-  if (!isPhone) {
-    return (
-      <div className="space-y-2">
-        {templates.map((tpl) => (
-          <TemplateCard key={tpl.id} template={tpl} {...cardProps} />
-        ))}
-      </div>
-    );
-  }
-  const shown = templates.filter((tpl) => matchesSearch(search, tpl.name));
-  return (
-    <div className="space-y-2">
-      <PhoneListTop
-        search={{
-          value: search,
-          onChange: setSearch,
-          placeholder: t("common:search"),
-        }}
-        summary={t("common:templates.count", { count: shown.length })}
-        sortLabel={t("list.sort.newest")}
-      />
-      {shown.length === 0 ? (
-        <p className="py-8 text-center text-sm text-on-muted">
-          {t("common:noResults")}
-        </p>
-      ) : (
-        <PhoneList>
-          {shown.map((tpl) => (
-            <TemplatePhoneRow key={tpl.id} template={tpl} {...cardProps} />
-          ))}
-        </PhoneList>
-      )}
-    </div>
-  );
-}
 
 export default function TemplatesPage() {
   const { t } = useTranslation(["equipment", "common"]);

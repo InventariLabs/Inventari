@@ -7,7 +7,7 @@ import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { Button } from "@/components/ui/Button";
 import { PageActions, type PageAction } from "@/module-sdk";
 import { TemplateEditorModal } from "@/modules/shared/components/TemplateEditorModal";
-import { TemplateCard } from "@/modules/shared/components/TemplateCard";
+import { DocumentTemplateList } from "@/modules/shared/components/DocumentTemplateList";
 import { TemplatesEmptyState } from "@/modules/shared/components/TemplatesEmptyState";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useConfirmedTemplateReset } from "@/modules/shared/hooks/useConfirmedTemplateReset";
@@ -498,25 +498,24 @@ export default function DocumentsTemplatesPage() {
         />
       ) : (
         <div className="space-y-2">
-          {templates.map((tpl) => (
-            <TemplateCard
-              key={tpl.id}
-              template={tpl}
-              typeLabels={TYPE_LABELS}
-              onEdit={(t) => {
-                setEditingTemplate(t);
+          <DocumentTemplateList
+            templates={templates}
+            cardProps={{
+              typeLabels: TYPE_LABELS,
+              onEdit: (tpl) => {
+                setEditingTemplate(tpl);
                 setEditorOpen(true);
-              }}
-              onDelete={handleDelete}
-              readOnly={!canWrite}
-              defaultLabel={t("common:templates.default", "Default")}
-              onRefreshCopy={handleRefreshCopy}
-              isRefreshPending={refreshCopyMutation.isPending}
-              onReset={handleReset}
-              isResetPending={isResetPending}
-              onExport={handleExport}
-            />
-          ))}
+              },
+              onDelete: handleDelete,
+              readOnly: !canWrite,
+              defaultLabel: t("common:templates.default", "Default"),
+              onRefreshCopy: handleRefreshCopy,
+              isRefreshPending: refreshCopyMutation.isPending,
+              onReset: handleReset,
+              isResetPending,
+              onExport: handleExport,
+            }}
+          />
           {/* One template on the list does not say what the other documents
               print through; this does, and keeps the way to the built-ins. */}
           <p className="pt-2 text-sm text-on-secondary">

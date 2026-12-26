@@ -2,7 +2,7 @@ import { act, type ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@/test/utils";
+import { render, screen, within } from "@/test/utils";
 import type { PageHeaderData } from "@/hooks/useModulePageHeader";
 import type { PutawayRule } from "@/modules/warehouse/api/putaway";
 import PutawayRulesPage from "./PutawayRulesPage";
@@ -112,20 +112,42 @@ describe("PutawayRulesPage — edit, add and delete", () => {
     phone.value = false;
   });
 
-  it("gives a phone a card per rule, with both of its buttons", async () => {
+  it("gives a phone a row per rule that edits on a tap and deletes from its menu", async () => {
     phone.value = true;
     const user = userEvent.setup();
     render(<PutawayRulesPage />);
     expect(screen.queryByRole("table")).toBeNull();
-    const card = screen.getByRole("listitem");
-    expect(card).toHaveTextContent("Freezer A");
-    expect(
-      screen.getByRole("button", { name: /^Delete Category group/ }),
-    ).toBeInTheDocument();
+    const row = screen.getByRole("listitem");
+    expect(row).toHaveTextContent("Freezer A");
+    expect(row).toHaveTextContent("Priority: 10");
+    expect(row).not.toHaveTextContent("Active");
     await user.click(
-      screen.getByRole("button", { name: /^Edit Category group/ }),
+      within(row).getByRole("button", { name: /^Category group/ }),
     );
     expect((m.dialog.rule as PutawayRule).id).toBe("rule-1");
+    act(() => (m.dialog.onClose as () => void)());
+    await user.click(within(row).getByRole("button", { name: /^Actions/ }));
+    await user.click(screen.getByRole("button", { name: /^Delete/ }));
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("says on a phone which rule is not in force", () => {
+    phone.value = true;
+    m.rules.data = [rule({ is_active: false })];
+    render(<PutawayRulesPage />);
+    expect(screen.getByRole("listitem")).toHaveTextContent("Inactive");
+  });
+
+  it("finds a rule on a phone by its shelf", async () => {
+    phone.value = true;
+    m.rules.data = [
+      rule(),
+      rule({ id: "rule-2", target_location_name: "Rack B" }),
+    ];
+    const user = userEvent.setup();
+    render(<PutawayRulesPage />);
+    await user.type(screen.getByRole("textbox"), "rack");
+    expect(screen.getByRole("listitem")).toHaveTextContent("Rack B");
   });
 
   it("updates the rule whose pencil was pressed, then closes the editor", async () => {

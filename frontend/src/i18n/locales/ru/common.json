@@ -745,5 +745,8 @@
   "productDefinition": {
     "loadFailed": "Не удалось загрузить товар.",
     "loadFailedStock": "Не удалось загрузить остатки товара."
+  },
+  "phoneList": {
+    "newest": "Сначала новые"
   }
 }

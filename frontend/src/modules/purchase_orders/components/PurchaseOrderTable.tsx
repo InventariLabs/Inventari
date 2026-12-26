@@ -28,7 +28,7 @@ interface Props {
 /**
  * The desktop list of purchase orders: a `<table>` (§14.1), so the received
  * counter sits under a header that says what it counts and the scheduled date
- * sits where an overdue flag can follow it. The phone keeps the card.
+ * sits where an overdue flag can follow it. A phone has rows of its own.
  */
 export function PurchaseOrderTable({
   purchaseOrders,

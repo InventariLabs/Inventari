@@ -5,11 +5,19 @@ import { History, SearchX, X } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { ListControlBar } from "@/components/ui/ListControlBar";
-import { Pagination } from "@/module-sdk";
+import {
+  PHONE_QUERY,
+  Pagination,
+  PhoneList,
+  TableOrCards,
+  useMediaQuery,
+} from "@/module-sdk";
 import { QueryError } from "@/components/ui/QueryResult";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import DocumentFormModal from "@/modules/warehouse/components/DocumentFormModal";
 import { HistoryOfficePanel } from "@/modules/warehouse/components/HistoryOfficePanel";
+import { HistoryPhoneRow } from "@/modules/warehouse/components/HistoryPhoneRow";
+import { HistoryPhoneTop } from "@/modules/warehouse/components/HistoryPhoneTop";
 import { HistoryRow } from "@/modules/warehouse/components/HistoryRow";
 import { useDocumentHistory } from "@/modules/warehouse/hooks/useDocumentHistory";
 import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
@@ -29,44 +37,51 @@ export default function DocumentHistoryPage() {
   const canManage = useCanManage("warehouse");
   const { data: profile } = useDocumentProfile();
   const history = useDocumentHistory();
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const [newDocType, setNewDocType] = useState<DocumentType | null>(null);
 
   // Money in a row follows two rules: the organization tracks value, and
   // the document is one whose lines carry a price.
   const tracksValue = profile?.value_tracking_enabled ?? false;
 
+  const kinds = HISTORY_CHIPS.map((chip) => ({
+    value: chip.key,
+    label: t(`history.chips.${chip.key}`),
+  }));
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start gap-6">
         <div className="min-w-0 flex-[999_1_40rem] space-y-4">
-          <ListControlBar
-            search={{
-              value: history.search,
-              onChange: history.setSearch,
-              placeholder: t("warehouse:history.searchPlaceholder"),
-            }}
-            primaryTabs={{
-              value: history.chip,
-              onChange: (value) =>
-                history.setChip(value as typeof history.chip),
-              label: t("warehouse:history.filterLabel"),
-              wrap: true,
-              options: HISTORY_CHIPS.map((chip) => ({
-                value: chip.key,
-                label: t(`history.chips.${chip.key}`),
-              })),
-            }}
-            secondaryFilters={[
-              {
-                key: "planned",
-                label: t("warehouse:history.plannedFilter"),
-                active: history.planned,
-                onToggle: history.togglePlanned,
-              },
-              // A module's chip narrows the list on the server.
-              ...history.moduleFilters,
-            ]}
-          />
+          {isPhone ? (
+            <HistoryPhoneTop history={history} kinds={kinds} />
+          ) : (
+            <ListControlBar
+              search={{
+                value: history.search,
+                onChange: history.setSearch,
+                placeholder: t("warehouse:history.searchPlaceholder"),
+              }}
+              primaryTabs={{
+                value: history.chip,
+                onChange: (value) =>
+                  history.setChip(value as typeof history.chip),
+                label: t("warehouse:history.filterLabel"),
+                wrap: true,
+                options: kinds,
+              }}
+              secondaryFilters={[
+                {
+                  key: "planned",
+                  label: t("warehouse:history.plannedFilter"),
+                  active: history.planned,
+                  onToggle: history.togglePlanned,
+                },
+                // A module's chip narrows the list on the server.
+                ...history.moduleFilters,
+              ]}
+            />
+          )}
 
           {history.isLoading ? (
             <div className="flex justify-center py-12">
@@ -106,18 +121,34 @@ export default function DocumentHistoryPage() {
               )}
             />
           ) : (
-            <Card className="p-0 overflow-hidden">
-              <ul className="divide-y divide-border">
-                {history.entries.map((doc) => (
-                  <HistoryRow
-                    key={doc.id}
-                    doc={doc}
-                    tracksValue={tracksValue}
-                    columns={history.moduleColumns}
-                  />
-                ))}
-              </ul>
-            </Card>
+            <TableOrCards
+              cards={
+                <PhoneList>
+                  {history.entries.map((doc) => (
+                    <HistoryPhoneRow
+                      key={doc.id}
+                      doc={doc}
+                      tracksValue={tracksValue}
+                      columns={history.moduleColumns}
+                    />
+                  ))}
+                </PhoneList>
+              }
+              table={
+                <Card className="p-0 overflow-hidden">
+                  <ul className="divide-y divide-border">
+                    {history.entries.map((doc) => (
+                      <HistoryRow
+                        key={doc.id}
+                        doc={doc}
+                        tracksValue={tracksValue}
+                        columns={history.moduleColumns}
+                      />
+                    ))}
+                  </ul>
+                </Card>
+              }
+            />
           )}
 
           <Pagination

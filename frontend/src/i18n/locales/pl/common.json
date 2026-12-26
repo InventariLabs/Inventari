@@ -1902,6 +1902,7 @@
   "phoneList": {
     "filters": "Filtry i kolejność",
     "show": "Pokaż",
-    "order": "Kolejność"
+    "order": "Kolejność",
+    "newest": "Najnowsze najpierw"
   }
 }

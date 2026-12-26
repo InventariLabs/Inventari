@@ -1796,6 +1796,7 @@
   "phoneList": {
     "filters": "Filters and sorting",
     "show": "Show",
-    "order": "Order"
+    "order": "Order",
+    "newest": "Newest first"
   }
 }

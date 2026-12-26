@@ -6,7 +6,7 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { TemplateEditorModal } from "@/modules/shared/components/TemplateEditorModal";
-import { TemplateCard } from "@/modules/shared/components/TemplateCard";
+import { DocumentTemplateList } from "@/modules/shared/components/DocumentTemplateList";
 import { TemplatesEmptyState } from "@/modules/shared/components/TemplatesEmptyState";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useConfirmedTemplateReset } from "@/modules/shared/hooks/useConfirmedTemplateReset";
@@ -189,26 +189,23 @@ export default function PurchaseOrdersTemplatesPage() {
           )}
         />
       ) : (
-        <div className="space-y-2">
-          {templates.map((tpl) => (
-            <TemplateCard
-              key={tpl.id}
-              readOnly={!canWrite}
-              template={tpl}
-              typeLabels={TYPE_LABELS}
-              onEdit={(t) => {
-                setEditingTemplate(t);
-                setEditorOpen(true);
-              }}
-              onDelete={handleDelete}
-              defaultLabel={t("common:templates.default", "Default")}
-              onRefreshCopy={handleRefreshCopy}
-              isRefreshPending={refreshCopyMutation.isPending}
-              onReset={handleReset}
-              isResetPending={isResetPending}
-            />
-          ))}
-        </div>
+        <DocumentTemplateList
+          templates={templates}
+          cardProps={{
+            readOnly: !canWrite,
+            typeLabels: TYPE_LABELS,
+            onEdit: (tpl) => {
+              setEditingTemplate(tpl);
+              setEditorOpen(true);
+            },
+            onDelete: handleDelete,
+            defaultLabel: t("common:templates.default", "Default"),
+            onRefreshCopy: handleRefreshCopy,
+            isRefreshPending: refreshCopyMutation.isPending,
+            onReset: handleReset,
+            isResetPending,
+          }}
+        />
       )}
 
       {editorOpen && (

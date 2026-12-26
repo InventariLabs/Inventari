@@ -14,6 +14,11 @@ import { formatDate, formatDateTime } from "@/utils/formatters";
 const useDocuments = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/warehouse/hooks/useDocuments", () => ({ useDocuments }));
 
+const phone = vi.hoisted(() => ({ value: false }));
+vi.mock("@/hooks/useMediaQuery", () => ({
+  useMediaQuery: () => phone.value,
+}));
+
 let valueTracking = false;
 vi.mock("@/modules/warehouse/hooks/useDocumentProfile", () => ({
   useDocumentProfile: () => ({
@@ -118,7 +123,95 @@ describe("DocumentHistoryPage", () => {
     valueTracking = false;
     canWrite = true;
     enabled.modules = [];
+    phone.value = false;
     answer(ENTRIES);
+  });
+
+  describe("on a phone", () => {
+    beforeEach(() => {
+      phone.value = true;
+    });
+
+    it("opens an entry's document from its sentence", () => {
+      valueTracking = true;
+      answer([
+        doc({
+          id: "in",
+          partner_snapshot: { name: "Mleczarnia Sady" },
+          target_location_name: "Fridge A",
+          total_gross: "83.70",
+          currency: "USD",
+          lines: [line("Gouda Cheese", "6")],
+        }),
+      ]);
+      renderWithProviders(<DocumentHistoryPage />);
+
+      const row = screen.getByRole("listitem");
+      expect(within(row).getByRole("link")).toHaveTextContent(
+        "Received 6 pcs. Gouda Cheese from Mleczarnia Sady",
+      );
+      expect(within(row).getByRole("link")).toHaveAttribute(
+        "href",
+        "/warehouse/documents/in",
+      );
+      for (const fact of ["Fridge A", "PZ/2026/014", "Anna", "$83.70"]) {
+        expect(row).toHaveTextContent(fact);
+      }
+      expect(row).toHaveTextContent(formatDateTime("2026-10-19T08:42:00Z"));
+    });
+
+    it("says the status of work that is not done yet", () => {
+      answer([doc({ status: "DRAFT", completed_at: null })]);
+      renderWithProviders(<DocumentHistoryPage />);
+      expect(screen.getByRole("listitem")).toHaveTextContent("Draft");
+    });
+
+    it("keeps the kinds, the planned work and the modules' filters in one sheet", async () => {
+      enabled.modules = ["certs_demo"];
+      renderWithProviders(<DocumentHistoryPage />);
+      expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+      await userEvent.type(screen.getByRole("textbox"), "gouda");
+      await userEvent.click(screen.getByTestId("list-filters"));
+
+      await userEvent.selectOptions(screen.getByRole("combobox"), "receipts");
+      await userEvent.click(
+        screen.getByRole("switch", { name: "Drafts and planned" }),
+      );
+      await userEvent.click(
+        screen.getByRole("switch", { name: "Lapsing soon" }),
+      );
+      expect(lastParams()).toMatchObject({
+        type: "IN,INTERNAL_IN",
+        status: "DRAFT,PENDING_APPROVAL,CONFIRMED",
+        module_filter: ["certs_demo:lapsing"],
+      });
+
+      await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+      expect(lastParams()).toMatchObject({
+        search: "gouda",
+        type: undefined,
+        status: "COMPLETED",
+        module_filter: undefined,
+      });
+    });
+
+    it("shows a module's column on the row it fills", () => {
+      enabled.modules = ["certs_demo"];
+      answer([
+        doc({
+          lines: [
+            {
+              ...line("Butter 200g", "4"),
+              meta_data: { certs_demo: { number: "C-17" } },
+            },
+          ],
+        }),
+      ]);
+      renderWithProviders(<DocumentHistoryPage />);
+      expect(screen.getByRole("listitem")).toHaveTextContent(
+        "Certificate: C-17",
+      );
+    });
   });
 
   it("keeps the history tabs to one line on a phone", () => {

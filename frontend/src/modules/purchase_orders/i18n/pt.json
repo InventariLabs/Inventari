@@ -33,7 +33,6 @@
   "noOrdersDescription": "Crie seu primeiro pedido de compra para começar.",
   "noOrdersDescriptionReadOnly": "Os pedidos de compra aparecerão aqui quando alguém os fizer.",
   "notFound": "Pedido de compra não encontrado",
-  "scheduled": "Agendado",
   "downloadPdf": "Baixar PDF",
   "linesProgress": "Andamento das linhas",
   "sendToVendor": "Enviar ao fornecedor",
@@ -378,7 +377,6 @@
   "confirmOrderUnpriced": "Algumas linhas ainda não têm preço, por isso o total não é conhecido e o pedido vai para aprovação. Até {{threshold}} não é necessária: adicione primeiro os preços.",
   "confirmOrderDeadEndWaits": "Confirmar envia este pedido para a etapa “{{stage}}”, onde espera até que a solicitação seja retirada ou alguém possa decidi-la.",
   "requestApprovalDeadEndWaits": "A solicitação envia o pedido {{number}} para a etapa “{{stage}}”, onde espera até que a solicitação seja retirada ou alguém possa decidi-la.",
-  "grossSuffix": "bruto",
   "partnerTab": {
     "label": "Compras",
     "emptyTitle": "Ainda não há pedidos de compra a este parceiro",
@@ -391,5 +389,13 @@
     "receive": "Receba a entrega a partir do pedido e o recebimento aparecerá aqui.",
     "closed": "Nenhuma mercadoria foi recebida neste pedido.",
     "openOrder": "Abrir o pedido"
+  },
+  "row": {
+    "delivery": "Entrega {{date}}",
+    "overdue": "Em atraso: {{date}}",
+    "received": "recebido {{received}} de {{ordered}}",
+    "noSupplier": "Sem fornecedor",
+    "noPrice": "Sem preço",
+    "noDate": "Sem data"
   }
 }

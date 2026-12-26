@@ -5,8 +5,17 @@ import { FileText, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
-import { ListControlBar } from "@/components/ui/ListControlBar";
-import { Pagination, PageActions } from "@/module-sdk";
+import {
+  ListControlBar,
+  type ListControlBarSearchProps,
+} from "@/components/ui/ListControlBar";
+import {
+  PHONE_QUERY,
+  PageActions,
+  Pagination,
+  PhoneListTop,
+  useMediaQuery,
+} from "@/module-sdk";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryError } from "@/components/ui/QueryResult";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -183,23 +192,17 @@ export default function PurchaseOrdersPage() {
   const hasFilters = Boolean(list.searchInput || statusFilter !== "ALL");
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-2 md:space-y-6">
       <ReadOnlyNotice module="purchase_orders" />
-      <ListControlBar
+      <OrderListTop
         search={{
           value: list.searchInput,
           onChange: list.setSearchInput,
           placeholder: t("searchPlaceholder"),
         }}
-        primaryTabs={{
-          value: statusFilter,
-          onChange: (value) => list.setFilter("status", value),
-          options: STATUS_FILTERS.map((status) => ({
-            value: status,
-            label: status === "ALL" ? t("statusAll") : t(`status.${status}`),
-          })),
-        }}
-        resultCount={isError ? undefined : total}
+        active={statusFilter}
+        onStatus={(status) => list.setFilter("status", status)}
+        count={isError ? undefined : total}
       />
 
       <PartnerFilterBanner
@@ -290,6 +293,48 @@ export default function PurchaseOrdersPage() {
         onCancel={closeAction}
       />
     </div>
+  );
+}
+
+/** The list's search and its statuses: tabs, or chips to tap on a phone. */
+function OrderListTop({
+  search,
+  active,
+  onStatus,
+  count,
+}: {
+  search: ListControlBarSearchProps;
+  active: "ALL" | POStatus;
+  onStatus: (status: string) => void;
+  /** Absent while the list cannot say how many orders there are. */
+  count?: number;
+}) {
+  const { t } = useTranslation(["purchase_orders", "common"]);
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const options = STATUS_FILTERS.map((status) => ({
+    value: status,
+    label: status === "ALL" ? t("statusAll") : t(`status.${status}`),
+  }));
+  if (!isPhone) {
+    return (
+      <ListControlBar
+        search={search}
+        primaryTabs={{ value: active, onChange: onStatus, options }}
+        resultCount={count}
+      />
+    );
+  }
+  return (
+    <PhoneListTop
+      search={search}
+      chips={options.map(({ value, label }) => ({
+        key: value,
+        label,
+        active: value === active,
+        onToggle: () => onStatus(value),
+      }))}
+      summary={count === undefined ? undefined : t("common:results", { count })}
+    />
   );
 }
 

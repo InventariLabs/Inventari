@@ -183,3 +183,16 @@ export function describeHistoryEntry(
     detail: describeDetail(doc, completed, partnerInSentence, t),
   };
 }
+
+/** When an entry was done and by whom; for work not done yet, when it was typed. */
+export function historyMoment(doc: WarehouseDocumentRow) {
+  const completed = doc.status === "COMPLETED";
+  return {
+    completed,
+    moment: (completed ? doc.completed_at : null) ?? doc.created_at,
+    who:
+      (completed ? doc.completed_by_name : null) ??
+      doc.confirmed_by_name ??
+      doc.created_by_name,
+  };
+}

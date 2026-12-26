@@ -1,4 +1,4 @@
-import { TableOrCards } from "@/module-sdk";
+import { PhoneList, TableOrCards } from "@/module-sdk";
 import type { PurchaseOrderRow } from "@/modules/purchase_orders/types/purchase-orders";
 import PurchaseOrderListItem from "./PurchaseOrderListItem";
 import { PurchaseOrderTable } from "./PurchaseOrderTable";
@@ -14,11 +14,10 @@ interface Props {
   onClose: (po: PurchaseOrderRow) => void;
 }
 
-/** A table from `md` up, the card stack on a phone (§14.1). */
+/** A table from `md` up, framed rows on a phone (§14.1). */
 export function PurchaseOrderList(props: Props) {
   const {
     purchaseOrders,
-    onView,
     onEdit,
     onConfirm,
     onCancel,
@@ -30,21 +29,20 @@ export function PurchaseOrderList(props: Props) {
     <TableOrCards
       table={<PurchaseOrderTable {...props} />}
       cards={
-        <div className="space-y-3">
+        <PhoneList>
           {purchaseOrders.map((po) => (
             <PurchaseOrderListItem
               key={po.id}
               purchaseOrder={po}
               canWrite={canWrite}
               canManage={canManage}
-              onView={() => onView(po)}
               onEdit={() => onEdit(po)}
               onConfirm={() => onConfirm(po)}
               onCancel={() => onCancel(po)}
               onClose={() => onClose(po)}
             />
           ))}
-        </div>
+        </PhoneList>
       }
     />
   );

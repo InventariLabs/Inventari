@@ -1801,6 +1801,7 @@
   "phoneList": {
     "filters": "Filtros e ordem",
     "show": "Mostrar",
-    "order": "Ordem"
+    "order": "Ordem",
+    "newest": "Mais recentes primeiro"
   }
 }

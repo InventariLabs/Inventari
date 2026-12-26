@@ -2016,8 +2016,8 @@ they do.
 
 Below `md` a record list is `PhoneListTop`, then `PhoneList` holding one `PhoneListRow` per record
 (`@/components/ui/PhoneList`, also in the module SDK). The lists of products, documents,
-partners, equipment and production use them; a list that still draws a card per record moves to
-them.
+partners, equipment, production, the warehouse and purchasing use them; a list that still draws a
+card per record moves to them.
 
 **The header** stays one row: the title, `⋯`, the create button (§11.4). Actions that are not the
 next step, "select" among them, are in the menu.
@@ -2041,7 +2041,9 @@ next step, "select" among them, are in the menu.
   stay apart in the list. Then one or two quiet lines, each fact only where it has a value.
   A state worth a word (`badges`) stands beside the name, in sentence case.
   What a record in progress adds, such as how far a receipt got, goes in `footer`: one more line,
-  as wide as the lines and the value together, cut short rather than wrapped.
+  as wide as the lines and the value together, cut short rather than wrapped. A third line with a
+  fact at each end, such as an order's delivery date and what arrived of it, goes there too, so that
+  the two share a width of their own; where both do not fit, the second goes under the first.
 - Right: the number that matters (`value`, with `subValue` under it), then **one** action — a button
   for what is done many times a day, or a `⋯` menu where there are several. A row that opens the
   record's card (§4.5) has neither.

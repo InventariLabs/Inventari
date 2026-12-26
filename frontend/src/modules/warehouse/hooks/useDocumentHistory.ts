@@ -74,6 +74,12 @@ export function useDocumentHistory() {
       setChip("all");
       moduleFilters.clear();
     },
+    /** The phone's sheet: every filter, and not the search it stands beside. */
+    clearSheetFilters: () => {
+      setChip("all");
+      setPlanned(false);
+      moduleFilters.clear();
+    },
     skip: offset,
     limit: PAGE_SIZE,
     onPrev: () => setOffset((o) => Math.max(o - PAGE_SIZE, 0)),

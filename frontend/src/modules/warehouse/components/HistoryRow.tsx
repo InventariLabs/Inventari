@@ -2,7 +2,10 @@ import { documentTitle } from "@/modules/warehouse/lib/documentTitle";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStatusBadge";
-import { describeHistoryEntry } from "@/modules/warehouse/historyEntry";
+import {
+  describeHistoryEntry,
+  historyMoment,
+} from "@/modules/warehouse/historyEntry";
 import {
   listsDocumentValue,
   type WarehouseDocumentRow,
@@ -25,7 +28,7 @@ function gridColumns(tracksValue: boolean, extra: number): string {
   ].join(" ");
 }
 
-interface HistoryRowProps {
+export interface HistoryRowProps {
   doc: WarehouseDocumentRow;
   /**
    * The organization tracks the value of stock, so the list has an amount
@@ -55,18 +58,8 @@ export function HistoryRow({
   const { sentence, detail } = describeHistoryEntry(doc, t);
   // Only a document whose lines carry a price has an amount to quote.
   const quotesAmount = listsDocumentValue(doc.type, tracksValue);
-  const completed = doc.status === "COMPLETED";
-  // The moment it was done, or for work not done yet the moment it was typed.
-  const when = momentLines(
-    t,
-    completed ? (doc.completed_at ?? doc.created_at) : doc.created_at,
-    doc.document_date,
-    completed,
-  );
-  const who =
-    (completed ? doc.completed_by_name : null) ??
-    doc.confirmed_by_name ??
-    doc.created_by_name;
+  const { completed, moment, who } = historyMoment(doc);
+  const when = momentLines(t, moment, doc.document_date, completed);
 
   return (
     <li
@@ -117,7 +110,7 @@ export function HistoryRow({
         <span
           className={cn(
             "text-sm text-on tabular-nums sm:text-right",
-            // A phone row has no column to keep empty.
+            // Under one another, the facts have no column to keep empty.
             !(quotesAmount && doc.total_gross) && "max-sm:hidden",
           )}
         >

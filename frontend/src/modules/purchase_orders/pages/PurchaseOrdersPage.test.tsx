@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
@@ -387,5 +387,44 @@ describe("PurchaseOrdersPage — the list lives in the address", () => {
     expect(asks[0].get("search")).toBe("beer");
     expect(asks[0].get("status")).toBe("DRAFT");
     expect(asks[0].get("offset")).toBe("50");
+  });
+});
+
+describe("PurchaseOrdersPage on a phone", () => {
+  const originalMatchMedia = window.matchMedia;
+
+  beforeEach(() => {
+    signInWith(["purchase_orders:read"]);
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+  });
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it("counts the orders and narrows them by a status one tap away", async () => {
+    const asked: (string | null)[] = [];
+    server.use(
+      http.get("/api/v1/purchase-orders", ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get("status"));
+        return HttpResponse.json({ items: [mockRow], total: 1 });
+      }),
+    );
+    const user = userEvent.setup();
+    render(<PurchaseOrdersPage />, { wrapper: createWrapper() });
+
+    expect(await screen.findByText("1 result")).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Confirmed" }));
+    await waitFor(() => expect(asked).toContain("CONFIRMED"));
+    expect(screen.getByRole("button", { name: "Confirmed" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 });

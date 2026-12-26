@@ -1,22 +1,16 @@
-import { memo } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import {
-  FileText,
-  CheckCircle,
-  XCircle,
-  PencilLine,
-  PackageCheck,
-  Building2,
-} from "lucide-react";
+import { CheckCircle, XCircle, PencilLine, PackageCheck } from "lucide-react";
 import { ActionMenu, type ActionMenuAction } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { cn } from "@/lib/utils";
+import { PHONE_QUERY, PhoneListRow } from "@/module-sdk";
 import {
   formatDate,
   formatMoney,
   formatQuantityValue,
-  toAmount,
 } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
 import type { PurchaseOrderRow } from "@/modules/purchase_orders/types/purchase-orders";
@@ -29,102 +23,117 @@ interface Props {
   canWrite: boolean;
   /** Cancelling and closing answer to `purchase_orders:manage`, a step above writing. */
   canManage: boolean;
-  onView: () => void;
   onEdit: () => void;
   onConfirm: () => void;
   onCancel: () => void;
   onClose: () => void;
 }
 
-const PurchaseOrderListItem = memo(function PurchaseOrderListItem({
-  purchaseOrder,
+/**
+ * An order in a phone's list, in three lines: the number and its status, the
+ * supplier and the amount, the delivery day and how much there is of it.
+ */
+function PurchaseOrderListItem({
+  purchaseOrder: po,
   canWrite,
   canManage,
-  onView,
   onEdit,
   onConfirm,
   onCancel,
   onClose,
 }: Props) {
   const { t, i18n } = useTranslation("purchase_orders");
-  const po = purchaseOrder;
   const lang = i18n.language?.substring(0, 2) ?? "en";
-  const hasAmount = (toAmount(po.total_gross) ?? 0) > 0;
-  const receipt = buildReceiptProgress(po);
+  // An order with no lines adds up to zero, which is not its price.
+  const hasPrice = po.total_gross !== null && po.line_count > 0;
 
   return (
-    <div
+    <PhoneListRow
       data-testid="purchase-order-card"
-      className="bg-surface-card rounded-lg border border-border p-4"
+      title={po.number}
+      to={`/purchase-orders/${po.id}`}
+      badges={
+        <Badge variant={STATUS_COLORS[po.status] ?? "default"}>
+          {t(`status.${po.status}`)}
+        </Badge>
+      }
+      value={
+        hasPrice ? (
+          formatMoney(po.total_gross, po.currency, lang)
+        ) : (
+          <span className="text-sm font-normal text-on-muted">
+            {t("row.noPrice")}
+          </span>
+        )
+      }
+      footer={<DeliveryLines po={po} />}
+      action={
+        canWrite ? (
+          <RowActions
+            number={po.number}
+            status={po.status}
+            hasReceived={hasReceivedGoods(po)}
+            canWrite={canWrite}
+            canManage={canManage}
+            onEdit={onEdit}
+            onConfirm={onConfirm}
+            onCancel={onCancel}
+            onClose={onClose}
+          />
+        ) : undefined
+      }
     >
-      <div className="flex items-start justify-between gap-4">
-        {" "}
-        <Button
-          size="content"
-          type="button"
-          variant="ghost"
-          onClick={onView}
-          className="flex-1 justify-start items-start gap-3 text-left min-h-11 md:min-h-0 min-w-11 md:min-w-0"
-        >
-          <FileText className="w-5 h-5 text-on-secondary mt-0.5 shrink-0" />
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-medium text-on dark:text-white">
-                {po.number}
-              </span>
-              <Badge variant={STATUS_COLORS[po.status] ?? "default"}>
-                {t(`status.${po.status}`)}
-              </Badge>
-              {hasAmount && (
-                <span className="font-semibold text-on tabular-nums">
-                  {formatMoney(po.total_gross, po.currency, lang)}{" "}
-                  <span className="text-xs font-normal text-on-muted">
-                    {t("grossSuffix")}
-                  </span>
-                </span>
-              )}
-              {po.total_gross === null && (
-                <span className="text-sm text-on-muted">{t("noPriceYet")}</span>
-              )}
-            </div>
-            <div className="mt-1 flex flex-col gap-0.5 text-sm text-on-secondary dark:text-on-muted">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span>{t("lines", { count: po.line_count })}</span>
-                {po.scheduled_date && (
-                  <span>
-                    {t("scheduled")}: {formatDate(po.scheduled_date)}
-                    {isOverdue(po) && <OverdueBadge po={po} />}
-                  </span>
-                )}
-              </div>
-              {po.partner_name && (
-                <span className="flex min-w-0 items-center gap-1">
-                  <Building2 size={13} className="shrink-0 text-on-muted" />
-                  <span className="min-w-0 break-words">{po.partner_name}</span>
-                </span>
-              )}
-              {/* how much of a confirmed order has arrived. The row
-                  said what was ordered and never what was received, which is
-                  the question the list is usually opened with. */}
-              {receipt && <ReceiptProgress groups={receipt} legend />}
-            </div>
-          </div>
-        </Button>
-        <RowActions
-          number={po.number}
-          status={po.status}
-          hasReceived={hasReceivedGoods(po)}
-          canWrite={canWrite}
-          canManage={canManage}
-          onEdit={onEdit}
-          onConfirm={onConfirm}
-          onCancel={onCancel}
-          onClose={onClose}
-        />
-      </div>
+      <p
+        className={cn(
+          "truncate text-sm",
+          po.partner_name ? "text-on-secondary" : "text-on-muted",
+        )}
+      >
+        {po.partner_name ?? t("row.noSupplier")}
+      </p>
+    </PhoneListRow>
+  );
+}
+
+/**
+ * When the goods are due and how much has come. An order in several units has
+ * no one figure for that, so it keeps its line count and gives each unit's
+ * figure on a line of their own.
+ */
+function DeliveryLines({ po }: { po: PurchaseOrderRow }) {
+  const { t } = useTranslation("purchase_orders");
+  const overdue = isOverdue(po);
+  // A completed order got what it ordered; one closed short did not.
+  const receipt = po.status === "COMPLETED" ? null : buildReceiptProgress(po);
+  const single = receipt?.length === 1 ? receipt[0] : null;
+  const date = formatDate(po.scheduled_date);
+  return (
+    <div className="text-xs text-on-muted">
+      <p className="flex flex-wrap justify-between gap-x-2">
+        <span className={cn(overdue && "text-on-danger")}>
+          {!po.scheduled_date
+            ? t("row.noDate")
+            : overdue
+              ? t("row.overdue", { date })
+              : t("row.delivery", { date })}
+        </span>
+        <span className="tabular-nums">
+          {single
+            ? t("row.received", {
+                received: formatQuantityValue(single.received),
+                ordered: formatQuantityValue(single.ordered),
+              })
+            : t("lines", { count: po.line_count })}
+        </span>
+      </p>
+      {receipt && !single && (
+        <p className="tabular-nums">
+          {t("receivedProgressPerUnit", { progress: perUnit(t, receipt) })}
+        </p>
+      )}
     </div>
   );
-});
+}
 
 /**
  * A confirmed order whose scheduled date has passed. Only a confirmed order
@@ -191,37 +200,35 @@ export function buildReceiptProgress(
   return groups;
 }
 
+/** Each unit's own pair: "18/20 pcs. · 12.5/12.5 kg". */
+function perUnit(t: TFunction, groups: ReceiptUnitProgress[]): string {
+  return groups
+    .map(
+      (group) =>
+        `${formatQuantityValue(group.received)}/${formatQuantityValue(
+          group.ordered,
+        )} ${unitLabel(t, group.unit) || t("units", { count: group.ordered })}`,
+    )
+    .join(" · ");
+}
+
 /**
  * A single-unit order keeps its bar and its pair; an order of several units
  * gets one pair per unit and no bar, because a bar needs one denominator.
  * A line that carries no unit is a group of its own — "units" is what the
  * rest of the module calls it.
  */
-export function ReceiptProgress({
-  groups,
-  legend = false,
-}: {
-  groups: ReceiptUnitProgress[];
-  /** Name the counter in words — a card has no column header to do it. */
-  legend?: boolean;
-}) {
+export function ReceiptProgress({ groups }: { groups: ReceiptUnitProgress[] }) {
   const { t } = useTranslation("purchase_orders");
 
   if (groups.length > 1) {
-    const progress = groups
-      .map(
-        (group) =>
-          `${formatQuantityValue(group.received)}/${formatQuantityValue(
-            group.ordered,
-          )} ${unitLabel(t, group.unit) || t("units", { count: group.ordered })}`,
-      )
-      .join(" · ");
+    const progress = perUnit(t, groups);
     return (
       <span
         className="ml-2 text-xs tabular-nums"
         title={t("receivedProgressPerUnit", { progress })}
       >
-        {legend ? t("receivedProgressPerUnit", { progress }) : progress}
+        {progress}
       </span>
     );
   }
@@ -252,13 +259,7 @@ export function ReceiptProgress({
           }}
         />
       </span>
-      <span className="text-xs tabular-nums">
-        {legend
-          ? label
-          : `${formatQuantityValue(single.received)}/${formatQuantityValue(
-              single.ordered,
-            )} ${unitLabel(t, single.unit) || t("units", { count: single.ordered })}`}
-      </span>
+      <span className="text-xs tabular-nums">{perUnit(t, groups)}</span>
     </span>
   );
 }
@@ -278,12 +279,10 @@ interface RowActionsProps {
 }
 
 /**
- * Edit and Confirm stay on the row from sm up; cancelling is destructive and
+ * Edit and Confirm stand in the table's row; cancelling is destructive and
  * rare, so it lives in the "⋯" menu instead of reading as a red link on every
- * row. On a phone three labelled buttons overflow the card (the page has no
- * horizontal scroll), so there the menu holds all of them. Actions render
- * exactly once per viewport size (useMediaQuery), which keeps the sm+ markup
- * testable in JSDOM.
+ * row. A phone's row has room for one control, so there the menu holds all of
+ * them.
  *
  * Everything in here writes — Edit, Confirm, Cancel all reach the API —
  * so a reader without the permission gets the row without them. Cancel asks
@@ -302,7 +301,7 @@ export function RowActions({
   onClose,
 }: RowActionsProps) {
   const { t } = useTranslation("purchase_orders");
-  const isMobile = useMediaQuery("(max-width: 639px)");
+  const isPhone = useMediaQuery(PHONE_QUERY);
 
   if (!canWrite) {
     return null;
@@ -342,14 +341,14 @@ export function RowActions({
     destructive: true,
   };
   const menu = [
-    ...(isMobile && isDraft ? [edit, confirm] : []),
+    ...(isPhone && isDraft ? [edit, confirm] : []),
     ...(canClose ? [close] : []),
     ...(canCancel ? [cancel] : []),
   ];
 
   return (
     <div className="flex items-center gap-2 shrink-0">
-      {!isMobile && isDraft && (
+      {!isPhone && isDraft && (
         <>
           <Button variant="ghost" size="sm" onClick={onEdit}>
             {t("edit")}

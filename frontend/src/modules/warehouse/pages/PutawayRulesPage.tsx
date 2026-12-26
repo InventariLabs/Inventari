@@ -11,7 +11,7 @@ import { contextTagLabel } from "@/modules/warehouse/lib/contextTagLabel";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { PageActions } from "@/module-sdk";
+import { ActionMenu, PageActions, PhoneListRow } from "@/module-sdk";
 import { useConfirm } from "@/hooks/useConfirm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import LoadingSpinner from "@/components/LoadingSpinner";
@@ -30,6 +30,7 @@ import type {
 } from "@/modules/warehouse/api/putaway";
 import { PutawayRuleEditorDialog } from "@/modules/warehouse/components/PutawayRuleEditorDialog";
 import { SilencedHomeShelves } from "@/modules/warehouse/components/SilencedHomeShelves";
+import { PhoneSearchList } from "@/modules/shared/components/PhoneSearchList";
 import { StorageRequired } from "@/modules/shared/components/StorageRequired";
 import { TableOrCards, useLocationOffer } from "@/module-sdk";
 import { toast } from "sonner";
@@ -115,24 +116,21 @@ function RuleStatus({ rule }: { rule: PutawayRule }) {
   );
 }
 
-/** On a phone the buttons are `icon` (44 px) with room between them. */
 function RuleActions({
   rule,
   label,
   actions,
-  touch = false,
 }: {
   rule: PutawayRule;
   label: RuleListProps["label"];
   actions: NonNullable<RuleListProps["actions"]>;
-  touch?: boolean;
 }) {
   const { t } = useTranslation("warehouse");
   return (
     <div className="flex items-center justify-end gap-1">
       <Button
         variant="ghost"
-        size={touch ? "icon" : "sm"}
+        size="sm"
         onClick={() => actions.onEdit(rule)}
         aria-label={`${t("common:actions.edit", "Edit")} ${label(rule)}`}
       >
@@ -141,7 +139,7 @@ function RuleActions({
       <span aria-hidden="true" className="w-px h-5 shrink-0 bg-border mx-1" />
       <Button
         variant="ghostDanger"
-        size={touch ? "icon" : "sm"}
+        size="sm"
         onClick={() => actions.onDelete(rule)}
         aria-label={`${t("common:actions.delete", "Delete")} ${label(rule)}`}
       >
@@ -151,29 +149,53 @@ function RuleActions({
   );
 }
 
-/** A phone gets one card per rule: the table pushed delete off its width. */
-function RuleCards({ rules, label, actions }: RuleListProps) {
-  const { t } = useTranslation("warehouse");
+function RulePhoneList({ rules, label, actions }: RuleListProps) {
+  const { t } = useTranslation(["warehouse", "common"]);
   return (
-    <ul className="divide-y divide-border rounded-xl border border-border text-sm">
-      {rules.map((rule) => (
-        <li key={rule.id} className="space-y-2 px-4 py-3">
-          <div className="break-words font-medium text-on">{label(rule)}</div>
+    <PhoneSearchList
+      records={rules}
+      words={(rule) => [
+        label(rule),
+        rule.target_location_name,
+        ...(rule.locations ?? []).map((shelf) => shelf.location_name),
+      ]}
+    >
+      {(rule) => (
+        <PhoneListRow
+          key={rule.id}
+          title={label(rule)}
+          onOpen={actions && (() => actions.onEdit(rule))}
+          // A rule in force needs no word for it. Always given, so that the
+          // rule has the row's whole width and the priority stands below it.
+          badges={rule.is_active ? <></> : <RuleStatus rule={rule} />}
+          subValue={`${t("putaway.columns.priority", "Priority")}: ${rule.priority}`}
+          action={
+            actions && (
+              <ActionMenu
+                label={t("common:a11y.actionsNamed", { name: label(rule) })}
+                actions={[
+                  {
+                    id: "edit",
+                    label: t("common:actions.edit"),
+                    icon: <Pencil size={16} />,
+                    onSelect: () => actions.onEdit(rule),
+                  },
+                  {
+                    id: "delete",
+                    label: t("common:actions.delete"),
+                    icon: <Trash2 size={16} />,
+                    destructive: true,
+                    onSelect: () => actions.onDelete(rule),
+                  },
+                ]}
+              />
+            )
+          }
+        >
           <RuleTarget rule={rule} />
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-on-secondary">
-              <RuleStatus rule={rule} />
-              <span>
-                {t("putaway.columns.priority", "Priority")}: {rule.priority}
-              </span>
-            </div>
-            {actions && (
-              <RuleActions rule={rule} label={label} actions={actions} touch />
-            )}
-          </div>
-        </li>
-      ))}
-    </ul>
+        </PhoneListRow>
+      )}
+    </PhoneSearchList>
   );
 }
 
@@ -226,7 +248,7 @@ function RuleList(props: RuleListProps) {
   return (
     <TableOrCards
       table={<RuleTable {...props} />}
-      cards={<RuleCards {...props} />}
+      cards={<RulePhoneList {...props} />}
     />
   );
 }

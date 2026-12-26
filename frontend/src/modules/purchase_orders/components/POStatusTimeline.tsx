@@ -31,6 +31,8 @@ interface POStatusTimelineProps {
    */
   completedAt?: string | null;
   formatDate: (dateStr: string | null) => string;
+  /** The steps side by side at a phone's width. */
+  across?: boolean;
 }
 
 /**
@@ -121,6 +123,7 @@ export function POStatusTimeline({
   approval,
   completedAt = null,
   formatDate,
+  across,
 }: POStatusTimelineProps) {
   const { t } = useTranslation("purchase_orders");
 
@@ -132,6 +135,7 @@ export function POStatusTimeline({
         label: t(`status.${step.key}`),
       }))}
       formatDate={formatDate}
+      across={across}
     />
   );
 }

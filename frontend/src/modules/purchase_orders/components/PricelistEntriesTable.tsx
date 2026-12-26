@@ -6,7 +6,9 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { TableOrCards } from "@/module-sdk";
+import { cn } from "@/lib/utils";
+import { ActionMenu, PhoneListRow, TableOrCards } from "@/module-sdk";
+import { PhoneSearchList } from "@/modules/shared/components/PhoneSearchList";
 import type { PartnerPricelist } from "../api/pricelist";
 import { findDuplicates } from "./pricelistDuplicates";
 import { minQuantityText, validityText } from "./priceListText";
@@ -86,12 +88,14 @@ export function PricelistEntriesTable({
     actions: readOnly ? undefined : { onEdit, onDelete },
   };
   return (
-    <Card className="p-0 overflow-hidden">
-      <TableOrCards
-        table={<EntriesTable {...rows} />}
-        cards={<EntryCards {...rows} />}
-      />
-    </Card>
+    <TableOrCards
+      table={
+        <Card className="p-0 overflow-hidden">
+          <EntriesTable {...rows} />
+        </Card>
+      }
+      cards={<EntryPhoneList {...rows} />}
+    />
   );
 }
 
@@ -105,66 +109,58 @@ interface EntryListProps {
   };
 }
 
-/** The price, and whether an order reads it or another for the same offer. */
-function EntryPrice({
+/** The price, struck through while an order reads another for the same offer. */
+function EntryAmount({
   entry,
   duplicates,
 }: {
   entry: PartnerPricelist;
   duplicates: EntryListProps["duplicates"];
 }) {
+  return (
+    <UnitPriceText
+      amount={entry.unit_price}
+      currency={entry.currency}
+      uomId={entry.uom_id}
+      uomSymbol={entry.uom_symbol}
+      className={
+        duplicates.shadowed.has(entry.id)
+          ? "text-on-muted line-through"
+          : undefined
+      }
+    />
+  );
+}
+
+/** Two prices for one offer are two answers to one question: which applies. */
+function EffectiveBadge({ className }: { className?: string }) {
   const { t } = useTranslation("purchase_orders");
   return (
-    <>
-      <UnitPriceText
-        amount={entry.unit_price}
-        currency={entry.currency}
-        uomId={entry.uom_id}
-        uomSymbol={entry.uom_symbol}
-        className={
-          duplicates.shadowed.has(entry.id)
-            ? "text-on-muted line-through"
-            : undefined
-        }
-      />
-      {/* Two prices for one offer are two answers to one question. Which of
-          them an order reads was invisible. */}
-      {duplicates.effective.has(entry.id) && (
-        <Badge variant="warning" className="ml-2 gap-1">
-          <AlertTriangle size={10} aria-hidden />
-          {t("pricelist.duplicateEffective")}
-        </Badge>
-      )}
-      {duplicates.shadowed.has(entry.id) && (
-        <span className="ml-2 text-xs text-on-muted">
-          {t("pricelist.duplicateShadowed")}
-        </span>
-      )}
-    </>
+    <Badge variant="warning" className={cn("gap-1", className)}>
+      <AlertTriangle size={10} aria-hidden />
+      {t("pricelist.duplicateEffective")}
+    </Badge>
   );
 }
 
 /**
  * Icon-only, so each button carries its words as an `aria-label` and a tooltip,
  * and the label names the product, because nineteen rows of "Edit" and "Delete"
- * are thirty-eight identical names in a row (§11.4). On a phone they are `icon`
- * (44 px).
+ * are thirty-eight identical names in a row (§11.4).
  */
 function EntryActions({
   entry,
   actions,
-  touch = false,
 }: {
   entry: PartnerPricelist;
   actions: NonNullable<EntryListProps["actions"]>;
-  touch?: boolean;
 }) {
   const { t } = useTranslation("purchase_orders");
   return (
-    <div className={`flex justify-end ${touch ? "gap-2" : "gap-1"}`}>
+    <div className="flex justify-end gap-1">
       <Button
         variant="ghost"
-        size={touch ? "icon" : "iconSm"}
+        size="iconSm"
         aria-label={`${t("common:actions.edit")} ${rowName(entry)}`}
         title={t("common:actions.edit")}
         onClick={() => actions.onEdit(entry)}
@@ -173,7 +169,7 @@ function EntryActions({
       </Button>
       <Button
         variant="ghostDanger"
-        size={touch ? "icon" : "iconSm"}
+        size="iconSm"
         aria-label={`${t("common:actions.delete")} ${rowName(entry)}`}
         title={t("common:actions.delete")}
         onClick={() => actions.onDelete(entry)}
@@ -184,35 +180,52 @@ function EntryActions({
   );
 }
 
-/** A phone gets one card per price: the table hid the minimum and buttons. */
-function EntryCards({ entries, duplicates, actions }: EntryListProps) {
-  const { t } = useTranslation("purchase_orders");
+function EntryPhoneList({ entries, duplicates, actions }: EntryListProps) {
+  const { t } = useTranslation(["purchase_orders", "common"]);
   return (
-    <ul className="divide-y divide-surface-inset/60 text-sm">
-      {entries.map((entry) => (
-        <li key={entry.id} className="flex items-start gap-3 px-4 py-3 sm:px-6">
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="row-name font-medium text-on">
-              {entry.product_name || entry.product_template_id}
-            </p>
-            <p>
-              <EntryPrice entry={entry} duplicates={duplicates} />
-            </p>
-            <p className="text-xs text-on-secondary">
-              {minQuantityText(t, entry)}
-            </p>
-            <p className="text-xs text-on-secondary">
-              {validityText(t, entry)}
-            </p>
+    <PhoneSearchList records={entries} words={(entry) => [rowName(entry)]}>
+      {(entry) => (
+        <PhoneListRow
+          key={entry.id}
+          title={rowName(entry)}
+          onOpen={actions && (() => actions.onEdit(entry))}
+          badges={
+            duplicates.effective.has(entry.id) ? <EffectiveBadge /> : undefined
+          }
+          value={<EntryAmount entry={entry} duplicates={duplicates} />}
+          action={
+            actions && (
+              <ActionMenu
+                label={t("common:a11y.actionsNamed", { name: rowName(entry) })}
+                actions={[
+                  {
+                    id: "edit",
+                    label: t("common:actions.edit"),
+                    icon: <Pencil size={16} />,
+                    onSelect: () => actions.onEdit(entry),
+                  },
+                  {
+                    id: "delete",
+                    label: t("common:actions.delete"),
+                    icon: <Trash2 size={16} />,
+                    destructive: true,
+                    onSelect: () => actions.onDelete(entry),
+                  },
+                ]}
+              />
+            )
+          }
+        >
+          <div className="text-xs text-on-muted">
+            <p>{minQuantityText(t, entry)}</p>
+            <p>{validityText(t, entry)}</p>
+            {duplicates.shadowed.has(entry.id) && (
+              <p>{t("pricelist.duplicateShadowed")}</p>
+            )}
           </div>
-          {actions && (
-            <div className="shrink-0">
-              <EntryActions entry={entry} actions={actions} touch />
-            </div>
-          )}
-        </li>
-      ))}
-    </ul>
+        </PhoneListRow>
+      )}
+    </PhoneSearchList>
   );
 }
 
@@ -250,7 +263,15 @@ function EntriesTable({ entries, duplicates, actions }: EntryListProps) {
                 {entry.product_name || entry.product_template_id}
               </td>
               <td className="px-4 py-3 sm:px-6">
-                <EntryPrice entry={entry} duplicates={duplicates} />
+                <EntryAmount entry={entry} duplicates={duplicates} />
+                {duplicates.effective.has(entry.id) && (
+                  <EffectiveBadge className="ml-2" />
+                )}
+                {duplicates.shadowed.has(entry.id) && (
+                  <span className="ml-2 text-xs text-on-muted">
+                    {t("pricelist.duplicateShadowed")}
+                  </span>
+                )}
               </td>
               <td className="px-4 py-3 text-on-secondary sm:px-6">
                 {validityText(t, entry)}
