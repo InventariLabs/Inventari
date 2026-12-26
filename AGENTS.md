@@ -74,7 +74,7 @@ written only for:
 - a new module or large new function;
 - a large change in how something works;
 - a fix of an error that damaged data or blocked work;
-- anything a person must do or know when updating.
+- anything a person must do or know when updating, security fixes included.
 
 Nothing else: no small fix, wording or layout, no fix to anything unreleased.
 The author writes it under `## Unreleased` in the same branch.
@@ -82,14 +82,14 @@ The author writes it under `## Unreleased` in the same branch.
 - Say in plain words what the reader gets, not how it works inside.
 - An update note says first whom it concerns, then what to do. In *Upgrading
   from <version>*, standard installations come first; changed Docker
-  configurations, API clients and modules get headings of their own.
+  configurations, API clients and modules get their own headings.
 - A breaking contract change (module API, manifest field, configuration
   variable, stored format) is always there, marked **Breaking**.
 - A module marked `"not_released": true` has one entry, under *Not yet released*
   in `## Unreleased`; a release cut leaves it there (`MODULES_GUIDE.md`).
 - A branch that ships something the README's *What's next* names removes it
-  from that paragraph in the same change.
-- At a release cut, one sentence names the smaller fixes by area, `## Unreleased`
+  there in that change.
+- At a release cut, a sentence names the smaller fixes by area, `## Unreleased`
   becomes `## v<version> - <date>`, and `backend/pyproject.toml`,
   `frontend/package.json`, `backend/uv.lock`, `frontend/package-lock.json`,
   `docs/api/openapi.json` and the README's release section carry the same number.
