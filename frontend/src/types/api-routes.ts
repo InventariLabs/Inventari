@@ -263,6 +263,8 @@ export const API_ROUTES = [
   "/api/v1/organizations",
   "/api/v1/organizations/all",
   "/api/v1/organizations/current/defaults",
+  "/api/v1/organizations/data-export",
+  "/api/v1/organizations/data-export/{job_id}/file",
   "/api/v1/organizations/join",
   "/api/v1/organizations/logo",
   "/api/v1/organizations/my",

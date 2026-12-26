@@ -14,6 +14,7 @@ import {
 } from "@/modules/shared/lib/exportProgress";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
+import DataCopyRow from "@/modules/settings/components/DataCopyRow";
 import { downloadBlob } from "@/utils/helpers";
 import { getTodayFilename } from "@/utils/formatters";
 
@@ -27,6 +28,9 @@ export default function SettingsDataTab() {
   // The export reads the whole catalogue, so it asks for the same read.
   const canReadItems = useHasPermission("items:read");
   const exporting = useExportPreparing("export");
+  // Everything the organization has, people and records alike, is for its
+  // administrator only.
+  const isAdmin = useHasPermission("admin:access");
 
   const handleExport = () =>
     onePreparedAtATime("export", async () => {
@@ -51,7 +55,7 @@ export default function SettingsDataTab() {
     navigate("/inventory/items?import=1");
   };
 
-  if (!canReadItems && !canWriteItems) return null;
+  if (!canReadItems && !canWriteItems && !isAdmin) return null;
 
   return (
     <Card className="p-0 overflow-hidden sm:rounded-xl rounded-none">
@@ -104,6 +108,8 @@ export default function SettingsDataTab() {
             </div>
           </Button>
         )}
+
+        {isAdmin && <DataCopyRow />}
       </div>
     </Card>
   );

@@ -63,6 +63,7 @@ describe("SettingsGeneralSection", () => {
       http.get("*/organizations/my/invitations", () =>
         HttpResponse.json(onePage([])),
       ),
+      http.get("*/organizations/data-export", () => HttpResponse.json(null)),
     );
   });
 

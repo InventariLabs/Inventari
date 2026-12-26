@@ -5620,6 +5620,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/data-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Data Export
+         * @description The organization's last copy while it is kept, or ``null``.
+         */
+        get: operations["read_data_export_api_v1_organizations_data_export_get"];
+        put?: never;
+        /**
+         * Ask For Data Export
+         * @description Start making the copy; one already being made is answered with.
+         */
+        post: operations["ask_for_data_export_api_v1_organizations_data_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/data-export/{job_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Data Export
+         * @description The finished ZIP, streamed; each download is journalled.
+         */
+        get: operations["download_data_export_api_v1_organizations_data_export__job_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/join": {
         parameters: {
             query?: never;
@@ -17593,6 +17637,45 @@ export interface components {
              * @default false
              */
             generic_values: boolean;
+        };
+        /**
+         * DataExportResponse
+         * @description One copy being made, or made.
+         *
+         *     While ``status`` is ``running``, ``processed`` counts records and uploaded
+         *     files towards ``total``. A ``done`` one is at
+         *     ``GET /organizations/data-export/{id}/file`` until ``expires_at``; a
+         *     ``failed`` one says why in ``error``.
+         */
+        DataExportResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /** Total */
+            total: number;
+            /** Processed */
+            processed: number;
+            /** Size Bytes */
+            size_bytes?: number | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
         };
         /**
          * DemoSandboxRequest
@@ -48392,6 +48475,79 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     }[];
+                };
+            };
+        };
+    };
+    read_data_export_api_v1_organizations_data_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExportResponse"] | null;
+                };
+            };
+        };
+    };
+    ask_for_data_export_api_v1_organizations_data_export_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExportResponse"];
+                };
+            };
+        };
+    };
+    download_data_export_api_v1_organizations_data_export__job_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: {
+                refresh_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

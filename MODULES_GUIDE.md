@@ -232,6 +232,17 @@ cannot run inside the transaction a migration runs in, in every installation,
 whereas a text column's next label is an ordinary constraint swap.
 `tests/integration/test_no_native_enum_types_exist.py` fails the suite on one.
 
+### The organization's copy of its data
+
+An administrator's **Copy of all data** reads the database catalogue, so a
+module's table is in it without the module declaring anything. A row belongs to
+the organization through its `organization_id`, or through the foreign keys
+that may not be `NULL`; a table with neither is not exported, and the module's
+rows are missing from what the user takes away. List every column that holds a
+secret in `get_secret_columns()`, so that it stays out of the copy. Uploaded
+files are included when they are saved through
+`core_api.file_storage.save_for_org_async`.
+
 ---
 
 ## 🚀 Creating a New Module

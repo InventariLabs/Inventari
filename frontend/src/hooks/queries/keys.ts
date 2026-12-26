@@ -155,6 +155,7 @@ export const queryKeys = {
     invitationPreview: (code: string | null) =>
       ["organization-invitations", "check", code] as const,
     failedEmails: ["organization-failed-emails"] as const,
+    dataExport: ["organization-data-export"] as const,
   },
 
   admin: {

@@ -20074,6 +20074,130 @@
         ]
       }
     },
+    "/api/v1/organizations/data-export": {
+      "get": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Read Data Export",
+        "description": "The organization's last copy while it is kept, or ``null``.",
+        "operationId": "read_data_export_api_v1_organizations_data_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DataExportResponse"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Read Data Export Api V1 Organizations Data Export Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Ask For Data Export",
+        "description": "Start making the copy; one already being made is answered with.",
+        "operationId": "ask_for_data_export_api_v1_organizations_data_export_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/data-export/{job_id}/file": {
+      "get": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Download Data Export",
+        "description": "The finished ZIP, streamed; each download is journalled.",
+        "operationId": "download_data_export_api_v1_organizations_data_export__job_id__file_get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "refresh_token",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Refresh Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/join": {
       "post": {
         "tags": [
@@ -62280,6 +62404,75 @@
           "date"
         ],
         "title": "DailyNutritionSummary"
+      },
+      "DataExportResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "processed": {
+            "type": "integer",
+            "title": "Processed"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "total",
+          "processed",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "DataExportResponse",
+        "description": "One copy being made, or made.\n\nWhile ``status`` is ``running``, ``processed`` counts records and uploaded\nfiles towards ``total``. A ``done`` one is at\n``GET /organizations/data-export/{id}/file`` until ``expires_at``; a\n``failed`` one says why in ``error``."
       },
       "DemoSandboxRequest": {
         "properties": {
