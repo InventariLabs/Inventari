@@ -12,7 +12,13 @@ import { EmojiPicker } from "@/components/ui/EmojiPicker";
 import { ColorSwatchPicker } from "@/components/ui/ColorSwatchPicker";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { Sheet } from "@/components/ui/Sheet";
-import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
+import {
+  ActionMenu,
+  DiscardDraftDialog,
+  useDiscardGuard,
+  type ActionMenuAction,
+} from "@/module-sdk";
+import { categoryLabel } from "@/lib/i18nHelpers";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { categoryGroupLabel } from "@/modules/inventory/utils/categoryGroups";
 import { RemovalStrategyChoice } from "./RemovalStrategyChoice";
@@ -40,6 +46,11 @@ interface CategoryFormModalProps {
    * thing keeping "Narzędzia", "narzedzia" and "Tools" out of one database.
    */
   groupSuggestions?: string[];
+  /**
+   * What else can be done with the category, as a menu in the form's header:
+   * on a phone the list's row only opens the form.
+   */
+  recordActions?: ActionMenuAction[];
 }
 
 /**
@@ -129,6 +140,7 @@ function CategoryForm({
   onClose,
   contextTag,
   groupSuggestions = [],
+  recordActions = [],
 }: Omit<CategoryFormModalProps, "isOpen">) {
   const { t } = useTranslation(["categories", "common"]);
   const titleId = useId();
@@ -208,14 +220,29 @@ function CategoryForm({
         <h2 className="font-semibold text-on" id={titleId}>
           {editingCategory ? t("modal.titleEdit") : t("modal.titleAdd")}
         </h2>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={discard.requestClose}
-          aria-label={t("common:actions.close")}
-        >
-          <X size={18} />
-        </Button>
+        <div className="flex items-center">
+          {editingCategory && recordActions.length > 0 && (
+            <ActionMenu
+              label={t("common:a11y.actionsNamed", {
+                name: categoryLabel(
+                  t,
+                  editingCategory.code,
+                  editingCategory.name,
+                ),
+              })}
+              actions={recordActions}
+              layer="modal"
+            />
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={discard.requestClose}
+            aria-label={t("common:actions.close")}
+          >
+            <X size={18} />
+          </Button>
+        </div>
       </div>
 
       <div className="overflow-y-auto p-5 space-y-5 flex-1">

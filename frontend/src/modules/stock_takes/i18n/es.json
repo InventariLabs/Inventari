@@ -56,7 +56,8 @@
     "closedEmpty": "Vacía",
     "closedCounted": "Cerrada",
     "closedByAt": "{{name}}, {{at}}",
-    "away": "Fuera de la ubicación"
+    "away": "Fuera de la ubicación",
+    "differencesChip": "Diferencias y sin contar"
   },
   "empty": {
     "title": "Sin inventarios",
@@ -354,5 +355,7 @@
     "countEveryDays": "Contar cada ubicación cada (días)",
     "countEveryDaysDescription": "Cada ubicación con existencias aparece en «Por hacer» tantos días después de su último recuento. 0 lo desactiva."
   },
-  "backToList": "Volver a los recuentos"
+  "backToList": "Volver a los recuentos",
+  "total_one": "{{count}} inventario",
+  "total_other": "{{count}} inventarios"
 }

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { renderWithProviders } from "@/test/utils";
 import { signInWith } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { useArchivedItems } from "@/modules/inventory/hooks/useItems";
 import { useOrganization } from "@/modules/settings/hooks/useOrganization";
@@ -111,6 +112,30 @@ describe("ArchivedItemsPage — restore and purge go through their dialogs", () 
     expect(toast.success).toHaveBeenCalledWith("Product restored");
     expect(await screen.findByText("Old Bread")).toBeInTheDocument();
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("puts both ways out behind the dots of a phone's row", async () => {
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    renderPage();
+
+    const choose = async (action: RegExp) => {
+      await user.click(
+        screen.getByRole("button", { name: "Actions for Milk" }),
+      );
+      const menu = within(await screen.findByRole("dialog"));
+      await user.click(menu.getByRole("button", { name: action }));
+      return within(await screen.findByRole("alertdialog"));
+    };
+    const restoring = await choose(/^Restore/);
+    expect(restoring.getByText(/Milk/)).toBeInTheDocument();
+    await user.click(restoring.getByRole("button", { name: "Restore" }));
+    expect(mocks.restore).toHaveBeenCalledWith("b", expect.any(Object));
+    act(() => lastOptions(mocks.restore).onSuccess?.());
+
+    const purging = await choose(/permanently/);
+    await user.click(purging.getByRole("button", { name: "Cancel" }));
+    expect(mocks.purge).not.toHaveBeenCalled();
   });
 
   it("restores nothing when the dialog is cancelled", async () => {

@@ -17,7 +17,8 @@
     "freeLabelNamed": "Libérer l’étiquette {{code}}",
     "freeLabelConfirm": "L’étiquette {{code}} ne désignera plus {{name}}. Elle pourra être attachée à un autre produit ou réutilisée.",
     "freeLabelFailed": "Impossible de libérer l’étiquette",
-    "previewLabel": "Aperçu avant impression de l'étiquette {{code}}"
+    "previewLabel": "Aperçu avant impression de l'étiquette {{code}}",
+    "selectLabels": "Sélectionner des étiquettes"
   },
   "filters": {
     "statusAll": "Tous les statuts",

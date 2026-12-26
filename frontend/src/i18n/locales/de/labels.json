@@ -17,7 +17,8 @@
     "freeLabelNamed": "Etikett {{code}} freigeben",
     "freeLabelConfirm": "Das Etikett {{code}} verweist nicht mehr auf {{name}}. Es kann einem anderen Produkt zugewiesen oder wiederverwendet werden.",
     "freeLabelFailed": "Das Etikett konnte nicht freigegeben werden",
-    "previewLabel": "Druckvorschau für Etikett {{code}}"
+    "previewLabel": "Druckvorschau für Etikett {{code}}",
+    "selectLabels": "Etiketten auswählen"
   },
   "filters": {
     "statusAll": "Alle Status",

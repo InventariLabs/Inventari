@@ -2024,8 +2024,8 @@ they do.
 
 Below `md` a record list is `PhoneListTop`, then `PhoneList` holding one `PhoneListRow` per record
 (`@/components/ui/PhoneList`, also in the module SDK). The lists of products, documents,
-partners, equipment, production, the warehouse, purchasing, recipes, rentals, sales orders, roles,
-modules and the audit log use them; a list that still draws a card per record moves to them.
+partners, equipment, production, the warehouse, stock, purchasing, recipes, rentals, sales orders,
+roles, modules and the audit log use them; a list that still draws a card per record moves to them.
 
 **The header** stays one row: the title, `⋯`, the create button (§11.4). Actions that are not the
 next step, "select" among them, are in the menu.
@@ -2036,7 +2036,8 @@ next step, "select" among them, are in the menu.
   **every** filter and the sorting, with "Clear" and "Show" at the bottom; `activeCount` puts the
   number of filters that are on onto the button. The order is not a filter and is not counted.
   A list with nothing to filter or sort leaves `sheet` out and has the search field alone.
-  A list with no search leaves `search` out, and the filter button ends the row of chips.
+  A list with no search leaves `search` out: the filter button then ends the line of chips, or
+  the count line where there are none.
 - `chips` — only the few filters worth one tap, with "All" first. The rest are fields and
   `Switch`es in the sheet.
 - One count line: `summary`, then `hidden` (what the list leaves out, as words to tap for the

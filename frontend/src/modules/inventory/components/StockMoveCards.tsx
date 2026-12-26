@@ -9,22 +9,15 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import { useModules } from "@/contexts/ModulesContext";
-import { useDocumentNumbers } from "@/modules/inventory/hooks/useDocumentNumbers";
-import { useMoveSourceLink } from "@/modules/inventory/moveSourceLink";
-import { useRelocationReading } from "@/modules/inventory/moveRelocation";
-import { readMoveRoute } from "@/modules/inventory/moveRoute";
-import { momentLines } from "@/modules/shared/lib/momentLines";
+import { useMoveReading } from "@/modules/inventory/hooks/useMoveReading";
 import { formatDate } from "@/utils/helpers";
 import {
   moveQuantityText,
   moveReasonLabel,
-  moveSourceKind,
 } from "@/modules/inventory/moveWording";
 import type { StockMoveRow } from "@/lib/api/stockMoves";
 import { MoveSource } from "./moves/MoveSource";
 import { ApiKeyName } from "./ApiKeyName";
-import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 
 interface StockMoveCardsProps {
   moves: StockMoveRow[];
@@ -56,46 +49,12 @@ export function StockMoveCards({
   asRows = false,
 }: StockMoveCardsProps) {
   const { t } = useTranslation(["inventory", "common", "items"]);
-  const sourceLink = useMoveSourceLink();
-  const placeName = useStorageLocationLabels(
-    moves.flatMap((move) => [move.from_location_id, move.to_location_id]),
-  );
-  const relocation = useRelocationReading();
-  const { isModuleEnabled } = useModules();
-  // The same naming the table does: a source badge says "which one", not
-  // only the kind — one ask to the register for the page's rows.
-  const documents = useDocumentNumbers(
-    moves.map((move) =>
-      move.reference_type === "document" ? move.reference_id : null,
-    ),
-    isModuleEnabled("warehouse"),
-  );
-  // The world outside is declined by the end of the arrow it fills; a word
-  // meaning "from outside" on the destination end reads every issue as an
-  // arrival.
-  const outsideFrom = t("inventory:moves.outsideFrom");
-  const outsideTo = t("inventory:moves.outsideTo");
+  const read = useMoveReading(moves);
 
   return (
     <ul className={asRows ? "divide-y divide-border" : "space-y-3"}>
       {moves.map((move) => {
-        const carried = relocation(move);
-        const route = readMoveRoute(
-          move,
-          placeName,
-          carried,
-          outsideFrom,
-          outsideTo,
-        );
-        const source =
-          move.reference_type === "document" && move.reference_id
-            ? documents.data?.[move.reference_id]
-            : undefined;
-        const when = momentLines(
-          t,
-          move.completed_at ?? move.created_at ?? "",
-          source?.document_date,
-        );
+        const { route, when, source } = read(move);
         return (
           <li
             key={move.id}
@@ -167,22 +126,7 @@ export function StockMoveCards({
                   .join(" · ")}
               </span>
               {move.api_key_name && <ApiKeyName name={move.api_key_name} />}
-              {move.reference_type
-                ? // The same source the table shows, leading to the same page —
-                  // the phone reading asks the same question of a movement.
-                  (() => {
-                    const kind = carried?.kind ?? moveSourceKind(t, move);
-                    return (
-                      <MoveSource
-                        href={sourceLink(move)}
-                        kind={kind}
-                        number={
-                          source?.number ?? move.reference_label ?? undefined
-                        }
-                      />
-                    );
-                  })()
-                : null}
+              {source && <MoveSource {...source} />}
               {move.reason && (
                 <Badge variant="outline">
                   {moveReasonLabel(t, move.reason)}

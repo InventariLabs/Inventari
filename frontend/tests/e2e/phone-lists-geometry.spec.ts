@@ -98,6 +98,8 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
     page,
   }) => {
     await page.goto("/inventory/labels");
+    await page.getByRole("button", { name: "More actions" }).click();
+    await page.getByRole("button", { name: "Select labels" }).click();
     await page
       .getByRole("checkbox", { name: `Select label ${labelCodes[0]}` })
       .check({ timeout: 15000 });
@@ -131,11 +133,12 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
       .first()
       .fill(runTag);
 
-    // Both rows on the page: one table sizes every row, so the long name must
-    // not push the plain row's action out either.
     for (const name of [archivedName, longArchivedName]) {
-      const row = page.getByRole("row", { name: new RegExp(name) });
-      const restore = row.getByRole("button", { name: /restore/i });
+      const row = page
+        .getByTestId("archived-phone-list")
+        .getByRole("listitem")
+        .filter({ hasText: name });
+      const restore = row.getByRole("button", { name: /restore|actions/i });
       await expect(restore).toBeVisible({ timeout: 15000 });
       const box = (await restore.boundingBox())!;
       expect(box.x + box.width).toBeLessThanOrEqual(WIDTH);

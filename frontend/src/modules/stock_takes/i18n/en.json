@@ -56,7 +56,8 @@
     "closedEmpty": "Empty",
     "closedCounted": "Closed",
     "closedByAt": "{{name}}, {{at}}",
-    "away": "Not at the location"
+    "away": "Not at the location",
+    "differencesChip": "Differences and not counted"
   },
   "empty": {
     "title": "No stock takes",
@@ -353,5 +354,7 @@
     "countEveryDays": "Count every location every (days)",
     "countEveryDaysDescription": "Each location that holds stock appears in To do this many days after it was last counted. 0 turns it off."
   },
-  "backToList": "Back to stock takes"
+  "backToList": "Back to stock takes",
+  "total_one": "{{count}} stock take",
+  "total_other": "{{count}} stock takes"
 }

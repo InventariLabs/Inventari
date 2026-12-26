@@ -19,7 +19,8 @@
     "freeLabelNamed": "Zwolnij etykietę {{code}}",
     "freeLabelConfirm": "Etykieta {{code}} przestanie wskazywać produkt {{name}}. Można ją przypisać do innego produktu lub użyć ponownie.",
     "freeLabelFailed": "Nie udało się zwolnić etykiety",
-    "previewLabel": "Podgląd wydruku etykiety {{code}}"
+    "previewLabel": "Podgląd wydruku etykiety {{code}}",
+    "selectLabels": "Zaznacz etykiety"
   },
   "filters": {
     "statusAll": "Wszystkie statusy",

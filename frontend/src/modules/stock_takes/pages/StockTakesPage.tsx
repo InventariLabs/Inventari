@@ -23,11 +23,25 @@ import type {
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { Pagination, PageActions } from "@/module-sdk";
+import {
+  PageActions,
+  Pagination,
+  PHONE_QUERY,
+  PhoneListTop,
+  useMediaQuery,
+  type PageAction,
+} from "@/module-sdk";
 import { cn } from "@/lib/utils";
 import { formatDateTime, formatPercentLocale } from "@/utils/formatters";
 import { useConfirm } from "@/hooks/useConfirm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { StockTakePhoneList } from "../components/StockTakePhoneList";
+import {
+  destinationOf,
+  progressPercentOf,
+  rowsToCount,
+  statusTone,
+} from "../stockTakeSummary";
 import StockTakeCreateModal from "../components/StockTakeCreateModal";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useReturnTarget } from "@/hooks/useReturnTarget";
@@ -40,34 +54,6 @@ import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocat
 
 const PAGE_SIZE = 50;
 
-/** The rows a count waits for: an asset that is out is not one of them. */
-function rowsToCount(stockTake: StockTakeSummary): number {
-  return stockTake.items_count - (stockTake.out_items_count ?? 0);
-}
-
-// older API responses may omit progress_percent — the counts are
-// already in the payload, so compute the percentage locally instead of
-// silently showing 0 %.
-function progressPercentOf(stockTake: StockTakeSummary): number {
-  if (stockTake.progress_percent != null) return stockTake.progress_percent;
-  if (rowsToCount(stockTake) > 0) {
-    return (stockTake.counted_items_count / rowsToCount(stockTake)) * 100;
-  }
-  return 0;
-}
-
-/**
- * Where a row leads: the count screen while there is counting left to do,
- * the report once there is not. One function so the card's title and its
- * status button can never point at different places.
- */
-function destinationOf(stockTake: StockTakeSummary): string {
-  const base = `/inventory/stock-takes/${stockTake.id}`;
-  return stockTake.status === "completed"
-    ? `${base}/report`
-    : `${base}/counting`;
-}
-
 /**
  * How often every location falls due for a count is this module's setting,
  * and the module has no bar of its own to hold the entry: an admin gets
@@ -75,8 +61,6 @@ function destinationOf(stockTake: StockTakeSummary): string {
  */
 function ModuleSettingsLink() {
   const { t } = useTranslation("common");
-  const isAdmin = useHasPermission("admin:access");
-  if (!isAdmin) return null;
   return (
     <div className="flex justify-end">
       <Link
@@ -107,6 +91,8 @@ function urlStatus(params: URLSearchParams): StockTakeStatus | "" {
 export default function StockTakesPage() {
   const { t } = useTranslation(["stock_takes", "common"]);
   const tDyn = makeTDynamic(t);
+  const statusOf = (stockTake: StockTakeSummary) =>
+    tDyn(`statuses.${stockTake.status}`);
   // A location's own screens link here with `?new=<location>`: the form opens
   // with that place chosen, so a count can start where the reader stands.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -119,6 +105,8 @@ export default function StockTakesPage() {
   const { setHeader } = useModulePageHeader();
   const backTo = useReturnTarget();
   const canWrite = useCanWrite("stock_takes");
+  const isAdmin = useHasPermission("admin:access");
+  const isPhone = useMediaQuery(PHONE_QUERY);
 
   const {
     data: stockTakesData,
@@ -136,35 +124,61 @@ export default function StockTakesPage() {
   const deleteMutation = useDeleteStockTake();
 
   useEffect(() => {
+    const actions: PageAction[] = [];
+    if (canWrite) {
+      actions.push(
+        {
+          id: "count",
+          label: t("count.action"),
+          icon: <ClipboardCheck size={16} aria-hidden="true" />,
+          variant: "outline",
+          onSelect: () => navigate("/inventory/stock-takes/count"),
+        },
+        {
+          id: "new",
+          label: t("newStockTake"),
+          icon: <Plus size={16} aria-hidden="true" />,
+          role: "create",
+          variant: "primary",
+          onSelect: () => setIsModalOpen(true),
+        },
+      );
+    }
+    if (isAdmin) {
+      actions.push({
+        id: "settings",
+        label: t("common:settings.moduleSettings.open"),
+        icon: <Settings size={16} aria-hidden="true" />,
+        only: "phone",
+        to: "/settings/modules/stock_takes",
+      });
+    }
     setHeader({
       title: t("title"),
       backTo,
-      actions: canWrite ? (
-        <PageActions
-          size="default"
-          actions={[
-            {
-              id: "count",
-              label: t("count.action"),
-              icon: <ClipboardCheck size={16} aria-hidden="true" />,
-              variant: "outline",
-              onSelect: () => navigate("/inventory/stock-takes/count"),
-            },
-            {
-              id: "new",
-              label: t("newStockTake"),
-              icon: <Plus size={16} aria-hidden="true" />,
-              role: "create",
-              variant: "primary",
-              onSelect: () => setIsModalOpen(true),
-            },
-          ]}
-        />
-      ) : undefined,
+      actions:
+        actions.length > 0 ? (
+          <PageActions size="default" actions={actions} />
+        ) : undefined,
     });
-  }, [t, setHeader, canWrite, backTo, navigate]);
+  }, [t, setHeader, canWrite, isAdmin, backTo, navigate]);
 
-  if (isLoading) {
+  const showStatus = (status: string) => {
+    setStatusFilter(status as StockTakeStatus | "");
+    setOffset(0);
+  };
+  const statusTabs = {
+    value: statusFilter,
+    onChange: showStatus,
+    options: [
+      { value: "", label: t("all") },
+      { value: "in_progress", label: tDyn("statusFilters.in_progress") },
+      { value: "completed", label: tDyn("statusFilters.completed") },
+      { value: "cancelled", label: tDyn("statusFilters.cancelled") },
+    ],
+  };
+
+  if (isLoading && !isPhone) {
     return <LoadingSpinner />;
   }
   // "No stock takes" over nine counts in progress invites a tenth count of a
@@ -174,36 +188,34 @@ export default function StockTakesPage() {
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
+    <div className="space-y-2 md:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
       <ReadOnlyNotice module="stock_takes" />
-      <ModuleSettingsLink />
-      <ListControlBar
-        primaryTabs={{
-          value: statusFilter,
-          onChange: (v) => {
-            setStatusFilter(v as StockTakeStatus | "");
-            setOffset(0);
-          },
-          options: [
-            { value: "", label: t("all") },
-            {
-              value: "in_progress",
-              label: tDyn("statusFilters.in_progress"),
-            },
-            {
-              value: "completed",
-              label: tDyn("statusFilters.completed"),
-            },
-            {
-              value: "cancelled",
-              label: tDyn("statusFilters.cancelled"),
-            },
-          ],
-        }}
-      />
+      {isPhone ? (
+        <PhoneListTop
+          summary={stockTakesData && t("total", { count: total })}
+          sheet={{
+            activeCount: statusFilter ? 1 : 0,
+            onClear: () => showStatus(""),
+            children: <ListControlBar primaryTabs={statusTabs} />,
+          }}
+        />
+      ) : (
+        <>
+          {isAdmin && <ModuleSettingsLink />}
+          <ListControlBar primaryTabs={statusTabs} />
+        </>
+      )}
 
       {/* Stock Takes List */}
-      {stockTakesData && stockTakesData.items.length > 0 ? (
+      {isLoading ? (
+        <LoadingSpinner />
+      ) : stockTakesData && stockTakesData.items.length > 0 && isPhone ? (
+        <StockTakePhoneList
+          stockTakes={stockTakesData.items}
+          placeOf={placeOf}
+          statusOf={statusOf}
+        />
+      ) : stockTakesData && stockTakesData.items.length > 0 ? (
         <div className="grid grid-cols-1 gap-6">
           {stockTakesData.items.map((stockTake) => (
             <Card
@@ -215,16 +227,10 @@ export default function StockTakesPage() {
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-3 mb-1">
                     <Badge
-                      variant={
-                        stockTake.status === "completed"
-                          ? "success"
-                          : stockTake.status === "in_progress"
-                            ? "info"
-                            : "secondary"
-                      }
+                      variant={statusTone(stockTake.status)}
                       className="text-[10px] px-2 py-0.5"
                     >
-                      {tDyn(`statuses.${stockTake.status}`)}
+                      {statusOf(stockTake)}
                     </Badge>
                     {stockTake.discrepancies_count > 0 && (
                       <Badge

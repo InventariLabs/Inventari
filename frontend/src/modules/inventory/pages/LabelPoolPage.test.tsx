@@ -6,9 +6,9 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import LabelPoolPage from "./LabelPoolPage";
 import { useAuthStore } from "@/store/authStore";
@@ -16,7 +16,12 @@ import { useSettingsStore } from "@/store/settingsStore";
 import enLabels from "@/i18n/locales/en/labels.json";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
-import { PageHeaderContext } from "@/hooks/useModulePageHeader";
+import { useState } from "react";
+import {
+  PageHeaderContext,
+  type PageHeaderData,
+} from "@/hooks/useModulePageHeader";
+import { signInWith } from "@/test/auth";
 import { onePage } from "@/test/mocks/page";
 import { toast } from "sonner";
 import { mockPhoneViewport } from "@/test/viewport";
@@ -36,6 +41,28 @@ const createQueryClient = () =>
       },
     },
   });
+
+/**
+ * Answers the PNG export and records the labels it was asked for. The print
+ * preview renders its sheet from that export a moment after it opens, so a
+ * test that opens the preview waits for the request: left unanswered, it
+ * fires after the test's own handlers are gone and fails the run as an
+ * unmocked request.
+ */
+const captureExport = () => {
+  window.URL.createObjectURL = vi.fn(() => "blob:label-sheet");
+  window.URL.revokeObjectURL = vi.fn();
+  const exported: string[] = [];
+  server.use(
+    http.get("/api/v1/labels/pool/export/png", ({ request }) => {
+      exported.push(...new URL(request.url).searchParams.getAll("label_ids"));
+      return new HttpResponse(new Blob(["png"]), {
+        headers: { "Content-Type": "image/png" },
+      });
+    }),
+  );
+  return exported;
+};
 
 describe("LabelPoolPage", () => {
   let queryClient: QueryClient;
@@ -102,28 +129,6 @@ describe("LabelPoolPage", () => {
       isAuthenticated: true,
     });
   });
-
-  /**
-   * Answers the PNG export and records the labels it was asked for. The print
-   * preview renders its sheet from that export a moment after it opens, so a
-   * test that opens the preview waits for the request: left unanswered, it
-   * fires after the test's own handlers are gone and fails the run as an
-   * unmocked request.
-   */
-  const captureExport = () => {
-    window.URL.createObjectURL = vi.fn(() => "blob:label-sheet");
-    window.URL.revokeObjectURL = vi.fn();
-    const exported: string[] = [];
-    server.use(
-      http.get("/api/v1/labels/pool/export/png", ({ request }) => {
-        exported.push(...new URL(request.url).searchParams.getAll("label_ids"));
-        return new HttpResponse(new Blob(["png"]), {
-          headers: { "Content-Type": "image/png" },
-        });
-      }),
-    );
-    return exported;
-  };
 
   it("should render label pool with data", async () => {
     render(
@@ -1446,18 +1451,16 @@ describe("LabelPoolPage", () => {
 });
 
 /**
- * On a phone the six-column table puts the row's actions past the screen
- * edge, most visibly once a state word as long as "Archived" widens the row.
- * The list becomes one row per label, with the same actions.
+ * On a phone the list is one row per label. A tap opens the label's preview,
+ * whose menu frees or deletes it; ticking several is a mode the header starts.
  */
 describe("LabelPoolPage on a phone", () => {
-  let realMatchMedia: typeof window.matchMedia;
   let queryClient: QueryClient;
 
   beforeEach(() => {
     queryClient = createQueryClient();
-    realMatchMedia = window.matchMedia;
     mockPhoneViewport();
+    signInWith(["items:read", "items:write"]);
     server.use(
       http.get("/api/v1/labels/pool", () =>
         HttpResponse.json({
@@ -1484,45 +1487,90 @@ describe("LabelPoolPage on a phone", () => {
     );
   });
 
-  afterEach(() => {
-    window.matchMedia = realMatchMedia;
-  });
-
-  it("shows an archived label's code, state and actions in one row", async () => {
+  const renderPhone = () => {
+    function Screen() {
+      const [data, setHeader] = useState<PageHeaderData>({ title: "" });
+      return (
+        <PageHeaderContext.Provider value={{ data, setHeader }}>
+          <header>{data.actions}</header>
+          <LabelPoolPage />
+        </PageHeaderContext.Provider>
+      );
+    }
     render(
-      <PageHeaderContext.Provider
-        value={{ data: {}, setHeader: mockSetHeader }}
-      >
-        <QueryClientProvider client={queryClient}>
-          <MemoryRouter>
-            <LabelPoolPage />
-          </MemoryRouter>
-        </QueryClientProvider>
-      </PageHeaderContext.Provider>,
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <Screen />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
+  };
+
+  const openMenuOf = async (user: UserEvent, code: string) => {
+    await user.click(await screen.findByRole("button", { name: code }));
+    await user.click(
+      await screen.findByRole("button", { name: `Actions for ${code}` }),
+    );
+  };
+
+  it("shows a label's code, state and product, and nothing to press but the row", async () => {
+    renderPhone();
 
     const row = await screen.findByTestId("label-phone-row");
-    expect(within(row).getByText("ARCH-0001")).toBeInTheDocument();
-    expect(within(row).getByText("Archived")).toBeInTheDocument();
-    expect(
-      within(row).getByRole("button", { name: "Free label ARCH-0001" }),
-    ).toBeInTheDocument();
-    expect(
-      within(row).getByRole("button", {
-        name: "Print preview of label ARCH-0001",
-      }),
-    ).toBeInTheDocument();
-
-    // The line above the rows says what its checkbox does. The count, with
-    // its number, stands in the bar over the list.
-    const list = screen.getByTestId("label-phone-list");
-    const head = list.firstElementChild as HTMLElement;
-    expect(head).toHaveTextContent(/^Select all$/);
-    expect(
-      within(head).getByRole("checkbox", { name: "Select all" }),
-    ).toBeInTheDocument();
+    expect(row).toHaveTextContent("ARCH-0001");
+    expect(row).toHaveTextContent("Archived");
+    expect(row).toHaveTextContent("Old drill");
+    expect(within(row).getAllByRole("button")).toHaveLength(1);
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 
+  it("frees a label from its preview, and closes the preview", async () => {
+    const freed: string[] = [];
+    server.use(
+      http.post("/api/v1/labels/pool/:code/unassign", ({ params }) => {
+        freed.push(String(params.code));
+        return HttpResponse.json({ message: "Label is now free for reuse" });
+      }),
+    );
+    const exported = captureExport();
+    const user = userEvent.setup();
+    renderPhone();
+
+    await openMenuOf(user, "ARCH-0001");
+    await waitFor(() => expect(exported).toEqual(["arch-1"]));
+    await user.click(await screen.findByRole("button", { name: "Free label" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Free label" }),
+    );
+
+    await waitFor(() => expect(freed).toEqual(["ARCH-0001"]));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("ticks rows only while selecting, and Cancel takes the ticks back", async () => {
+    const user = userEvent.setup();
+    renderPhone();
+    await screen.findByTestId("label-phone-row");
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Select labels" }),
+    );
+    expect(
+      await screen.findByRole("checkbox", { name: "Select all" }),
+    ).toBeInTheDocument();
+    // The row's own tap ticks it now, instead of opening the preview.
+    await user.click(screen.getByRole("button", { name: "ARCH-0001" }));
+    expect(await screen.findByText("1 selected")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.queryByText("1 selected")).not.toBeInTheDocument();
+  });
   it("deletes a label freed after it was ticked, as the row now stands", async () => {
     let assigned = true;
     const deleted: string[] = [];
@@ -1548,41 +1596,26 @@ describe("LabelPoolPage on a phone", () => {
           has_more: false,
         }),
       ),
-      http.post("/api/v1/labels/pool/:code/unassign", () => {
-        assigned = false;
-        return HttpResponse.json({ message: "Label is now free for reuse" });
-      }),
       http.delete("/api/v1/labels/pool/:id", ({ params }) => {
         deleted.push(String(params.id));
         return new HttpResponse(null, { status: 204 });
       }),
     );
-    render(
-      <PageHeaderContext.Provider
-        value={{ data: {}, setHeader: mockSetHeader }}
-      >
-        <QueryClientProvider client={queryClient}>
-          <MemoryRouter>
-            <LabelPoolPage />
-          </MemoryRouter>
-        </QueryClientProvider>
-      </PageHeaderContext.Provider>,
+    const user = userEvent.setup();
+    renderPhone();
+    await screen.findByTestId("label-phone-row");
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Select labels" }),
     );
-
-    const row = await screen.findByTestId("label-phone-row");
-    fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+    await user.click(screen.getByRole("button", { name: "OLD-0009" }));
     await screen.findByText("1 selected");
 
-    fireEvent.click(
-      within(row).getByRole("button", { name: "Free label OLD-0009" }),
-    );
-    fireEvent.click(await screen.findByRole("button", { name: "Free label" }));
-
-    // The refetched row is free, so Delete Selected must judge it as free.
+    // Freed elsewhere: Delete Selected must judge the refetched row as free.
+    assigned = false;
+    await act(() => queryClient.invalidateQueries());
     await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Delete label OLD-0009" }),
-      ).toBeInTheDocument(),
+      expect(screen.getByTestId("label-phone-row")).toHaveTextContent("New"),
     );
 
     const toolbar = screen.getByRole("toolbar");

@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import StockTakeReportPage from "./StockTakeReportPage";
 import { formatDate, formatDateTime } from "@/utils/formatters";
+import { mockPhoneViewport } from "@/test/viewport";
 import { withLanguage } from "@/test/mocks/i18n";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
@@ -174,6 +175,137 @@ describe("StockTakeReportPage", () => {
         </Routes>
       </MemoryRouter>,
     );
+
+  it("gives a phone rows with what was counted over what was expected", async () => {
+    mockPhoneViewport();
+    renderPage();
+
+    const rows = () =>
+      within(screen.getByTestId("report-phone-list")).getAllByRole("listitem");
+    await screen.findByTestId("report-phone-list");
+    // The widest difference leads.
+    expect(rows()[0]).toHaveTextContent("Milk");
+    expect(rows()[0]).toHaveTextContent("+3");
+    expect(rows()[0]).toHaveTextContent(/7.*expected 4/i);
+    expect(rows()[0]).toHaveTextContent("A-1-01");
+    expect(rows()).toHaveLength(3);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("filter-all"));
+    expect(rows()).toHaveLength(5);
+    await user.click(screen.getByTestId("filter-differences"));
+    expect(rows()).toHaveLength(3);
+  });
+
+  it("keeps a phone line short: one run of words, without the counted place", async () => {
+    mockPhoneViewport();
+    const [butter, milk] = mockReport.discrepancy_items;
+    const expiry = format(addDays(new Date(), 30), "yyyy-MM-dd");
+    server.use(
+      http.get("/api/v1/stock-takes/st-1/report", () =>
+        HttpResponse.json({
+          ...mockReport,
+          discrepancy_items: [
+            {
+              ...milk,
+              expiry_date: expiry,
+              discrepancy_reason_code: "DAMAGE",
+            },
+            { ...butter, shelf_location: mockReport.location_name },
+          ],
+          tolerated_items: [],
+        }),
+      ),
+    );
+    renderPage();
+
+    const list = await screen.findByTestId("report-phone-list");
+    // Another place than the one counted stays, in the same run as the rest.
+    expect(
+      within(list).getByText(
+        `expected 4 · A-1-01 · expires ${formatDate(expiry)} · Damaged`,
+      ),
+    ).toBeInTheDocument();
+    // The counted place is named once, over the list.
+    expect(within(list).queryByText(/Kitchen/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Count location: Kitchen/)).toBeInTheDocument();
+  });
+
+  it("tells a phone line's place from the counted one down", async () => {
+    mockPhoneViewport();
+    const [butter, milk] = mockReport.discrepancy_items;
+    server.use(
+      http.get("/api/v1/stock-takes/st-1/report", () =>
+        HttpResponse.json({
+          ...mockReport,
+          discrepancy_items: [
+            { ...milk, shelf_location: "House › Kitchen › Drawer › Tray" },
+            { ...butter, shelf_location: "House › Kitchen" },
+          ],
+          tolerated_items: [],
+        }),
+      ),
+    );
+    renderPage();
+
+    const list = await screen.findByTestId("report-phone-list");
+    expect(
+      within(list).getByText(/^expected \d+ · Drawer › Tray( ·|$)/),
+    ).toBeInTheDocument();
+    expect(within(list).queryByText(/Kitchen/)).not.toBeInTheDocument();
+  });
+
+  it("puts the times and what the count posted under a phone's rows", async () => {
+    mockPhoneViewport();
+    server.use(
+      http.get("/api/v1/stock-takes/st-1/report", () =>
+        HttpResponse.json({
+          ...mockReport,
+          adjustment_document_id: "doc-9",
+          adjustment_document_number: "INV/2026/0009",
+          closed_locations: [
+            {
+              location_id: "loc-1",
+              path: "Kitchen / Drawer",
+              empty: true,
+              closed_by_name: "Sam",
+              closed_at: "2026-08-13T10:20:00Z",
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage();
+
+    const list = await screen.findByTestId("report-phone-list");
+    const follows = (element: HTMLElement) =>
+      Boolean(
+        list.compareDocumentPosition(element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    expect(follows(screen.getByText(/^Started at:/))).toBe(true);
+    expect(follows(screen.getByText(/^Completed at:/))).toBe(true);
+    expect(follows(screen.getByText("INV/2026/0009"))).toBe(true);
+    expect(follows(screen.getByText("Kitchen / Drawer"))).toBe(true);
+    // Where it was counted leads: the rows leave that place out.
+    expect(follows(screen.getByText(/^Count location: Kitchen/))).toBe(false);
+  });
+
+  it("keeps the CSV in the header's menu on a phone", async () => {
+    mockPhoneViewport();
+    renderPage();
+    await screen.findByTestId("report-phone-list");
+    expect(
+      screen.queryByRole("button", { name: "Export CSV" }),
+    ).not.toBeInTheDocument();
+
+    const header = mockSetHeader.mock.calls.at(-1)?.[0] as {
+      actions: ReactNode;
+    };
+    render(<MemoryRouter>{header.actions}</MemoryRouter>);
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(await screen.findByText("Export CSV")).toBeInTheDocument();
+  });
 
   it("says when the count was made, and where on a phone", async () => {
     renderPage();

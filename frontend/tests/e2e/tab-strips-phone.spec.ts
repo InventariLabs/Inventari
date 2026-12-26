@@ -81,15 +81,12 @@ test.describe("tab strips on a phone", () => {
   });
 
   for (const path of [
-    "/inventory/moves",
     "/warehouse/settings",
     "/approvals",
     "/recipes/ingredient-data",
-    "/inventory/labels",
     // Narrowed, so that a list with no batches still shows its filters.
     "/maker/production?status=DRAFT",
     "/purchase-orders",
-    "/inventory/lots",
   ]) {
     test(`an arrow leads to the last tab of ${path}`, async ({
       page,

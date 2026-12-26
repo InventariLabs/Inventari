@@ -62,7 +62,8 @@
     "closedEmpty": "Puste",
     "closedCounted": "Zamknięte",
     "closedByAt": "{{name}}, {{at}}",
-    "away": "Poza miejscem"
+    "away": "Poza miejscem",
+    "differencesChip": "Różnice i niepoliczone"
   },
   "empty": {
     "title": "Brak inwentaryzacji",
@@ -391,5 +392,9 @@
     "countEveryDays": "Licz każde miejsce co (dni)",
     "countEveryDaysDescription": "Każde miejsce, w którym leży towar, pojawi się w „Do zrobienia” po tylu dniach od ostatniego liczenia. 0 wyłącza."
   },
-  "backToList": "Powrót do inwentaryzacji"
+  "backToList": "Powrót do inwentaryzacji",
+  "total_one": "{{count}} inwentaryzacja",
+  "total_few": "{{count}} inwentaryzacje",
+  "total_many": "{{count}} inwentaryzacji",
+  "total_other": "{{count}} inwentaryzacji"
 }

@@ -56,7 +56,8 @@
     "closedEmpty": "Leer",
     "closedCounted": "Abgeschlossen",
     "closedByAt": "{{name}}, {{at}}",
-    "away": "Nicht am Lagerort"
+    "away": "Nicht am Lagerort",
+    "differencesChip": "Abweichungen und Ungezähltes"
   },
   "empty": {
     "title": "Keine Inventuren",
@@ -353,5 +354,7 @@
     "countEveryDays": "Jeden Lagerplatz zählen alle (Tage)",
     "countEveryDaysDescription": "Jeder Lagerplatz mit Bestand erscheint so viele Tage nach seiner letzten Zählung in „Zu erledigen“. 0 schaltet es aus."
   },
-  "backToList": "Zurück zu den Bestandsaufnahmen"
+  "backToList": "Zurück zu den Bestandsaufnahmen",
+  "total_one": "{{count}} Inventur",
+  "total_other": "{{count}} Inventuren"
 }

@@ -28,8 +28,8 @@ import {
  */
 
 export interface PhoneListTopProps {
-  /** Absent on a list that is filtered and not searched: the filter button
-   *  then ends the row of chips. */
+  /** Left out where the list cannot be searched: the filter button then ends
+   *  the line of chips, or the count line where there are none. */
   search?: ListControlBarSearchProps;
   /** The one sheet holding every filter and the sorting; a list with neither
    *  has a search field alone. */
@@ -65,33 +65,33 @@ export function PhoneListTop({
       ))}
     </ScrollRow>
   );
+  const countLine = (
+    <CountLine summary={summary} hidden={hidden} sortLabel={sortLabel} />
+  );
+  if (!search && sheet) {
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">{chipRow || countLine}</div>
+          <FilterSheetButton {...sheet} />
+        </div>
+        {chipRow && countLine}
+      </div>
+    );
+  }
   return (
     <div className="space-y-2">
-      {search ? (
-        <>
-          <div className="flex">
-            <SearchField
-              search={search}
-              className={sheet ? "rounded-r-none" : undefined}
-            />
-            {sheet && (
-              <FilterSheetButton
-                {...sheet}
-                className="rounded-r-lg border-l-0"
-              />
-            )}
-          </div>
-          {chipRow}
-        </>
-      ) : (
-        (chipRow || sheet) && (
-          <div className="flex items-center justify-end gap-2">
-            {chipRow && <div className="min-w-0 flex-1">{chipRow}</div>}
-            {sheet && <FilterSheetButton {...sheet} className="rounded-lg" />}
-          </div>
-        )
+      {search && (
+        <div className="flex">
+          <SearchField
+            search={search}
+            className={sheet ? "rounded-r-none" : undefined}
+          />
+          {sheet && <FilterSheetButton {...sheet} joined />}
+        </div>
       )}
-      <CountLine summary={summary} hidden={hidden} sortLabel={sortLabel} />
+      {chipRow}
+      {countLine}
     </div>
   );
 }
@@ -101,8 +101,11 @@ function FilterSheetButton({
   activeCount,
   onClear,
   children,
-  className,
-}: NonNullable<PhoneListTopProps["sheet"]> & { className: string }) {
+  joined = false,
+}: NonNullable<PhoneListTopProps["sheet"]> & {
+  /** Drawn as the end of the search field. */
+  joined?: boolean;
+}) {
   const { t } = useTranslation("common");
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -117,11 +120,11 @@ function FilterSheetButton({
         data-testid="list-filters"
         className={cn(
           "relative flex h-11 w-11 shrink-0 items-center justify-center border transition-colors",
+          joined ? "rounded-r-lg border-l-0" : "rounded-lg",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
           activeCount > 0
             ? "border-primary-500 bg-primary-50 text-on"
             : "border-border bg-surface-card text-on-secondary",
-          className,
         )}
       >
         <SlidersHorizontal size={16} aria-hidden="true" />

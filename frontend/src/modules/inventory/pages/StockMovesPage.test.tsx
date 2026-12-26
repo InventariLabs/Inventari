@@ -169,6 +169,19 @@ function renderPage() {
   return view;
 }
 
+/** The register names the page's document sources in one ask, by id. */
+function serveDocumentNumbers() {
+  server.use(
+    http.get("/api/v1/warehouse/documents", ({ request }) => {
+      const ids = new URL(request.url).searchParams.getAll("ids");
+      return HttpResponse.json({
+        items: ids.map((id) => ({ id, number: `IN/2026/${id}` })),
+        total: ids.length,
+      });
+    }),
+  );
+}
+
 describe("StockMovesPage", () => {
   beforeEach(() => {
     searchParams = new URLSearchParams();
@@ -178,16 +191,7 @@ describe("StockMovesPage", () => {
     exportSpy.mockReset();
     exportSpy.mockResolvedValue(new Blob());
     toastError.mockReset();
-    // The register names the page's document sources in one ask, by id.
-    server.use(
-      http.get("/api/v1/warehouse/documents", ({ request }) => {
-        const ids = new URL(request.url).searchParams.getAll("ids");
-        return HttpResponse.json({
-          items: ids.map((id) => ({ id, number: `IN/2026/${id}` })),
-          total: ids.length,
-        });
-      }),
-    );
+    serveDocumentNumbers();
   });
 
   it("keeps its direction tabs to one line on a phone", () => {
@@ -724,4 +728,61 @@ it("opens on the page of the ledger the address names", () => {
   expect(listSpy).toHaveBeenCalledWith(
     expect.objectContaining({ direction: "out", cursor: "abc" }),
   );
+});
+
+describe("StockMovesPage on a phone", () => {
+  beforeEach(() => {
+    searchParams = new URLSearchParams();
+    listState = { items: MOVES, total: MOVES.length };
+    serveDocumentNumbers();
+  });
+
+  it("lists a movement a row, and opens one at a time for the rest", async () => {
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    renderPage();
+
+    const rows = within(screen.getByTestId("move-phone-list")).getAllByRole(
+      "listitem",
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("Rye flour");
+    expect(rows[0]).toHaveTextContent("10 kg");
+    expect(rows[0]).toHaveTextContent("Aisle 1");
+    expect(screen.queryByText("Hanna Kowal")).not.toBeInTheDocument();
+
+    await user.click(within(rows[0]).getByRole("button"));
+    expect(screen.getByText("Hanna Kowal")).toBeInTheDocument();
+    expect(
+      within(rows[0]).getByRole("link", { name: "Stock levels" }),
+    ).toHaveAttribute("href", "/inventory/stock?template=p1");
+
+    await user.click(within(rows[1]).getByRole("button"));
+    expect(screen.queryByText("Hanna Kowal")).not.toBeInTheDocument();
+    expect(screen.getByText("Jan Nowak")).toBeInTheDocument();
+  });
+
+  it("keeps the directions one tap away, and the days and the place in the sheet", async () => {
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    searchParams = new URLSearchParams({ since: "2026-06-01" });
+    renderPage();
+
+    await user.click(screen.getByTestId("filter-in"));
+    expect(listSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ direction: "in" }),
+    );
+
+    const filters = screen.getByTestId("list-filters");
+    expect(filters).toHaveTextContent("1");
+    await user.click(filters);
+    const sheet = within(await screen.findByRole("dialog"));
+    expect(sheet.getByLabelText("Location")).toBeInTheDocument();
+    await user.click(sheet.getByRole("button", { name: "Clear" }));
+    expect(filters).not.toHaveTextContent("1");
+    // The direction is not the sheet's to clear.
+    expect(listSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ direction: "in", since: undefined }),
+    );
+  });
 });

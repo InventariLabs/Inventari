@@ -299,6 +299,11 @@ under each release's tag:
   bookings, kits and service blocks, sales orders, roles, modules and the audit
   log have that list on a phone too. An audit log entry and a module open in place: the
   entry shows all that changed, the module its details and its switch.
+- On a phone, stock movements, batches, categories, labels, archived products,
+  stock takes and their reports, and stock on a date have that list too.
+  Freeing or deleting a label is behind the three dots of its preview, deleting
+  a category in its form, and deleting a stock take behind the three dots of the
+  opened count.
 - On a phone, a long name in a list row wraps whole instead of ending in an
   ellipsis after two lines, so similar names can be told apart. Products and
   documents included, and rows that open in place, as in counting and prices.

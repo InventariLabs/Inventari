@@ -23,7 +23,13 @@ import { ListControlBar, RowLabel } from "@/components/ui/ListControlBar";
 import { Select } from "@/components/ui/Select";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { CategoryAvatar } from "@/components/ui/CategoryAvatar";
-import { Pagination, PageActions } from "@/module-sdk";
+import {
+  Pagination,
+  PageActions,
+  PHONE_QUERY,
+  useMediaQuery,
+  type ActionMenuAction,
+} from "@/module-sdk";
 import { usePagination } from "@/hooks/usePagination";
 import type { CategoryDTO } from "@/types";
 import { toast } from "sonner";
@@ -45,6 +51,10 @@ import {
   categoryGroups,
 } from "@/modules/inventory/utils/categoryGroups";
 import { CategoryFormModal } from "@/modules/inventory/components/CategoryFormModal";
+import {
+  CategoriesPhoneTop,
+  CategoryPhoneRows,
+} from "@/modules/inventory/components/CategoriesPhone";
 import { CategoryGroupSheet } from "@/modules/inventory/components/CategoryGroupSheet";
 import { HiddenRecordsNotice } from "@/modules/shared/components/HiddenRecordsNotice";
 
@@ -181,9 +191,42 @@ function ManageGroupButton({ onClick }: { onClick: () => void }) {
   );
 }
 
+/** What the form's menu offers on a phone, where the list has no buttons. */
+function useRecordActions(
+  category: CategoryDTO | undefined,
+  on: {
+    onRestore: (id: string) => void;
+    onDelete: (category: CategoryDTO) => void;
+  },
+): ActionMenuAction[] {
+  const { t } = useTranslation(["items", "common"]);
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  if (!isPhone || !category) return [];
+  if (category.is_active === false) {
+    return [
+      {
+        id: "restore",
+        label: t("items:restoreItem"),
+        icon: <ArchiveRestore size={16} />,
+        onSelect: () => on.onRestore(category.id),
+      },
+    ];
+  }
+  return [
+    {
+      id: "delete",
+      label: t("common:actions.delete"),
+      icon: <Trash2 size={16} />,
+      destructive: true,
+      onSelect: () => on.onDelete(category),
+    },
+  ];
+}
+
 export default function CategoriesPage() {
   const { t } = useTranslation(["categories", "common"]);
   const { setHeader } = useModulePageHeader();
+  const isPhone = useMediaQuery(PHONE_QUERY);
   // Categories are a Core register, so the key the API checks is the
   // register's own — not the module the reader happens to have arrived from.
   const canWrite = useCanWrite("categories");
@@ -219,11 +262,22 @@ export default function CategoriesPage() {
                 setIsModalOpen(true);
               },
             },
+            ...(groupFilter === "ALL"
+              ? []
+              : [
+                  {
+                    id: "manage-group",
+                    label: t("groups_manage.manage"),
+                    icon: <FolderPen size={16} aria-hidden="true" />,
+                    only: "phone" as const,
+                    onSelect: () => setManagingGroup(groupFilter),
+                  },
+                ]),
           ]}
         />
       ) : undefined,
     });
-  }, [t, setHeader, canWrite]);
+  }, [t, setHeader, canWrite, groupFilter]);
 
   // Counts come from the list endpoint: a card that cannot say how much the
   // category holds is a coloured label and nothing more.
@@ -283,55 +337,111 @@ export default function CategoriesPage() {
 
   const groupLabel = (group: string): string => categoryGroupLabel(t, group);
 
+  const openForm = (category: CategoryDTO | null) => {
+    setEditingCategory(category);
+    setIsModalOpen(true);
+  };
+  const closeForm = () => {
+    setIsModalOpen(false);
+    setEditingCategory(null);
+  };
+
+  // The number stands beside the category, so the confirmation is the place to
+  // say what it means: a used category cannot be deleted at all (the backend
+  // refuses while any product points here), an empty one goes away for good.
+  const handleDelete = async (category: CategoryDTO) => {
+    const count = category.items_count;
+    // A non-zero count is the refusal already known: the message names the
+    // repair, and an active red button that could only answer 400 is not
+    // offered.
+    const blocked = count != null && count > 0;
+    const message =
+      count == null
+        ? t("messages.confirmDelete")
+        : blocked
+          ? t("messages.confirmDeleteWithCount", { count })
+          : t("messages.confirmDeleteEmpty");
+    const agreed = await confirm({
+      title: t("actions.delete", { ns: "common" }),
+      message,
+      variant: "danger",
+      confirmLabel: t("actions.delete", { ns: "common" }),
+      cancelLabel: blocked ? t("actions.close", { ns: "common" }) : undefined,
+      hideConfirm: blocked,
+    });
+    if (!agreed) return;
+    closeForm();
+    deleteMutation.mutate(category.id);
+  };
+
+  // Restoring leaves the form open, so the menu follows the list's record.
+  const edited = categories?.find((cat) => cat.id === editingCategory?.id);
+  const recordActions = useRecordActions(edited, {
+    onRestore: restoreMutation.mutate,
+    onDelete: (category) => void handleDelete(category),
+  });
+
   if (isLoading) return <LoadingSpinner />;
   // Without this the failed request rendered "add your first category" over a
   // dictionary of thirty-eight, and the reader obliged with a duplicate.
   if (isError) return <QueryError error={error} onRetry={refetch} />;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-2 md:space-y-6">
       <ReadOnlyNotice module="categories" permission="categories:write" />
-      <ListControlBar
-        search={{
-          value: search,
-          onChange: setSearch,
-          placeholder: t("searchPlaceholder"),
-        }}
-        // A Select, not a tab row: tabs read well at three values and fall
-        // apart at ten, and groups are meant to be as many as the
-        // organisation needs. Same layout as the location filter on the
-        // reorder rules page — full-width search, filter at its end.
-        primaryAction={
-          <>
-            <RowLabel>{t("filterGroupLabel")}</RowLabel>
-            <div className="w-52">
-              <Select
-                // The RowLabel beside the trigger belongs to the row, not to
-                // this control — the trigger names itself.
-                aria-label={t("filterGroupLabel")}
-                value={groupFilter}
-                onChange={setGroupFilter}
-                placeholder={t("filterAllGroups")}
-                options={[
-                  { id: "ALL", name: t("filterAllGroups") },
-                  ...groupOptions.map((group) => ({
-                    id: group,
-                    name: groupLabel(group),
-                  })),
-                ]}
-              />
-            </div>
-            {/* The group being looked at is the group that can be changed.
+      {isPhone ? (
+        <CategoriesPhoneTop
+          search={search}
+          onSearch={setSearch}
+          group={groupFilter}
+          groups={groupOptions}
+          onGroup={setGroupFilter}
+          total={totalCategories}
+          hiddenCount={hidden.count}
+        />
+      ) : (
+        <ListControlBar
+          search={{
+            value: search,
+            onChange: setSearch,
+            placeholder: t("searchPlaceholder"),
+          }}
+          // A Select, not a tab row: tabs read well at three values and fall
+          // apart at ten, and groups are meant to be as many as the
+          // organisation needs. Same layout as the location filter on the
+          // reorder rules page — full-width search, filter at its end.
+          primaryAction={
+            <>
+              <RowLabel>{t("filterGroupLabel")}</RowLabel>
+              <div className="w-52">
+                <Select
+                  // The RowLabel beside the trigger belongs to the row, not to
+                  // this control — the trigger names itself.
+                  aria-label={t("filterGroupLabel")}
+                  value={groupFilter}
+                  onChange={setGroupFilter}
+                  placeholder={t("filterAllGroups")}
+                  options={[
+                    { id: "ALL", name: t("filterAllGroups") },
+                    ...groupOptions.map((group) => ({
+                      id: group,
+                      name: groupLabel(group),
+                    })),
+                  ]}
+                />
+              </div>
+              {/* The group being looked at is the group that can be changed.
                 Without this, renaming one meant opening each of its
                 categories in turn — a dozen or more for a seeded group. */}
-            {groupFilter !== "ALL" && canWrite && (
-              <ManageGroupButton
-                onClick={() => setManagingGroup(groupFilter)}
-              />
-            )}
-          </>
-        }
-      />
+              {groupFilter !== "ALL" && canWrite && (
+                <ManageGroupButton
+                  onClick={() => setManagingGroup(groupFilter)}
+                />
+              )}
+            </>
+          }
+        />
+      )}
 
       {hidden.isError && (
         <InlineQueryError error={hidden.error} onRetry={hidden.refetch} />
@@ -341,151 +451,120 @@ export default function CategoriesPage() {
           {/* The hidden counter belongs to the list, not to its empty state
               (same finding as the products list): rows in view must not
               silence it. Same shared notice, this list's own wording. */}
-          {hidden.count > 0 && (
+          {hidden.count > 0 && !isPhone && (
             <HiddenRecordsNotice
               message={t("hidden.inlineCount", { count: hidden.count })}
               actionLabel={t("hidden.openSettings")}
             />
           )}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-            {visibleCategories.map((category) => {
-              // One name for each of the card's buttons: the row they act on.
-              const named = {
-                name: categoryLabel(t, category.code, category.name),
-              };
-              return (
-                <article
-                  key={category.id}
-                  className={cn(
-                    "group relative flex flex-col items-center gap-2 overflow-hidden rounded-2xl border border-border p-4 text-center shadow-sm transition-all hover:shadow-md active:scale-95",
-                    category.is_active === false
-                      ? "bg-surface-raised opacity-60 grayscale"
-                      : "bg-surface-card",
-                    // Below lg the two buttons stand at rest, 44px tall, over
-                    // the top of the card: the icon starts under them.
-                    canWrite && "pt-12 lg:pt-4",
-                  )}
-                >
-                  <div className="text-2xl transition-transform group-hover:scale-110">
-                    <CategoryAvatar
-                      category={{
-                        ...category,
-                        contextTag: category.context_tag,
-                      }}
-                      size="lg"
-                      shape="circle"
-                    />
-                  </div>
-                  <div className="min-w-0 w-full">
-                    <h3 className="break-words text-sm font-semibold text-on">
-                      {categoryLabel(t, category.code, category.name)}
-                    </h3>
-                    {category.items_count != null && (
-                      // The count was the only thing on the card that knew where
-                      // its products are, and it was not a way to get to them.
-                      <Link
-                        to={`/inventory/items?category_id=${category.id}`}
-                        className="mt-0.5 inline-flex min-h-11 items-center text-xs text-on-secondary hover:underline md:min-h-0"
-                        aria-label={t("itemsCountAria", {
-                          count: category.items_count,
-                        })}
-                      >
-                        {/* The link is a flex box for the phone's tap
+          {isPhone ? (
+            <CategoryPhoneRows
+              categories={visibleCategories}
+              onOpen={canWrite ? openForm : undefined}
+            />
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+              {visibleCategories.map((category) => {
+                // One name for each of the card's buttons: the row they act on.
+                const named = {
+                  name: categoryLabel(t, category.code, category.name),
+                };
+                return (
+                  <article
+                    key={category.id}
+                    className={cn(
+                      "group relative flex flex-col items-center gap-2 overflow-hidden rounded-2xl border border-border p-4 text-center shadow-sm transition-all hover:shadow-md active:scale-95",
+                      category.is_active === false
+                        ? "bg-surface-raised opacity-60 grayscale"
+                        : "bg-surface-card",
+                      // Below lg the two buttons stand at rest, 44px tall, over
+                      // the top of the card: the icon starts under them.
+                      canWrite && "pt-12 lg:pt-4",
+                    )}
+                  >
+                    <div className="text-2xl transition-transform group-hover:scale-110">
+                      <CategoryAvatar
+                        category={{
+                          ...category,
+                          contextTag: category.context_tag,
+                        }}
+                        size="lg"
+                        shape="circle"
+                      />
+                    </div>
+                    <div className="min-w-0 w-full">
+                      <h3 className="break-words text-sm font-semibold text-on">
+                        {categoryLabel(t, category.code, category.name)}
+                      </h3>
+                      {category.items_count != null && (
+                        // The count was the only thing on the card that knew where
+                        // its products are, and it was not a way to get to them.
+                        <Link
+                          to={`/inventory/items?category_id=${category.id}`}
+                          className="mt-0.5 inline-flex min-h-11 items-center text-xs text-on-secondary hover:underline md:min-h-0"
+                          aria-label={t("itemsCountAria", {
+                            count: category.items_count,
+                          })}
+                        >
+                          {/* The link is a flex box for the phone's tap
                             target, and flex drops whitespace-only text
                             nodes: one inline box keeps the space between
                             the number and its noun. */}
-                        <span>
-                          <span className="font-semibold tabular-nums text-on">
-                            {category.items_count}
-                          </span>{" "}
-                          {t("itemsCount", { count: category.items_count })}
-                        </span>
-                      </Link>
-                    )}
-                  </div>
-                  {/* Always reachable: hover is not a thing on a phone, and a
+                          <span>
+                            <span className="font-semibold tabular-nums text-on">
+                              {category.items_count}
+                            </span>{" "}
+                            {t("itemsCount", { count: category.items_count })}
+                          </span>
+                        </Link>
+                      )}
+                    </div>
+                    {/* Always reachable: hover is not a thing on a phone, and a
                   keyboard user needs the buttons the moment they are tabbed
                   to. On a pointer device they still fade in on hover. */}
-                  {canWrite && (
-                    <div className="absolute right-1 top-1 flex gap-0.5 transition-opacity focus-within:opacity-100 group-hover:opacity-100 lg:right-2 lg:top-2 hoverable:lg:opacity-0">
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => {
-                          setEditingCategory(category);
-                          setIsModalOpen(true);
-                        }}
-                        className="bg-surface-card/90"
-                        aria-label={t("actions.editNamed", named)}
-                      >
-                        <Edit2 size={12} />
-                      </Button>
-                      {category.is_active === false ? (
+                    {canWrite && (
+                      <div className="absolute right-1 top-1 flex gap-0.5 transition-opacity focus-within:opacity-100 group-hover:opacity-100 lg:right-2 lg:top-2 hoverable:lg:opacity-0">
                         <Button
                           size="icon"
                           variant="ghost"
-                          onClick={() => {
-                            restoreMutation.mutate(category.id);
-                          }}
+                          onClick={() => openForm(category)}
                           className="bg-surface-card/90"
-                          aria-label={t("actions.restoreNamed", named)}
-                          title={t("actions.restoreNamed", named)}
+                          aria-label={t("actions.editNamed", named)}
                         >
-                          <ArchiveRestore size={12} />
+                          <Edit2 size={12} />
                         </Button>
-                      ) : (
-                        <Button
-                          size="icon"
-                          variant="ghostDanger"
-                          onClick={async () => {
-                            // The number stands on the card beside this button, so
-                            // the confirmation is the place to say what it means:
-                            // a used category cannot be deleted at all (the backend
-                            // refuses while any product points here), an empty one
-                            // goes away for good.
-                            const count = category.items_count;
-                            // A non-zero count is the refusal already known: the
-                            // message names the repair, and an active red button
-                            // that could only answer 400 is not offered.
-                            const blocked = count != null && count > 0;
-                            const message =
-                              count == null
-                                ? t("messages.confirmDelete")
-                                : blocked
-                                  ? t("messages.confirmDeleteWithCount", {
-                                      count,
-                                    })
-                                  : t("messages.confirmDeleteEmpty");
-                            if (
-                              await confirm({
-                                title: t("actions.delete", { ns: "common" }),
-                                message,
-                                variant: "danger",
-                                confirmLabel: t("actions.delete", {
-                                  ns: "common",
-                                }),
-                                cancelLabel: blocked
-                                  ? t("actions.close", { ns: "common" })
-                                  : undefined,
-                                hideConfirm: blocked,
-                              })
-                            ) {
-                              deleteMutation.mutate(category.id);
-                            }
-                          }}
-                          className="bg-surface-card/90"
-                          aria-label={t("actions.deleteNamed", named)}
-                          title={t("actions.deleteNamed", named)}
-                        >
-                          <Trash2 size={12} />
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
+                        {category.is_active === false ? (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => {
+                              restoreMutation.mutate(category.id);
+                            }}
+                            className="bg-surface-card/90"
+                            aria-label={t("actions.restoreNamed", named)}
+                            title={t("actions.restoreNamed", named)}
+                          >
+                            <ArchiveRestore size={12} />
+                          </Button>
+                        ) : (
+                          <Button
+                            size="icon"
+                            variant="ghostDanger"
+                            onClick={() => void handleDelete(category)}
+                            className="bg-surface-card/90"
+                            aria-label={t("actions.deleteNamed", named)}
+                            title={t("actions.deleteNamed", named)}
+                          >
+                            <Trash2 size={12} />
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </>
       ) : (
         <EmptyCategories
@@ -496,10 +575,7 @@ export default function CategoriesPage() {
             setSearch("");
             setGroupFilter("ALL");
           }}
-          onAdd={() => {
-            setEditingCategory(null);
-            setIsModalOpen(true);
-          }}
+          onAdd={() => openForm(null)}
         />
       )}
 
@@ -531,10 +607,8 @@ export default function CategoriesPage() {
               .filter((g): g is string => Boolean(g)),
           ),
         ).sort()}
-        onClose={() => {
-          setIsModalOpen(false);
-          setEditingCategory(null);
-        }}
+        recordActions={recordActions}
+        onClose={closeForm}
       />
       {managingGroup && (
         <CategoryGroupSheet

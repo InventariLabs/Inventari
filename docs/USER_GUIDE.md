@@ -726,6 +726,9 @@ things before or after they go into Inventari.
   for the product and pick it; or open the product's page and press **Attach a
   label**, then choose a free label from the pool (or make a new one). A product
   that already has a label keeps it and does not offer either door.
+- **On a phone** a tap on a label opens its preview, and **⋯** there frees or
+  deletes it. To print or delete several, press **⋯** beside the title and
+  **Select labels**.
 
 Shelf labels with a Code 128 barcode, for a business warehouse, are printed
 from the Warehouse module (chapter 2, *Location codes*).
