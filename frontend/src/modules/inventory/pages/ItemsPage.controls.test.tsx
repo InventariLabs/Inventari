@@ -13,6 +13,7 @@ import {
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
 import { signInWith, signOut } from "@/test/auth";
+import { fakeClock, gate, passTime, turns } from "@/test/time";
 import ItemsPage from "./ItemsPage";
 
 const mockNavigate = vi.fn();
@@ -590,6 +591,44 @@ describe.each([
     await user.click(empty.getByRole("button", { name: "Show out of stock" }));
     expect(await screen.findAllByText("Cheesecake")).not.toHaveLength(0);
     expect(search()).toBe("search=cheese&filter=used-up");
+  });
+
+  it("claims nothing about a new search the list has not answered", async () => {
+    const list = gate();
+    server.use(
+      http.get("/api/v1/items", async ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        const term = params.get("search");
+        if (params.get("include_empty") === "true") {
+          return HttpResponse.json({
+            items: [],
+            total: term === "che" ? 1 : 0,
+          });
+        }
+        if (term === "che") await list.promise;
+        return HttpResponse.json({ items: [], total: 0 });
+      }),
+      http.get("/api/v1/product-templates/search", () => HttpResponse.json([])),
+    );
+    fakeClock();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithHeader("/?search=zz");
+    await screen.findByText('No results for "zz"');
+
+    const field = screen.getByPlaceholderText(/Search products/i);
+    await user.clear(field);
+    await user.type(field, "che");
+    // Past the search field's debounce, with the list's answer still held.
+    await passTime(1000);
+    await turns();
+    expect(
+      screen.queryByRole("heading", { name: /out of stock/ }),
+    ).not.toBeInTheDocument();
+
+    list.open();
+    expect(
+      await screen.findByRole("heading", { name: "1 product is out of stock" }),
+    ).toBeInTheDocument();
   });
 
   it("still says nothing matches when nothing out of stock does", async () => {

@@ -375,8 +375,8 @@ export default function ItemsPage() {
   );
   const outOfStockCount = useOutOfStockCount(
     aggregateParams,
-    !isLoading && !isError && !matchesNothing && total === 0,
-    filters.searchInput !== filters.search,
+    listQuery.isSuccess && !matchesNothing ? total : undefined,
+    filters.searchInput !== filters.search || listQuery.isPlaceholderData,
   );
   // Narrowing tools over an empty account are eight ways to sort nothing and
   // three ways to filter it. They come back the moment there is a row — or the

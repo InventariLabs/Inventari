@@ -124,18 +124,19 @@ export function useHiddenItemCount(
  */
 export function useOutOfStockCount(
   listParams: ItemAggregatesParams,
-  listIsEmpty: boolean,
-  /** The search field is ahead of the term the list asked for. */
-  typing: boolean,
+  /** The list's total; undefined until the list has answered. */
+  listTotal: number | undefined,
+  /** The list does not yet answer the search and filters on screen. */
+  behind: boolean,
 ): number | null {
-  const enabled = listIsEmpty && !listParams.include_empty;
+  const enabled = listTotal === 0 && !listParams.include_empty;
   const { data, isError } = useItems(
     { ...listParams, include_empty: true, per_product: true, limit: 1 },
     false,
     { enabled },
   );
   if (!enabled || isError) return 0;
-  return typing ? null : (data?.total ?? null);
+  return behind ? null : (data?.total ?? null);
 }
 
 export function useItem(itemId: string) {
