@@ -121,18 +121,27 @@ function FilterSheetButton({
         data-testid="list-filters"
         className={cn(
           // The target runs on into the page margin, which holds nothing else.
-          "hit-y after:-right-2.5 flex h-control w-control shrink-0 items-center justify-center border transition-colors",
-          joined ? "rounded-r-lg border-l-0" : "rounded-lg",
+          "hit-y after:-right-2.5 flex shrink-0 items-center justify-center border transition-colors",
+          // As high as what it ends: the field, or the line of chips.
+          joined
+            ? "h-control w-control rounded-r-lg border-l-0"
+            : "h-control-sm w-control-sm rounded-lg after:-left-1",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
           activeCount > 0
             ? "border-primary-500 bg-primary-50 text-on"
             : "border-border bg-surface-card text-on-secondary",
         )}
       >
-        <SlidersHorizontal size={16} aria-hidden="true" />
+        <SlidersHorizontal size={joined ? 16 : 14} aria-hidden="true" />
         <span className="sr-only">{title}</span>
         {activeCount > 0 && (
-          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-700 px-1 text-[10px] font-medium text-white dark:bg-primary-800">
+          <span
+            className={cn(
+              "absolute flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-700 px-1 text-[10px] font-medium text-white dark:bg-primary-800",
+              // On the small button it would cover the icon.
+              joined ? "right-1 top-1" : "-right-1 -top-1",
+            )}
+          >
             {activeCount}
           </span>
         )}

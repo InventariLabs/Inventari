@@ -410,13 +410,13 @@ floor deliberately, so use it only next to a larger target or on a surface click
 A control's height has a name. The values are in `src/index.css`, one set for a phone and one for
 everything wider, so a height is changed there and nowhere else:
 
-| Name         | Below `md` | A finger from `md` up | With a mouse                        | Text and icon on a phone | For                                                                                    |
-| ------------ | ---------- | --------------------- | ----------------------------------- | ------------------------ | -------------------------------------------------------------------------------------- |
-| `control`    | 36px       | 44px                  | the `md:` step beside it, `md:h-10` | 14 / 16                  | A field, a list, a date, a search field and its filter button, `Button` `md`, paging   |
-| `control-sm` | 32px       | 44px                  | `md:h-8`, chips `md:h-7`            | 12 / 14                  | `Button` `sm`, also the create button in the header; filter chips, tabs, small choices |
-| `control-lg` | 40px       | 48px                  | the step beside it                  | 14 / 16                  | The buttons of a bottom bar and of a sheet's footer, menu rows, name-and-value rows    |
-| `record-row` | 48px       | 56px                  | the step beside it                  | 14                       | A row that opens something, the tiles of a start screen                                |
-| `touch`      | 44px       | 44px                  | the step beside it                  | its own glyph            | An icon with no frame, the label around a checkbox: what is pressed and not drawn      |
+| Name         | Below `md` | A finger from `md` up | With a mouse                        | Text and icon on a phone | For                                                                                                                  |
+| ------------ | ---------- | --------------------- | ----------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `control`    | 36px       | 44px                  | the `md:` step beside it, `md:h-10` | 14 / 16                  | A field, a list, a date, a search field and the filter button joined to it, `Button` `md`, paging                    |
+| `control-sm` | 32px       | 44px                  | `md:h-8`, chips `md:h-7`            | 12 / 14                  | `Button` `sm`, also the create button in the header; filter chips, tabs, a filter button in their row, small choices |
+| `control-lg` | 40px       | 48px                  | the step beside it                  | 14 / 16                  | The buttons of a bottom bar and of a sheet's footer, menu rows, name-and-value rows                                  |
+| `record-row` | 48px       | 56px                  | the step beside it                  | 14                       | A row that opens something, the tiles of a start screen                                                              |
+| `touch`      | 44px       | 44px                  | the step beside it                  | its own glyph            | An icon with no frame, the label around a checkbox: what is pressed and not drawn                                    |
 
 - Write the name and the mouse's step after it: `h-control md:h-10`, `min-h-touch md:min-h-0`.
   `lint:ui` (`control-height`) refuses a control height written as a number outside
@@ -2067,7 +2067,7 @@ next step, "select" among them, are in the menu.
   number of filters that are on onto the button. The order is not a filter and is not counted.
   A list with nothing to filter or sort leaves `sheet` out and has the search field alone.
   A list with no search leaves `search` out: the filter button then ends the line of chips, or
-  the count line where there are none.
+  the count line where there are none, and is `control-sm` like the chips.
 - `chips` — only the few filters worth one tap, with "All" first. The one in force is a tint, a thin
   ring and medium weight: in the light theme the tint alone cannot be told from the page. The rest are fields and
   `Switch`es in the sheet.

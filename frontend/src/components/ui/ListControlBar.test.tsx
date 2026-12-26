@@ -265,6 +265,8 @@ describe("ListControlBar", () => {
       render(
         <ListControlBar filterButton={{ activeCount: 0, onClick: vi.fn() }} />,
       );
+      // With no tabs beside it, it is a button among buttons.
+      expect(screen.getByRole("button")).toHaveClass("h-control", "text-sm");
       expect(screen.getByText("Filter")).toBeInTheDocument();
     });
 
@@ -529,7 +531,7 @@ describe("ListControlBar", () => {
 
       const button = screen.getByRole("button", { name: "Filter" });
       expect(button.closest(".overflow-x-auto")).toBeNull();
-      expect(button).toHaveClass("shrink-0");
+      expect(button).toHaveClass("shrink-0", "h-control-sm");
     });
 
     it("keeps the primary action outside the scroll track", () => {

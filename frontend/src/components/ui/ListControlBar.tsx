@@ -141,7 +141,13 @@ export function SearchField({
   );
 }
 
-function FilterButton({ button }: { button: ListControlBarFilterButtonProps }) {
+function FilterButton({
+  button,
+  besideTabs,
+}: {
+  button: ListControlBarFilterButtonProps;
+  besideTabs: boolean;
+}) {
   const { t } = useTranslation("common");
   const active = button.activeCount > 0;
   return (
@@ -152,7 +158,9 @@ function FilterButton({ button }: { button: ListControlBarFilterButtonProps }) {
       aria-hidden={button.held || undefined}
       tabIndex={button.held ? -1 : undefined}
       className={cn(
-        "hit-y flex shrink-0 items-center gap-1.5 h-control md:h-10 px-3 rounded-lg border text-sm font-medium transition-colors whitespace-nowrap",
+        "hit-y flex shrink-0 items-center gap-1.5 md:h-10 px-3 rounded-lg border md:text-sm font-medium transition-colors whitespace-nowrap",
+        // On a phone as high as what it stands beside: tabs, or buttons.
+        besideTabs ? "h-control-sm text-xs" : "h-control text-sm",
         button.held && "invisible",
         // Active state: brand tint + brand border carry the signal, the label
         // stays on the neutral text token. Brand-coloured text on a brand tint
@@ -164,7 +172,10 @@ function FilterButton({ button }: { button: ListControlBarFilterButtonProps }) {
           : "border-border bg-surface-card text-on-secondary hover:text-on",
       )}
     >
-      <SlidersHorizontal size={15} className="max-md:size-4" />
+      <SlidersHorizontal
+        size={15}
+        className={besideTabs ? "max-md:size-3.5" : "max-md:size-4"}
+      />
       <span>{t("common:actions.filter")}</span>
       {active && (
         <span className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary-700 dark:bg-primary-800 text-[10px] font-medium text-white">
@@ -355,7 +366,9 @@ function PrimaryTrack({
   if (!filterButton && !primaryTabs) return null;
   return (
     <div className="flex items-center gap-2 min-w-0">
-      {filterButton && <FilterButton button={filterButton} />}
+      {filterButton && (
+        <FilterButton button={filterButton} besideTabs={!!primaryTabs} />
+      )}
 
       {primaryTabs?.label && <RowLabel>{primaryTabs.label}</RowLabel>}
 
