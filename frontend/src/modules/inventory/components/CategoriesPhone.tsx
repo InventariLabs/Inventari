@@ -113,8 +113,12 @@ export function CategoryPhoneRows({
                   aria-label={t("itemsCountAria", { count })}
                   className="flex min-h-11 min-w-11 items-center justify-end text-xs text-on-primary hover:underline"
                 >
-                  <span className="tabular-nums">{count}</span>{" "}
-                  {t("itemsCount", { count })}
+                  {/* One inline box: the flex link drops the space between
+                      the number and its noun otherwise. */}
+                  <span>
+                    <span className="tabular-nums">{count}</span>{" "}
+                    {t("itemsCount", { count })}
+                  </span>
                 </Link>
               )
             }

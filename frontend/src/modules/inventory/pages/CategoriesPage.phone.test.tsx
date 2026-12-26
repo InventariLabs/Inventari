@@ -78,6 +78,13 @@ describe("The categories on a phone", () => {
     ).getAllByRole("listitem");
     expect(rows).toHaveLength(3);
     expect(screen.getByText("3 categories")).toBeInTheDocument();
+    // Number and noun share one box, or the flex link draws them unspaced.
+    expect(
+      within(rows[0]).getByText(
+        (_, element) =>
+          element?.tagName === "SPAN" && element.textContent === "7 products",
+      ),
+    ).toBeInTheDocument();
     expect(within(rows[0]).getByRole("link")).toHaveAttribute(
       "href",
       "/inventory/items?category_id=cat-1",
