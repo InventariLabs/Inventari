@@ -131,9 +131,16 @@ Workspace mode** (chapter 14).
   it, one you have read goes after 90 days and one you have not after a year.
 - **The screen icon** switches between **Light**, **Dark** and **Follow system**.
   The choice is kept by this browser.
-- **The language selector** (EN, PL, DE, FR, ES and PT — Português (Brasil)) is saved to your account.
+- **The language selector** (EN, PL, DE, FR, ES, PT — Português (Brasil) — and
+  RU — Русский) is saved to your account. Russian is a community translation:
+  the menu shows beside its name how much of the interface is translated, and
+  the rest is in English.
 - **Your avatar** opens **My profile**, **About**, the **User guide** and
   **Log out**.
+- **As an app.** Chrome and Edge offer **Install**, on a computer and on
+  Android; on an iPhone or iPad, use *Add to Home Screen*. Inventari then has
+  its own icon and opens without the browser's address bar. It still needs a
+  connection: there is no offline mode.
 
 ![The launcher: "Welcome, Olivia", the profile Equipment & Warehouse, and the wholesaler's modules grouped into essentials — inventory with one thing needing attention and the warehouse with five things to do today — and business: equipment tracking, approvals, purchase orders and partners, above settings, a Take an order tile and Browse Modules](images/launcher.webp)
 
@@ -158,9 +165,9 @@ not only on the lowest one.
 **Inventory → Locations** lists them: the locations that no module owns. A
 location that belongs to a module, such as the equipment rooms, stays out of
 that list until **Show module data in general lists** is switched on under
-**Settings → General** (chapter 14). **Equipment → Locations** offers a
-narrower view over the same tree: the locations that hold equipment
-(similarly **Equipment → Categories** shows the equipment ones).
+**Settings → General** (chapter 14). **Equipment Tracking → Locations** offers
+a narrower view over the same tree: the locations that hold equipment
+(similarly **Equipment Tracking → Categories** shows the equipment ones).
 
 ### Adding and arranging
 
@@ -255,7 +262,9 @@ there too.
   on the **Archived locations** page, linked under the tree.
 - **Delete** works only on a location that holds nothing, that no recorded
   movement has ever passed through and that no equipment is or was ever checked
-  out to. Otherwise Inventari tells you to archive it.
+  out to. While products stand in it, **Delete** is disabled with *Cannot
+  delete: first remove or move the products.* For a location with past
+  movements or check-outs, Inventari tells you to archive it instead.
 
 ### Capacity
 
@@ -330,11 +339,11 @@ optional.
 | **Purchase price per unit** | The price of one unit, not of the whole quantity |
 | **Serial Number**, **Description / Notes** | |
 | **SKU** | The product's own stock-keeping number, letters, digits, dashes, underscores and slashes, up to 50 characters, kept in upper case. Leave it empty and the organization's numbering gives one, where it is switched on. It belongs to the product: changing it on **Edit** changes it for every record of it, and the change is in the audit log |
-| **Product code** | The barcode. Shown when a category or location tracks it, and filled in for you when you add a product by scanning. A product that came without one gets one from **Generate code** (chapter 5) |
+| **Product code** | The barcode. Shown by default (a location that lists the fields it tracks decides for itself), and filled in for you when you add a product by scanning. A product that came without one gets one from **Generate code** (chapter 5) |
 
 Some fields appear only where they make sense: a location can limit the
 product form to its own tracked fields, and a category can add fields of its
-own (**Additional info**) or hide the food ones. A field a category marks
+own (**Additional Information**) or hide the food ones. A field a category marks
 required is required everywhere: the form stops at it, and an API call or an
 import row without it is refused with the field's name.
 
@@ -345,14 +354,15 @@ Good to know:
 - **There is no duplicate warning.** Saving again adds another record. If the
   barcode, or the name and brand, match a product you already have, the new
   record is filed under that same product, so stock levels and history add up.
-  Import works the same way: a row whose barcode, or name and brand, matches
-  an existing product becomes another record of it. A barcode on a product
-  names that product whatever name the row gives: the record takes the
-  product's name, and the import's result says so. A row is refused when its
-  serial number is already on a record you have, or when no product carries its
-  barcode but a live record of a different product wears it. To leave records you already have
-  alone, or to write the rows onto them, import with a match mode on (see
-  *Importing a sheet* below).
+  An import is different: it always runs in a match mode, and by default
+  (**Overwrite**) a row about stock you already have is written onto that
+  record, its quantity and name included. Choose **Leave alone** to skip such
+  a row or **Add anyway** to add it as another record (*Importing a sheet*
+  below). When a row adds a record to a product that carries its barcode, the
+  record takes the product's name whatever name the row gives, and the
+  import's result says so. A row is refused when its serial number is already
+  on a record you have, or when no product carries its barcode but a live
+  record of a different product wears it.
 
 **From a photograph.** With photo recognition on, the page has a **From photo**
 tab: **Take Product Photo**, then **Analyze label**. It reads the name, brand, expiry
@@ -380,7 +390,8 @@ would have your browser tell that server what you scanned — so add your own in
   statistics card or with Back, shows both first.
 - The number above the list counts records, one per batch or shelf a product
   stands on, and names the number of products beside it where the two differ;
-  the category cards count products.
+  in a *Food & Home* organization, whose list has a row for each product, it
+  counts products. The category cards count products.
 - Sorting by date added, name, quantity or expiry.
 - **Import** reads XLSX or CSV, and can create missing locations and
   categories as it goes (more under *Importing a sheet* below). Its
@@ -490,20 +501,32 @@ alert** and a **Sublocation**.
   with your columns and the reason beside each: correct them and upload that
   file on its own. The partner, equipment, document-line and opening-stock
   imports offer the same file.
-- Each row has **Remove 1 unit**, **Add 1 unit**, **Edit** and **Delete**.
-  Pressing the quantity opens **Set stock alert**, for the minimum below which
-  the product counts as running low. Clicking a row opens its quick actions.
-- On a phone a row keeps **−**, which removes stock; the other actions are on
-  the product's page. The button at the end of the search field opens
-  **Filters and sorting**, and **⋯** beside the title lets you select several
-  products.
+- A click or a tap on a row opens the product's card: its quantity,
+  location, batch and expiry date, and its actions in words — **Remove 1 pcs.**
+  (in the product's own unit; just **Remove** for g, ml and mg), **Add 1
+  pcs.**, **Move**, **Set stock alert** (the minimum below which the product
+  counts as running low), **Edit**, **Product details** and **Delete**. On a
+  wide computer screen the card stays docked at the right beside the list;
+  otherwise it opens as a sheet, on a phone from the bottom. The name is a
+  link: a middle or Ctrl click opens the product's page in a new tab.
+- In a *Food & Home* organization the card is usually the whole product's: it
+  lists each pack with its amount, best-before date and location, marks the
+  one to **Eat first** and totals them. Its actions include **Use**,
+  **Add pack**, **Edit product**, **Details and history** and **Delete
+  product**.
+- On a phone, the button at the end of the search field opens **Filters and
+  sorting**, and **⋯** beside the title lets you select several products.
 - On a phone, swipe a card to the right to remove an amount. Swipe it to the
   left to take all of it off stock: answer **Consumed** or **Thrown away**, and
   after five seconds, unless you press **Undo**, that is booked. A record that
-  holds nothing has nothing to swipe off.
-- Tick several rows to **Bulk Edit** their location, category, price, brand or
-  expiry date, to delete them, or to **Print labels** with their barcodes
-  (chapter 5).
+  holds nothing has nothing to swipe off, and neither has a row that stands
+  for several packs.
+- Tick several rows to **Edit** their location, category, price, brand or
+  expiry date in one go, to **Delete** them, or to **Print labels** with their
+  barcodes (chapter 5).
+- The list keeps its search, filters, sort order and page in the address of
+  the page, as the other long lists do, so it survives a reload and can be
+  bookmarked or sent to a colleague.
 
 **Two people editing.** When a product or a warehouse document (10.3) is open in
 two places at once and somebody else saves first, your save is refused instead
@@ -519,28 +542,30 @@ form is not saved.
 ### 3.3 A product's page
 
 Tabs: **Overview**, **Change history**, and **Movements** when movements are
-recorded (chapter 6). **Where it lies → In every location** lists every location
-the product stands.
+recorded (chapter 6). When the product's total differs from this record's
+quantity, **Overview** also shows **In all locations**, which opens **Stock
+levels** for the product.
 
-The actions at the bottom:
+The actions are in the page header; on a phone, adding and removing stay in a
+bar at the bottom of the screen and the rest are in the menu.
 
-- **Add 1 unit** adds one.
-- **Remove 1 unit** takes one away as used, whatever the unit measures. To
-  take a different amount, use **Remove 1 unit** on the list row, which opens
-  a dialog where you type it.
+- **Add 1 pcs.** adds one of the product's unit. A record with a serial number
+  has no such button.
+- **Remove 1 pcs.** (**Remove** for g, ml and mg) opens the **Remove from
+  stock** dialog (3.4), where you set the amount and the reason.
 - **Move** moves the whole record to another location.
-- **Stock alert**, on a phone, sets the minimum below which the product counts
-  as running low.
-- **Print label** prints the product's name and its code as a barcode
-  (chapter 5); it shows once the product has a code or a SKU.
+- **Set stock alert** sets the minimum below which the product counts as
+  running low.
+- **Print label**, below the page's content, prints the product's name and its
+  code as a barcode (chapter 5); it shows once the product has a code or a SKU.
 - **Delete** asks for a reason and archives the record; it can be restored from
   **Archived**. Deleting needs the permission to delete products, which the
   built-in **Administrator** role has.
 
 ### 3.4 Taking things out
 
-The **Remove from stock** dialog (the row's **Remove 1 unit**, and **−** on a
-scanned product) asks how much and why:
+The **Remove from stock** dialog (**Remove 1 pcs.** on a product's card or
+page, and **−** on a scanned product) asks how much and why:
 
 - **Consumed** and **Other** count as consumed.
 - **Disposed**, **Damaged** and **Expired** are booked as disposals: the reports count them as waste, not as use.
@@ -552,10 +577,11 @@ by the reason they were given; a record you restore stops counting. Stock takes
 and other corrections of a quantity are neither.
 
 When a record reaches zero it leaves the list — it moves to one of the locations
-Inventari keeps for itself (chapter 2), and reads **Out of stock**, whether it
-was sold, used or thrown away. **Show out of stock** brings such records back
-into view; on their page, **Move** returns one to a shelf and **Add**
-restores a quantity.
+Inventari keeps for itself (chapter 2). It reads **Out of stock** when it was
+sold or used, and **Inventory loss** when it was thrown away. **Show out of
+stock** brings such records back into view; on their page, **Bring back**
+returns one to the location it was emptied from, and **Move** puts it
+anywhere else.
 
 ### 3.5 Expiry and low stock
 
@@ -564,10 +590,12 @@ restores a quantity.
   zone.
 - It is **running low** when its total across all real locations is at or
   below the minimum set with **Set stock alert**.
-- **Inventory → Overview** gathers all three in one **needs attention** card,
-  which counts them in its heading, each product once, under its most urgent
-  reason. When Shopping Lists is on and something is low, **Review what to reorder**
-  opens the proposals to review; tick what to add to your shopping list.
+- **Inventory → Overview** shows them in a **Needs attention** strip of four
+  figures: the total, expired, expiring soon and low on stock. The first three
+  count records, the last counts products, and one can fall under more than
+  one. When Shopping Lists is on and something is low, **Review what to
+  reorder** opens the proposals to review; tick what to add to your shopping
+  list.
 
 Expiry and low stock are shown on screen and in **Statistics**; they do not
 raise notifications in the bell.
@@ -613,8 +641,8 @@ a pack is not converted to pieces, nor a cup to grams. Counted units (pieces,
 packs, bottles…) take whole numbers only, so "0.5 pcs" is refused — except for
 a package you opened: what is left of it is a fraction below one, and a stock
 take, an internal issue, a transfer and the record's own edit accept that
-remainder as it stands. Changing a product to a unit from another group clears
-its quantity.
+remainder as it stands. While a record holds stock, its unit cannot be changed
+on **Edit**.
 
 ---
 
@@ -623,17 +651,17 @@ its quantity.
 **Inventory → Scan** on a phone (or **Scan barcode** in search) opens the
 camera; on a desktop, **Start Camera**, or type the code under **Or type code
 manually**. While the camera runs, **Type a code** takes a label that will not
-scan. It reads QR codes and EAN/UPC barcodes.
+scan. It reads QR codes, DataMatrix and GS1-128 codes and EAN/UPC barcodes.
 
 | You scan | What happens |
 |---|---|
-| A location code (`A-01-02`, or `LOC-…` at home) | A sheet with the location's path and everything stored there, shelves below it included, with quantities, batch and use-by date. **Use as scan context** makes the products you add next go to that location (**Clear the location** forgets it); **Open location**, **Start a stock take** (counts this location and the ones below it) and **Move** continue from there. The same sheet opens from the Warehouse scan page. |
+| A location code (`A-01-02`, or `LOC-…` at home) | A sheet with the location's path and everything stored there, shelves below it included, with quantities, batch and use-by date. **Use as scan context** makes the products you add next go to that location (**Clear the location** forgets it); **Open location**, **Start a stock take** (counts this location and the ones below it) and **Move this location** continue from there. The same sheet opens from the Warehouse scan page. |
 | A free label (`STM-…`) | A new product form opens, bound to that label — or **Attach to an existing product** to bind it to a product you already have. |
-| A label already on a product | The product's quick actions. |
+| A label already on a product | The product's card (3.2). |
 | A label of a deleted product | Its archive record, with **Reuse label**. |
 | A document number | The document (with Warehouse on). |
-| A barcode you have in stock | *In Stock*: every location with **+** and **−**, **Remove 1 (opened pack first)**, **Add to location**, **Add to shopping list** (with Shopping Lists on) and **View all details**. |
-| A barcode you have had before, now at zero | A new product form, filled in from it. |
+| A barcode you have in stock | *In Stock*: every location with **+** and **−**, **Remove 1 pcs. (opened pack first)** (in the product's unit), **Add to location**, **Add to shopping list** (with Shopping Lists on) and **View all details**. |
+| A barcode you have had before, now at zero | The product as **Out of stock**, with **Add to location**. A new product form, filled in from it, only when every record of the product has been deleted. |
 | An unknown barcode | A new product form, filled in from Open Food Facts when that database is installed. |
 
 **A supplier's GS1 code** (a GS1 DataMatrix, a GS1-128 or a GS1 Digital Link)
@@ -646,26 +674,27 @@ scanning another product starts a new form. A batch you already have with
 another date is asked about: **Which expiry date is right?** The code on a
 carton is not a product's barcode, so it opens no form.
 
-On the *In Stock* sheet, **−** and **Remove 1 (opened pack first)** open the
-**Remove from stock** dialog (3.4), which asks how much and why before anything
-leaves. **−** takes from the record in its row; the button below takes from an
-opened pack when there is one, otherwise from the earliest date, and the oldest
-record settles a tie. For a product counted in grams or millilitres the button
-names no amount.
+On the *In Stock* sheet, **−** and **Remove 1 pcs. (opened pack first)** open
+the **Remove from stock** dialog (3.4), which asks how much and why before
+anything leaves. **−** takes from the record in its row; the button below takes
+from an opened pack when there is one, otherwise from the earliest date, and
+the oldest record settles a tie. For a product counted in grams, millilitres or
+milligrams the button names no amount.
 
 **A USB or Bluetooth barcode scanner** is supported without any setup, as long
-as it acts as a keyboard — most do, and so do the scanning keyboards on
-Android phones. The phone's camera has been tried on these screens with a real
-phone; a hardware scanner has not yet been tried with real hardware. These
-screens listen for it — on a tablet or a computer they also say *A barcode
-scanner can be used on this screen*, on a phone they do not: **Inventory →
-Scan**, **Warehouse → Scan document** (the phone's middle tab; on a desktop it
-opens from **Start** — **Scan a code** — and from inside an action), the
-**Scan picking** and **Scan receiving** sheets of a document, and the
-**Documents** list, where the code becomes the search. The code is taken
-wherever the cursor is, except inside another field you are typing in. A
-scanner has to end each code with Enter or Tab, which is how they come set up;
-prefixes and other endings cannot be set yet.
+as it acts as a keyboard — most do, and so do the scanning keyboards on Android
+phones. The phone's camera has been tried on these screens with a real phone; a
+hardware scanner has not yet been tried with real hardware. These screens
+listen for it — on a tablet or a computer they also say *A barcode scanner can
+be used on this screen*, on a phone they do not: **Inventory → Scan** (while
+its camera runs, the line shows only after **Type a code**), **Warehouse → Scan
+document** (the phone's middle tab, **Document**; on a desktop it opens from
+**Start** — **Scan a code** — and from inside an action), the **Scan picking**
+and **Scan receiving** sheets of a document, and the **Documents** list, where
+the code becomes the search. The code is taken wherever the cursor is, except
+inside another field you are typing in. A scanner has to end each code with
+Enter or Tab, which is how they come set up; prefixes and other endings cannot
+be set yet.
 
 ---
 
@@ -685,7 +714,9 @@ things before or after they go into Inventari.
   preset or your own in millimetres), copies per label and what the label
   shows, then **Download N labels**. The download is an image you print from
   your computer; downloading marks the
-  labels **Printed**.
+  labels **Printed**. For 24 mm tape, **Tape** is 50×18 with a description and
+  **Tape without description** is 20×18, for the code alone. The browser
+  remembers the size you chose last.
 - **Printing straight to a printer** is done by the separate
   [print agent](../print-agent/README.md), which runs next to the printer and
   drives a Brother P710BT, a CUPS queue or any command.
@@ -722,14 +753,15 @@ has them, its batch and expiry date below.
   **Save changes** keeps it. A product that already has a code does not offer
   the button: changing the code would orphan the labels already on the shelf.
 - **One product.** On a product's page, **Print label** (shown once the
-  product has a code or a SKU). Choose a size (*Standard* 50×24 or *Large*
-  62×29, or your own in millimetres), copies, and whether to print the batch
-  and expiry date. The preview is the file; **Download** gives the image to
-  print, and **Send to printer** goes to the print agent when one is
-  connected.
+  product has a code or a SKU). Choose a size (*Standard* 50×24; *Tape*, 18 mm
+  high and as wide as the code needs, for 24 mm tape; *Large* 62×29; or your
+  own in millimetres), copies, and whether to print the batch and expiry date.
+  The preview is the file; **Download 1 label** (or **Download N labels**)
+  gives the image to print, and **Send to printer** goes to the print agent
+  when one is connected.
 - **Several products.** Tick them in **Inventory → Products** and press
   **Print labels** in the selection bar. Products without a code are left out,
-  and the window says how many.
+  and the window says how many and names them.
 - **What the barcode is.** A valid 13-digit EAN is printed as EAN-13, which
   every scanner reads; any other code, a SKU included, as Code 128. Scanning
   the printed label in a picking or receiving session finds the product the
@@ -761,9 +793,10 @@ locations at zero, or search.
 **Batches** on the Stock page lists every batch received under a batch or
 serial number. A batch is **Active**, **Quarantined**, **Held**, **Expired** or
 **Recalled**; changing that needs a reason. Only active batches within their
-expiry date are ever picked for an outgoing document. A batch's page shows
-where it is, everything that happened to it, and every decision about its
-state.
+expiry date are ever picked for an outgoing document. A **Scrap** document is
+the exception: it is how expired and held batches are written off. A batch's
+page shows where it is, everything that happened to it, and every decision
+about its state.
 
 **Trace for a recall** on the batch's page answers what a recall asks: under
 **Came in**, the receipts that brought the batch in, and under **Went out**,
@@ -789,7 +822,10 @@ cost history reaches back that far, and for the whole stock only: a location
 narrows the quantities without valuing that place on its own. A day ends at
 midnight in the organization's time zone, not the one of the computer you read
 it on, so the screen, its exports and the closing of **Value movement** for the
-same day always agree.
+same day always agree. One known limit: the quantity counts a movement on the
+day it was posted and the value on the date of its document, so a receipt
+posted today with an earlier date adds to that day's value but not to its
+quantity.
 
 ### Movements
 
@@ -800,8 +836,9 @@ it, and its source — a document, a hand entry (**By hand**), a correction
 (**Correction**), a stock take, a batch — with a link back to it. A quantity
 corrected in a product's edit form is a correction, not a receipt, signed with
 a plus or a minus, and a removal taken by hand says whether the stock was used,
-thrown away or removed for another reason. Filter by direction, location, dates
-or product, and **Export** the result.
+thrown away or removed for another reason. Filter by direction, location or
+dates (opened from a product's page, the journal is narrowed to that product),
+and **Export** the result.
 
 ---
 
@@ -826,7 +863,7 @@ batches — a short list asks which one you are holding. A code that matches
 nothing stays in the search box, whose results list the items of this count
 first and the rest of the organization below. You can also set the counted
 quantity with **+** and **−** and save each card, and add a note when needed.
-**Add new item** and **Add as surplus** take products found on the shelf that
+**Add new product** and **Add as surplus** take products found on the shelf that
 the system did not expect; scanning such a product adds it as a surplus too.
 When a count differs, **Why does this differ?** records the reason — damaged,
 past its date, lost or taken, found in another place, counted in the wrong
@@ -858,7 +895,8 @@ not count is counted as 0: the question before it says how many lines that is
 them as shortages. A shelf with no lines, or with every line at 0, is
 confirmed as counted and empty — the bar then says who confirmed it, and the
 report lists every closed location, the empty ones marked as such, with who
-closed it and when. A number still waiting in its box has to be saved first.
+closed it and when. A number still waiting in its box is saved by that press;
+if it cannot be saved, the shelf stays open.
 You can go on counting a closed shelf and close it again. Lines on shelves
 nobody closed are left as before: they stay uncounted, so a count that
 requires every line refuses to complete over them.
@@ -893,8 +931,8 @@ not counted, and exports to CSV.
 ### 8.1 Recipes
 
 **Recipes** lists your recipes with the tabs **All**, **I can cook** and
-**Favorites**. *I can cook* splits into **Ready to cook** — everything needed
-is on the shelf — and **Nearly there** — at least half of it is.
+**Favorites**. The *I can cook* tab has two chips: **I can cook** — everything
+needed is on the shelf — and **Nearly there** — at least half of it is.
 
 ![The recipe list, nine recipes: the first three with their photographs, servings, cooking time and how many of their ingredients are on the shelf](images/recipes.webp)
 
@@ -916,30 +954,32 @@ is on the shelf — and **Nearly there** — at least half of it is.
 Each ingredient shows whether you have it — **Available**, **Similar**,
 **Not enough**, **Missing**, **Unknown**, or **Cannot be compared** (the shelf
 counts the ingredient in another measure, so no comparison is made) — with the
-shelf it stands on and a warning when it is close to its date. The servings control rescales the view,
-nutrition and cost without changing the recipe.
+shelf it stands on and a warning when the pack due first is within 30 days of
+its date and a later-dated one is in stock too. The servings control rescales
+the view, nutrition and cost without changing the recipe.
 
 ![Shakshuka: its photograph, an estimated cost of $11.06, two servings in 25 minutes and eggs as its allergen; each ingredient with the shelf it is on — the eggs in Fridge A, the tomatoes and the olive oil on Shelf A — the onion missing, and a button that puts what is missing on the shopping list](images/recipe.webp)
 
 - **Link to product** tells Inventari which product an ingredient is. Stock
-  checks, cost and taking from stock work only for linked ingredients (or ones
-  whose name matches a product).
+  checks and taking from stock work only for linked ingredients (or ones whose
+  name matches a product). Cost comes from those products too; an ingredient
+  that gets no cost from a product is costed by the **Price** typed on it.
 - The house icon marks an ingredient as **Always at Home** — something you never
   want on a meal-plan shopping list.
 - **Add missing to shopping list** adds the ingredients you lack, in the
   quantity you are short of — what the recipe asks for less what the shelf
-  holds — to your newest open shopping list (or to a new list named after the
-  recipe). With several open lists, **Add to list** beside the button picks
+  holds — to your newest open shopping list (or to a new list called *Shopping
+  list*). With several open lists, **Add to list** beside the button picks
   another, and this browser remembers the choice for the next recipe.
-  Ingredients marked *Always at Home* are left out. One already on
-  the list is updated to what the recipe is short of now: pressed again at
-  more servings, or with less left on the shelf, the line grows; pressed
-  again at fewer servings, or with more on the shelf, it shrinks and leaves
-  the list when nothing is short for it. Pressed again at the same need it
+  Ingredients marked *Always at Home* are left out. One already on the list is
+  updated to what the recipe is short of now: pressed again at more servings,
+  or with less left on the shelf, the line grows; pressed again at fewer
+  servings, or with more on the shelf, it shrinks and leaves the list when
+  nothing is short for it — unless nothing at all is missing: then the button
+  is disabled and the list keeps the line. Pressed again at the same need it
   stays as it is, and the notice says how many lines were added, changed or
-  removed. (A
-  "Similar" shelf match buys the whole requirement: a name guess is not a
-  deduction.)
+  removed. (Goods found by name count towards an ingredient as linked ones do:
+  only what is short is bought.)
 - **Take from stock** walks you through the ingredients; scan a barcode or tap
   one. **Each pick takes the stock off the shelf at once**, suggesting an
   opened pack first, then the batch that expires first; when a sealed pack
@@ -960,12 +1000,13 @@ nutrition and cost without changing the recipe.
   you can type another. The leftovers are valued at their share of what the
   ingredients cost: two of four portions carry half. Once leftovers from a
   cook are in stock, that cook can no longer be cancelled.
-- **Cook a batch for stock** (with Production on) turns the recipe into a draft
-  batch that makes a stocked product (chapter 12).
+- **Cook a batch for stock** (with Production on) prepares a batch that makes
+  a stocked product; **Plan the batch** writes it down as **Planned**
+  (chapter 12).
 - **Add to meal plan** puts the recipe on a day of a plan.
 
-Further down: **Nutrition** per serving, **Estimated cost** from what the linked
-products cost you, and **Cooking history**.
+Further down: **Nutrition** per serving, **Estimated cost** from what the
+products cost you or the prices typed on ingredients, and **Cooking history**.
 
 > **Allergens and nutrition are an aid, not a guarantee.** A recipe's allergens
 > are suggested from its ingredient names and may be incomplete — "no allergens
@@ -1035,7 +1076,7 @@ their book value. The **Rentals** module on top of it books assets ahead (9.6).
   **Import** (CSV or XLSX), **Export** and **Add Asset**. Select several to
   change their
   **Status** or **Location**, **Assign** them, **Return Selected**, **Retire
-  Selected**, **Archive** or **Print labels**.
+  Selected**, **Archive Selected** or **Print labels**.
 - **My Assets** — what is checked out to you.
 - **Inspections** — what is due again and when (9.7).
 - **Locations** and **Categories** — where equipment stands, and the kinds of
@@ -1070,7 +1111,7 @@ over the useful life — and **Attachments** such as invoices and manuals),
 | **Check Out** | Hands an available asset to a person — from the partner directory, or by name and email — with an expected return date. |
 | **Return** | Takes it back (the button is labelled **Return**). **Return Condition** *Damaged* or *Needs Repair* puts the asset into maintenance. |
 | **Request Approval** | Shown when the Approvals module holds checkouts of this kind. An approved request covers one checkout, shown as *Approved for the next checkout*. |
-| **Change status** | Between **Available** and **Maintenance**. It is the way out of maintenance, not out of **Out of Use** (9.7). |
+| **Change status** | Between **Available** and **Maintenance**; the **Maintenance** tab also has **End maintenance**. Neither is a way out of **Out of Use** (9.7). |
 | **Edit asset** | Opens the form that changes the asset's fields. |
 | **Retire** | The asset stays in the register but can no longer be checked out. Not while it is checked out. |
 | **Archive** | Moves it to **Archived**, from where **Restore** brings it back and, when permanent deletion is allowed in **Settings**, **Delete Permanently** removes it. |
@@ -1087,17 +1128,21 @@ asset appears under their **My Assets** and how an attestation reaches them.
 **Maintenance** shows the inspection plans that cover the asset (9.7) and, under
 them, one history of inspections and repairs.
 **Maintenance → Add Entry** records a repair, cleaning, upgrade or inspection
-with its date, cost and technician, and the next scheduled maintenance. An
-entry does not change the asset's status; use **Change status** when work
-starts or finishes. The default date follows the organization's time zone,
-as does the service entry created by a damaged return.
+with its date, cost and technician, and the next scheduled maintenance. A
+repair dated today on an available asset offers a box, already ticked, *Also
+mark the asset as in maintenance, so it is no longer offered for hand-out*.
+No other entry changes the asset's status: use **Change status** when work
+starts, and it or **End maintenance** when work finishes. The default date
+follows the organization's time zone, as does the service entry created by a
+damaged return.
 
 ![The maintenance log of a UPS: a battery self-test and runtime check by Northgate IT Distribution, its cost of $120.00 and the next inspection due a year later](images/equipment-maintenance.webp)
 
 ### 9.4 Attestations
 
 **New attestation**: a name, a deadline, a reminder a number of days before it,
-and a scope — all assets, or those in chosen locations or categories. **Launch**
+and a scope — **All checked-out assets**, those of one location (**By
+location**) or those of one category (**By category**). **Launch**
 sends each person holding assets in scope one email with a link. Without
 signing in, they confirm **I have this asset** or **Report Issue** (missing,
 damaged, wrong item, other). Someone holding several assets can report one and
@@ -1245,6 +1290,12 @@ the office's own draft flow (the **Documents** list, in History) and the
 settings behind both; 10.10 walks one order from the delivery that stocked it
 to the parcel that leaves.
 
+On a phone, **Receive goods**, **Issue goods** and **Move** keep a bar at the
+bottom of the screen with **Scan** and **Enter a name**; once something is
+listed, it holds **Scan** and the button that finishes. Receiving does not wait
+for the supplier and the location: scan or name the goods first — both are
+asked for when you press **Receive N lines** to start counting.
+
 ![The documents list: two receipts from Highland Roasters and Olivar Groves and five deliveries to cafés, delis and grocers, each with its number, status, date, partner, location, the customer's order or the supplier's invoice or delivery note, its value and its lines; the two orders Priya Nair is picking show her name and their progress](images/documents.webp)
 
 The **To do** region on Start is the floor's work queue: what needs doing,
@@ -1256,7 +1307,7 @@ due; goods waiting in a receiving area to be put away; and the tasks someone
 typed into the **New task** box under the list, with a due date if wanted.
 Each task has one button for its next step — **Receive delivery**, **Pick**
 and so on — that opens its session in one tap, and a menu to give it to a
-person (*Nobody* until one is chosen); **All**, **Mine** and **Overdue**
+person (**Unassigned** until one is chosen); **All**, **Mine** and **Overdue**
 narrow the list. A task leaves the queue once its source is completed or
 cancelled; one typed in leaves when it is ticked off. The Warehouse tile on
 the home screen shows how many are waiting. The
@@ -1277,7 +1328,8 @@ filtered list survives a reload and can be bookmarked or sent to a colleague.
 
 The last five columns are the short names a preset gives each type. They
 appear in document numbers (when the number format uses them) and in the
-register; the rest of the interface uses the names in the first column.
+register. The **New document** menu and the new document's button show both,
+such as **Receipt (PZ)**.
 
 An eighth type, **Adjustment**, is not offered under **New document**: a
 completed count writes it with the differences it found (chapter 7, while the
@@ -1290,12 +1342,13 @@ the type — or **Documents** in the same panel, where **New document** in the
 header does the same. With Sales on, confirming an order writes its delivery for
 you (chapter 16).
 
-- **Partner** — the supplier or customer (not on a transfer). With the Partners
-  module on, a receipt and a delivery need one; **Create new partner** adds one
-  on the spot.
+- **Supplier** on a receipt, **Customer** on a delivery, **Partner** on other
+  types that take one (not a transfer). With the Partners module on, a receipt
+  and a delivery need one; **Create new supplier** or **Create new customer**
+  adds one on the spot.
 - **From location** and **To location**, as the type needs them.
 - **Scheduled date** — it also decides the month the document belongs to.
-- **Reference / Related Document** — for example the supplier's delivery note —
+- **Reference / related document** — for example the supplier's delivery note —
   and **Notes**.
 - Lines: **Add line** or **Scan**, with the product, quantity and unit, and —
   when value tracking is on — the unit price and VAT. **More fields** adds a
@@ -1348,6 +1401,13 @@ when the profile asks for one — and **Finish later** on a receipt saves a
 draft to come back to. What follows is that draft's own path, for documents
 written from **Documents** or left half done.
 
+On a draft's own page the main button — **Receive stock**, **Issue stock**,
+**Write off stock** and their like — confirms and posts it in one go, after
+**Post this document?** (or sends it for approval where one is asked for). To
+confirm without posting, use **Confirm**: it is under **More actions** there
+for a delivery or a document dated in the future, and otherwise on the
+**Documents** list.
+
 **Confirm** checks the document — an open period, positive quantities, enough
 stock for outgoing lines — and reserves the stock it will take. With a zone as
 the source, this is also where each line gets its shelf (10.2). A document an
@@ -1357,18 +1417,19 @@ was given; if it is no longer wanted, cancel it instead of deleting it.
 Cancelling asks for an optional reason, kept in the audit log with who
 cancelled it and when.
 
-**Receive stock** (receipts), **Write off stock** (scrap) or **Pick items**
-(everything else) opens the execution panel. Enter what was actually received or picked per line: **+1**,
-**Fill remaining** or type it. A line that ends short needs a **Discrepancy
-code** — Shortage, Damage, Quality hold, Count variance or Other. A line that
-came in above what was expected takes **Surplus from supplier**: in a
+On a confirmed document, **Receive stock** (receipts), **Write off stock**
+(scrap) or **Pick items** (everything else) opens the execution panel. Enter
+what was actually received or picked per line: **+1**, **Fill remaining** or
+type it. A line that ends short needs a **Discrepancy code** — Shortage,
+Damage, Quality hold or Other, and on a receipt also Count variance. A line
+that came in above what was expected takes **Surplus from supplier**: in a
 receiving session the *Receive more than expected?* question is answered by
 **Receive the surplus**, and how far a receipt may go past the expected
-quantity is set under **Receiving and scanning** (10.9). The button at the
-foot of the panel, named like the one that opened it, then completes the
-document and moves the stock; what each code does to it is described under
-*Reason codes on a receipt* below. For warehouse work on a phone, **Scan
-receiving** and **Scan picking** count lines by scanning instead.
+quantity is set under **Receiving and scanning** (10.9). The button at the foot
+of the panel, named like the one that opened it, then completes the document
+and moves the stock; what each code does to it is described under *Reason codes
+on a receipt* below. For warehouse work on a phone, **Scan receiving** and
+**Scan picking** count lines by scanning instead.
 
 To make sure the right goods are taken from — or put on — the right location,
 turn on **Confirm the location by scan** (10.9, **Work on the floor**). Both
@@ -1376,8 +1437,8 @@ scan sessions then expect the location's label first, the location's own code
 or a location label, and only then the products standing in it. A product
 scanned before its location, or after another location's label, is refused with
 the location the line is waiting at, and each line shows **Scan the location
-label** until its location is confirmed. A session keeps the setting it started
-with.
+label** (a receiving line may say **Scan the location to confirm**) until its
+location is confirmed. A session keeps the setting it started with.
 
 On a transfer the same setting also guards the other end: once the last line is
 picked, Scan picking asks for the label of the destination location, showing
@@ -1413,9 +1474,9 @@ on which nothing was picked has no destination to confirm.
   picked. Undo the skip to pick it, or say what it becomes when the document is
   completed: **Backorder** records it short under Shortage and creates a
   backorder draft for it; **Not sent** records it under Other and closes the
-  gap. The summary does not close while a skipped line is unanswered, and the
-  document is not completed until the line is answered, here or in **Pick
-  items**.
+  gap. The document is not completed while a skipped line is unanswered. If you
+  leave the summary after a finished session, the delivery's page offers
+  **Answer the skipped lines** in place of **Pick items**.
 - **Picking several deliveries at once.** In the **Documents** list (or the
   **To do** region on Start), tick the confirmed deliveries you want to pick
   together and choose **Pick N selected**
@@ -1438,6 +1499,10 @@ on which nothing was picked has no destination to confirm.
   records nothing until you give them. Later scans of the same line do not ask
   again, and a line whose date was already entered on the document is never
   asked.
+- **A supplier's GS1 code while receiving.** Scan receiving reads GS1 codes
+  (GS1 DataMatrix, GS1-128, GS1 Digital Link). When the code carries a lot or a
+  date, each such scan asks you to confirm them, already filled in — for any
+  product, not only FEFO ones.
 - **Several lots of one product.** Each lot arrives in stock on its own, with
   its own expiry date and quantity.
   - On **Receive goods**, open **Lot and expiry** under the product and press
@@ -1451,9 +1516,10 @@ on which nothing was picked has no destination to confirm.
     starts a new part of the line; a scan that names neither counts towards the
     lot booked last. When the receipt is posted, the line is written as one
     line per lot.
-  - A **Quarantined** quantity cannot be entered on a line in several lots,
-    because it would not say which lot it means. Receive the goods and put the
-    batch on hold from its page, or enter each lot on a line of its own.
+  - A **Damaged or on hold** quantity cannot be entered on a line in several
+    lots, because it would not say which lot it means. Receive the goods and
+    put the batch on hold from its page, or enter each lot on a line of its
+    own.
 - **A lot that comes with another date.** A lot has one expiry date. When a
   delivery states a different one for a lot the product already has, you are
   asked **Which expiry date is right?** with both dates named. The lot carries
@@ -1461,8 +1527,8 @@ on which nothing was picked has no destination to confirm.
   the choice. Goods coming back as a return are not asked about.
 
 - **Reason codes on a receipt.** The code on a line that ended short says
-  why the rest never arrived; a separate **Quarantined** field says how much of
-  what *did* arrive is not usable. The two are different answers:
+  why the rest never arrived; a separate **Damaged or on hold** field says how
+  much of what *did* arrive is not usable. The two are different answers:
   - **Shortage**, **Count variance**, **Other** — the goods that arrived are
     ordinary stock. Only **Shortage** opens a backorder for the missing part;
     the other codes close the gap.
@@ -1470,24 +1536,24 @@ on which nothing was picked has no destination to confirm.
     arrived were refused or are missing for that reason, and the missing part
     is backordered. Nothing that arrived is quarantined, because nothing that
     arrived was declared unfit.
-  - **Quarantined** — enter how much of the received quantity is damaged or
-    waiting for a quality decision, and choose **Damage** or **Quality hold**.
-    That quantity is booked but is *not* available stock: a line with a batch
-    or serial number keeps its place and its **batch is quarantined**, with
-    the line's reason noted on the batch (so are the other goods of that
+  - **Damaged or on hold** — enter how much of the received quantity is damaged
+    or waiting for a quality decision, and choose **Damage** or **Quality
+    hold**. That quantity is booked but is *not* available stock: a line with a
+    batch or serial number keeps its place and its **batch is quarantined**,
+    with the line's reason noted on the batch (so are the other goods of that
     batch); a line without one is received onto the **quarantine location**
     named under **Quarantine location** in the document profile (10.9). Until
-    one is named, a receipt that holds goods back cannot be completed. The
-    rest of the delivery lands as ordinary stock, and the order counts the whole
-    delivery as received: the quarantined part waits for a decision under
-    **To do**, not on the order. That part arrived, so it is not asked for
-    again: no backorder draft is opened for it, on a receipt from an order or
-    on one without. Goods that never arrived remain owed on the original
-    purchase order, or on the backorder draft of a receipt without one; the
-    line's reason covers only the quarantined part, and the missing goods are
-    named a shortage beside it. The same field is in
-    the **Record received quantity** window on the floor, where **All
-    received goods are quarantined** fills it with the whole count.
+    one is named, a receipt that holds goods back cannot be completed. The rest
+    of the delivery lands as ordinary stock, and the order counts the whole
+    delivery as received: the quarantined part waits for a decision under **To
+    do**, not on the order. That part arrived, so it is not asked for again: no
+    backorder draft is opened for it, on a receipt from an order or on one
+    without. Goods that never arrived remain owed on the original purchase
+    order, or on the backorder draft of a receipt without one; the line's
+    reason covers only the quarantined part, and the missing goods are named a
+    shortage beside it. The same field is in the **Record received quantity**
+    window on the floor, where **All received goods are quarantined** fills it
+    with the whole count.
   - Nothing in quarantine is picked. A held batch is released under
     **Batches** (*Active*, with a reason); a held quantity without a batch is
     reserved against the receipt, so the stock list shows it under
@@ -1514,26 +1580,27 @@ on which nothing was picked has no destination to confirm.
     log show nothing until **Complete and post stock**. There is no staging
     location between the shelf and the dispatch, so a stock take counted in
     that window finds the picked goods missing: complete the dispatch first,
-    or count after it. On a picking summary, **Close** and the corner **X**
-    or **Escape** do the same thing — they complete a single delivery — and
-    after several deliveries picked together they leave each of them picked
-    and open.
+    or count after it. On the picking summary of one delivery, only
+    **Complete and post stock** completes it: leaving the summary, with
+    **Escape** for one, keeps the delivery picked and open. After several
+    deliveries picked together, **Close** leaves each of them picked and open.
   - *Waiting for approval.* A document **Waiting for approval** has been
     confirmed, so its stock is already **Reserved**. A rejection releases it
     (10.3, *Confirm*); an approval keeps it.
-  - *Received, summary not closed.* Scanning the last unit of a receipt
-    books nothing, and neither does the receiving summary appearing. The
-    stock arrives when you press **Complete and post stock** on that
-    summary, which has no **X** and does not close on **Escape**. If you
-    leave the screen another way, the receipt stays **Confirmed** with every
-    line received, its page says *This document moved nothing*, and the
-    stock list shows none of the goods; press **Receive** again to reopen
-    the summary and close it.
+  - *Received, summary not closed.* On a computer or a tablet, scanning the
+    last unit of a receipt books nothing, and neither does the receiving
+    summary appearing: the stock arrives when you press **Complete and post
+    stock** on it. On a phone the stock is booked by itself once the last item
+    is confirmed, unless a skipped line still waits for an answer. If you leave
+    the summary (**Escape** does), the receipt stays **Confirmed** with every
+    line received, its page says *Stock has not changed yet*, and the stock
+    list shows none of the goods; finish with **Complete and post stock** on
+    that page, or **Complete** on its **To do** row.
 - **Backorders.** When a receipt, delivery, transfer or internal receipt is
   completed with a line short under the code **Shortage**, **Damage** or
-  **Quality hold**, or with part of the received quantity held back, Inventari
-  creates a new draft of the same type for what is missing. Other codes simply
-  close the gap.
+  **Quality hold**, Inventari creates a new draft of the same type for what
+  never came. Goods held back did arrive and are not asked for again. Other
+  codes simply close the gap.
 - **Corrections.** A completed document has **New correction**: per line, the
   change in quantity and a reason. **Apply correction** confirms and completes
   it at once. Only quantities can be corrected.
@@ -1543,8 +1610,9 @@ on which nothing was picked has no destination to confirm.
 - **Delivery costs.** Before a receipt is completed, freight, duty, insurance
   and other costs can be added and split by value, quantity or weight; they
   become part of what the goods cost. A cost that arrives after the receipt is
-  posted cannot be added to the goods: **Costs that reached no product** on the
-  receipt records it with a reason, and it stays out of every stock value.
+  posted cannot be added to the goods: the receipt's **Cost variances** section
+  records it with a reason (**Record as variance**), and it stays out of every
+  stock value.
 - **Duplicate** copies a document into a new draft. On a delivery, issue,
   transfer or scrap each line keeps the stock it was picked from; a line whose
   stock has since been deleted is named when the copy is confirmed, so it can
@@ -1595,7 +1663,8 @@ completes the document with the carrier you typed.
 - **Weight** (kilograms) is optional.
 - **Packing slip** downloads the package's slip as a PDF, with the package
   code (the document number and P1, P2, …) as a barcode. **Label** downloads
-  the package label, with the same code and which package of how many it is.
+  the package label, with the same code as text under a QR code that opens the
+  delivery, and which package of how many it is.
   **All packing slips** gives one PDF with a sheet per package, and appears once
   a dispatch has more than one package.
 - **Complete and post stock** moves the stock. After that the packages are a record
@@ -1606,10 +1675,10 @@ completes the document with the carrier you typed.
 
 ### 10.5 Shipping
 
-A delivery or an internal issue can record who took it away. Wherever such a
-document is completed — **Complete and post stock** on the picking summary of
-one document or under **Packing**, or **Pick items** in the execution panel — a
-**Shipping** box asks for the **Carrier** and the **Tracking number**.
+A delivery can record who took it away. A **Shipping** box asks for the
+**Carrier** and the **Tracking number** where you complete it from the floor:
+**Complete and post stock** on the picking summary of one document or under
+**Packing**, and **Pick items** in the execution panel.
 
 - Both are optional. Leave them empty when nothing goes with a carrier (your
   own van, a pick-up at the counter), and the document completes as before.
@@ -1630,7 +1699,7 @@ text. DPD has a page per country: an organization in Poland, or with no country
 set, gets DPD Poland's, any other gets DPD Germany's. If your DPD parcels are
 found elsewhere, add your own **DPD** link there.
 
-The **Register** (10.8) shows **Carrier** and **Tracking** columns once
+The **Document register** (10.8) shows **Carrier** and **Tracking** columns once
 anything in the chosen period was shipped. On a phone each shipped row names
 the carrier and number under the partner; the clickable link is on the
 document's card.
@@ -1651,17 +1720,18 @@ inside it, made the first time it is needed — and leaves the putting away as
 tasks in **To do**, for somebody else to walk.
 
 **A product's home location** is learned from the floor. When you put goods
-away from a receiving area on a location other than the suggested one — or on any location, for a
-product that has no suggestion yet — the put-away asks whether that location
-is now the product's home. *Yes* writes an ordinary putaway rule for the
-product (the next delivery is suggested there, and the rule can be edited
-under **Putaway rules**); a product that already had a rule keeps its old
-locations after the new one, as overflow. *No* changes nothing, and *Don't ask
-about this product again* stops the question for it — **Putaway rules** lists
-those products at the bottom, each with *Ask again*. A receiving area, a
-quarantine location or a location that does not take stock is never offered as
-a home; the sheet says why instead. Nothing is asked when you were forced off
-the suggestion because it was full or could not take the goods.
+away from a receiving area on a location other than the suggested one — or on
+any location, for a product that has no suggestion yet — the put-away asks
+whether that location is now the product's home. **Yes, make it the home**
+writes an ordinary putaway rule for the product (the next delivery is suggested
+there, and the rule can be edited under **Putaway rules**); a product that
+already had a rule keeps its old locations after the new one, as overflow. *No*
+changes nothing, and *Don't ask about this product again* stops the question
+for it — **Putaway rules** lists those products at the bottom, each with *Ask
+again*. A receiving area, a quarantine location or a location that does not
+take stock is never offered as a home; the sheet says why instead. Nothing is
+asked when you were forced off the suggestion because it was full or could not
+take the goods.
 
 A warehouse that receives in one step has no put-away, so the same question is
 asked when the receipt is posted: for each product whose line you put on a
@@ -1678,7 +1748,7 @@ to the rules alone.
 ### 10.7 Approvals
 
 Approval of documents needs the **Approvals** module. The settings split the
-work in two: **Warehouse → Configuration → Approval workflow** says *what* needs
+work in two: **Warehouse → Configuration → Approvals** says *what* needs
 approval — a type you list, or a net value over the threshold — and the
 workflow (chapter 13) says *who* approves.
 
@@ -1700,8 +1770,9 @@ reason.
 
 ### 10.8 Register, numbering and periods
 
-- **Register** lists every document that has a number, grouped by type,
-  partner, location or month, and exports to CSV. A confirmed, cancelled or
+- **Document register** (**History** → *For the office*) lists every document
+  that has a number, grouped by type, partner, location or month, and exports
+  to CSV. A confirmed, cancelled or
   otherwise unfinished one is marked with its status and shows no amounts: the
   **Documents** count and the net, tax and gross totals above the list take in
   completed documents only, and the screen says how many listed documents they
@@ -1720,9 +1791,12 @@ reason.
   cancelled. Each prefix counts on its own: when a format starts writing a
   different code for a type (an organization that numbered scrap documents
   `SCRAP/2026/004` and now numbers `SCR/2026/…`), the new series begins again
-  at 001. Numbers already issued are never rewritten. The Configuration screen
-  warns beside the number format and labels before a save that would change a
-  prefix and start a new series; the reader can cancel the edit there. A label
+  at 001. Numbers already issued are not rewritten, with one exception: a
+  rejected draft whose date you move into another numbering period (another
+  year, or month, where the format counts by it) is given a new number, and the
+  old one is not handed out again. The Configuration screen warns beside the
+  number format and labels before a save that would change a prefix and start a
+  new series. A label
   left blank writes the type's short code (`IN`, `OUT`, …), which the field's
   hint shows.
 - **Periods.** Close a month to freeze it: in a closed month no document can be
@@ -1742,42 +1816,43 @@ wide screen and across the top on a phone: *Receiving and scanning*,
 floor*, *Tracking links* and *Ready-made setup*. Edits in several sections
 wait for one **Save**: change what you need, move between sections, and save
 once (the one exception is *Ready-made setup*, below, which saves at once).
-Someone without the right to manage the module can read every section but not
-change it.
+Someone without the right to manage the module can read the sections but not
+change them. The **Over-receipt tolerance**, the **Over-receipt ceiling** and
+the idle-session minutes are shown to administrators only.
 
-- **Receiving and scanning** — the **Over-receipt tolerance**: how far past
-  the expected quantity (or past what is left of an order line) a receipt may
-  go without the **Receive over tolerance** permission — and the
-  **Over-receipt ceiling**, which nobody passes with or without it. The same
-  section holds the **Quarantine location**: the location a receipt line
-  coded *Damage* or *Quality hold* is received onto when it has no batch to
-  quarantine (10.3). It has to be an active location of your own. **Release
-  an idle scanning session after (minutes)** sets how long a picking or
-  receiving session nobody has scanned in keeps holding its document; after
-  that, what was scanned is kept and anyone can continue it or complete the
-  document.
+- **Receiving and scanning** — the **Over-receipt tolerance**: how far past the
+  expected quantity (or past what is left of an order line) a receipt may go
+  without the **Receive over tolerance** permission — and the **Over-receipt
+  ceiling**, which nobody passes with or without it (0 means no surplus at all;
+  left empty, there is no ceiling). The same section holds the **Quarantine
+  location**: the location a receipt line coded *Damage* or *Quality hold* is
+  received onto when it has no batch to quarantine (10.3). It has to be an
+  active location of your own. **Release an idle scanning session after
+  (minutes)** sets how long a picking or receiving session nobody has scanned
+  in keeps holding its document; after that, what was scanned is kept and
+  anyone can continue it or complete the document.
 - **Putaway** — receiving in one step or two, for each warehouse (10.6), with
   links to **Putaway rules**, **Occupancy** and **Codes and labels**.
 - **Printouts** — the **Print layout** every document without a template of
   its own type prints with, and a link to **Print templates** for your own
   layouts per type.
 - **Numbering and prices** — **Value tracking**: prices and tax on document
-  lines (no tax, one rate per document or a rate per line), a default rate,
-  the currency, and whether every line must have a price. **Tax rates** keep
-  the organization's rates (*Add the country's rates* starts the table from
-  the standard and reduced rates of the organization's country, where the
-  application knows its law),
-  and **Rates by category** names the rate a category's goods take. A
-  product names its own rate in its edit form (**Tax rate**, saved at once).
-  A new document or purchase-order line takes the product's rate, then its
-  category's, then the default; a document with more than one rate shows the
-  tax per rate under its totals and in print. Below it,
+  lines (no tax, one rate per document or a rate per line), a default rate, the
+  currency, and whether every line must have a price. **Tax rates** keep the
+  organization's rates (*Add the country's rates* starts the table from the
+  standard and reduced rates of the organization's country, where the
+  application knows its law), and **Rates by category** names the rate a
+  category's goods take. A product names its own rate in its edit form (**Tax
+  rate**, saved at once). A new document or purchase-order line takes the
+  product's rate, then its category's, then the default; a document with more
+  than one rate shows the tax per rate under its totals and in print. Below it,
   **Partner requirements**: whether the partner must have a tax ID. Left
-  untouched, the organization's country decides (Poland, France and Spain
-  require it; Germany does not); a partner marked as a private person is never asked
-  ([chapter 13](#13-partners-and-approvals)). The closed *Advanced* group
-  holds the number format, its padding and the short name of each type
-  (*Advanced: numbering format and document names*).
+  untouched, the organization's country decides: Poland, France and Spain show
+  a warning when it is missing, Germany asks nothing, and only the ticked box
+  **Require partner tax ID** refuses the document. A partner marked as a
+  private person is never asked ([chapter 13](#13-partners-and-approvals)). The
+  closed *Advanced* group holds the number format, its padding and the short
+  name of each type (*Advanced: numbering format and document names*).
 - **Approvals** — which document types wait for approval and from which value
   ([chapter 13](#13-partners-and-approvals)).
 - **Work on the floor** — **Confirm the location by scan**: Scan picking and
@@ -1813,8 +1888,9 @@ ship with a carrier skips those steps, and the documents complete as before.
 *Pick path*), so that a picking list follows the route through the building
 rather than the alphabet. Print location labels (chapter 5) if you want the
 scan sessions to check the location (**Confirm the location by scan**, 10.9).
-The phone's camera works on every screen below; a USB or Bluetooth scanner
-that types like a keyboard is supported too, without setup (chapter 4).
+The phone's camera works on every screen below except **Packing**, which takes
+a hardware scanner or a tap; a USB or Bluetooth scanner that types like a
+keyboard is supported without setup (chapter 4).
 
 **1. Receive.** A confirmed receipt planned for today or earlier appears
 under **To do** with a **Receive** button. **Scan receiving** counts the goods
@@ -1840,15 +1916,16 @@ open, ready to pack; after a single one, the summary offers **Pack** beside
 **Everything in one package** covers the common case in one tap; otherwise
 add packages and fill them by scanning or tapping the lines, and weigh them if
 you like. Each package has a code made of the document number and P1, P2, …,
-printed as a barcode on its **Packing slip** and its **Label**.
+printed as a barcode on its **Packing slip**; its **Label** carries the code as
+text under a QR code that opens the delivery.
 
 ![The Packing step of delivery OUT/2026/001 to Harbour Street Deli, under a notice that the picking scan is finished and no stock is booked yet: everything picked is packed — the tomatoes and the spaghetti in package P1 weighing 25.8 kg, the olive oil in P2 weighing 5.1 kg — each with its packing slip and label, and below them the Shipping fields filled in with DHL and a tracking number above the Complete and post stock button](images/packing.webp)
 
 **4. Ship.** **Complete and post stock** moves the stock. The **Carrier** and
 **Tracking number** typed beside it are saved with the completion (10.5), and
-the document then shows a **Shipment** card whose number links to the
-carrier's tracking page. The **Register** lists carrier and tracking number
-for the period, and a webhook on the `document.shipped` event can tell another
+the document then shows a **Shipment** card whose number links to the carrier's
+tracking page. The **Document register** lists carrier and tracking number for
+the period, and a webhook on the `document.shipped` event can tell another
 system that the parcel left (chapter 14).
 
 ![Delivery OUT/2026/001 to Harbour Street Deli, completed: created and confirmed by Olivia Bennett at 08:39, completed by Sam Okafor at 10:06, against the customer's order 4471; its Shipment card names DHL as the carrier, a tracking number that links to DHL's tracking page and two packages; its Packing card lists both packages with their contents, weight, packing slip and label; and its three lines — 24 tins of San Marzano peeled tomatoes, 30 packs of spaghetti and 6 bottles of olive oil — each have the shelf they were taken from, their price and their expiry date](images/shipment.webp)
@@ -1882,10 +1959,11 @@ authority accepts, which is for the business and its adviser to settle.
   partner and dates can no longer be edited, and it can no longer be deleted.
   A confirmed or waiting document can be **cancelled**; a **completed** one
   cannot, and is put right with a correction (below).
-- Two things stay open between Confirm and completion, because the work is
+- Three things stay open between Confirm and completion, because the work is
   not finished: on a confirmed receipt the shelf each line will land on can
-  still be named or changed, and fields that a module adds to the document
-  stay writable until it is completed. And a document that an approver
+  still be named or changed, delivery costs can still be added to a confirmed
+  receipt, and fields that a module adds to the document stay writable until it
+  is completed. And a document that an approver
   **rejects** goes back to a draft (10.7), keeping its number, and can be
   edited again before it is confirmed anew. From **completion** on, nothing of the kind remains: only a
   correction changes the outcome.
@@ -1930,52 +2008,54 @@ period that decides is the day it was written.
 (10.8). In a closed month no document can be created, edited, confirmed,
 completed or cancelled — a correction included — and no stock take can be
 completed. Closing and
-reopening are each recorded with who did it, when, and the note typed at the
-time, and the change appears in the audit log. Reopening is allowed because a
+reopening are each recorded with who did it and when, and the change appears
+in the audit log. Reopening is allowed because a
 real mistake sometimes needs it; the record of it is what makes it safe, so
-it is worth deciding who may close and who may reopen (**Access & Roles**).
+it is worth deciding who holds the permission that covers both closing and
+reopening (**Access & Roles**).
 
-**The audit log.** **Settings → Audit Log** (administrators only) lists who
-did what to the organization's records: the person, or the API key — its
-prefix is recorded — the time, what was done, to which record, and the values
-before and after, with the names of the things referred to as they were called
-at the time. Documents are logged when they are created
-(a correction names the document it corrects) and at confirmation, approval,
-completion, cancellation and deletion of a draft, and each package of a dispatch
-when it is made, filled or removed; the entry carries the
-number and, for a status change, the new status. Changes to products,
-locations, templates, users, roles and settings are logged the same way.
-Two limits are worth knowing. Where a document's own fields are edited, or a
-module writes its fields on a document before completion, the log keeps the
-names of the fields that changed, not the old and new values; status changes,
-line destinations and the records listed above carry the values. And what a
-person only looked at is not recorded, nor is a request that was refused: a
-script whose API key was revoked or has expired is told so in the answer to
-its call. The movement journal (6, *Movements*) is the
-second record: every change of stock, with the document or other source
-behind it, and who did it.
+**The audit log.** **Settings → Audit Log** (administrators only) lists who did
+what to the organization's records: the person, or the API key — its prefix is
+recorded — the time, what was done, to which record, and the values before and
+after, with the names of the things referred to as they were called at the time
+(a receipt line's destination is kept by identifier only, so it reads as the
+location is called today). Documents are logged when they are created (a
+correction names the document it corrects) and at confirmation, approval,
+completion, cancellation and deletion of a draft, and each package of a
+dispatch when it is made, filled or removed; the entry carries the number and,
+for a status change, the new status. Changes to products, locations, templates,
+users, roles and settings are logged the same way. Two limits are worth
+knowing. Where a document's own fields are edited, or a module writes its
+fields on a document before completion, the log keeps the names of the fields
+that changed, not the old and new values; status changes, line destinations and
+the records listed above carry the values. And what a person only looked at is
+not recorded, nor is a request that was refused: a script whose API key was
+revoked or has expired is told so in the answer to its call. The movement
+journal (6, *Movements*) is the second record: every change of stock, with the
+document or other source behind it, and who did it.
 
-**Numbering.** A document gets its number when it is confirmed, from a
-counter kept for the number's prefix, the format with the sequence left out
-(10.8). With the default format, `{TYPE}/{YEAR}/{SEQ:03d}`, that counts per
-type and year; a format with `{MONTH}` in it counts per month, and one with
-neither counts in one run for the type. Drafts that were never confirmed use
-no number, but a number once handed out is not given back: a document
-rejected by an approver returns to draft with its number, and that numbered
-draft cannot be deleted — cancel it, and the number stays on record as
-cancelled. A number is unique within the organization and is never
-reused or rewritten. A cancelled document keeps its number. The format can be
-changed for future documents; earlier ones keep what they were issued under,
-and a new prefix starts its own count.
+**Numbering.** A document gets its number when it is confirmed, from a counter
+kept for the number's prefix, the format with the sequence left out (10.8).
+With the default format, `{TYPE}/{YEAR}/{SEQ:03d}`, that counts per type and
+year; a format with `{MONTH}` in it counts per month, and one with neither
+counts in one run for the type. Drafts that were never confirmed use no number,
+but a number once handed out is not given back: a document rejected by an
+approver returns to draft with its number, and that numbered draft cannot be
+deleted — cancel it, and the number stays on record as cancelled. A number is
+unique within the organization and is never reused. It stays with its document,
+except that a rejected draft moved into another numbering period is given a new
+one (10.8). A cancelled document keeps its number. The format can be changed
+for future documents; earlier ones keep what they were issued under, and a new
+prefix starts its own count.
 
 **What can be handed over.**
 
 | The auditor wants | Where it comes from |
 |---|---|
 | The documents, with totals, partner, status and date | **Document register** and **Export CSV** (10.8): the numbered documents of the chosen period and type with their status, amounts on completed ones; the CSV has no row limit and carries no lines. A cancelled draft that never got a number is not in it: it is on the document list, filtered by status, and in the audit log |
-| One document with its lines, as printed | **Download PDF** on the document (see below), or the document's page on screen; several at once through the bulk **Download PDF** of the document list |
-| Every movement of stock | **Movements → Export** (6): one spreadsheet of up to 50,000 rows (a larger result is refused, not cut short) with date, product, quantity, from and to, batch, source and person, for any filter the screen offers; its *Reference* column is the id of the document behind the movement, which joins to the page's link |
-| Stock on a given day | **Stock on a date → Export** or **Print** (6) |
+| One document with its lines, as printed | **Download PDF** on the document (see below), or the document's page on screen; several at once through **Print N as one PDF** in the document list |
+| Every movement of stock | **Movements → Export** (6): one spreadsheet of up to 50,000 rows (a larger result is refused, not cut short) with date, product, quantity and unit, from and to, batch, source, reason, reference, person, API key and note, for any filter the screen offers; its *Reference* column is the id of the document behind the movement, which joins to the page's link |
+| Stock on a given day | **Stock on a date → Export** or **Print** (6). A receipt posted later with an earlier date changes that day's value but not its quantity |
 | Who did what | **Settings → Audit Log → Export CSV**: the page of entries the screen shows, under the filters chosen (person, API keys or people, kind of record, dates). It takes one page of 100 entries at a time, so a long range is exported in stretches |
 | Read-only access for the auditor | An account whose role grants reading only (the built-in **Viewer**, or your own role with just the read permissions, **Access & Roles**) looks but changes nothing. Check in **Access & Roles** that the role reaches the screens the auditor needs; the audit log is for administrators only |
 
@@ -2038,23 +2118,23 @@ prices on their lines.
 
 **Reorder rules** set a minimum and maximum per product and location, and a
 preferred supplier. A shelf that only feeds the floor — a reserve rack — is
-marked **Reserve location** on the location's **Settings** tab: stock there is drawn
-from to fill pick faces and is never replenished from another shelf. When a pick
-face falls below its minimum and the product stands on a reserve shelf of the
-same warehouse, the alert proposes an internal move first — unreserved stock of
-active batches, oldest batch first, from the reserve shelf holding the most — and
-lists it on **To do** and the work board. **Replenish** opens the transfer with
-its lines prepared; posting it moves the stock like any other **Move**, with a
-shelf scan first where the document profile asks for one. **Create draft POs**
-then covers only what neither the reserve nor what is already on its way —
-open purchase orders, drafts included — will cover, one draft order per
-supplier, for the quantity that brings stock back to the maximum. For a product
-you make, unfinished batches count the same way. Reserve is counted
-once: when two pick faces of the same product are short, they share what the
-racks hold, so the same carton is never promised to both and never bought
-twice. A move that has not posted yet — still waiting for a signature, or
-already picked — counts as promised, so the shelf is not asked for it again.
-Nothing is ordered automatically.
+marked **Reserve location** on the location's **Settings** tab: stock there is
+drawn from to fill pick faces and is never replenished from another shelf. When
+a pick face falls below its minimum and the product stands on a reserve shelf
+of the same warehouse, the alert proposes an internal move first — unreserved
+stock of active batches, earliest expiry first, from the reserve shelf holding
+the most — and lists it on **To do** and the work board. **Replenish** opens
+the transfer with its lines prepared; posting it moves the stock like any other
+**Move**, with a shelf scan first where the document profile asks for one.
+**Create draft POs** then covers only what neither the reserve nor what is
+already on its way — open purchase orders, drafts included — will cover, one
+draft order per supplier and currency, for the quantity that brings stock back
+to the maximum. For a product you make, unfinished batches count the same way.
+Reserve is counted once: when two pick faces of the same product are short,
+they share what the racks hold, so the same carton is never promised to both
+and never bought twice. A move that has not posted yet — still waiting for a
+signature, or already picked — counts as promised, so the shelf is not asked
+for it again. Nothing is ordered automatically.
 
 **Settings** decide when an order needs approval: always, or above a net total.
 
@@ -2067,8 +2147,12 @@ cost.
 
 ### 12.1 Recipes
 
-**Production → Recipes → New recipe**: the product it makes, a name and how
-much one batch yields. The first recipe of a product is marked **Main**.
+**Production → Recipes → New recipe**: the product it makes, its ingredients,
+the method and, last, how much it makes — **How many does one batch make?**,
+or, for a product kept by weight, an optional **Processing loss**. A name is
+asked for only when the product already has a recipe. Where a product has
+several recipes, one is marked **Main**: the first, until you choose **Make it
+the main recipe** on another.
 
 - **Ingredients** — **Add ingredient**: the product, how much per batch, the
   unit, and under **More** a **Yield loss %** for what is lost along the way.
@@ -2090,8 +2174,8 @@ much one batch yields. The first recipe of a product is marked **Main**.
   the line says *not used* while they do. Leave the field empty to remove it.
 - **Cost** — the materials at what they cost you now, fixed costs per batch
   (packaging, overhead, other), the **Labour from the process steps**, and a
-  **Sale price** to compare with: a shop price (*Savings vs shop price*) or
-  your selling price (*Margin*), as set in **Settings**.
+  price to compare with, as set in **Settings**: a **Shop price** (*Savings vs
+  shop price*) or your own **Sale price** (*Margin*).
 - **History** — the batches made from it.
 
 **Labour from the process steps.** Give each process step the minutes it takes, and set
@@ -2109,10 +2193,12 @@ two or the recipe says the labour may be counted twice.
 ### 12.2 Making a batch
 
 Start from a recipe's card with **Produce**, or from **Batches → New batch**
-(which uses the product's main recipe). Enter the quantity and where the output
-goes. **Preview cost** shows the cost before anything moves; the sheet then
-asks *What are you recording?* — **Already made**, saved with **Save as made**,
-or **Planning to make**, written with **Plan the batch**.
+(which uses the product's main recipe). The sheet first asks *What are you
+recording?* — **Already made** or **Planning to make** (the question is skipped,
+and the batch is planned, when your role may not change stock) — then the
+product, the quantity, where the output goes and the day. **Preview cost**,
+further down, shows the cost before anything moves. **Save as made** or **Plan
+the batch** saves it.
 
 When you know what went in rather than what will come out, set **Size the batch
 by** to **What goes in**. The lines start at one batch of the recipe; change
@@ -2147,22 +2233,23 @@ ingredient after the batches planned before it. 12.5 describes the screen that
 shows all planned batches together.
 
 **Finish batch** takes the materials off the shelves and puts the product into
-stock at the target location. You may enter the quantity actually produced.
-Unless the batch was sized by what goes in, a quantity above the plan is refused
-when **Allow overproduction** is off in the Production settings. Under
-**Ingredients used** every ingredient is filled in with what the batch takes (for
-a batch sized by what goes in, what you entered); change a line to what really
-went in — 6 kg of tomatoes where the recipe says 5 — and that is what leaves
-stock, and what the batches chosen below add up to. A changed line says by how
-much. When the recipe warns, the dialog lists every changed line with its
-amounts before the batch closes and asks you to tick **Close the batch with
-these quantities**; when it refuses, the quantities are shown without a field.
-The batch's cost is what those exact materials cost when they came in (FIFO),
-plus the fixed costs, and the product enters stock at that cost per unit. On the
-finished batch each ingredient's line shows what it used and what that cost,
-beside the estimate for what the recipe would have taken for what came out, so
-the difference reads as a quantity effect. **Save as made** asks the same of a
-batch you record afterwards.
+stock at the target location. It asks **How much came out**, and the batch is
+not finished until you say. Unless the batch was sized by what goes in, a
+quantity above the plan is refused when **Allow overproduction** is off in the
+Production settings. Under **Ingredients used** every ingredient is filled in
+with what the batch takes (for a batch sized by what goes in, what you
+entered); change a line to what really went in — 6 kg of tomatoes where the
+recipe says 5 — and that is what leaves stock, and what the batches chosen
+below add up to. A changed line says by how much. When the recipe warns, the
+dialog lists every changed line with its amounts before the batch closes and
+asks you to tick **Close the batch with these quantities**; when it refuses,
+the quantities are shown without a field. The batch's cost is what those exact
+materials cost when they came in (FIFO), plus the fixed costs, and the product
+enters stock at that cost per unit. On the finished batch each ingredient's
+line shows what it used and what that cost, beside the estimate for what the
+recipe would have taken for what came out, so the difference reads as a
+quantity effect. **Save as made** asks the same of a batch you record
+afterwards.
 
 An ingredient that has a recipe of its own — the dough in the bread, a sauce in
 a dish — is taken from its own stock first, and only what the stock does not
@@ -2226,11 +2313,13 @@ or longer. The stock the batch puts away carries the same date, so the expiry
 lists, To do and the earliest-date-first order treat it like goods you
 received.
 
-Before the batch closes, **Ingredient batches** shows, ingredient by ingredient,
-the batch it will be taken from — the earliest best-before first. Pick another
-from the list, or **Scan a batch label** and the batch is chosen for the
-ingredient it belongs to. The batch then takes exactly those batches; if one of
-them no longer has enough, the batch is refused and says which.
+Before the batch closes, **Ingredient batches** shows, ingredient by
+ingredient, the batch it will be taken from, by that ingredient's own removal
+order: the oldest received first by default, the earliest expiry date for a
+product taken by expiry. Pick another from the list, or **Scan a batch label**
+and the batch is chosen for the ingredient it belongs to. The batch then takes
+exactly those batches; if one of them no longer has enough, the batch is
+refused and says which.
 
 A finished batch shows its output batch with the day it was made and its
 best-before:
@@ -2258,7 +2347,9 @@ best-before:
 ![The batch record of the plum butter batch PR/2026/0001: the batch, the day it was made, planned and made quantity, each ingredient with the quantity taken and its cost, the costs, who planned and who closed the batch and the notes](images/production-batch-record.webp)
 
 At home the batch speaks of jars: **Print jar labels**, and a best-before date.
-The batch code is still assigned and printed, but no screen asks for it.
+The batch code is still assigned and printed. Planning or recording a batch does
+not ask for it; **Finish batch** and **Add a ready part** have an **Output
+batch** field that can be left empty.
 
 ### 12.4 Ingredients, allergens and nutrition on the label
 
@@ -2274,11 +2365,12 @@ section holds:
 - **Name in an ingredient list** — what the product is called on a label: a
   legal food name (*Wheat flour* for *Flour T550*), or an INCI name for a
   cosmetic. Left empty, the list uses the product's own name.
-- **Allergens** — the 14 allergens of the EU food regulation. Until someone
+- **Contains** (on a made product, **Declared on this product**) and **May
+  contain** — the 14 allergens of the EU food regulation. Until someone
   has checked, the card says **Allergens not checked yet** and offers what the
   product's name suggests: **Confirm the suggestion**, **Contains none**, or
   **Choose allergens** to tick them. A suggestion counts for nothing until it
-  is confirmed. **May contain** is ticked the same way.
+  is confirmed.
 - For a made product, **From the main recipe** names that recipe and lists the
   allergens its ingredients bring, each with the ingredient that brings it.
 
@@ -2470,7 +2562,9 @@ are: add the tax ID, mark the partner as a private person, or turn off
 **Approvals → Workflows → Create Workflow**: what it applies to — documents,
 purchase orders or equipment check-outs; who it applies to (everyone, or
 chosen people and roles; submissions by anyone else go through without
-approval); and its stages, each approved by a role or by named people.
+approval); and its stages, each approved by **Anyone who may approve** or by
+**People named** (**Add everyone with a role** fills that list with the people
+who hold a role today; later changes to the role do not follow).
 **Approvals** (the dashboard) lists requests to **Approve** or **Reject**. Pending approvals also show in the launcher's
 **To do**.
 
@@ -2479,8 +2573,12 @@ approval); and its stages, each approved by a role or by named people.
 ## 14. Settings and administration
 
 **Settings** (the gear, or **Settings** in the avatar menu on a phone). Everyone
-sees **General**, **My profile** and **About** — the version, the licence and
-a link to the source code; the rest is for administrators.
+sees **General**, **People** (the members on the General page, listed as an
+entry of its own), **My profile** and **About** — the version, the licence and
+a link to the source code. The rest is for administrators, or for a role that
+holds the permission a page asks for (**Production** shows to whoever may
+manage production). A screen your role may not open says which permission it
+lacks and whom to ask.
 
 - **General** — the organization's name, currency and time zone; the details
   printed on documents (tax ID, address, logo); and **People**: members and
@@ -2496,9 +2594,12 @@ a link to the source code; the rest is for administrators.
   password.
 - **Workspace mode** — the one place that decides which modules the workspace
   shows. Changing the choice made at setup: **What will change** lists the
-  modules to be switched on and off before you **Apply**; modules you switched
-  on yourself are kept, and existing data is never overwritten. Every module
-  that can stand alone has a switch worded **Show only** followed by its name:
+  modules to be switched on and off before you **Apply**. Modules you switched
+  on yourself are kept, unless they need a module the change switches off
+  (listed under **Also switch off**). The mode's defaults overwrite the current
+  settings named under **Reset settings for**, and switching back does not
+  bring them back. Every switched-on module that can stand alone has a switch
+  worded **Show only** followed by its name:
   it narrows the whole workspace to that module and switches the others off,
   and turning it off again shows all of them.
 - **Modules** — every module with **Activate** and **Deactivate**, except
@@ -2528,7 +2629,8 @@ a link to the source code; the rest is for administrators.
 - **Webhooks** (with its module on) — **Add webhook**: a URL, a signing secret
   and the events that call it, with delivery logs kept 30 days unless
 **Log retention (days)** says otherwise.
-- **Approvals**, **MCP Server** and **Statistics** — the settings of those modules.
+- **Approvals**, **MCP Server**, **Statistics** and **Production** — the
+  settings of those modules.
 
 **Assistants** are accounts for an AI agent or an automation (n8n, Home
 Assistant, a script): a name, what it may do, and its own keys. There is no
@@ -2598,8 +2700,8 @@ is already there.
   low and the estimated value; **Show detailed stats** for distribution by
   location and category, the expiry forecast and costs.
 - **Analytics** — stock age and rotation, alerts (forgotten products, missing
-  staples, things expiring or expired, low stock, price spikes), a spending
-  forecast and purchase patterns.
+  staples, things expiring or expired), a spending forecast and purchase
+  patterns.
 - **Waste** — what was thrown away over the last 7, 30, 90 or 365 days, per
   product: the quantity, the weight or volume where the unit or the product's
   unit weight says it, and the value where the goods have a price. Without
@@ -2630,12 +2732,14 @@ the ones **Ready to hand over**, the ones **Waiting for goods**, and what is
   kind.
 - **Standing orders that need you** appears when an order that repeats could
   not be written or confirmed, and says why (16.8).
-- **To pay now** lists what each customer owes, with **Record payment** beside
-  it.
+- **To pay now** lists what is owed, a row for each order: the customer, the
+  order's number, the day it is due and the amount, with **Record payment**
+  beside it.
 
 ![The Start screen of Sales: one order to confirm, one late, none ready to hand over, one waiting for goods that have arrived and $7.00 owed; under it the to-do list with an order of two lines from Corner Deli to check and confirm and the goods that arrived for Rose Café, and the $7.00 Rose Café has to pay with a Record payment link](images/sales-start.webp)
 
-**Orders** lists every order and offer, with a search and a **Status** filter.
+**Orders** lists every order and offer, with a search and a filter by status
+(**All statuses** until you choose one).
 **How it works** on Start explains the module in one page.
 
 ### 16.2 Writing an offer or an order
@@ -2643,8 +2747,10 @@ the ones **Ready to hand over**, the ones **Waiting for goods**, and what is
 Press **New order** on Start, on a partner's **Sales** tab, or in the quick
 actions of the search box.
 
-1. Pick the **Customer**. Leave **Days to pay** and **Delivery address** empty
-   to take them from the customer's terms (16.8).
+1. Pick the **Customer**; **Add customer** in the same field writes down a new
+   one without leaving the order, if your role may add partners. Leave **Days
+   to pay** and **Delivery address** empty to take them from the customer's
+   terms (16.8).
 2. Set the **Delivery date**, and under **Hand-over** choose **Delivery** or
    **Pickup in person**. Tick **Urgent** for an order that should get arriving
    goods before the others. **Customer's order number** and a **Note** are
@@ -2698,8 +2804,15 @@ else. The goods come from the place set on **Prices** under **Goods ship from**
 (16.9) and from every place under it, so a warehouse set there gives out what
 stands on its shelves; receiving and quarantine areas under it are left out.
 The delivery names the shelf each line is taken from. If your warehouse asks
-for approval of deliveries, the line says *Reserved, waiting for approval*
-until someone decides.
+for approval of deliveries, the order's line reads **Ready to hand over** and
+the delivery under **Delivery documents** reads *Reserved, waiting for
+approval* until someone decides.
+
+An order for goods is not confirmed for a customer who has to have a tax ID and
+has none: where the Warehouse configuration requires it and, when that setting
+was left untouched, in Poland, France and Spain, where a warehouse document
+would only warn (chapter 13). Add the number, or mark the partner as a private
+person.
 
 A line with too little in stock is still confirmed: what is there is reserved,
 and the rest waits. When goods arrive for it, Start says so, and **Reserve what
@@ -2716,7 +2829,7 @@ is short and offers what to do: sell only what is there, let the rest wait for
 stock, or take it from a batch planned in Production or from an open purchase
 order. When nothing is on its way and you make the product yourself, **Plan a
 run** plans a batch for the **Day of the run** you give. The choice takes
-effect when the order is confirmed.
+effect only with **Save and confirm**; an offer keeps no choice.
 
 On a confirmed order the same is done from the line:
 
@@ -2836,9 +2949,10 @@ It writes the order and its delivery at the partner's prices.
 - **Base prices** — what everyone pays unless something else is agreed. Type
   the price in the row; it is saved when you leave the field, and emptying the
   field removes it.
-- **A customer's prices** — pick the customer and type a price in a row to
-  agree one for them alone. **Where from** says where each price comes from;
-  emptying the field returns the customer to their list or the base price.
+- **A customer's prices** — pick the customer (**Add customer** in the field
+  writes down a new one) and type a price in a row to agree one for them alone.
+  **Where from** says where each price comes from; emptying the field returns
+  the customer to their list or the base price.
 - **A price list** — the prices one list gives, to look at or **Print**.
 
 To make a list, unfold **Price lists**:
@@ -2903,8 +3017,8 @@ reach them, the order says so: call or text them.
 ### 16.12 The sales and margin report
 
 **Sales → Sales & margin** is for people whose role may **See cost and
-margin**. Pick a month or **Last 12 months** under **Period**. It counts what
-was shipped in that time, before tax:
+margin**. Pick a month or **Last 12 months** in the drop-down at the top, which
+shows the month chosen. It counts what was shipped in that time, before tax:
 
 - **Sales before tax**, with how much of it was services;
 - **Cost of goods sold**, at what the delivered goods cost you;
@@ -2940,8 +3054,10 @@ prices first (16.9).
    and an e-mail server; without them the tab says what is missing.
 
 **Order link → Links → Issue a link** issues one too, for a customer you pick
-there. That list shows every customer's link with its state, when it was last
-used and whether an order is waiting; **Open** leads to the customer's tab.
+there or add with **Add customer**. The list opens on the links that are
+**Working**, with the switched-off ones a tab away. It shows each customer's
+link with its state, when it was last used and whether an order is waiting;
+**Open** leads to the customer's tab.
 
 Each customer has one link, and it is the only key to their page: whoever holds
 it sees their prices and orders and can order in their name.
@@ -2957,22 +3073,23 @@ On the customer's **Order link** tab:
 - **Switch off** stops the link, and the customer can no longer order. **Issue
   a new link** lets them back in.
 
-The tab also says when the link was **Issued**, **Last opened** and **Last
-used**, whom it was **Sent to**, and under **Link history** what happened to it
-before. **Orders from the link** lists what came through it.
+For a working link the tab also says when it was **Issued**, **Last opened** and
+**Last used**, and whom it was **Sent to**; for a switched-off one, when it was
+**Switched off**, by whom, and when it was **Last used**. **Link history** holds
+what happened to it before. **Orders from the link** lists what came through it.
 
 ### 17.3 What the customer sees
 
 The page opens in any browser, on a phone or a computer. On it the customer
 can:
 
-- **Order.** **Offer** lists the products with their price, what a larger
-  quantity costs and whether they are available. A product that is not in stock
-  is **on order**, with the day it can come from when a planned batch or an
-  open purchase still has some that nobody was promised. The customer types
-  quantities, chooses a **Wanted day**, may add **Your order number** and
-  **Notes**, and presses **Send order**. The page answers with the order's
-  number.
+- **Order.** **Offer** lists the products with their price including tax and
+  the net price beside it, what a larger quantity costs and whether they are
+  available. A product that is not in stock is **on order**, with the day it
+  can come from when a planned batch or an open purchase still has some that
+  nobody was promised. The customer types quantities, chooses a **Wanted day**,
+  may add **Your order number** (not asked of a private person) and **Notes**,
+  and presses **Send order**. The page answers with the order's number.
 - **Repeat an order** with **Same as last time**, which fills in the products
   still on offer, at today's prices.
 - **Follow it** under **Your orders**: whether it waits, was confirmed, sent
@@ -3046,8 +3163,9 @@ appears at the bottom once you have changed something.
 
 - **Product and record.** A *product* is a thing you keep — "Earl Grey Tea,
   Orchard & Oak". A *record* is a quantity of it in one location, with its own
-  expiry date and price. The product list shows records; **In every location**
-  shows all records of one product.
+  expiry date and price. The product list shows records (in a *Food & Home*
+  organization, one row for each product); **Stock levels**, under **Inventory →
+  Stock**, shows each product location by location.
 - **Batch.** Goods received together under one batch or serial number, tracked
   with their expiry date and state (chapter 6).
 - **Reservation.** Stock held for a confirmed outgoing document. It is still on
