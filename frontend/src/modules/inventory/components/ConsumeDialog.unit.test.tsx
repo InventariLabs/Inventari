@@ -2,6 +2,7 @@ import { render, screen } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { ConsumeDialog } from "./ConsumeDialog";
+import { buildItem } from "@/test/factories/item";
 import type { Item } from "@/types";
 
 vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => {
@@ -28,13 +29,20 @@ vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => {
 });
 
 function record(quantity: string, symbol: string | null): Item {
-  return {
-    id: "item-1",
+  return buildItem({
     name: "White sugar",
     quantity,
     uom_id: symbol && `uom-${symbol}`,
-    uom: symbol ? { symbol, rounding: "0.001000" } : null,
-  } as unknown as Item;
+    uom: symbol
+      ? {
+          id: `uom-${symbol}`,
+          name: symbol,
+          symbol,
+          rounding: "0.001000",
+          category_name: "Weight",
+        }
+      : null,
+  });
 }
 
 function open(item: Item) {

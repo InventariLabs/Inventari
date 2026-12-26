@@ -40,6 +40,11 @@ describe("useStockExit", () => {
   });
 });
 
+/** The toast types its action as a button or any node; undo is a button. */
+function isPressable(value: unknown): value is { onClick: () => void } {
+  return typeof value === "object" && value !== null && "onClick" in value;
+}
+
 describe("useStockExit with a unit other than the record's", () => {
   it("says what left as it was asked and undoes it in the record's unit", async () => {
     const sent: unknown[] = [];
@@ -79,14 +84,11 @@ describe("useStockExit with a unit other than the record's", () => {
       }),
     );
 
-    const [message, options] = vi
-      .mocked(toast.success)
-      .mock.calls.at(-1) as unknown as [
-      string,
-      { action: { onClick: () => void } },
-    ];
+    const [message, options] = vi.mocked(toast.success).mock.calls.at(-1)!;
     expect(message).toBe("Removed 300 g — 9.77 kg left");
-    await act(async () => options.action.onClick());
+    const undo = options?.action;
+    if (!isPressable(undo)) throw new Error("no undo was offered");
+    await act(async () => undo.onClick());
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(sent).toEqual([
       { quantity: 300, reason: "USED", uom_id: "uom-g" },
