@@ -1,13 +1,10 @@
 /**
- * The languages every change must carry in full, read from the one
- * declaration of them: `src/i18n/languages.ts`.
+ * The languages every change must carry in full, read from their one
+ * declaration, `src/i18n/languages.ts`.
  *
- * The gate scripts are plain Node and cannot import that TypeScript module
- * (it pulls a JSON file in through the bundler), so this reads its text: one
- * `{ code: "xx", … }` entry per language, a `community: true` marking the ones
- * that ship below full coverage. A language added as maintained is then
- * checked by every gate the moment it is declared, instead of being skipped by
- * a five-code list copied into each script.
+ * Plain Node cannot import that module (it pulls a JSON file through the
+ * bundler), so its text is read: one `{ code: "xx", … }` entry per language,
+ * `community: true` marking those shipped below full coverage.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

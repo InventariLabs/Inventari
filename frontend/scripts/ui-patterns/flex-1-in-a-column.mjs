@@ -5,11 +5,7 @@ import {
   withoutResponsive,
 } from "./lib.mjs";
 
-/**
- * A class is a token, not a substring: `\bflex\b` also matches the head of
- * `flex-col`, and `flex-1` ends where `flex-10` begins. Boundaries are the
- * characters a className can actually join tokens with.
- */
+/** A class is a token: `\bflex\b` would also match `flex-col`. */
 const TOKEN = (klass) => new RegExp(`(?:^|[\\s\`'\"])${klass}(?=$|[\\s\`'\"])`);
 
 /** A flex container states its display; a direction alone does nothing. */
@@ -17,29 +13,20 @@ const FLEX_DISPLAY = TOKEN("(?:inline-)?flex");
 /** The base (unmodified) direction — the one in force below the first `sm:`. */
 const COLUMN_DIRECTION = TOKEN("flex-col(?:-reverse)?");
 /**
- * The base `flex-1`, and `basis-0` on its own. Measured on a 44px button in a
- * column with no height: `flex-1` and `grow basis-0` both render 21px, and
- * so does `basis-0` alone — the zero basis is what throws the pinned height
- * away, `grow` only decides where the freed space goes. `grow` alone keeps
- * 44px and is not a stake. `flex-auto` is not here either: its basis is
- * `auto`, which keeps the height the variant pins (measured, 44px).
+ * `flex-1` and `basis-0`: in a column with no height the zero basis throws the
+ * pinned height away (44px renders 21px). `grow` alone and `flex-auto` (basis
+ * `auto`) keep 44px.
  */
 const FLEX_FILL = TOKEN("(?:flex-1|basis-0)");
 /**
- * A max-width variant describes the narrow screen itself — `max-sm:flex-col`
- * is the phone column the base `flex-col sm:flex-row` spells from the other
- * end of the breakpoint. Min-width variants are left to `withoutResponsive`:
- * they describe bigger screens, where the collapse this rule guards does not
- * press.
+ * A max-width variant (`max-sm:flex-col`) describes the narrow screen.
+ * Min-width variants are dropped by `withoutResponsive`.
  */
 const MAX_WIDTH_VARIANT = /(?:^|[\s`'"])max-[a-z0-9]+:([^\s`'"]+)/g;
 /**
- * A definite height gives the fill a box: `h-*` or a floor `min-h-*` that
- * names a real length. The values that only look like one are refused, each
- * measured to leave the 18px collapse standing: `auto`, `fit`, `min`, `max`
- * (intrinsic sizes), and the zero lengths `0`, `px` and `[0…]` (`[0px]`,
- * `[0vh]`, `[0%]`). `min-h-0` is permission to shrink, not a height, and a
- * bare `max-h-*` only caps — both leave the collapse standing.
+ * A definite height (`h-*`, `min-h-*` with a real length) gives the fill a box.
+ * `auto`, `fit`, `min`, `max`, zero lengths (`0`, `px`, `[0…]`) and a bare
+ * `max-h-*` leave the collapse standing (measured).
  */
 const NOT_A_HEIGHT =
   "(?:auto|fit|min|max|0|px|\\[0(?:\\.0+)?[a-z%]*\\])(?=$|[\\s`'\"])";
@@ -71,22 +58,13 @@ export default {
     "its own className (`h-*`, `min-h-*`): the box a reader looks for to read\n" +
     "the intent is the box this rule reads.",
 
-  // Named limits of the rule, measured on the corpus: a parent
-  // whose className is built by cn()/clsx() or a variable is deliberately
-  // given up on rather than guessed at, and a Button wrapped in another
-  // component hides its fill class from this walk. The reverse case — a
-  // child of an actions row that must keep its own width — is documented on
-  // <SheetActions> and said with `!flex-none`. (A plain <div> or grid
-  // parent is correctly passed: the button is not a flex item there.)
+  // Limits: a parent className built by cn()/clsx() or a variable is given up
+  // on, and a Button wrapped in another component hides its fill class. A child
+  // of an actions row that keeps its own width says `!flex-none` (see
+  // <SheetActions>).
   //
-  // Decision on scope, standing: scripts/ stays outside ESLint.
-  // The pattern files are lint code themselves, and every detector in the
-  // BLOCKING set has its own vitest file (`index.test.mjs` pins that). The
-  // reason does not stretch to the gate entry points: nine of them have no
-  // spec (listed in eslint.config.js), so there the exclusion rests only on
-  // nothing in scripts/ being shipped. A dead import in a detector is this
-  // harness's to catch, which is how the one found while writing this rule
-  // was found: by reading, then deleted here.
+  // scripts/ stays outside ESLint: the detectors are lint code, and each
+  // BLOCKING one has its own vitest file (`index.test.mjs` pins that).
 
   run(files) {
     const considered = new Set();
@@ -105,10 +83,8 @@ export default {
 
         considered.add(file.path);
 
-        // The button is a flex item of its direct parent and of nothing
-        // further out, so the parent has to be read to be blamed: a className
-        // built by `cn(...)` only maybe holds the classes its text shows, and
-        // a rule that guesses reports correct code.
+        // Only the direct parent counts, and only a literal className: `cn(...)`
+        // only maybe applies what its text shows.
         if (!parentClassNameIsLiteral) continue;
         const parent = withoutResponsive(parentClassName);
         const narrow = narrowState(parentClassName);
@@ -123,10 +99,8 @@ export default {
             (FLEX_DISPLAY.test(parent) || FLEX_DISPLAY.test(narrow)));
         if (!columnClaimed) continue;
 
-        // A definite height turns the fill from a stake into a deliberate
-        // fill of a known box — `flex flex-col h-64` is a legal home for
-        // `flex-1`. The height counts where the column counts: stated on the
-        // parent itself or under the same max-width variant.
+        // A definite height makes the fill deliberate (`flex flex-col h-64`);
+        // it counts where the column does.
         if (DEFINITE_HEIGHT.test(parent) || DEFINITE_HEIGHT.test(narrow))
           continue;
         findings.push(`${file.path}:${lineAt(file.text, index)}`);

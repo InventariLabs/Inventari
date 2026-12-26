@@ -2,51 +2,29 @@
 /**
  * check-raw-machine-values.mjs
  *
- * Two shapes of one class: a value the machine holds reaches the reader
- * without being put in words or in the reader's format. They come from the
- * 2026-11 QA round, where six passes met the class independently.
+ * A machine value reaches the reader without words or the reader's format.
  *
- * 1. `dynamic-key` — a translation key built from an id.
- *    AssetTable built `t(\`table.columns.${key}\`)` from the API's column id
- *    `assigned_to` while the catalogue key is `assignedTo`; the Columns menu
- *    printed the raw key in three languages, and no key check could see it,
- *    because the key only exists at run time. A template literal (or a
- *    concatenation) in the key position of `t(` / `tDyn(` / `i18n.t(` is a
- *    finding unless the line above it enumerates what it can produce:
+ * 1. `dynamic-key` — a template or concatenation (also held in a variable) as
+ *    the key of `t(` / `tDyn(` / `i18n.t(`, unless the line above the call
+ *    enumerates its values:
  *
  *        // i18n-keys: name | serial | assignedTo
  *        t(`table.columns.${key}`)
  *
- *    The key may be held in a variable first (`const key = \`a.${id}\`;
- *    t(key)`): the call is a finding all the same, and the enumeration goes on
- *    the line above the call.
+ *    Each value must exist in every maintained language.
  *
- *    Each listed value is expanded into the key and must exist in every
- *    maintained language's catalogue, so an enumeration that names
- *    `assigned_to` fails the way the menu failed.
+ * 2. `raw-number` — a number or date outside the reader's locale:
+ *      - `.toFixed(` in a template hole or JSX expression;
+ *      - a numeric-looking field (`carbs_g`, `unit_price`, `total_cost`) in a
+ *        template with other text, or beside text in JSX;
+ *      - such a field or `.toFixed(` as a `t()` parameter (no interpolation
+ *        format is configured);
+ *      - `Intl.NumberFormat` / `Intl.DateTimeFormat` / `toLocale*String` with a
+ *        literal or no locale (`.resolvedOptions()` excepted). Use
+ *        `i18n.language` via utils/formatters.ts.
  *
- * 2. `raw-number` — a number or a date formatted outside the reader's locale.
- *    DailyNutritionCard printed `13.8 g` for a Polish reader beside `0,0 dni`;
- *    the public attestation page printed `Dec 3, 2026` beside the module's
- *    `3 Dec 2026`. A finding is:
- *      - `.toFixed(` inside a template-literal hole or a JSX expression
- *        (the result is text with the English decimal mark);
- *      - a numeric-looking field (`carbs_g`, `unit_price`, `total_cost`)
- *        interpolated into a template literal that carries other text;
- *      - a numeric-looking field, or a `.toFixed(` result, handed to `t()`
- *        as an interpolation parameter (`t(key, { max: line.quantity })`):
- *        i18next here has no interpolation format, so the number reaches the
- *        sentence in the English decimal mark;
- *      - a numeric-looking field beside text in JSX (`{day.carbs_g} g`);
- *      - `Intl.NumberFormat` / `Intl.DateTimeFormat` / `toLocale*String` with
- *        a literal locale, or none (the browser's, not the app's; reading
- *        the time zone with `.resolvedOptions()` is no format) — the
- *        reader's language is `i18n.language`, and the app's formatters
- *        (`utils/formatters.ts`) are the one place that turns it into a
- *        format.
- *
- * Both are measured against `raw-machine-values-baseline.json`: only NEW
- * findings fail. The goal is an empty baseline.
+ * Baseline: raw-machine-values-baseline.json; only NEW findings fail. Keep it
+ * empty.
  *
  * Modes:
  *   node check-raw-machine-values.mjs                   # report, exit 1
@@ -126,10 +104,7 @@ function templateEnd(text, start) {
 const TRANSLATE_CALL = /(?<![\w$.])(?:i18n\.)?(?:t|tDyn|tDynamic)\(\s*/g;
 const ENUMERATION = /\/\/\s*i18n-keys:\s*(.+)\s*$/;
 
-/**
- * The template literal a local `const`/`let` named `name` was last given
- * before `before` — one with a hole in it — or `null`.
- */
+/** The last template with a hole assigned to `name` before `before`, or null. */
 function heldTemplate(text, name, before) {
   const declaration = new RegExp(
     `(?<![\\w$.])(?:const|let)\\s+${name.replace(/\$/g, "\\$")}\\s*(?::[^=]+)?=\\s*\``,
@@ -237,8 +212,8 @@ function topLevel(text, from, stops) {
 }
 
 /**
- * The interpolation parameters of the `t(key, { … })` calls: `[index, value]`
- * for each property whose value is a bare numeric field or a `.toFixed(` text.
+ * `[index, value]` for each `t()` parameter that is a numeric field or a
+ * `.toFixed(`.
  */
 function numberParams(text) {
   const found = [];

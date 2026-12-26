@@ -10,13 +10,8 @@ const READ = /([A-Za-z_$][\w$]*)\s*\??\.\s*message\b/g;
 const CAST = /\(\s*([A-Za-z_$][\w$]*)\s+as\s[^)]*\)\s*\??\.\s*message\b/g;
 
 /**
- * The escape hatch, and the price of using it.
- *
- * One read of `error.message` is right: the one that decides whether this
- * error is the kind whose message was written for the reader. `ReadableError`
- * carries a sentence its thrower composed in the reader's language, and
- * something has to unwrap it. That is a reason, not a baseline, so it lives at
- * the site in the shape the other rules here use and has to be a sentence:
+ * One read of `error.message` is right: unwrapping a `ReadableError`, whose
+ * message was written for the reader. The reason lives at the site:
  *
  *   // ui-pattern: error-message-as-copy — this error carries a sentence
  *   // written for the reader rather than for the log
@@ -63,11 +58,8 @@ export default {
 };
 
 /**
- * Whether the read at `index` carries the marker.
- *
- * The scan runs on the comment-stripped copy, which blanks comments in place
- * rather than removing them — every offset still points at the same character
- * of the original, which is where the reason itself survives.
+ * Whether the read at `index` carries the marker. The scan copy blanks comments
+ * in place, so offsets index the original.
  */
 function excused(original, index) {
   const before = original.slice(Math.max(0, index - LOOKBEHIND), index);

@@ -1,21 +1,14 @@
 import { classNameOf, lineAt, openingTags } from "./lib.mjs";
 
 /**
- * A row that says what it is. Nothing else has to confirm it — these
- * components exist only to be the action bar of a dialog or a pinned page
- * footer, and a hand-written width inside one is a call site working around
- * the very thing it asked for.
+ * Components that exist only as an action bar; a hand-written width inside one
+ * works around them.
  */
 const NAMED_FOOTER = /(?:SheetFooter|SheetActions|DialogFooter|ModalFooter)/;
 
 /**
- * A row that only looks like a footer — and half of these are not one.
- *
- * `border-t` alone reports a card's own action row, and inside a card in a
- * grid two buttons sharing the width is the right answer. So a row recognised
- * this way has to be shown to span something wide: an overlay, or a footer
- * pinned to the bottom of a page. What makes the split wrong is the width
- * being split.
+ * Shapes that only look like a footer (a card's action row may share width),
+ * so these must also be shown to span an overlay or a pinned page footer.
  */
 const FOOTER_SHAPE = /(?:border-t|justify-end|sticky\s+bottom)/;
 const WIDE_SURFACE = /<(?:Sheet|ModalShell|Dialog)\b/;
@@ -25,12 +18,8 @@ const PINNED = /(?:shrink-0|flex-shrink-0|sticky|fixed)/;
 const LOOKBEHIND = 600;
 
 /**
- * The footer nobody marked: in an overlay, a bare `flex gap-N` row whose own
- * children are two or more buttons. It carries no border, no `justify-end`
- * and no component name, so the shapes above cannot see it — it is the row
- * `flex-1` was written for when a dialog's buttons were first laid out. A
- * button beside an input or a cell that takes the slack is not this: the row
- * must hold nothing but buttons.
+ * The unmarked footer: in an overlay, a bare `flex gap-N` row holding two or
+ * more buttons and nothing else.
  */
 function isBareButtonRow(text, index) {
   const start = text.lastIndexOf('<div className="', index);

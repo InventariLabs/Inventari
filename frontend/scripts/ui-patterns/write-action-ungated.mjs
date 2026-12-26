@@ -1,85 +1,25 @@
 import { withoutComments } from "./lib.mjs";
 
 /**
- * A module page that offers a write and never asks whether the account may.
+ * A module page that offers a write and never asks whether the account may. The
+ * backend refuses, but only after the reader has filled the form.
  *
- * The backend refuses correctly — a translated 403, every time — so nothing
- * is ever written that should not be. What breaks is the moment: the reader
- * is shown the button, opens the form, fills it in, accepts the "this cannot
- * be undone" dialog, and is refused at the end of the work. On the documents
- * list that was five separate ways in, including a full correction form and a
- * bulk delete of forty-eight rows.
+ * Deliberately narrow: it starts from module pages and accepts any evidence that
+ * the question was asked (a hook, the read-only notice, a `canWrite` /
+ * `canManage` prop). Whether the answer guards the right control is the
+ * reviewer's job.
  *
- * It has now been found three times — the shell modules first (with
- * the `useCanWrite` hook written for them), equipment's template screen
- * second, documents third — and each time it was fixed page by page. The
- * 2026-11 QA round met it again, the widest time yet: the production run's
- * Edit / Start / Complete / Duplicate, the approvals Approve and Reject, the
- * equipment templates' copy and add, the product sheet's photo tile and
- * settings link, the Documents empty state's three steps, and a read-only
- * notice that named a module without asking whether the account could read
- * it. Those screens are the ones this rule now reads, page and component
- * alike.
- * The class is the same every time: a page reaches for a mutation and nothing
- * anywhere in it names a permission.
+ * It follows writing hooks and, transitively, the components a page renders,
+ * including helpers under `pages/`. A component that asks for itself excuses the
+ * page.
  *
- * Deliberately narrow. It only looks at module *pages*, because a leaf
- * component is usually handed the answer as a prop by the page above it, and
- * it accepts any evidence that the question was asked at all — the hooks, the
- * notice, or a `canWrite`/`canManage` prop threaded in. Asking whether the
- * evidence guards the right control is a job for a reviewer; asking whether
- * anybody asked is a job a script can do, and it is the half that was skipped.
- *
- * It reads hooks as well as pages, because a page rarely calls a mutation
- * itself any more: it calls its module's hook and the hook calls
- * `useAppMutation`. The add-product form does exactly that, so the rule
- * counted it as writing nothing — and the one route into inventory that never
- * asked stayed invisible to a gate written to catch precisely that.
- *
- * It reads through the components a page renders, one hop at a time, because
- * the same blind spot appeared again one level down: the product card's page
- * calls no mutation itself — it renders a component that opens a modal that
- * mutates — and a page-only rule stayed green while a read-only account was
- * offered a fifteen-field form and refused on save. A page is bare
- * when nothing it renders, however deep, asks who is looking; a component
- * that asks for itself excuses the page, the same way a threaded `canWrite`
- * prop does.
- *
- * A page's own helper under `pages/` is neither a screen nor a leaf below
- * `components/`: the page walk stops at `pages/`, and the component walk reads
- * only `components/`, so a helper that asked one question and mounted a
- * writer under another was read by neither. The cost tab was that shape: it
- * asked `maker:write` for the reference price and rendered the fixed-cost
- * editor, whose endpoints ask `maker:manage`, with no gate in between. A
- * helper under `pages/` is now read as a component — a writer it mounts
- * unguarded, and which asks nothing itself, fails the rule.
- *
- * A walk of every no-permission cell in the app found the other half of that
- * boundary, so it is written down here rather than re-discovered: six screens
- * offered writes a read-only account was refused, and all six pass this rule.
- *
- * - A page that asks anywhere is excused whole, and the question and an
- *   ungated control sit in the same file, unrelated. The purchase-orders list
- *   gated its header action and left the empty state's CTA; the ingredient
- *   dictionary asked `useHasPermission` about reading nutrition labels while
- *   offering "Add override"; the production list carried the read-only notice
- *   with an active "New production" beside it. Whether the answer guards the
- *   right control is the reviewer's half, as above — and this is that half.
- * - A control that navigates to a screen that writes is a write only once the
- *   router is read. The label scan card's "Assign label" held no mutation; it
- *   opened the inventory scanner, whose own gate this rule does read. The
- *   exception is a route that opens the flow through its own fragment
- *   (`#receive`, `#pick`, `#execute`, `#edit`): the write is one navigation
- *   away and named in the URL, so `WRITE_FRAGMENT` counts it, and the notice
- *   alone will not excuse it (see `GATES`). The To do screen's Pick button was
- *   that shape while the rule called the page a reader.
- * - A write mounted by the slot registry arrives by name at render time, not
- *   as an `@/…` import, so the walk never reaches it: the product sheet's
- *   "Add to shopping list" and the overview's suggestions modal both sit
- *   behind `<Slot>`.
- *
- * The rule holds the half a script can ask — whether anybody asked at all.
- * These are where that half ends.
+ * Where it ends:
+ * - A page that asks anywhere is excused whole, even with an ungated control in
+ *   the same file.
+ * - Navigating to a screen that writes counts only through a URL fragment
+ *   (`#receive`, `#pick`, `#execute`, `#edit`; see `WRITE_FRAGMENT`, `GATES`).
+ * - A write mounted through `<Slot>` arrives by name at render time, so the
+ *   walk never reaches it.
  */
 
 /** A page that reaches for a mutation, however the module spells it. */
@@ -87,32 +27,18 @@ const WRITES =
   /\.mutateAsync\s*\(|\.mutate\s*\(|\buseMutation\s*[(<]|\buseAppMutation\s*[(<]/;
 
 /**
- * A route whose fragment opens a floor flow rather than moving the reader.
- *
- * `useDocumentDetailHashOpen` turns four fragments into an open modal, and
- * every one of those modals writes: `#edit` saves a draft, while `#receive`,
- * `#pick` and `#execute` start a WMS session whose first request is a POST.
- * A page that navigates to one of them offers that write even though its own
- * file never calls a mutation — the To do screen's Pick button was exactly
- * this, and the rule counted the page as a reader.
- *
- * The fragment may be built (`#${type === "IN" ? "receive" : "pick"}`), which
- * is how the To do screen addresses its sessions, so the template form is
- * read too. Anchors to a section of a page (`#module-data`, `#pack`) are not
- * here: they move the reader, they start nothing.
+ * Fragments that open a modal which writes (`useDocumentDetailHashOpen`):
+ * `#edit` saves a draft; `#receive`, `#pick` and `#execute` start a WMS session
+ * with a POST. Built fragments (`#${type === "IN" ? "receive" : "pick"}`) count
+ * too. Section anchors (`#module-data`, `#pack`) start nothing.
  */
 const WRITE_FRAGMENT =
   /#(?:edit|receive|pick|execute)\b|#\$\{[^}]*(?:edit|receive|pick|execute)\b/;
 
 /**
- * The evidence that can keep a fragment navigation off the screen.
- *
- * `<ReadOnlyNotice>` is a caption: the To do screen carried it while every
- * row still offered Pick. A write the file only reaches by changing the URL
- * leaves the page no mutation of its own to ask beside, so the rule asks for
- * something that can gate a control — the hook, or a prop threaded from it —
- * rather than accepting the notice alone. Read as calls, so an import left
- * behind after the hook was removed is not evidence.
+ * What can keep a fragment navigation off the screen: something that gates a
+ * control. `<ReadOnlyNotice>` is only a caption. Matched as calls, so a leftover
+ * import is not evidence.
  */
 const GATES =
   /useCan[A-Z]\w*\s*\(|useHasPermission\s*\(|\bcanWrite\b|\bcanManage\b/;
@@ -121,17 +47,9 @@ const GATES =
 const IMPORTED_NAMES = /import\s*(?:type\s+)?{([^}]*)}\s*from/g;
 
 /**
- * The hooks that write, so a page calling one counts as writing.
- *
- * Read one export at a time, not one file at a time: a module keeps its reads
- * and its writes side by side — `useProductionOrders` next to
- * `useCreateProductionOrder` — and a rule that took the whole file would call
- * every page that merely lists production orders a writer.
- *
- * One level deep. A page calling a hook that calls a hook that mutates is out
- * of reach of a regex, and pretending otherwise would make the rule's own
- * answer unreadable. One level is where the class lives: a module keeps its
- * writes in `hooks/`, and the page calls them.
+ * The hooks that write, so a page calling one counts as writing. Read per
+ * export, not per file: a module keeps reads and writes side by side. One level
+ * deep only: a hook calling a mutating hook is out of reach.
  */
 function writingHooks(files) {
   const names = new Set();
@@ -164,12 +82,8 @@ function callsAWritingHook(text, hooks) {
 }
 
 /**
- * The local names a file takes from each `@/…` module it imports.
- *
- * Read as specifier plus binding, not as bare names like `callsAWritingHook`:
- * following a component means knowing *which file* the name stands for, and
- * the corpus is keyed by path. Value imports only — `import type` names never
- * render, and resolving them would only invite a false positive.
+ * The local names a file takes from each `@/…` import, with the specifier so the
+ * walk knows which file a name stands for. Value imports only.
  */
 const IMPORTS = /import\s+(type\s+)?([^"']+?)\s+from\s+"(@\/[^"]+)"/g;
 
@@ -210,11 +124,8 @@ function resolveImport(byPath, specifier) {
 }
 
 /**
- * The component files this file renders.
- *
- * An import that is never written as a JSX tag is a helper or a type by
- * another name, not a surface on the page. Pages are skipped: one page
- * mounting another is not the shape this rule reads.
+ * The component files this file renders: imports written as JSX tags. Pages are
+ * skipped.
  */
 function renderedFiles(file, byPath) {
   const text = withoutComments(file.text);
@@ -241,12 +152,8 @@ function writesItself(file, hooks) {
 }
 
 /**
- * Is a write somewhere under this component, with nobody in the chain asking?
- *
- * Transitive, so the page that renders a panel that opens a mutating modal is
- * read the same as the page that mutates directly. A component that asks for
- * itself stops the walk: it is the one offering the control, and it holds the
- * answer.
+ * Whether a write sits somewhere under this component with nobody in the chain
+ * asking. A component that asks for itself stops the walk.
  */
 function ungatedWriteBelow(path, byPath, hooks, seen) {
   if (seen.has(path)) return false;
@@ -255,9 +162,7 @@ function ungatedWriteBelow(path, byPath, hooks, seen) {
   if (!file) return false;
   if (writesItself(file, hooks)) {
     const text = withoutComments(file.text);
-    // A fragment navigation is excused by a gate, not by the notice (see
-    // `GATES`) — here as on the page, or the next instance one hop down
-    // goes by unread.
+    // As on the page, a fragment needs a gate, not the notice (see `GATES`).
     return WRITE_FRAGMENT.test(text) ? !GATES.test(text) : !ASKS.test(text);
   }
   for (const child of renderedFiles(file, byPath)) {
@@ -280,27 +185,16 @@ function anyWriteBelow(path, byPath, hooks, seen) {
 }
 
 /**
- * Any sign that the page asked who is looking.
- *
- * `useCan…` covers the module hooks as well as the two shared ones: approvals
- * wraps its own key as `useCanConfigureWorkflows`, which is asking the
- * question by any reading, and a rule that only knew two spellings called
- * that page bare for as long as it existed.
+ * Any sign the page asked who is looking. `useCan…` covers module hooks such as
+ * `useCanConfigureWorkflows` too.
  */
 const ASKS =
   /useCan[A-Z]\w*|ReadOnlyNotice|useHasPermission|\bcanWrite\b|\bcanManage\b/;
 
 /**
- * Pages that ask a question no permission set can answer yet.
- *
- * Both create the membership the permissions would be read from: the
- * onboarding page creates the organization, and joining by invitation is what
- * grants the account an organization at all. There is nothing to ask until
- * they run. A page whose component asks for itself no longer needs an entry —
- * the rule follows the render now — so the list holds only this shape.
- *
- * A page with no session at all is a different exemption and is not listed
- * here — see `publicPages` below.
+ * Pages that ask what no permission set can answer yet: they create the
+ * membership the permissions are read from. Pages without a session are
+ * exempted by `publicPages`.
  */
 const EXEMPT = new Map([
   [
@@ -319,15 +213,9 @@ const EXEMPT = new Map([
 ]);
 
 /**
- * The pages served without an account, read off the files that declare them.
- *
- * Each `modules/<name>/public.ts` names a page `PublicApp` mounts, and
- * `Root.tsx` picks that tree before the application is imported. A page there
- * has no session, so there is no account to ask about and no permission to
- * name — the link somebody was sent is the whole authorisation.
- *
- * Read rather than listed: declaring a page exempts it, and taking the
- * declaration away puts the rule back, with nothing to remember either way.
+ * Pages served without an account, read from each `modules/<name>/public.ts`:
+ * the link is the whole authorisation. Read, not listed, so removing the
+ * declaration restores the rule.
  */
 function publicPages(files) {
   const pages = new Set();
@@ -342,15 +230,10 @@ function publicPages(files) {
 }
 
 /**
- * The pages the route tree mounts only for an account that may write.
- *
- * A route that opens with write keys alone — `order_link:manage` both reads
- * the links and issues them — has asked before the page exists, and a hook
- * inside the page could only repeat an answer already given. The keys are the
- * route's own, or its module's where it names none, as the route tree reads
- * them. A page is excused only where every mention of it is such a route: a
- * slot, a settings section or a second route with a lesser key is a door this
- * answer does not stand in.
+ * Pages the route tree mounts only for an account that may write: the route's
+ * keys (or its module's where it names none) are all write keys, so the question
+ * is already answered. Excused only where every mention of the page is such a
+ * route; a slot, settings section or lesser-keyed route is another door.
  */
 function pagesBehindWriteKey(files) {
   const pages = new Set();
@@ -408,9 +291,9 @@ function ownText(text, at) {
 }
 
 /**
- * The entries of an object's `readPermission`, quotes included; `null` where
- * it has none. A value this does not read — a constant, a call — comes back
- * as an entry that is no key, never as an absent one.
+ * The entries of an object's `readPermission`, quotes included; `null` when
+ * absent. An unreadable value (a constant, a call) is an entry that is no key,
+ * never an absent one.
  */
 function readKeys(object) {
   if (!/\breadPermission\b/.test(object)) return null;
@@ -423,14 +306,9 @@ function readKeys(object) {
 }
 
 /**
- * The controls of a component that hand the click to the page above it.
- *
- * `<Button onClick={onEdit}>` carries the write in a prop: the file has no
- * mutation to find, and the page above it already "asks", so the page-level
- * rule is satisfied however the row is drawn. The production run's header was
- * exactly this — Edit, Start, Complete and Duplicate offered to an account
- * that holds none of them, in a file that threaded `canWrite` to its Cancel
- * button and to nothing else.
+ * Controls that hand the click to the page above (`<Button onClick={onEdit}>`):
+ * the file has no mutation, and the page already "asks", so only this finds an
+ * ungated one.
  */
 const PROP_CLICK =
   /onClick=\{\s*on(?:Edit|Duplicate|Complete|Start|Finish|Delete|Remove|Add|Create|Save|Submit|Confirm|Apply|Receive|Pick|Execute|Move|Reverse|Archive|Restore|Import|Adjust)\w*\s*\}/;
@@ -448,11 +326,9 @@ function tagEnd(text, from) {
 }
 
 /**
- * Is the gate used to decide something, not just carried?
- *
- * `canWrite={canWrite}`, a prop type and a destructured parameter name the
- * answer without acting on it; only an operator, a ternary, a negation or an
- * `if` does. An early `if (!canWrite) return null` guards the whole file.
+ * Whether the gate decides something (operator, ternary, negation or `if`)
+ * rather than only being passed on. An early `if (!canWrite) return null` guards
+ * the whole file.
  */
 const GUARD =
   /(?:\bcan(?:Write|Manage)\w*|\buseCan\w+\s*\([^)]*\))\s*(?:&&|\|\||\?(?!\.))|(?:&&|\|\||\?)\s*!?\s*can(?:Write|Manage)\w*\b|!\s*can(?:Write|Manage)\w*\b|\bif\s*\([^)]*\bcan(?:Write|Manage)\w*/;
@@ -460,9 +336,8 @@ const EARLY_RETURN =
   /\bif\s*\(\s*!\s*can(?:Write|Manage)\w*[^)]*\)\s*(?:\{\s*)?return\b/;
 
 /**
- * The text of every enclosing `{…}` and `(…)` opener on the way back to the
- * start of the file, each as the line it opens on — where `{canWrite && (`
- * says what the control inside depends on.
+ * The line each enclosing `{…}` or `(…)` opens on, back to the start of the
+ * file, where `{canWrite && (` says what the control depends on.
  */
 function enclosingOpeners(text, at) {
   const lines = [];
@@ -483,9 +358,8 @@ function enclosingOpeners(text, at) {
 }
 
 /**
- * Components whose controls are gated one hop away, in the same file or by
- * the state they are rendered in — said here with the reason, so the entry
- * is checked when the file changes.
+ * Components gated one hop away, in the same file or by the state that renders
+ * them, each with its reason.
  */
 const GATED_ELSEWHERE = new Map([
   [
@@ -509,23 +383,15 @@ const COMPONENT = /^modules\/[^/]+\/components\/(?:[^/]+\/)*[^/]+\.tsx$/;
 const ROUTED_PAGE = /^modules\/[^/]+\/pages\/[^/]+\.tsx$/;
 
 /**
- * A page's own helper under `pages/`, rendered by the screen and not routed.
- *
- * It is a component in the render tree, not a screen: the page rule skips it
- * when it follows a page's children (`renderedFiles` stops at `pages/`), so
- * nothing above it reads the writers it mounts. The cost tab was this shape —
- * it asked `maker:write` for the reference price and rendered the fixed-cost
- * editor, which writes under `maker:manage`.
+ * A page's own helper under `pages/`: rendered, not routed. `renderedFiles`
+ * stops at `pages/`, so it needs its own check.
  */
 const NESTED_PAGE = /^modules\/[^/]+\/pages\/.+\/[^/]+\.tsx$/;
 
 /** A prop that hands a permission answer to the component it mounts. */
 const GATE_PROP = /\bcan(?:Write|Manage)\w*\s*=/;
 
-/**
- * A mount whose visibility the parent owns: a sheet or modal opened by a
- * control the parent gates, so the writer below is one gated click away.
- */
+/** A sheet or modal whose open state the parent owns, and so gates. */
 const OPEN_PROP = /\b(?:open|isOpen|visible|show|onClose|onOpenChange)\s*=/;
 
 /** Is this JSX mount inside a condition rather than on the screen? */
@@ -536,15 +402,10 @@ function conditionalMount(text, at) {
 }
 
 /**
- * Writer mounts under a page-level file that no question in this file guards.
- *
- * The page rule follows a screen's children but stops at `pages/`, and the
- * component rule reads only `components/`; a helper under `pages/` was
- * therefore read by neither. Its own ask does not excuse what it mounts: the
- * cost tab once asked about the reference price and offered the fixed-cost
- * editor, whose endpoints ask `maker:manage`, to an account that held only
- * `maker:write`. A mount is guarded when the file's question encloses it or
- * is handed down as a prop, or when the parent owns its open state.
+ * Writer mounts in such a helper that no question in the file guards. Its own
+ * ask does not excuse them: it may ask `maker:write` and mount an editor that
+ * needs `maker:manage`. Guarded means the question encloses the mount or is
+ * passed down as a prop, or the parent owns the open state.
  */
 function ungatedWriterMounts(file, byPath, hooks) {
   const text = withoutComments(file.text);
@@ -572,15 +433,10 @@ function ungatedWriterMounts(file, byPath, hooks) {
 }
 
 /**
- * A component that names a permission, offers a write, and does not let the
- * permission decide whether the write is offered.
- *
- * Narrower than the page rule on purpose: it reads only a file that already
- * mentions the question (a file that never does is the page's to answer for,
- * and the page rule reads it), and then asks of each control whether the
- * question encloses it. A control is a button whose click is a prop callback,
- * or an `…Action` component of this module that writes and does not ask for
- * itself.
+ * A component that names a permission but does not let it decide whether a write
+ * is offered. Reads only files that mention the question (the page rule covers
+ * the rest). A control is a button whose click is a prop callback, or a writing
+ * `…Action` component of this module that does not ask for itself.
  */
 export function ungatedControls(file, byPath, hooks) {
   const text = withoutComments(file.text);
@@ -641,10 +497,8 @@ export default {
     const byPath = new Map(files.map((file) => [file.path, file]));
 
     const considered = files.filter((file) => {
-      // A screen, not a helper beside one: routed pages are the files
-      // directly in a module's `pages/` directory. The nested files there —
-      // `ItemsPage/ItemsModalsContainer`, `StorageDetailPage/…Container` —
-      // are rendered *by* the screen, which is where the question belongs.
+      // Only files directly in `pages/` are screens; nested ones are rendered
+      // by the screen, which is where the question belongs.
       if (!/^modules\/[^/]+\/pages\/[^/]+\.tsx$/.test(file.path)) return false;
       if (EXEMPT.has(file.path) || unauthenticated.has(file.path)) return false;
       if (writesItself(file, hooks)) return true;

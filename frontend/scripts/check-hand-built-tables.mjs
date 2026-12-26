@@ -3,13 +3,11 @@
  * check-hand-built-tables.mjs
  *
  * A list of records is drawn with `<Table>` and `<Th>`
- * (`src/components/ui/Table.tsx`), which carry the header style, the caption,
- * the column scope and the sort state. A `<table>` written by hand has to
- * remember each of them. This counts the `<table>` elements outside that file.
+ * (`src/components/ui/Table.tsx`), which carry the header style, caption, column
+ * scope and sort state. This counts `<table>` elements outside that file.
  *
- * A ratchet, not a ban: each file's tables are recorded in
- * `hand-built-tables-baseline.json`; a file's count may fall, never rise, and
- * a new file starts at none.
+ * A ratchet: per-file counts in `hand-built-tables-baseline.json` may fall,
+ * never rise, and a new file starts at none.
  *
  * Modes:
  *   node check-hand-built-tables.mjs --baseline         # exit 1 where a file grew

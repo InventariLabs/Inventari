@@ -3,20 +3,15 @@
  * check-title-case.mjs
  *
  * Buttons, captions, headings and labels are sentence case (`UI_GUIDELINES.md`,
- * "Badges and chips"): "Create return", not "Create Return". The warehouse
- * and purchase-order catalogs were written with every word capitalised, and
- * this gate stops the habit coming back.
+ * "Badges and chips"): "Create return", not "Create Return".
  *
- * A string is Title Case when it has two to five words, none of its text is
- * prose punctuation, and at least two of its words are ordinary words written
- * with a capital: the first always is, so one more is what gives it away
- * ("Create Return", "Send to Vendor"). An acronym ("Export CSV") is a word
- * that is written in capitals whatever the sentence, not a second capital. Names of modules are proper names and sit in the
- * baseline, keyed by file and key path with the text they held: change the
- * string and it is a new string again.
+ * Title Case: two to five words, no prose punctuation, and at least two ordinary
+ * words with a capital (the first always has one). An acronym ("Export CSV")
+ * does not count. Module names are proper names and sit in the baseline, keyed
+ * by file and key path with their text, so a changed string is a new one.
  *
- * Only the English catalogs of the two modules named below are read; the other
- * four languages have their own capitalisation rules.
+ * Only the English catalogs of the two modules named below are read; other
+ * languages have their own capitalisation rules.
  *
  * Modes:
  *   node check-title-case.mjs                    # report and exit 1

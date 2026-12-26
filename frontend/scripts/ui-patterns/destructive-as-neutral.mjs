@@ -3,25 +3,19 @@ import { lineAt, openingTags } from "./lib.mjs";
 /** The component whose whole job is to ask before destroying something. */
 const CONFIRMATION_FILES = /(?:ConfirmDialog|ConfirmationDialog)\.tsx$/;
 
-/**
- * The neutral variants a destructive action hides in. `default`/`primary`
- * are filled and therefore loud in their own way; the mistake this rule
- * reads is destruction dressed as an ordinary row action.
- */
+/** The neutral variants a destructive action hides in; filled ones are loud. */
 const NEUTRAL_VARIANT = /variant="(ghost|outline|secondary|link)"/;
 
 /**
- * A variant given as an expression is usually the state switch §2.13a
- * describes — destructive in one state only, switching variant with it
- * (`wf.is_active ? "ghostDanger" : "outline"`). A static read cannot judge
- * it, so it is skipped rather than guessed at.
+ * A variant given as an expression is usually the §2.13a state switch
+ * (`wf.is_active ? "ghostDanger" : "outline"`), which a static read cannot
+ * judge, so it is skipped.
  */
 const EXPRESSION_VARIANT = /variant=\{/;
 
 /**
- * The destructive act is read from the i18n key, never from the visible
- * text: the label is translated, the key is not. The last dotted segment
- * names the act (`common:actions.delete`, `recipes:image.delete`).
+ * The act is read from the i18n key's last segment (`common:actions.delete`),
+ * never from the translated text.
  */
 const T_CALL = /(?:t|tDyn)\(\s*["'`]([^"'`${]+)["'`]/g;
 const DESTRUCTIVE_WORDS = new Set([
@@ -42,8 +36,7 @@ const DESTRUCTIVE_WORDS = new Set([
 ]);
 
 /**
- * The escape hatch, same shape as `filled-destructive`: a reason at the call
- * site, at least five words, in a comment just above.
+ * The exception: a reason of at least five words in a comment just above.
  *
  *   {/* ui-pattern: destructive-as-neutral — this tile is the confirmation
  *       step itself; the danger colour would shout twice *\/
@@ -85,9 +78,8 @@ export default {
         )
           continue;
 
-        // The label lives between the opening tag and `</Button>`; reading
-        // from the tag's own start also catches icon-only buttons whose
-        // destructive name sits in an `aria-label` prop.
+        // Reading from the tag's start also catches icon-only buttons named
+        // by `aria-label`.
         const close = file.text.indexOf("</Button>", index);
         const content =
           close === -1

@@ -2,18 +2,12 @@
 /**
  * check-mutate-async-handled.mjs
  *
- * A refusal awaited by nobody is a refusal nobody reads.
+ * `useAppMutation` toasts a failed `mutate()` but leaves `mutateAsync()` to the
+ * awaiter (src/lib/api/mutationFactory.ts), so an uncaught one is silent: the
+ * reader believes the change was saved.
  *
- * `useAppMutation` reports a failed `mutate(vars)` with a toast, and steps
- * aside for `mutateAsync(vars)`: the error is handed to whoever awaited it
- * (`frontend/src/lib/api/mutationFactory.ts`). A `mutateAsync` that nothing
- * catches therefore says nothing at all — the screen stays as it was, the
- * reader walks away believing the change was saved, and the console gets an
- * unhandled rejection.
- *
- * The scanner parses the file. A `mutateAsync` — called, or handed on as a
- * value (`const save = m.mutateAsync`, `{ mutateAsync: save } = useX()`) — is
- * handled when the promise reaches one of:
+ * A `mutateAsync`, called or handed on as a value, is handled when its promise
+ * reaches one of:
  *
  *   try { await m.mutateAsync(v) } catch (e) { … }    // a catch of its own
  *   m.mutateAsync(v).catch(…)  /  .then(ok, failed)    // a rejection handler
@@ -25,12 +19,11 @@
  *                                                      // catches (CATCHERS)
  *   { mutateAsync: async () => { await m.mutateAsync(v) } }
  *                                // a wrapper named mutateAsync: its callers
- *                                // are sites of their own and checked there
+ *                                // are checked as sites of their own
  *
- * A function the call sits in is followed through this file: a named handler
- * is handled when every place the file uses it is — called inside a try,
- * handed to a catching prop, wrapped in `useCallback`. A handler a hook
- * returns to another file cannot be followed, and is a finding.
+ * Enclosing functions are followed within the file: a named handler is handled
+ * when every use of it is. One a hook returns to another file cannot be
+ * followed and is a finding.
  *
  * Modes:
  *   node check-mutate-async-handled.mjs                    # report and exit 1
@@ -39,7 +32,7 @@
  *   node check-mutate-async-handled.mjs --quiet            # exit code only
  *
  * Baseline: frontend/scripts/mutate-async-baseline.json (count per site: file,
- * enclosing declaration, receiver). The goal is an empty baseline.
+ * enclosing declaration, receiver). Keep it empty.
  */
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, relative } from "node:path";
@@ -51,10 +44,9 @@ const SRC = resolve(ROOT, "src");
 const BASELINE_PATH = resolve(ROOT, "scripts/mutate-async-baseline.json");
 
 /**
- * Props whose component awaits the promise it is handed and shows the
- * refusal itself. Each entry was read: the component catches the rejection
- * and puts the reason in front of the reader (ConfirmDialog keeps itself open
- * with it; the wrappers below hand their `onConfirm` to a ConfirmDialog).
+ * Props whose component awaits the promise and shows the refusal itself. Add one
+ * only after reading that it catches (the wrappers hand `onConfirm` to a
+ * ConfirmDialog).
  */
 export const CATCHERS = {
   ConfirmDialog: ["onConfirm"],
@@ -80,10 +72,9 @@ export const CATCHERS = {
 };
 
 /**
- * Object-literal properties read the same way, by the call the object is
- * handed to (`showConfirm({ onConfirm })` opens a ConfirmDialog, and
- * `useConfirmDialog` hands the action's promise back to it) or by the
- * slot whose `data` it is (the approvals module's buttons catch).
+ * Object-literal properties read the same way, by the call that gets the object
+ * (`showConfirm({ onConfirm })`) or the slot whose `data` it is (the approvals
+ * buttons catch).
  */
 const CATCHING_CALL_PROPERTIES = {
   showConfirm: ["onConfirm"],
@@ -183,14 +174,12 @@ function usesOf(source, name, declaration) {
 }
 
 /**
- * Whether a value standing at `node` — a promise, or a function returning
- * one — ends where a refusal is shown. `seen` breaks recursion between
- * handlers that call each other.
+ * Whether a promise, or a function returning one, at `node` ends where a refusal
+ * is shown. `seen` breaks recursion between handlers.
  */
 function reachesHandler(source, node, seen) {
-  // A try's catch sees a rejection only through an `await` between it and
-  // the promise; a statement that neither awaits nor returns the promise
-  // drops it, whatever catches above.
+  // A try's catch sees the rejection only through an `await`; a statement that
+  // neither awaits nor returns the promise drops it, whatever catches above.
   let awaited = false;
   for (let cur = node; cur.parent; cur = cur.parent) {
     const parent = cur.parent;

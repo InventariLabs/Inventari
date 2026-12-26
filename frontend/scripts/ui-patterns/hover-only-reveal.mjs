@@ -9,16 +9,9 @@ const HOVER_REVEAL =
   /(?:^|[\s"'`])(?:[a-z]+:)*(?:group-)?hover(?:\/[a-z-]+)?:opacity-(?!0\b)/;
 
 /**
- * The two things that make the pattern safe, either of which is enough:
- *
- * - a focus reveal, so a keyboard reaches what a mouse uncovers;
- * - and `hoverable:` on the hiding itself (`hoverable:md:opacity-0`), so on
- *   a touch screen, where hover never happens, the control is simply visible.
- *   A breakpoint alone does not do it: a tablet is as wide as a laptop.
- *
- * Both are wanted, and the rule asks for both: a focus reveal alone still
- * leaves a finger with nothing to tap, and `hoverable:` alone still hides the
- * control from the keyboard on a laptop.
+ * The rule asks for both: a focus reveal, for the keyboard, and `hoverable:` on
+ * the hiding (`hoverable:md:opacity-0`), so touch screens show the control. A
+ * breakpoint alone will not do: a tablet is as wide as a laptop.
  */
 const FOCUS_REVEAL =
   /(?:^|[\s"'`])(?:[a-z]+:)*(?:group-)?focus(?:-within)?(?:\/[a-z-]+)?:opacity-(?!0\b)/;
@@ -47,9 +40,7 @@ export default {
 
     for (const file of considered) {
       const text = withoutComments(file.text);
-      // Read tag by tag: the two halves of the pattern have to sit on the
-      // same element, and a `className` further down the file saying
-      // `group-focus-within` does not protect this one.
+      // Tag by tag: both halves must sit on the same element.
       for (const m of text.matchAll(/<[A-Za-z][A-Za-z0-9.]*\b/g)) {
         const end = tagEndAt(text, m.index);
         if (end === -1) continue;
@@ -73,10 +64,7 @@ export default {
 
 /**
  * The `>` closing the opening tag at `start`, quote- and brace-aware.
- *
- * `lib.mjs` exports the same walk only through `openingTags`, which needs a
- * component name; this rule does not know one — the pattern lands on a `div`
- * as readily as on a `Button`.
+ * `openingTags` needs a component name; this pattern lands on any element.
  */
 function tagEndAt(text, start) {
   let depth = 0;

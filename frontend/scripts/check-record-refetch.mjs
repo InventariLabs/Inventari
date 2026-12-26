@@ -2,33 +2,23 @@
 /**
  * check-record-refetch.mjs
  *
- * A failed refetch must not take a record off the screen.
- *
- * The query library keeps the data it has when a later read fails, and raises
- * `isError` and `error` beside it. A page that answers to those alone swaps the
- * record it is showing, and every form open over it, for an error message —
- * although nothing was lost but the last refresh. Typed corrections, counts and
- * notes went with it.
+ * A failed refetch must not take a record off the screen: React Query keeps the
+ * data beside `isError` / `error`, and answering to those alone swaps the record
+ * and its open forms for an error.
  *
  *     if (isError) return <QueryError … />;               // finding
  *     if (isError && !record) return <QueryError … />;    // fine
  *     if (isLoadingError) return <QueryError … />;        // fine: never read
  *     <StaleRecordNotice error={error} onRetry={…} />     // beside the record
  *
- * The rule reads record pages: a `.tsx` file that takes its record from the
- * address (`useParams`) or is named `*DetailPage.tsx`. In each component it
- * asks what a failed refetch does, that is: the read's failure is raised AND
- * its data is still there. A finding is an `if` that then returns other markup
- * than it would have, a ternary that then draws another branch, or a `&&` that
- * then hides what it drew. Failure and data are told apart by the names one
- * `use…()` call binds: `isError` and `error` (under any alias) are the failure,
- * every other name that is not a flag or a callback is its data. A `const`
- * built from them is followed.
+ * Reads `.tsx` files that use `useParams` or are named `*DetailPage.tsx`. A
+ * finding is an `if`, ternary or `&&` that draws something else when the read
+ * has failed but kept its data. Of the names one `use…()` call binds, `isError`
+ * and `error` (under any alias) are the failure, other non-flag, non-callback
+ * names the data; derived `const`s are followed. `<QueryResult>` is a finding on
+ * a record page, as it draws the failure over cached data.
  *
- * `<QueryResult>` draws the failure in place of its children whatever it has
- * cached, which suits a list and not a record page: one is a finding there.
- *
- * There is no baseline: ask for the data's absence beside the failure.
+ * No baseline.
  *
  *   node scripts/check-record-refetch.mjs
  */
@@ -61,9 +51,8 @@ const isHookCall = (node) =>
   /^use[A-Z]/.test(node.expression.text);
 
 /**
- * The reads a component binds and the constants it derives from them.
- * A read is `{ names: Map<local, property> }` for a destructured call, or
- * `{ object: local }` for `const query = use…()`.
+ * The reads a component binds and constants derived from them: `{ names }` for a
+ * destructured call, `{ object }` for `const query = use…()`.
  */
 function bindingsOf(component) {
   const reads = [];
@@ -115,8 +104,8 @@ function roleOf(node, read) {
 }
 
 /**
- * The value of `node` — true, false or unknown — with the read's data present
- * and its failure raised or not. `seen.failure` notes that it was asked.
+ * `node`'s value (true, false or unknown) with data present and the failure
+ * raised or not; `seen.failure` records that it was asked.
  */
 function evaluate(node, context) {
   const { read, constants, failed, seen } = context;
@@ -230,8 +219,7 @@ function swapOf(node) {
 }
 
 /**
- * What must hold for `node` to be reached inside its component: the `if`s and
- * ternaries it sits under, each with the answer that leads to it.
+ * The `if`s and ternaries `node` sits under, each with the answer leading to it.
  */
 function guardsOf(node, component) {
   const guards = [];
@@ -271,9 +259,8 @@ function takesTheRecord({ condition, on }, guards, read, constants) {
     return seen.failure && failing === false && working !== false;
   }
   if (failing === false) return false;
-  // Or the failure turns this condition, or is handed to a call whose answer
-  // cannot be read here: the data's absence has to be asked for beside all
-  // three.
+  // Or the failure turns this condition, or goes to a call whose answer cannot
+  // be read: all three need the data's absence asked for beside them.
   return (
     onlyFailing ||
     (seen.failure && (failing !== working || failing === UNKNOWN))

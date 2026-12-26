@@ -8,20 +8,14 @@ import {
 } from "./lib.mjs";
 
 /**
- * The sizes that hand the height back to the call site.
- *
- * `content` and `contentSm` are `default` and `sm` with `h-auto` — they exist
- * so a row can be as tall as what it holds. The catch is that they also drop
- * the vertical padding, so a button holding one line of text renders at the
- * line's own height: 21px, against a 44px touch floor.
+ * `content` and `contentSm` are `h-auto` without vertical padding, so one line
+ * of text renders 21px tall against a 44px touch floor.
  */
 const UNSIZED = new Set(["content", "contentSm"]);
 
 /**
- * `auto` is deliberately not a value: `h-auto` is what `content` already is,
- * so stating it says nothing the size had not said, and the button stays as
- * tall as its text. A zero is a zero however it is spelled: `0`, `0.0`,
- * `[.0px]`, and with Tailwind's trailing important marker (`py-0!`).
+ * `auto` is not a value: `content` is already `h-auto`. A zero counts in any
+ * spelling: `0`, `0.0`, `[.0px]`, `py-0!`.
  */
 const ZERO =
   "(?:0(?:\\.0+)?|\\[(?:0|0?\\.0+)[a-z%]*\\])(?=!?(?:$|[\\s\"'`}]))";
@@ -52,13 +46,9 @@ export default {
 
         considered.add(file.path);
 
-        // Each branch is asked separately: a ternary whose other half is
-        // padded reads as padded when the expression is taken whole, and the
-        // bare branch is the one that renders a 21px row.
-        //
-        // Responsive spellings are stripped for the same reason
-        // `button-size-override` strips them: a rule about what happens below
-        // `md` must read what applies below `md`.
+        // Each ternary branch is asked separately: taken whole, one padded half
+        // hides the bare one. Responsive spellings are stripped because the
+        // rule reads what applies below `md`.
         const bare = classNameAlternatives(classNameOf(tag)).some(
           (alternative) => !HEIGHT.test(withoutResponsive(alternative)),
         );

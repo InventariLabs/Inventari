@@ -1,19 +1,13 @@
 #!/usr/bin/env node
 // Make a server default read as "optional" in the generated request types.
 //
-// FastAPI writes `default: x` on a field the caller may leave out, and
-// openapi-typescript (defaultNonNullable, its default) reads a default as
-// "always present" — right for a response, wrong for a request body, where it
-// made every caller spell out `sort_order`, `is_default`, `scope_type`… (the
-// `WithServerDefaults` helper in types/request.ts worked around it per call
-// site). A schema reachable only from request bodies and parameters is never
-// read back from the server, so its defaults are dropped before generating:
-// the field stays in the schema as not required, which is what the API
-// accepts. A schema a response also returns keeps its defaults and gets a
-// twin, `<Name>Input`, without them; the request side points at the twin, so a
-// nested shared schema (a workflow's stages, say) is optional on the way in
-// and complete on the way out. A response value is still assignable to the
-// twin, so no consumer of a response type changes.
+// openapi-typescript reads a default as "always present" (defaultNonNullable):
+// right for a response, wrong for a request body, where callers would have to
+// spell out every defaulted field. A schema reachable only from request bodies
+// and parameters loses its defaults before generating. One a response also
+// returns keeps them and gets a twin, `<Name>Input`, without them, which the
+// request side points at, nested schemas included. A response value is still
+// assignable to the twin, so no consumer of a response type changes.
 //
 // Filter: reads an OpenAPI document on stdin, writes the adjusted one.
 

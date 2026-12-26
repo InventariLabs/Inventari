@@ -1,51 +1,25 @@
 /**
  * source-text.mjs
  *
- * Shared text preparation for the gates that scan source as text.
+ * Shared comment blanking for the gates that scan source as text.
  *
- * Most gates in this directory match shapes with regular expressions rather
- * than a parser, which means they see a mention of code and real code alike.
- * Blanking comments is the one correction all of them need, and it was
- * copied byte-for-byte into three of them before it lived here. One place
- * means one fix.
- *
- * What this deliberately does NOT do: blank string literals. It looks like
- * the obvious next step — a gate that reads `useStorages()` out of an error
- * message reports a call nobody makes — and it was measured and rejected.
- * Blanking a template literal also blanks its `${...}` holes, so a real call
- * inside `` `count: ${useStorages().length}` `` disappears. That trades a
- * false alarm for a false silence, which is the worse of the two: an alarm
- * argues with you, a silence agrees with you. A gate that needs to tell code
- * from prose needs a parser, not one more pass of blanking: the
- * query-error-read gate reads the TypeScript syntax tree for that.
+ * String literals are deliberately not blanked: that would blank `${…}` holes
+ * too and silence a real call inside one. A gate needing to tell code from prose
+ * needs a parser, as query-error-read does.
  */
 
 /**
- * Replace the contents of comments with spaces, keeping every newline.
+ * Replace comment contents with spaces, keeping newlines and columns.
  *
- * Line count and column offsets survive, so a finding's reported line number
- * is still the line the reader will open.
+ * `onLiteral(start, end)` receives every string, template and regex literal,
+ * delimiters included.
  *
- * `onLiteral(start, end)`, when given, is told the span of every string,
- * template and regular-expression literal, delimiters included — for a gate
- * that reads what literals say and nothing else.
- *
- * Comment *openers* are recognised string-aware: a `/*` inside a string
- * literal (`accept="image/*"`) or a `//` inside a URL ("https://…") is code,
- * not prose, and blanking from there swallowed real code — a tag lost its
- * closing quote and a gate read the rest of the file as one attribute. The
- * contents of string literals are still not blanked (deliberate; see the
- * module docstring above), and a template hole (`${...}`) is code again, so
- * a comment inside one is still blanked.
- *
- * A regular-expression literal is skipped as one token: a quote or backtick
- * inside it (`/["]/`, `/'([^']+)'/g`) is not the start of a string. A slash is
- * a regex opener only in expression position — after `( , = : [ ! & | ? { ;`,
- * after `=>`, after `return`/`typeof`/`case`/`void`/`delete`/`in`/`of`, or at
- * the start of the text; after an
- * identifier, a number, `)` or `]` it is a division. `}` is left out because
- * JSX text (`{a} / {b}`) makes it ambiguous, and a regex that does not close
- * on its own line is read as a division instead.
+ * `/*` or `//` inside a string is code. A template hole is code again. A regex
+ * literal is one token, so its quotes open nothing: a slash opens one only in
+ * expression position (after `( , = : [ ! & | ? { ;`, `=>`,
+ * `return`/`typeof`/`case`/`void`/`delete`/`in`/`of`, or at the start), else it
+ * divides. `}` is excluded because of JSX (`{a} / {b}`), and a regex not closed
+ * on its line is read as a division.
  */
 export function blankComments(text, onLiteral) {
   const chars = text.split("");
@@ -53,11 +27,8 @@ export function blankComments(text, onLiteral) {
   const blank = (i) => {
     if (chars[i] !== "\n") chars[i] = " ";
   };
-  // Where we are: code, or inside a `'`/`"` string or a template literal.
-  // A `${` inside a template opens a hole — code again, with its braces
-  // counted until the matching `}` returns us to the template string. A hole
-  // is a frame of its own (`{ depth }`), so a template nested in a hole
-  // keeps its own hole and the outer one resumes where it stopped.
+  // Code, a string or a template. Each `${` hole is its own frame (`{ depth }`)
+  // so a nested template resumes the outer one correctly.
   const stack = ["code"];
   const opened = []; // start of every string or template still open
   let i = 0;

@@ -7,14 +7,10 @@ import {
 } from "./lib.mjs";
 
 /**
- * Which dimension each `size` pins with a responsive modifier.
- *
- * `cn()` is `twMerge`, and twMerge resolves conflicts inside a variant group:
- * a plain `h-8` displaces the variant's `h-11` and leaves its `md:h-10`
- * standing. So the override wins below `md` and loses on every desktop —
- * silently, which is why review keeps passing it. Sizes free of responsive
- * modifiers (`lg`, `iconSm`, `inline`) can be overridden safely and are absent
- * from this table on purpose.
+ * Which dimension each `size` pins with a responsive modifier. `cn()` is
+ * twMerge, which resolves conflicts per variant group: a plain `h-8` displaces
+ * `h-11` but leaves `md:h-10`, so the override silently loses on desktop. Sizes
+ * without modifiers (`lg`, `iconSm`, `inline`) are safe and absent.
  */
 const PINNED = {
   default: ["h"],
@@ -32,17 +28,15 @@ function pinnedDimensionIn(className, dimensions) {
     const pattern = `(?:min-|max-)?(?:${dim}|size)-${VALUE}`;
     if (!new RegExp(`(?:^|[\\s"'\`{])${pattern}`).test(plain)) return false;
 
-    // A call site that answers the variant at its own breakpoint has closed
-    // the gap deliberately — `h-auto md:h-auto` displaces `md:h-10` and holds
-    // at every width. Flagging that would leave the fix with nowhere to go.
+    // Answering at the variant's own breakpoint (`h-auto md:h-auto`) holds at
+    // every width, so it is not flagged.
     return !new RegExp(`\\bmd:${pattern}`).test(className);
   });
 }
 
 /**
- * The scan both this detector and the narrower `icon-button-size` gate run,
- * so the blocking rule can never disagree with the report about what the
- * class *is* — only about how much of it is enforced today.
+ * Shared with the narrower `icon-button-size` gate, so the two cannot disagree
+ * about what the class is.
  */
 export function scan(files, sizes = Object.keys(PINNED)) {
   const considered = new Set();

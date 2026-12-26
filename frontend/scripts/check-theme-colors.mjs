@@ -2,46 +2,23 @@
 /**
  * check-theme-colors.mjs
  *
- * A colour class that the theme does not define compiles to no CSS rule at
- * all: it survives TypeScript, eslint, the unit tests and the token-contrast
- * gate (which reads variables in index.css, never class names), and the text
- * it was meant to colour inherits the body colour. Measured on a live stack
- * before this gate existed: `text-warning-600` and `text-warning-400`
- * rendered rgb(17, 24, 39) — byte-identical to no class — on every warning
- * that carried them, so warnings written amber in code read on screen as an
- * ordinary sentence.
+ * A colour class the theme does not define compiles to no CSS at all, unseen by
+ * tsc, eslint, tests and the token-contrast gate (`text-warning-600` rendered as
+ * body text).
  *
- * The theme defines numeric ramps for primary, accent, success, gray and the
- * light 50–200 steps of red/amber/blue; every other colour name — including
- * the status names `warning`, `danger` and `info` — exists only as a token
- * half: `text-on-warning` pairs with its tint and needs no `dark:` override
- * (UI_GUIDELINES §2, "never a ramp step"). Both halves are checked here
- * against the palette Tailwind itself resolves (defaults merged with
- * tailwind.config.js), so a ramp added to the config starts passing without
- * this script learning about it, and a name removed starts failing.
+ * The theme has ramps for primary, accent, success, gray and 50–200 of
+ * red/amber/blue; other names, including `warning`, `danger` and `info`, exist
+ * only as tokens such as `text-on-warning` (UI_GUIDELINES §2). Checked against
+ * the palette Tailwind resolves from tailwind.config.js:
+ *   - `<text|bg|border|ring>-<name>-<step>`: name and step must exist;
+ *   - `text-on-<name>`.
  *
- * Checked, because resolvable without Tailwind semantics:
- *   - `<utility>-<name>-<step>` for the colour-bearing utilities
- *     (text, bg, border, ring) — the name must exist in the utility's
- *     namespace and the step in that name's ramp; both misses compile to
- *     nothing (`text-primary-999` no less than `text-warning-600`);
- *   - `text-on-<name>` — the token the guidelines mandate, whose typo would
- *     otherwise render as body text.
+ * Unchecked: bare forms (`text-center` vs `text-primary` is ambiguous) and
+ * arbitrary values, except a bare status name (`text-danger`, `bg-warning/50`),
+ * which can only be a colour that compiles to nothing. Interpolated class names
+ * are invisible here.
  *
- * Deliberately unchecked: the bare form (`text-center`, `bg-cover`,
- * `text-primary`) is ambiguous without knowing which CSS property each
- * utility maps to, and arbitrary values (`text-[10px]`) resolve at build
- * time. The exception that proves it: a bare form of a STATUS name —
- * `text-danger`, `bg-warning/50` — is unambiguous, because those four names
- * exist in no shape at all (no ramp in the config, no bare colour), so the
- * class can only be an attempt at the status colour that compiles to
- * nothing. Status text goes through `text-on-<name>`. Interpolation
- * (`` `text-${name}-600` ``) is invisible to any scanner and is the caller's
- * responsibility.
- *
- * Zero-tolerance: no baseline, because the whole debt is the handful of
- * lines this branch rewrites and a gate born with a grandfather clause would
- * never see the next one.
+ * No baseline.
  *
  * Modes:
  *   node check-theme-colors.mjs          # report, exit 1 on findings
@@ -63,9 +40,8 @@ const SRC = resolve(ROOT, "src");
 const BUILT_INS = new Set(["inherit", "current", "transparent"]);
 
 /**
- * Colour name → its defined steps, per utility namespace, as Tailwind
- * resolves it (config extend merged over the default palette). A string
- * value means the name has no steps — only the bare form exists.
+ * Colour name → steps per utility namespace, as Tailwind resolves it. A string
+ * value has no steps.
  */
 const resolved = resolveConfig(tailwindConfig).theme;
 const NAMESPACES = {
@@ -79,10 +55,7 @@ const ON_TOKENS = new Set(
   resolved.textColor?.on ? Object.keys(resolved.textColor.on) : [],
 );
 /**
- * Status names with no theme definition in any form — no ramp, no bare
- * colour. A bare (step-less, optionally /opacity) class carrying one of
- * these names compiles to nothing, and unlike `text-primary` vs
- * `text-center` the name alone says so: no real utility wears them.
+ * Status names with no definition in any form; no real utility wears them.
  */
 const STATUS_NAMES = new Set(["warning", "danger", "info", "error"]);
 
@@ -103,25 +76,16 @@ function stepExists(utility, name, step) {
   return typeof value === "object" && value !== null && step in value;
 }
 
-/**
- * The colour part of a border or ring class: `l-danger` and `offset-danger`
- * are the side or offset and then the colour, so `danger` is what to judge.
- * Every other utility has no such prefix.
- */
+/** Strips a side or offset prefix: in `l-danger`, `danger` is the colour. */
 function withoutSidePrefix(rest) {
   const prefixed = rest.match(/^(?:[trblxyse]|offset)-(.+)$/);
   return prefixed ? prefixed[1] : rest;
 }
 
 /**
- * `{ name, step }` for a numeric colour class, or null when the token is not
- * one the scanner can judge.
- *
- * Border and ring carry width utilities on the same prefix that colours ride:
- * `border-b-2`, `border-l-4` and `ring-offset-2` are widths (a side/offset
- * prefix on a bare number), while `border-l-accent-500` is a colour on a
- * side. A colour name the theme lacks plus a numeric step is exactly the
- * defect shape — it compiles to nothing just like a missing name.
+ * `{ name, step }` for a numeric colour class, or null. `border-l-4` and
+ * `ring-offset-2` are widths; `border-l-accent-500` is a colour. An unknown name
+ * with a step is the defect.
  */
 function parseColorClass(utility, rest) {
   let candidate = rest;
@@ -135,11 +99,8 @@ function parseColorClass(utility, rest) {
 }
 
 /**
- * Findings in one file, as `{ rule, line, text }`.
- *
- * Line-scoped rather than string-scoped on purpose: a class list is often a
- * template literal with interpolation, and a scan that only understands plain
- * string literals misses exactly the conditional classes most likely to drift.
+ * Findings as `{ rule, line, text }`. Line-scoped, as class lists are often
+ * interpolated template literals.
  */
 export function findingsIn(rel, text) {
   const out = [];
@@ -176,9 +137,7 @@ export function findingsIn(rel, text) {
         continue;
       }
 
-      // A bare status name — `text-danger`, `bg-warning/50` — is the one
-      // unambiguous bare form: those names exist in no shape, so the class
-      // is a status colour that compiles to nothing.
+      // A bare status name is the one unambiguous bare form.
       const bare =
         utility === "border" || utility === "ring"
           ? withoutSidePrefix(rest)

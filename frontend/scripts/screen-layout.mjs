@@ -1,35 +1,31 @@
 /**
- * The rules of the screen layout check: what a browser reads off a screen that
- * is drawn, and which findings an exception lets through.
+ * The rules of the screen layout check: what is read off a drawn screen, and
+ * which findings an exception lets through.
  *
- * Six faults are read from the elements:
+ * Six faults:
  *
- *   row     — two controls of one visual row differ in top or height by more
- *             than 2 px;
- *   wrapped — the label of a button or a badge takes a second line;
- *   clipped — a control or a table cell is cut at the edge of its container;
- *   text    — a name, a number or a sentence runs out of its box, is cut with
- *             no ellipsis to say so, or is squeezed into a column a few
- *             letters wide;
- *   header  — below 768 px, the actions beside a page's title take more than
- *             one row (UI_GUIDELINES §11.4);
- *   zoom    — below 768 px, the text of a field is under 16 px, on which an
- *             iPhone zooms the page and leaves it zoomed (UI_GUIDELINES §2.10).
+ *   row     — controls of one visual row differ in top or height by over 2px;
+ *   wrapped — a button or badge label takes a second line;
+ *   clipped — a control or table cell is cut at its container's edge;
+ *   text    — text runs out of its box, is cut without an ellipsis, or is
+ *             squeezed into a column a few letters wide;
+ *   header  — below 768px, the actions beside a page title take more than one
+ *             row (UI_GUIDELINES §11.4);
+ *   zoom    — below 768px, field text under 16px, on which an iPhone zooms and
+ *             stays zoomed (UI_GUIDELINES §2.10).
  *
- * Every rule prefers silence to a doubtful report. For a row, a control
- * without a box of its own (a text button, a bare icon) has no edge the eye
- * can compare; its label is still checked for a second line. Two cards side
- * by side are not one row. A column that scrolls sideways on purpose clips
- * nothing.
+ * Every rule prefers silence to a doubtful report: a control without a box of
+ * its own (text button, bare icon) is not compared in a row, side-by-side cards
+ * are not a row, and a deliberate sideways scroller clips nothing.
  */
 
 /** Set on an element once named, so it keeps one name in every language. */
 export const NAME_ATTRIBUTE = "data-layout-name";
 
 /**
- * Name every element the check may report. Call it while the screen shows
- * translation keys (`cimode`): the name is then the same in every language.
- * Self-contained: it runs in the page.
+ * Name every element the check may report. Call while the screen shows
+ * translation keys (`cimode`), so names match across languages. Self-contained:
+ * it runs in the page.
  */
 export function nameElements(attribute) {
   const stable = (text) =>
@@ -93,10 +89,8 @@ export function nameElements(attribute) {
 }
 
 /**
- * The faults of the screen as drawn: of the topmost open dialog, or of the
- * whole page. Self-contained: it runs in the page.
- *
- * Returns `[{ kind, elements, detail }]`.
+ * The faults of the topmost open dialog, else of the page, as
+ * `[{ kind, elements, detail }]`. Self-contained: it runs in the page.
  */
 export function measureLayout(attribute) {
   const TOLERANCE = 2;
@@ -201,9 +195,8 @@ export function measureLayout(attribute) {
   });
 
   /**
-   * The two children of the closest common ancestor that hold `a` and `b`,
-   * when those two stand side by side as items of one row. Not a column (tall,
-   * or holding controls above one another) and not across a card's frame.
+   * The children of the closest common ancestor holding `a` and `b`, when they
+   * stand side by side in one row: not a column, not across a card's frame.
    */
   const sharedRow = (a, b) => {
     let common = a.parentElement;
@@ -340,8 +333,8 @@ export function measureLayout(attribute) {
 
   // ── Cut at an edge ───────────────────────────────────────────────────────
   /**
-   * Scrolling sideways on purpose: the element says so. A column that only
-   * scrolls up and down cuts what sticks out of its side.
+   * Sideways scrolling on purpose. A column that only scrolls vertically still
+   * cuts what sticks out of its side.
    */
   const scrollsSideways = (el, style) =>
     ["auto", "scroll"].includes(style.overflowX) &&
@@ -469,18 +462,16 @@ export function faultKey(screen, width, { kind, elements }) {
 }
 
 /**
- * The line for a screen the browser could not open, with the whole message: a
- * timed-out click says what held it only in the call log under the first line.
+ * The line for a screen that would not open, with the whole message: the cause
+ * of a timed-out click is in the call log below the first line.
  */
 export function unopenedLine(screen, width, error) {
   return `${screen} @${width}: ${error.message}`;
 }
 
 /**
- * Sort what was found against the register of exceptions.
- *
- * `found` maps a key to what it measured. An exception is a `match` (a part of
- * the key) with its `reason`: a layout that is meant to differ.
+ * Sort findings against the exceptions: `found` maps a key to its measurement;
+ * an exception is a `match` (part of the key) with a `reason`.
  */
 export function judgeFaults(found, exceptions) {
   const given = (entry) => entry.match?.trim() && entry.reason?.trim();

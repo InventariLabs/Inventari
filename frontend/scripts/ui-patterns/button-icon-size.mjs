@@ -6,11 +6,9 @@ import {
 } from "./lib.mjs";
 
 /**
- * The glyph sizes a button size may put beside its label (UI_GUIDELINES §6,
- * §11.4). A label button's icon is 16 — the size of its text line — with two
- * named exceptions: a small button (`text-xs`) may drop to 14, and a large one
- * (`text-base`, the prominent phone CTA) may rise to 20. Sizes that carry no
- * label (`icon`, `iconSm`, `inline`) are outside the rule.
+ * Icon sizes a button size may put beside its label (UI_GUIDELINES §6, §11.4):
+ * 16, or 14 on a small button and 20 on a large one. Sizes without a label
+ * (`icon`, `iconSm`, `inline`) are outside the rule.
  */
 const SANCTIONED = {
   default: [16],
@@ -61,9 +59,9 @@ export default {
 };
 
 /**
- * The button's own attributes, and the numeric `size={…}` of every icon it
- * passes as `leftIcon` / `rightIcon`. The icon expressions are blanked out of
- * `own` so an icon's props are never read as the button's.
+ * The button's own attributes and the `size={…}` of its `leftIcon` /
+ * `rightIcon`. Icon expressions are blanked from `own`, so an icon's props are
+ * not read as the button's.
  */
 function splitIcons(tag) {
   let own = tag;

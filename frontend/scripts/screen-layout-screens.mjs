@@ -1,13 +1,12 @@
 /**
  * What the screen layout check opens, and the records it needs there.
  *
- * The check works in an organization of its own (`manage.py qa fixture
- * --variant one`), so what it measures depends on the code and not on what a
- * stack happens to hold. `seed` adds what the screens need: of each kind an
- * easy record, one as long as people really type, and, where a kind has many
- * optional fields, one that leaves them empty. The lists show them together;
- * an address of one record opens the long one, and `:empty…` the one with
- * nothing filled in. Each is found again on the next run, never added twice.
+ * The check works in its own organization (`manage.py qa fixture --variant
+ * one`), so it measures the code, not what a stack happens to hold. `seed` adds
+ * of each kind an easy record, one as long as people really type and, where
+ * there are many optional fields, one that leaves them empty. A single-record
+ * address opens the long one, `:empty…` the empty one. A later run finds them
+ * again and adds none twice.
  */
 
 /** A day far enough ahead that no screen reads it as overdue. */
@@ -51,9 +50,8 @@ export async function seed(call) {
     }),
     "/api/v1/warehouse/documents?type=IN&status=DRAFT",
   );
-  // A confirmed order: the QA fixture holds an incoming order (AWAITING) whose
-  // screen asks the seller to confirm it instead of opening the seller's order
-  // sheets (a payment, added lines, edited details).
+  // The QA fixture's incoming order is AWAITING, and its screen only asks to
+  // confirm it; a confirmed one offers the seller's order sheets.
   await one(
     "/api/v1/sales/orders",
     () => ({
@@ -152,9 +150,8 @@ export async function seed(call) {
 }
 
 /**
- * The long records. Names people really give things, close to what the forms
- * accept: several words, a German compound with nowhere to break,
- * quantities and prices with all their digits.
+ * The long records: realistic names close to what the forms accept, a German
+ * compound with nowhere to break, quantities and prices with all their digits.
  */
 const LONG = {
   location:

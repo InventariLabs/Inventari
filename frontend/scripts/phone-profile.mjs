@@ -1,16 +1,10 @@
 /**
- * The warehouse phone, as the measurements open screens on it.
+ * The warehouse phone: Chromium, CPU slowed 4x, slow 4G (1.6 Mbit/s, 150 ms
+ * RTT), 360x800 touch, cold cache. Shared by measure-phone-budget.mjs and
+ * measure-scale-screens.mjs, so their numbers compare.
  *
- * A mid Android on weak signal: Chromium with the CPU slowed 4x and the
- * network held to slow 4G (1.6 Mbit/s, 150 ms round trip — the profile
- * Lighthouse calls "Slow 4G"), a 360x800 touch viewport, a cold cache. The
- * phone budget gate (`measure-phone-budget.mjs`) and the warehouse-scale
- * measurement (`measure-scale-screens.mjs`) open their screens on the same
- * phone, so their numbers can be read against each other.
- *
- * `serve` serves `dist/` itself — gzip, a fallback to index.html, `/api`
- * proxied to the stack — because `vite preview` sends scripts uncompressed
- * and the slow network would then measure a download three times the real one.
+ * `serve` serves `dist/` with gzip and proxies `/api`: `vite preview` sends
+ * scripts uncompressed, about three times the real download.
  */
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
@@ -36,12 +30,9 @@ export const PHONE_CONTEXT = {
 };
 
 /**
- * Whether one timing settles a screen's budget check.
- *
- * The budget already sits 1.5x over the recorded median, so a first run at 75%
- * of it would have to be a third faster than the screen really is to hide a
- * regression. A run near or over the budget earns the median of three, which
- * is what tells a slow host from a slower screen.
+ * A first run of at most 75% of the budget settles it: budgets are already 1.5x
+ * the median. Nearer or over, the median of three tells a slow host from a
+ * slower screen.
  */
 export const ONE_RUN_MARGIN = 0.75;
 
@@ -107,16 +98,11 @@ export function serve(dist, api) {
 }
 
 /**
- * Sign in and return the refresh cookie for `origin`, plus the access token.
+ * Sign in; returns the refresh cookie for `origin` and the access token.
  *
- * The measurement opens warehouse screens, so the organization has to run the
- * warehouse profile. A freshly reset database has not finished onboarding, and
- * every route then redirects to the workflow wizard; this posts the warehouse
- * setup (equipment_wms). A stack shared with other work may already be
- * onboarded on another profile, where the same POST answers 409: the warehouse
- * screens are then not mounted at all, so the profile is switched to
- * equipment_wms instead of leaving every screen to time out on a missing
- * heading.
+ * The screens need the warehouse profile (equipment_wms). A fresh database gets
+ * the warehouse onboarding setup; if that answers 409, the organization is
+ * onboarded on another profile and is switched.
  */
 export async function login({ api, origin, email, password }) {
   const response = await fetch(`${api}/api/v1/auth/login`, {
@@ -150,13 +136,8 @@ export async function login({ api, origin, email, password }) {
 }
 
 /**
- * Put an already-onboarded organization on the warehouse profile.
- *
- * The setup call refuses with 409 when onboarding is done, whatever profile it
- * completed on. The measurement needs the warehouse screens, which another
- * profile does not mount, so the organization is read and switched only when
- * it is not already there. The switch runs the same route Settings uses, so
- * the module set and the seed follow the profile.
+ * Put an already-onboarded organization on the warehouse profile, only if it is
+ * not already, by the route Settings uses so modules and seed follow.
  */
 async function switchToWarehouse({ api, token }) {
   const headers = { authorization: `Bearer ${token}` };
@@ -179,10 +160,9 @@ async function switchToWarehouse({ api, token }) {
 }
 
 /**
- * The fragment of a customer's order link on the stack at `api`: the page a
- * customer opens from a link with no account. The module, its customer and the
- * link are made if they are not there; a link that works is used again, so a
- * run adds no record. The fragment is the token; it is never sent to the server.
+ * The fragment of a customer's order link on the stack at `api`, creating module,
+ * customer and link if missing; a working link is reused. The fragment is the
+ * token and is never sent to the server.
  */
 export async function orderLinkFragment({ api, token }) {
   const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
@@ -225,11 +205,9 @@ export async function throttle(context, page) {
 }
 
 /**
- * What the scripts `page` loads weigh on the wire, gzip: start it before the
- * navigation and call what it returns once the network is idle. A size the
- * browser can no longer give — the page closed first — counts nothing, and is
- * handled the moment it is asked for: left for the sum, a refusal ended the
- * run as an unhandled rejection instead of reporting the screen.
+ * Gzip script bytes `page` loads: call before navigating, then call the result
+ * once the network is idle. A size lost to a closed page counts nothing and is
+ * caught at once, or it ends the run as an unhandled rejection.
  */
 export function scriptBytes(page) {
   const sizes = [];
@@ -244,10 +222,8 @@ export function scriptBytes(page) {
 export const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
 /**
- * How busy the host is while it measures: the one-minute load average against
- * the cores. A host with as much runnable work as cores (the fleet runs suites
- * side by side) stretches every wall-clock figure, and a timing read there
- * says as much about the queue for the CPU as about the screen.
+ * The one-minute load average against the cores; a loaded host stretches every
+ * timing.
  */
 export function hostLoad([load] = loadavg(), cores = availableParallelism()) {
   return { load, cores, loaded: load >= cores };

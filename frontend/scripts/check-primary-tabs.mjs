@@ -2,18 +2,13 @@
 /**
  * check-primary-tabs.mjs
  *
- * `ListControlBar`'s `primaryTabs` is the fixed set of ways to look at a
- * list — Active / Archived, one status per tab. A tab set built from network
- * data is a different control wearing the same slot: it paginates, it loads,
- * it empties, and the last one has been removed (the inventory report's
- * storage picker, `...(storages ?? []).map(...)`). Since then the count of
- * such call sites is exactly zero, which is what makes a gate worth having: any new one
- * is a regression, not debt.
+ * `ListControlBar`'s `primaryTabs` is a fixed set of views of a list (Active /
+ * Archived, a tab per status). Tabs built from network data are a different
+ * control: they paginate, load and empty.
  *
- * One rule, mechanical enough to check: inside a `primaryTabs={{ … }}` block,
- * `options` may not be built by spreading a coalesced variable —
- * `...(x ?? []).map(`. Module constants (STATUS_TABS.map) and literals are
- * fine; a value that arrives over the wire is not.
+ * Inside a `primaryTabs={{ … }}` block, `options` may not be built by spreading
+ * a coalesced variable, `...(x ?? []).map(`. Module constants and literals are
+ * fine.
  *
  * Modes:
  *   node check-primary-tabs.mjs           # report, exit 1 on findings
@@ -47,12 +42,8 @@ export function isScanned(rel) {
 const NETWORK_SPREAD = /\.\.\.\s*\([\s\S]*?\?\?\s*\[\]\s*\)\s*\.map\s*\(/;
 
 /**
- * Findings in one file, as `{ rule, line, text }`.
- *
- * Works on the `primaryTabs={{ … }}` block with a brace count rather than a
- * parser: the gate's job is to catch the one pattern above, and a brace count
- * survives the template literals and `t("…")` calls these blocks actually
- * contain.
+ * Findings in one file, as `{ rule, line, text }`. The block is delimited by
+ * counting braces, not by a parser.
  */
 export function findingsIn(rel, text) {
   const out = [];

@@ -2,33 +2,21 @@
 /**
  * check-endpoint-consumers.mjs
  *
- * Detects backend routes no production frontend code calls.
+ * Finds backend routes no production frontend code calls. That is allowed
+ * (integrations, webhooks, print agent, ops) but must be recorded in
+ * integration-only.json with a reason, owner and verdict.
  *
- * A route without a caller is not automatically a mistake: it may be an
- * integration surface, a webhook, a target for the print agent, or an
- * operational endpoint. So the gate does not forbid it — it forces the
- * absence of UI to be a signed decision, recorded in integration-only.json
- * with a reason and an owner, instead of something nobody ever noticed.
- *
- * Matching is by segment, and the one rule worth stating is why a `${...}`
- * hole is not a wildcard. It matches a `{param}` segment freely. It matches a
- * LITERAL segment only when a literal segment still follows it in the call —
- * otherwise `/stock-takes/${id}` would swallow
- * `/stock-takes/cycle-count-schedules` and report a whole unbuilt feature as
- * consumed. That rule is the outcome of two earlier attempts that did exactly
- * that.
+ * Matching is by segment. A `${…}` matches a `{param}` freely, but a literal
+ * segment only when a literal still follows it in the call: otherwise
+ * `/stock-takes/${id}` would claim `/stock-takes/cycle-count-schedules`.
  *
  * Modes:
  *   node check-endpoint-consumers.mjs        # full report, exit 1
  *   node check-endpoint-consumers.mjs --list # print unclaimed routes only
  *
- * There is no baseline: integration-only.json IS the record. Every entry
- * carries a reason and an owner, so a deferral cannot go quiet, and a verdict.
- * An integration-only entry is right by design and carries no date. The other
- * verdicts wait for a fix and carry one, and a passed date warns without
- * refusing: a date in the code refuses whoever commits that day, not whoever
- * owns the entry — in a public repository an outside contributor who cannot
- * settle it — and every released version would turn red for good after it.
+ * No baseline. An `integration-only` entry is by design and undated; other
+ * verdicts carry a date, which once passed warns without failing (a failing date
+ * would block outside contributors and turn released versions red).
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { resolve, relative, join } from "node:path";
@@ -46,10 +34,8 @@ const API_PREFIX = "/api/v1";
 // SPA fallback. They have no frontend caller by definition.
 const isVersionedApi = (route) => route.startsWith(`${API_PREFIX}/`);
 
-// `getEveryPage` (lib/api/client.ts) is a GET that follows a paged list to its
-// end; a reader written with it calls the route as surely as `api.get` does.
-// `writeOnce` (lib/api/idempotency.ts) is a POST or PATCH sent under an
-// idempotency key, its path first like the client's own.
+// `getEveryPage` (lib/api/client.ts) is a GET over a paged list; `writeOnce`
+// (lib/api/idempotency.ts) a POST or PATCH with an idempotency key.
 const CLIENT_CALL_RE =
   /\b(?:(?:api|http|axios|writeOnce)\s*\.\s*(?:get|post|put|patch|delete|request)|getEveryPage)\s*/g;
 
@@ -77,13 +63,9 @@ export function routesIn(text) {
 }
 
 /**
- * Every path literal handed to an HTTP client, query string stripped.
- *
- * Scanned rather than matched in one regex, because the type argument between
- * the method and the argument list is not regular: it spans lines and may
- * contain parentheses of its own (`api.get<import("...").Thing>(...)`). A
- * pattern that stopped at the first `(` read that call as no call at all,
- * which is the failure mode this whole gate exists to avoid.
+ * Every path literal handed to an HTTP client, query string stripped. Scanned,
+ * not one regex: the type argument can span lines and hold parentheses
+ * (`api.get<import("...").Thing>(...)`).
  */
 export function callsIn(text) {
   const paths = [];
@@ -121,9 +103,8 @@ const isHole = (segment) => /\$\{/.test(segment);
 const isParam = (segment) => segment.startsWith("{") && segment.endsWith("}");
 
 /**
- * Whether one call literal addresses one route.
- *
- * See the header for why a trailing hole may not stand in for a literal.
+ * Whether one call literal addresses one route; for trailing holes see the
+ * header.
  */
 export function callMatches(call, route) {
   const callSegments = segments(call);
@@ -155,12 +136,8 @@ const BY_DESIGN = "integration-only";
 const WAITING = ["to-wire", "to-delete", "to-decide"];
 
 /**
- * Read the register of routes that have no UI.
- *
- * Every entry needs a reason and an owner, for the reason the backend's
- * permission deferrals do: a suppression with nobody's name on it outlives the
- * question it was standing in for. Only an entry that waits for a fix is
- * dated, and once the date passes it warns and keeps claiming its route.
+ * The register of routes without UI. Every entry needs a reason and an owner; a
+ * dated one warns once past and keeps claiming its route.
  */
 export function readRegister(raw, today) {
   const errors = [];

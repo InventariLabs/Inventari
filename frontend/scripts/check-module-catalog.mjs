@@ -1,29 +1,17 @@
 #!/usr/bin/env node
 /**
- * Which modules the store has to show — carried across the container boundary
- * as a snapshot.
+ * The App Store has to show every module `GET /modules/available` returns under
+ * its default filter: a module nobody can see cannot be switched on.
  *
- * The invariant: every module `GET /modules/available` returns is visible in
- * the App Store under the default filter. Nothing used to hold the store to
- * that. The category tabs once came off the launcher tile, so the six modules
- * that have no tile fell out of all five of them; that particular cause is
- * gone, but the shape of it is not — any predicate the store grows next (a
- * filter, a search haystack, a label lookup) can drop a module silently, and a
- * module nobody can see is a module nobody can switch on.
+ * That list is backend truth (module directories with a manifest, without
+ * `is_reference` ones, plus the virtual entries of app/api/modules.py). The
+ * frontend container cannot see the backend tree, so a snapshot crosses; where
+ * both trees are visible (host, pre-commit, CI) it is verified against the
+ * backend.
  *
- * The list is backend truth: every module directory with a manifest, minus the
- * ones declaring `is_reference` (a worked example is documentation, not a
- * product — app/api/modules.py skips them), plus the virtual entries that file
- * adds by hand. Neither container can see the other's tree — the frontend
- * mounts ./frontend, the backend mounts ./backend — so the snapshot is what
- * crosses. Where both trees ARE visible (the host, a pre-commit hook, CI) it is
- * verified against the backend and cannot drift unnoticed.
- *
- * Where both trees are visible it also holds a frontend module to its backend
- * manifest's name. The registry shows a module's routes only when its name is
- * in the organization's enabled list, which is made of the backend's names, so
- * a frontend module registered as `warrantyTracker` beside a backend
- * `warranty_tracker` is switched on and has no screens — and nothing says why.
+ * There a frontend module is also held to its backend manifest's name: the
+ * registry shows its routes only when that name is enabled, so
+ * `warrantyTracker` beside `warranty_tracker` would silently have no screens.
  *
  *   node check-module-catalog.mjs                 verify (or read-only)
  *   node check-module-catalog.mjs --sync-backend  refresh the snapshot
@@ -38,10 +26,8 @@ const MODULES_API = resolve(ROOT, "../backend/app/api/modules.py");
 const FRONTEND_MODULES = resolve(ROOT, "src/modules");
 
 /**
- * Modules with no directory of their own, assembled in the endpoint itself.
- * Parsed rather than listed here so that adding one to the API adds it to the
- * gate; an unreadable block is an error, never an empty answer, because a
- * silently shorter catalog is a gate that stops asking.
+ * Modules with no directory, assembled in the endpoint and parsed from it. An
+ * unreadable block is an error: a silently shorter catalog would check less.
  */
 function readVirtualModules() {
   const source = readFileSync(MODULES_API, "utf8");
@@ -82,10 +68,9 @@ function readCatalog() {
 }
 
 /**
- * Frontend modules that register under another name than the backend module
- * of the same directory. A module installed from a package lands in both
- * trees under one directory name, which the backend holds equal to its
- * manifest's `name`.
+ * Frontend modules registering under another name than the backend module of
+ * the same directory. A packaged module has one directory name in both trees,
+ * which the backend holds equal to its manifest's `name`.
  */
 function nameMismatches() {
   if (!existsSync(FRONTEND_MODULES)) return [];

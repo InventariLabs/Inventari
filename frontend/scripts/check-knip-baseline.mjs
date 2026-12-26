@@ -3,17 +3,14 @@
  * check-knip-baseline.mjs
  *
  * Knip dead-code gate with a baseline: fails only on NEW findings.
- * Same pattern as backend/scripts/check_vulture_baseline.py and
- * frontend/scripts/check-i18n-keys.mjs --baseline.
  *
  *   node check-knip-baseline.mjs            # fail only on new findings
  *   node check-knip-baseline.mjs --write-baseline  # snapshot current state
  *   node check-knip-baseline.mjs --full     # full report, exit 0
  *
  * Baseline file: frontend/scripts/knip-baseline.json
- * The goal is an EMPTY baseline — remove dead code, don't grandfather it.
- * Known false positives are handled in frontend/knip.json (entry points,
- * ignore, ignoreDependencies) — add config there, not to the baseline.
+ * The goal is an EMPTY baseline: remove dead code. Known false positives go to
+ * frontend/knip.json (entry, ignore, ignoreDependencies), not the baseline.
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";

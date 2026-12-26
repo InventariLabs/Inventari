@@ -2,22 +2,16 @@
 /**
  * check-quantity-bounds.mjs
  *
- * The store's quantity contract lives once, in
- * ``backend/app/schemas/validators.py``: ``QUANTITY_MAX_DIGITS`` and
- * ``QUANTITY_SCALE`` shape the numeric column, the schemas take their
- * ``le=`` from the derived ceiling, and the add-to-list form mirrors the
- * ceiling and the step. Python cannot be imported into the bundle, so the
- * frontend keeps its own two numbers — and nothing used to compare the two
- * sides: a constant changed in Python passed every gate while the form and
- * the five translations went on repeating the old one.
+ * The quantity contract is `QUANTITY_MAX_DIGITS` and `QUANTITY_SCALE` in
+ * `backend/app/schemas/validators.py`; the bundle cannot import Python, so the
+ * frontend keeps its own numbers. This compares the two sides:
  *
- * This is the guard. It reads BOTH sides and answers three questions:
- *   1. does ``QUANTITY_MAX`` in quantityBounds.ts equal the backend's max;
- *   2. does ``QUANTITY_STEP`` in useUomPrecision.ts equal the backend's step;
- *   3. does every shopping-list catalogue's ``addItem.validation.quantityMax``
- *      interpolate ``{{max}}`` rather than paste the number into the sentence;
- *   4. does every backend catalogue's "rounds to zero" refusal interpolate
- *      ``{smallest}`` rather than paste the step ("0.001") into the sentence.
+ *   1. `QUANTITY_MAX` in quantityBounds.ts equals the backend's max;
+ *   2. `QUANTITY_STEP` in useUomPrecision.ts equals the backend's step;
+ *   3. every shopping-list catalogue's `addItem.validation.quantityMax`
+ *      interpolates `{{max}}` instead of pasting the number;
+ *   4. every backend catalogue's "rounds to zero" refusal interpolates
+ *      `{smallest}` instead of pasting the step ("0.001").
  *
  * Modes:
  *   node check-quantity-bounds.mjs           # report and exit 1 on findings
@@ -39,9 +33,8 @@ const FRONTEND_MAX = resolve(
   "src/modules/shopping_lists/quantityBounds.ts",
 );
 const FRONTEND_STEP = resolve(ROOT, "src/hooks/useUomPrecision.ts");
-// Read where the gate runs, not where it is imported: the test imports this
-// module for its pure functions, and resolving the locales there would read a
-// tree the importing process does not have.
+// Resolved on call: the test imports the pure functions from a process that
+// may not have the locale tree.
 const catalogs = () =>
   maintainedLanguages(ROOT).map((lang) =>
     resolve(ROOT, `src/modules/shopping_lists/i18n/${lang}.json`),
@@ -106,9 +99,7 @@ export function boundsFindings(backend, frontendMax, frontendStep) {
 }
 
 /**
- * A sentence that repeats the ceiling is a copy waiting to lie. The value
- * has to arrive through the interpolation, from the constant the gate above
- * holds to the backend.
+ * The ceiling must arrive by interpolation; a pasted number goes stale.
  */
 export function ceilingSentenceFindings(catalogs) {
   const findings = [];
@@ -138,11 +129,8 @@ export function ceilingSentenceFindings(catalogs) {
 }
 
 /**
- * The refusal for a quantity that rounds to zero names the smallest amount
- * the column keeps. The route fills ``{smallest}`` from the backend's step; a
- * sentence that pastes the number keeps stating it after the scale moves.
- * Every catalogue has to carry the key, and every line holding it has to
- * interpolate.
+ * The route fills `{smallest}` from the backend's step. Every catalogue must
+ * carry the key, and every line holding it must interpolate.
  */
 export function zeroRefusalFindings(catalogs) {
   const findings = [];
@@ -164,8 +152,7 @@ export function zeroRefusalFindings(catalogs) {
 }
 
 /**
- * The gate itself. Guarded, because the file also exports its readers: a
- * test that imports them used to run the whole gate on import.
+ * The gate itself, guarded so importing the readers does not run it.
  */
 function main() {
   const quiet = process.argv.includes("--quiet");

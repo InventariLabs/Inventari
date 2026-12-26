@@ -7,20 +7,11 @@ import {
 } from "./lib.mjs";
 
 /**
- * A control with nothing to call it.
+ * A button holding only an SVG is announced as just "button". It needs an
+ * `aria-label`: `title` never shows on touch and some readers skip it.
  *
- * A button whose whole content is an SVG has no text to announce. A screen
- * reader says "button" and stops; a keyboard user tabbing along a row of them
- * cannot tell the reversible action from the one that takes the record off the
- * list. `title` is the usual half-measure — it never appears on a touch screen
- * and some readers skip it — so the name has to be an `aria-label`.
- *
- * The rule used to ask the button what size it had declared. That is the
- * spelling of the mistake, not the mistake: `<Button size="sm">` with a single
- * `<Lock />` inside is exactly as unannounced as `<Button size="icon">`, and
- * eight of them sat on the periods screen without ever entering the candidate
- * set. So the size test is now one half of a union, and the other half reads
- * what the button actually contains.
+ * A candidate is a button declaring an icon size, or one whose content is only
+ * icons whatever its size.
  */
 
 const ICON_SIZES = /size=\{?["']?(icon|iconSm|iconLg)["']?\}?/;
@@ -33,10 +24,8 @@ const HAS_TEXT_CHILD = /leftIcon=|rightIcon=/;
 const EMPTY_EXPRESSION = /\{\s*\}|\{\s*["'`]\s*["'`]\s*\}/g;
 
 /**
- * The children of the opening tag at `index`, or null when it is self-closing.
- *
- * Nested `<Button>`s are counted so a button wrapping another one — a row
- * action inside a card that is itself a button — reads its own children.
+ * The children of the opening tag at `index`, or null when self-closing. Nested
+ * `<Button>`s are counted.
  */
 function childrenOf(text, index, tag) {
   if (tag.endsWith("/>")) return "";
@@ -62,12 +51,8 @@ function childrenOf(text, index, tag) {
 }
 
 /**
- * Everything in `children` that is not tag markup.
- *
- * Walked rather than matched. A regex for "an element" either stops at the
- * first `>` inside an attribute or, made lazy, swallows a `<span>` up to the
- * `/>` of the icon after it — which is how the first run of this rule claimed
- * the language switcher, a button whose visible text sits in that span.
+ * Everything in `children` outside tag markup. Walked, not matched: a regex
+ * stops at a `>` in an attribute or swallows a `<span>` up to the next `/>`.
  */
 function textOutsideTags(children) {
   let out = "";
@@ -93,21 +78,9 @@ const SCAFFOLDING = /[(){}[\],;]|\s+/g;
 const MAX_ALTERNATIVES = 8;
 
 /**
- * Whether the children amount to nothing a reader could hear.
- *
- * The icons go with the markup; anything left — a `{t("…")}` call, a word, an
- * identifier that might resolve to a word — is treated as text.
- *
- * A ternary is read branch by branch rather than as one string, because the
- * commonest icon-only button in this repo is a toggle: `{expanded ?
- * <ChevronUp /> : <ChevronDown />}`. Judged whole it keeps the condition's
- * name and looks like text; judged per branch both sides are empty and it is
- * what it plainly is. The same button written twice, once for each layout,
- * was how this came up — the mobile copy declared an icon size and was
- * caught, the desktop one did not and was not.
- *
- * The rule still claims only what it is sure of: an expression it cannot
- * expand keeps the button out of the findings rather than into them.
+ * Whether the children amount to nothing a reader could hear. A ternary is
+ * judged branch by branch, so an icon toggle is not mistaken for text. An
+ * expression that cannot be expanded keeps the button out of the findings.
  */
 function isIconOnly(children) {
   const bare = textOutsideTags(children).replace(EMPTY_EXPRESSION, "");
@@ -143,9 +116,8 @@ export default {
         considered.add(file.path);
 
         if (HAS_NAME.test(tag)) continue;
-        // The size half keeps the guard it was written with: a button that
-        // declares an icon size and hands its content to `leftIcon` has text
-        // beside the icon. The content half needs no such guess.
+        // A button declaring an icon size may still put text beside a
+        // `leftIcon`; the content test needs no such guess.
         if (!iconOnly && HAS_TEXT_CHILD.test(tag)) continue;
 
         findings.push(`${file.path}:${lineAt(text, index)}`);

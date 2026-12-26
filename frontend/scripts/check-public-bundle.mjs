@@ -2,17 +2,14 @@
 /**
  * The anonymous tree must not reach the application.
  *
- * A page under `/public/` is opened by someone with no account, from a link:
- * an employee ticking off the equipment they hold, say. `App`'s first
- * statement eagerly globs every `module.ts` under `src/modules/`, so a route
- * inside it would hand that reader the whole product: the warehouse, the
- * recipes, the approvals engine, and the API clients and translations of
- * modules whose data they have no right to see.
+ * A page under `/public/` is opened from a link by someone with no account.
+ * `App` eagerly globs every `module.ts`, so a route inside it would hand that
+ * reader the whole product, API clients and translations of modules they may not
+ * see included.
  *
- * `Root.tsx` chooses between `PublicApp` and `App` from the path before
- * either is imported. That separation is invisible in the type checker and in
- * the tests — a single `import` re-joins the two bundles and nothing else
- * would complain — so it is checked here.
+ * `Root.tsx` picks `PublicApp` or `App` from the path before importing either.
+ * One `import` would rejoin the two bundles without type checker or tests
+ * noticing, hence this check.
  *
  * Usage: node scripts/check-public-bundle.mjs
  */
@@ -26,9 +23,9 @@ const ROOT = resolve(import.meta.dirname, "..");
 const SRC = resolve(ROOT, "src");
 
 /**
- * Where the anonymous tree starts, beside each module's declaration of a
- * page. The declarations are found by name: `publicRoutes.ts` collects them
- * with `import.meta.glob`, which the import walk below does not follow.
+ * Where the anonymous tree starts, beside each module's `public.ts`: found by
+ * name, as the import walk does not follow `publicRoutes.ts`'s
+ * `import.meta.glob`.
  */
 const ENTRIES = ["PublicApp.tsx", "publicRoutes.ts"];
 const DECLARATION = /^modules\/[^/]+\/public\.ts$/;

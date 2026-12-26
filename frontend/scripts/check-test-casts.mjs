@@ -2,14 +2,11 @@
 /**
  * check-test-casts.mjs
  *
- * `as unknown as X`, `as any` and `as never` switch the type checker off. In
- * a test that is how a mock keeps a field the API dropped, or a number where
- * the wire sends a string: the screen is tested against a response no server
- * gives, and `tsc` stays green.
+ * `as unknown as X`, `as any` and `as never` in a test let a mock hold a shape
+ * no server sends while `tsc` stays green.
  *
- * A ratchet, not a ban: each file's casts are recorded in
- * `test-casts-baseline.json`; a file's count may fall, never rise, and a new
- * file starts at none. Build mock data with the typed factories in
+ * A ratchet: per-file counts in `test-casts-baseline.json` may fall, never rise,
+ * and a new file starts at none. Build mock data with the typed factories in
  * `src/test/factories/`, then lower the baseline with `--write-baseline`.
  *
  * Modes:

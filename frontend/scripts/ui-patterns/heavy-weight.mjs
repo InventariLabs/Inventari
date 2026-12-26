@@ -1,17 +1,11 @@
 import { classNameOf, lineAt, tagEnd, withoutComments } from "./lib.mjs";
 
 /**
- * The escape hatch, and the price of using it.
- *
- * The rule reads shapes, not intent, so a site where the seven really is the
- * typography table's code treatment gets to say so and stay — the JSX comment
- * form above the element, or the line form below, each carrying a sentence:
+ * The exception, for a site where the weight is the typography table's code
+ * treatment: a sentence-long reason, as a JSX comment above the element or:
  *
  *   // ui-pattern: heavy-weight — the SKU and barcode are codes and the
  *   // monospace bold is the code treatment the typography table keeps
- *
- * The reason has to be a sentence — the same price as `error-message-as-copy`,
- * because a marker nobody had to write a reason for is a mute suppression.
  */
 const MARKER =
   /ui-pattern:\s*heavy-weight\s*[—-]?\s*([^*]*(?:\*(?!\/)[^*]*)*)\*\//;
@@ -78,13 +72,9 @@ export default {
 };
 
 /**
- * Whether the site at `index` carries the marker.
- *
- * The scan runs on the comment-stripped copy, which blanks comments in place
- * rather than removing them — every offset still points at the same character
- * of the original, which is where the reason itself survives. The whole
- * comment has to close (`*` + `/`) for the JSX form: a line marker's reason
- * stops at its own newline, so a short one cannot feed on the code below it.
+ * Whether the site at `index` carries the marker. The scan copy blanks comments
+ * in place, so offsets index the original. The JSX form must close; a line
+ * marker's reason stops at its newline.
  */
 function excused(original, index) {
   const before = original.slice(Math.max(0, index - LOOKBEHIND), index);
