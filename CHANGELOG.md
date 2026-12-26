@@ -289,6 +289,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The user guide says what the screens do where it named buttons, fields or
+  rules the app does not have, and it covers installing Inventari as an app,
+  the phone's scanning bar, adding a customer from a field, tape label sizes
+  and reading a supplier's GS1 code while receiving.
+
 - A thing that is not food is no longer asked about food. The product form
   showed **Shelf life** on a printer, and a screw used in the recipe of a shelf
   got **On the label** with *Allergens not checked yet*. Both now follow the
