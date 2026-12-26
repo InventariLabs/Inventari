@@ -141,7 +141,7 @@
   },
   "orders": {
     "title": "Zamówienia",
-    "search": "Numer, klient, nr zamówienia klienta…",
+    "search": "Numer, klient, nr zam. klienta…",
     "status": "Status",
     "all": "Wszystkie statusy",
     "statuses": {

@@ -13,18 +13,31 @@ import { useHasPermission } from "@/hooks/useHasPermission";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Input } from "@/components/ui/Input";
-import { AccessRefused, missingRequirements } from "@/module-sdk";
+import {
+  AccessRefused,
+  NativeSelect,
+  PHONE_QUERY,
+  PhoneList,
+  PhoneListTop,
+  missingRequirements,
+  useMediaQuery,
+} from "@/module-sdk";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { QueryFailure } from "@/components/ui/QueryResult";
-import ModuleStoreCard from "@/modules/settings/components/ModuleStoreCard";
+import ModuleStoreCard, {
+  ModulePhoneRow,
+} from "@/modules/settings/components/ModuleStoreCard";
 import { ModuleStoreFilters } from "@/modules/settings/components/ModuleStoreFilters";
 import { TypedSlot } from "@/components/Slot";
 import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
 import type { ModuleCategory, ModuleInfo } from "@/types";
 
-type FilterCategory = "all" | "active" | "available" | ModuleCategory;
+type StatusFilter = "all" | "active" | "available";
+
+const isCategory = (id: StatusFilter | ModuleCategory): id is ModuleCategory =>
+  id in CATEGORY_LABEL_KEY;
 
 /** Every taxonomy bucket, in the order the sidebar offers them. */
 const CATEGORY_ORDER: ModuleCategory[] = [
@@ -91,7 +104,7 @@ const CATEGORY_LABEL_KEY: Record<ModuleCategory, string> = {
  */
 export default function AppStore() {
   const { t, i18n } = useTranslation(["common", "modules"]);
-  const { isModuleEnabled, refreshModules, hiddenModules = [] } = useModules();
+  const { isModuleEnabled, refreshModules, hiddenModules } = useModules();
   const {
     data: allAvailableModules = [],
     isLoading,
@@ -111,7 +124,11 @@ export default function AppStore() {
   // A refusal is an answer, not a bounce. The store does not `navigate("/")`,
   // so a manager who follows a link to it sees what was refused and why.
 
-  const [filter, setFilter] = useState<FilterCategory>("all");
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [category, setCategory] = useState<ModuleCategory | "">("");
+  // The module whose row is open in a phone's list.
+  const [openModule, setOpenModule] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
   // `?module=partners` — a screen elsewhere sent the reader here to switch one
@@ -124,6 +141,7 @@ export default function AppStore() {
     if (!requestedModule || searchSeeded.current) return;
     if (availableModules.length === 0) return;
     searchSeeded.current = true;
+    setOpenModule(requestedModule);
     const found = availableModules.find((mod) => mod.name === requestedModule);
     setSearch(found ? moduleLabel(found).name : requestedModule);
   }, [requestedModule, availableModules, moduleLabel]);
@@ -282,17 +300,14 @@ export default function AppStore() {
       )
       .join(", ");
 
-  const filterCategories: { id: FilterCategory; label: string }[] = [
+  const statuses: { id: StatusFilter; label: string }[] = [
     { id: "all", label: t("appStore.filterAll") },
     { id: "active", label: t("appStore.filterActive") },
     { id: "available", label: t("appStore.filterAvailable") },
-    ...CATEGORY_ORDER.filter((category) => presentCategories.has(category)).map(
-      (category) => ({
-        id: category as FilterCategory,
-        label: t(CATEGORY_LABEL_KEY[category]),
-      }),
-    ),
   ];
+  const categories = CATEGORY_ORDER.filter((id) =>
+    presentCategories.has(id),
+  ).map((id) => ({ id, label: t(CATEGORY_LABEL_KEY[id]) }));
 
   // In the order of the names as the tiles show them, which the server's
   // order is not in any language but its own.
@@ -314,18 +329,63 @@ export default function AppStore() {
       if (!haystack.includes(needle)) return false;
     }
 
-    // Category/status filter
-    switch (filter) {
-      case "active":
-        return isEnabled;
-      case "available":
-        return !isEnabled;
-      case "all":
-        return true;
-      default:
-        return (mod.category ?? "other") === filter;
-    }
+    if (category && (mod.category ?? "other") !== category) return false;
+    return status === "all" || isEnabled === (status === "active");
   });
+
+  const shown = filteredModules.length;
+
+  const cardProps = (mod: ModuleInfo) => {
+    const isEnabled = isModuleEnabled(mod.name);
+    const required = missingRequirements(
+      mod.requires,
+      modulesByName,
+      isModuleEnabled,
+    );
+    return {
+      module: mod,
+      isEnabled,
+      isBusy:
+        toggleMutation.isPending &&
+        toggleMutation.variables?.moduleName === mod.name,
+      missingRequirementNames: moduleNames(required),
+      missingCompanionNames: moduleNames(notSwitchedOn(mod.optional_requires)),
+      onToggle: () =>
+        // The module already says what is missing; the press offers to switch
+        // all of it on.
+        !isEnabled && required.length > 0
+          ? setPendingChain({ target: mod, required })
+          : void handleToggle(mod.name, isEnabled, mod.display_name),
+    };
+  };
+
+  const modules =
+    filteredModules.length === 0 ? (
+      <EmptyState
+        icon={Search}
+        title={t("appStore.noResults")}
+        variant="compact"
+      />
+    ) : isPhone ? (
+      <PhoneList>
+        {filteredModules.map((mod) => (
+          <ModulePhoneRow
+            key={mod.name}
+            {...cardProps(mod)}
+            expanded={openModule === mod.name}
+            onOpen={() =>
+              setOpenModule(openModule === mod.name ? null : mod.name)
+            }
+          />
+        ))}
+      </PhoneList>
+    ) : (
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+        {filteredModules.map((mod) => (
+          <ModuleStoreCard key={mod.name} {...cardProps(mod)} />
+        ))}
+      </div>
+    );
 
   if (!isAdmin) {
     return (
@@ -375,68 +435,71 @@ export default function AppStore() {
       />
 
       <div className="flex flex-col lg:flex-row gap-6">
-        {/* Filters: a sidebar on a wide screen, a row of chips on a phone */}
-        <aside className="lg:w-48 shrink-0">
-          <ModuleStoreFilters
-            filters={filterCategories}
-            value={filter}
-            onChange={setFilter}
-            label={t("appStore.filterNav")}
-          />
-        </aside>
+        {!isPhone && (
+          <aside className="lg:w-48 shrink-0">
+            <ModuleStoreFilters
+              filters={[...statuses, ...categories]}
+              value={category || status}
+              onChange={(id) => {
+                setCategory(isCategory(id) ? id : "");
+                setStatus(isCategory(id) ? "all" : id);
+              }}
+              label={t("appStore.filterNav")}
+            />
+          </aside>
+        )}
 
         {/* Main content */}
-        <div className="flex-1 min-w-0 space-y-4">
-          {/* Search */}
-          <Input
-            aria-label={t("appStore.searchPlaceholder")}
-            placeholder={t("appStore.searchPlaceholder")}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            leftIcon={<Search size={16} className="text-on-muted" />}
-          />
-
-          {/* Module grid */}
-          {filteredModules.length === 0 ? (
-            <EmptyState
-              icon={Search}
-              title={t("appStore.noResults")}
-              variant="compact"
+        <div className="flex-1 min-w-0 space-y-2 md:space-y-4">
+          {isPhone ? (
+            <PhoneListTop
+              search={{
+                value: search,
+                onChange: setSearch,
+                placeholder: t("appStore.searchPlaceholder"),
+              }}
+              chips={statuses.map(({ id, label }) => ({
+                key: id,
+                label,
+                active: status === id,
+                onToggle: () => setStatus(id),
+              }))}
+              sheet={{
+                activeCount: category ? 1 : 0,
+                onClear: () => {
+                  setStatus("all");
+                  setCategory("");
+                },
+                children: (
+                  <NativeSelect
+                    label={t("appStore.category")}
+                    value={category}
+                    onChange={(e) =>
+                      setCategory(e.target.value as ModuleCategory | "")
+                    }
+                  >
+                    <option value="">{t("appStore.filterAll")}</option>
+                    {categories.map(({ id, label }) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                ),
+              }}
+              summary={t("appStore.moduleCount", { count: shown })}
             />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-              {filteredModules.map((mod) => {
-                const isEnabled = isModuleEnabled(mod.name);
-                const required = missingRequirements(
-                  mod.requires,
-                  modulesByName,
-                  isModuleEnabled,
-                );
-                return (
-                  <ModuleStoreCard
-                    key={mod.name}
-                    module={mod}
-                    isEnabled={isEnabled}
-                    isBusy={
-                      toggleMutation.isPending &&
-                      toggleMutation.variables?.moduleName === mod.name
-                    }
-                    missingRequirementNames={moduleNames(required)}
-                    missingCompanionNames={moduleNames(
-                      notSwitchedOn(mod.optional_requires),
-                    )}
-                    onToggle={() =>
-                      // The card already says what is missing; the press
-                      // offers to switch all of it on.
-                      !isEnabled && required.length > 0
-                        ? setPendingChain({ target: mod, required })
-                        : handleToggle(mod.name, isEnabled, mod.display_name)
-                    }
-                  />
-                );
-              })}
-            </div>
+            <Input
+              aria-label={t("appStore.searchPlaceholder")}
+              placeholder={t("appStore.searchPlaceholder")}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              leftIcon={<Search size={16} className="text-on-muted" />}
+            />
           )}
+
+          {modules}
 
           {/* Cards contributed through `settings_module_card` hang on this page. */}
           <TypedSlot name="settings_module_card" data={EMPTY_SLOT_DATA} />

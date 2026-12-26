@@ -13,10 +13,12 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { QueryResult } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import {
-  TableOrCards,
   ActionBar,
   PageActions,
   PHONE_QUERY,
+  PhoneList,
+  PhoneListRow,
+  PhoneListTop,
   useMediaQuery,
 } from "@/module-sdk";
 import { useAiPurposes } from "@/modules/settings/hooks/useAiConnections";
@@ -234,14 +236,18 @@ export default function UnlinkedIngredientsPage() {
     />
   );
 
+  const amount = (ingredient: UnlinkedIngredient) =>
+    `${fmtQty(Number(ingredient.quantity))}${
+      ingredient.uom_symbol ? ` ${unitLabel(t, ingredient.uom_symbol)}` : ""
+    }`;
+
   const ingredientText = (ingredient: UnlinkedIngredient) => (
     <>
       <span className="block text-sm font-semibold text-on">
         {ingredient.name}
       </span>
       <span className="block text-xs text-on-muted tabular-nums">
-        {fmtQty(Number(ingredient.quantity))}
-        {ingredient.uom_symbol ? ` ${unitLabel(t, ingredient.uom_symbol)}` : ""}
+        {amount(ingredient)}
       </span>
     </>
   );
@@ -249,7 +255,7 @@ export default function UnlinkedIngredientsPage() {
   const recipeLink = (ingredient: UnlinkedIngredient) => (
     <Link
       to={`/recipes/${ingredient.recipe_id}`}
-      className="text-sm text-on-primary hover:underline"
+      className="text-on-primary hover:underline"
     >
       {ingredient.recipe_name}
     </Link>
@@ -277,7 +283,9 @@ export default function UnlinkedIngredientsPage() {
         {rowCheckbox(ingredient)}
       </td>
       <td className="py-2.5 pr-4 align-middle">{ingredientText(ingredient)}</td>
-      <td className="py-2.5 pr-4 align-middle">{recipeLink(ingredient)}</td>
+      <td className="py-2.5 pr-4 align-middle text-sm">
+        {recipeLink(ingredient)}
+      </td>
       <td className="py-2.5 pr-4 align-middle">{proposalText(ingredient)}</td>
       <td className="py-2.5 pr-4 align-middle text-right">
         {canWrite && <RowLinkButton ingredient={ingredient} />}
@@ -285,16 +293,36 @@ export default function UnlinkedIngredientsPage() {
     </tr>
   );
 
-  const renderCard = (ingredient: UnlinkedIngredient) => (
-    <li key={ingredient.id} className="flex items-start gap-1 p-2">
-      {rowCheckbox(ingredient)}
-      <div className="row-name flex-1 space-y-1 py-2 pr-2">
-        {ingredientText(ingredient)}
-        <div>{recipeLink(ingredient)}</div>
+  const renderPhoneRow = (ingredient: UnlinkedIngredient) => (
+    <PhoneListRow
+      key={ingredient.id}
+      title={ingredient.name}
+      selection={
+        canWrite && proposals[ingredient.id]
+          ? {
+              checked: selected.has(ingredient.id),
+              onChange: () => toggleOne(ingredient.id),
+              label: t("linking.select_row", { name: ingredient.name }),
+            }
+          : undefined
+      }
+      // The names stay in one column when only some rows can be ticked.
+      leading={
+        hasProposals && !proposals[ingredient.id] ? (
+          <span className="w-8 shrink-0" />
+        ) : undefined
+      }
+    >
+      <p className="mt-0.5 text-xs text-on-muted">
+        <span className="tabular-nums">{amount(ingredient)}</span>
+        {" · "}
+        {recipeLink(ingredient)}
+      </p>
+      <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-2">
         {proposalText(ingredient)}
         {canWrite && <RowLinkButton ingredient={ingredient} />}
       </div>
-    </li>
+    </PhoneListRow>
   );
 
   const selectAll = (label?: string) => (
@@ -309,8 +337,13 @@ export default function UnlinkedIngredientsPage() {
     />
   );
 
+  const summary =
+    proposedItems.length > 0
+      ? t("linking.proposed_count", { count: proposedItems.length })
+      : t("linking.no_proposals_hint");
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 motion-reduce:animate-none">
+    <div className="space-y-2 md:space-y-6 animate-in fade-in duration-300 motion-reduce:animate-none">
       {!canWrite && <ReadOnlyNotice module="recipes" />}
       <QueryResult query={unlinkedQuery}>
         {(data) =>
@@ -332,54 +365,61 @@ export default function UnlinkedIngredientsPage() {
             )
           ) : (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-on-muted">
-                  {proposedItems.length > 0
-                    ? t("linking.proposed_count", {
-                        count: proposedItems.length,
-                      })
-                    : t("linking.no_proposals_hint")}
-                </p>
-                {linkingIsDue ? (
-                  <ActionBar
-                    next={{
-                      id: "approve",
-                      label: t("linking.approve_selected", {
-                        selected: selectedCount,
-                      }),
-                      onClick: handleApprove,
-                      disabled:
-                        selectedCount === 0 || bulkLinkMutation.isPending,
-                      isLoading: bulkLinkMutation.isPending,
-                    }}
-                    second={{
-                      id: "suggest",
-                      label: isSuggesting
-                        ? t("linking.suggesting")
-                        : t("linking.suggest"),
-                      onClick: runSuggest,
-                      disabled: isSuggesting || nothingToMatch,
-                      isLoading: isSuggesting,
-                    }}
-                  />
-                ) : canWrite ? (
-                  <Button
-                    onClick={handleApprove}
-                    disabled={selectedCount === 0 || bulkLinkMutation.isPending}
-                    leftIcon={
-                      bulkLinkMutation.isPending ? (
-                        <Loader2 size={16} className="animate-spin" />
-                      ) : (
-                        <Link2 size={16} />
-                      )
-                    }
-                  >
-                    {t("linking.approve_selected", { selected: selectedCount })}
-                  </Button>
-                ) : null}
-              </div>
-              <TableOrCards
-                table={
+              {isPhone ? (
+                <>
+                  <PhoneListTop summary={summary} />
+                  {linkingIsDue && (
+                    <ActionBar
+                      next={{
+                        id: "approve",
+                        label: t("linking.approve_selected", {
+                          selected: selectedCount,
+                        }),
+                        onClick: handleApprove,
+                        disabled:
+                          selectedCount === 0 || bulkLinkMutation.isPending,
+                        isLoading: bulkLinkMutation.isPending,
+                      }}
+                      second={{
+                        id: "suggest",
+                        label: isSuggesting
+                          ? t("linking.suggesting")
+                          : t("linking.suggest"),
+                        onClick: runSuggest,
+                        disabled: isSuggesting || nothingToMatch,
+                        isLoading: isSuggesting,
+                      }}
+                    />
+                  )}
+                  {linkingIsDue && selectAll(t("linking.select_all"))}
+                  <PhoneList aria-label={t("linking.table_caption")}>
+                    {data.items.map(renderPhoneRow)}
+                  </PhoneList>
+                </>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm text-on-muted">{summary}</p>
+                    {canWrite && (
+                      <Button
+                        onClick={handleApprove}
+                        disabled={
+                          selectedCount === 0 || bulkLinkMutation.isPending
+                        }
+                        leftIcon={
+                          bulkLinkMutation.isPending ? (
+                            <Loader2 size={16} className="animate-spin" />
+                          ) : (
+                            <Link2 size={16} />
+                          )
+                        }
+                      >
+                        {t("linking.approve_selected", {
+                          selected: selectedCount,
+                        })}
+                      </Button>
+                    )}
+                  </div>
                   <div className="relative rounded-xl border border-border bg-surface-card overflow-x-auto">
                     <table className="w-full text-sm">
                       <caption className="sr-only">
@@ -419,23 +459,8 @@ export default function UnlinkedIngredientsPage() {
                       <tbody>{data.items.map(renderRow)}</tbody>
                     </table>
                   </div>
-                }
-                cards={
-                  <div className="rounded-xl border border-border bg-surface-card">
-                    {proposedItems.length > 0 && (
-                      <div className="border-b border-border px-4 py-1">
-                        {selectAll(t("linking.select_all"))}
-                      </div>
-                    )}
-                    <ul
-                      aria-label={t("linking.table_caption")}
-                      className="divide-y divide-border"
-                    >
-                      {data.items.map(renderCard)}
-                    </ul>
-                  </div>
-                }
-              />
+                </>
+              )}
             </>
           )
         }

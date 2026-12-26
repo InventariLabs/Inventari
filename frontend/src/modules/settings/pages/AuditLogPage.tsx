@@ -14,7 +14,7 @@
  * in tooltips and in CSV export (audit log must stay precise even
  * when names mutate).
  */
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isUnreachableError } from "@/lib/errors";
 import { downloadCsv, toCsv } from "@/lib/csv";
@@ -30,7 +30,6 @@ import { useListedPermissionLabel } from "@/modules/shared/hooks/permissionLabel
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
 import { useUoms } from "@/modules/shared/hooks/useUoms";
 import { useKeysetPaging } from "@/hooks/useKeysetPaging";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import {
   useAuditLog,
@@ -56,7 +55,7 @@ import { formatDateTime } from "@/utils/helpers";
 import {
   AuditActor,
   AuditDetail,
-  AuditLogEntryCard,
+  AuditPhoneRow,
   AuditTarget,
   apiKeyActor,
   importFileOf,
@@ -70,7 +69,14 @@ import {
   placeTitle,
   withReadablePlaces,
 } from "@/modules/settings/utils/auditPlaces";
-import { useLocationsById } from "@/module-sdk";
+import {
+  PHONE_QUERY,
+  PageActions,
+  PhoneList,
+  PhoneListTop,
+  useLocationsById,
+  useMediaQuery,
+} from "@/module-sdk";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import type { AuditActorFilter } from "@/lib/api/auditLog";
 
@@ -305,24 +311,20 @@ function useAuditFilterLookups() {
   };
 }
 
+/** Whose entries a phone lists, one tap away. */
+const ACTOR_CHIPS: {
+  value: AuditActorFilter | "";
+  label: (t: (key: string) => string) => string;
+}[] = [
+  { value: "", label: (t) => t("settings.audit.actor.everyone") },
+  { value: "human", label: (t) => t("settings.audit.actor.people") },
+  { value: "api_key", label: (t) => t("settings.audit.actor.apiKeys") },
+];
+
 export default function AuditLogPage() {
   const { t } = useTranslation("common");
-  /**
-   * One entry, one shape per viewport. Five columns in a horizontal scroller
-   * left "Target" and "Details" off a 390px screen — the answer this page is
-   * opened for — and an entry reads whole or not at all. Rendered exactly once
-   * per viewport size (useMediaQuery), which keeps the desktop markup
-   * unchanged and testable in jsdom.
-   */
-  const isNarrow = useMediaQuery("(max-width: 767px)");
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const { setHeader } = useModulePageHeader();
-
-  useEffect(() => {
-    setHeader({
-      title: t("settings.audit.title"),
-      subtitle: t("settings.audit.subtitle"),
-    });
-  }, [setHeader, t]);
 
   const [targetType, setTargetType] = useState<string>("");
   const [userId, setUserId] = useState<string>("");
@@ -338,6 +340,9 @@ export default function AuditLogPage() {
   // so that the size of a product's nutrition document stops deciding the
   // height of the row it changed.
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+
+  // A phone's list opens one row at a time.
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const { targetTypes, members, lookupError, retryLookups } =
     useAuditFilterLookups();
@@ -478,10 +483,40 @@ export default function AuditLogPage() {
       return next;
     });
 
-  const onExport = () => {
+  const onExport = useCallback(() => {
     // The file is dated the day the reader took it out, in their own zone.
     downloadCsv(auditLogCsv(rows), `audit-log-${getTodayFilename()}.csv`);
-  };
+  }, [rows]);
+
+  useEffect(() => {
+    setHeader({
+      title: t("settings.audit.title"),
+      subtitle: t("settings.audit.subtitle"),
+      // Wider screens have both beside the filters.
+      actions: (
+        <PageActions
+          actions={[
+            {
+              id: "refresh",
+              label: t("actions.refresh"),
+              icon: <RefreshCw size={16} />,
+              only: "phone",
+              disabled: isLoading,
+              onSelect: () => void refetch(),
+            },
+            {
+              id: "export",
+              label: t("settings.audit.exportCsv"),
+              icon: <Download size={16} />,
+              only: "phone",
+              disabled: rows.length === 0,
+              onSelect: onExport,
+            },
+          ]}
+        />
+      ),
+    });
+  }, [setHeader, t, isLoading, refetch, rows.length, onExport]);
 
   const onCopy = async (uuid: string) => {
     if (await copyTextOrExplain(uuid, t("common:copy.failed"))) {
@@ -489,147 +524,187 @@ export default function AuditLogPage() {
     }
   };
 
-  return (
-    <div className="space-y-4">
-      <Card className="p-4">
-        {/* The controls carry their own labels (UI_GUIDELINES §2.10): a
-            hand-rolled label beside the field spaces itself, and the three
-            here each sat a different distance above their control. */}
-        <div className="flex flex-wrap items-end gap-3">
-          <NativeSelect
-            label={t("settings.audit.targetType")}
-            wrapperClassName="w-full sm:w-48"
-            value={targetType}
-            onChange={(e) => setTargetType(e.target.value)}
-          >
-            <option value="">{t("settings.audit.anyTarget")}</option>
-            {targetTypes.map((tt) => (
-              <option key={tt} value={tt}>
-                {targetTypeLabel(tt, t)}
-              </option>
-            ))}
-          </NativeSelect>
-          <NativeSelect
-            label={t("settings.audit.userId")}
-            wrapperClassName="w-full sm:w-56"
-            value={userId}
-            onChange={(e) => setUserId(e.target.value)}
-          >
-            <option value="">{t("settings.audit.allUsers")}</option>
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.email ?? m.name}
-              </option>
-            ))}
-          </NativeSelect>
-          {/* The journal answers two questions with one list: what the
-              organisation did, and what its machine credentials did. An
-              administrator who revoked a key on suspicion of a leak reads
-              the second. */}
-          <NativeSelect
-            label={t("settings.audit.actor.label")}
-            wrapperClassName="w-full sm:w-44"
-            value={actor}
-            onChange={(e) => setActor(e.target.value as AuditActorFilter | "")}
-          >
-            <option value="">{t("settings.audit.actor.everyone")}</option>
-            <option value="human">{t("settings.audit.actor.people")}</option>
-            <option value="api_key">{t("settings.audit.actor.apiKeys")}</option>
-          </NativeSelect>
-          {/* A filter names a range, so "last week" earns its place here —
-              see UI_GUIDELINES §2.8 on presets. */}
-          {/* A range needs both ends: `since` alone can answer
-              "everything after Tuesday" but never "what happened that
-              afternoon". */}
-          <DateInput
-            label={t("settings.audit.since")}
-            value={since}
-            onChange={setSince}
-            presets={["minus1Week", "minus1Month"]}
-            wrapperClassName="w-full sm:w-44"
-          />
-          <DateInput
-            label={t("settings.audit.until")}
-            value={until}
-            onChange={setUntil}
-            presets={["today", "yesterday"]}
-            wrapperClassName="w-full sm:w-44"
-          />
-          <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
-            <Button
-              variant="outline"
-              className="flex-1 sm:flex-none"
-              onClick={() => void refetch()}
-              disabled={isLoading}
-              leftIcon={<RefreshCw size={16} />}
-            >
-              {t("actions.refresh")}
-            </Button>
-            <Button
-              variant="outline"
-              className="flex-1 whitespace-nowrap sm:flex-none"
-              onClick={onExport}
-              disabled={rows.length === 0}
-              leftIcon={<Download size={16} />}
-            >
-              {t("settings.audit.exportCsv")}
-            </Button>
-          </div>
-        </div>
-        {lookupError != null && (
-          <div className="mt-3">
-            <InlineQueryError
-              error={lookupError}
-              message={
-                isUnreachableError(lookupError)
-                  ? undefined
-                  : t("settings.audit.filtersLoadFailed")
-              }
-              onRetry={retryLookups}
-            />
-          </div>
-        )}
-      </Card>
+  const recordFields = (
+    <>
+      <NativeSelect
+        label={t("settings.audit.targetType")}
+        wrapperClassName="w-full sm:w-48"
+        value={targetType}
+        onChange={(e) => setTargetType(e.target.value)}
+      >
+        <option value="">{t("settings.audit.anyTarget")}</option>
+        {targetTypes.map((tt) => (
+          <option key={tt} value={tt}>
+            {targetTypeLabel(tt, t)}
+          </option>
+        ))}
+      </NativeSelect>
+      <NativeSelect
+        label={t("settings.audit.userId")}
+        wrapperClassName="w-full sm:w-56"
+        value={userId}
+        onChange={(e) => setUserId(e.target.value)}
+      >
+        <option value="">{t("settings.audit.allUsers")}</option>
+        {members.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.email ?? m.name}
+          </option>
+        ))}
+      </NativeSelect>
+    </>
+  );
+  const dateFields = (
+    <>
+      {/* Both ends: "since" alone cannot answer what happened that
+          afternoon. */}
+      <DateInput
+        label={t("settings.audit.since")}
+        value={since}
+        onChange={setSince}
+        presets={["minus1Week", "minus1Month"]}
+        wrapperClassName="w-full sm:w-44"
+      />
+      <DateInput
+        label={t("settings.audit.until")}
+        value={until}
+        onChange={setUntil}
+        presets={["today", "yesterday"]}
+        wrapperClassName="w-full sm:w-44"
+      />
+    </>
+  );
+  const lookupNotice = lookupError != null && (
+    <InlineQueryError
+      error={lookupError}
+      message={
+        isUnreachableError(lookupError)
+          ? undefined
+          : t("settings.audit.filtersLoadFailed")
+      }
+      onRetry={retryLookups}
+    />
+  );
+  // What stands in the rows' place while there are none to show.
+  const placeholder = isLoading ? (
+    <div className="p-8 text-center text-sm text-on-muted">
+      {t("messages.loading")}
+    </div>
+  ) : isError ? (
+    <QueryFailure
+      error={error}
+      title={t("settings.audit.loadFailed")}
+      onRetry={() => void refetch()}
+    />
+  ) : rows.length === 0 ? (
+    <div className="p-8 text-center text-sm text-on-muted">
+      <History size={28} className="mx-auto mb-2 opacity-40" />
+      {hasFilters
+        ? t("settings.audit.empty")
+        : t("settings.audit.emptyNoFilters")}
+    </div>
+  ) : null;
 
-      <Card className="p-0 overflow-hidden">
-        {isLoading ? (
-          <div className="p-8 text-center text-sm text-on-muted">
-            {t("messages.loading")}
-          </div>
-        ) : isError ? (
-          <QueryFailure
-            error={error}
-            title={t("settings.audit.loadFailed")}
-            onRetry={() => void refetch()}
+  return (
+    <div className="space-y-2 md:space-y-4">
+      {isPhone ? (
+        <>
+          <PhoneListTop
+            chips={ACTOR_CHIPS.map(({ value, label }) => ({
+              key: value || "everyone",
+              label: label(t),
+              active: actor === value,
+              onToggle: () => setActor(value),
+            }))}
+            sheet={{
+              activeCount: [targetType, userId, since, until].filter(Boolean)
+                .length,
+              onClear: () => {
+                setTargetType("");
+                setUserId("");
+                setActor("");
+                setSince("");
+                setUntil("");
+              },
+              children: (
+                <>
+                  {recordFields}
+                  {dateFields}
+                  {lookupNotice}
+                </>
+              ),
+            }}
           />
-        ) : rows.length === 0 ? (
-          <div className="p-8 text-center text-sm text-on-muted">
-            <History size={28} className="mx-auto mb-2 opacity-40" />
-            {hasFilters
-              ? t("settings.audit.empty")
-              : t("settings.audit.emptyNoFilters")}
-          </div>
-        ) : (
-          <>
-            {isNarrow ? (
-              <div className="flex flex-col gap-3 p-3">
-                {rows.map((r) => (
-                  <AuditLogEntryCard
-                    key={r.id}
-                    row={r}
-                    changes={changesOf(r)}
-                    actionVariant={ACTION_VARIANT[r.action] ?? "outline"}
-                    actionLabel={actionLabel(r.action, t, r)}
-                    expanded={expanded.has(r.id)}
-                    onToggle={() => toggleExpanded(r.id)}
-                    onCopy={onCopy}
-                    t={t}
-                    titles={titlesOf(r)}
-                    title={titleOf(r)}
-                  />
-                ))}
+          {placeholder ?? (
+            <PhoneList>
+              {rows.map((r) => (
+                <AuditPhoneRow
+                  key={r.id}
+                  row={r}
+                  changes={changesOf(r)}
+                  actionVariant={ACTION_VARIANT[r.action] ?? "outline"}
+                  actionLabel={actionLabel(r.action, t, r)}
+                  expanded={openId === r.id}
+                  onToggle={() => setOpenId(openId === r.id ? null : r.id)}
+                  onCopy={onCopy}
+                  t={t}
+                  titles={titlesOf(r)}
+                  title={titleOf(r)}
+                />
+              ))}
+            </PhoneList>
+          )}
+        </>
+      ) : (
+        <>
+          <Card className="p-4">
+            <div className="flex flex-wrap items-end gap-3">
+              {recordFields}
+              {/* What the organization did, or what its machine credentials
+                  did. */}
+              <NativeSelect
+                label={t("settings.audit.actor.label")}
+                wrapperClassName="w-full sm:w-44"
+                value={actor}
+                onChange={(e) =>
+                  setActor(e.target.value as AuditActorFilter | "")
+                }
+              >
+                <option value="">{t("settings.audit.actor.everyone")}</option>
+                <option value="human">
+                  {t("settings.audit.actor.people")}
+                </option>
+                <option value="api_key">
+                  {t("settings.audit.actor.apiKeys")}
+                </option>
+              </NativeSelect>
+              {dateFields}
+              <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
+                <Button
+                  variant="outline"
+                  className="flex-1 sm:flex-none"
+                  onClick={() => void refetch()}
+                  disabled={isLoading}
+                  leftIcon={<RefreshCw size={16} />}
+                >
+                  {t("actions.refresh")}
+                </Button>
+                <Button
+                  variant="outline"
+                  className="flex-1 whitespace-nowrap sm:flex-none"
+                  onClick={onExport}
+                  disabled={rows.length === 0}
+                  leftIcon={<Download size={16} />}
+                >
+                  {t("settings.audit.exportCsv")}
+                </Button>
               </div>
-            ) : (
+            </div>
+            {lookupNotice && <div className="mt-3">{lookupNotice}</div>}
+          </Card>
+
+          <Card className="p-0 overflow-hidden">
+            {placeholder ?? (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-surface-raised border-b border-border">
@@ -694,9 +769,9 @@ export default function AuditLogPage() {
                 </table>
               </div>
             )}
-          </>
-        )}
-      </Card>
+          </Card>
+        </>
+      )}
 
       {/* The error card replaces the rows, so a count of rows or a pager
           over them would describe what is not there. */}

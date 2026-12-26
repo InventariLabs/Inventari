@@ -7,12 +7,17 @@ import {
   EmptyState,
   Input,
   NativeSelect,
+  PHONE_QUERY,
   Pagination,
+  PhoneList,
+  PhoneListRow,
+  PhoneListTop,
   QueryResult,
   ReadOnlyNotice,
   buttonVariants,
   formatDateInZone,
   useCanWrite,
+  useMediaQuery,
   useModulePageHeader,
   useOrganizationTimezone,
   PageActions,
@@ -28,10 +33,11 @@ export default function BookingsPage() {
   const { setHeader } = useModulePageHeader();
   const timezone = useOrganizationTimezone();
   const canWrite = useCanWrite("rentals");
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [offset, setOffset] = useState(0);
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const partnerId = params.get("partner_id") ?? undefined;
   const itemId = params.get("item_id") ?? undefined;
   const filtered = Boolean(search.trim() || status || partnerId || itemId);
@@ -65,49 +71,93 @@ export default function BookingsPage() {
     });
   }, [setHeader, t, canWrite]);
 
+  const onSearch = (value: string) => {
+    setOffset(0);
+    setSearch(value);
+  };
+  const statusField = (
+    <NativeSelect
+      label={t("bookings.status")}
+      value={status}
+      onChange={(event) => {
+        setOffset(0);
+        setStatus(event.target.value);
+      }}
+    >
+      <option value="">{t("bookings.all")}</option>
+      <option value="RESERVED">{t("status.reserved")}</option>
+      <option value="PICKED_UP">{t("status.picked_up")}</option>
+      <option value="RETURNED">{t("status.returned")}</option>
+      <option value="CANCELLED">{t("status.cancelled")}</option>
+    </NativeSelect>
+  );
+  const period = (booking: { starts_at: string; ends_at: string }) => {
+    const moment = (at: string) =>
+      `${formatDateInZone(at, timezone)} ${formatDateInZone(at, timezone, {
+        variant: "time",
+      })}`;
+    return `${moment(booking.starts_at)} – ${moment(booking.ends_at)}`;
+  };
+  // Another screen's link narrows the list to one partner or unit.
+  const linkedTo = itemId
+    ? t("bookings.itemFilter")
+    : partnerId
+      ? t("bookings.partnerFilter")
+      : null;
+  const total = bookings.data?.total;
+  const noneYet = !filtered && bookings.isSuccess && total === 0;
+
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-2 md:gap-5">
       <ReadOnlyNotice module="rentals" />
-      {partnerId || itemId ? (
+      {isPhone && !noneYet ? (
+        <PhoneListTop
+          search={{
+            value: search,
+            onChange: onSearch,
+            placeholder: t("bookings.search"),
+            maxLength: 200,
+          }}
+          sheet={{
+            activeCount: [status, linkedTo].filter(Boolean).length,
+            onClear: () => {
+              setOffset(0);
+              setStatus("");
+              setParams({});
+            },
+            children: statusField,
+          }}
+          summary={
+            total === undefined
+              ? undefined
+              : linkedTo
+                ? `${linkedTo}: ${total}`
+                : t("bookings.count", { count: total })
+          }
+        />
+      ) : null}
+      {!isPhone && linkedTo ? (
         <div className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-raised px-3 py-2 text-sm">
-          <span>
-            {itemId ? t("bookings.itemFilter") : t("bookings.partnerFilter")}
-          </span>
+          <span>{linkedTo}</span>
           <Link to="/rentals/bookings" className="text-on-primary underline">
             {t("bookings.clearFilter")}
           </Link>
         </div>
       ) : null}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="min-w-0 sm:flex-1 sm:basis-64">
-          <Input
-            type="search"
-            label={t("bookings.search")}
-            value={search}
-            maxLength={200}
-            onChange={(event) => {
-              setOffset(0);
-              setSearch(event.target.value);
-            }}
-          />
+      {!isPhone && (
+        <div className="flex items-end gap-3">
+          <div className="min-w-0 flex-1 basis-64">
+            <Input
+              type="search"
+              label={t("bookings.search")}
+              value={search}
+              maxLength={200}
+              onChange={(event) => onSearch(event.target.value)}
+            />
+          </div>
+          <div className="w-48">{statusField}</div>
         </div>
-        <div className="w-full sm:w-48">
-          <NativeSelect
-            label={t("bookings.status")}
-            value={status}
-            onChange={(event) => {
-              setOffset(0);
-              setStatus(event.target.value);
-            }}
-          >
-            <option value="">{t("bookings.all")}</option>
-            <option value="RESERVED">{t("status.reserved")}</option>
-            <option value="PICKED_UP">{t("status.picked_up")}</option>
-            <option value="RETURNED">{t("status.returned")}</option>
-            <option value="CANCELLED">{t("status.cancelled")}</option>
-          </NativeSelect>
-        </div>
-      </div>
+      )}
 
       <QueryResult query={bookings}>
         {(page) => (
@@ -142,6 +192,30 @@ export default function BookingsPage() {
                     : t("bookings.emptyHintReadOnly")
                 }
               />
+            ) : isPhone ? (
+              <PhoneList>
+                {page.items.map((booking) => (
+                  <PhoneListRow
+                    key={booking.id}
+                    title={booking.borrower_name}
+                    to={`/rentals/bookings/${booking.id}`}
+                    badges={
+                      <BookingStateBadge
+                        status={booking.status}
+                        isLate={booking.is_late}
+                        lateMinutes={booking.late_minutes}
+                      />
+                    }
+                  >
+                    <div className="mt-0.5 text-xs text-on-muted">
+                      {booking.summary && (
+                        <p className="break-words">{booking.summary}</p>
+                      )}
+                      <p>{period(booking)}</p>
+                    </div>
+                  </PhoneListRow>
+                ))}
+              </PhoneList>
             ) : (
               <div className="overflow-hidden rounded-xl border border-border bg-surface-card">
                 {page.items.map((booking) => (
@@ -159,15 +233,7 @@ export default function BookingsPage() {
                       </span>
                     </div>
                     <span className="text-sm text-on-secondary">
-                      {formatDateInZone(booking.starts_at, timezone)}{" "}
-                      {formatDateInZone(booking.starts_at, timezone, {
-                        variant: "time",
-                      })}
-                      {" – "}
-                      {formatDateInZone(booking.ends_at, timezone)}{" "}
-                      {formatDateInZone(booking.ends_at, timezone, {
-                        variant: "time",
-                      })}
+                      {period(booking)}
                     </span>
                     <BookingStateBadge
                       status={booking.status}

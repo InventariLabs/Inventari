@@ -135,7 +135,7 @@
   },
   "orders": {
     "title": "Aufträge",
-    "search": "Nummer, Kunde, Kundenreferenz…",
+    "search": "Nummer, Kunde, Referenz…",
     "status": "Status",
     "all": "Alle Status",
     "statuses": {

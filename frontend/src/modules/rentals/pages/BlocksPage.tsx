@@ -3,11 +3,16 @@ import { useTranslation } from "react-i18next";
 import { Plus, Trash2, Wrench } from "lucide-react";
 
 import {
+  ActionMenu,
   Button,
   ConfirmDialog,
   EmptyState,
   Input,
   NativeSelect,
+  PHONE_QUERY,
+  PhoneList,
+  PhoneListRow,
+  PhoneListTop,
   QueryResult,
   ReadOnlyNotice,
   Sheet,
@@ -19,12 +24,13 @@ import {
   extractApiErrorRows,
   formatDateInZone,
   useCanWrite,
+  useMediaQuery,
   useModulePageHeader,
   useOrganizationTimezone,
   PageActions,
 } from "@/module-sdk";
 
-import type { AssetOption } from "../api/rentals";
+import type { AssetOption, Block } from "../api/rentals";
 import { ChoicesFailed } from "../components/ChoicesFailed";
 import { DateTimeField } from "../components/DateTimeField";
 import {
@@ -70,6 +76,7 @@ export default function BlocksPage() {
   const { setHeader } = useModulePageHeader();
   const timezone = useOrganizationTimezone();
   const canWrite = useCanWrite("rentals");
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const units = useUnitNames();
   const assets = useRentalAssets("");
   const blocks = useBlocks({ limit: 100 });
@@ -101,68 +108,104 @@ export default function BlocksPage() {
     });
   }, [setHeader, t, canWrite]);
 
+  const nameOf = (block: Block) =>
+    units.label(block.item_id, {
+      name: block.item_name,
+      serial_number: block.item_serial_number,
+    });
+  const datesOf = (block: Block) =>
+    `${formatDateInZone(block.starts_at, timezone)} – ${formatDateInZone(block.ends_at, timezone)}`;
+
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-2 md:gap-5">
       <ReadOnlyNotice module="rentals" />
       {assets.isError ? <ChoicesFailed choices={[assets]} /> : null}
-      <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
-        <h2 className="border-b border-border px-4 py-3.5 text-base font-semibold">
-          {t("blocks.title")}
-        </h2>
+      {isPhone ? (
         <QueryResult query={blocks}>
           {(page) =>
             page.items.length === 0 ? (
               <EmptyState
                 variant="compact"
-                className="rounded-none border-0 shadow-none"
                 icon={Wrench}
                 title={t("blocks.empty")}
                 description={t("blocks.emptyHint")}
               />
             ) : (
-              page.items.map((block) => {
-                const name = units.label(block.item_id, {
-                  name: block.item_name,
-                  serial_number: block.item_serial_number,
-                });
-                return (
-                  <div
-                    key={block.id}
-                    className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5 last:border-b-0"
-                  >
-                    <div className="min-w-0 flex-1 basis-56">
-                      <span className="block text-sm font-semibold">
-                        {name}
-                      </span>
-                      <span className="block text-sm text-on-muted">
-                        {block.reason}
-                      </span>
-                    </div>
-                    <span className="text-sm text-on-secondary">
-                      {formatDateInZone(block.starts_at, timezone)} –{" "}
-                      {formatDateInZone(block.ends_at, timezone)}
-                    </span>
-                    <span className="rounded-full bg-surface-raised px-2.5 py-1 text-xs font-medium text-on-secondary">
-                      {t(SOURCE_KEYS[block.source])}
-                    </span>
-                    {canWrite ? (
-                      <Button
-                        type="button"
-                        variant="ghostDanger"
-                        size="icon"
-                        aria-label={t("blocks.deleteNamed", { name })}
-                        onClick={() => setToDelete({ id: block.id, name })}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    ) : null}
-                  </div>
-                );
-              })
+              <>
+                <PhoneListTop
+                  summary={t("blocks.count", { count: page.total })}
+                />
+                <PhoneList>
+                  {page.items.map((block) => (
+                    <BlockPhoneRow
+                      key={block.id}
+                      block={block}
+                      name={nameOf(block)}
+                      dates={datesOf(block)}
+                      onDelete={canWrite ? setToDelete : undefined}
+                    />
+                  ))}
+                </PhoneList>
+              </>
             )
           }
         </QueryResult>
-      </section>
+      ) : (
+        <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
+          <h2 className="border-b border-border px-4 py-3.5 text-base font-semibold">
+            {t("blocks.title")}
+          </h2>
+          <QueryResult query={blocks}>
+            {(page) =>
+              page.items.length === 0 ? (
+                <EmptyState
+                  variant="compact"
+                  className="rounded-none border-0 shadow-none"
+                  icon={Wrench}
+                  title={t("blocks.empty")}
+                  description={t("blocks.emptyHint")}
+                />
+              ) : (
+                page.items.map((block) => {
+                  const name = nameOf(block);
+                  return (
+                    <div
+                      key={block.id}
+                      className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5 last:border-b-0"
+                    >
+                      <div className="min-w-0 flex-1 basis-56">
+                        <span className="block text-sm font-semibold">
+                          {name}
+                        </span>
+                        <span className="block text-sm text-on-muted">
+                          {block.reason}
+                        </span>
+                      </div>
+                      <span className="text-sm text-on-secondary">
+                        {datesOf(block)}
+                      </span>
+                      <span className="rounded-full bg-surface-raised px-2.5 py-1 text-xs font-medium text-on-secondary">
+                        {t(SOURCE_KEYS[block.source])}
+                      </span>
+                      {canWrite ? (
+                        <Button
+                          type="button"
+                          variant="ghostDanger"
+                          size="icon"
+                          aria-label={t("blocks.deleteNamed", { name })}
+                          onClick={() => setToDelete({ id: block.id, name })}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      ) : null}
+                    </div>
+                  );
+                })
+              )
+            }
+          </QueryResult>
+        </section>
+      )}
 
       {/* Mounted per opening, so a saved or abandoned block leaves no field
           filled for the next one. */}
@@ -193,6 +236,51 @@ export default function BlocksPage() {
         onCancel={() => setToDelete(null)}
       />
     </div>
+  );
+}
+
+/** One service block in a phone's list. */
+function BlockPhoneRow({
+  block,
+  name,
+  dates,
+  onDelete,
+}: {
+  block: Block;
+  name: string;
+  dates: string;
+  onDelete?: (block: { id: string; name: string }) => void;
+}) {
+  const { t } = useTranslation(["rentals", "common"]);
+  return (
+    <PhoneListRow
+      title={name}
+      action={
+        onDelete ? (
+          <ActionMenu
+            label={t("common:a11y.actionsNamed", { name })}
+            actions={[
+              {
+                id: "delete",
+                label: t("blocks.delete"),
+                icon: <Trash2 size={16} />,
+                destructive: true,
+                onSelect: () => onDelete({ id: block.id, name }),
+              },
+            ]}
+          />
+        ) : undefined
+      }
+    >
+      <div className="mt-0.5 text-xs text-on-muted">
+        <p className="break-words">{block.reason}</p>
+        <p>
+          {dates}
+          {" · "}
+          {t(SOURCE_KEYS[block.source])}
+        </p>
+      </div>
+    </PhoneListRow>
   );
 }
 

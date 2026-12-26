@@ -3026,6 +3026,67 @@ describe("the phone's sales navigation and tools", () => {
     expect(screen.getByText(/Raspberry syrup × 2/)).toBeInTheDocument();
   });
 
+  it("gives a phone each order as a row, its status filter in the sheet", async () => {
+    mockPhoneViewport();
+    const row = {
+      id: ORDER_ID,
+      number: "ZK/2026/0001",
+      status: "CONFIRMED",
+      urgent: true,
+      shipping_state: "ready",
+      payment_state: "unpaid",
+      origin: "typed",
+      partner_id: PARTNER_ID,
+      partner_name: "Cafe Rose",
+      promised_date: "2026-12-24",
+      customer_reference: "PO-77",
+      currency: "PLN",
+      total_gross: "123.00",
+      owed_now: "0.00",
+      late: false,
+      created_at: "2026-12-01T10:00:00Z",
+      lines: [{ name: "Raspberry syrup", quantity: "2", unit: "pcs" }],
+    };
+    let askedStatus: string | null = null;
+    server.use(
+      http.get("/api/v1/sales/orders", ({ request }) => {
+        askedStatus = new URL(request.url).searchParams.get("status");
+        return HttpResponse.json({
+          items: [row],
+          total: 1,
+          limit: 25,
+          offset: 0,
+          has_more: false,
+          total_capped: false,
+          next_cursor: null,
+        });
+      }),
+    );
+    const user = renderPage(<OrdersPage />, "/sales/orders");
+
+    const link = await screen.findByRole("link", { name: "Cafe Rose" });
+    expect(link).toHaveAttribute("href", `/sales/orders/${ORDER_ID}`);
+    const listed = link.closest("li")!;
+    for (const said of [
+      /ZK\/2026\/0001 · PO-77/,
+      /Due: /,
+      /Raspberry syrup × 2/,
+      /123[.,]00/,
+      /Unpaid/,
+      /Urgent/,
+    ]) {
+      expect(within(listed).getByText(said)).toBeInTheDocument();
+    }
+    expect(screen.getByText("1 order")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).toBeNull();
+
+    await user.click(screen.getByTestId("list-filters"));
+    const sheet = within(await screen.findByRole("dialog"));
+    await user.selectOptions(sheet.getByLabelText("Status"), "AWAITING");
+    await waitFor(() => expect(askedStatus).toBe("AWAITING"));
+    expect(screen.getByTestId("list-filters")).toHaveTextContent("1");
+  });
+
   it("puts the order amount after the badges, on the row's right edge", async () => {
     const row = {
       id: ORDER_ID,

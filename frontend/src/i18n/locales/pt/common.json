@@ -1440,7 +1440,10 @@
     "unsignedPackage": "Pacote não assinado",
     "unsignedPackageHint": "O autor e a licença são o que o pacote diz sobre si mesmo — ninguém os atesta.",
     "requiresConfirm": "{{name}} também precisa de: {{names}}. Todos serão ativados juntos.",
-    "requiresConfirmAction": "Ativar todos"
+    "requiresConfirmAction": "Ativar todos",
+    "category": "Categoria",
+    "moduleCount_one": "{{count}} módulo",
+    "moduleCount_other": "{{count}} módulos"
   },
   "commandPalette": {
     "title": "Paleta de comandos",

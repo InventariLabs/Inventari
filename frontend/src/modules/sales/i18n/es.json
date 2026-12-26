@@ -135,7 +135,7 @@
   },
   "orders": {
     "title": "Pedidos",
-    "search": "Número, cliente, referencia del cliente…",
+    "search": "Número, cliente, referencia…",
     "status": "Estado",
     "all": "Todos los estados",
     "statuses": {

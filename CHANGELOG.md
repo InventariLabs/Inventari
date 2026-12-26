@@ -258,6 +258,10 @@ under each release's tag:
   row or on the record's page. **Select** for several assets, and import and
   export, are behind the three dots at the top. `@/module-sdk` exports
   `ActionMenu`, the menu a row carries.
+- Recipes, meal plans, ingredients without a product, rental bookings, kits
+  and service blocks, sales orders, roles, modules and the audit log have that
+  list on a phone too. An audit log entry and a module open in place: the
+  entry shows all that changed, the module its details and its switch.
 - On a phone, a long name in a list row wraps whole instead of ending in an
   ellipsis after two lines, so similar names can be told apart. Products and
   documents included, and rows that open in place, as in counting and prices.

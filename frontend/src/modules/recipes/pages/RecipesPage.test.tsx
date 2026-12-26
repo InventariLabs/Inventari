@@ -17,6 +17,7 @@ import { http, HttpResponse } from "msw";
 import RecipesPage from "./RecipesPage";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { onePage } from "@/test/mocks/page";
+import { mockPhoneViewport } from "@/test/viewport";
 import { toast } from "sonner";
 import i18next from "i18next";
 
@@ -375,7 +376,8 @@ describe("RecipesPage", () => {
     });
   });
 
-  it("keeps mobile collection chips outside the flex row", async () => {
+  it("shows a phone the collections in the filter sheet", async () => {
+    mockPhoneViewport();
     server.use(
       http.get("/api/v1/recipes/collections", () =>
         HttpResponse.json(
@@ -399,21 +401,14 @@ describe("RecipesPage", () => {
       expect(screen.getByText("Pasta Carbonara")).toBeInTheDocument();
     });
 
-    const chips = screen.getByTestId("collections-chips");
-    const sidebar = screen.getByTestId("collections-sidebar");
-    const contentCol = screen.getByTestId("recipes-content");
-
-    // Regression pin: with at least one collection the chips row was
-    // a flex child next to the content column, eating all its width at 390px
-    // (content collapsed to 6px). Chips must sit ABOVE the flex row, with the
-    // sidebar as the row's first child.
-    const flexRow = contentCol.parentElement!;
-    expect(flexRow).toContainElement(sidebar);
-    expect(flexRow).not.toContainElement(chips);
-    expect(chips.parentElement!.parentElement).toBe(flexRow.parentElement);
+    fireEvent.click(screen.getByTestId("list-filters"));
+    expect(
+      within(screen.getByLabelText("Collection")).getByText("Breakfast"),
+    ).toBeInTheDocument();
   });
 
-  it("offers rename and delete for the selected collection on the phone chips", async () => {
+  it("offers rename and delete for the selected collection in a phone's filter sheet", async () => {
+    mockPhoneViewport();
     server.use(
       http.get("/api/v1/recipes/collections", () =>
         HttpResponse.json(
@@ -436,11 +431,10 @@ describe("RecipesPage", () => {
       expect(screen.getByText("Pasta Carbonara")).toBeInTheDocument();
     });
 
-    const chips = within(screen.getByTestId("collections-chips"));
-    fireEvent.click(chips.getByRole("button", { name: "Breakfast" }));
-    fireEvent.click(
-      chips.getByRole("button", { name: "Actions for collection Breakfast" }),
-    );
+    fireEvent.click(screen.getByTestId("list-filters"));
+    fireEvent.change(screen.getByLabelText("Collection"), {
+      target: { value: "c1" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Delete collection" }));
 
     // The phone drives the same shared confirmation the desktop sidebar opens.
@@ -510,7 +504,6 @@ describe("RecipesPage", () => {
     // a header action, so both
     // surfaces wait until there is something to list.
     expect(screen.queryByTestId("collections-sidebar")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("collections-chips")).not.toBeInTheDocument();
   });
 
   it("asks for tag counts scoped to the selected collection", async () => {
@@ -544,8 +537,8 @@ describe("RecipesPage", () => {
     });
 
     fireEvent.click(
-      within(screen.getByTestId("collections-chips")).getByRole("button", {
-        name: /Breakfast/,
+      within(screen.getByTestId("collections-sidebar")).getByRole("button", {
+        name: /^Breakfast/,
       }),
     );
 

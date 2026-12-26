@@ -1829,10 +1829,8 @@ describe("AuditLogPage — the day in the export filename", () => {
 });
 
 /**
- * Below md the log is a list of cards, not a five-column table in a scroller.
- * Measured at 390px: 391 of the table's 755 pixels were off-screen — "Target"
- * and "Details", which is the answer this page is opened for — and "Action"
- * broke mid-word. An entry reads whole or not at all.
+ * Below md the log is the shared phone list, not a five-column table in a
+ * scroller: an entry says what it is about when closed, and opens in place.
  */
 describe("AuditLogPage — on a phone", () => {
   // Captured in the hook, not at collection time: the shared matchMedia mock
@@ -1890,17 +1888,51 @@ describe("AuditLogPage — on a phone", () => {
 
     renderPage();
 
-    const card = await screen.findByTestId("audit-log-card");
+    const name = await screen.findByRole("button", { name: "IN/2026/009" });
+    const row = name.closest("li")!;
     expect(screen.queryByRole("table")).toBeNull();
-    // who, what, on what, and what changed — all four in the one card.
-    expect(within(card).getByText("admin@example.com")).toBeInTheDocument();
-    expect(within(card).getByText("Update")).toBeInTheDocument();
-    expect(within(card).getByText("IN/2026/009")).toBeInTheDocument();
-    expect(within(card).getByText(/1 → 3/)).toBeInTheDocument();
+    // who, what, on what, and what changed: all four in the one row.
+    expect(within(row).getByText("admin@example.com")).toBeInTheDocument();
+    expect(within(row).getByText("Update")).toBeInTheDocument();
+    expect(within(row).getAllByText(/1 → 3/)[0]).toBeInTheDocument();
+    expect(name).toHaveAttribute("aria-expanded", "false");
+    expect(within(row).queryByRole("button", { name: /copy/i })).toBeNull();
+
+    fireEvent.click(name);
+    expect(name).toHaveAttribute("aria-expanded", "true");
+    expect(within(row).getByRole("button", { name: /copy/i })).toBeVisible();
   });
 
-  it("says on the card which key acted", async () => {
-    // The card is a second render branch of the same row, and a reader on a
+  it("asks for a person's entries by a chip and for a kind from the sheet", async () => {
+    const asked: string[] = [];
+    server.use(
+      http.get("/api/v1/audit-log/target-types", () =>
+        HttpResponse.json(["item"]),
+      ),
+      http.get("/api/v1/audit-log", ({ request }) => {
+        asked.push(new URL(request.url).search);
+        return HttpResponse.json(EMPTY_PAGE);
+      }),
+    );
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "API keys" }));
+    await waitFor(() => expect(asked.at(-1)).toContain("actor=api_key"));
+
+    fireEvent.click(screen.getByTestId("list-filters"));
+    const sheet = within(await screen.findByRole("dialog"));
+    fireEvent.change(sheet.getAllByRole("combobox")[0], {
+      target: { value: "item" },
+    });
+    await waitFor(() => expect(asked.at(-1)).toContain("target_type=item"));
+    expect(screen.getByTestId("list-filters")).toHaveTextContent("1");
+
+    fireEvent.click(sheet.getByRole("button", { name: "Clear" }));
+    await waitFor(() => expect(asked.at(-1)).not.toContain("target_type"));
+  });
+
+  it("says on the row which key acted", async () => {
+    // The phone's row is a second render branch, and a reader on a
     // phone is as likely to be the administrator who revoked the key.
     server.use(
       http.get("/api/v1/audit-log", () =>
@@ -1930,13 +1962,15 @@ describe("AuditLogPage — on a phone", () => {
 
     renderPage();
 
-    const card = await screen.findByTestId("audit-log-card");
-    expect(within(card).getByText("inv_live_b3be8b5830a")).toBeInTheDocument();
-    expect(within(card).getByText("API key")).toBeInTheDocument();
+    const row = (
+      await screen.findByRole("button", { name: "Beeswax pellets" })
+    ).closest("li")!;
+    expect(within(row).getByText("inv_live_b3be8b5830a")).toBeInTheDocument();
+    expect(within(row).getByText("API key")).toBeInTheDocument();
     // The key's kind is labelled, not printed as the machine's own word for
     // itself — `api_key` is a value in the column, not a word in six
     // languages.
-    expect(within(card).queryByText("api_key")).toBeNull();
+    expect(within(row).queryByText("api_key")).toBeNull();
   });
 });
 

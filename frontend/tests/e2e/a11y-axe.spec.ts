@@ -225,11 +225,7 @@ test.describe("Accessibility — axe scan of the first screens", () => {
       await scan(page, "phone-item-form", { wcag22: true });
     });
 
-    test("label pool at 390", async ({
-      page,
-      authenticatedPage,
-      request,
-    }) => {
+    test("label pool at 390", async ({ page, authenticatedPage, request }) => {
       // The pool draws its select-all checkbox only once it holds a label,
       // and the E2E seed creates none: seed a few so the scan reads it.
       const api = new ApiHelper(request);
@@ -319,11 +315,19 @@ test.describe("Accessibility — axe scan of the first screens", () => {
       try {
         await page.goto("/recipes");
         await settle(page);
-        await expect(page.getByText(name).first()).toBeVisible({
+        await expect(page.getByTestId("recipe-card").first()).toBeVisible({
           timeout: 15000,
         });
-        await expect(page.getByTestId("recipe-card").first()).toBeVisible();
         await scan(page, "phone-recipes", { wcag22: true });
+        // The filter sheet offers what can be done with the collection chosen in it.
+        await page.getByTestId("list-filters").click();
+        const sheet = page.getByRole("dialog");
+        await sheet.getByLabel("Collection").selectOption({ label: name });
+        await expect(
+          sheet.getByRole("button", { name: "Rename", exact: true }),
+        ).toBeVisible();
+        await settle(page);
+        await scan(page, "phone-recipes-filters", { wcag22: true });
       } finally {
         await api.deleteRecipe(token, recipe.id).catch(() => {});
         await request.delete(`/api/v1/recipes/collections/${collection.id}`, {

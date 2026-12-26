@@ -24,6 +24,8 @@
     "almost_ready": "Casi listas ({{total}})",
     "sort_newest": "Modificadas recientemente",
     "sort_name": "Nombre A-Z",
+    "recipes_one": "{{count}} receta",
+    "recipes_other": "{{count}} recetas",
     "results_one": "resultado",
     "results_other": "resultados"
   },
@@ -765,7 +767,9 @@
     "drag_to_move_named": "Arrastra para mover: {{recipe}}",
     "delete_plan_for": "Eliminar el plan {{name}}",
     "load_error": "No se pudieron cargar los planes de comidas.",
-    "copy_note": "La copia es un plan nuevo. Las comidas ya planificadas esos días no cambian."
+    "copy_note": "La copia es un plan nuevo. Las comidas ya planificadas esos días no cambian.",
+    "plan_count_one": "{{count}} plan",
+    "plan_count_other": "{{count}} planes"
   },
   "cooking": {
     "rateSession_one": "Valorar sesión: {{count}} estrella",
@@ -842,7 +846,6 @@
   "collections": {
     "load_failed": "No se pudieron cargar las colecciones.",
     "all_recipes": "Todas las recetas",
-    "actions_for": "Acciones para la colección {{name}}",
     "new_collection": "Nueva colección",
     "rename": "Renombrar",
     "delete": "Eliminar colección",
@@ -862,7 +865,8 @@
     "add_none": "No hay nada que añadir: crea primero una receta",
     "add_no_match": "Ninguna receta coincide con tu búsqueda",
     "rename_for": "Renombrar {{name}}",
-    "delete_for": "Eliminar colección {{name}}"
+    "delete_for": "Eliminar colección {{name}}",
+    "field": "Colección"
   },
   "cookForStock": {
     "missingIntro": "La receta de producción no pudo recoger todo. Vincule lo que falta ahora, o más tarde en la receta.",

@@ -2,7 +2,9 @@ import { ChefHat, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
 import { QueryError } from "@/components/ui/QueryResult";
+import { PHONE_QUERY, PhoneList, useMediaQuery } from "@/module-sdk";
 import { RecipeCard } from "./RecipeCard";
+import { RecipePhoneRow } from "./RecipePhoneRow";
 import type {
   RecipeCollection,
   RecipeList,
@@ -83,6 +85,7 @@ export function RecipeGrid({
   onAddExistingRecipes,
   t,
 }: RecipeGridProps) {
+  const isPhone = useMediaQuery(PHONE_QUERY);
   if (isLoading) {
     return (
       <div className="flex justify-center items-center py-16">
@@ -115,28 +118,45 @@ export function RecipeGrid({
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {recipes.map((recipe) => (
-          <RecipeCard
-            canWrite={canWrite}
-            key={recipe.id}
-            recipe={recipe}
-            selectedTags={selectedTags}
-            tagColorMap={tagColorMap}
-            selectionMode={selectionMode}
-            selected={selectedIds.has(recipe.id)}
-            dragEnabled={dragEnabled}
-            onToggleSelect={onToggleSelect}
-            onToggleFavorite={onToggleFavorite}
-            onEdit={onEdit}
-            onDelete={onDelete}
-            onDuplicate={onDuplicate}
-            onTagClick={onTagClick}
-            linkTo={`/recipes/${recipe.id}`}
-            t={t}
-          />
-        ))}
-      </div>
+      {isPhone ? (
+        <PhoneList>
+          {recipes.map((recipe) => (
+            <RecipePhoneRow
+              key={recipe.id}
+              recipe={recipe}
+              canWrite={canWrite}
+              selectionMode={selectionMode}
+              selected={selectedIds.has(recipe.id)}
+              onToggleSelect={onToggleSelect}
+              onToggleFavorite={onToggleFavorite}
+              t={t}
+            />
+          ))}
+        </PhoneList>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {recipes.map((recipe) => (
+            <RecipeCard
+              canWrite={canWrite}
+              key={recipe.id}
+              recipe={recipe}
+              selectedTags={selectedTags}
+              tagColorMap={tagColorMap}
+              selectionMode={selectionMode}
+              selected={selectedIds.has(recipe.id)}
+              dragEnabled={dragEnabled}
+              onToggleSelect={onToggleSelect}
+              onToggleFavorite={onToggleFavorite}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              onDuplicate={onDuplicate}
+              onTagClick={onTagClick}
+              linkTo={`/recipes/${recipe.id}`}
+              t={t}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Pagination — only when there is more than one page.
  the last page comes from the real total, not from

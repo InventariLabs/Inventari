@@ -15,7 +15,6 @@ import i18n from "@/i18n/config";
 import type { RecipeCollection } from "@/modules/recipes/types/core";
 import {
   CollectionDialogs,
-  CollectionsChips,
   CollectionsLoadFailed,
   CollectionsSidebar,
   useCollectionManager,
@@ -164,85 +163,6 @@ describe("useCollectionManager", () => {
     const { result } = setup();
     await act(() => result.current.handleDelete());
     expect(mocks.remove).not.toHaveBeenCalled();
-  });
-});
-
-describe("CollectionsChips", () => {
-  const renderChips = (
-    props: Partial<Parameters<typeof CollectionsChips>[0]>,
-  ) => {
-    const onSelect = vi.fn();
-    const m = manager();
-    render(
-      <CollectionsChips
-        collections={[week, soups]}
-        activeCollectionId={null}
-        onSelect={onSelect}
-        manager={m}
-        t={t}
-        {...props}
-      />,
-    );
-    return { onSelect, m };
-  };
-
-  it("renders nothing while there are no collections to filter by", () => {
-    renderChips({ collections: [] });
-    expect(screen.queryByTestId("collections-chips")).not.toBeInTheDocument();
-  });
-
-  it("selects a collection, and clears the filter from 'All recipes'", () => {
-    const { onSelect } = renderChips({});
-    fireEvent.click(screen.getByRole("button", { name: "Soups" }));
-    expect(onSelect).toHaveBeenLastCalledWith("c3");
-    fireEvent.click(screen.getByRole("button", { name: "All recipes" }));
-    expect(onSelect).toHaveBeenLastCalledWith(null);
-  });
-
-  it("offers creating one, unless the reader may not write", () => {
-    const { m } = renderChips({});
-    fireEvent.click(screen.getByRole("button", { name: /New collection/ }));
-    expect(m.openCreate).toHaveBeenCalledTimes(1);
-  });
-
-  it("hides the create chip from a reader", () => {
-    renderChips({ canWrite: false });
-    expect(
-      screen.queryByRole("button", { name: /New collection/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("renames and deletes the selected collection from the phone chip row", () => {
-    const { m } = renderChips({ activeCollectionId: "c3" });
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Actions for collection Soups" }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
-    expect(m.openRename).toHaveBeenCalledWith(soups);
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Actions for collection Soups" }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Delete collection" }));
-    expect(m.setDeleteTarget).toHaveBeenCalledWith(soups);
-  });
-
-  it("keeps the actions off a chip that is not selected", () => {
-    renderChips({ activeCollectionId: "c1" });
-    expect(
-      screen.queryByRole("button", { name: "Actions for collection Soups" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Actions for collection Week" }),
-    ).toBeInTheDocument();
-  });
-
-  it("offers a reader no rename or delete", () => {
-    renderChips({ activeCollectionId: "c3", canWrite: false });
-    expect(
-      screen.queryByRole("button", { name: /^Actions for collection / }),
-    ).not.toBeInTheDocument();
   });
 });
 

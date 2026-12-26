@@ -80,7 +80,11 @@
     "clearFilter": "Pokaż wszystkie rezerwacje",
     "nothingYet": "Nie ma jeszcze rezerwacji.",
     "nothingYetHint": "Naciśnij „Nowa rezerwacja”, aby zarezerwować sprzęt.",
-    "nothingYetHintReadOnly": "Rezerwacje pojawią się tutaj, gdy ktoś je utworzy."
+    "nothingYetHintReadOnly": "Rezerwacje pojawią się tutaj, gdy ktoś je utworzy.",
+    "count_one": "{{count}} rezerwacja",
+    "count_few": "{{count}} rezerwacje",
+    "count_many": "{{count}} rezerwacji",
+    "count_other": "{{count}} rezerwacji"
   },
   "calendar": {
     "previous": "Poprzednie dwa tygodnie",
@@ -310,7 +314,11 @@
     "bookingInTheWay": "Ta rezerwacja zajmuje sprzęt w tym czasie:",
     "deleteNamed": "Usuń blokadę: {{name}}",
     "delete": "Usuń blokadę",
-    "deleteConfirmMessage": "Sprzęt {{name}} będzie można znów zarezerwować na ten czas."
+    "deleteConfirmMessage": "Sprzęt {{name}} będzie można znów zarezerwować na ten czas.",
+    "count_one": "{{count}} blokada",
+    "count_few": "{{count}} blokady",
+    "count_many": "{{count}} blokad",
+    "count_other": "{{count}} blokady"
   },
   "buffers": {
     "title": "Czas buforowy",
@@ -427,6 +435,10 @@
     "saveFailed": "Nie udało się zapisać zestawu",
     "removeMember": "Usuń element",
     "editNamed": "Edytuj zestaw {{name}}",
-    "deleteNamed": "Usuń zestaw {{name}}"
+    "deleteNamed": "Usuń zestaw {{name}}",
+    "count_one": "{{count}} zestaw",
+    "count_few": "{{count}} zestawy",
+    "count_many": "{{count}} zestawów",
+    "count_other": "{{count}} zestawu"
   }
 }

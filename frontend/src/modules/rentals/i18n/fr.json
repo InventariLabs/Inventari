@@ -74,7 +74,9 @@
     "clearFilter": "Afficher toutes les réservations",
     "nothingYet": "Aucune réservation pour l’instant.",
     "nothingYetHint": "Appuyez sur « Nouvelle réservation » pour réserver du matériel.",
-    "nothingYetHintReadOnly": "Les réservations apparaissent ici dès que quelqu'un les crée."
+    "nothingYetHintReadOnly": "Les réservations apparaissent ici dès que quelqu'un les crée.",
+    "count_one": "{{count}} réservation",
+    "count_other": "{{count}} réservations"
   },
   "calendar": {
     "previous": "Deux semaines précédentes",
@@ -286,7 +288,9 @@
     "bookingInTheWay": "Une réservation retient ce bien sur cette période :",
     "deleteNamed": "Supprimer le blocage de {{name}}",
     "delete": "Supprimer le blocage",
-    "deleteConfirmMessage": "{{name}} pourra de nouveau être réservé sur cette période."
+    "deleteConfirmMessage": "{{name}} pourra de nouveau être réservé sur cette période.",
+    "count_one": "{{count}} blocage",
+    "count_other": "{{count}} blocages"
   },
   "buffers": {
     "title": "Temps tampon",
@@ -401,6 +405,8 @@
     "saveFailed": "Le kit n'a pas pu être enregistré",
     "removeMember": "Retirer le membre",
     "editNamed": "Modifier le kit {{name}}",
-    "deleteNamed": "Supprimer le kit {{name}}"
+    "deleteNamed": "Supprimer le kit {{name}}",
+    "count_one": "{{count}} kit",
+    "count_other": "{{count}} kits"
   }
 }

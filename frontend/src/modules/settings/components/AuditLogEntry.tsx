@@ -1,25 +1,16 @@
 /**
- * The parts one audit entry is made of, and the card a phone reads it on.
- *
- * A five-column table in a horizontal scroller cuts a row in half at 390px:
- * "Target" and "Details", the answer the reader came for, sit off-screen, and
- * "Action" breaks mid-word. A row of this log is one sentence ("who, when,
- * what, on what"), and a scroller shows only half of it at a time.
- *
- * So below `md` the same four facts are stacked in a card, and the table keeps
- * the width it needs above it. The pieces live here rather than in the page so
- * that the card and the row say the same thing by construction — the pattern
- * `/settings/api-keys` already uses.
+ * The parts one audit entry is made of. The table and a phone's row are both
+ * built of them, so the two say the same thing.
  */
 import type { TFunction } from "i18next";
 import { Copy, KeyRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { cn } from "@/lib/utils";
+import { PhoneListRow } from "@/module-sdk";
 import { documentTitle } from "@/modules/warehouse/moduleApi";
 import { formatDateTime } from "@/utils/helpers";
 import type { AuditLogEntry } from "@/types/core";
@@ -226,6 +217,26 @@ export function targetTypeLabel(targetType: string, t: TranslateFn): string {
     : translated;
 }
 
+/** One changed field: its name, then the value or both sides of it. */
+function AuditChangeText({
+  change,
+  t,
+  titles,
+}: {
+  change: AuditChange;
+  t: TFunction;
+  titles?: Record<string, string>;
+}) {
+  return (
+    <>
+      <span className="text-on-muted">
+        {auditFieldLabel(change.path, t, titles)}:{" "}
+      </span>
+      {change.from === null ? change.to : `${change.from} → ${change.to}`}
+    </>
+  );
+}
+
 /**
  * The change list in one cell: two lines, then the rest on request.
  *
@@ -242,7 +253,7 @@ function AuditChanges({
 }: {
   changes: AuditChange[];
   expanded: boolean;
-  onToggle: () => void;
+  onToggle?: () => void;
   t: TFunction;
   /** A module's own names for its settings, when the entry is about them. */
   titles?: Record<string, string>;
@@ -255,26 +266,15 @@ function AuditChanges({
     <div className="space-y-0.5">
       {shown.map((change) => (
         <div key={change.path} className={expanded ? "" : "line-clamp-2"}>
-          <span className="text-on-muted">
-            {auditFieldLabel(change.path, t, titles)}:{" "}
-          </span>
-          {change.from === null ? (
-            change.to
-          ) : (
-            <>
-              {change.from} → {change.to}
-            </>
-          )}
+          <AuditChangeText change={change} t={t} titles={titles} />
         </div>
       ))}
-      {changes.length > CHANGES_SHOWN && (
+      {onToggle && changes.length > CHANGES_SHOWN && (
         <Button
           type="button"
           variant="ghost"
           size="inline"
-          // On a phone the press area is 44 px high over the entry as it is:
-          // it takes the change above, which is text.
-          className="min-h-6 text-xs underline max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-top-[19px] max-md:after:-bottom-px"
+          className="min-h-6 text-xs underline"
           onClick={onToggle}
         >
           {t(
@@ -317,11 +317,7 @@ export function AuditTarget({
             variant="ghost"
             size="contentSm"
             onClick={() => onCopy(row.target_id)}
-            // On a phone the button is 44 px square, and its negative margins
-            // leave the layout of a 24 px one: it takes the name above and half
-            // the gap below. The padding keeps the icon where it was, and the
-            // focus ring is drawn around the 24 px, clear of the name.
-            className="min-h-6 min-w-6 p-0.5 text-on-muted hover:text-on hover:bg-transparent active:bg-transparent max-md:relative max-md:-mx-2.5 max-md:-mt-4 max-md:-mb-1 max-md:h-11 max-md:w-11 max-md:pt-[18px] max-md:pb-1.5 max-md:focus-visible:ring-0 max-md:focus-visible:ring-offset-0 max-md:focus-visible:after:absolute max-md:focus-visible:after:inset-x-2.5 max-md:focus-visible:after:top-4 max-md:focus-visible:after:bottom-1 max-md:focus-visible:after:rounded-lg max-md:focus-visible:after:ring-2 max-md:focus-visible:after:ring-ring"
+            className="min-h-6 min-w-6 p-0.5 text-on-muted hover:text-on hover:bg-transparent active:bg-transparent"
             title={row.target_id}
             aria-label={t("common:settings.audit.copyId")}
           >
@@ -535,7 +531,8 @@ export function AuditDetail({
   /** Resolved by the page: naming a uuid needs the members it has loaded. */
   changes: AuditChange[];
   expanded: boolean;
-  onToggle: () => void;
+  /** Absent where the changes are always shown in full. */
+  onToggle?: () => void;
   t: TFunction;
   /** A module's own names for its settings, when the entry is about them. */
   titles?: Record<string, string>;
@@ -610,8 +607,11 @@ export function AuditDetail({
   );
 }
 
-/** One entry as a card: the whole sentence, no sideways scrolling. */
-export function AuditLogEntryCard({
+/**
+ * One entry in a phone's list: on what, what was done, when, who, and the first
+ * thing that changed. Opened, it shows every change and the record's id.
+ */
+export function AuditPhoneRow({
   row,
   changes,
   actionVariant,
@@ -635,26 +635,53 @@ export function AuditLogEntryCard({
   titles?: Record<string, string>;
   title?: string | null;
 }) {
+  const [firstChange] = changes;
+  const summary = firstChange ? (
+    <AuditChangeText change={firstChange} t={t} titles={titles} />
+  ) : row.reason ? (
+    reasonLabel(row.reason, t)
+  ) : null;
   return (
-    <Card className="p-3 space-y-2" data-testid="audit-log-card">
-      <div className="flex items-start justify-between gap-2">
-        <span className="font-mono text-xs text-on-secondary">
-          {formatDateTime(row.created_at)}
-        </span>
-        <Badge variant={actionVariant}>{actionLabel}</Badge>
+    <PhoneListRow
+      title={title ?? targetLabel(row, t)}
+      onOpen={onToggle}
+      expanded={expanded}
+      badges={<Badge variant={actionVariant}>{actionLabel}</Badge>}
+      footer={
+        summary && !expanded ? (
+          <p className="truncate text-xs text-on-secondary">{summary}</p>
+        ) : undefined
+      }
+      panel={
+        <div className="space-y-2 text-xs text-on-secondary">
+          <AuditDetail
+            row={row}
+            changes={changes}
+            expanded
+            t={t}
+            titles={titles}
+          />
+          {row.target_type !== "module" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              leftIcon={<Copy size={16} />}
+              onClick={() => onCopy(row.target_id)}
+            >
+              {t("common:settings.audit.copyId")}
+            </Button>
+          )}
+        </div>
+      }
+    >
+      <p className="mt-0.5 text-xs text-on-muted">
+        {targetTypeLabel(targetKindOf(row), t)}
+      </p>
+      <div className="flex flex-wrap gap-x-2 text-xs">
+        <span className="text-on-muted">{formatDateTime(row.created_at)}</span>
+        <AuditActor row={row} t={t} />
       </div>
-      <AuditActor row={row} t={t} />
-      <AuditTarget row={row} t={t} onCopy={onCopy} title={title} />
-      <div className="text-xs text-on-secondary">
-        <AuditDetail
-          row={row}
-          changes={changes}
-          expanded={expanded}
-          onToggle={onToggle}
-          t={t}
-          titles={titles}
-        />
-      </div>
-    </Card>
+    </PhoneListRow>
   );
 }
