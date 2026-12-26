@@ -169,5 +169,21 @@
   "picker": {
     "noCustomersYet": "Nie ma jeszcze klientów — na liście pojawiają się tylko aktywni partnerzy z typem Klient lub Dostawca i Klient.",
     "noSuchCustomer": "Nie ma takiego klienta — na liście pojawiają się tylko aktywni partnerzy z typem Klient lub Dostawca i Klient."
+  },
+  "newShort": "Nowy",
+  "searchPlaceholderShort": "Nazwa, kod, NIP, e-mail…",
+  "count": {
+    "all_one": "{{count}} partner",
+    "all_few": "{{count}} partnerów",
+    "all_many": "{{count}} partnerów",
+    "all_other": "{{count}} partnerów",
+    "active_one": "{{count}} aktywny",
+    "active_few": "{{count}} aktywnych",
+    "active_many": "{{count}} aktywnych",
+    "active_other": "{{count}} aktywnych",
+    "inactive_one": "{{count}} nieaktywny",
+    "inactive_few": "{{count}} nieaktywnych",
+    "inactive_many": "{{count}} nieaktywnych",
+    "inactive_other": "{{count}} nieaktywnych"
   }
 }

@@ -4,39 +4,44 @@ import { Button } from "@/components/ui/Button";
 import { DateInput } from "@/components/ui/DateInput";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 
-interface ProductionListFiltersProps {
+export interface ProductionFilterFieldsProps {
   sort: string;
   dateFrom: string;
   dateTo: string;
-  /** Whether anything here differs from the default — drives the reset row. */
-  hasActiveFilters: boolean;
   onSortChange: (value: string) => void;
   onDateFromChange: (value: string) => void;
   onDateToChange: (value: string) => void;
+}
+
+interface ProductionListFiltersProps extends ProductionFilterFieldsProps {
+  /** Whether anything here differs from the default — drives the reset row. */
+  hasActiveFilters: boolean;
   onReset: () => void;
 }
 
-/**
- * The expandable filter drawer of the production runs list: ordering and a
- * date range, plus a way back to the defaults once any of them is set.
- */
-export function ProductionListFilters({
+/** The orders the batch list can stand in, with their words. */
+export function useProductionSorts() {
+  const { t } = useTranslation("maker");
+  return [
+    { value: "newest", label: t("productionList.sort.newest") },
+    { value: "oldest", label: t("productionList.sort.oldest") },
+    { value: "cost_desc", label: t("productionList.sort.costDesc") },
+  ];
+}
+
+/** The order and the date range, in the drawer and in a phone's sheet. */
+export function ProductionFilterFields({
   sort,
   dateFrom,
   dateTo,
-  hasActiveFilters,
   onSortChange,
   onDateFromChange,
   onDateToChange,
-  onReset,
-}: ProductionListFiltersProps) {
+}: ProductionFilterFieldsProps) {
   const { t } = useTranslation("maker");
-
+  const sorts = useProductionSorts();
   return (
-    <div
-      data-testid="maker-list-filters"
-      className="field-row grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-4 bg-surface-card rounded-xl border border-border animate-in slide-in-from-top-2 duration-200"
-    >
+    <>
       <div>
         <NativeSelect
           label={t("productionList.sortLabel")}
@@ -44,9 +49,11 @@ export function ProductionListFilters({
           onChange={(e) => onSortChange(e.target.value)}
           data-testid="maker-list-sort"
         >
-          <option value="newest">{t("productionList.sort.newest")}</option>
-          <option value="oldest">{t("productionList.sort.oldest")}</option>
-          <option value="cost_desc">{t("productionList.sort.costDesc")}</option>
+          {sorts.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
         </NativeSelect>
       </div>
       <div>
@@ -66,6 +73,27 @@ export function ProductionListFilters({
           presets={["today", "plus1Week", "plus1Month"]}
         />
       </div>
+    </>
+  );
+}
+
+/**
+ * The expandable filter drawer of the production runs list: ordering and a
+ * date range, plus a way back to the defaults once any of them is set.
+ */
+export function ProductionListFilters({
+  hasActiveFilters,
+  onReset,
+  ...fields
+}: ProductionListFiltersProps) {
+  const { t } = useTranslation("maker");
+
+  return (
+    <div
+      data-testid="maker-list-filters"
+      className="field-row grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-4 bg-surface-card rounded-xl border border-border animate-in slide-in-from-top-2 duration-200"
+    >
+      <ProductionFilterFields {...fields} />
       {hasActiveFilters && (
         <div className="sm:col-span-3 flex justify-end">
           <Button

@@ -1,5 +1,12 @@
 import { useState, useMemo, useEffect } from "react";
-import { TableOrCards, PageActions } from "@/module-sdk";
+import {
+  PHONE_QUERY,
+  PageActions,
+  PhoneList,
+  PhoneListTop,
+  TableOrCards,
+  useMediaQuery,
+} from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import { Plus, Pencil, Trash2, Monitor } from "lucide-react";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -14,6 +21,8 @@ import {
   getCategoryLabel,
   sortByCategoryLabel,
 } from "@/modules/equipment/components/assetUtils";
+import { CategoryPhoneRow } from "@/modules/equipment/components/CategoryPhoneRow";
+import { matchesSearch } from "@/modules/equipment/lib/matchesSearch";
 import { CategoryFormModal } from "@/modules/inventory/moduleApi";
 import { useConfirm } from "@/hooks/useConfirm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -31,6 +40,60 @@ function shownFieldCount(cat: CategoryDTO): number {
   return listedFields(defined).filter((f) => f.visible !== false).length;
 }
 
+/** The categories on a phone, searched by the name the reader sees. */
+function CategoryPhoneList({
+  categories,
+  canWrite,
+  isDeletePending,
+  onEdit,
+  onDelete,
+}: {
+  categories: CategoryDTO[];
+  canWrite: boolean;
+  isDeletePending: boolean;
+  onEdit: (cat: CategoryDTO) => void;
+  onDelete: (cat: CategoryDTO) => void;
+}) {
+  const { t } = useTranslation(["equipment", "common"]);
+  const [search, setSearch] = useState("");
+  const labelOf = (cat: CategoryDTO) =>
+    getCategoryLabel(t, { code: cat.code, name: cat.name });
+  const shown = categories.filter((cat) => matchesSearch(search, labelOf(cat)));
+  return (
+    <div className="space-y-2">
+      <PhoneListTop
+        search={{
+          value: search,
+          onChange: setSearch,
+          placeholder: t("common:search"),
+        }}
+        summary={t("categories.count", { count: shown.length })}
+        sortLabel={t("list.sort.name")}
+      />
+      {shown.length === 0 ? (
+        <p className="py-8 text-center text-sm text-on-muted">
+          {t("common:noResults")}
+        </p>
+      ) : (
+        <PhoneList>
+          {shown.map((cat) => (
+            <CategoryPhoneRow
+              key={cat.id}
+              category={cat}
+              label={labelOf(cat)}
+              fieldCount={shownFieldCount(cat)}
+              canWrite={canWrite}
+              isDeletePending={isDeletePending}
+              onEdit={() => onEdit(cat)}
+              onDelete={() => onDelete(cat)}
+            />
+          ))}
+        </PhoneList>
+      )}
+    </div>
+  );
+}
+
 export default function EquipmentCategoriesPage() {
   const { t, i18n } = useTranslation(["equipment", "common"]);
   const { setHeader } = useModulePageHeader();
@@ -38,6 +101,7 @@ export default function EquipmentCategoriesPage() {
   // on the other end of these buttons — asking about `equipment:write` here
   // would gate the screen on a right that has nothing to do with the answer.
   const canWrite = useCanWrite("categories");
+  const isPhone = useMediaQuery(PHONE_QUERY);
 
   const {
     data: allCategories = [],
@@ -79,7 +143,9 @@ export default function EquipmentCategoriesPage() {
           actions={[
             {
               id: "new",
-              label: t("categories.add", "Add Category"),
+              label: isPhone
+                ? t("common:actions.add")
+                : t("categories.add", "Add Category"),
               icon: <Plus size={16} aria-hidden="true" />,
               role: "create",
               variant: "primary",
@@ -92,7 +158,7 @@ export default function EquipmentCategoriesPage() {
         />
       ) : undefined,
     });
-  }, [t, setHeader, canWrite]);
+  }, [t, setHeader, canWrite, isPhone]);
 
   const handleEdit = (cat: CategoryDTO) => {
     setEditingCategory(cat);
@@ -251,70 +317,13 @@ export default function EquipmentCategoriesPage() {
             </div>
           }
           cards={
-            <ul className="divide-y divide-border">
-              {equipmentCategories.map((cat: CategoryDTO) => {
-                const fieldCount = shownFieldCount(cat);
-                const label = getCategoryLabel(t, {
-                  code: cat.code,
-                  name: cat.name,
-                });
-                return (
-                  <li key={cat.id} className="py-3 flex items-start gap-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <CategoryAvatar
-                          category={cat}
-                          size="md"
-                          shape="square"
-                        />
-                        <span className="row-name text-sm font-semibold text-on">
-                          {label}
-                        </span>
-                      </div>
-                      {/* A line breaks between the facts, never between a
-                          label and its number. */}
-                      <p className="mt-1 text-xs text-on-muted">
-                        <span className="whitespace-nowrap">
-                          {t("categories.table.assets", "Assets")}:{" "}
-                          {cat.items_count ?? 0}
-                        </span>{" "}
-                        {"\u00b7"}{" "}
-                        <span className="whitespace-nowrap">
-                          {t("categories.table.fields", "Fields")}: {fieldCount}
-                        </span>
-                      </p>
-                    </div>
-                    {canWrite && (
-                      <div className="flex items-center gap-1 shrink-0">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleEdit(cat)}
-                          aria-label={t("common:a11y.editNamed", {
-                            name: label,
-                          })}
-                          title={t("common:actions.edit")}
-                        >
-                          <Pencil size={16} />
-                        </Button>
-                        <Button
-                          variant="ghostDanger"
-                          size="icon"
-                          onClick={() => handleDelete(cat)}
-                          disabled={deleteMutation.isPending}
-                          aria-label={t("common:a11y.deleteNamed", {
-                            name: label,
-                          })}
-                          title={t("common:actions.delete")}
-                        >
-                          <Trash2 size={16} />
-                        </Button>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            <CategoryPhoneList
+              categories={equipmentCategories}
+              canWrite={canWrite}
+              isDeletePending={deleteMutation.isPending}
+              onEdit={handleEdit}
+              onDelete={(cat) => void handleDelete(cat)}
+            />
           }
         />
       )}

@@ -4,10 +4,12 @@ import {
   type PageAction,
   TableOrCards,
   StaleRecordNotice,
+  PHONE_QUERY,
+  useMediaQuery,
 } from "@/module-sdk";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Bell, CheckCheck, Link2, Rocket } from "lucide-react";
+import { Ban, Bell, CheckCheck, Link2, Rocket, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -31,6 +33,8 @@ import {
   useCompleteCampaign,
 } from "@/modules/equipment/hooks/useEquipment";
 import { useCampaignLaunch } from "@/modules/equipment/hooks/useCampaignLaunch";
+import { useCampaignEnding } from "@/modules/equipment/hooks/useCampaignEnding";
+import { DraftAudience } from "@/modules/equipment/components/DraftAudience";
 import { CampaignParameters } from "@/modules/equipment/components/CampaignParameters";
 import {
   campaignStatusLabel,
@@ -483,7 +487,7 @@ function ResponseNote({ response }: { response: CampaignResponseRecord }) {
 // ---------------------------------------------------------------------------
 
 export default function CampaignDetailPage() {
-  const { t } = useTranslation("equipment");
+  const { t } = useTranslation(["equipment", "common"]);
   // The deadline is an org-clock day (pinned to the organization's zone on
   // write); `responded_at` below stays a reader moment.
   const formatOrgDay = useFormatOrgDay();
@@ -506,6 +510,10 @@ export default function CampaignDetailPage() {
   // Completing closes the campaign to every answer still out, so it asks
   // first — the list always did; this page closed it on the click.
   const { confirm, confirmDialogProps: completeDialogProps } = useConfirm();
+  const { callOff, deleteDraft, isCancelPending, isDeletePending } =
+    useCampaignEnding(confirm);
+  const navigate = useNavigate();
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const completeAfterAsking = useCallback(
     async (campaignId: string, responses: CampaignResponseRecord[]) => {
       const ok = await confirm({
@@ -540,6 +548,19 @@ export default function CampaignDetailPage() {
         disabled: launching,
         onSelect: () => launch(campaign),
       });
+      // From `md:` up the list's own row deletes a draft and calls one off.
+      campaignActions.push({
+        id: "delete",
+        label: t("common:actions.delete"),
+        icon: <Trash2 size={16} />,
+        only: "phone",
+        destructive: true,
+        disabled: isDeletePending,
+        onSelect: () =>
+          void deleteDraft(campaign.id, () =>
+            navigate("/equipment/campaigns", { replace: true }),
+          ),
+      });
     }
     if (campaign.status === "ACTIVE") {
       if (offersReminders) {
@@ -567,6 +588,15 @@ export default function CampaignDetailPage() {
         disabled: isCompletingCampaign,
         onSelect: () =>
           void completeAfterAsking(campaign.id, campaign.responses),
+      });
+      campaignActions.push({
+        id: "call-off",
+        label: t("attestation.cancel"),
+        icon: <Ban size={16} />,
+        only: "phone",
+        destructive: true,
+        disabled: isCancelPending,
+        onSelect: () => void callOff(campaign.id),
       });
     }
     setHeader({
@@ -600,6 +630,11 @@ export default function CampaignDetailPage() {
     isCompletingCampaign,
     formatOrgDay,
     offersReminders,
+    callOff,
+    deleteDraft,
+    isCancelPending,
+    isDeletePending,
+    navigate,
   ]);
 
   if (isLoading) return <LoadingSpinner />;
@@ -630,6 +665,18 @@ export default function CampaignDetailPage() {
     <div className="space-y-6">
       <ReadOnlyNotice module="equipment" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
+      {/* From `md:` up the list's card says both. */}
+      {isPhone && campaign.description && (
+        <p className="break-words text-sm text-on-secondary">
+          {campaign.description}
+        </p>
+      )}
+      {isPhone && campaign.status === "DRAFT" && (
+        <DraftAudience
+          scopeType={campaign.scope_type}
+          scopeFilterId={campaign.scope_filter_id ?? null}
+        />
+      )}
       <CampaignParameters
         scopeType={campaign.scope_type}
         scopeFilterId={campaign.scope_filter_id}

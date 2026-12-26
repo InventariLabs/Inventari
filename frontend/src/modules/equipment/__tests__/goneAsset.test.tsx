@@ -17,6 +17,7 @@ import type {
   EquipmentAssetItem,
   EquipmentDeparture,
 } from "../api/equipment_assets";
+import { AssetPhoneRow } from "../components/AssetPhoneRow";
 import { AssetTable } from "../components/AssetTable";
 import { bucketFleet } from "../hooks/useFleetComposition";
 import AssetDetailPage from "../pages/AssetDetailPage";
@@ -159,6 +160,28 @@ describe("an asset with no stock left in the lists", () => {
           onSortChange={vi.fn()}
           locationLabel={(_id, rawName) => rawName ?? null}
         />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Gone")).toBeInTheDocument();
+    expect(screen.getByText("Scrapped · SCRAP/2026/0001")).toBeInTheDocument();
+    expect(screen.queryByText("Available")).not.toBeInTheDocument();
+  });
+
+  it("reads as gone on a phone row, with the document that took it", () => {
+    render(
+      <MemoryRouter>
+        <ul>
+          <AssetPhoneRow
+            item={row}
+            selecting={false}
+            isSelected={false}
+            onToggleSelect={vi.fn()}
+            image={null}
+            locationName="Server Room"
+            showWarranty={false}
+          />
+        </ul>
       </MemoryRouter>,
     );
 

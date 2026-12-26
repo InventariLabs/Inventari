@@ -1,5 +1,6 @@
 import { test, expect } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
+import { expectRowsAboveFold } from "./helpers/phone-first-record";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
 /**
@@ -314,23 +315,7 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
         await expect(rows).toHaveCount(7, { timeout: 15000 });
         await expect(rows.filter({ hasText: tag })).toHaveCount(7);
         if (note) await expect(page.getByText(note)).toBeVisible();
-        const fold = (await page
-          .getByRole("navigation")
-          .filter({ visible: true })
-          .last()
-          .boundingBox())!.y;
-        const boxes = await Promise.all(
-          (await rows.all()).map(async (row) => (await row.boundingBox())!),
-        );
-        // The six tallest, so that no order of the rows decides the outcome.
-        const tallest = boxes
-          .map((box) => box.height)
-          .sort((a, b) => b - a)
-          .slice(0, 6);
-        expect(
-          boxes[0].y + tallest.reduce((sum, height) => sum + height, 0),
-          `${path} (${code}): six rows of ${tallest.join(", ")} px`,
-        ).toBeLessThanOrEqual(fold);
+        await expectRowsAboveFold(page, `${path} (${code})`, rows, 6);
       }
 
       // The narrowest a row gets: 320 px, less the checkbox.

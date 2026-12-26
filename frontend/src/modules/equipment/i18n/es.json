@@ -316,7 +316,11 @@
     "clear_narrowed": "Dejar de filtrar por esta ubicación",
     "export_nothing": "Todavía no hay equipos que exportar.",
     "bulk_assigned_one": "{{count}} equipo entregado a {{name}}",
-    "bulk_assigned_other": "{{count}} equipos entregados a {{name}}"
+    "bulk_assigned_other": "{{count}} equipos entregados a {{name}}",
+    "hide_retired": "Ocultar equipos retirados",
+    "archived_count_one": "{{count}} activo archivado",
+    "archived_count_other": "{{count}} activos archivados",
+    "select": "Seleccionar"
   },
   "table": {
     "columns": {
@@ -405,7 +409,10 @@
     "category": "Categoría",
     "noCategory": "Sin categoría",
     "perUnitHint": "Un modelo es una plantilla: lleva lo que comparten todos los activos creados a partir de él. La fecha de compra, la garantía y el estado pertenecen a cada activo y se ajustan allí.",
-    "nameHint": "El nombre comercial completo. El fabricante tiene su propio campo — no hace falta repetirlo aquí."
+    "nameHint": "El nombre comercial completo. El fabricante tiene su propio campo — no hace falta repetirlo aquí.",
+    "count_one": "{{count}} modelo",
+    "count_other": "{{count}} modelos",
+    "clone": "Duplicar"
   },
   "import": {
     "button": "Importar",
@@ -646,7 +653,9 @@
       "name": "Categoría",
       "assets": "Activos",
       "fields": "Campos"
-    }
+    },
+    "count_one": "{{count}} categoría",
+    "count_other": "{{count}} categorías"
   },
   "locationsPage": {
     "title": "Ubicaciones de equipamiento",
@@ -656,7 +665,9 @@
     "equipmentTag": "Equipamiento",
     "search": "Buscar ubicaciones…",
     "noResults": "Ninguna ubicación coincide con la búsqueda",
-    "showMore": "Mostrar más"
+    "showMore": "Mostrar más",
+    "count_one": "{{count}} ubicación",
+    "count_other": "{{count}} ubicaciones"
   },
   "attestation": {
     "pageTitle": "Atestaciones",
@@ -844,7 +855,9 @@
       "failed_one": "{{count}} correo no se pudo poner en cola.",
       "failed_other": "{{count}} correos no se pudieron poner en cola."
     },
-    "copyLinkNamed": "Copiar enlace de {{name}}"
+    "copyLinkNamed": "Copiar enlace de {{name}}",
+    "count_one": "{{count}} atestación",
+    "count_other": "{{count}} atestaciones"
   },
   "attachments": {
     "title": "Adjuntos",

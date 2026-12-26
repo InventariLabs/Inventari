@@ -34,7 +34,9 @@
       "batch": "Batch {{batch}}",
       "plannedFor": "Planned for {{date}}",
       "startedOn": "Started {{date}}",
-      "made": "Made"
+      "made": "Made",
+      "shortageBrief_one": "{{count}} ingredient short, completing will be refused",
+      "shortageBrief_other": "{{count}} ingredients short, completing will be refused"
     },
     "sortLabel": "Sort",
     "sort": {
@@ -61,7 +63,11 @@
       "date": "Date",
       "actions": "Actions",
       "qty": "Quantity"
-    }
+    },
+    "newShort": "New",
+    "count_one": "{{count}} batch",
+    "count_other": "{{count}} batches",
+    "foundOnPage": "Found on this page: {{found}}"
   },
   "preview": {
     "title": "Production preview",
@@ -547,7 +553,16 @@
     "unitCostMissingPrices_one": "No price for 1 ingredient",
     "unitCostMissingPrices_other": "No price for {{count}} ingredients",
     "unitCostMissingStockPrices_one": "No price on the stock used for 1 ingredient",
-    "unitCostMissingStockPrices_other": "No price on the stock used for {{count}} ingredients"
+    "unitCostMissingStockPrices_other": "No price on the stock used for {{count}} ingredients",
+    "newShort": "New",
+    "count_one": "{{count}} recipe",
+    "count_other": "{{count}} recipes",
+    "inStock": "In stock {{qty}}",
+    "ingredientsShort": "Ingredients: {{available}} of {{total}}, not enough for a batch",
+    "ingredientsEnough_one": "Ingredients: {{available}} of {{total}}, enough for {{count}} batch",
+    "ingredientsEnough_other": "Ingredients: {{available}} of {{total}}, enough for {{count}} batches",
+    "produceNamed": "Produce: {{name}}",
+    "addIngredientsNamed": "Add ingredients: {{name}}"
   },
   "settings": {
     "title": "Production settings",

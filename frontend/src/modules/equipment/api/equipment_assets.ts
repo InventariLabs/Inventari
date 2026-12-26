@@ -61,7 +61,7 @@ type BulkEditRequest = components["schemas"]["BulkEditRequest"];
 
 type BulkEditResult = components["schemas"]["BulkEditResult"];
 
-interface MyAsset {
+export interface MyAsset {
   assignment_id: string;
   item_id: string;
   item_name: string;

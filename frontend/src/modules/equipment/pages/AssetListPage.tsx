@@ -1,29 +1,22 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Monitor, X, MapPin } from "lucide-react";
+import { Monitor, X } from "lucide-react";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { Button } from "@/components/ui/Button";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
-import { NativeSelect } from "@/components/ui/NativeSelect";
 import ImportEquipmentModal from "@/modules/equipment/components/ImportEquipmentModal";
 import { BulkReturnModal } from "@/modules/equipment/components/BulkReturnModal";
-import { ListControlBar } from "@/components/ui/ListControlBar";
-import { cn } from "@/lib/utils";
 import { GettingStarted } from "@/components/ui/GettingStarted";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { TableOrCards } from "@/module-sdk";
+import { Pagination, PhoneList, TableOrCards, useCanPurge } from "@/module-sdk";
 import { QueryError } from "@/components/ui/QueryResult";
-import { Pagination } from "@/module-sdk";
 import { AssetBulkActionsBar } from "@/modules/equipment/components/AssetBulkActionsBar";
 import { selectedLabelTarget } from "@/modules/equipment/lib/printTarget";
 import { AssetListHeaderActions } from "@/modules/equipment/components/AssetListHeaderActions";
-import { AssetCardRow } from "@/modules/equipment/components/AssetCardRow";
-import {
-  CategoryFilter,
-  LocationFilter,
-} from "@/modules/equipment/components/AssetFilterSelects";
+import { AssetPhoneRow } from "@/modules/equipment/components/AssetPhoneRow";
+import { AssetListTop } from "@/modules/equipment/components/AssetListTop";
 import { ClearableFilterBadge } from "@/modules/equipment/components/ClearableFilterBadge";
 import { useAssetImage } from "@/modules/equipment/hooks/useAssetImage";
 import { useLocationLabel } from "@/modules/equipment/hooks/useLocationLabel";
@@ -33,14 +26,8 @@ import { PurgeOffHint } from "@/modules/shared/components/PurgeOffHint";
 import { ArchivedEmptyState } from "@/modules/equipment/components/ArchivedEmptyState";
 import { AssetConfirmDialogs } from "@/modules/equipment/components/AssetConfirmDialogs";
 import { BulkEditDialogs } from "@/modules/equipment/components/BulkEditDialogs";
-import { useAllCategories } from "@/modules/shared/hooks/useCategories";
-import { useLocationsById } from "@/module-sdk";
-import { ASSET_STATUSES } from "@/modules/equipment/hooks/useAssetListActions";
+import { useAssetSelecting } from "@/modules/equipment/hooks/useAssetSelecting";
 import { useAssetListActions } from "@/modules/equipment/hooks/useAssetListActions";
-import type {
-  EquipmentSortDir,
-  EquipmentSortKey,
-} from "@/modules/equipment/api/equipment_assets";
 
 /**
  * What an empty list says: the narrowing that emptied it, most specific
@@ -113,68 +100,6 @@ function FilterBadges({
 }
 
 /**
- * The sort order of the active list. In the archive it is held: unseen from
- * sm up and out of reach, so the Active / Archive tabs, which share its row,
- * do not slide right when it goes.
- */
-function AssetSortSelect({
-  held,
-  value,
-  onChange,
-}: {
-  held: boolean;
-  value: string;
-  onChange: (key: EquipmentSortKey, dir: EquipmentSortDir) => void;
-}) {
-  const { t } = useTranslation("equipment");
-  return (
-    <NativeSelect
-      wrapperClassName={cn(
-        "w-fit max-w-xs",
-        held && "hidden sm:block sm:invisible",
-      )}
-      disabled={held}
-      aria-hidden={held || undefined}
-      value={value}
-      onChange={(e) => {
-        const [key, dir] = e.target.value.split(":");
-        onChange(key as EquipmentSortKey, dir as EquipmentSortDir);
-      }}
-      className="text-xs"
-      aria-label={t("list.sort.label", "Sort assets")}
-    >
-      <option value="created_at:desc">{t("list.sort.newest")}</option>
-      <option value="created_at:asc">{t("list.sort.oldest")}</option>
-      <option value="name:asc">{t("list.sort.name")}</option>
-      <option value="warranty_until:asc">{t("list.sort.warranty")}</option>
-      <option value="location:asc">{t("list.sort.location")}</option>
-      <option value="purchase_price:desc">{t("list.sort.price")}</option>
-    </NativeSelect>
-  );
-}
-
-/**
- * What the filter button counts. The archive drops the location and category
- * from the address, so the count of the active list is kept for the held
- * button: its width, badge included, does not change under the tabs.
- */
-function useHeldFilterCount(active: boolean, count: number) {
-  const [kept, setKept] = useState(count);
-  if (active && kept !== count) setKept(count);
-  return active ? count : kept;
-}
-
-/**
- * Whether a chip of the status segment is lit. "Checked Out" is also what the
- * address's checked_out flag asks for, so it lights for that flag, and "All"
- * only when neither narrows the list.
- */
-function segmentLit(key: string, statusFilter: string, checkedOut: boolean) {
-  if (key === "all") return !statusFilter && !checkedOut;
-  return statusFilter === key || (key === "DEPLOYED" && checkedOut);
-}
-
-/**
  * How many matches sit on other pages, said only once the whole page is
  * selected: "Only this page is selected" describes that selection and nothing
  * smaller, and one tap on the rest of the page's rows is always available.
@@ -200,13 +125,13 @@ export default function AssetListPage() {
   const { t } = useTranslation("equipment");
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("equipment");
+  const canPurge = useCanPurge();
   const [showImport, setShowImport] = useState(false);
 
+  const list = useAssetListActions();
   const {
     search,
-    setSearch,
     listTab,
-    setListTab,
     selectedIds,
     selectedCount,
     allMatching,
@@ -238,15 +163,11 @@ export default function AssetListPage() {
     hideRetired,
     handleHideRetiredChange,
     locationFilter,
-    handleLocationFilter,
     categoryFilter,
-    setCategoryFilter,
     clearFiltersAndSearch,
-    clearLocationAndCategory,
     sort,
     sortDir,
     handleSortChange,
-    applySort,
     isLoading,
     error,
     refetch,
@@ -275,30 +196,17 @@ export default function AssetListPage() {
     handleRestore,
     handleSinglePurge,
     handleBulkEdit,
-  } = useAssetListActions();
+  } = list;
 
-  const {
-    data: allCategories = [],
-    error: categoriesError,
-    refetch: refetchCategories,
-  } = useAllCategories();
-  // Both filters on this screen answer the same question — what equipment may
-  // call its own. A category enters by its tag; a location
-  // enters by its tag or by holding this module's records, which is the union
-  // `moduleScope` resolves (the scope the module's own locations screen
-  // lists). The location pickers search that scope on the server; the one
-  // place the screen names itself is the location it is narrowed to.
-  const { byId: narrowedTo } = useLocationsById([locationFilter]);
   const assetImage = useAssetImage();
   const locationLabel = useLocationLabel(items.map((i) => i.location_id));
 
-  const filterCount = useHeldFilterCount(
-    listTab === "active",
-    (locationFilter ? 1 : 0) + (categoryFilter ? 1 : 0),
-  );
-  const [showFilters, setShowFilters] = useState(
-    !!(locationFilter || categoryFilter),
-  );
+  const {
+    isPhone,
+    selecting,
+    start: startSelecting,
+    stop: stopSelecting,
+  } = useAssetSelecting({ listTab, selectedCount, clearSelection });
 
   const hasListFilters = Boolean(
     statusFilter ||
@@ -314,6 +222,12 @@ export default function AssetListPage() {
     search,
     hasListFilters,
   );
+  // The archive's bulk bar holds the one action that needs the purge right.
+  const selectable =
+    canWrite &&
+    (listTab === "active"
+      ? items.length > 0
+      : canPurge && equipmentArchived.length > 0);
   const statusLabel = statusFilter
     ? t(`status.${statusFilter.toLowerCase()}` as const)
     : "";
@@ -353,128 +267,30 @@ export default function AssetListPage() {
           registerEmpty={registerEmpty}
           onExport={handleExport}
           onImport={() => setShowImport(true)}
+          selection={{
+            offered: selectable,
+            active: selecting,
+            onStart: startSelecting,
+            onStop: stopSelecting,
+          }}
         />
       ),
     });
-  }, [setHeader, handleExport, canWrite, registerEmpty]);
+  }, [
+    setHeader,
+    handleExport,
+    canWrite,
+    registerEmpty,
+    selectable,
+    selecting,
+    startSelecting,
+    stopSelecting,
+  ]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-2 md:space-y-6">
       <ReadOnlyNotice module="equipment" />
-      <ListControlBar
-        search={{
-          value: search,
-          onChange: setSearch,
-          placeholder: t("list.search", "Search assets…"),
-        }}
-        primaryTabs={{
-          value: listTab,
-          onChange: setListTab,
-          options: [
-            // the tab scopes to non-archived assets — label it
-            // truthfully so it no longer duplicates the "All" status chip.
-            { value: "active", label: t("list.active_tab") },
-            { value: "archived", label: t("list.archived_tab") },
-          ],
-        }}
-        secondaryFilters={
-          listTab === "active"
-            ? [
-                {
-                  key: "all",
-                  label: t("list.all_statuses", "All"),
-                  active: segmentLit("all", statusFilter, checkedOut),
-                  onToggle: () => handleStatusFilter(""),
-                },
-                ...ASSET_STATUSES.map((s) => ({
-                  key: s,
-                  label: t(`status.${s.toLowerCase()}` as const),
-                  active: segmentLit(s, statusFilter, checkedOut),
-                  onToggle: () => handleStatusFilter(s),
-                })),
-              ]
-            : undefined
-        }
-        filterButton={{
-          // The archive drops the location and category narrowing from the
-          // address; the held button keeps the count it showed, so its width
-          // does not change and the Active / Archive tabs stay put.
-          activeCount: filterCount,
-          onClick: () => setShowFilters((v) => !v),
-          held: listTab === "archived",
-        }}
-        primaryAction={
-          /* Six options do not need the full width of a 1920px screen. Left
-             in a flex row of its own below the bar, the select stretched
-             across the page as an empty band, and the screen stacked four
-             rows of controls before the first record. The bar's own slot is
-             where the product list keeps the same control. In the archive
-             it keeps its room, unseen and out of reach, because the tabs
-             share its row and would slide right without it. */
-          <AssetSortSelect
-            held={listTab === "archived"}
-            value={`${sort}:${sortDir}`}
-            onChange={(key, dir) => applySort(key, dir)}
-          />
-        }
-      />
-
-      {listTab === "active" && locationFilter && (
-        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-primary-50 dark:bg-primary-900/30 border border-primary-200 dark:border-primary-800 text-xs text-primary-700 dark:text-primary-200">
-          {/* Named narrowing: arriving from a location card, the list says
-              what it is scoped to and hands back the way out — silent
-              narrowing reads as a broken list. */}
-          <MapPin size={14} className="shrink-0" />
-          <span>
-            {t("list.narrowed_to_location", {
-              name: narrowedTo.get(locationFilter)?.name ?? locationFilter,
-            })}
-          </span>
-          <Button
-            variant="ghost"
-            size="iconSm"
-            onClick={() => handleLocationFilter("")}
-            aria-label={t("list.clear_narrowed")}
-            className="text-primary-700 dark:text-primary-200"
-          >
-            ✕
-          </Button>
-        </div>
-      )}
-
-      {listTab === "active" && showFilters && (
-        <div className="flex items-center gap-2 flex-wrap">
-          <LocationFilter
-            value={locationFilter}
-            onChange={(value) => {
-              handleLocationFilter(value);
-              resetPagination();
-            }}
-          />
-          <CategoryFilter
-            value={categoryFilter}
-            onChange={(value) => {
-              setCategoryFilter(value);
-              resetPagination();
-            }}
-            options={allCategories}
-            error={categoriesError}
-            onRetry={refetchCategories}
-          />
-          {(locationFilter || categoryFilter) && (
-            <Button
-              variant="ghost"
-              className="text-xs text-on-muted"
-              onClick={() => {
-                clearLocationAndCategory();
-                resetPagination();
-              }}
-            >
-              {t("list.clear_filters", "Clear")}
-            </Button>
-          )}
-        </div>
-      )}
+      <AssetListTop list={list} />
 
       {hasSelection && canWrite && (
         <AssetBulkActionsBar
@@ -557,34 +373,41 @@ export default function AssetListPage() {
             </div>
           ) : (
             <div className="space-y-2">
-              <div className="flex items-center gap-2 px-1 mb-1">
-                {canWrite && (
-                  <Button
-                    size="content"
-                    type="button"
-                    variant="ghost"
-                    onClick={toggleSelectAll}
-                    className="h-8 px-1.5 text-xs text-on-muted hover:text-on hover:bg-transparent active:bg-transparent"
-                  >
-                    {selectionLabel}
-                  </Button>
-                )}
-                <span className="text-xs text-on-muted">
-                  {t("list.showing", {
-                    count: total,
-                    defaultValue: `${total} assets`,
-                  })}
-                </span>
-                <FilterBadges
-                  statusLabel={statusLabel}
-                  onClearStatus={() => handleStatusFilter("")}
-                  hideRetired={hideRetired}
-                  onShowRetired={() => handleHideRetiredChange(false)}
-                  checkedOut={checkedOut}
-                  onClearCheckedOut={() => handleCheckedOutChange(false)}
-                />
-              </div>
-              {/* Table on desktop, enriched cards on mobile. */}
+              {(!isPhone || selecting) && (
+                <div className="flex items-center gap-2 px-1 mb-1">
+                  {canWrite && (
+                    <Button
+                      size="content"
+                      type="button"
+                      variant="ghost"
+                      onClick={toggleSelectAll}
+                      className="h-8 px-1.5 text-xs text-on-muted hover:text-on hover:bg-transparent active:bg-transparent"
+                    >
+                      {selectionLabel}
+                    </Button>
+                  )}
+                  {/* A phone has the count and the filters above the list. */}
+                  {!isPhone && (
+                    <>
+                      <span className="text-xs text-on-muted">
+                        {t("list.showing", {
+                          count: total,
+                          defaultValue: `${total} assets`,
+                        })}
+                      </span>
+                      <FilterBadges
+                        statusLabel={statusLabel}
+                        onClearStatus={() => handleStatusFilter("")}
+                        hideRetired={hideRetired}
+                        onShowRetired={() => handleHideRetiredChange(false)}
+                        checkedOut={checkedOut}
+                        onClearCheckedOut={() => handleCheckedOutChange(false)}
+                      />
+                    </>
+                  )}
+                </div>
+              )}
+              {/* A table from `md:` up, rows on a phone. */}
               <TableOrCards
                 table={
                   <AssetTable
@@ -600,12 +423,12 @@ export default function AssetListPage() {
                   />
                 }
                 cards={
-                  <div className="space-y-2">
+                  <PhoneList>
                     {items.map((item) => (
-                      <AssetCardRow
+                      <AssetPhoneRow
                         key={item.id}
                         item={item}
-                        selectable={canWrite}
+                        selecting={selecting}
                         isSelected={selectedIds.has(item.id)}
                         onToggleSelect={toggleSelect}
                         image={assetImage(item)}
@@ -613,9 +436,10 @@ export default function AssetListPage() {
                           item.location_id,
                           item.location_name,
                         )}
+                        showWarranty={sort === "warranty_until"}
                       />
                     ))}
-                  </div>
+                  </PhoneList>
                 }
               />
               <Pagination
@@ -643,6 +467,7 @@ export default function AssetListPage() {
             <ArchivedAssetList
               items={equipmentArchived}
               selectable={canWrite}
+              selecting={selecting}
               selectedIds={selectedIds}
               isRestorePending={restoreMutation.isPending}
               isPurgePending={bulkPurgeMutation.isPending}

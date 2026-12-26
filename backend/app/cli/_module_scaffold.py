@@ -390,9 +390,9 @@ ones agents break first; the full documents are linked at the end.
   That is the whole set of components a package may use (`Button`, `Card`,
   `ConfirmDialog`, `EmptyState`, `Input`, `NativeSelect`, `Badge`,
   `QueryResult`, `Pagination`, `Sheet`, `DateInput` and the rest of its
-  exports). The UI guidelines name one the SDK does not export
-  (`ActionMenu`): a package builds its screens without it and never reaches
-  into `@/components` for it.
+  exports). The UI guidelines name some the SDK does not export
+  (`StatusBadge`, `ModalShell`): a package builds its screens without them
+  and never reaches into `@/components` for them.
 - Every route has a permission dependency and is filtered by the caller's
   organization (`require_org`); a list endpoint answers a
   `PaginatedResponse`, never a bare list.

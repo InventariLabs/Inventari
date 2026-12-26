@@ -127,7 +127,11 @@
     "preview_unavailable": "Nie udało się wygenerować podglądu z powodu błędu serwera. Sam układ może być poprawny.",
     "noneTitle": "Nie ma jeszcze szablonów",
     "preview_full_size": "Pokaż w pełnym rozmiarze",
-    "preview_fit_width": "Dopasuj do szerokości"
+    "preview_fit_width": "Dopasuj do szerokości",
+    "count_one": "{{count}} szablon",
+    "count_few": "{{count}} szablony",
+    "count_many": "{{count}} szablonów",
+    "count_other": "{{count}} szablonów"
   },
   "navigation": {
     "allModules": "Wszystkie moduły",
@@ -1620,6 +1624,7 @@
     "cloneNamed": "Powiel: {{name}}",
     "closeToast": "Zamknij powiadomienie",
     "toastsRegion": "Powiadomienia",
+    "actionsNamed": "Akcje dla {{name}}",
     "whatIs": "Co oznacza: {{field}}?"
   },
   "dnd": {

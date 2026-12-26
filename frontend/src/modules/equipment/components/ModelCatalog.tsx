@@ -1,14 +1,22 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ListControlBar } from "@/components/ui/ListControlBar";
+import {
+  PHONE_QUERY,
+  PhoneList,
+  PhoneListTop,
+  useMediaQuery,
+} from "@/module-sdk";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryError } from "@/components/ui/QueryResult";
 import { ModelsEmptyState, ModelGridCard } from "./ModelGridCard";
+import { ModelPhoneRow } from "./ModelPhoneRow";
 import { formatModelDisplayName } from "./assetUtils";
 import type { EquipmentModel } from "@/modules/equipment/api/equipment";
 
 /**
- * The models tab of the templates screen: search bar above the card grid.
+ * The models tab of the templates screen: search above the card grid, or
+ * above framed rows on a phone.
  *
  * Search matches what a reader goes on: the label the card shows — the
  * brand glued on where the name lacks it — before the stored name and
@@ -44,6 +52,8 @@ export function ModelCatalog({
   const { t } = useTranslation(["equipment", "common"]);
   const [search, setSearch] = useState("");
 
+  const isPhone = useMediaQuery(PHONE_QUERY);
+
   const needle = search.trim().toLowerCase();
   const shown = needle
     ? models.filter((m) =>
@@ -57,33 +67,48 @@ export function ModelCatalog({
   if (isLoading) return <LoadingSpinner />;
   if (models.length === 0) return <ModelsEmptyState />;
 
+  const searchField = {
+    value: search,
+    onChange: setSearch,
+    placeholder: t("common:search"),
+  };
+  const cardProps = {
+    onEdit,
+    onClone,
+    onDelete,
+    readOnly,
+    isClonePending,
+    isDeletePending,
+  };
+
   return (
-    <div className="space-y-6">
-      <ListControlBar
-        search={{
-          value: search,
-          onChange: setSearch,
-          placeholder: t("common:search"),
-        }}
-        resultCount={needle ? shown.length : undefined}
-      />
+    <div className="space-y-2 md:space-y-6">
+      {isPhone ? (
+        <PhoneListTop
+          search={searchField}
+          summary={t("models.count", { count: shown.length })}
+          sortLabel={t("list.sort.name")}
+        />
+      ) : (
+        <ListControlBar
+          search={searchField}
+          resultCount={needle ? shown.length : undefined}
+        />
+      )}
       {shown.length === 0 ? (
         <p className="text-sm text-on-muted text-center py-8">
           {t("common:noResults")}
         </p>
+      ) : isPhone ? (
+        <PhoneList>
+          {shown.map((m) => (
+            <ModelPhoneRow key={m.id} model={m} {...cardProps} />
+          ))}
+        </PhoneList>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((m) => (
-            <ModelGridCard
-              key={m.id}
-              model={m}
-              onEdit={onEdit}
-              onClone={onClone}
-              onDelete={onDelete}
-              readOnly={readOnly}
-              isClonePending={isClonePending}
-              isDeletePending={isDeletePending}
-            />
+            <ModelGridCard key={m.id} model={m} {...cardProps} />
           ))}
         </div>
       )}

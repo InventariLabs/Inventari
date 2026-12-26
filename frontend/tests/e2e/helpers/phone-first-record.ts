@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect } from "./measured-expect";
 
 /**
@@ -28,4 +28,38 @@ export async function expectFirstRecordAboveFold(
     box.y,
     `${path}: the first row starts at y=${Math.round(box.y)} of a ${PHONE_HEIGHT} px screen`,
   ).toBeLessThanOrEqual(FIRST_RECORD_MAX_Y);
+}
+
+/**
+ * Fails when fewer than `count` of the rows are whole on the screen together.
+ * The tallest are counted, so that no order of the rows decides the outcome.
+ */
+export async function expectRowsAboveFold(
+  page: Page,
+  path: string,
+  rows: Locator,
+  count: number,
+): Promise<void> {
+  // A module with one screen has no bar at the bottom.
+  const bars = await page
+    .getByRole("navigation")
+    .filter({ visible: true })
+    .all();
+  const height = page.viewportSize()!.height;
+  const tops = await Promise.all(
+    bars.map(async (bar) => (await bar.boundingBox())!.y),
+  );
+  const fold = Math.min(height, ...tops.filter((top) => top > height / 2));
+  const boxes = await Promise.all(
+    (await rows.all()).map(async (row) => (await row.boundingBox())!),
+  );
+  const tallest = boxes
+    .map((box) => box.height)
+    .sort((a, b) => b - a)
+    .slice(0, count);
+  expect(tallest, `${path}: rows to measure`).toHaveLength(count);
+  expect(
+    boxes[0].y + tallest.reduce((sum, h) => sum + h, 0),
+    `${path}: ${count} rows of ${tallest.join(", ")} px`,
+  ).toBeLessThanOrEqual(fold);
 }

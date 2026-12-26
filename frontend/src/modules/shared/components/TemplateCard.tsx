@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/Button";
 import type { DocumentTemplate } from "@/modules/shared/lib/templates";
 import { formatDate } from "@/utils/helpers";
 
-interface TemplateCardProps {
+export interface TemplateCardProps {
   template: DocumentTemplate;
   typeLabels: Record<string, string>;
   onEdit: (tpl: DocumentTemplate) => void;

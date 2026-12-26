@@ -163,5 +163,15 @@
   "picker": {
     "noCustomersYet": "Noch keine Kunden — in dieser Liste erscheinen nur aktive Partner mit dem Typ Kunde oder Lieferant & Kunde.",
     "noSuchCustomer": "Kein solcher Kunde — in dieser Liste erscheinen nur aktive Partner mit dem Typ Kunde oder Lieferant & Kunde."
+  },
+  "newShort": "Neu",
+  "searchPlaceholderShort": "Name, Code, Steuer-ID, E-Mail…",
+  "count": {
+    "all_one": "{{count}} Partner",
+    "all_other": "{{count}} Partner",
+    "active_one": "{{count}} aktiver",
+    "active_other": "{{count}} aktive",
+    "inactive_one": "{{count}} inaktiver",
+    "inactive_other": "{{count}} inaktive"
   }
 }

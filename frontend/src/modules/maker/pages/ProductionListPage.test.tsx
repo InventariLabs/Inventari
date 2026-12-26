@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { writeJson } from "@/lib/localStorage";
@@ -12,6 +12,7 @@ import ProductionListPage from "./ProductionListPage";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 import { signInWith } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
 import { withLanguage } from "@/test/mocks/i18n";
 
 const header: { actions: ReactNode } = { actions: null };
@@ -661,5 +662,73 @@ describe("ProductionListPage — the list lives in the address", () => {
     } finally {
       window.localStorage.removeItem("maker:production-view");
     }
+  });
+});
+
+describe("ProductionListPage on a phone", () => {
+  beforeEach(() => {
+    mockPhoneViewport();
+    listAsks.length = 0;
+    listData = {
+      items: [
+        {
+          ...order,
+          number: "PR/2026/0007",
+          status: "COMPLETED",
+          actual_qty: "4",
+          output_uom_symbol: "kg",
+          total_cost: "12.50",
+          output_lot_name: "LOT-7",
+          completed_at: "2026-07-02T10:00:00Z",
+        },
+        { ...order, id: "ord-2", shortage_count: 2, coverage: "partial" },
+      ],
+      total: 70,
+      limit: 50,
+      offset: 0,
+      has_more: true,
+    };
+  });
+
+  it("is rows that open the batch, whatever view a wide screen remembers", () => {
+    writeJson("maker:production-view", "list");
+    renderPage();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const [made, planned] = screen.getAllByRole("listitem");
+    expect(within(made).getByRole("link", { name: "Jar" })).toHaveAttribute(
+      "href",
+      "/maker/production/ord-1",
+    );
+    expect(made).toHaveTextContent("PR/2026/0007");
+    expect(made).toHaveTextContent("LOT-7");
+    expect(made).toHaveTextContent("4 kg");
+    expect(made).toHaveTextContent("12.50");
+    expect(made).toHaveTextContent("Completed");
+    expect(within(made).queryByRole("button")).not.toBeInTheDocument();
+    expect(planned).toHaveTextContent("Partly covered");
+    expect(planned).toHaveTextContent(
+      "2 ingredients short, completing will be refused",
+    );
+    expect(planned).not.toHaveTextContent("—");
+  });
+
+  it("counts every page, and says that a search covers this one alone", () => {
+    renderPage();
+    expect(screen.getByText("70 batches")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "0007" },
+    });
+    expect(screen.getByText("Found on this page: 1")).toBeInTheDocument();
+  });
+
+  it("filters by status from the chips and counts only the days as filters", () => {
+    renderPage("/maker?sort=oldest&date_from=2026-07-01");
+    expect(screen.getByTestId("list-filters")).toHaveTextContent("1");
+    fireEvent.click(screen.getByRole("button", { name: "In progress" }));
+    expect(listAsks.at(-1)).toMatchObject({
+      status: "IN_PROGRESS",
+      sort: "oldest",
+      date_from: "2026-07-01",
+    });
   });
 });

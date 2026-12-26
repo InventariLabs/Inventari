@@ -309,7 +309,11 @@
     "clear_narrowed": "Lagerortfilter aufheben",
     "export_nothing": "Es gibt noch keine Geräte zum Exportieren.",
     "bulk_assigned_one": "{{count}} Gerät an {{name}} ausgegeben",
-    "bulk_assigned_other": "{{count}} Geräte an {{name}} ausgegeben"
+    "bulk_assigned_other": "{{count}} Geräte an {{name}} ausgegeben",
+    "hide_retired": "Ausgemusterte Geräte ausblenden",
+    "archived_count_one": "{{count}} archiviertes Gerät",
+    "archived_count_other": "{{count}} archivierte Geräte",
+    "select": "Auswählen"
   },
   "table": {
     "columns": {
@@ -398,7 +402,10 @@
     "category": "Kategorie",
     "noCategory": "Keine Kategorie",
     "perUnitHint": "Ein Modell ist eine Vorlage: Es trägt, was alle daraus erstellten Geräte teilen. Kaufdatum, Garantie und Status gehören zum einzelnen Gerät und werden dort gesetzt.",
-    "nameHint": "Der vollständige Handelsname. Der Hersteller hat ein eigenes Feld — Sie müssen ihn hier nicht wiederholen."
+    "nameHint": "Der vollständige Handelsname. Der Hersteller hat ein eigenes Feld — Sie müssen ihn hier nicht wiederholen.",
+    "count_one": "{{count}} Modell",
+    "count_other": "{{count}} Modelle",
+    "clone": "Duplizieren"
   },
   "import": {
     "button": "Importieren",
@@ -639,7 +646,9 @@
       "name": "Kategorie",
       "assets": "Geräte",
       "fields": "Felder"
-    }
+    },
+    "count_one": "{{count}} Kategorie",
+    "count_other": "{{count}} Kategorien"
   },
   "locationsPage": {
     "title": "Ausrüstungslagerorte",
@@ -649,7 +658,9 @@
     "equipmentTag": "Ausrüstung",
     "search": "Lagerorte suchen…",
     "noResults": "Keine Lagerorte entsprechen der Suche",
-    "showMore": "Mehr anzeigen"
+    "showMore": "Mehr anzeigen",
+    "count_one": "{{count}} Lagerort",
+    "count_other": "{{count}} Lagerorte"
   },
   "attestation": {
     "pageTitle": "Attestierungen",
@@ -837,7 +848,9 @@
       "failed_one": "{{count}} E-Mail konnte nicht übergeben werden.",
       "failed_other": "{{count}} E-Mails konnten nicht übergeben werden."
     },
-    "copyLinkNamed": "Link für {{name}} kopieren"
+    "copyLinkNamed": "Link für {{name}} kopieren",
+    "count_one": "{{count}} Attestierung",
+    "count_other": "{{count}} Attestierungen"
   },
   "attachments": {
     "title": "Anhänge",

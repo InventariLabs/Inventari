@@ -34,7 +34,9 @@
       "batch": "Lot {{batch}}",
       "plannedFor": "Prévue pour le {{date}}",
       "startedOn": "Démarrée le {{date}}",
-      "made": "Fabriqué"
+      "made": "Fabriqué",
+      "shortageBrief_one": "{{count}} ingrédient manque, clôture refusée",
+      "shortageBrief_other": "{{count}} ingrédients manquent, clôture refusée"
     },
     "sortLabel": "Trier",
     "sort": {
@@ -61,7 +63,11 @@
       "date": "Date",
       "actions": "Actions",
       "qty": "Quantité"
-    }
+    },
+    "newShort": "Nouveau",
+    "count_one": "{{count}} lot",
+    "count_other": "{{count}} lots",
+    "foundOnPage": "Trouvés sur cette page : {{found}}"
   },
   "preview": {
     "title": "Aperçu de production",
@@ -547,7 +553,16 @@
     "unitCostMissingPrices_one": "Pas de prix pour 1 ingrédient",
     "unitCostMissingPrices_other": "Pas de prix pour {{count}} ingrédients",
     "unitCostMissingStockPrices_one": "Stock utilisé sans prix pour 1 ingrédient",
-    "unitCostMissingStockPrices_other": "Stock utilisé sans prix pour {{count}} ingrédients"
+    "unitCostMissingStockPrices_other": "Stock utilisé sans prix pour {{count}} ingrédients",
+    "newShort": "Nouvelle",
+    "count_one": "{{count}} formule",
+    "count_other": "{{count}} formules",
+    "inStock": "En stock {{qty}}",
+    "ingredientsShort": "Ingrédients : {{available}} sur {{total}}, pas assez pour un lot",
+    "ingredientsEnough_one": "Ingrédients : {{available}} sur {{total}}, assez pour {{count}} lot",
+    "ingredientsEnough_other": "Ingrédients : {{available}} sur {{total}}, assez pour {{count}} lots",
+    "produceNamed": "Produire : {{name}}",
+    "addIngredientsNamed": "Ajouter des ingrédients : {{name}}"
   },
   "settings": {
     "title": "Paramètres de production",

@@ -49,6 +49,14 @@ describe("PhoneListTop", () => {
   });
 });
 
+describe("PhoneListTop with nothing to filter", () => {
+  it("has the search field alone", () => {
+    render(<PhoneListTop search={search} summary="3 products" />);
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
+    expect(screen.queryByTestId("list-filters")).not.toBeInTheDocument();
+  });
+});
+
 describe("PhoneListRow", () => {
   it("names the row in a heading that opens it, beside its checkbox and action", async () => {
     const onOpen = vi.fn();
@@ -86,6 +94,47 @@ describe("PhoneListRow", () => {
     expect(screen.getByRole("listitem")).toHaveTextContent("3 kg");
   });
 
+  it("is a link to the record's screen, until the list is selecting", async () => {
+    const onSelect = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(<PhoneListRow title="Drill" to="/tools/1" />);
+    expect(screen.getByRole("link", { name: "Drill" })).toHaveAttribute(
+      "href",
+      "/tools/1",
+    );
+
+    rerender(
+      <PhoneListRow
+        title="Drill"
+        to="/tools/1"
+        selection={{
+          checked: false,
+          onChange: onSelect,
+          label: "Select Drill",
+        }}
+      />,
+    );
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Drill" }));
+    expect(onSelect).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the whole name, however long", () => {
+    // Names that differ only at the end have to stay apart in the list.
+    const long = "Elderflower syrup from the north orchard, second pressing";
+    render(<PhoneListRow title={long} to="/recipes/1" />);
+    const name = screen.getByText(long);
+    expect(name).toHaveClass("row-name");
+    expect(name.className).not.toMatch(/line-clamp|truncate/);
+  });
+
+  it("has a plain name when the record opens nothing", () => {
+    render(<PhoneListRow title="Main hall" />);
+    const name = screen.getByRole("heading", { name: "Main hall" });
+    expect(within(name).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(name).queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("opens in place, says so, and keeps what it holds out of the way when closed", () => {
     const row = (expanded: boolean) => (
       <PhoneList>
@@ -108,11 +157,11 @@ describe("PhoneListRow", () => {
     expect(screen.getByText("The box to count in")).toBeInTheDocument();
   });
 
-  it("cuts a long name at two lines only while the row is closed", () => {
+  it("keeps the whole name on a row that opens in place, closed or open", () => {
     const row = (expanded: boolean) => (
       <PhoneList>
         <PhoneListRow
-          title={<>Wholemeal rye flour</>}
+          title="Wholemeal rye flour"
           onOpen={() => {}}
           expanded={expanded}
         />
@@ -120,10 +169,12 @@ describe("PhoneListRow", () => {
     );
     const { rerender } = render(row(false));
     const name = screen.getByText("Wholemeal rye flour");
-    expect(name).toHaveClass("line-clamp-2");
+    expect(name).toHaveClass("row-name");
+    expect(name.className).not.toMatch(/line-clamp|truncate/);
 
     rerender(row(true));
 
-    expect(name).not.toHaveClass("line-clamp-2");
+    expect(name).toHaveClass("row-name");
+    expect(name.className).not.toMatch(/line-clamp|truncate/);
   });
 });

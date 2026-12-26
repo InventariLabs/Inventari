@@ -12,9 +12,19 @@ import {
 } from "lucide-react";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import {
+  PHONE_QUERY,
+  PhoneList,
+  PhoneListRow,
+  PhoneListTop,
+  useMediaQuery,
+} from "@/module-sdk";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { AssetStatusBadge } from "@/modules/equipment/components/AssetStatusBadge";
+import { MyAssetPhoneRow } from "@/modules/equipment/components/MyAssetPhoneRow";
+import { matchesSearch } from "@/modules/equipment/lib/matchesSearch";
+import type { MyAsset } from "@/modules/equipment/api/equipment_assets";
 import { CheckinModal } from "@/modules/equipment/components/CheckinModal";
 import {
   useMyAssets,
@@ -27,6 +37,58 @@ import { extractApiError } from "@/lib/errors";
 import { useFormatOrgDay } from "@/hooks/useOrganizationTimezone";
 import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
 
+/** The reader's assets on a phone, searched by name, serial and category. */
+function MyAssetPhoneList({
+  assets,
+  onReturn,
+}: {
+  assets: MyAsset[];
+  onReturn?: (asset: MyAsset) => void;
+}) {
+  const { t } = useTranslation(["equipment", "common"]);
+  const [search, setSearch] = useState("");
+  const shown = assets.filter((asset) =>
+    matchesSearch(
+      search,
+      asset.item_name,
+      asset.serial_number,
+      asset.category_name &&
+        getCategoryLabel(t, {
+          code: asset.category_code,
+          name: asset.category_name,
+        }),
+    ),
+  );
+  return (
+    <div className="space-y-2">
+      <PhoneListTop
+        search={{
+          value: search,
+          onChange: setSearch,
+          placeholder: t("common:search"),
+        }}
+        summary={t("list.showing", { count: shown.length })}
+        sortLabel={t("list.sort.newest")}
+      />
+      {shown.length === 0 ? (
+        <p className="py-8 text-center text-sm text-on-muted">
+          {t("common:noResults")}
+        </p>
+      ) : (
+        <PhoneList>
+          {shown.map((asset) => (
+            <MyAssetPhoneRow
+              key={asset.assignment_id}
+              asset={asset}
+              onReturn={onReturn && (() => onReturn(asset))}
+            />
+          ))}
+        </PhoneList>
+      )}
+    </div>
+  );
+}
+
 export default function MyAssetsPage() {
   const { t } = useTranslation("equipment");
   const { setHeader } = useModulePageHeader();
@@ -37,6 +99,7 @@ export default function MyAssetsPage() {
   // gets the action here, and the holder who does not gets told who does —
   // rather than a screen that ends at reading with no word about why.
   const canWrite = useCanWrite("equipment");
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const [returning, setReturning] = useState<{
     id: string;
     item_name: string;
@@ -69,6 +132,17 @@ export default function MyAssetsPage() {
     });
   }, [setHeader, t]);
 
+  const startReturn = (asset: MyAsset) =>
+    setReturning({
+      id: asset.assignment_id,
+      item_name: asset.item_name,
+      // The payload names the holder; this is the holder's
+      // own list, so a payload that does not reads "You"
+      // instead of leaving "Assigned to:" with no tail.
+      holder_name: asset.holder_name ?? t("assignments.you"),
+      holder_kind: asset.holder_kind,
+    });
+
   if (isError) {
     return (
       <QueryError
@@ -83,6 +157,11 @@ export default function MyAssetsPage() {
   if (isLoading) {
     return <LoadingSpinner />;
   }
+
+  const conditionLabel = (h: { checkin_condition: string }) =>
+    t(`assignments.condition_${h.checkin_condition.toLowerCase()}`, {
+      defaultValue: h.checkin_condition,
+    });
 
   return (
     <div className="space-y-6">
@@ -99,6 +178,11 @@ export default function MyAssetsPage() {
             )}
           </p>
         </Card>
+      ) : isPhone ? (
+        <MyAssetPhoneList
+          assets={assets}
+          onReturn={canWrite ? startReturn : undefined}
+        />
       ) : (
         <div className="space-y-3">
           {assets.map((asset) => (
@@ -184,17 +268,7 @@ export default function MyAssetsPage() {
                     aria-label={t("my_assets.returnNamed", {
                       name: asset.item_name,
                     })}
-                    onClick={() =>
-                      setReturning({
-                        id: asset.assignment_id,
-                        item_name: asset.item_name,
-                        // The payload names the holder; this is the holder's
-                        // own list, so a payload that does not reads "You"
-                        // instead of leaving "Assigned to:" with no tail.
-                        holder_name: asset.holder_name ?? t("assignments.you"),
-                        holder_kind: asset.holder_kind,
-                      })
-                    }
+                    onClick={() => startReturn(asset)}
                   >
                     {t("my_assets.return", "Return")}
                   </Button>
@@ -244,6 +318,25 @@ export default function MyAssetsPage() {
             <p className="text-xs text-on-muted text-center py-4">
               {t("my_assets.no_history", "No past assignments")}
             </p>
+          ) : isPhone ? (
+            <PhoneList>
+              {history.map((h) => (
+                <PhoneListRow
+                  key={h.assignment_id}
+                  title={h.item_name}
+                  to={`/equipment/${h.item_id}`}
+                  subValue={
+                    h.checkin_condition &&
+                    conditionLabel({ checkin_condition: h.checkin_condition })
+                  }
+                >
+                  <p className="mt-0.5 text-xs text-on-muted">
+                    {formatDate(h.checked_out_at)} —{" "}
+                    {h.checked_in_at ? formatDate(h.checked_in_at) : "…"}
+                  </p>
+                </PhoneListRow>
+              ))}
+            </PhoneList>
           ) : (
             <div className="space-y-2">
               {history.map((h) => (
@@ -265,10 +358,9 @@ export default function MyAssetsPage() {
                   </div>
                   {h.checkin_condition && (
                     <span className="text-xs text-on-muted">
-                      {t(
-                        `assignments.condition_${h.checkin_condition.toLowerCase()}`,
-                        { defaultValue: h.checkin_condition },
-                      )}
+                      {conditionLabel({
+                        checkin_condition: h.checkin_condition,
+                      })}
                     </span>
                   )}
                 </div>

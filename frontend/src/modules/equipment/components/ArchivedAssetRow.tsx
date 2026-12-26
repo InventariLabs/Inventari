@@ -11,7 +11,7 @@ import type { ArchivedItem } from "@/types";
 import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
 import { archivedReasonLabel } from "@/modules/shared/lib/archiveReasons";
 
-interface ArchivedAssetRowProps {
+export interface ArchivedAssetRowProps {
   item: ArchivedItem;
   /** False drops the checkbox and both actions — a reader restores nothing. */
   selectable?: boolean;
