@@ -43,21 +43,14 @@ class ModuleService:
         enabled: bool,
         user: UserContextDTO,
     ) -> list[str]:
-        """Enable/disable a module for the organization.
+        """Enable or disable a module for the organization; returns the enabled list.
 
-               Hook execution is delegated to the shared lifecycle executor
-        — one code path, ``ModuleLifecycleError`` on hook
-               failure (the caller rolls back). This method owns the
-               ``enabled_modules`` list update, the commit, and the
-               module.enabled/disabled event.
+        Hooks run through the shared lifecycle executor (``ModuleLifecycleError``
+        on failure; the caller rolls back). Flushes, does not commit.
         """
-        # Serialize concurrent toggles on the organization row: a plain
-        # read-modify-write loses updates when two toggles interleave (each
-        # commits its own stale snapshot of enabled_modules), which surfaced
-        # as modules randomly dropping out mid-run. Re-read the row under a
-        # lock so the list edit below starts from the latest committed state.
-        # The deferred onboarding columns are undeferred up front — reading
-        # them cold would fire a lazy SELECT outside the greenlet.
+        # Lock the organization row: concurrent toggles would each write back a
+        # stale enabled_modules. Undeferred up front, since a lazy SELECT fails
+        # outside the greenlet.
         from sqlalchemy import select
         from sqlalchemy.orm import undefer
 
@@ -98,14 +91,9 @@ class ModuleService:
                     )
 
         organization.enabled_modules = current_modules
-        # While onboarding still stands open, the toggle is the admin's
-        # explicit answer about how this organization works — a fresh org
-        # holds only the always-on set, so anything written here was chosen
-        # by hand. Recorded, because completing onboarding replaces
-        # ``enabled_modules`` with the chosen profile's set: without the
-        # record, a module the profile does not offer was dropped without
-        # its disable hook and without a word. A toggle off
-        # takes the name back out — a reversed choice is an answer too.
+        # During onboarding a toggle is the admin's explicit choice. Completing it
+        # replaces enabled_modules with the profile's set, so the choice is
+        # recorded to be kept; a toggle off takes the name back out.
         if not organization.onboarding_completed:
             manual = list(organization.pre_onboarding_manual_modules or [])
             if enabled:
@@ -114,9 +102,7 @@ class ModuleService:
             elif module_name in manual:
                 manual.remove(module_name)
             organization.pre_onboarding_manual_modules = manual
-        # Switching a module changes what the whole organization can do. A
-        # toggle that changed nothing is not an act — only a real switch is
-        # recorded, and its entry rides the caller's commit.
+        # Only a real switch is journalled; the entry rides the caller's commit.
         if was_enabled != enabled:
             await log_action_async(
                 db,
@@ -149,18 +135,10 @@ class ModuleService:
         module_name: str,
         settings: dict[str, Any],
     ) -> dict[str, dict[str, Any]] | None:
-        """Validate and store one module's settings, reporting what moved.
+        """Validate and store one module's settings; a partial update at the top level.
 
-        The write is a partial update: the body merges over the saved
-        settings at the top level, so a key the client omits keeps its
-        saved value — a full-replacement write is what the
-        caller composes by sending every key.
-
-        The return value carries before/after for the top-level keys that
-        changed — ``None`` when the write changes nothing — with secret
-        leaves masked. The caller, which knows the actor, turns it into the
-        journal entry; a settings write that decides who may close
-        their own approval is journaled like any other.
+        Returns before/after of the changed top-level keys, secrets masked, or None
+        when nothing changed. The caller, which knows the actor, journals it.
         """
         from app.services._org_reads import get_by_id_async
 
@@ -177,31 +155,23 @@ class ModuleService:
         namespace = f'module:{module_name}'
         org_settings = copy.deepcopy(org.settings or {})
         raw_before = copy.deepcopy(org_settings.get(namespace, {}))
-        # Partial update: the body merges over the saved settings
-        # at the top level, so a key the client omits keeps its saved value —
-        # a secret among them keeps its stored ciphertext and is not
-        # re-encrypted. Schema defaults land only on keys that were neither
-        # sent nor saved before, keeping storage complete for the readers
-        # that read the raw namespace; a default is never a secret, so the
-        # fill happens after encryption on purpose.
+        # A key not sent keeps its saved value (a secret its ciphertext, not
+        # re-encrypted). Schema defaults fill only keys neither sent nor saved,
+        # after encryption, since a default is never a secret.
         merged = dict(raw_before)
         merged.update(encrypted)
         properties = (schema or {}).get('properties') or {}
         for key, prop in properties.items():
             if key not in merged and isinstance(prop, dict) and 'default' in prop:
                 merged[key] = prop['default']
-        # A rule between two values is the module's to state; checked on the
-        # whole blob as it would stand, so a body naming one key is judged
-        # against the saved value of the other.
+        # A rule between values is the module's, checked on the merged whole.
         module_instance = module_registry.get(module_name)
         if module_instance is not None:
             module_instance.check_settings(merged)
         if namespace not in org_settings:
             org_settings[namespace] = {}
-        # The stamp is core's metadata about the blob: written last so it
-        # records the shape this write produced, whatever came in. The
-        # partial merge above may have carried an older stamp over from the
-        # saved blob, and a payload echoing one is ignored by the validator.
+        # The stamp is core's metadata, written last: the merge may carry an older
+        # one, and the validator ignores one a payload echoes.
         merged[SCHEMA_VERSION_KEY] = settings_schema_version(schema)
         org_settings[namespace] = merged
         org.settings = org_settings
@@ -220,18 +190,10 @@ class ModuleService:
     ) -> dict[str, dict[str, Any]] | None:
         """Before/after for the top-level keys that moved, secrets masked.
 
-        Public because a namespace does not have to be written through this
-        service to earn a journal entry: a profile's ``module_config`` is
-        merged in by ``profile_module_config_service`` and reports what moved
-        in the same shape.
-
-        Absence reads as the schema default on both sides: writing False
-        over an unset False-default changed nothing, and the journal records
-        changes, not keystrokes. Change detection reads the stored values,
-        so for a secret it sees the ciphertext — a resave names the key even
-        though the snapshot shows only the mask, because encryption does
-        not repeat and missing the touch of a secret is the expensive
-        direction to be wrong in.
+        Public: ``profile_module_config_service`` reports its writes in this shape.
+        An unset key reads as the schema default before the write. Secrets are
+        compared as ciphertext, so a resave names the key: encryption does not
+        repeat, and missing a touched secret is the worse error.
         """
         secret_paths = set(iter_secret_paths(schema)) if schema else set()
         defaults = {
@@ -248,9 +210,7 @@ class ModuleService:
         keys = sorted(set(raw_before) | set(raw_after))
         effective_before = {key: _effective(raw_before, key) for key in keys}
         effective_after = {key: raw_after.get(key) for key in keys}
-        # The schema-version stamp is core's metadata, not a reader's edit:
-        # a journal entry names the keys that moved, and a write that only
-        # re-stamped the blob moved none.
+        # The schema-version stamp is not a reader's edit.
         effective_before.pop(SCHEMA_VERSION_KEY, None)
         effective_after.pop(SCHEMA_VERSION_KEY, None)
         return changed_settings_snapshot(
@@ -272,10 +232,8 @@ class ModuleService:
     def _validate_and_clean(
         payload: dict[str, Any], schema: dict[str, Any] | None
     ) -> dict[str, Any]:
-        """Validate the payload as the client sent it — a partial body stays
-        partial. Schema defaults are NOT filled here: the write merges over
-        the saved settings, and filling would overwrite the saved
-        values of keys the client omitted."""
+        """Validate the payload as sent. Defaults are not filled here: the write
+        merges over saved settings, and they would overwrite omitted keys."""
         if not schema:
             return dict(payload)
 
@@ -285,12 +243,7 @@ class ModuleService:
     def _encrypt_secret_fields(
         cleaned: dict[str, Any], schema: dict[str, Any] | None, module_name: str
     ) -> dict[str, Any]:
-        """Encrypt the schema's ``format: secret`` leaves, bound to the module.
-
-        This is the ordinary way a module's secret is written — the
-        settings PUT — and it is where binding matters most. The owner is
-        already in scope; it simply was not being used.
-        """
+        """Encrypt the schema's ``format: secret`` leaves, bound to the module."""
         if not schema:
             return cleaned
         secret_paths = list(iter_secret_paths(schema))
@@ -300,11 +253,10 @@ class ModuleService:
 
 
 def _refuse_if_platform_too_old(module_name: str) -> None:
-    """Platform-version guard for tracked community modules.
+    """Refuse a tracked community module that needs a newer platform.
 
-    Best-effort: an unreadable tracking file or an untracked (core) module
-    means no constraint. Modules installed before the guard existed have no
-    ``inventari_min_version`` in their tracking entry — also no constraint.
+    An unreadable tracking file, an untracked (core) module or an entry without
+    ``inventari_min_version`` means no constraint.
     """
     try:
         entry = load_module_tracking().get(module_name)
@@ -322,23 +274,19 @@ def _refuse_if_platform_too_old(module_name: str) -> None:
         )
 
 
-#: Marks a key _encrypt_paths removed from the payload: the reader sent the
-#: mask back, which means the field was left alone and the stored value must
-#: survive untouched.
+#: Marks a key dropped from the payload: the mask came back, so the stored value
+#: must survive.
 _DROP_KEY = object()
 
 
 def _encrypt_paths(
     data: dict[str, Any], paths: list[tuple[str, ...]], module_name: str
 ) -> dict[str, Any]:
-    """Return a shallow copy of *data* with secret leaves bound and encrypted.
+    """A copy of *data* with non-empty secret leaves encrypted for *module_name*.
 
-    Walks each path tuple; if the leaf is a non-empty string, encrypts it
-    against *module_name*. Empty / None leaves are left untouched (the
-    caller chose to clear them). A leaf that IS the mask is dropped from the
-    payload entirely: GET hands the mask out for "unchanged", and the
-    settings round-trip sends it back — encrypting the literal would
-    overwrite the real secret with ten asterisks.
+    Empty and None leaves pass: the caller chose to clear them. A leaf equal to
+    the mask is dropped: GET hands it out for "unchanged", and encrypting it
+    would overwrite the real secret.
     """
 
     def _walk(node: Any, path: tuple[str, ...]) -> Any:
@@ -357,8 +305,7 @@ def _encrypt_paths(
         else:
             new_node = {**node, head: new_child}
         if not new_node:
-            # Nothing survived underneath: omit the whole group rather than
-            # overwrite the stored group (and its other keys) with emptiness.
+            # Omit an emptied group rather than overwrite the stored one.
             return _DROP_KEY
         return new_node
 

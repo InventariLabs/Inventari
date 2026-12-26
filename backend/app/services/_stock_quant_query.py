@@ -1,10 +1,8 @@
 """Stock read operations: the lot and owner rules, the shelves, what picking plans from.
 
-Read-only, kept apart from the write-side ``_stock_quant_ops`` so catalog
-browse endpoints can depend on this lighter surface without pulling in the
-draw and the movement pass. Everything here reads the records — directly or
-through ``stock_quants_from_records`` — and the reservation rows; the quant
-table is gone.
+Read-only, apart from the write side so catalog browse endpoints can depend on
+it without the draw and the movement pass. Everything reads the records
+(directly or through ``stock_quants_from_records``) and the reservation rows.
 """
 
 from __future__ import annotations
@@ -37,11 +35,9 @@ from app.services.stock_strategy import resolve_removal_strategy
 def earliest_lot_date(*fallbacks: Any) -> Any:
     """The date FEFO orders a batch by.
 
-    ``use_by_date`` (food safety) and ``expiry_date`` (quality) both count
-    and the earlier one triggers first; a batch with only one of them is
-    ordered by that one. *fallbacks* are the dates to read when the batch
-    has none (a record's own date). Undated stock has none, and callers
-    sort it last.
+    The earlier of ``use_by_date`` (food safety) and ``expiry_date`` (quality),
+    or the one set. *fallbacks* are read when the batch has neither. Callers
+    sort undated stock last.
     """
     return func.coalesce(
         func.least(StockLot.use_by_date, StockLot.expiry_date),
@@ -54,17 +50,10 @@ def earliest_lot_date(*fallbacks: Any) -> Any:
 def active_lot_predicate(lot_column: Any, today: date) -> ColumnElement[bool]:
     """OR predicate: stock is consumable when it has no lot or an ACTIVE lot.
 
-    Shared by the picking/strategy reads — quarantined/held/recalled
-    lots must never be picked, and neither must one past its date. The date
-    is read through ``effective_status_expression`` rather than the column,
-    because nothing ever wrote EXPIRED into the column: FEFO hands out the
-    earliest date first, which is precisely the wrong answer once that date
-    has gone by.
-
-    *lot_column* is the batch of whatever is being filtered — a record's
-    (``Item.lot_id``) for a draw planned from the records. *today* is the
-    organization's day: a batch is good until the end of its date where the
-    organization is, not where the server is.
+    Held, quarantined, recalled and past-date lots are never picked. The date
+    is read through ``effective_status_expression`` since nothing writes
+    EXPIRED into the column. *today* is the organization's day, not the
+    server's.
     """
     active_lot_ids = (
         select(StockLot.id)
@@ -82,20 +71,11 @@ async def assert_lot_consumable_async(
 ) -> None:
     """Refuse a lot that is not ACTIVE, naming the status that blocks it.
 
-    The twin of ``active_lot_predicate`` for the path that names one lot
-    instead of searching for candidates. A predicate can only narrow a
-    search, and an operator typing a batch number is not searching — so the
-    same rule has to be asked as a question here, or it holds on one path
-    and not on the other.
-
-    ``organization_id`` scopes the lookup. Without it the fetch was by bare
-    id, and the message names the batch: someone guessing an id learned that
-    the row exists, what another organization calls it, and what state it is
-    in. Outside this organization the answer is the same as for a lot that
-    does not exist — nothing.
-
-    A deleted lot is not this function's business: the caller
-    is about to find no records of it anyway, and says so better.
+    ``active_lot_predicate`` for the path that names one lot, which a predicate
+    cannot guard. ``organization_id`` scopes the lookup: the refusal names the
+    batch, so another organization's id must get the same answer as a missing
+    one, nothing. A missing or deleted lot passes; the caller finds no records
+    of it and says so.
     """
     conditions = [StockLot.id == lot_id]
     if organization_id is not None:
@@ -118,9 +98,7 @@ async def assert_lot_consumable_async(
 def owner_predicate(owner_id: UUID | None, owner_column: Any) -> ColumnElement[bool]:
     """Owner filter: default (None) = own stock only (``owner_id IS NULL``).
 
-    Pass a partner UUID to consume consignment stock owned by that partner.
-    *owner_column* is the owner of whatever is being filtered — a record's
-    for a draw.
+    A partner UUID selects the consignment stock that partner owns.
     """
     return cast(
         ColumnElement[bool],
@@ -140,26 +118,18 @@ async def list_quants_async(
 ) -> list[Row[Any]]:
     """What stands on the shelves, as the records tell it.
 
-    One row per product, shelf, batch and owner, read from
-    ``stock_quants_from_records``: the live records summed per group, with
-    the group's reservation rows beside them. The rows carry the columns the
-    quant table had, so a reader that once read the table reads them the
-    same way. ``id`` is the group's: nothing may write or lock by it.
+    One row of ``stock_quants_from_records`` per product, shelf, batch and
+    owner, with the group's reservations beside the summed records. ``id`` is
+    the group's: nothing may write or lock by it. Records on no shelf are left
+    out (the schema forbids them today).
 
-    A record standing on no shelf would make a row no shelf holds. The
-    schema forbids such a record today (``items.storage_location_id`` is
-    NOT NULL); the filter keeps it away from every reader of availability if
-    that ever changes.
+    The list arguments are the batch twins of the single ids, to avoid a query
+    per template or shelf.
 
-    ``product_template_ids`` is the batch twin of ``product_template_id``
-    (callers resolving many templates must not issue one query each), and
-    ``storage_location_ids`` the same twin of ``storage_location_id``.
-
-    ``drawable_only`` keeps out the batches a draw refuses — held,
-    quarantined, recalled or past their date (``active_lot_predicate``) —
-    for a reader that promises what can be taken, so that its answer and the
-    draw's agree. Asked of no place, it keeps out the places at a partner
-    too, which a draw that names no place passes over.
+    ``drawable_only`` keeps out batches a draw refuses (held, quarantined,
+    recalled, past date), so a promise of what can be taken agrees with the
+    draw. Asked of no place, it also keeps out places at a partner, which such
+    a draw passes over.
     """
     from app.models.stock_quants_from_records import stock_quants_from_records
     from app.services.storage._partners import not_at_a_partner
@@ -201,12 +171,9 @@ async def quantities_by_shelf_async(
 ) -> dict[UUID, dict[UUID, Decimal]]:
     """Shelf -> product -> quantity, summed in the database.
 
-    What a fill is computed from: the groups of :func:`list_quants_async`
-    added up per shelf and product, batches and owners together. Reading
-    every group to add them up in Python cost a second for one zone at a
-    hundred thousand products and held every group in memory for the
-    organization's overview. ``storage_location_ids`` narrows to those
-    shelves; ``None`` is the whole organization.
+    For fills: batches and owners together. Summing every group in Python cost
+    a second for one zone at a hundred thousand products.
+    ``storage_location_ids`` None is the whole organization.
     """
     from app.models.stock_quants_from_records import stock_quants_from_records
 
@@ -240,9 +207,8 @@ async def _anchor_id_for_group_async(
 ) -> UUID | None:
     """The row that locks this group — or None, for a shelf nothing stocked.
 
-    An anchor is created when the first write locks its group, so a group
-    seen read-only may have none. The pick line takes None and keeps the
-    lot: nothing breaks, the line simply cannot be matched by group yet.
+    Anchors are created by the first write. With None the pick line keeps the
+    lot but cannot yet be matched by group.
     """
     from app.models.stock_anchor import StockAnchor
 
@@ -269,21 +235,14 @@ async def find_best_pick_group_for_picking_async(
 ) -> PickGroupDTO | None:
     """The group and lot picking plans from: the shelf the product's strategy reaches first.
 
-    The answer comes from ``stock_quants_from_records`` — the records'
-    side of the world, where the availability a picker needs is counted.
-    FIFO orders by the group's oldest record; FEFO by the earliest date of
-    its batch, undated stock last, the group's oldest record breaking a
-    tie — the same two orders the draw itself follows, so the batch a
-    picker is sent to is the batch the draw would take. A lot that is not
-    ACTIVE is no more pickable here than it was there, and a shelf the
-    caller did not ask for is excluded the same way.
+    Read from ``stock_quants_from_records``, so the picker is sent to the batch
+    the draw would take: FIFO by the group's oldest record; FEFO by the batch's
+    earliest date, undated last, oldest record breaking a tie. A lot that is not
+    ACTIVE is skipped, as in the draw, and so is a place not asked for.
 
-    *except_document_id* is the document this line will be picked for. Its
-    own reservation rows are not counted against it: confirmation holds the
-    strategy's first lot for the document, and reading that hold as
-    somebody else's would send the picker to the next lot with the document
-    holding the first one. Every other document's holds still count, as
-    they do in the draw plan and in the lot-capacity check.
+    The reservation rows of *except_document_id*, the document the line is
+    picked for, are not counted against it: its hold on the first lot would
+    send the picker to the next one.
     """
     from app.models.product_template import ProductTemplate
     from app.models.stock_anchor import StockAnchor
@@ -332,8 +291,7 @@ async def find_best_pick_group_for_picking_async(
     if storage_location_id is not None:
         conditions.append(view.c.storage_location_id == storage_location_id)
     else:
-        # The draw passes over the places at a partner when it names no
-        # place, so the picker is not sent to one either.
+        # As the draw: a draw naming no place passes over places at a partner.
         conditions.append(not_at_a_partner(organization_id, view.c.storage_location_id))
     template = await db.scalar(
         select(ProductTemplate).where(ProductTemplate.id == product_template_id)
@@ -376,9 +334,8 @@ async def _next_draw_date_async(
 ) -> date | None:
     """The date of the record a draw takes first from the group.
 
-    Read the way the draw ranks its records, so the date shown to a picker
-    is the date of the pack the draw reaches: the batch's when there is one,
-    the record's own when there is not.
+    Ranked as the draw ranks: the batch's date when there is one, else the
+    record's own, so a picker sees the date of the pack the draw reaches.
     """
     from app.models.item import Item
     from app.services._stock_draw import records_in_removal_order
@@ -413,8 +370,7 @@ async def lot_dates_async(
 ) -> dict[UUID, date]:
     """The date a draw ranks each batch by, for the batches of *items*.
 
-    The same ``earliest_lot_date`` the draw sorts by, read once for the
-    batches the records name; a batch with no date is left out.
+    A batch with no date is left out.
     """
     lot_ids = list({item.lot_id for item in items if item.lot_id is not None})
     if not lot_ids:
@@ -435,19 +391,14 @@ def reserved_per_record(
 ) -> dict[UUID, Decimal]:
     """Split each group's hold across its records, the way a draw leaves it.
 
-    A reservation row names a (shelf, product, batch, owner) group, not a
-    record, and a group holds several records whenever a receipt did not top
-    one up. A draw takes the group's free part from the first records in
-    removal order on — an opened pack first, then the strategy's order — so
-    the hold sits on the last ones: the parts sum to the hold and none goes
-    beyond its record's quantity. Reading a record's gross quantity as free
-    would offer stock a document cannot book, so every screen that offers
-    records reads the free part from here.
+    A reservation names a (shelf, product, batch, owner) group, which may hold
+    several records. A draw takes the free part from the first records in
+    removal order (opened pack first, then the strategy), so the hold sits on
+    the last ones, none beyond its record's quantity. Screens offering records
+    read the free part from here, or they offer stock a document cannot book.
 
-    *lot_dates* is what ``lot_dates_async`` read: the draw ranks a record by
-    its batch's date and only falls back to the record's own, so the split
-    has to rank the same way or two records of one dated batch would carry
-    the hold in another order than the draw leaves it.
+    *lot_dates* comes from ``lot_dates_async``: the draw ranks by the batch's
+    date before the record's own, so the split must too.
     """
     dates = lot_dates or {}
     left = {grain: Decimal(str(quantity)) for grain, quantity in held.items()}
@@ -490,9 +441,8 @@ async def record_availability_async(
 ) -> dict[UUID, tuple[Decimal, Decimal]]:
     """How much of each record is reserved and how much is free.
 
-    One reservation read for the products and shelves in *items*, and each
-    product's removal strategy decides which record of its group carries the
-    hold (``reserved_per_record``). Returns ``id -> (reserved, available)``.
+    Returns ``id -> (reserved, available)``, the hold placed by each product's
+    removal strategy (``reserved_per_record``).
     """
     template_ids = list({item.template_id for item in items if item.template_id})
     if not template_ids:
@@ -517,9 +467,8 @@ async def record_availability_async(
         select(ProductTemplate).where(ProductTemplate.id.in_(template_ids))
     )
     strategies = {tpl.id: resolve_removal_strategy(tpl) for tpl in templates}
-    # A group can hold records on more than one page of a shelf's list:
-    # split each hold over every record of the group, not only the page
-    # being read, so the pages never each subtract the same reservation.
+    # Split each hold over every record of the group, not only the page being
+    # read, or each page would subtract the same reservation.
     group_items = list(
         await db.scalars(
             select(Item).where(
@@ -553,17 +502,12 @@ async def shelf_contents_async(
 ) -> list[ShelfContentsDTO]:
     """What stands on every shelf of the organization, one row per shelf.
 
-    The records summed per shelf and product the way
-    ``stock_quants_from_records`` sums them — a deleted record holds nothing,
-    a NaN quantity is set aside — then told per shelf: how many products
-    stand there, the one when it is one, and the quantities of
-    *product_template_ids*. Read from the records directly: the view also
-    builds each group's id and its reservations, which nobody here asks
-    for, and at three hundred thousand records that was most of a second.
-
-    Two statements whatever the size of the floor, and the rows that leave
-    the database are one per shelf, not one per product on it. A shelf with
-    no record at all has no row.
+    Summed as ``stock_quants_from_records`` sums (a deleted record holds
+    nothing, NaN is set aside): how many products stand there, the one when it
+    is one, and the quantities of *product_template_ids*. Read from the records
+    directly, as the view's ids and reservations cost most of a second at three
+    hundred thousand records. Two statements at any floor size; a shelf with no
+    record has no row.
     """
     from app.models.item import Item
 

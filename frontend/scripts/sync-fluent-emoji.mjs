@@ -2,7 +2,7 @@
 /**
  * sync-fluent-emoji.mjs — Fetch Fluent UI Emoji SVGs for the keyword map.
  *
- * We self-host a subset of Fluent UI Emoji so the rendered category avatar is identical on every OS.
+ * A self-hosted subset makes the category avatar identical on every OS.
  *
  * Usage:
  *   node scripts/sync-fluent-emoji.mjs --sync   # download missing SVGs + regen manifest
@@ -16,11 +16,9 @@
  *   frontend/public/emoji/<codepoint>.svg   ~3 KB each
  *   frontend/src/lib/fluent-emoji-manifest.ts   emoji -> '/emoji/<codepoint>.svg'
  *
- * The .ts file `frontend/src/lib/categoryEmoji.ts` is the single source of
- * truth for the keyword map. This script regex-parses it to find every
- * distinct emoji literal in `KEYWORD_EMOJI_MAP`, `VERTICAL_DEFAULT_EMOJI`,
- * and `LAST_RESORT_EMOJI`. Emojis not in the manifest render as native
- * font emoji (graceful fallback handled by `<FluentEmoji>`).
+ * The emoji are regex-parsed out of `frontend/src/lib/categoryEmoji.ts`
+ * (`KEYWORD_EMOJI_MAP`, `VERTICAL_DEFAULT_EMOJI`, `LAST_RESORT_EMOJI`). One
+ * missing from the manifest renders as the native font emoji (`<FluentEmoji>`).
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -36,15 +34,9 @@ const manifestTs = join(repoRoot, "src", "lib", "fluent-emoji-manifest.ts");
 const FLUENT_REPO = "microsoft/fluentui-emoji";
 const FLUENT_BRANCH = "main";
 
-// Fluent UI Emoji uses English CLDR directory names (e.g. ``Avocado``,
-// ``Egg``) inside ``assets/``. The CLDR name is **not** the same as the
-// Unicode codepoint. The mapping below is hand-curated for the emojis
-// referenced by ``categoryEmoji.ts``; the sync script uses it to build
-// the correct upstream URL.
-//
-// When adding a new emoji to the keyword map, also add its CLDR name here.
-// The CLDR name is found in each asset's ``metadata.json`` (e.g. for 🥚:
-//   https://github.com/microsoft/fluentui-emoji/tree/main/assets/Egg).
+// Upstream directories are named by CLDR name, not codepoint, so each emoji of
+// the keyword map needs its name here. It is in the asset's `metadata.json`:
+//   https://github.com/microsoft/fluentui-emoji/tree/main/assets/Egg
 const EMOJI_TO_CLDR = {
   "🥚": "Egg",
   "🥩": "Cut of meat",
@@ -155,9 +147,7 @@ const mode = args.has("--check") ? "check" : "sync";
 // ── 1. Collect emoji literals from the keyword-map TS file ────────────────
 function collectEmojisFromTs() {
   const src = readFileSync(keywordMapTs, "utf8");
-  // Match emoji literals: '🥚' or "🥚" (single character inside quotes).
-  // We restrict to single-glyph strings to avoid false positives on
-  // multi-character 'ice cream' style keywords.
+  // Only a single code point in quotes, so word keywords don't match.
   const emojiRe =
     /['"]([\p{Emoji_Presentation}\p{Extended_Pictographic}])['"]/gu;
   const set = new Set();
@@ -252,10 +242,8 @@ async function main() {
       process.exit(1);
     }
 
-    // The manifest is what the app reads; the SVGs on disk are only half of
-    // it. A deleted or edited entry leaves every file in place and renders a
-    // native font emoji, so compare the manifest with what the sync would
-    // write from the keyword map — both ways.
+    // The app reads the manifest: a deleted entry leaves every SVG in place
+    // and renders a native emoji, so compare it with what --sync would write.
     const expected = manifestContent(emojis);
     const actual = existsSync(manifestTs) ? readFileSync(manifestTs, "utf8") : "";
     if (actual !== expected) {

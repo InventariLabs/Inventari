@@ -66,7 +66,7 @@ export default function PickingSummary({ recipeName, items, onDone }: Props) {
         </ul>
         {notTaken.length > 0 && (
           <p className="text-sm text-on-secondary">
-            {t("cooking_mode.deduct_not_taken_heading")}{" "}
+            {t("picking.summary_not_taken")}{" "}
             {notTaken.map((item) => item.name).join(", ")}
           </p>
         )}

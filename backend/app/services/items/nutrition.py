@@ -16,13 +16,8 @@ _OFF_TO_NUTRITION_INFO: dict[str, str] = {
 def extract_nutrition_info_from_off_metadata(
     meta_data: dict[str, Any],
 ) -> dict[str, Any] | None:
-    """Convert OFF metadata.nutrition dict to ProductTemplate.nutrition_info format.
-
-    Args:
-        meta_data: The item meta_data dict (may contain 'nutrition' key from OFF scan).
-
-    Returns:
-        nutrition_info dict with canonical keys, or None if no usable data found.
+    """Convert the ``nutrition`` dict an OFF scan left in *meta_data* to the
+    ``ProductTemplate.nutrition_info`` keys, or None when it holds no value.
     """
     off_nutrition = meta_data.get('nutrition') if meta_data else None
     if not off_nutrition:

@@ -8,6 +8,7 @@ from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ServiceRejectionError, StockUnavailableError
+from app.core.import_run import current_import
 from app.core.logging import get_logger
 from app.core.money import quantise
 from app.core.txn_memo import records_locked
@@ -29,19 +30,15 @@ logger = get_logger(__name__)
 async def _adopt_card_async(
     db: AsyncSession, item: Item, *, user_id: UUID | None
 ) -> UUID:
-    """Give a record that predates its card the card its ledger writes need.
+    """Give a record without a card the card its ledger writes need.
 
-    The record's own words resolve — or mint — the card, the same rule the
-    create path applies to every record that opens: two records of one
-    hand-named product land on one card instead of minting twins. The bind
-    takes the unit gate every other door takes, so a record kept in another
-    unit is refused by name rather than relabelled.
+    The card is resolved, or minted, from the record's own words as on create,
+    so two records of one hand-named product share a card. The bind refuses a
+    record kept in another unit than the card's and fills in a missing one
+    (``bind_item_to_template_async``).
 
-    Returns the adopted card's id. The link is written here (and a missing
-    unit taken from the card, see ``bind_item_to_template_async``): what the
-    record holds is not this helper's to post — see
-    :func:`post_opening_balance_async` — and the caller's own delta is the
-    movement.
+    Returns the adopted card's id. What the record holds is not posted here:
+    see :func:`post_opening_balance_async`.
     """
     from app.services.items._bind_template import bind_item_to_template_async
     from app.services.items._create import _default_piece_uom_id_async
@@ -82,33 +79,19 @@ async def post_opening_balance_async(
     location_id: UUID | None = None,
     sync_valuation: bool = True,
 ) -> None:
-    """Put the stock a record already holds into the ledger it just joined.
+    """Post the stock a record already holds into the ledger it just joined.
 
-    A record that predates its card keeps its stock outside the register —
-    no movement, no cost layer — and joining the register means saying what
-    it holds, the way the archived ``openbal01`` migration said it for every shelf the
-    register did not know: a movement marked ``opening_balance`` the shelf
-    can be traced back to, and the layer the reconciliation report measures
-    the shelf against, valued the way a quantity raised by hand is: at the
-    organization's own rate, marked ``unknown`` where there is none.
+    Writes a movement marked ``opening_balance`` and, with *sync_valuation*,
+    the cost layer the reconciliation report measures the shelf against: at
+    the organization's own rate, or marked ``unknown`` where there is none.
+    A caller that writes its own valuation passes ``False``.
 
-    Without the movement the shelf and the ledger tell different stories
-    from the adoption on — the report's shelf-versus-ledger pair — and
-    without the layer the pair *(card, location)* and the value behind it
-    do; a caller that owns its valuation writes (``sync_valuation=False``)
-    keeps owning this one too.
-
-    The one place this rule is written. Every door that gives a record its
-    card posts the opening here — the core's edit and quantity paths, and
-    the documents executor through ``core_api.items`` — so a change to what
-    an opening writes cannot reach one door and miss another: it is written
-    once, here, not once per side.
+    Every door that gives a record its card posts the opening here, the
+    documents executor (through ``core_api.items``) included.
 
     *quantity* is what the record held before the door changed it, in the
-    record's own unit, and lands in the card's. *location_id* is the shelf
-    it is posted on; left out, the record's own. A door whose record names
-    no shelf says where the stock stands — the documents executor passes the
-    shelf it is taking from — and with no shelf at all nothing is posted.
+    record's own unit, and lands in the card's. *location_id* defaults to the
+    record's shelf; with no shelf at all nothing is posted.
     """
     from app.services.stock_moves_service import create_async as create_move_async
     from app.services.uom_service import to_stock_uom_async
@@ -150,15 +133,12 @@ async def adopt_card_with_opening_async(
     user_id: UUID | None,
     sync_valuation: bool = True,
 ) -> UUID:
-    """Bring a record that predates its card into the register, card first.
+    """Bring a record without a card into the register, card first.
 
-    The two steps every core door takes for such a record, in the only
-    order that works: the card the ledger is keyed by, then the stock the
-    record already held — *holding*, read before the door changes it —
-    posted on the record's shelf as an opening. A door that needs a card
-    for its own reasons (the edit that writes a threshold to it) takes the
-    register along with it; one that skipped the opening left the record
-    saying what the shelf did not.
+    The ledger is keyed by the card, so the card comes before the opening.
+    *holding* is what the record held before the door changed it, posted on
+    the record's shelf. A door that needs only the card posts the opening
+    too, or the register would miss stock the record states.
 
     Returns the adopted card's id.
     """
@@ -174,9 +154,8 @@ async def adopt_card_with_opening_async(
     return template_id
 
 
-#: The outflows that consume the goods. Only these must find the batch
-#: active; throwing a recalled batch away is what a recall asks for, and a
-#: plain quantity edit corrects the record rather than releasing stock.
+#: The outflows that consume the goods. Only these need the batch active: a
+#: recalled batch may be thrown away, and a quantity edit is a correction.
 _CONSUMING = frozenset({ItemAction.USED.value})
 
 
@@ -189,12 +168,10 @@ async def _refuse_a_short_named_batch_async(
 ) -> None:
     """Refuse a shortage counted on one batch that the batch cannot give.
 
-    A count that names its batch corrects that batch and no other: the
-    removal strategy would pick by expiry or age and could take it off the
-    goods the counter did not look at. So a batch without a record on the
-    shelf, or one whose reservation rows would be left standing on less than
-    they hold, is an error rather than a reason to reach for another.
-    Asked after the record's new number is set, like every grain check here.
+    A count that names its batch corrects no other: the removal strategy could
+    take the shortage off goods the counter did not look at. So a batch without
+    a record on the shelf, or left with less than its reservations hold, is an
+    error. Asked after the record's new number is set.
     """
     location_id = item.storage_location_id
     grain = (location_id, lot_id, item.owner_id)
@@ -223,6 +200,21 @@ async def _refuse_a_short_named_batch_async(
     )
 
 
+def _as_an_import_writes_it(reference_type: str) -> tuple[str, str | None]:
+    """A movement's source, and the reason an import's correction keeps.
+
+    A number a file import overwrites is the import's movement. A correction
+    keeps that as its reason, which leaves it out of what was received and
+    issued. A source that names a document or a count stays as it is.
+    """
+    correction = StockMoveReferenceType.CORRECTION.value
+    by_hand = (StockMoveReferenceType.ITEM.value, correction)
+    if current_import() is None or reference_type not in by_hand:
+        return reference_type, None
+    restated = correction if reference_type == correction else None
+    return StockMoveReferenceType.IMPORT.value, restated
+
+
 async def _post_the_change_async(
     db: AsyncSession,
     item: Item,
@@ -242,57 +234,33 @@ async def _post_the_change_async(
 ) -> None:
     """Write the movement and the cost of a change to a record's number.
 
-    The record is the state — per card, shelf, batch and owner, summed by
-    ``stock_quants_from_records`` — ``StockMove`` is the journal that
-    explains every change to it, and the valuation layers say what it cost.
-    This posting writes the other two on every quantity change path (create,
-    update, consume, discard, scan, import). Every organization keeps the
-    register, whatever modules it has enabled.
-    Whether the register's screens are offered is a separate question, asked
-    where the screens are.
+    The record is the state, ``StockMove`` the journal that explains each
+    change to it, and the valuation layers say what it cost. Every quantity
+    change path posts here, whatever modules the organization has enabled.
+    A record without a card adopts one first, with its stock posted as an
+    opening. A record that names no shelf posts nothing.
 
-    A record that predates its card is not turned away: the card is adopted
-    from the record's own words and the stock it already held is posted as
-    an opening, so the change the caller asked for lands in the register the
-    same way it does for a record that always had one. The one no-op that
-    remains has nothing to write to: a record that names no shelf.
+    *sync_valuation* also records the cost; pass ``False`` when the caller
+    records it itself (the document executor). *unit_cost* values a receipt;
+    without it the organization's own rate applies.
 
-    When *sync_valuation* is True (default), a receipt is also recorded in the
-    StockValuationLayer.  *unit_cost* controls the cost basis of that receipt:
-    when provided (e.g. ``item.purchase_price`` on manual create) the stock is
-    valued at that cost; otherwise the organization's own rate applies.  Set
-    *sync_valuation* to False when the caller already records valuation
-    (e.g. document executor).
+    The movement names the record's own batch. *lot_id* is for a caller that
+    counted a batch: that batch takes the change in both directions, and a
+    shortage on it is an error (:func:`_refuse_a_short_named_batch_async`).
 
-    The movement names the record's own batch (``Item.lot_id``). *lot_id* is
-    for a caller that counted a batch and names it — that batch then takes
-    the change in both directions, and a shortage on it is an error rather
-    than a reason to reach for another (see
-    :func:`_refuse_a_short_named_batch_async`). *move_reference_type* lets
-    such a caller say what the resulting movement was; the default still
-    reads as a one-off edit to the record. *move_reference_id* says which
-    one — the stock take a correction came out of, say. Without it the
-    movement points at the item it changed, which answers "what moved" and
-    never "on whose instruction": a correction posted by a count and a
-    quantity typed in by hand read the same in the ledger.
+    *move_reference_type* and *move_reference_id* say what the movement came
+    from, a stock take for example; by default it is an edit and points at the
+    item. *move_note* is what the caller wrote about why.
 
-    *move_note* is what the caller wrote about why, kept on the movement.
+    *outflow_reason* is why the stock leaves, where the caller knows it. It
+    goes onto the outgoing layer, from which the waste report tells a use from
+    a disposal; a use needs the record's batch ACTIVE. A plain quantity edit
+    passes nothing, because nobody said why. *stated_reason* is for the
+    movement alone: an "other" removal is costed as a use.
 
-    *outflow_reason* is why the stock is leaving, where the caller knows it —
-    only ``_reduce_quantity`` does, since only it distinguishes a use from a
-    disposal. It ends up on the outgoing valuation layer, which is what lets
-    the waste report tell one from the other, and a use or a consumption
-    must find the record's batch ACTIVE: throwing a recalled batch away is
-    what a recall asks for, eating it is not. A plain quantity edit passes
-    nothing: nobody said why, so the ledger must not claim to know.
-    *stated_reason* is for the movement alone, where the person's answer says
-    less than the cost booking does: an "other" removal is costed as a use.
-
-    *internal* marks a receipt the organization did not buy: a quantity typed
-    or counted up is a correction of the shelf, not goods arriving from
-    outside. The layer still holds the stock and its value, but the reports
-    of what was spent leave it out, so raising and lowering a number by hand
-    moves neither figure.
+    *internal* marks a receipt the organization did not buy, such as a number
+    corrected upwards: the layer holds the stock and its value, but the
+    spending reports leave it out.
     """
     if item.storage_location_id is None:
         return
@@ -311,25 +279,21 @@ async def _post_the_change_async(
     location_id: UUID = item.storage_location_id
     template_id = item.template_id
     if template_id is None:
-        # A record that predates its card held its stock nowhere but on
-        # itself, and this write — whose ledger is kept per card — had no
-        # place to put any of it: the number on the record moved, the shelf
-        # stood still, and the register stayed empty. The card comes first,
-        # the same resolve-or-mint-and-bind the document doors run, and the
-        # stock the record already held is posted as an opening, so the
-        # shelf starts from what the record says it holds and the delta
-        # below is the change's own movement, told apart from the opening.
+        # The ledger is keyed by the card, so the card comes first. The stock
+        # the record already held is posted as an opening, apart from the
+        # movement for the delta below.
         template_id = await adopt_card_with_opening_async(
             db, item, holding=old, user_id=user_id, sync_valuation=sync_valuation
         )
     abs_delta = abs(delta)
+    source, restated = _as_an_import_writes_it(move_reference_type)
     named_lot = lot_id
     lot_id = named_lot if named_lot is not None else item.lot_id
 
     if delta > 0:
         if sync_valuation:
-            # A cost of zero or none is no price: the receipt is then valued
-            # at the organization's own rate (unpriced).
+            # A cost of zero or none is no price: the organization's own rate
+            # applies.
             await ValuationService.record_receipt_by_id_async(
                 db,
                 org_id,
@@ -339,8 +303,6 @@ async def _post_the_change_async(
                 internal=internal,
                 item_id=item.id,
             )
-        # The movement explains the change: analytics, FIFO/FEFO history,
-        # aging and traceability read it.
         await create_move_async(
             db,
             organization_id=org_id,
@@ -349,8 +311,8 @@ async def _post_the_change_async(
             quantity=delta,
             lot_id=lot_id,
             owner_id=item.owner_id,
-            reason=outflow_reason,
-            reference_type=move_reference_type,
+            reason=restated or outflow_reason,
+            reference_type=source,
             reference_id=move_reference_id or item.id,
             created_by=user_id,
             note=move_note,
@@ -359,7 +321,7 @@ async def _post_the_change_async(
 
     if named_lot is not None:
         # Counting is not consuming, so a batch on hold may still be
-        # corrected — but only out of what it has.
+        # corrected, but only out of what it has.
         await _refuse_a_short_named_batch_async(
             db, item, template_id, named_lot, abs_delta
         )
@@ -382,16 +344,15 @@ async def _post_the_change_async(
         quantity=abs_delta,
         lot_id=lot_id,
         owner_id=item.owner_id,
-        reason=stated_reason or outflow_reason,
-        reference_type=move_reference_type,
+        reason=restated or stated_reason or outflow_reason,
+        reference_type=source,
         reference_id=move_reference_id or item.id,
         created_by=user_id,
         note=move_note,
     )
 
 
-#: What a change to a record's number depends on: the number itself, and the
-#: grain it belongs to.
+#: What a change to a record's number depends on: the number and its grain.
 _RECORD_GRAIN = ['quantity', 'template_id', 'storage_location_id', 'lot_id', 'owner_id']
 
 
@@ -402,30 +363,24 @@ async def lock_record_stock_async(
     read_again: Sequence[str] = _RECORD_GRAIN,
     filed_under: LocationUsage | None = None,
 ) -> None:
-    """Lock the stock a change to *item* writes, then read the record under the lock.
+    """Lock the stock a change to *item* writes, then read the record again.
 
-    The group's anchor comes first — every writer of the group takes it,
-    so while it is held nobody else changes the group's records or its
-    holds — and then the record's own row, which is the only lock a record
-    without a card has (no card, no group, no anchor). The row is taken
-    ``FOR NO KEY UPDATE``: a document line's foreign key to the record only
-    needs the key to stay, and a stronger lock made the two wait on each
-    other.
+    The group's anchor is locked first: every writer of the group takes it.
+    Then the record's own row, the only lock a record without a card has. The
+    row is taken ``FOR NO KEY UPDATE``, so it does not block a document line
+    whose foreign key names the record, nor deadlock with it.
 
-    The number is read again under the lock. A door that works out the new
-    number from the old one — a consumption, a rescan — read the old one
-    before anybody locked anything, so two hands each took off the number
-    both had seen. Such a door calls this before it reads ``item.quantity``.
-    *read_again* names what is read again — the record's number and grain
-    by default. The posting reads only the number, since its caller may have
-    set the record's batch or shelf just before; a caller that already knows
-    the number it replaces reads nothing and takes the anchor alone.
+    A door that works out the new number from the old one calls this before it
+    reads ``item.quantity``, or two writers would both start from the same
+    number. *read_again* names what is read under the lock, by default the
+    number and the grain. The posting reads only the number, since its caller
+    may have just set the batch or shelf; a caller that already knows the
+    number it replaces passes nothing and takes the anchor alone.
 
-    *filed_under* is for a door that uses the record up: a record taken to
-    nothing is filed under the organization's virtual place of that usage, a
-    group of the same product, so its anchor is locked here with the shelf's.
-    Asked for after the shelf's, it would deadlock the door with an operation
-    that holds it and waits for the shelf.
+    *filed_under* is for a door that uses the record up and files it under the
+    organization's virtual place of that usage. That place's anchor is locked
+    here together with the shelf's; taken later, it could deadlock with an
+    operation that holds it and waits for the shelf.
     """
     if item.template_id is not None and item.storage_location_id is not None:
         keys = [(item.template_id, item.storage_location_id)]
@@ -438,14 +393,13 @@ async def lock_record_stock_async(
         await lock_stock_async(db, item.organization_id, keys=keys)
     held = records_locked(db)
     if (item.organization_id, item.id) in held:
-        # Already read under this transaction's lock, and nobody else can
-        # change it while it is held: what the record says is still true.
+        # Already read under this transaction's lock, which nobody else can
+        # write past.
         return
     if read_again and sa_inspect(item).persistent:
-        # The version comes with whatever else is read again: the write
-        # after the lock is checked against it (``Item.version``), and a
-        # version read before the lock would refuse the write of a door
-        # that waited here for another writer to finish.
+        # ``Item.version`` is read again too: the write is checked against
+        # it, and a version from before the lock would refuse a door that
+        # waited here for another writer.
         await db.refresh(
             item,
             attribute_names=[*read_again, 'version'],
@@ -455,23 +409,24 @@ async def lock_record_stock_async(
 
 
 async def _refuse_what_the_grain_cannot_give_async(
-    db: AsyncSession, item: Item, take: Decimal
+    db: AsyncSession, item: Item, take: Decimal, *, unwritten: Decimal = Decimal('0')
 ) -> None:
-    """Refuse a decrease that left the record's grain holding less than its holds.
+    """Refuse a decrease that leaves the record's grain below its holds.
 
-    The grain is the record's shelf, batch and owner. Asked after the
-    record's new number is set, so it does not matter whether the door wrote
-    the number itself before posting the change (an edit does) or left it to
-    the posting: what the grain's records hold now, less what its reservation
-    rows hold, must not be below zero. Taking more would leave an order's
-    hold standing on stock that is gone; the change is refused by name
-    instead of being found in another batch, and the caller's transaction
-    takes the number back.
+    The grain is the record's shelf, batch and owner. Asked after the record's
+    new number is set: what the grain's records hold, less what its
+    reservation rows hold, must not be below zero. The refusal does not look
+    for the shortage in another batch, and the caller's transaction takes the
+    number back.
+
+    *unwritten* is a decrease only being foreseen, taken off here instead of
+    off the record.
     """
     if item.template_id is None or item.storage_location_id is None:
         return
     grain = (item.storage_location_id, item.lot_id, item.owner_id)
     left = await free_in_grain_async(db, item.organization_id, item.template_id, grain)
+    left -= unwritten
     if left < 0:
         raise await _refuse(
             db,
@@ -487,9 +442,8 @@ async def _refuse_what_the_grain_cannot_give_async(
 def stock_figures(previous: Decimal | None, new: Decimal | None) -> dict[str, Decimal]:
     """The before, after and difference an item event carries.
 
-    Written with the places the column keeps, so one quantity reads the same
-    in every event. A record not read back since it was built still holds the
-    number it was given, which may be a plain ``int``.
+    Rounded to the places the column keeps: a record not read back since it
+    was built still holds the number it was given, which may be an ``int``.
     """
     before = quantise(Decimal(str(previous or 0)), STOCK_PLACES)
     after = quantise(Decimal(str(new or 0)), STOCK_PLACES)
@@ -518,58 +472,32 @@ async def apply_quantity_change_async(
     internal: bool = False,
     move_note: str | None = None,
 ) -> Decimal:
-    """Atomically set item.quantity and write its movement and its cost.
+    """Set ``item.quantity`` and write its movement and its cost.
 
-    Returns the old quantity so callers can use it for history/auditing.
+    Use this instead of assigning ``item.quantity``, so the ledger and the
+    cost layers stay in step with the record. Returns the old quantity.
 
-    Prefer this helper over direct ``item.quantity = ...`` assignments.
-    It keeps the ledger and the cost layers in step with the record and
-    prevents the common bug of forgetting to call ``_post_the_change_async``
-    after a quantity change.
+    The change is written under the group's anchor, and the record's number is
+    read again there unless the caller names *old_quantity* (see
+    :func:`lock_record_stock_async`). A decrease that would eat an order's
+    hold is refused (``StockUnavailableError``) before the movement and the
+    cost are written.
 
-    *unit_cost* is forwarded to ``_post_the_change_async`` to value positive
-    deltas (receipts); pass ``item.purchase_price`` so manual creates are
-    valued at their real cost instead of fabricating a zero-cost layer.
-
-    *outflow_reason* does the same for negative ones: it names why the stock
-    left, and travels onto the outgoing valuation layer.
-
-    *lot_id*, *move_reference_type* and *move_reference_id* are forwarded to
-    the posting — see ``_post_the_change_async``.
-
-    *move_note* is forwarded to the movement.
-
-    *internal* is forwarded too: a caller whose write is a correction of the
-    record rather than goods bought from outside passes True, so the receipt
-    layer it posts is left out of the spending reports.
-
-    The change is written under the group's anchor, with the record read
-    again under it when the caller did not name *old_quantity* (see
-    :func:`lock_record_stock_async`). A decrease the record's grain cannot
-    give without eating an order's hold is refused (``StockUnavailableError``)
-    before anything is written.
-
-    *user_id* is who did this. The ledger has a column for it and the item
-    paths left it empty, so every movement a person made through the
-    application read as nobody's — the one question a movement history exists
-    to answer. Optional because a background path genuinely has no author.
+    *user_id* is who did this, kept on the movement; a background path has no
+    author. The valuation and movement arguments are forwarded to
+    :func:`_post_the_change_async`.
     """
-    # The ceiling stands on the writer, not on one more input schema: this
-    # helper is every door's last step to the column, named doors (the
-    # quantity PATCH) and built ones (a stock take's counted quantity, the
-    # bridges that state records through the service) alike. A value past
-    # what numeric(12, 3) stores is refused with the bound named, where the
-    # driver would have answered with an overflow.
+    # The ceiling stands on the writer, not on an input schema, because
+    # numbers also arrive from a stock take or a bridge. A value past what
+    # numeric(12, 3) stores is refused here rather than by the driver.
     if new_quantity > QUANTITY_MAX:
         raise ServiceRejectionError(
             'item_quantity_above_ceiling',
             quantity=new_quantity,
             ceiling=QUANTITY_MAX,
         )
-    # A serial number names one physical unit, so a record carrying one holds
-    # one unit at most. Every door states its number through this writer —
-    # the quantity PATCH, the step added from a row, the edit form, a count —
-    # so the rule stands here rather than at one of them.
+    # A serial number names one physical unit, so its record holds at most one,
+    # whichever door states the number.
     if new_quantity > 1 and item.serial_number:
         raise ServiceRejectionError(
             'item_quantity_above_serialized_one',
@@ -582,8 +510,8 @@ async def apply_quantity_change_async(
     if new_quantity != (old or Decimal('0')):
         refuse_stock_change_by_assistant()
     item.quantity = new_quantity
-    # A batch the caller counted and names is not the record's grain: the
-    # count corrects that batch, and counting is not taking.
+    # A batch the caller counted is not the record's grain, and has its own
+    # check in the posting.
     if post_the_change and lot_id is None and old is not None and new_quantity < old:
         await _refuse_what_the_grain_cannot_give_async(db, item, old - new_quantity)
     if post_the_change:

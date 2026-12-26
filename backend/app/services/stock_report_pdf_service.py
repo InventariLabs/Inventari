@@ -1,10 +1,8 @@
 """The stock-on-a-date report as a printed sheet.
 
-The screen answers the question; this is what goes into a binder, so it
-carries the three facts a filed printout has to carry — the date it is
-about, the date it was made, and whose warehouse it is. It draws the header
-every other printout draws, which is why that header now stands without a
-barcode: a report identifies a date, not a record.
+A filed printout carries the date it is about, the date it was made and whose
+warehouse it is. It uses the common header without a barcode: a report
+identifies a date, not a record.
 """
 
 from __future__ import annotations
@@ -142,10 +140,9 @@ async def generate_stock_as_of_pdf(
 ) -> bytes:
     """Render one report. No barcode: the sheet identifies a date.
 
-    A sheet narrowed by a search or to one place says so beside its dates:
-    it is filed and read months later, and its rows must not read as the
-    whole warehouse. *location* is the place as the way to it, so two
-    shelves of one name stay two shelves on paper.
+    A sheet narrowed by a search or a place says so beside its dates, or its
+    rows would read as the whole warehouse. *location* is the path to the
+    place, to tell two shelves of one name apart.
     """
     labels = _svc.get_labels(lang)
     issuer = await build_issuer_context(organization, lang)
@@ -157,8 +154,8 @@ async def generate_stock_as_of_pdf(
         'print_title': labels['title'],
         # The number a reader would quote is the date the report is about.
         'print_number': format_date_for(lang, report.as_of, country=country),
-        # Both rows stay even on the same day: "as of today" and "printed
-        # today" are different statements (print_date_rows would merge them).
+        # Both rows stay even on the same day (print_date_rows would merge
+        # them).
         'print_dates': [
             {
                 'label': labels['as_of'],
@@ -172,53 +169,42 @@ async def generate_stock_as_of_pdf(
             *([{'label': labels['search'], 'value': search}] if search else []),
         ],
         'rows': report.items,
-        # A search that finds nothing says nothing about the shelf, which may
-        # have held plenty that day.
+        # A search that finds nothing says nothing about the shelf.
         'nothing': labels['nothing_searched'] if search else labels['nothing'],
-        # A file is the screen in the reader's hands: what the organization's
-        # profile withholds there, this sheet must not state here.
+        # What the organization's profile withholds on screen stays off paper.
         'show_value': show_value,
         'total_value': report.total_value,
-        # What a started production run still holds has no row of its own, so
-        # the sheet states it as a line above the total — otherwise the rows
-        # do not add up to the figure below them.
+        # A started production run's holdings have no row, so a line above the
+        # total states them, or the rows would not add up.
         'work_in_progress_value': report.work_in_progress_value,
         'currency': report.currency,
         'complete_from': report.complete_from,
-        # The ledger's boundary is read beside the report's dates, so it is
-        # spelled the way the report's language spells a date — the template
-        # used the Polish-shaped filter whatever language the report was for.
+        # Spelled as the report's language spells a date.
         'complete_from_text': format_date_for(
             lang, report.complete_from, country=country
         ),
         'value_source': report.value_source,
         'location_filter': location is not None,
         'excluded_currency_rows': report.excluded_currency_rows,
-        # A report whose only priced receipts are in another currency states
-        # why there is no total, and names that money, instead of calling a
-        # cost history nobody kept absent.
+        # With only foreign-currency receipts priced, say why there is no total
+        # and name that money.
         'excluded_currencies': ', '.join(report.excluded_currencies),
-        # A printed report is filed and read months later, so the caveat
-        # matters more here than on the screen, not less. The service counts
-        # the rows whose history is absent apart from the ones whose history
-        # is in another currency; counting every valueless row here named
-        # those products twice and contradicted the screen.
+        # Absent history is counted apart from other-currency history; counting
+        # every valueless row would name products twice and contradict the screen.
         'unpriced_rows': report.unpriced if report.value_source is not None else 0,
     }
     html = _svc.render_filesystem_template('stock_as_of.html', context)
-    # The paper the organization prints on — stated after the body, so
-    # whatever a template said about page size loses to it.
+    # Stated after the body, so it wins over a template's page size.
     page = apply_page_size(html, page_size_of(organization))
-    # WeasyPrint is synchronous and CPU-bound: on the event loop a big sheet
-    # holds every other request on this worker for the whole render.
+    # WeasyPrint is CPU-bound: off the event loop.
     return await run_sync_in_thread(lambda: _svc.render_to_pdf(page))
 
 
 def rows_to_export_frame(report: StockAsOfReportDTO, *, show_value: bool = True) -> Any:
     """The report as a table a spreadsheet can open.
 
-    *show_value* follows the organization's switch, so the spreadsheet does
-    not state the worth the profile hides on the screen it was exported from.
+    *show_value* follows the organization's switch, hiding worth as the screen
+    does.
     """
     import pandas as pd
 
@@ -238,9 +224,8 @@ def rows_to_export_frame(report: StockAsOfReportDTO, *, show_value: bool = True)
             record['Value'] = float(row.value) if row.value is not None else None
         records.append(record)
     if show_value and report.total_value is not None:
-        # The screen states what a production run under way holds as a line
-        # above its total; a spreadsheet whose rows stopped at the shelves
-        # would not add up either, so both lines are written here too.
+        # Work in progress gets its own line, or the rows would not add up to
+        # the total.
         work_in_progress = report.work_in_progress_value or Decimal('0')
         if work_in_progress > 0:
             records.append(

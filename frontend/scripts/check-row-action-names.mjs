@@ -2,27 +2,14 @@
 /**
  * check-row-action-names.mjs
  *
- * A row's action has to say which row it acts on. "Revoke" repeated eight
- * times, "Edit connection" on every connection, "Activate" on fourteen
- * modules: a screen reader moving through the list by button hears the same
- * name each time and cannot tell which record the press will change. Sighted
- * readers get the row from the layout; nothing else does.
+ * A row's action names its row: eight "Revoke" buttons sound identical to a
+ * screen reader moving by button.
  *
- * The class has come back three times in the 2026-11 QA round — API keys,
- * AI connections and the module store in the first-contact walk, then product
- * rows, category cards, archived assets and the label pool, then equipment
- * rows, recipe tags, approval cards and replenish suggestions. It was first
- * closed for a handful of screens, which is why a per-screen fix kept buying
- * the next round another ticket.
- *
- * The rule reads a control inside a `.map(…)` over a collection: its
- * accessible name is its `aria-label`, or — when there is none — its visible
- * text, or its `title` for an icon-only control. That name passes when it
- * mentions something derived from the map's row: the parameter, a property
- * destructured from it, or a name bound in the callback from one of those.
- * `aria-labelledby` names the control by another element and is not read
- * here. An `ActionMenu` is read by its `label` prop, which is its trigger's
- * accessible name.
+ * For a control inside a `.map(…)`, the accessible name (`aria-label`, else
+ * visible text, else `title` for an icon-only control) must mention something
+ * derived from the row: the parameter, a destructured property, or a name bound
+ * from them in the callback. `aria-labelledby` is not read. An `ActionMenu` is
+ * read by its `label` prop.
  *
  * Modes:
  *   node check-row-action-names.mjs                    # report and exit 1
@@ -31,8 +18,7 @@
  *   node check-row-action-names.mjs --quiet            # exit code only
  *
  * Baseline: frontend/scripts/row-action-baseline.json (one entry per file,
- * constant name and occurrence, so two rows with the same constant name are
- * two findings). The goal is an empty baseline.
+ * constant name and occurrence). Keep it empty.
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, normalize, relative, resolve } from "node:path";
@@ -56,8 +42,7 @@ const CONTROL_TAGS = new Set([
 ]);
 
 /**
- * Components whose own trigger is the control, named by a prop rather than
- * by markup in the row: `ActionMenu`'s `label` is the "⋯" button's
+ * Components named by a prop: `ActionMenu`'s `label` is its "⋯" button's
  * `aria-label` and `title`.
  */
 const NAMING_PROP = new Map([["ActionMenu", "label"]]);
@@ -210,12 +195,9 @@ function mentions(text, names) {
 }
 
 /**
- * Does the rendered label name the row anywhere?
- *
- * The condition choosing between two labels does not: `enabled ? "Disable" :
- * "Enable"` says which state the row is in, not which row it is, and that is
- * exactly the module store's fourteen identical buttons. A branch's text or
- * its interpolation does name the row.
+ * Whether the label names the row. A condition choosing between labels does not
+ * (`enabled ? "Disable" : "Enable"` says state, not row); a branch's text or
+ * interpolation can.
  */
 function labelNamesRow(node, names) {
   let found = false;
@@ -258,10 +240,7 @@ function labelNamesRow(node, names) {
   return found;
 }
 
-/**
- * The callback's own bindings that carry the row: `const id = row.id` makes
- * `id` row-derived, and a name built from it names the row.
- */
+/** The callback's bindings derived from the row (`const id = row.id`). */
 function derivedInside(body, names) {
   const derived = new Set(names);
   const visit = (node) => {
@@ -353,11 +332,8 @@ function findingsIn(source, rel, checker, { translatedOnly = false } = {}) {
 }
 
 /**
- * Findings in one file: `{ line, label }`.
- *
- * `whole` reads every control in the file as a row action — the shape where
- * a page renders one card component per module and that card owns the
- * button, so no `.map` sits in the same file as the name.
+ * Findings in one file. `whole` treats every control as a row action, for a card
+ * component whose `.map` is in another file.
  */
 export function rowActionNamesIn(rel, text, { whole = false } = {}) {
   const source = ts.createSourceFile(
@@ -442,14 +418,8 @@ export function rowActionNamesIn(rel, text, { whole = false } = {}) {
 }
 
 /**
- * The component files a render passes a row to.
- *
- * A page that renders `<ModuleCard module={mod} />` from inside its map has
- * put the row's actions in the card: the card's button is the row action,
- * and reading only the page would call the module store clean while fourteen
- * "Activate" buttons sit one file away. The import is followed whether it is
- * written with the `@/` alias or relatively (`./PlantCard`), because both
- * spellings are in the modules.
+ * The component files a render passes a row to (`<ModuleCard module={mod} />`),
+ * whose buttons are row actions. Both `@/` and relative imports are followed.
  */
 export function rowComponentPaths(files) {
   const byPath = new Map(files.map((file) => [file.path, file]));
@@ -550,9 +520,8 @@ function isControl(element, source) {
 const keyOf = (finding) => finding.key;
 
 /**
- * Give every finding its baseline key. A file can hold two constant "Edit"
- * actions on different rows; the occurrence keeps them apart, so one
- * baselined label does not exempt the next control that repeats it.
+ * Baseline keys; the occurrence keeps two equal labels in a file apart, so one
+ * entry does not exempt the next.
  */
 export function withKeys(findings) {
   const counts = new Map();

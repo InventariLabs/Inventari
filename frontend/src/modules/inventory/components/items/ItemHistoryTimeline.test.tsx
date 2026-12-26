@@ -180,6 +180,13 @@ vi.mock("@/modules/inventory/hooks/useItems", () => ({
               user_name: "Reader",
             },
             {
+              id: "h-imported",
+              action: "QUANTITY_CHANGED",
+              changes: { old: 6, new: 10, import_file: "monday.xlsx" },
+              created_at: new Date().toISOString(),
+              user_name: "Reader",
+            },
+            {
               id: "h-old",
               action: "USED",
               // Past a week the row stops counting backwards and names the
@@ -628,5 +635,14 @@ describe("ItemHistoryTimeline — a change an API key made", () => {
 
     expect(screen.getByText("Pantry assistant")).toBeInTheDocument();
     expect(screen.getByText("API key")).toBeInTheDocument();
+  });
+});
+
+describe("ItemHistoryTimeline — a change an import made", () => {
+  it("reads as the import of its file, with the change beside it", () => {
+    renderTimeline();
+
+    expect(screen.getByText("Import from monday.xlsx")).toBeInTheDocument();
+    expect(screen.getByText("6 → 10")).toBeInTheDocument();
   });
 });

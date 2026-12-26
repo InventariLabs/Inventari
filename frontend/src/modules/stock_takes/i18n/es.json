@@ -55,7 +55,8 @@
     "closedLocations": "Ubicaciones cerradas",
     "closedEmpty": "Vacía",
     "closedCounted": "Cerrada",
-    "closedByAt": "{{name}}, {{at}}"
+    "closedByAt": "{{name}}, {{at}}",
+    "away": "Fuera de la ubicación"
   },
   "empty": {
     "title": "Sin inventarios",
@@ -132,6 +133,32 @@
     "countAgainFor": "Contar otra vez: {{name}}",
     "reasonNeeded": "Falta el motivo"
   },
+  "away": {
+    "outWith": "Entregado a {{name}}",
+    "picked": "{{quantity}} preparado para {{documents}}, ya no está aquí",
+    "pickedAdded": "{{quantity}} preparado para {{documents}}, sumado a su recuento",
+    "heldAdded": "{{quantity}} reservado para {{documents}}, sumado a su recuento",
+    "heldCounted": "{{quantity}} reservado para {{documents}}, incluido en su recuento",
+    "question": "{{quantity}} reservado para {{documents}}. ¿Lo ha contado?",
+    "questionFor": "Mercancía reservada para un documento: {{name}}",
+    "yes": "Sí, contado",
+    "yesFor": "Sí, contado: {{name}}",
+    "no": "No, sin contar",
+    "noFor": "No, sin contar: {{name}}",
+    "change": "Cambiar respuesta",
+    "changeFor": "Cambiar respuesta: {{name}}"
+  },
+  "heldAtClose": {
+    "title": "¿Dónde está la mercancía reservada?",
+    "message": "{{location}} todavía no se ha cerrado. Hay documentos que reservan allí mercancía que falta en su recuento:",
+    "row": "{{name}}: {{quantity}} para {{documents}}",
+    "where": "Mercancía reservada",
+    "setAside": "Apartada",
+    "setAsideMeans": "Sigue en existencias y no es un faltante.",
+    "notSetAside": "No apartada",
+    "notSetAsideMeans": "Lo que falta en su recuento es un faltante en el informe.",
+    "differs": "Si la respuesta es distinta según el producto, cancele y responda en cada fila."
+  },
   "actions": {
     "cancel": "Cancelar",
     "complete": "Completar inventario",
@@ -142,6 +169,7 @@
       "title": "Completar inventario",
       "confirmLabel": "Completar",
       "noDifference": "Ningún número contado difiere del sistema, así que completar el inventario no cambia el stock. Después no podrá editar los artículos contados.",
+      "nothingCounted": "La lista está vacía: no se ha contado ningún producto en esta ubicación. ¿De verdad no hay nada aquí? Complete solo si la ubicación está vacía; después no podrá añadir productos a este inventario.",
       "message_one": "Cerrar este inventario sobrescribe el stock de un producto con el número contado. Después no podrás editar las líneas contadas.",
       "message_other": "Cerrar este inventario sobrescribe el stock de {{count}} productos con los números contados. Después no podrás editar las líneas contadas.",
       "unsaved_one": "Una línea tiene una cantidad, un motivo o una nota sin guardar; se perderá.",

@@ -99,6 +99,7 @@ import { useDocumentActions } from "@/modules/warehouse/hooks/useDocumentActions
 import { useCanDeleteDraft } from "@/modules/warehouse/hooks/useCanDeleteDraft";
 import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
 import { useDocumentDetailHashOpen } from "@/modules/warehouse/hooks/useDocumentDetailHashOpen";
+import { useHashWindow } from "@/modules/warehouse/hooks/useHashWindow";
 import type { ConfirmAction } from "@/modules/warehouse/hooks/useDocumentActions";
 import { useModules } from "@/contexts/ModulesContext";
 
@@ -777,11 +778,11 @@ function DetailsCard({
 export default function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation("warehouse");
-  const [editOpen, setEditOpen] = useState(false);
+  const [editOpen, setEditOpen] = useHashWindow("#edit");
   const [correctionOpen, setCorrectionOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
-  const [pickingOpen, setPickingOpen] = useState(false);
-  const [receivingOpen, setReceivingOpen] = useState(false);
+  const [pickingOpen, setPickingOpen] = useHashWindow("#pick");
+  const [receivingOpen, setReceivingOpen] = useHashWindow("#receive");
   const [notesEditValue, setNotesEditValue] = useState<string | null>(null);
 
   const updateDocument = useUpdateDocument();
@@ -946,6 +947,9 @@ export default function DocumentDetailPage() {
     handleDuplicate,
     handleSessionComplete,
     setConfirmAction,
+    setEditOpen,
+    setPickingOpen,
+    setReceivingOpen,
     door.execute,
     gate,
     openCorrection,

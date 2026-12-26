@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 import { useHasPermission } from "@/hooks/useHasPermission";
+import { cn } from "@/lib/utils";
 import { documentTitle } from "@/modules/warehouse/moduleApi";
 import { formatDateTime } from "@/utils/helpers";
 import type { AuditLogEntry } from "@/types/core";
@@ -271,7 +272,9 @@ function AuditChanges({
           type="button"
           variant="ghost"
           size="inline"
-          className="min-h-6 text-xs underline"
+          // On a phone the press area is 44 px high over the entry as it is:
+          // it takes the change above, which is text.
+          className="min-h-6 text-xs underline max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-top-[19px] max-md:after:-bottom-px"
           onClick={onToggle}
         >
           {t(
@@ -314,7 +317,11 @@ export function AuditTarget({
             variant="ghost"
             size="contentSm"
             onClick={() => onCopy(row.target_id)}
-            className="min-h-6 min-w-6 p-0.5 text-on-muted hover:text-on hover:bg-transparent active:bg-transparent"
+            // On a phone the button is 44 px square, and its negative margins
+            // leave the layout of a 24 px one: it takes the name above and half
+            // the gap below. The padding keeps the icon where it was, and the
+            // focus ring is drawn around the 24 px, clear of the name.
+            className="min-h-6 min-w-6 p-0.5 text-on-muted hover:text-on hover:bg-transparent active:bg-transparent max-md:relative max-md:-mx-2.5 max-md:-mt-4 max-md:-mb-1 max-md:h-11 max-md:w-11 max-md:pt-[18px] max-md:pb-1.5 max-md:focus-visible:ring-0 max-md:focus-visible:ring-offset-0 max-md:focus-visible:after:absolute max-md:focus-visible:after:inset-x-2.5 max-md:focus-visible:after:top-4 max-md:focus-visible:after:bottom-1 max-md:focus-visible:after:rounded-lg max-md:focus-visible:after:ring-2 max-md:focus-visible:after:ring-ring"
             title={row.target_id}
             aria-label={t("common:settings.audit.copyId")}
           >
@@ -430,6 +437,14 @@ function stringMeta(row: AuditLogEntry, key: string): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
+/** The file an import wrote this entry's record from, or null. */
+export function importFileOf(row: AuditLogEntry): string | null {
+  const run = row.meta_data?.import;
+  if (typeof run !== "object" || run === null) return null;
+  const { file } = run as Record<string, unknown>;
+  return typeof file === "string" && file !== "" ? file : null;
+}
+
 /**
  * The caller's own words, when the write asked for a reason — a correction
  * carries why the number changed beside the source that asked for it. The
@@ -476,7 +491,14 @@ function AuditDocumentReference({
       {reachable ? (
         <Link
           to={`/warehouse/documents/${documentId}`}
-          className="inline-flex min-h-6 items-center text-on-primary hover:underline"
+          className={cn(
+            "inline-flex min-h-6 items-center text-on-primary hover:underline",
+            // On a phone the press area runs down over the entry's padding,
+            // and up over the reason: 44 px. With no reason above, the next
+            // control's area is there, and it stays at 37 px.
+            "max-md:relative max-md:after:absolute max-md:after:inset-x-0 max-md:after:-top-px max-md:after:-bottom-3",
+            (row.reason || reasonTextOf(row)) && "max-md:after:-top-2",
+          )}
         >
           {number}
         </Link>
@@ -521,6 +543,7 @@ export function AuditDetail({
   const code = discrepancyCodeOf(row);
   const document = stringMeta(row, "document_number");
   const reasonText = reasonTextOf(row);
+  const importFile = importFileOf(row);
   // A production run's reason is a code without a number; the run is named
   // beside it so two runs on one day do not read the same.
   const runNumber = stringMeta(row, "production_order_number");
@@ -539,6 +562,11 @@ export function AuditDetail({
         t={t}
         titles={titles}
       />
+      {importFile && (
+        <span className="text-on-muted break-words">
+          {t("common:settings.audit.fromImport", { file: importFile })}
+        </span>
+      )}
       {row.reason && (
         <span className="text-on-muted">
           {reasonLabel(row.reason, t)}
@@ -576,6 +604,7 @@ export function AuditDetail({
         !reactivated &&
         !document &&
         !reasonText &&
+        !importFile &&
         removedCollections.length === 0 && <>—</>}
     </div>
   );

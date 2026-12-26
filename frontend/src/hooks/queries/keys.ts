@@ -41,8 +41,16 @@ export const queryKeys = {
     detail: (id: string) => ["items", "detail", id] as const,
     /** What an uploaded sheet would add to stock already here. Under the
      * namespace root, so a write to stock asks again. */
-    importCheck: (file: string, mapping: string, countAsOne: boolean) =>
-      ["items", "import-check", file, mapping, countAsOne] as const,
+    importChecks: ["items", "import-check"] as const,
+    /** `overwrite` is what else the answer depends on in the overwrite mode,
+     * empty in the others. */
+    importCheck: (
+      file: string,
+      mapping: string,
+      countAsOne: boolean,
+      overwrite: string,
+    ) =>
+      ["items", "import-check", file, mapping, countAsOne, overwrite] as const,
     search: (q: string, storageId?: string) =>
       storageId
         ? (["items-search", q, storageId] as const)
@@ -386,6 +394,8 @@ export const queryKeys = {
       list: (params: unknown) =>
         ["equipment", "assets", "list", params] as const,
       detail: (id: string) => ["equipment", "assets", "detail", id] as const,
+      departure: (id: string) =>
+        ["equipment", "assets", "departure", id] as const,
     },
     assignments: {
       active: ["equipment", "assignments", "active"] as const,

@@ -1,25 +1,14 @@
 """Pointing a record at the product card it belongs to.
 
-A record that predates its card (``template_id`` NULL) still moves goods
-through documents, and the ledger — movements, cost layers — is keyed
-by product. Binding the card is what lets such a record land in it. The
-write is the link, and one thing more: a record that names no unit takes its
-card's. The card's unit is the reference, the ledger books the record's moves
-in it from here on, and a record left without one read "2 —" on the stock
-table above a movement history saying "2 g". Quantity and identity stay the
-record's own, and so does a unit it already has.
+The ledger is keyed by product, so a record without a card has to be bound
+before it can land in it. Quantity, identity and unit stay the record's own,
+with two exceptions: a record that names no unit takes its card's, and one
+kept in a different unit is restated into the card's once somebody confirmed
+the difference, as on create. Unconfirmed, the unit gate refuses it, so the
+ledger, which counts in the card's unit, never reads a record against itself.
 
-The link is not invisible, and it is not free of the rules the other doors
-enforce. It goes through the same unit gate create and update use — a record
-kept in one unit and a card kept in another is a choice somebody has to
-confirm, and the confirmation reaches this door through a caller that has one
-to ask: a document completion whose operator confirmed the choice on the
-execution screen. Confirmed, the record takes the card's unit — restated, the
-way create restates an entry, so the ledger that counts in the card's unit
-never reads a record against itself — and the door leaves the same paper as
-the others: an item-history row and an organization-journal entry naming the
-card, so "what did this record become" is answerable from the record and from
-the journal.
+The binding leaves an item-history row and an organization-journal entry
+naming the card.
 """
 
 from __future__ import annotations
@@ -55,14 +44,10 @@ async def _restate_record_into_card_unit_async(
 ) -> dict[str, Any] | None:
     """Restate a confirmed unit difference into the card's unit, in place.
 
-    The record's quantity and unit price are converted the way create
-    restates an entry, and the unit becomes the card's — the ledger counts
-    in the card's unit, so a record kept elsewhere would read against it.
-    Returns the restatement's paper (the previous unit and the conversion
-    factor beside the numbers as they now stand), or None when there was no
-    difference to restate.
-    An unconfirmable difference is refused by name before anything is
-    written: a number the stock cannot read is not one to confirm.
+    Quantity and unit price are converted the way create restates an entry.
+    Returns the numbers as they now stand, with the previous unit and the
+    conversion factor, or None when there was no confirmed difference. A
+    difference that cannot be converted is refused before anything is written.
     """
     if (
         not confirmed
@@ -104,16 +89,12 @@ async def bind_item_to_template_async(
 ) -> None:
     """Point *item* at the card *template_id*, with the paper that says so.
 
-    The caller holds an open transaction and a record that predates its card;
-    this writes the link, the record's history and the organization's journal
-    in one breath, so a document that adopts a card cannot leave the shelves
-    and the record telling different stories.
+    The link, the record's history and the organization's journal are written
+    in the caller's open transaction.
 
-    A difference nobody confirmed is refused by name. One the operator
-    confirmed on the way in (*unit_confirmed_over_template*) restates the
-    record into the card's unit before anything else reads it — the opening
-    balance, the delivery and the ledger conversions all ask the record's
-    unit, and the ledger counts in the card's.
+    A unit difference is refused unless *unit_confirmed_over_template*, which
+    restates the record into the card's unit before the opening balance, the
+    delivery or the ledger conversions read it.
     """
     template = await get_template_for_org_async(db, organization_id, template_id)
     if template is None:
@@ -121,11 +102,7 @@ async def bind_item_to_template_async(
     if item.template_id == template.id:
         return
 
-    # The card's unit is the reference (AGENTS.md §4). Unconfirmed, a record
-    # kept in another unit is refused by name, with both units in the
-    # reader's language. Confirmed, the difference was a choice — restated
-    # here, before the door's own conversions and the opening balance read
-    # the record, so every number below speaks the card's unit.
+    # The card's unit is the reference (AGENTS.md §4).
     entered_quantity = item.quantity
     previous_uom_id = item.uom_id
     await refuse_unconfirmed_unit_difference_async(
@@ -149,8 +126,8 @@ async def bind_item_to_template_async(
     before: dict[str, object] = {'template_id': previous_name}
     after: dict[str, object] = {'template_id': template.name}
     fields = ['template_id']
-    # The record joins the card's group on its shelf, whose anchor the
-    # record's foreign key names; the lock creates it and holds both groups.
+    # The record joins the card's group on its shelf, whose anchor its foreign
+    # key names; the lock creates the anchor and holds both groups.
     from app.services._stock_quant_ops import lock_stock_async
 
     keys = [(template.id, item.storage_location_id)]
@@ -166,14 +143,12 @@ async def bind_item_to_template_async(
         old['uom_id'] = None
         new['uom_id'] = audit_value(template.uom_id)
         before['uom_id'] = None
-        # Read by its symbol, the word the product screen prints.
         after['uom_id'] = unit.symbol if unit is not None else None
         fields.append('uom_id')
         item.uom_id = template.uom_id
     if restated is not None:
-        # The restatement is a move of the unit column like the take above:
-        # the row names what the record was kept in and what it takes now,
-        # so the history reads as one story and not as a silent relabel.
+        # The row names the old unit and the new one, so the history does not
+        # read as a silent relabel.
         previous_uom = await db.get(Uom, previous_uom_id)
         unit = await db.get(Uom, template.uom_id)
         old['uom_id'] = audit_value(previous_uom_id)
@@ -209,8 +184,7 @@ async def bind_item_to_template_async(
         },
     )
     if restated is not None:
-        # The same paper create leaves for a confirmed entry: the row says
-        # what was held, in what unit, and what the record keeps now.
+        # As create does: what was held, in what unit, and what is kept now.
         await log_unit_chosen_over_template_async(
             db,
             item,

@@ -1,32 +1,13 @@
 """Moving one record's stock from one shelf to another, in one place.
 
-Two paths did this. ``move_service`` refused the move when the source quant
-still held reservations — decrementing it would have released
-``reserved_quantity`` while the ``StockReservation`` rows went on pointing at
-a quant that had been drained, so a later per-document release would take the
-stock off a shelf twice — and it carried the lots across, so a receipt's
-batch travelled with the goods instead of being debited from a phantom
-lot-less quant.
+The doors that write a record's shelf (the move, the bulk edit, and the single
+edit behind ``PUT /items``, ``core_api.items.update_async`` and a re-imported
+sheet) go through ``carry_record_stock_async``, so each follows the same rules:
 
-The bulk edit did neither. It called decrement-then-increment on a flat
-quantity, which is the exact sequence the guard exists to prevent, and merged
-every lot into one nameless heap on arrival. Selecting fifty records and
-setting their location was therefore a different operation from moving them
-one at a time — quieter, and wrong in two ways at once.
-
-One function now, called from both — and the one place the movement itself is
-recorded. Neither path wrote a ``StockMove``, so goods carried from one of the
-organization's own shelves to another left no row in a register whose own
-subtitle offers "what moved between your own places", and whose "Moved" filter
-could therefore never match anything. Recording it here rather than in the two
-callers is what keeps the single move and the bulk edit from drifting apart
-again, which is the whole reason this function exists.
-
-The doors that write a record's shelf all reach it through
-``carry_record_stock_async``: the move, the bulk edit, and the single edit
-behind ``PUT /items``, ``core_api.items.update_async`` and a re-imported sheet.
-The last three wrote the column and nothing else, so the record stood on one
-shelf and its stock on another.
+* a source shelf holding reservations refuses the move, or the reservation
+  rows would point at drained stock and a later release take it off twice;
+* the lot travels with the goods;
+* a ``StockMove`` is written, which the moves register reads.
 """
 
 from __future__ import annotations
@@ -39,6 +20,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ServiceRejectionError
+from app.core.import_run import current_import
 from app.services._stock_quant_ops import lock_stock_async, post_movement_async
 from app.services.assistant_stock_guard import refuse_stock_change_by_assistant
 
@@ -61,36 +43,29 @@ async def relocate_stock_async(
 ) -> None:
     """Carry *quantity* of the record *item_id* from one location to the other.
 
-    Raises ``ValueError`` when the source holds reservations. The goods are
-    the record's own grain — its batch *lot_id* and its owner *owner_id* —
-    and arrive as the same grain; the movement is posted by
-    ``post_movement_async``, one ``StockMove`` carrying both ends, which is
-    what the moves register reads. Moving is not consuming, so a held batch
-    moves too: that is how quarantined stock reaches a quarantine area.
-
-    *user_id* is who carried the goods; the movement names the record and
-    them.
+    Raises ``ServiceRejectionError`` when the source holds reservations. The
+    goods keep the record's batch *lot_id* and owner *owner_id*, and one
+    ``StockMove`` carries both ends, naming the record and *user_id*. Moving
+    is not consuming, so a held batch moves too: that is how quarantined stock
+    reaches a quarantine area.
     """
     from app.models.stock_quants_from_records import stock_quants_from_records
     from app.models.storage_location import StorageLocation
 
-    # The destination decides which organization ends up holding the stock,
-    # so it is checked here and not only by the callers. Both of them
-    # validate it today; this function creating stock on any location id it
-    # is handed is what made that a matter of caller discipline.
+    # The destination decides which organization ends up holding the stock, so
+    # it is checked here as well as by the callers.
     destination = await db.get(StorageLocation, to_location_id)
     if destination is None or destination.organization_id != org_id:
         raise ServiceRejectionError('relocation_destination_foreign')
 
-    # Both shelves before either is written: a record carried from A to B
-    # took A and then B, and met one carried from B to A holding B.
+    # Both shelves in one call, before either is written: taken one by one,
+    # records crossing from A to B and from B to A would deadlock.
     await lock_stock_async(
         db,
         org_id,
         keys=[(template_id, from_location_id), (template_id, to_location_id)],
     )
-    # The holds are the reservation rows, read through the records' view
-    # under the lock above.
+    # Read under the lock above.
     held = await db.scalar(
         select(
             func.coalesce(func.sum(stock_quants_from_records.c.reserved_quantity), 0)
@@ -113,7 +88,7 @@ async def relocate_stock_async(
         lot_id=lot_id,
         owner_id=owner_id,
         require_active_lot=False,
-        reference_type='item',
+        reference_type='item' if current_import() is None else 'import',
         reference_id=item_id,
         created_by=user_id,
     )
@@ -127,19 +102,15 @@ async def carry_record_stock_async(
     quantity: Decimal | None,
     user_id: UUID | None = None,
 ) -> None:
-    """The record now stands on another shelf; its stock goes with it.
+    """Carry the record's stock to the shelf it now stands on.
 
-    Every door that writes a record's shelf calls this after writing it — the
-    move, the single edit, the bulk edit, and whatever reaches them (the
-    public API, a re-imported sheet). None of them sets the column and
-    writes nothing else, so a record never moves without the register saying
-    how.
+    The move, the single edit and the bulk edit call this after writing the
+    shelf, so the register says how the record moved.
 
-    *quantity* is what the record held on the old shelf — before any
-    quantity change made in the same request, which the caller applies
-    afterwards on the new shelf. A record without a card or without stock
-    has nothing in the register to carry, and neither has one that stood on
-    no shelf before (which the schema forbids).
+    *quantity* is what the record held on the old shelf, before any quantity
+    change of the same request; the caller applies that afterwards, on the new
+    shelf. A record without a card, stock or previous shelf has nothing in the
+    register to carry.
     """
     to_location_id = item.storage_location_id
     if (
@@ -150,8 +121,8 @@ async def carry_record_stock_async(
         or quantity <= 0
     ):
         return
-    # Asked before the card: a record without one is moved in no register, and
-    # it is still goods that change their shelf.
+    # Before the card check: a record without a card moves in no register, yet
+    # its goods still change shelf.
     refuse_stock_change_by_assistant()
     if item.template_id is None:
         return
@@ -174,11 +145,9 @@ def shelf_change_keys(
 ) -> list[tuple[UUID, UUID]]:
     """The ``(product, shelf)`` groups *items* leave and join on a shelf change.
 
-    The groups of a record whose shelf actually moves: the one it stands on
-    and the one the batch joins. A record already on the target shelf, one
-    without a card (no group, no anchor) and a batch that names no target
-    contribute nothing. Shared with the batch door, which merges these with
-    its quantity groups and locks them all in one call.
+    A record already on the target shelf, one without a card (no group, no
+    anchor) and a batch that names no target contribute nothing. The bulk edit
+    merges these with its quantity groups and locks them all in one call.
     """
     return [
         key
@@ -199,12 +168,11 @@ async def lock_shelf_change_async(
     """Lock the groups *items* leave and join, before their shelf is written.
 
     A record with a card names its group's anchor by a foreign key, and the
-    lock is what creates the anchor of a shelf the product has never stood
-    on. So the lock comes before the column changes — not in
-    :func:`carry_record_stock_async`, which runs after it and, for a record
-    with no stock, not at all. Every record of a batch in one call, so two
-    batches crossing the same shelves wait for each other instead of
-    closing a circle.
+    lock creates the anchor of a shelf the product has never stood on. So it
+    must precede the column change; :func:`carry_record_stock_async` runs
+    after it, and stops early for a record with no stock. A batch locks all
+    its records in one call, so two batches crossing the same shelves wait for
+    each other instead of deadlocking.
     """
     keys = shelf_change_keys(items, to_location_id)
     if keys:

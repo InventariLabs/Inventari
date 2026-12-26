@@ -1,14 +1,20 @@
 import { useState, type MutableRefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { extractApiError, extractApiErrorField } from "@/lib/errors";
+import {
+  extractApiError,
+  extractApiErrorField,
+  extractApiErrorRows,
+} from "@/lib/errors";
 import { toAmount } from "@/utils/formatters";
 import {
   countedAmount,
   countedText,
 } from "@/modules/stock_takes/countingQuantity";
+import { isOut } from "@/modules/stock_takes/countField";
 import type {
   CountedLocation,
+  ShelfClosed,
   StockTake,
   StockTakeItem,
 } from "@/modules/stock_takes/types/stock-takes";
@@ -18,6 +24,15 @@ import {
   type useCountStockTakeItem,
 } from "@/modules/stock_takes/hooks/useStockTakes";
 import type { useConfirm } from "@/hooks/useConfirm";
+
+/** A close the server refused until somebody says where reserved goods are. */
+interface HeldAtClose {
+  location: string;
+  /** The rows the refusal names. */
+  rows: Record<string, unknown>[];
+  shelfId: string;
+  onClosed: (closed: ShelfClosed) => void;
+}
 
 interface Options {
   /** The count as the server holds it: its rows and its place. */
@@ -73,6 +88,7 @@ export function useShelfCounting({
   const { t } = useTranslation(["stock_takes"]);
   const [shelf, setShelf] = useState<CountedLocation | null>(null);
   const closeMutation = useCloseStockTakeLocation(stockTake?.id);
+  const [heldAtClose, setHeldAtClose] = useState<HeldAtClose | null>(null);
 
   /**
    * Done with the shelf: what nobody counted on it is counted as 0, and a
@@ -92,8 +108,11 @@ export function useShelfCounting({
       toast.error(t("shelf.closeUnsaved", { count: flushed.pending }));
       return;
     }
+    // An asset that is out stays uncounted: closing leaves it alone.
     const onShelf = flushed.lines.filter(
-      (line) => line.location_id === shelf.id,
+      (line) =>
+        line.location_id === shelf.id &&
+        !(isOut(line) && line.counted_quantity == null),
     );
     const uncounted = onShelf.filter((line) => line.counted_quantity == null);
     const empty = onShelf.every(
@@ -114,25 +133,37 @@ export function useShelfCounting({
     if (!proceed) return;
     // A scan still on its way is part of the shelf's count, not a row to zero.
     await savesRef.current;
-    closeMutation.mutate(shelf.id, {
-      onSuccess: (closed) => {
-        for (const line of uncounted) {
-          if (!line.item_id) continue;
-          handleQuantityChange(line.item_id, "0");
-          // The server wrote the zero, not this counter: acknowledge it so
-          // the row is not kept pending and written back over a recount.
-          onSaveSuccess(line.item_id, 0);
-        }
-        // What closing changed comes first: rows counted as 0 are the news.
-        toast.success(
-          closed.counted_as_zero > 0
-            ? t("shelf.closedDone", { count: closed.counted_as_zero, location })
-            : closed.empty
-              ? t("shelf.closedEmptyDone", { location })
-              : t("shelf.closedCountedDone", { location }),
-        );
+    const onClosed = (closed: ShelfClosed) => {
+      for (const line of uncounted) {
+        if (!line.item_id) continue;
+        handleQuantityChange(line.item_id, "0");
+        // The server wrote the zero, not this counter: acknowledge it so
+        // the row is not kept pending and written back over a recount.
+        onSaveSuccess(line.item_id, 0);
+      }
+      // What closing changed comes first: rows counted as 0 are the news.
+      toast.success(
+        closed.counted_as_zero > 0
+          ? t("shelf.closedDone", { count: closed.counted_as_zero, location })
+          : closed.empty
+            ? t("shelf.closedEmptyDone", { location })
+            : t("shelf.closedCountedDone", { location }),
+      );
+    };
+    closeMutation.mutate(
+      { locationId: shelf.id },
+      {
+        onSuccess: onClosed,
+        onError: (error) => {
+          const rows = extractApiErrorRows(error, "held_items");
+          if (rows && rows.length > 0) {
+            setHeldAtClose({ location, rows, shelfId: shelf.id, onClosed });
+          } else {
+            toast.error(extractApiError(error, t("errors.saveFailed")));
+          }
+        },
       },
-    });
+    );
   };
 
   const countFoundOnShelf = (itemId: string, onShelf: CountedLocation) => {
@@ -200,6 +231,9 @@ export function useShelfCounting({
     countFoundOnShelf,
     closeShelf,
     isClosing: closeMutation.isPending,
+    closeMutation,
+    heldAtClose,
+    dismissHeldAtClose: () => setHeldAtClose(null),
     /**
      * A location label from outside the count: refused, naming the count's
      * place. The counter now stands somewhere this count does not cover, so

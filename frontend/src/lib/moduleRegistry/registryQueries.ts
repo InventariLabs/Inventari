@@ -23,8 +23,6 @@ import type {
   SlotContribution,
   ValidationRule,
 } from "./moduleInterfaces";
-// ActionItem types come from FrontendModule.useActionItems — no standalone
-// types needed.
 
 export function applyNavOverrides(
   items: ModuleNavItem[],
@@ -81,8 +79,8 @@ export class RegistryQueries {
 
   /**
    * The enabled modules' contributions to one slot, in priority order. Module
-   * chunks register in whatever order they load, so equal priorities are
-   * settled by the module's name.
+   * chunks register in whatever order they load, so the module's name settles
+   * equal priorities.
    */
   getSlotContributions(
     slotName: string,
@@ -175,8 +173,8 @@ export class RegistryQueries {
   hasOverrides(moduleName: string): boolean {
     const mod = this.modules.get(moduleName);
     if (!mod) return false;
-    // An empty declaration ({}) wears the "Changes the interface" badge
-    // without changing anything — only non-empty overrides count.
+    // Only non-empty overrides count: an empty declaration ({}) would wear the
+    // "Changes the interface" badge without changing anything.
     return Boolean(
       mod.navOverrides?.length ||
       Object.keys(mod.i18nOverrides ?? {}).length ||
@@ -201,10 +199,9 @@ export class RegistryQueries {
   }
 
   /**
-   * The listing view of enabled modules — launcher tiles, switcher entries,
-   * palette browse. Same set as {@link getModulesWithLauncher} minus any
-   * module the current context hides: single-module focus hides every module
-   * except the focused one.
+   * The listing view of enabled modules (launcher tiles, switcher entries,
+   * palette browse): {@link getModulesWithLauncher} minus the modules the
+   * current context hides, as single-module focus does.
    */
   getVisibleModules(
     enabledModules: string[],
@@ -216,14 +213,11 @@ export class RegistryQueries {
   }
 
   /**
-   * The module that owns `pathname` — the longest matching
-   * `moduleNav.basePath` among the enabled modules wins, so a deeper base
-   * path takes precedence over a shallower one that prefixes it.
+   * The module that owns `pathname`: the longest matching `moduleNav.basePath`
+   * among the enabled modules, or null when none claims it.
    *
-   * Deliberately broader than the launcher listing: it also matches modules
-   * that are hidden from navigation (focus mode) or declare no launcher
-   * tile, because a direct link into one still needs its shell and header.
-   * Returns null when no enabled module claims the path.
+   * Also matches modules hidden from navigation (focus mode) or without a
+   * launcher tile: a direct link into one still needs its shell and header.
    */
   getOwnerModule(
     pathname: string,
@@ -244,16 +238,13 @@ export class RegistryQueries {
 
   /**
    * The module whose shell chrome (banner, tab bar, theme) `pathname` renders
-   * under — path ownership plus standalone adoption.
+   * under.
    *
-   * Pure ownership stays with {@link getOwnerModule}: a hidden module opened
-   * from a direct link keeps its own shell. The one exception is the promise a
-   * standalone declaration makes — when the organization focuses on a module
-   * that adopts a core section, that section's pages render under the focus
-   * module's banner, because the owning module's navigation is hidden and the
-   * section (the label pool, the scanner) must keep a home. A section the
-   * focus module renounces falls through to the owner untouched — unless the
-   * module keeps the list the section hangs under (the archive of kept items).
+   * That is the owner ({@link getOwnerModule}), except while the organization
+   * focuses on a standalone module: the pages of a core section it adopts (the
+   * label pool, the scanner) render under its banner, because the owning
+   * module's navigation is hidden. So do those of a core nav section it keeps,
+   * including the archive of kept items when it renounces the archive.
    */
   getShellModule(
     pathname: string,
@@ -280,9 +271,8 @@ export class RegistryQueries {
   }
 
   /**
-   * The core-section nav entries a standalone module adopted — what the shell
-   * appends to the module's own tabs in focus mode so an adopted section
-   * (labels, scanner) keeps a visible home under the module's banner.
+   * The nav entries of the core sections a standalone module adopted, which
+   * the shell appends to the module's own tabs in focus mode.
    */
   getAdoptedCoreNavItems(moduleName: string): ModuleNavItem[] {
     const declaration = this.modules.get(moduleName)?.standalone;
@@ -298,11 +288,9 @@ export class RegistryQueries {
 
   /**
    * The core nav entries (products, stock, ...) a standalone module keeps via
-   * `keepCoreNav`. They are the inventory module's own items, so the icon,
-   * label and `requiresModules` rules stay in one place. The declaring module
-   * counts as one of the modules that satisfy a kept entry's `requiresModules`:
-   * keeping the entry is the module's own promise, and focus may have switched
-   * off every other module the rule names.
+   * `keepCoreNav`, taken from the inventory module's own items. The declaring
+   * module is added to a kept entry's `requiresModules`, because focus may have
+   * switched off every other module the rule names.
    */
   getKeptCoreNavItems(moduleName: string): ModuleNavItem[] {
     const keep = this.modules.get(moduleName)?.standalone?.keepCoreNav ?? [];
@@ -324,10 +312,9 @@ export class RegistryQueries {
   }
 
   /**
-   * The nav items the shell shows for `module`: its own `moduleNav.items`,
-   * plus the adopted core sections when the module is the focus module
-   * standing alone. Deduped by path — a module that one day lists an adopted
-   * section statically must not get the tab twice.
+   * The nav items the shell shows for `module`: its own `moduleNav.items`, plus
+   * the kept and adopted core sections when it is the focus module. Deduped by
+   * path, in case a module also lists such a section statically.
    */
   getShellNavItems(
     module: FrontendModule,
@@ -344,11 +331,7 @@ export class RegistryQueries {
     return [...items, ...extra.filter((item) => !known.has(item.path))];
   }
 
-  /**
-   * The enabled modules that declared they can stand alone — the choice list a
-   * single-module mode offers. A module that did not declare `standalone` never
-   * appears here, whatever the organization asks for.
-   */
+  /** The enabled modules that declare `standalone`: the choices single-module mode offers. */
   getStandaloneModules(enabledModules: string[]): FrontendModule[] {
     const result: FrontendModule[] = [];
     this.modules.forEach((module) => {
@@ -385,9 +368,9 @@ export class RegistryQueries {
         result.push({ ...section, moduleName: mod.name });
       });
     });
-    // Module chunks register in whatever order they load, so a list built
-    // from registration order would reorder between page loads. The module
-    // name fixes the order; a module's own sections keep the order declared.
+    // Module chunks register in whatever order they load, so sort by module
+    // name to keep the list the same between page loads. A module's own
+    // sections keep the order declared.
     return result.sort((a, b) => a.moduleName.localeCompare(b.moduleName));
   }
 

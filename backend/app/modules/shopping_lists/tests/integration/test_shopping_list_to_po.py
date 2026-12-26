@@ -177,6 +177,38 @@ class TestConvertShoppingListToPO:
         assert data['skipped_count'] == 1
         assert data['skipped_items'] == ['Fresh parsley']
 
+    def test_convert_reads_the_lines_in_the_order_of_the_list(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        po_template: ProductTemplate,
+    ) -> None:
+        """A line ticked and unticked on the way is reported in its own place."""
+        list_id = _create_list(client, auth_headers)
+        _add_item(
+            client,
+            auth_headers,
+            list_id,
+            {'name': 'Milk', 'quantity': 1, 'template_id': str(po_template.id)},
+        )
+        parsley = _add_item(
+            client, auth_headers, list_id, {'name': 'Fresh parsley', 'quantity': 1}
+        )
+        _add_item(client, auth_headers, list_id, {'name': 'Dill', 'quantity': 1})
+        for action in ('purchase', 'unpurchase'):
+            r = client.patch(
+                f'{LIST_URL}/{list_id}/items/{parsley["id"]}/{action}',
+                headers=auth_headers,
+            )
+            assert r.status_code == 200, r.text
+
+        r = client.post(
+            f'{LIST_URL}/{list_id}/convert-to-po', json={}, headers=auth_headers
+        )
+
+        assert r.status_code == 201, r.text
+        assert r.json()['skipped_items'] == ['Fresh parsley', 'Dill']
+
     def test_convert_marks_items_purchased(
         self,
         client: TestClient,

@@ -107,13 +107,16 @@ export const stockTakesApi = {
     return response.data;
   },
 
-  /** Close a location of the count: what nobody counted there becomes 0. */
+  /** Close a location of the count: what nobody counted there becomes 0.
+   * Refused while goods held for a document wait for `heldCounted`. */
   closeLocation: async (
     stockTakeId: string,
     locationId: string,
+    heldCounted?: boolean,
   ): Promise<ShelfClosed> => {
     const response = await api.post<ShelfClosed>(
       `/stock-takes/${stockTakeId}/locations/${locationId}/close`,
+      heldCounted === undefined ? undefined : { held_counted: heldCounted },
     );
     return response.data;
   },
@@ -138,6 +141,7 @@ export const stockTakesApi = {
       notes?: string | null;
       discrepancy_reason_code?: string | null;
       discrepancy_reason?: string | null;
+      held_counted?: boolean | null;
     },
   ): Promise<StockTakeItem> => {
     const response = await api.patch<StockTakeItem>(

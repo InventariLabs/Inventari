@@ -40,7 +40,11 @@ import { useApprovalStatus } from "@/modules/equipment/hooks/useMyAssets";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
-import { getEquipmentMeta } from "@/modules/equipment/components/assetUtils";
+import {
+  getEquipmentMeta,
+  isGone,
+} from "@/modules/equipment/components/assetUtils";
+import { GoneNotice } from "@/modules/equipment/components/AssetDeparture";
 import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import type { EquipmentAssignment } from "@/modules/equipment/api/equipment";
 
@@ -142,11 +146,12 @@ export default function AssetDetailPage() {
       title: item.name,
       subtitle: item.brand ?? undefined,
       backTo: "/equipment",
-      statusBadge: <AssetStatusBadge status={m.status} />,
+      statusBadge: <AssetStatusBadge status={m.status} gone={isGone(item)} />,
       actions: canWrite ? (
         <AssetDetailHeaderActions
           itemId={item.id}
           status={m.status}
+          gone={isGone(item)}
           isArchived={isArchived}
           activeAssignment={activeAssignment}
           approvalStatus={approvalStatus}
@@ -271,11 +276,13 @@ export default function AssetDetailPage() {
     <div className="space-y-6">
       <ReadOnlyNotice module="equipment" permission="equipment:write" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
+      <GoneNotice itemId={item.id} gone={isGone(item)} />
       <OutOfUse {...outOfUse} />
       <ApprovedNotice
         approval={approvalStatus}
         canWrite={canWrite}
         archived={isArchived}
+        gone={isGone(item)}
       />
       <Tabs defaultValue={initialTab}>
         <TabsList className="w-full mb-5">
@@ -286,18 +293,17 @@ export default function AssetDetailPage() {
           ))}
         </TabsList>
         <TabsContent value="info">
-          <div className="space-y-4">
-            <InfoTab
-              item={item}
-              activeAssignment={activeAssignment}
-              onImageChanged={() => {
-                queryClient.invalidateQueries({
-                  queryKey: queryKeys.equipment.assets.detail(item.id),
-                });
-              }}
-            />
+          <InfoTab
+            item={item}
+            activeAssignment={activeAssignment}
+            onImageChanged={() => {
+              queryClient.invalidateQueries({
+                queryKey: queryKeys.equipment.assets.detail(item.id),
+              });
+            }}
+          >
             <AssetAttachmentsSection itemId={item.id} archived={isArchived} />
-          </div>
+          </InfoTab>
         </TabsContent>
         <TabsContent value="timeline">
           <div className="space-y-6">

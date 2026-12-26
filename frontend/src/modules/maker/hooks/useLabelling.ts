@@ -8,6 +8,9 @@ export function useLabelFacts(templateId: string | null | undefined) {
     queryKey: queryKeys.maker.labelFacts(templateId ?? ""),
     queryFn: () => labellingApi.facts(templateId as string),
     enabled: !!templateId,
+    // Carries how the products this one goes into are filed, which changes
+    // on screens that know nothing of labels.
+    staleTime: 0,
   });
 }
 
@@ -32,5 +35,7 @@ export function useRecipeLabel(recipeId: string | undefined) {
     queryKey: queryKeys.maker.recipeLabel(recipeId ?? ""),
     queryFn: () => labellingApi.recipeLabel(recipeId as string),
     enabled: !!recipeId,
+    // Carries how the unchecked ingredients are filed, as the facts above do.
+    staleTime: 0,
   });
 }

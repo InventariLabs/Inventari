@@ -1,5 +1,9 @@
 import { useMemo } from "react";
-import { useActiveProfile, useIsWarehouseWorkspace } from "@/module-sdk";
+import {
+  useActiveProfile,
+  useIsWarehouseWorkspace,
+  useIsHomeProfile,
+} from "@/module-sdk";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
 import type {
   CategoryDTO,
@@ -20,6 +24,16 @@ interface UseFieldDefinitionsProps {
   isCreate?: boolean;
 }
 
+/** The context the profile gives a category the user made, which carries none
+ * of its own: a cable in an equipment and warehouse profile has no freeze
+ * date. A one-module warehouse keeps the neutral profile, so its own
+ * categories keep every field. */
+export function useProfileContext(): string | undefined {
+  return useActiveProfile()?.seed_profile === "equipment_wms"
+    ? "equipment"
+    : undefined;
+}
+
 /**
  * What the item form draws, given what is selected and whether the
  * organization shows stock value.
@@ -37,15 +51,10 @@ export function useFieldDefinitions({
   isCreate = false,
 }: UseFieldDefinitionsProps): FieldDefinition[] {
   const showInventoryValue = useShowInventoryValue();
-  // A category the user made carries no context, so the profile speaks for
-  // it: a cable in an equipment and warehouse profile has no freeze date. A
-  // one-module warehouse keeps the neutral profile, so its own categories
-  // keep every field; only the new-product quantity rule follows the focus.
-  const profileContext =
-    useActiveProfile()?.seed_profile === "equipment_wms"
-      ? "equipment"
-      : undefined;
+  const profileContext = useProfileContext();
+  // Only the new-product quantity rule follows a one-module warehouse's focus.
   const warehouseWorkspace = useIsWarehouseWorkspace();
+  const asksPrice = useIsHomeProfile() && isCreate;
 
   return useMemo(
     () =>
@@ -58,6 +67,7 @@ export function useFieldDefinitions({
         profileContext,
         warehouseWorkspace,
         isCreate,
+        asksPrice,
       }),
     [
       selectedCategory,
@@ -68,6 +78,7 @@ export function useFieldDefinitions({
       profileContext,
       warehouseWorkspace,
       isCreate,
+      asksPrice,
     ],
   );
 }

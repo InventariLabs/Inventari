@@ -1,13 +1,11 @@
-"""Who keeps the books of a settlement with a partner: the warehouse, or a module's order.
+"""Who books a settlement with a partner: the warehouse, or a module's order.
 
-With no module claiming it, what sold at a partner's place leaves as a
-dispatch to the partner. A module that keeps orders registers a booker at its
-import time, like a pre-post check: while it is enabled for the organization,
-every settlement is handed to it — from the warehouse's own door and from the
-module's alike — so the sale has one record. The booker writes its order
-around the dispatch and posts the dispatch through *post*, in the
-settlement's transaction. It runs as its module, whichever door the request
-came through, so it may announce its own events; the posting runs as before.
+Unclaimed, what sold leaves as a dispatch to the partner. A module that keeps
+orders registers a booker at import; while enabled for the organization it gets
+every settlement, from the warehouse's door and its own, so the sale has one
+record. It runs as its module (so it may announce its own events), writes its
+order around the dispatch and posts it through *post*, in the settlement's
+transaction.
 """
 
 from __future__ import annotations
@@ -43,8 +41,8 @@ class PostDispatch(Protocol):
 class SettlementBooker(Protocol):
     """Book a settlement around *dispatch* and return the posted document.
 
-    *exchange_rate* is the rate given for the customer's currency, when one was
-    typed; without it the booker takes the last rate used for that currency.
+    Without *exchange_rate* the booker takes the last rate used for the
+    customer's currency.
     """
 
     async def __call__(
@@ -60,10 +58,9 @@ class SettlementBooker(Protocol):
 
 
 class SettlementTerms(Protocol):
-    """The currency a settlement is written in for a partner, and the last rate used for it.
+    """The currency a settlement is written in for a partner, and its last rate.
 
-    ``None`` for the currency means no module decides it and the warehouse's
-    own document currency stands.
+    A ``None`` currency: the warehouse's own document currency stands.
     """
 
     async def __call__(
@@ -96,8 +93,7 @@ async def settlement_terms(
 ) -> tuple[str | None, Decimal | None] | None:
     """The currency and last rate the enabled booker of the settlement names.
 
-    The first enabled module by name answers; ``None`` when no module keeps the
-    books of a settlement for this organization.
+    The first enabled module by name answers; ``None`` when none keeps books.
     """
     for module, terms in sorted(_TERMS.items()):
         if await core_api.organizations.is_module_enabled_async(db, org_id, module):
@@ -106,10 +102,10 @@ async def settlement_terms(
 
 
 async def settlement_booker(db: AsyncSession, org_id: UUID) -> SettlementBooker | None:
-    """The booker of the organization's settlements: the first enabled claimant by name.
+    """The booker of the organization's settlements: the first enabled by name.
 
-    A booker's error propagates: posting the dispatch without the order it
-    owes would leave the sale recorded in one place and missing in the other.
+    Its error propagates: a dispatch without the order it owes would record the
+    sale in one place only.
     """
     for module, booker in sorted(_BOOKERS.items()):
         if await core_api.organizations.is_module_enabled_async(db, org_id, module):

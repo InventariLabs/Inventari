@@ -1,11 +1,9 @@
 """Durable email queue.
 
-``EmailService`` async entry points enqueue a job row in production instead
-of fire-and-forget SMTP from a thread pool. The scheduled worker claims due
-jobs (FOR UPDATE SKIP LOCKED), sends OUTSIDE the row lock, and commits the
-result per job. Failed sends retry with exponential backoff up to
-``max_attempts``; crashed in-flight jobs (``sending`` with a stale
-``claimed_at``) are reclaimed.
+In production the async ``EmailService`` entry points enqueue a job row. The
+scheduled worker claims due jobs (FOR UPDATE SKIP LOCKED), sends OUTSIDE the
+row lock and commits per job. Failed sends retry with exponential backoff up to
+``max_attempts``; a ``sending`` job with a stale ``claimed_at`` is reclaimed.
 """
 
 import json
@@ -36,8 +34,8 @@ _BATCH_LIMIT = 20
 _CLAIM_STALE_AFTER = timedelta(minutes=5)
 # Backoff base: next attempt at now + BASE * 2**attempts (30s, 60s, 120s…).
 _BACKOFF_BASE_SECONDS = 30
-# Stands in when the sender refused without saying why — it never has, but a
-# NULL here would read as "no failure" on the screen that lists failed mail.
+# For a refusal with no reason: NULL would read as "no failure" on the screen
+# that lists failed mail.
 _UNREPORTED_FAILURE = 'SMTP send failed without a reported reason'
 
 
@@ -54,8 +52,8 @@ async def enqueue_email_job(
 ) -> uuid.UUID | None:
     """Persist an email job in its own short transaction. Returns the job id.
 
-    Failures are logged and swallowed (returns None): email must never break
-    the calling business flow — same contract as the old fire-and-forget.
+    Failures are logged and return None: email must never break the calling
+    business flow.
     """
     from app.core import db_facade
 
@@ -71,14 +69,9 @@ async def enqueue_email_job(
     try:
         async with db_facade.AsyncSessionLocal() as db:
             if smtp_config is None and organization_id is not None:
-                # Mail an organization sends leaves through the server it set
-                # up in Settings → Email, whichever caller queued it. The
-                # account mails handed it over themselves; a purchase order, an
-                # approval or an attestation came without one and went out
-                # through the installation's server — or, on an installation
-                # with none, failed "SMTP is not configured" while the
-                # organization's own server stood ready. Settings that name no
-                # server read as none, and the installation's applies.
+                # An organization's mail leaves through the server set in
+                # Settings → Email, whichever caller queued it. Settings that
+                # name no server read as none: the installation's applies.
                 from app.services.auth_service import AuthService
 
                 smtp_config = await AuthService.get_org_smtp_config_async(
@@ -117,10 +110,7 @@ async def list_failed_jobs_async(
 ) -> tuple[list[EmailJob], int]:
     """The organization's mail that exhausted its retries, newest first.
 
-    The queue gives up after ``max_attempts`` and marks the row ``failed``;
-    until this read existed, that row was the end of the message's life for
-    everyone except a reader of the container log. Scoped to one tenant:
-    the addresses and subjects here are the organization's own.
+    Scoped to one tenant: the addresses and subjects are the organization's own.
     """
     stmt = (
         select(EmailJob)
@@ -160,9 +150,8 @@ def _decode_failure_notice(job: EmailJob) -> dict[str, str] | None:
 async def _tell_the_sender(db: AsyncSession, notice: dict[str, str]) -> None:
     """Turn a failed job's notice into one in-app notification.
 
-    The row commits with the job's failure; it is not pushed over the socket
-    (a service does not go through the core facade), so it shows on the
-    administrator's next notification poll.
+    It commits with the job's failure and is not pushed over the socket (a
+    service does not go through the core facade), so it shows on the next poll.
     """
     from app.services.notification_service import notification_service
 
@@ -235,17 +224,14 @@ async def _send_job(db: AsyncSession, job_id: uuid.UUID, now: datetime) -> None:
     if result.ok:
         job.status = _STATUS_SENT
         job.sent_at = now
-        # The body and the file left with the message and nothing reads them
-        # again. A mail that has not gone out keeps both: a retry needs them,
-        # and so does an operator who puts failed mail back in the queue.
+        # Sent, so the body and file are dropped. Unsent mail keeps both, for a
+        # retry or an operator who requeues failed mail.
         job.html_content = ''
         job.attachment_bytes = None
         job.last_error = None
     else:
-        # What stopped the mail, not what the queue did about it. The row
-        # carries the cause the transport reported: a wrong relay password, a
-        # closed port and a host that never answered are not the same failure,
-        # and the row is the only place an administrator meets any of them.
+        # Keep the transport's cause (wrong relay password, closed port, silent
+        # host): the row is the only place an administrator sees it.
         job.last_error = result.error or _UNREPORTED_FAILURE
         if job.attempts >= job.max_attempts:
             job.status = _STATUS_FAILED

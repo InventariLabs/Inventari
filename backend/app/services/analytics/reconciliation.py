@@ -1,24 +1,16 @@
 """Stock reconciliation read-model.
 
-Two pairs are compared, because two pairs can quietly disagree:
+Two pairs that can disagree are compared (ADR-022):
 
-- The shelf against the movement ledger. A shelf whose first quant was
-  hydrated with its full quantity while the movement recorded only the
-  delta carries that gap from its past (ADR-004, superseded by ADR-022).
-  Measured so its size is a number, not an assumption.
-- The cost layers against the shelf, in quantity. Stock that arrived
-  without a price still gets a layer (``average`` or ``unknown``), so a
-  gap is stock the two disagree about, not stock nobody priced.
+- The shelf against the movement ledger. Shelves hydrated by older code carry a
+  gap (a first quant with the full quantity, its movement with only the delta),
+  measured rather than assumed.
+- The cost layers against the shelf, in quantity only: unpriced stock has a
+  layer too (``average`` or ``unknown``).
 
-"The shelf" is the records' view (``stock_quants_from_records``). The report
-compared two more pairs while there was a quant table — the records against
-it, and it against that view — and they ended with the table
-(archived ``quantdrop01``): there is one number of stock, and nothing left for it to
-disagree with (ADR-022).
-
-A scheduled job (``app.services.reconciliation_job``) runs this on a
-cycle and alerts the organization's admins when a measured figure
-changes — the endpoint alone answered only when someone thought to ask.
+"The shelf" is the records' view (``stock_quants_from_records``). A scheduled job
+(``app.services.reconciliation_job``) runs this and alerts the organization's
+admins when a figure changes.
 """
 
 from __future__ import annotations
@@ -42,10 +34,8 @@ _ZERO = Decimal('0')
 #: ``work_mem`` for the report's aggregates (see :func:`get_reconciliation_async`).
 _WORK_MEM = '64MB'
 
-# Any difference at all. Both sides are exact decimals, so a shelf holding a
-# third of a kilogram three times over shows no drift, and a thousandth is
-# the smallest difference these columns can hold: a threshold would hide
-# the smallest real drift there is.
+# Any difference at all: both sides are exact decimals, so a threshold would only
+# hide the smallest real drift.
 _DRIFT_EPSILON = Decimal('0')
 
 
@@ -54,27 +44,18 @@ async def get_reconciliation_async(
 ) -> ReconciliationDTO:
     """The shelf against the movement ledger and against the cost layers.
 
-    ``items_scanned`` counts the live records on a product card — the rows
-    the shelf is summed from.
+    ``items_scanned`` counts the live records on a product card, the rows the
+    shelf is summed from.
 
-    Both pairs are compared in the database: each side is summed per key,
-    the two sums are joined, and one row of ``(count, total)`` comes back.
-    The comparison runs in the database, not in Python over every group of
-    both sides: at 100 000 products that is 342 099 shelf groups and 894 478
-    ledger groups, which would take 17–25 s and grow in memory with the
-    organization. What crosses the wire is the same two numbers whatever the organization's
-    size.
+    Compared in the database: in Python, 100 000 products (hundreds of thousands
+    of groups) would take 17–25 s and memory would grow with the organization.
     """
-    # Both sums have one group per (product, shelf): hundreds of thousands at
-    # the sizes this report is sized for. At the default 16 MB each hash
-    # aggregate spilled to disk in a score of batches (2.1 s at 100 000
-    # products against 1.2 s with the memory); the extra lasts for the
-    # transaction and is a ceiling, not a reservation — a larger organization
-    # spills beyond it and the memory stays where it was set.
+    # At the default 16 MB each hash aggregate spills to disk (2.1 s against
+    # 1.2 s at 100 000 products). The setting lasts for the transaction and is a
+    # ceiling, not a reservation.
     await db.execute(text(f"SET LOCAL work_mem = '{_WORK_MEM}'"))
     shelf = _shelf_totals(organization_id)
-    # One statement for both pairs: the shelf's sums are computed once and
-    # read by both, where a statement each computed them twice.
+    # One statement, so the shelf's sums are computed once for both pairs.
     ledger_pair = _drift_of(
         shelf, _ledger_totals(organization_id), 'template_id', 'location_id'
     ).subquery('ledger_pair')
@@ -89,8 +70,8 @@ async def get_reconciliation_async(
                 layer_pair.c.drifted,
                 layer_pair.c.total,
             ).select_from(
-                # Two one-row aggregates side by side: the product is meant,
-                # and said so, or SQLAlchemy warns of a cartesian product.
+                # The product of two one-row aggregates is meant; saying so
+                # keeps SQLAlchemy from warning.
                 ledger_pair.join(layer_pair, true())
             )
         )
@@ -117,10 +98,9 @@ async def get_reconciliation_async(
 def _shelf_totals(organization_id: UUID) -> CTE:
     """Sum of on-hand quantity per ``(template, location)``, as the records tell it.
 
-    Read from ``stock_quants_from_records``, on a shelf only: the ledger's
-    movements arrive at and leave from shelves, and a record on none would
-    be a gap no movement could explain. The schema keeps every record on a
-    shelf today (``items.storage_location_id`` is NOT NULL).
+    Shelves only: the ledger moves stock between shelves, so a record on none
+    would be an unexplainable gap (``items.storage_location_id`` is NOT NULL
+    today).
     """
     view = stock_quants_from_records
     return (
@@ -141,8 +121,7 @@ def _shelf_totals(organization_id: UUID) -> CTE:
 def _drift_of(left: CTE, right: CTE, *keys: str) -> Select[Any]:
     """How many keys the two sums disagree on, and by how much in all.
 
-    A key one side lacks counts as zero there. The join is full, so a key
-    only the shelf has and a key only the other side has are both drift.
+    The join is full; a key one side lacks counts as zero there.
     """
     on = and_(*(left.c[key] == right.c[key] for key in keys))
     delta = func.coalesce(left.c.total, _ZERO) - func.coalesce(right.c.total, _ZERO)
@@ -159,20 +138,10 @@ def _drift_of(left: CTE, right: CTE, *keys: str) -> Select[Any]:
 def _ledger_totals(organization_id: UUID) -> CTE:
     """What the movement ledger nets to per ``(template, location)``.
 
-    The shelf and the movement ledger can tell different stories. On a database with
-    rows written by the older hydration, the first quant of a product carries
-    its full quantity while its movement carries only the delta, so a gap here
-    is expected: it is *measured* rather than presumed, and the number to watch
-    is one that grows.
-
-    The net stays whole-history on purpose — this pair compares the shelf's
-    current state against the ledger's full net, and a time window would
-    measure the shelf against nothing. It is read from
-    ``stock_ledger_totals``, which the ledger's own triggers keep in the
-    statement that writes each movement: this avoids adding up every done
-    movement of the organization on every pass, a cost that would grow with
-    the ledger. The pass reads one row per
-    product and shelf, however long the history behind them.
+    A gap from older hydration is expected (see the module docstring); watch for
+    one that grows. The net is whole-history, as it is compared with current
+    stock, and is read from ``stock_ledger_totals`` (kept by the ledger's
+    triggers) so the cost does not grow with the ledger.
     """
     totals = StockLedgerTotal
     return (
@@ -198,12 +167,8 @@ def _shelf_by_template(shelf: CTE) -> CTE:
 def _layer_totals(organization_id: UUID) -> CTE:
     """What the cost layers still hold, per template.
 
-    Every arrival carries a layer, priced or not: one nobody priced is
-    posted at the organization's average rate (``average``) or, with no
-    rate to fall back on, at no known cost (``unknown``). So the pair
-    against the shelf compares quantities only — a gap is stock the layers
-    and the shelf disagree about, not stock without a price, which this
-    pair cannot see.
+    Every arrival carries a layer, priced or not, so this pair compares
+    quantities only and cannot see stock without a price.
     """
     return (
         select(

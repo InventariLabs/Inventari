@@ -1,12 +1,10 @@
-"""Archive retention — periodic purge of long-archived items.
+"""Archive retention: periodic purge of long-archived items.
 
-Organizations opt in via ``settings['archive_retention_days']`` (integer,
-``null``/missing = disabled). The retention run purges archived items older
-than the cutoff through the exact same path as manual purge — the
-blockers, the org flag and the immutable audit entry all apply, with
-``reason='RETENTION'`` and a null user (system). Blocked items are reported
-and left alone; they are re-evaluated on the next run, never retried in a
-loop within one run.
+Organizations opt in via ``settings['archive_retention_days']`` (integer;
+``null`` or missing disables it). Items archived longer go through the manual
+purge path, so its blockers, the org flag and the immutable audit entry apply,
+with ``reason='RETENTION'`` and a null user (system). Blocked items are
+reported, left alone and re-evaluated on the next run, never within one.
 """
 
 from __future__ import annotations
@@ -32,7 +30,7 @@ logger = get_logger(__name__)
 
 @dataclass
 class RetentionReport:
-    """Outcome of one retention run — logged, never acted upon automatically."""
+    """Outcome of one retention run: logged, never acted upon automatically."""
 
     purged: int = 0
     blocked: list[dict[str, Any]] = field(default_factory=list)
@@ -44,20 +42,18 @@ async def run_archive_retention(
 ) -> RetentionReport:
     """Purge archived items past each org's retention window.
 
-       Each purge runs in a savepoint, so one that fails takes back only its
-       own writes and never the earlier ones; the caller commits the run.
-       Blocked items (interceptor veto, validation
-    error) are recorded in the report; the org flag from disables
-       retention for the whole org, mirroring the manual path.
+    Each purge runs in a savepoint, so one that fails takes back only its own
+    writes; the caller commits the run. Blocked items (interceptor veto,
+    validation error) are recorded in the report. An org that disallows
+    permanent delete is skipped whole, as on the manual path.
     """
     now = now or datetime.now(UTC)
     report = RetentionReport()
 
     orgs = (await db.scalars(select(Organization))).all()
-    # What the run needs from each org is copied out before the first purge: a
-    # savepoint that rolls back expires what it touched, so reading
-    # `org.settings` after one could lazy-load on the async session and raise
-    # MissingGreenlet.
+    # Copied out before the first purge: a savepoint that rolls back
+    # expires what it touched, and lazy-loading `org.settings` on the
+    # async session raises MissingGreenlet.
     org_plan = [(org.id, dict(org.settings or {})) for org in orgs]
     for org_id, settings_dict in org_plan:
         days = settings_dict.get('archive_retention_days')
@@ -84,10 +80,8 @@ async def run_archive_retention(
                 )
             )
         ).all()
-        # Ids first for the same reason: after a rollback only a value that
-        # never lived on the ORM is safe to read, and `get` refreshes an
-        # expired instance — on the happy path the identity map answers with
-        # the row the select above already loaded.
+        # Ids first for the same reason: `get` refreshes an instance a
+        # rollback expired, and otherwise answers from the identity map.
         item_ids = [item.id for item in items]
 
         for item_id in item_ids:
@@ -95,8 +89,6 @@ async def run_archive_retention(
                 item = await db.get(Item, item_id)
                 if item is None:
                     continue
-                # System purge: no user context — the audit entry carries
-                # reason=RETENTION and a null user_id.
                 async with db.begin_nested():
                     await purge_item(db, item, None, reason='RETENTION')
                 report.purged += 1

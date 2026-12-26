@@ -8,40 +8,16 @@ import {
 } from "./lib.mjs";
 
 /**
- * A field nobody names.
+ * A field nobody names: a label with no `htmlFor` and no control inside, or a
+ * control with no label at all. The fix is usually the `label` prop of `Input`,
+ * `Select`, `NativeSelect`, `Textarea` or `DateInput`.
  *
- * A label is the one element that carries a field's name into the
- * accessibility tree, and it does that in exactly two ways: `htmlFor` pointing
- * at the control's id, or the control sitting inside it. Written above a field
- * with neither, it is styled text — the field is announced without a name,
- * clicking the words focuses nothing, and the sighted reader is the only one
- * who sees a connection.
- *
- * The fix is rarely `htmlFor`. `Input`, `Select`, `NativeSelect`, `Textarea`
- * and `DateInput` render their own label from a `label` prop, with the id
- * already wired and one house style; a hand-rolled label beside them is how
- * one form ends up with two label styles and two label-to-field gaps.
- *
- * The second pass reads what the first cannot see: a control with no label
- * at all. The commonest field in this repo is one-`Input`-per-line, and the
- * shared component generates the id and wires `htmlFor` itself — so the
- * mistake that actually ships is the hand-built control beside that path:
- * a range slider, the trigger of a custom select, a field in a repeating
- * row, each with its visible label in a styled `<span>` or in no element at
- * all. A rule that opens only files containing `<label` is blind to exactly
- * those, so this pass walks every control and asks what names it.
- *
- * What counts as a name, in the order the fix prefers them: the house
- * components' `label` prop, `aria-label` / `aria-labelledby`, an enclosing
- * `<label>`, an `htmlFor` from this file pointing at the control's id. What
- * keeps a control OUT of the findings, because the name can live where a
- * single file cannot see it: a spread (`{...props}` can carry any of the
- * above in from the caller), and any `id` at all — the field renderers take
- * their id as a prop precisely so the parent can point its label at it.
- * `display: none` (`hidden` in every className alternative) is out of the
- * accessibility tree, so a hidden file input behind an upload button needs
- * no name; and a raw input of type hidden/submit/button/reset/image either
- * names itself or holds nothing to name.
+ * A name is: that `label` prop, `aria-label` / `aria-labelledby`, an enclosing
+ * `<label>`, or an `htmlFor` in this file matching the id. Also kept out, as the
+ * name may live elsewhere: a spread, and any `id` (field renderers take theirs
+ * so the parent can label it). `display: none` in every alternative is out of
+ * the accessibility tree, and raw hidden/submit/button/reset/image inputs need
+ * no name.
  */
 
 /** Controls that get their name from a label wrapped around them. */
@@ -135,10 +111,8 @@ export default {
           if (alwaysHidden(tag)) continue;
           if (tag.includes("aria-label=") || tag.includes("aria-labelledby="))
             continue;
-          // ProductCombobox turns its placeholder into the control's
-          // accessible name when no label is set (the input inside it reads
-          // `aria-label={label ? undefined : placeholder}`) — so at a call
-          // site, a placeholder IS the name.
+          // ProductCombobox uses its placeholder as the accessible name when
+          // no label is set.
           if (control === "ProductCombobox" && /\bplaceholder=/.test(tag))
             continue;
           if (LABEL_PROP_COMPONENTS.has(control) && /\blabel=/.test(tag))

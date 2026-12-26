@@ -69,22 +69,6 @@ export function InvoiceCard({
         </p>
       </>
     ) : null;
-  const pdf =
-    order.status === "CANCELLED" ? null : (
-      <div>
-        <Button
-          variant="outline"
-          onClick={async () =>
-            downloadBlob(
-              await salesApi.pdf(order.id),
-              `${order.number.replace("/", "-")}.pdf`,
-            )
-          }
-        >
-          {t("invoice.pdf")}
-        </Button>
-      </div>
-    );
   const rows = records.map((record) => (
     <RecordRow key={record.id} record={record} canWrite={canWrite} />
   ));
@@ -97,7 +81,6 @@ export function InvoiceCard({
           {nothing}
         </div>
         {rows}
-        {pdf ? <div className="py-3">{pdf}</div> : null}
       </RecordFrame>
     );
   }
@@ -108,7 +91,6 @@ export function InvoiceCard({
         <h2 className="m-0 text-base font-semibold">{t("invoice.title")}</h2>
         <p className="m-0 text-sm text-on-muted">{t("invoice.hint")}</p>
         {nothing}
-        {pdf}
       </div>
       {records.length > 0 ? (
         <ul className="m-0 list-none p-0">{rows}</ul>

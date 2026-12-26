@@ -147,6 +147,8 @@ const ALLOWED_BARE: Record<string, string> = {
     "FIELDS: panel inside DocumentLinesEditor, which lives in DocumentFormModal's dialog; the dialog is the arming site.",
   "src/modules/inventory/components/items/ProductFormContent.tsx":
     "The product form's fields. Its composition roots own the guard: AddItemPage armed against this form's isDirty through useQuickAdd, which arms for both its consumers (the page and QuickAddModal); ItemEditModal mounts the same fields inside a dialog and is its own arming site.",
+  "src/modules/inventory/components/items/HomeProductForm.tsx":
+    "FIELDS: the home profile's view of ProductFormContent, values and onChange handed through and no draft of its own; the same composition roots own the guard (useQuickAdd for a new product, ItemEditModal for an existing one).",
   "src/modules/settings/components/ai/AiConnectionFields.tsx":
     "FIELDS: fields of AiConnectionFormModal's dialog; the dialog is the arming site.",
   "src/modules/warehouse/components/receive/ReceiveLineRow.tsx":

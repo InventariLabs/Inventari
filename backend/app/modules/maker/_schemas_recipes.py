@@ -213,6 +213,17 @@ class BoMLineUpdate(BaseModel):
     notes: str | None = Field(None, max_length=500)
 
 
+class MissingIngredient(BaseModel):
+    """An ingredient the recipe names but has no line for: it names no product."""
+
+    id: UUID
+    name: str
+    quantity: Decimal
+    uom_id: UUID | None = None
+    #: The symbol of the unit the amount is in; null where none was given.
+    unit: str | None = None
+
+
 class RecipeRead(BaseModel):
     """Output for GET /recipes/{id} — full recipe detail."""
 
@@ -272,6 +283,9 @@ class RecipeRead(BaseModel):
     #: The ingredients nothing weighs, which ``batch_weight_g`` leaves out.
     #: Detail reads only.
     loss_leaves_out: list[str] = Field(default_factory=list)
+
+    #: Ingredients with no line, so no stock, cost or label facts.
+    missing_ingredients: list[MissingIngredient] = Field(default_factory=list)
 
     cost_lines: list[RecipeCostLineRead] = Field(default_factory=list)
     #: The batch's labour: the timed steps at the organization's hourly rate.

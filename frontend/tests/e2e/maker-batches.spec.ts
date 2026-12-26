@@ -391,7 +391,31 @@ test.describe("Maker — the batches of a run", () => {
       `${syrupName} (${sugarName})`,
     );
     await expect(label.getByText("Ingredients, heaviest first")).toBeVisible();
-    await expect(label.getByText("Contains", { exact: true })).toBeVisible();
+
+    // Nobody has answered for the sugar yet, and the tab says so.
+    const unchecked = label.getByText(
+      `Not checked for allergens yet: ${sugarName}`,
+    );
+    await expect(unchecked).toBeVisible();
+
+    // With its card answered, the tab can say what the jam contains.
+    const answered = await ctx.put(
+      `/api/v1/maker/labelling/products/${sugarId}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        data: { allergens: [] },
+      },
+    );
+    expect(answered.ok(), await answered.text()).toBe(true);
+    await page.reload();
+    await page.getByRole("tab", { name: "Label" }).click();
+    await expect(label.getByText("Contains", { exact: true })).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(
+      label.getByText("No ingredient's card names an allergen."),
+    ).toBeVisible();
+    await expect(unchecked).toHaveCount(0);
     await expect(label.getByText("Nutrition per 100 g")).toBeVisible();
   });
 });

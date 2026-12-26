@@ -55,7 +55,8 @@
     "closedLocations": "Locais encerrados",
     "closedEmpty": "Vazio",
     "closedCounted": "Encerrado",
-    "closedByAt": "{{name}}, {{at}}"
+    "closedByAt": "{{name}}, {{at}}",
+    "away": "Fora do local"
   },
   "empty": {
     "title": "Nenhuma contagem de estoque",
@@ -132,6 +133,32 @@
     "countAgainFor": "Contar novamente: {{name}}",
     "reasonNeeded": "Falta o motivo"
   },
+  "away": {
+    "outWith": "Entregue a {{name}}",
+    "picked": "{{quantity}} separado para {{documents}}, não está mais aqui",
+    "pickedAdded": "{{quantity}} separado para {{documents}}, somado à sua contagem",
+    "heldAdded": "{{quantity}} reservado para {{documents}}, somado à sua contagem",
+    "heldCounted": "{{quantity}} reservado para {{documents}}, incluído na sua contagem",
+    "question": "{{quantity}} reservado para {{documents}}. Você contou esses itens?",
+    "questionFor": "Mercadoria reservada para um documento: {{name}}",
+    "yes": "Sim, contados",
+    "yesFor": "Sim, contados: {{name}}",
+    "no": "Não contados",
+    "noFor": "Não contados: {{name}}",
+    "change": "Mudar resposta",
+    "changeFor": "Mudar resposta: {{name}}"
+  },
+  "heldAtClose": {
+    "title": "Onde está a mercadoria reservada?",
+    "message": "{{location}} ainda não foi encerrado. Documentos reservam ali mercadoria que falta na sua contagem:",
+    "row": "{{name}}: {{quantity}} para {{documents}}",
+    "where": "Mercadoria reservada",
+    "setAside": "Separada",
+    "setAsideMeans": "Ela continua no estoque e não é uma falta.",
+    "notSetAside": "Não separada",
+    "notSetAsideMeans": "O que falta na sua contagem é uma falta no relatório.",
+    "differs": "Se a resposta for diferente para cada produto, cancele e responda em cada linha."
+  },
   "actions": {
     "cancel": "Cancelar",
     "complete": "Concluir contagem de estoque",
@@ -142,6 +169,7 @@
       "title": "Concluir contagem de estoque",
       "confirmLabel": "Concluir",
       "noDifference": "Nenhum número contado difere do sistema, portanto concluir não altera o estoque. Depois não será possível editar os itens contados.",
+      "nothingCounted": "A lista está vazia: nenhum produto foi contado neste local. Não há mesmo nada aqui? Conclua só se o local estiver vazio; depois não será possível adicionar produtos a esta contagem.",
       "message_one": "Concluir esta contagem de estoque substitui o estoque de um produto pelo número contado. Depois disso, não será possível editar os itens contados.",
       "message_other": "Concluir esta contagem de estoque substitui o estoque de {{count}} produtos pelos números contados. Depois disso, não será possível editar os itens contados.",
       "unsaved_one": "Uma linha tem um número, um motivo ou uma nota não salvos; serão perdidos.",

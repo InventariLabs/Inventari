@@ -1,21 +1,16 @@
 """Exports that outgrew one request.
 
-The sheet of every record of a hundred thousand products takes minutes to
-write, longer than a phone or a proxy waits on one request. A sheet above
-:data:`INLINE_ROW_LIMIT` records is therefore answered with a job instead:
-the workbook is written in the background, stored, and the screen reads the
-job (:func:`read_job_async`) until it is done, then fetches the file
-(:func:`read_file_async`). A smaller sheet is answered inside the request.
+Writing a very large sheet takes minutes, longer than a phone or a proxy waits
+on one request. Above :data:`INLINE_ROW_LIMIT` records the answer is therefore
+a job: the screen reads it (:func:`read_job_async`) until it is done, then
+fetches the file (:func:`read_file_async`).
 
 The workbook is written by a process of its own
-(:func:`app.services.items.export_service.write_workbook_file`), so the
-worker that started the job goes on answering its other requests at their
-usual speed: on a thread of the worker the sheet still took the interpreter
-from the event loop, and those requests answered several times slower. The
-task in the worker follows the process, reports how far it has got and
-stores the file. It owns the job's session: the request's closes when the
-request ends. The job row is committed before the answer goes out, so the
-first read finds it.
+(:func:`app.services.items.export_service.write_workbook_file`): a thread would
+take the interpreter from the event loop and slow the worker's other requests.
+The worker's task follows the process, reports progress and stores the file.
+It owns the job's session, because the request's closes with the request. The
+job row is committed before the answer goes out, so the first read finds it.
 """
 
 from __future__ import annotations
@@ -50,12 +45,11 @@ from app.models.item_export_job import ItemExportJob
 logger = get_logger(__name__)
 
 #: Records a sheet may hold and still be written inside its request: a few
-#: seconds at the rate the sheet of every record is written, about what a
-#: job's process takes to start.
+#: seconds, about what a job's process takes to start.
 INLINE_ROW_LIMIT = 5_000
 
-#: How long a running job may go without reporting before it is reported as
-#: lost. The task reports every :data:`REPORT_EVERY_SECONDS` while it lives.
+#: How long a running job may go without reporting before it counts as lost.
+#: The task reports every :data:`REPORT_EVERY_SECONDS` while it lives.
 STALE_AFTER = timedelta(minutes=5)
 
 #: Seconds between two reports of how far the sheet has got.
@@ -79,10 +73,10 @@ _PROCESSES = multiprocessing.get_context('spawn')
 
 SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 
-#: The body of the writing process, called with the database URL, the path
-#: to write the workbook to and a shared integer to add one to for every
-#: record it writes. It must pickle: a module-level
-#: function, or a ``functools.partial`` of one over picklable arguments.
+#: The body of the writing process, called with the database URL, the path to
+#: write the workbook to and a shared integer to add one to per record. It
+#: must pickle: a module-level function, or a ``functools.partial`` of one
+#: over picklable arguments.
 WorkbookWriter = Callable[[str, str, Any], None]
 
 
@@ -137,9 +131,9 @@ async def _write_in_a_process_async(
 ) -> bytes:
     """Run *write* in a process of its own and return the workbook it wrote.
 
-    The task wakes every :data:`REPORT_EVERY_SECONDS` to write how far the
-    process has got, which also keeps the job from reading as lost while the
-    sheet is long. A process that ends without a workbook raises.
+    The task reports every :data:`REPORT_EVERY_SECONDS`, which also keeps a
+    long job from reading as lost. A process that ends without a workbook
+    raises.
     """
     steps = _PROCESSES.Value('q', 0, lock=False)
     with tempfile.TemporaryDirectory(prefix='export-') as folder:
@@ -163,8 +157,7 @@ async def run_job_async(
 ) -> None:
     """Write the workbook, store it and write what happened onto the job.
 
-    The task owns its session and its transactions: no request is around it
-    to commit for it.
+    The task owns its session and commits its own transactions.
     """
     async with session_factory() as db:
         try:
@@ -184,8 +177,7 @@ async def run_job_async(
         except Exception:  # the job is how the failure reaches the screen
             logger.exception('[export] job %s failed', job_id)
             await db.rollback()
-            # The traceback is in the log; the screen gets a catalogued
-            # reason, never driver or library text.
+            # The screen gets a catalogued reason, never driver or library text.
             outcome = {'status': 'failed', 'error': _JOB_FAILED}
         await _record_async(db, job_id, **outcome)
 
@@ -195,10 +187,9 @@ async def read_job_async(
 ) -> ItemExportJob:
     """The job the caller started, with a lost one reported as failed.
 
-    A job nobody is working on any more — its worker was restarted under it —
-    would read ``running`` for ever; one that has not moved for
-    :data:`STALE_AFTER` is marked failed here, the first time somebody asks
-    (the request commits it).
+    A job whose worker was restarted would read ``running`` for ever, so one
+    that has not moved for :data:`STALE_AFTER` is marked failed on the first
+    read after that (the request commits it).
     """
     job = await db.get(ItemExportJob, job_id)
     if (
@@ -209,8 +200,8 @@ async def read_job_async(
         raise EntityNotFoundError('export_job')
     lost_before = datetime.now(UTC) - STALE_AFTER
     if job.status == 'running' and job.updated_at < lost_before:
-        # The statement decides again under the row's lock: a worker that is
-        # committing its outcome right now is waited for, and its word stands.
+        # Decided again under the row's lock: a worker committing its outcome
+        # right now is waited for, and its word stands.
         await db.execute(
             update(ItemExportJob)
             .where(
@@ -227,10 +218,9 @@ async def read_job_async(
 async def read_file_async(
     db: AsyncSession, user: UserContextDTO, job_id: UUID
 ) -> tuple[BytesIO, datetime]:
-    """The workbook of a finished job of the caller's, and when it was asked for.
+    """The workbook of the caller's finished job, and when it was asked for.
 
-    A job that is not done has no file yet, and one past :data:`KEEP_FOR`
-    has none any more: both are not found.
+    A job that is not done, or is past :data:`KEEP_FOR`, is not found.
     """
     job = await read_job_async(db, user, job_id)
     if job.status != 'done' or not job.file_path:

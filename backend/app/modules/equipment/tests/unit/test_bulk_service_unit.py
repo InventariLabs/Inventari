@@ -3,6 +3,7 @@ Unit tests for bulk_service — bulk_create_items and bulk_edit_items.
 """
 
 from collections.abc import Iterator
+from decimal import Decimal
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID, uuid4
@@ -330,6 +331,7 @@ class TestBulkEditItems:
         item_id = uuid4()
         partner_id = uuid4()
         item = MagicMock()
+        item.quantity = Decimal('1')
         # The checkout event carries the asset's name.
         item.name = 'ThinkPad X1'
         partner = MagicMock()
@@ -366,6 +368,7 @@ class TestBulkEditItems:
         item_id = uuid4()
         partner_id = uuid4()
         item = MagicMock()
+        item.quantity = Decimal('1')
         # The checkout event carries the asset's name.
         item.name = 'ThinkPad X1'
         partner = MagicMock()
@@ -394,6 +397,7 @@ class TestBulkEditItems:
         user_id = uuid4()
         item_id = uuid4()
         item = MagicMock()
+        item.quantity = Decimal('1')
         mock_core.items.get_async = AsyncMock(return_value=item)
         db = _db_mock()
         _scalars_result = MagicMock()
@@ -421,6 +425,7 @@ class TestBulkEditItems:
         user_id = uuid4()
         item_id = uuid4()
         item = MagicMock()
+        item.quantity = Decimal('1')
         # The checkout event carries the asset's name.
         item.name = 'ThinkPad X1'
         mock_core.items.get_async = AsyncMock(return_value=item)
@@ -460,6 +465,7 @@ class TestBulkEditItems:
         user_id = uuid4()
         item_id = uuid4()
         item = MagicMock()
+        item.quantity = Decimal('1')
         mock_core.items.get_async = AsyncMock(return_value=item)
         # The approvals gate runs before the assignment row is built, so the
         # double has to answer it even when the subject is the email.
@@ -486,6 +492,7 @@ class TestBulkEditItems:
         item_id = uuid4()
         partner_id = uuid4()
         item = MagicMock()
+        item.quantity = Decimal('1')
         mock_core.items.get_async = AsyncMock(return_value=item)
         mock_core.partners.get_async = AsyncMock(return_value=None)
         db = _db_mock()

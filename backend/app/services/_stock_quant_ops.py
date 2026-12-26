@@ -1,21 +1,15 @@
 """The stock service's writes: the anchor lock, the draw off the records, the movement pass.
 
-- ``lock_stock_async`` — the one order every operation that writes more
-  than one group of stock locks in: each group's anchor (``stock_anchors``);
-- ``take_from_the_records_async`` — a draw planned from the records under
-  the anchors, on one shelf or on every shelf of the product: the records it
-  names written down, one movement off the shelf per shelf and batch they
-  gave up;
-- ``post_movement_async`` — goods arriving, leaving or changing shelves:
-  the records handed over stated and the movement written, one pass.
+- ``lock_stock_async``: the one order every operation that writes more than
+  one group of stock locks in, on each group's anchor (``stock_anchors``);
+- ``take_from_the_records_async``: a draw planned from the records under the
+  anchors, the records written down and one movement per shelf, batch and owner;
+- ``post_movement_async``: goods arriving, leaving or changing shelves, the
+  records handed over stated and the movement written in one pass.
 
-There is no quant table beside the records (the one-number stock model,
-ADR-022). The records are the stock, and a group's
-reservation rows are what is promised out of it: what a grain can give is
-what its records hold less what its rows hold.
-
-Read-only operations live in ``_stock_quant_query``. Reservation
-operations live in ``_stock_reservation``.
+The records are the stock (ADR-022); a group's reservation rows are what is
+promised out of it. Reads are in ``_stock_quant_query``, reservations in
+``_stock_reservation``.
 """
 
 from __future__ import annotations
@@ -73,8 +67,7 @@ async def _as_read(
 ) -> tuple[str, dict[str, str]]:
     """The product's name, and *numbers* of it as a refusal states them.
 
-    In the product's stock unit, under the label and with the decimal
-    separator of the reader's language.
+    In the product's stock unit, in the reader's language.
     """
     name, symbol = (
         await db.execute(
@@ -97,14 +90,10 @@ async def _refuse(
     storage_location_id: UUID,
     **numbers: Decimal,
 ) -> StockUnavailableError:
-    """The refusal, named the way the person looking at it knows the two things.
+    """A refusal naming the product and place, with amounts as screens write them.
 
-    These sentences reach the screen unchanged — a toast on a bulk edit, a
-    toast on a single move — and they carry the names, not two UUIDs with
-    no translation, and the amounts as the screens write them. The reads cost
-    on a path that is already refusing, and they are what makes the message
-    actionable: on a bulk edit the product name is which of the selected rows
-    blocked the batch.
+    It reaches the screen unchanged (a toast on a move or bulk edit), where the
+    product name says which row blocked the batch.
     """
     product, amounts = await _as_read(db, product_template_id, numbers)
     location = await db.scalar(
@@ -159,9 +148,8 @@ async def anchor_ids_async(
 ) -> dict[tuple[UUID, UUID], UUID]:
     """The anchor of each ``(product, shelf)`` group, created where it is missing.
 
-    For a row that names its group by its anchor, a reservation, rather than
-    for a lock: the groups a reservation draws on were locked before it read
-    them, so every one of them has its anchor already.
+    For a reservation row, which names its group by anchor; it takes no lock,
+    as the groups were locked before the reservation read them.
     """
     shelves = sorted(set(shelves))
     if not shelves:
@@ -191,9 +179,9 @@ async def _lock_anchors_async(
 ) -> set[tuple[UUID, UUID]]:
     """Create the named shelves' missing anchors, then lock the anchors in ``id`` order.
 
-    ``FOR NO KEY UPDATE``, not ``FOR UPDATE``: nothing ever updates an anchor,
-    and the weaker lock still keeps two writers of a group apart while letting
-    through the ``FOR KEY SHARE`` a foreign key check takes on it.
+    ``FOR NO KEY UPDATE``: nothing updates an anchor, and the weaker lock still
+    separates two writers of a group while letting through the ``FOR KEY SHARE``
+    of a foreign key check.
 
     Returns the groups locked, as ``(product_template_id, storage_location_id)``.
     """
@@ -233,10 +221,9 @@ async def _lock_anchors_async(
     return {(tpl, shelf) for tpl, shelf in locked.all()}
 
 
-#: How many groups make a lock worth finding in two steps. Asked for with a
-#: long list, the single statement below is planned as a walk of the whole
-#: table in ``id`` order — the order it locks in — filtering as it goes; at a
-#: few hundred thousand anchors that is a quarter of a second to a second.
+#: From this many groups the lock takes two steps: with a long list the single
+#: statement is planned as a walk of the whole table in ``id`` order, up to a
+#: second at a few hundred thousand anchors.
 _MANY_GROUPS = 24
 
 
@@ -249,11 +236,8 @@ async def _lock_many_anchors_async(
 ) -> set[tuple[UUID, UUID]]:
     """Lock the anchors of a long list of groups: find their ids by index, then lock those.
 
-    The same anchors as the single statement locks, in the same ``id`` order.
-    Finding them is a separate statement without the ordering, which the
-    planner answers from the indexes (the product, and the unique group key
-    probed once per shelf named); locking is then one ordered read of exactly
-    those rows by key.
+    The same anchors in the same ``id`` order as the single statement. Finding
+    them without the ordering lets the planner use the indexes.
     """
     found: list[Any] = []
     if templates:
@@ -313,8 +297,7 @@ async def _consumed_place_id_async(
 ) -> UUID | None:
     """The place an emptied record is filed under, or None while there is none.
 
-    Read once per transaction when there is one: it is asked for by every
-    lock of a product, and the answer does not change once the place exists.
+    Memoised per transaction once found, as every lock of a product asks.
     """
     from app.models.storage_location import LocationUsage
     from app.services.storage._defaults import get_virtual_location_async
@@ -339,29 +322,22 @@ async def lock_stock_async(
 ) -> set[tuple[UUID, UUID]]:
     """Lock every group of stock an operation is about to write, at once, in one order.
 
-    Every group is locked here, before the first write and in ``id`` order, so
-    an operation that writes more than one — a document's lines, the two ends
-    of a move, a reservation that may draw on any shelf — waits for the first
-    instead of deadlocking with it. Two operations taking the same groups in
-    opposite orders would each hold the one the other is waiting for.
+    All are locked before the first write and in ``id`` order, so two operations
+    writing several groups (a document's lines, the two ends of a move, a
+    reservation that may draw on any shelf) queue instead of deadlocking.
 
-    *keys* are ``(product_template_id, storage_location_id)`` pairs; a
-    location of ``None`` means every shelf of the product — the grain the
-    cost layers are kept at, which a document drains per product whatever
-    the shelf. *reserved_for_document_id* adds the groups that document's
-    reservations hold, which need not be on any shelf the caller names.
+    *keys* are ``(product_template_id, storage_location_id)`` pairs; a location
+    of ``None`` means every shelf of the product, the grain of the cost layers.
+    *reserved_for_document_id* adds the groups that document's reservations
+    hold, on whatever shelf.
 
-    What is locked is the group's anchor (``stock_anchors``), a row with no
-    quantity. The anchors of the shelves named are created first, in one
-    statement and in key order, so a group nobody has stocked yet has a row
-    to wait on: two first receipts to one shelf queue on it rather than
-    racing to insert. Every shelf of a product locks only the anchors that
-    exist — a shelf with no anchor holds none of the product to protect.
+    The lock is on the group's anchor (``stock_anchors``), a row with no
+    quantity. Anchors of named shelves are created first, so two first receipts
+    to one shelf queue rather than race to insert. Every shelf of a product
+    locks only the anchors that exist: a shelf without one holds none of it.
 
-    Locking again what the transaction already holds costs nothing, so a
-    caller that locks up front can go on through code that locks as it
-    goes. A key the transaction did not name up front, locked later, is
-    taken after the others and can close a circle with a neighbour: the
+    Locking again what the transaction holds costs nothing. A key first locked
+    later is taken after the others and can close a deadlock circle: the
     database then aborts one of the two, and no stock is written wrong.
 
     Returns the groups whose anchors are now locked.
@@ -373,9 +349,8 @@ async def lock_stock_async(
         named |= {(tpl, place) for tpl in templates}
     shelves = sorted(named)
     held_templates, held_pairs = _held_locks(db)
-    # What this transaction already holds is not asked for again: a document
-    # posting line by line names the same groups from every layer it passes
-    # through, and each ask was two statements.
+    # Not asked for again: a document posting line by line names the same groups
+    # from every layer.
     wanted_templates = [
         t for t in templates if (organization_id, t) not in held_templates
     ]
@@ -392,8 +367,8 @@ async def lock_stock_async(
         )
         held_templates.update((organization_id, t) for t in wanted_templates)
         held_pairs.update((organization_id, t, loc) for t, loc in locked)
-    # What is held among the groups asked about: the named shelves, and every
-    # shelf held of a product named as a whole.
+    # Held among those asked about: named shelves, and every held shelf of a
+    # product named as a whole.
     held_of_the_products = _held_by_product(held_pairs, organization_id, templates)
     return held_of_the_products | {
         (t, loc) for t, loc in shelves if (organization_id, t, loc) in held_pairs
@@ -469,16 +444,11 @@ async def _plan_under_the_anchors_async(
 ) -> DrawPlan:
     """Lock the groups a draw may take from, then plan it from their records.
 
-    One shelf is one anchor, locked before the plan reads it. Every shelf of
-    the product locks the anchors there are when the lock is taken; a shelf
-    stocked for the first time meanwhile has an anchor that lock never saw,
-    and once that stock is committed the plan reads it all the same. So the
-    shelves the plan drew on that the transaction does not hold are locked
-    by name and the plan read again, until it names none it does not hold.
-    Anchors already held cost nothing; a new one is a key taken late, which
-    ``lock_stock_async`` allows at the price it names. A draw that files the
-    records it empties locks the Consumed place with its shelf, not when the
-    first record is filed.
+    With every shelf of the product, a shelf first stocked after the lock has
+    an anchor the lock never saw, yet the plan reads its stock once committed.
+    So unheld shelves the plan drew on are locked by name and the plan read
+    again (a key taken late, see ``lock_stock_async``). A draw that files
+    emptied records locks the Consumed place here, with its shelf.
     """
     keys: list[tuple[UUID, UUID | None]] = [(product_template_id, storage_location_id)]
     if file_when_emptied and (
@@ -522,14 +492,11 @@ async def _write_the_planned_records_async(
 ) -> None:
     """Write each record of the plan down to its new number, one update each.
 
-    Through the items service's own quantity path, because the period guard,
-    the interceptor pipeline and the history log are the record's rules, not
-    a copy of them. The record's own posting stays off
-    (``post_the_change=False``) — the movements are written once, per shelf
-    and batch, by the draw, not once per record on the way — and so does the
-    valuation: what a draw costs is the caller's to post, and a document
-    prices its own delivery. A record the draw leaves with nothing is filed
-    under Consumed when *file_when_emptied* says so.
+    Through the items service, so the period guard, interceptors and history
+    apply. Its posting is off (``post_the_change=False``), as the draw writes
+    the movements per shelf and batch, and so is valuation: the draw's cost is
+    the caller's to post. *file_when_emptied* files an emptied record under
+    Consumed.
     """
     from app.schemas.item import ItemQuantityUpdate
     from app.services.items import get_by_id_for_update_async, update_quantity
@@ -537,9 +504,8 @@ async def _write_the_planned_records_async(
     for draw in plan.draws:
         record = await get_by_id_for_update_async(db, organization_id, draw.record_id)
         if record is None:
-            # Unreachable under the anchor the plan was read behind — every
-            # writer of the group holds it — so the refusal is the keyed one
-            # the door's other paths already answer with.
+            # Unreachable: every writer of the group holds the anchor the plan
+            # was read behind.
             raise ServiceRejectionError('item_not_found')
         held = record.quantity or Decimal('0')
         await update_quantity(
@@ -579,40 +545,28 @@ async def take_from_the_records_async(
 ) -> list[QuantConsumption]:
     """Take ``quantity`` off the records the draw plan names, one write each.
 
-    The draw is planned from the records under the anchors
-    (``plan_draw_async`` — the removal strategy's order, only what each
-    grain has free of its reservation rows) and written to the records the
-    plan named. The movements off the shelf are written here too, one per
-    shelf, batch and owner the records gave up, naming ``reference_type``
-    and ``reference_id`` — the records and the register's rows in one call.
+    The draw is planned under the anchors (``plan_draw_async``: removal
+    strategy order, only what each grain has free of its reservation rows).
+    The records are written, and one movement off the shelf per shelf, batch,
+    owner and date drawn, naming ``reference_type`` and ``reference_id``.
     Returns what was taken, grain by grain.
 
-    *storage_location_id* None draws on every shelf of the product, in one
-    removal order: a production run asks for an ingredient, not for an
-    ingredient on a particular shelf. *removal_strategy* overrides the
-    product's.
+    *storage_location_id* None draws on every shelf of the product in one
+    removal order. *removal_strategy* overrides the product's.
 
-    The owner scope follows the one rule every door answers by (the owner
-    comes from the document line — ``docs/subsystems/STOCK.md``): a named
-    ``owner_id`` takes only that owner's goods, ``any_owner`` takes whose
-    goods stand there — a production run asks that way, because it consumes
-    what is physically there — and the default (neither) is the
-    organization's own.
+    Owner scope (``docs/subsystems/STOCK.md``): a named ``owner_id`` takes only
+    that owner's goods, ``any_owner`` whatever stands there (a production run
+    consumes what is physically there), neither the organization's own.
 
-    Refusals on one shelf speak the codes a door's user reads —
-    ``NO_STOCK``, ``ALL_HELD``, ``NOT_ENOUGH`` — and on every shelf a
-    ``ValueError`` naming what was asked for and what there is; nothing is
-    written unless the whole of it can be. A door that names its batch
-    (``lot_id``) takes that batch and no other, on ``require_active_lot``
-    terms: a dispatch may not consume a held batch, a scrap of the batch the
-    operator confirmed is how the recall leaves the building.
+    Refusals on one shelf use the codes a user reads (``NO_STOCK``,
+    ``ALL_HELD``, ``NOT_ENOUGH``), on every shelf
+    ``stock_insufficient_for_template`` (a ``ValueError``); nothing is written
+    unless all of it can be. ``lot_id`` takes that batch and no other, and
+    ``require_active_lot`` False lets a scrap take a held one.
 
-    *expires_from* takes only records that last to that day, as
-    :func:`plan_draw_async` reads it.
-
-    *file_when_emptied* is for a door that uses stock up (a production run):
-    a record the draw takes to nothing is filed under the Consumed place and
-    leaves the products list, like one used up by hand.
+    *expires_from* takes only records that last to that day.
+    *file_when_emptied* (a production run) files a record taken to nothing
+    under the Consumed place, off the products list.
     """
     if storage_location_id is None and quantity <= 0:
         return []
@@ -709,12 +663,10 @@ async def _move_off_the_shelves_async(
 ) -> list[QuantConsumption]:
     """One movement off the shelf per shelf, batch and owner the records gave up, in the order first drawn on.
 
-    Per batch, not per record: a movement names no record, so two records
-    of one batch leaving together are that batch leaving — and a recall
-    follows the batch. Per owner too: two owners of one batch are different
-    goods, and the movement says whose they were, the way the reservation
-    row and the record it changed already do. The answer is per grain,
-    owner included, because a consignor's share is the caller's to settle.
+    A movement names no record: two records of one batch leaving together are
+    that batch leaving, which a recall follows. Stock of different owners or
+    dates moves separately, and the answer keeps owners apart, as a consignor's
+    share is the caller's to settle.
     """
     from app.services import stock_moves_service
 
@@ -739,8 +691,8 @@ async def _move_off_the_shelves_async(
             reference_id=reference_id,
             created_by=user_id,
         )
-    # A batch's date is the batch's, so its grain stays one entry; goods with
-    # no batch are told apart by the date they were received with.
+    # A batch's date is the batch's, so its grain stays one entry; batchless
+    # goods are told apart by the date they were received with.
     consumed: dict[tuple[UUID, UUID | None, UUID | None, date | None], Decimal] = {}
     records: dict[tuple[UUID, UUID | None, UUID | None, date | None], UUID] = {}
     for (shelf, batch, owner, expiry), amount in moves.items():
@@ -760,8 +712,8 @@ async def _move_off_the_shelves_async(
     ]
 
 
-#: Where a pass that asks its shortage question once, at its end, keeps the
-#: grains it moved stock off: ``(product, grain, quantity)`` per movement.
+#: Where a pass that asks its shortage question once, at its end, keeps
+#: ``(product, grain, quantity)`` per movement off a grain.
 _ASKED_AT_THE_END = 'grains_asked_at_the_end'
 
 
@@ -775,15 +727,12 @@ async def _refuse_a_grain_left_short_async(
     """Refuse goods leaving a grain whose reservation rows they leave uncovered.
 
     The grain is a shelf, a batch and an owner. Asked after the records are
-    stated — a door that carries its record to another shelf has written the
-    shelf already, a correction states its number in this pass — so the
-    question is where the grain ended: what its records hold, less what its
-    reservation rows hold, must not be below zero. Taking more would leave an
-    order's hold standing on goods that are gone; the pass is refused by
-    name instead, and the caller's transaction takes the records back.
+    stated: records less reservation rows must not be below zero, or an order's
+    hold stands on goods that are gone. The caller's transaction takes the
+    records back.
 
     Inside :func:`ask_what_each_grain_has_free_once` the question is kept for
-    the end of that block instead.
+    the end of that block.
     """
     if grain[0] is None:
         return
@@ -806,8 +755,8 @@ async def _refuse_grains_left_short_async(
 ) -> None:
     """The refusal of :func:`_refuse_a_grain_left_short_async`, for many movements in one read.
 
-    The first grain, in the order its stock was moved, that ended below zero
-    is the one named; what was *requested* of it is everything that left it.
+    Names the first grain, in the order moved, that ended below zero;
+    *requested* is everything that left it.
     """
     requested: dict[tuple[UUID, Grain], Decimal] = {}
     for template_id, grain, quantity in movements:
@@ -834,11 +783,10 @@ async def ask_what_each_grain_has_free_once(
 ) -> AsyncIterator[None]:
     """Ask the shortage question of a pass's movements once, when its lines are done.
 
-    A correction or an adjustment moves stock line by line, and the question
-    of what the grain has free is put once, when the last of the movements is
-    written, in one statement. A grain a later line brought back above zero
-    is not refused for having dipped. The refusal is the same
-    error, raised from the end of this block. Nesting joins the outer block.
+    For corrections and adjustments, which move stock line by line: a grain a
+    later line brought back above zero is not refused for having dipped. The
+    same error is raised from the end of this block. Nesting joins the outer
+    block.
     """
     info = db.sync_session.info
     if _ASKED_AT_THE_END in info:
@@ -861,10 +809,8 @@ async def _write_the_records(
 ) -> None:
     """State the records' numbers through the items service, locks held.
 
-    The service call is the guarded one — the inventory-period gate, the
-    interceptors, the audit trail ride on it — the same path a door took
-    before this pass carried the record; the quantity is stated absolute,
-    as the doors always stated it.
+    The guarded path (inventory-period gate, interceptors, audit trail); the
+    quantity is absolute.
     """
     if not records:
         return
@@ -882,8 +828,7 @@ async def _write_the_records(
             user_id=user_id,
             source_document_id=record.source_document_id,
             history_changes=record.history,
-            # The movement is written by this pass; the posting would write it
-            # a second time.
+            # This pass writes the movement; the posting would write it twice.
             post_the_change=False,
             file_when_emptied=record.file_when_emptied,
         )
@@ -907,38 +852,31 @@ async def post_movement_async(
 ) -> list[QuantConsumption]:
     """State the records handed over and write the movement — one pass.
 
-    The records are the state, the movement is the journal line explaining
-    how the state got there; a caller that writes one without the other is
-    what the reconciliation's shelf-versus-ledger pair measures. This writes
-    both, under the anchor locks it takes up front, and states the records
-    the caller hands over (``records``) in the same pass, so the doors never
-    change them before the locks are taken.
+    A record written without its movement, or the reverse, is what the
+    reconciliation's shelf-versus-ledger pair measures. Both are written here
+    under anchor locks taken up front, so doors never change *records* before
+    the locks.
 
-    - *to* only — goods arrive: one movement in;
-    - *from* only — goods leave: one movement out;
-    - both — goods change shelves: one movement from one to the other.
+    *to* only is goods arriving, *from* only goods leaving, both a change of
+    shelf.
 
-    What leaves is the grain the caller names — the shelf *from*, the batch
-    *lot_id* (the batch-less stock when it is None) and the owner *owner_id*
-    — and once the records are stated it must still cover its reservation
-    rows, or the pass refuses (``NOT_ENOUGH``) and the caller's transaction
-    takes it all back. *require_active_lot* is for a named batch only:
-    carrying a held batch into quarantine is the point of having one,
-    consuming it is not. *owner_id* is whose goods move, at both ends — a
-    consignor's stays the consignor's on the new shelf; without it, the
+    What leaves is the grain named (shelf *from*, batch *lot_id*, None for
+    batch-less stock, owner *owner_id*), which must still cover its reservation
+    rows once the records are stated, or the pass refuses (``NOT_ENOUGH``) and
+    the caller's transaction takes it back. *require_active_lot* applies to a
+    named batch only: a held batch may be carried into quarantine, not
+    consumed. *owner_id* is whose goods move, at both ends; None is the
     organization's own.
 
-    Valuation is not written here: what a movement costs differs by who
-    moves it (a receipt's price, a run's cost, a transfer's nothing) and
-    stays with the caller. Returns what was posted.
+    Valuation is the caller's: what a movement costs depends on who moves it.
+    Returns what was posted.
     """
     if from_location_id is None and to_location_id is None:
-        # A call without either end is the caller's bug, not a refusal a
-        # user could meet, so it is a TypeError like any missing argument.
+        # The caller's bug, not a refusal a user could meet.
         raise TypeError('post_movement_async needs from_location_id or to_location_id')
 
-    # Both ends before either is written: a move from A to B taking A and
-    # then B met a move from B to A holding B and waiting for A.
+    # Both ends before either is written, or opposite moves A to B and B to A
+    # deadlock.
     await lock_stock_async(
         db,
         organization_id,
@@ -952,8 +890,7 @@ async def post_movement_async(
     if from_location_id is not None and lot_id is not None and require_active_lot:
         await assert_lot_consumable_async(db, lot_id, organization_id)
 
-    # The records' numbers are stated inside the locks, beside the movement
-    # they are one operation with.
+    # Stated inside the locks, with the movement they are one operation with.
     await _write_the_records(db, organization_id, records, created_by)
     if from_location_id is not None:
         await _refuse_a_grain_left_short_async(

@@ -2,48 +2,23 @@
 /**
  * check-storage-scope.mjs
  *
- * A screen that asks for a location says which locations it means.
- *
- * `useStorages()` with no argument answers "every location this organization
- * has" — virtual counterparts and other modules' shelves included. That is
- * the right answer for naming a row that already stands somewhere, and the
- * wrong one for a picker: a food document offered all forty locations of the
- * organization, fifteen of them server racks and patch panels, so a crate of
- * milk could be dispatched to a rack. The hook already has every scoped
- * variant a caller needs — `useStorages("equipment")`, `moduleScope`,
- * `excludeModuleContexts`, `usage: "all"`, and `useScopedStorages()` which
- * returns the offering list and the naming list separately, because they are
- * two different questions and one query cannot answer both.
- *
- * So this gate does not decide the scope; it demands that the call state one.
- * A bare `useStorages()` is the finding, whatever the file. There is no
- * exemption list: the module that owns locations has the same reason to say
- * what it means as the one that borrows them, and `useScopedStorages` itself
- * passes because its own calls carry options.
- *
- * The fix is never a suppression — it is one of:
+ * A call for locations states which ones: a bare `useStorages()` returns every
+ * location of the organization, virtual and other modules' included, which is
+ * right for naming a row and wrong for a picker. No exemptions; the fix is one
+ * of:
  *   useStorages("equipment")                          a module's own shelves
  *   useStorages(undefined, { moduleScope: "…" })      those plus untagged
  *   useStorages(undefined, { excludeModuleContexts }) the general slice
  *   useStorages(undefined, { usage: "all" })          naming, not offering
  *   useScopedStorages(keepId)                         a general screen's pair
  *
- * The scanner is deliberately literal — a call with an empty argument list —
- * because the cost of guessing is a reader learning to skip the output. A
- * call spread over several lines counts: the arguments are read brace-aware,
- * so `useStorages(\n)` is a finding and `useStorages(\n  undefined,\n  {…},\n)`
- * is not.
+ * A finding is an empty argument list, across lines too.
  *
- * One place states more than a scope: the warehouse's one-screen stock
- * actions — Receive goods, Issue goods, Move, and the hook behind the last
- * two. They put goods down and take them up, so they are offered what may
- * hold stock and never a place another module claims, whatever the
- * organization says its general lists should mix. A general slice there
- * passed the first rule (it states a scope) while the screens offered server
- * racks for a delivery of laptops. In those files a `useScopedStorages` call
- * names `purpose: "stock"`, and a `useStorages` or `useStoragesTree` call
- * names `excludeModuleContexts: true` — literally, and not behind a
- * condition the policy decides.
+ * The warehouse's one-screen stock actions (Receive goods, Issue goods, Move and
+ * their hook) offer only what may hold stock, never another module's places,
+ * whatever the organization's lists mix: there `useScopedStorages` names
+ * `purpose: "stock"`, and `useStorages` / `useStoragesTree` name
+ * `excludeModuleContexts: true`, literally and unconditionally.
  *
  * Modes:
  *   node check-storage-scope.mjs                    # report and exit 1
@@ -51,9 +26,7 @@
  *   node check-storage-scope.mjs --write-baseline   # snapshot current
  *   node check-storage-scope.mjs --quiet            # exit code only
  *
- * Baseline: frontend/scripts/storage-scope-baseline.json
- * The goal is an empty baseline. Each entry is a call whose author knew what
- * it meant and did not write it down.
+ * Baseline: frontend/scripts/storage-scope-baseline.json. Keep it empty.
  */
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, relative } from "node:path";
@@ -81,13 +54,7 @@ export function isScanned(rel) {
 }
 
 /** Comments blanked, not removed, so the line number stays true. */
-/**
- * The argument text of every `useStorages(...)` call in a file.
- *
- * Read brace- and paren-aware: an argument can itself be a call or an object
- * (`{ moduleScope: pick(x) }`), and a regex stopping at the first `)` would
- * read the scope out of half of them.
- */
+/** The argument text of every `useStorages(…)` call, brace- and paren-aware. */
 export function callArguments(text, name = "useStorages") {
   const out = [];
   const opener = new RegExp(`\\b${name}\\s*\\(`, "g");

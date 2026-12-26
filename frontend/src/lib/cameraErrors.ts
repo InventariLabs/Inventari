@@ -1,16 +1,8 @@
 /**
- * Which sentence a camera refusal deserves.
- *
- * The scanner must not print the browser's own words under a translated
- * heading: "Błąd kamery" over "Error getting userMedia, error =
- * NotSupportedError: Not supported". English in a Polish interface, and no
- * answer to the only question the reader has — what do I do now. The causes
- * are different actions, not one: a permission to grant, an address to open
- * over HTTPS, a device that has no camera, a camera that is there but cannot
- * meet the constraints asked of it, an application holding it.
- *
- * A pure function, because the branch it picks is the whole behaviour and a
- * hook that starts a camera is not a thing a test can hold still.
+ * Which sentence a camera refusal deserves. The browser's own words are English
+ * and do not say what to do, while the causes ask for different actions: a
+ * permission to grant, an address to open over HTTPS, a device with no camera,
+ * a camera that cannot meet the constraints, an application holding it.
  */
 export type CameraErrorKey =
   | "errorInsecureContext"
@@ -27,7 +19,7 @@ interface CameraErrorContext {
 
 /**
  * html5-qrcode rejects with a plain string as often as with an Error
- * ("NotAllowedError: Permission denied"), so the name has to be read off both.
+ * ("NotAllowedError: Permission denied"), so the name is read off both.
  */
 function names(error: unknown): string {
   const named = (error as { name?: string } | null)?.name;
@@ -52,29 +44,21 @@ export function cameraErrorKey(
   if (saidAny("NotFoundError", "DevicesNotFoundError")) {
     return "errorCameraNotFound";
   }
-  // Not a missing camera: the device answered and refused the ask. A laptop
-  // whose only camera faces the user, scanned at with `facingMode:
-  // "environment"`, must not be told there is no camera on it — while the
-  // reader is looking into the one there is.
+  // The camera is there but refused the constraints: a laptop whose only camera
+  // faces the user, asked for `facingMode: "environment"`.
   if (saidAny("OverconstrainedError")) {
     return "errorCameraOverconstrained";
   }
   if (saidAny("NotReadableError", "TrackStartError", "AbortError")) {
     return "errorCameraBusy";
   }
-  // Everything else, including the NotSupportedError this was found on. The
-  // reader gets a sentence they can act on rather than the exception text:
-  // whatever the cause, the way through the screen is the same.
+  // Everything else, NotSupportedError included.
   return "errorCameraUnavailable";
 }
 
 /**
- * The sentence itself.
- *
- * A `switch` with six literal keys rather than `t(key)`, so the catalogue
- * gate can still see that these six are used. A key consumed through a
- * variable reads as an orphan to a static scan, and the fix for that is an
- * allowlist entry — which is a promise, where this is a fact.
+ * The sentence itself. A `switch` with literal keys rather than `t(key)`, so
+ * the catalogue gate can see that these six are used.
  */
 export function cameraErrorMessage(
   error: unknown,

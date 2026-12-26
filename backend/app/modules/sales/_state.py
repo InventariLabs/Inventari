@@ -135,6 +135,10 @@ class OrderMoney:
     shipped_gross: Decimal
     owed_now: Decimal
     balance_to_return: Decimal
+    #: What one more payment would have to be for the order to read paid.
+    rest_to_pay: Decimal
+    #: More was paid than the order comes to, open or ended.
+    overpaid: bool
     payment_state: str
     due_on: date | None
 
@@ -291,6 +295,8 @@ def order_money(order: SalesOrder) -> OrderMoney:
         payment_state = 'advance'
     else:
         payment_state = 'partly_paid'
+    # A sum of rounded shipments can pass the order's total by a cent.
+    to_pay = max(payable, shipped_gross)
     due_on = None
     if owed > ZERO and order.last_shipped_on is not None:
         due_on = order.last_shipped_on + timedelta(days=order.payment_terms_days or 0)
@@ -302,6 +308,8 @@ def order_money(order: SalesOrder) -> OrderMoney:
         shipped_gross=quantise(shipped_gross),
         owed_now=quantise(owed),
         balance_to_return=quantise(over if ended else ZERO),
+        rest_to_pay=quantise(max(ZERO, to_pay - paid)),
+        overpaid=quantise(paid) > quantise(to_pay),
         payment_state=payment_state,
         due_on=due_on,
     )

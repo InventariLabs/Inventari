@@ -141,7 +141,7 @@ const PREVIEW_NAMES = 3;
 export interface ShoppingListPreview {
   total: number;
   purchased: number;
-  /** The first few things on the list, in the order they were added. */
+  /** The first few things on the list, in the order the list shows them. */
   names: string[];
 }
 

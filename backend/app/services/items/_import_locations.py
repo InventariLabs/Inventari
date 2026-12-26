@@ -20,22 +20,19 @@ from app.core.location_path import join_location_path
 from app.models.storage_location import LocationUsage, StorageLocation
 from app.models.storage_type import StorageType
 
-#: A keyboard writes the app's arrow as "->" or ">", and a file written before
-#: the arrow gave way to it still says "→". All of them read as one path.
+#: A keyboard writes the app's arrow as "->" or ">", and older files carry "→".
 _PATH_SEPARATORS = ('›', '→', '->', '>')
 
 #: How a "/" in a location cell reads: as a step of a path, or as a letter of
-#: the name. The reader chooses in the mapping step.
+#: the name. The reader chooses.
 LocationSlash = Literal['path', 'name']
 
 
 class _StorageIndex:
     """The organization's locations, by name and by place in the tree.
 
-    A bare name matches any location carrying it (the first one seen), a
-    path matches segment by segment from the root — so "Shelf A" and
-    "Pantry › Dry Goods › Shelf A" both find the shelf, and a path whose
-    tail is missing knows which parent to grow it under.
+    A bare name matches the first location seen carrying it; a path matches
+    segment by segment from the root.
     """
 
     def __init__(self) -> None:
@@ -90,12 +87,11 @@ class _StorageIndex:
         return join_location_path(reversed(names))
 
     def fields_of(self, loc_id: UUID) -> dict[str, dict[str, Any]]:
-        """The product fields a location asks for: its own and every level's above.
+        """The product fields a location asks for, its ancestors' included.
 
-        The rule the storages listing and the form follow: the nearest level
-        that defines a key gives it, so the location's own definition wins
-        over its rack's and the rack's over the warehouse's. A location this
-        import founds sets nothing itself and still inherits.
+        The nearest level that defines a key gives it, the rule the storages
+        listing and the form follow. A location this import founds sets nothing
+        itself and still inherits.
         """
         fields: dict[str, dict[str, Any]] = {}
         seen: set[UUID] = set()
@@ -129,8 +125,7 @@ async def _preload_storage_index(
 async def default_storage_type_id(db: AsyncSession, org_id: UUID | None) -> UUID | None:
     """The StorageType a freshly-founded location gets.
 
-    Prefers the org's own types; falls back to a global (org_id IS NULL) type;
-    None when no type exists at all.
+    The org's own type, else a global one, else None.
     """
     if org_id is None:
         return None
@@ -160,8 +155,8 @@ class SheetLocations:
     default_id: UUID | None = None
     #: The paths of the locations founded, for the result screen.
     created: list[str] = field(default_factory=list)
-    #: What the row in progress founded. The savepoint rolls back its
-    #: INSERTs, not the index — a stale id would FK-fail every later row.
+    #: What the row in progress founded. A savepoint rolls back its INSERTs
+    #: but not the index, and a stale id would FK-fail every later row.
     row_founded: list[UUID] = field(default_factory=list)
 
     @classmethod
@@ -193,8 +188,8 @@ class SheetLocations:
         """A cell as the steps of a path, outermost first.
 
         A "/" divides steps only when the reader chose that reading, the cell
-        is not already written the app's way (where it belongs to a name), and
-        no location carries the whole text as its name.
+        has no separator of the app's own, and no location carries the whole
+        text as its name.
         """
         marked = text
         for separator in _PATH_SEPARATORS:
@@ -230,12 +225,9 @@ class SheetLocations:
     async def _default(self) -> UUID:
         """The organization's first real shelf, for a row that names none.
 
-        The virtual places — consumed, loss, production — are seeded before
-        any shelf and sort first by creation, so taking the oldest location
-        outright files the import's stock as already gone: the products list
-        shows only what sits on a real shelf, and the reader's new product
-        would never appear. An organization with no shelf at all has nowhere
-        for stock to go, and the refusal says so.
+        The virtual places (consumed, loss, production) are seeded first, so
+        the oldest location outright would file the stock as already gone. An
+        organization with no shelf is refused.
         """
         if self.default_id is None:
             self.default_id = await self.db.scalar(

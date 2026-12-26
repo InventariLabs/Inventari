@@ -209,7 +209,7 @@ test.describe("Items — CRUD flow", () => {
   }) => {
     const card = await openProductCard(page, lowStockName);
     await expect(page).toHaveURL(/\/inventory\/items$/);
-    await card.getByRole("link", { name: "Product details" }).click();
+    await card.getByRole("link", { name: "Details and history" }).click();
 
     await expect(page).toHaveURL(/\/inventory\/items\/[0-9a-f-]{36}$/);
     await expect(
@@ -335,12 +335,18 @@ test.describe("Items — CRUD flow", () => {
       timeout: 15000,
     });
     const card = await openProductCard(page, expiringName);
-    await card.getByRole("button", { name: "Edit", exact: true }).click();
+    await card.getByRole("button", { name: "Edit product" }).click();
 
     const dialog = page.locator('[role="dialog"]').filter({
       has: page.getByRole("heading", { name: "Edit product" }),
     });
     await expect(dialog).toBeVisible({ timeout: 5000 });
+
+    // The "?" beside a rare field has to draw at this window's width, not
+    // only answer to its name: its button is smaller from the tablet up.
+    await expect(
+      dialog.getByRole("button", { name: /Counted in/ }).locator("svg"),
+    ).toBeVisible();
 
     const newName = `${expiringName} Edited`;
     const nameInput = dialog.locator("#name");
@@ -368,10 +374,10 @@ test.describe("Items — CRUD flow", () => {
     page,
     authenticatedPage,
   }) => {
-    // The card's "Remove 1" button asks how much and why before it takes
-    // stock off the shelf.
+    // The card's "Use" button asks how much and why before it takes stock
+    // off the shelf.
     const card = await openProductCard(page, lowStockName);
-    await card.getByRole("button", { name: /^Remove 1/ }).click();
+    await card.getByRole("button", { name: "Use", exact: true }).click();
     const dialog = page.getByRole("alertdialog", {
       name: "Remove from stock",
     });
@@ -401,7 +407,7 @@ test.describe("Items — CRUD flow", () => {
       timeout: 15000,
     });
     const card = await openProductCard(page, expiredName);
-    await card.getByRole("button", { name: "Delete", exact: true }).click();
+    await card.getByRole("button", { name: "Delete product" }).click();
 
     // Deleting a record asks for its reason first (DeleteReasonDialog): the
     // confirm button stays disabled until one is picked, so the deletion
@@ -483,7 +489,7 @@ test.describe("Items — modal backdrop guard", () => {
       timeout: 15000,
     });
     const card = await openProductCard(page, itemName);
-    await card.getByRole("button", { name: "Edit", exact: true }).click();
+    await card.getByRole("button", { name: "Edit product" }).click();
 
     // The card's Edit opens the dialog headed "Edit product".
     const dialog = page.locator('[role="dialog"]').filter({
@@ -515,7 +521,7 @@ test.describe("Items — modal backdrop guard", () => {
 
     // mousedown on a field inside the panel (selecting text in an input and
     // letting go outside the panel is the everyday way to hit this).
-    const nameInput = dialog.getByRole("textbox", { name: /product name/i });
+    const nameInput = dialog.getByRole("textbox", { name: /^name/i });
     await expect(nameInput).toBeVisible({ timeout: 5000 });
     const inputBox = await nameInput.boundingBox();
     expect(inputBox).not.toBeNull();

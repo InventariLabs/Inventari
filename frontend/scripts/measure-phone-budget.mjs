@@ -1,56 +1,32 @@
 #!/usr/bin/env node
 /**
- * How the core screens feel on a warehouse phone, measured.
+ * Core screens measured on a warehouse phone: cold in Chromium, CPU slowed 4x,
+ * slow 4G (1.6 Mbit/s, 150 ms RTT, Lighthouse's "Slow 4G"). The profile is
+ * phone-profile.mjs, shared with the warehouse-scale measurement.
  *
- * A small firm works from a mid Android on weak signal, and nothing measured
- * how the application behaves there. This opens each core screen cold in
- * Chromium with the CPU slowed 4x and the network held to slow 4G (1.6 Mbit/s,
- * 150 ms round trip — the profile Lighthouse calls "Slow 4G"), and records
- * two numbers per screen:
- *
- *   loadMs — from the navigation until the screen's heading is on the page
- *            (the receive dialog for `receive`), the median of several runs
- *            (one, when the first is well under the budget).
- *   wireKiB — what the scripts weighed on the wire, gzip, as the production
- *            server sends them, until the network went idle. Information
- *            only: it moves with the data, so no budget is read against it
- *            (the budgeted figure is `budget.jsKiB`, read from `dist/`).
- *
- * The phone itself — the throttling, the viewport, the server of `dist/` — is
- * `phone-profile.mjs`, shared with the warehouse-scale measurement. So:
+ *   loadMs — navigation until the heading (`receive`: the dialog), median of
+ *            several runs.
+ *   wireKiB — gzip script bytes until network idle. Information only, as it
+ *            moves with the data; the budgeted `budget.jsKiB` comes from dist/.
  *
  *   npm run build                       # the production bundle
  *   PHONE_BUDGET_API=http://127.0.0.1:8000 npm run perf:phone
  *   npm run perf:phone -- --record      # also rewrite `measured` in the file
  *                                       # and set every size limit from dist/
  *
- * `make raise-phone-budget` is the last line with the build in front of it: the
- * one way a size limit is raised.
+ * `make raise-phone-budget` builds and records: the one way to raise a size
+ * limit.
  *
- * The budgets live in `phone-budget.json`. The bytes half is enforced on every
- * build by `check-bundle-budget.mjs` (`make check-frontend`), from `dist/`
- * alone, and `--record` has that script write its limits, so a raised limit
- * and the measurement beside it land together.
+ * Budgets are in phone-budget.json. Bytes are enforced by
+ * check-bundle-budget.mjs; load time here, as the last step of
+ * `make check-frontend` (`make perf-phone` alone), against the running stack.
+ * Time budgets are 1.5x the measurement. A first run well under budget is kept
+ * alone, else the median of three (`oneRunSettles`); `--record` always measures
+ * three. A screen over budget is measured once more and keeps the better median:
+ * on a loaded host compare with `origin/dev` before calling it a regression.
  *
- * The time half is enforced here, and `make check-frontend` runs it as its
- * last step (`make perf-phone` on its own) against the running stack. The
- * load-time budgets sit 1.5x above what was measured, because a timing,
- * unlike a byte count, drifts. A screen whose first run is well under its
- * budget keeps that one run: with that much headroom a second and third run
- * only pay for the host's noise. One near or over the budget earns the median
- * of three (`oneRunSettles` in `phone-profile.mjs`), because there a median is
- * what tells a slow host from a slower screen, and a recording (`--record`)
- * always measures all three. A shared host drifts a timing most: with the
- * fleet's suites running beside it, a screen that is not slower has measured
- * twice its median. So a screen over its budget is measured once more and
- * keeps the better median, and the report names the host's load next to the
- * figures — a failure on a loaded host is to be read against `origin/dev` on
- * that same host before it is read as a regression. The byte budgets know no
- * such allowance. It puts the stack it is pointed at on the warehouse profile:
- * the onboarding setup for a fresh database, and a profile switch for an
- * organization that completed onboarding on another one. The order page of a
- * customer's link is measured the way a customer meets it: signed out, from
- * a link made for the run.
+ * It switches the stack to the warehouse profile (onboarding a fresh database).
+ * The customer order page is measured signed out, from a link made for the run.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -134,9 +110,8 @@ async function measureOnce(context, origin, screen) {
   return { loadMs, wireKiB };
 }
 
-// Chromium aborts every request in flight with ERR_NETWORK_CHANGED when the
-// host's network changes, and on a machine that runs docker, starting another
-// compose stack is enough. That run measured nothing; take it again.
+// Chromium aborts in-flight requests with ERR_NETWORK_CHANGED when the host's
+// network changes (starting a compose stack is enough); measure again.
 async function measureWithRetry(context, origin, screen, attempts = 3) {
   for (let attempt = 1; ; attempt++) {
     try {

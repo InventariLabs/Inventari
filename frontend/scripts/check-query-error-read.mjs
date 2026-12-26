@@ -2,63 +2,25 @@
 /**
  * check-query-error-read.mjs
  *
- * A failed load must not read as an answer.
+ * A failed load must not read as an answer: `const { data = [] } = useThings()`
+ * or `data?.total ?? 0` renders empty or zero when the request failed.
  *
- * `const { data = [] } = useThings()` renders "no things" when the request
- * failed: the default is indistinguishable from a real empty list, so the
- * screen tells the user their stock is empty, their rules are gone or their
- * count is zero while the server was merely unreachable. The same holds for
- * `data?.total ?? 0` beside a query whose error nothing reads.
+ * A finding is a data value of `use<Something>(…)` (destructured, or read
+ * through `q.data`) given an empty default while `isError`, `error`,
+ * `isLoadingError` or `status` is never read in the same top-level declaration,
+ * outside strings and other query patterns. An inline `useThings().data ?? []`
+ * is always a finding.
  *
- * The gate is literal. For every `const { … } = use<Something>(…)` (and
- * `const q = use<Something>(…)` read through `q.data`), a finding is a data
- * value that is given an empty default — in the pattern itself (`data = []`)
- * or at a use (`data?.items ?? []`, `data ?? 0`) — while the same pattern
- * never takes `isError`, `error`, `isLoadingError` or `status` and reads it.
- * A query read inline (`useThings().data ?? []`) binds no error at all, so
- * an empty default there is always a finding.
- * "Reads" means a use of the bound name in the same top-level declaration
- * (component or hook), outside string literals and other query patterns:
- * a sibling component, a prose mention or another hook's `isError` does not
- * count. Take `isError` in the pattern that destructures the data and use it.
- *
- * Two more shapes read the same question from the other end, because the
- * 2026-11 QA round met them on screens this rule called clean:
- *
- *   - A claim about the data rendered with no outcome beside it. The
- *     product list's export button said "Nothing to export: this list is
- *     empty" beside the load error, because `hasRows={total > 0}` was
- *     computed off a defaulted list. A quantity derived from the query and
- *     then compared is read here, and the expression that renders it — the
- *     JSX braces or the attribute value — has to name the error or the
- *     loading state, by its field name or by the name the read bound it to
- *     (`locationsLoading`). A name carries the query only through its own
- *     initializer (`const total = itemTotals(response)`); a `useState` beside
- *     a hook is not query data, nor is a mutation's result, and a name read
- *     through an object the query does not carry (`result.runs.length`) is
- *     not the query's either. The whole-query spelling (`const q =
- *     useItems()`) is a query only when the scope reads `q.data` or one of
- *     its outcome fields; a virtualizer or a router handle is a hook too, and
- *     a record's own `status` is not the read's. Two shapes answer for the claim below them, and both
- *     have to be in the component's own body: an `if (isError) return …` in
- *     it, whose following statements run only once the read has an answer;
- *     and the claim in the alternate branch of `isError ? … : <claim>`. A
- *     guard inside a click handler or an effect answers for nothing — it
- *     runs after the screen has drawn — and a ternary or an outcome word
- *     elsewhere in the JSX does not answer either: a claim beside
- *     `{isError ? <QueryFailure /> : null}` still renders while the read
- *     failed.
- *   - A component that models loading and not failure. The recipe picker's
- *     `SuggestedRecipes` took `suggestions` and `isLoading`, drew a spinner
- *     while loading, and answered "No suggestions for this slot" on a
- *     request that failed: it never received the failure its parent had.
- *   - A screen that reads `isLoading` over a list kept from the previous
- *     request. `keepPreviousData` swaps a search's results out while the
- *     next one runs, and `isLoading` is false by then — the equipment
- *     locations screen drew "No locations yet" over 38 of them, and its
- *     dashboard counted "8 assets need attention" before 9. An infinite
- *     query is one such list (`.pages`); `placeholderData: keepPreviousData`
- *     on an ordinary query is the other, and both are read here.
+ * Also found:
+ *   - A claim derived from the data (a comparison deciding an empty state, a
+ *     disabled action, a count) whose JSX braces or attribute value name neither
+ *     error nor loading. It is answered only by an `if (isError) return …` in
+ *     the component's own body above it, or by sitting in the alternate branch
+ *     of `isError ? … : <claim>`. A guard in a handler or effect, or a ternary
+ *     elsewhere in the JSX, does not answer.
+ *   - A component that models loading but not failure.
+ *   - `isLoading` alone over a list kept from the previous request (`.pages`, or
+ *     `placeholderData: keepPreviousData`).
  *
  * Modes:
  *   node check-query-error-read.mjs                    # report and exit 1
@@ -66,8 +28,8 @@
  *   node check-query-error-read.mjs --write-baseline   # snapshot current
  *   node check-query-error-read.mjs --quiet            # exit code only
  *
- * Baseline: frontend/scripts/query-error-read-baseline.json (one entry per
- * file and site). The goal is an empty baseline.
+ * Baseline: frontend/scripts/query-error-read-baseline.json (one entry per file
+ * and site). Keep it empty.
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve, relative } from "node:path";
@@ -110,11 +72,9 @@ function braced(text, open) {
 }
 
 /**
- * Which characters are code, read from the TypeScript syntax tree: false in
- * comments, string and regular-expression literals, JSX text and the text
- * parts of a template literal; true in a template's `${…}` holes. A parser
- * knows where a quote opens a string and where it is an apostrophe in JSX
- * text, a regex or a comment, which a character scan cannot tell.
+ * Which characters are code: false in comments, string and regex literals, JSX
+ * text and template text; true in `${…}`. From the syntax tree, since a
+ * character scan cannot tell a JSX apostrophe from a quote.
  */
 function codeMask(text, rel) {
   const kind = /\.tsx$/.test(rel) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
@@ -170,8 +130,8 @@ function dataBinding(body) {
 }
 
 /**
- * The top-level declaration (component, hook, helper) holding `index`:
- * prettier puts every one at column 0. Falls back to the whole file.
+ * The top-level declaration holding `index` (prettier puts it at column 0), or
+ * the whole file.
  */
 function scopeOf(text, index) {
   const decl =
@@ -209,9 +169,8 @@ function readableScope(text, scope) {
 }
 
 /**
- * Whether an error binding taken in the destructuring is used afterwards:
- * naming `isError` in the pattern is not reading it. `rest` is the readable
- * text of the enclosing declaration.
+ * Whether an error binding in the destructuring is used afterwards: naming
+ * `isError` in the pattern is not reading it.
  */
 function errorIsRead(body, rest) {
   const taken = body.replace(/\bdata\b\s*(?::\s*\w+)?/, "");
@@ -329,11 +288,9 @@ function boundNames(body) {
 }
 
 /**
- * Names in the scope whose value comes from the query: `const items = …data`
- * and `const { total } = itemTotals(itemsResponse)` both carry it, and the
- * screen's claim is written against them. Only a declaration's own
- * initializer carries it: a `useState` array or a mutation's result beside a
- * query is not that query's data.
+ * Names whose value comes from the query (`const items = …data`), through their
+ * own initializer only: a `useState` or mutation result beside a query is not
+ * its data.
  */
 function derivedNames(text, scope, seeds) {
   const derived = new Set(seeds);
@@ -395,11 +352,9 @@ function mentions(text, name) {
 }
 
 /**
- * Whether `text` reads the outcome of this read: a name it bound
- * (`isTreeLoading`, `locationsFailed`) in `reads.outcomes`, or a field of its
- * own query variable (`listQuery.isError`) in `reads.queries`. A flag of
- * anything else — `save.isPending`, a mutation's — answers for a different
- * request, and `isPending` beside a failed read says nothing about it.
+ * Whether `text` reads this read's outcome: a name in `reads.outcomes` or a
+ * field of a query in `reads.queries`. Another request's flag (`save.isPending`)
+ * does not count, nor does `isPending`.
  */
 function readsFlag(text, reads) {
   if (reads.outcomes.some((name) => mentions(text, name))) return true;
@@ -411,10 +366,8 @@ function readsFlag(text, reads) {
 }
 
 /**
- * A test read positively. `if (!isError) return <List />` returns on
- * success and leaves the claim below it to render while the read failed, so
- * a negated flag answers for nothing. `reads.outcomes` holds the names the
- * read bound its outcome to — `isTreeLoading`, `locationsFailed`.
+ * A test read positively: after `if (!isError) return <List />` the claim below
+ * still renders on failure, so a negated flag answers for nothing.
  */
 function readsOutcome(test, reads) {
   return readsFlag(test.replace(/!\s*[\w$]+(?:\.[\w$]+)*/g, ""), reads);
@@ -450,8 +403,7 @@ function nodeAt(tree, at) {
 }
 
 /**
- * The component, hook or helper declaration the scope names, when the syntax
- * tree has one. `memo(…)` and `forwardRef(…)` hold it as their argument.
+ * The function the scope declares, including inside `memo(…)` / `forwardRef(…)`.
  */
 function scopeFunctionAt(tree, start) {
   for (const statement of tree.statements) {
@@ -482,12 +434,10 @@ function ownedBy(block, scopeFunction) {
 }
 
 /**
- * Whether the function `fn` is an event handler: held in a `handle…`/`on…`
- * variable (directly or through `useCallback`), or the value of an `on…` JSX
- * attribute. It runs after a user act, not while the screen draws. An effect
- * is not one: `setHeader(<Actions hasRows={rows.length > 0} />)` in an effect
- * draws the header the failed read leaves behind. Neither is a render helper
- * held in a variable.
+ * Whether `fn` is an event handler (a `handle…`/`on…` variable, also via
+ * `useCallback`, or an `on…` attribute), run after a user act. An effect or a
+ * render helper is not one: `setHeader(<Actions …/>)` draws what a failed read
+ * left.
  */
 function isEventHandler(fn) {
   let node = fn;
@@ -521,16 +471,10 @@ function inEventHandler(tree, scopeFunction, at) {
 }
 
 /**
- * Whether the claim at `at` cannot render before the read has an answer.
- *
- * Two shapes answer for it, and both have to be in the component's own
- * body: `if (isError) return <QueryFailure />`, whose remaining statements
- * run only once the read has answered; and the claim in the alternate
- * branch of `isError ? <QueryFailure /> : <Button disabled={rows.length === 0}>`.
- * A guard inside a click handler or an effect answers for nothing — it runs
- * after the screen has drawn — and a ternary or an outcome word elsewhere
- * in the JSX does not either: `{isError ? <QueryFailure /> : null}` beside
- * `hasRows={total > 0}` draws the claim while the read failed.
+ * Whether the claim at `at` cannot render before the read has answered: after an
+ * `if (isError) return …` in the component's own body, or in the alternate
+ * branch of `isError ? … : <claim>`. `{isError ? <QueryFailure /> : null}`
+ * beside the claim does not count.
  */
 function earlyOutcome(tree, scopeFunction, at, reads) {
   const leaf = nodeAt(tree, at);
@@ -566,11 +510,9 @@ function earlyOutcome(tree, scopeFunction, at, reads) {
 }
 
 /**
- * Findings for the claims `derived` makes in one scope: a length or a
- * zero-comparison that decides an empty state or a disabled action.
- * `reads` names what the read's outcome is spelled as (see `readsFlag`); `answersEarly`
- * says whether the component has already answered with that outcome above
- * the claim.
+ * Findings for the claims `derived` makes in one scope. `reads` names the
+ * outcome (see `readsFlag`); `answersEarly` says the component already answered
+ * with it above the claim.
  */
 function claimFindings(
   rel,
@@ -591,9 +533,7 @@ function claimFindings(
   );
   for (const claim of text.slice(scope.start, scope.end).matchAll(claims)) {
     const at = scope.start + claim.index;
-    // A name reached through an object the query does not carry is not the
-    // query's data: `result.runs.length` reads a mutation's result beside
-    // the `runs` query, and its count is not a claim about the read.
+    // `result.runs.length` beside a `runs` query reads another object's data.
     const owner = /([A-Za-z_$][\w$]*)\s*\??\.\s*$/.exec(
       text.slice(scope.start, at),
     );
@@ -612,9 +552,8 @@ function claimFindings(
       text
         .slice(Math.max(0, text.lastIndexOf("return", at)), at + 400)
         .split(";")[0];
-    // While the read has not answered, a data value with no empty default is
-    // `undefined`, and `undefined === 0` / `<= 0` is false: the screen shows
-    // the loaded state, not an empty one, so it does not claim emptiness.
+    // With no default, unanswered data is `undefined`, and `undefined === 0` /
+    // `<= 0` is false: no emptiness is claimed.
     if (
       comparison &&
       bareData !== null &&
@@ -627,11 +566,8 @@ function claimFindings(
     if (readsFlag(expression, reads)) continue;
     if (answersEarly(scope, at, reads)) continue;
     const before = text.slice(Math.max(0, at - 80), at);
-    // The claims that lie are the ones deciding emptiness, a disabled action,
-    // or a count in a sentence: an ordinary ".length" in a list header says
-    // how many records there are, and while one page loads the number is on
-    // its way with it — the screens that read it as zero are the ones that
-    // decide the empty state or block the action.
+    // Only claims deciding emptiness, a disabled action or a count in a
+    // sentence; a plain `.length` in a header is not one.
     const decides =
       /(?:has|is|show)[A-Z]\w*=\{\s*[\w?.]*$/.test(before) ||
       /\bdisabled=\{\s*[^}]*$/.test(before) ||
@@ -712,11 +648,8 @@ export function unguardedClaimsIn(rel, source) {
   while ((match = whole.exec(text)) !== null) {
     const name = match[1];
     const scope = scopeOf(text, match.index);
-    // Only a hook read through the query's own fields is a query: a
-    // virtualizer or a router handle is a hook too, and its methods are not
-    // data whose failure the screen has to answer for. A `status` the hook
-    // returns is often the record's own — a document's, a job's — not the
-    // read's, so reading one does not make the hook a query.
+    // A query only if its query fields are read: a virtualizer or router handle
+    // is a hook too, and a `status` is often the record's own.
     const readsQuery = new RegExp(
       String.raw`\b${name}\.(?:data|error|refetch|isLoading|isLoadingError|isPending|isFetching|isPlaceholderData)\b`,
     ).test(text.slice(scope.start, scope.end));
@@ -743,12 +676,8 @@ const LOADING_PROP = /^(?:isLoading|loading|isPending|isFetching)$/;
 const FAILURE_PROP = /(?:isError|error|failed|failure)/i;
 
 /**
- * Components that model the loading of a list and not its failure.
- *
- * A spinner for "still coming" and an empty state for "nothing here" leaves
- * the third outcome nowhere to go: a failed request lands in the empty state
- * and reads as an answer. The parent usually holds the error — the picker
- * did — and does not hand it down, so the child cannot say what happened.
+ * Components that model a list's loading but not its failure, so a failed
+ * request lands in the empty state. The parent usually holds the error.
  */
 export function loadingWithoutFailureIn(rel, source) {
   if (!/\.tsx$/.test(rel)) return [];
@@ -831,17 +760,10 @@ export function loadingWithoutFailureIn(rel, source) {
 }
 
 /**
- * A screen that reads `isLoading` for a list kept from the last request.
- *
- * `placeholderData: keepPreviousData` swaps the list out while the next page
- * of a search arrives, and `isLoading` is only true before the first one — so
- * a screen that guards its empty state with it alone says "no locations yet"
- * over data that is on its way. The equipment locations screen was read that
- * way at 38 locations. `isFetching` and `isPlaceholderData` are the flags
- * that cover the second request.
- *
- * An infinite query (`.pages`) and an ordinary query with `keepPreviousData`
- * both keep the previous list on screen; both are read here.
+ * A screen guarding its empty state with `isLoading` alone over a list kept from
+ * the last request (`.pages`, or `keepPreviousData`): `isLoading` is true only
+ * before the first answer. `isFetching` and `isPlaceholderData` cover the later
+ * ones.
  */
 export function pagedEmptyIn(rel, source) {
   const text = blankComments(source);

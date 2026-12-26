@@ -1,8 +1,6 @@
-"""Freight, duty and insurance on a receipt — CRUD and a preview of the effect.
+"""Freight, duty and insurance on a receipt: CRUD and a preview of the effect.
 
-The preview is the point of the screen: a person has to see that the unit
-cost becomes 12.00 instead of 10.00 *before* they post, because after that
-the answer is a refusal.
+The preview shows the new unit cost *before* posting; after that a cost is refused.
 """
 
 from __future__ import annotations
@@ -124,8 +122,7 @@ async def add_extra_cost(
     doc = await _get_doc_for_update(db, org_id, doc_id)
     if not dt.is_receipt(doc.type):
         raise catalogue_refusal('extra_cost_not_a_receipt')
-    # A refusal of the service (``ExtraCostRefusedError``) is keyed; the
-    # global handler answers it with its code.
+    # ``ExtraCostRefusedError`` is keyed; the global handler answers its code.
     await svc.add_async(
         db,
         org_id,
@@ -174,8 +171,8 @@ async def add_cost_variance(
 ) -> ExtraCostsView:
     """Record a delivery cost that reached no product.
 
-    The choice a posted receipt gives instead of the refusal: the amount is
-    kept with its reason and reported, and the stock value does not move.
+    A posted receipt's alternative to the refusal: the amount and its reason are
+    kept and reported, and the stock value does not move.
     """
     doc = await _get_doc_for_update(db, org_id, doc_id)
     if not dt.is_receipt(doc.type):

@@ -44,7 +44,7 @@ from app.core.contracts import (
     ProductTemplateDTO,
     UomDTO,
 )
-from app.core.db_utils import acquire_advisory_lock
+from app.core.db_utils import acquire_advisory_lock, in_ids
 from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
 from app.core.module_sdk import pick_by_lang
 from app.core.public_api import core_api
@@ -186,6 +186,41 @@ async def set_facts_async(
     return facts
 
 
+async def used_in_async(
+    db: AsyncSession, organization_id: UUID, template_ids: set[UUID]
+) -> dict[UUID, set[UUID]]:
+    """Every product each of *template_ids* goes into, through any recipe and
+    any depth."""
+    above: dict[UUID, set[UUID]] = {}
+    level = set(template_ids)
+    while level:
+        above.update({template_id: set() for template_id in level})
+        rows = await db.execute(
+            select(BoMLine.child_template_id, MakerRecipe.output_template_id)
+            .join(MakerRecipe, BoMLine.recipe_id == MakerRecipe.id)
+            .where(
+                BoMLine.organization_id == organization_id,
+                MakerRecipe.organization_id == organization_id,
+                in_ids(BoMLine.child_template_id, level),
+            )
+            .distinct()
+        )
+        for child, output in rows.all():
+            above[child].add(output)
+        level = {output for child in level for output in above[child]} - above.keys()
+
+    def climb(template_id: UUID) -> set[UUID]:
+        found: set[UUID] = set()
+        waiting = [template_id]
+        while waiting:
+            new = above[waiting.pop()] - found
+            found |= new
+            waiting.extend(new)
+        return found
+
+    return {template_id: climb(template_id) for template_id in template_ids}
+
+
 @dataclass(frozen=True)
 class Units:
     """The organization's units and the gram every weight is read in."""
@@ -279,6 +314,8 @@ class _Tree:
     line_units: dict[UUID, UUID | None]
     #: What a trade module says about this product's label (``label_rules``).
     rules: LabelRulesDTO = field(default_factory=LabelRulesDTO)
+    #: Names the recipes on the way down have no line for; filled by ``node``.
+    missing: list[str] = field(default_factory=list)
 
     def _lines_of(self, recipe: MakerRecipe) -> list[BoMLine]:
         """The recipe's lines the label lists, without the rules' exclusions."""
@@ -311,6 +348,8 @@ class _Tree:
             weight_g=weight_g,
             facts=facts,
         )
+        if recipe is not None:
+            self.missing.extend(each['name'] for each in recipe.missing_ingredients)
         lines = self._lines_of(recipe) if recipe is not None else []
         if recipe is None or not lines:
             return ingredient
@@ -387,6 +426,8 @@ class Composition:
     nutrition: Nutrition | None
     #: Sentences a trade module adds after the list (``label_rules``).
     statements: list[LabelStatementDTO] = field(default_factory=list)
+    #: Ingredients a recipe names but has no line for, so the list lacks them.
+    missing: list[str] = field(default_factory=list)
 
 
 def _distinct(ingredients: Iterable[Ingredient]) -> list[Ingredient]:
@@ -569,6 +610,7 @@ async def compose_async(
         unweighed=_distinct(each for each in below if each.weight_g is None),
         nutrition=_nutrition(product, templates),
         statements=rules.statements,
+        missing=list(dict.fromkeys(tree.missing)),
     )
 
 
@@ -799,10 +841,11 @@ def label_text(composition: Composition, lang: str) -> str | None:
     Allergens are emphasised in capitals, since bold may not survive a small
     one-colour print. An allergen declared on the product and brought by no
     ingredient has no name in the list to emphasise, so it gets a "contains"
-    sentence of its own.
+    sentence of its own. None while an ingredient is missing from the recipe: a
+    list without it would print as the whole truth.
     """
     product = composition.product
-    if not product.children:
+    if not product.children or composition.missing:
         return None
     sentences = [
         f'{pick_by_lang(lang, **_INGREDIENTS_WORD)}: '

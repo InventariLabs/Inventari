@@ -2,16 +2,12 @@
 /**
  * check-e2e-wait-for-timeout.mjs
  *
- * `page.waitForTimeout(n)` in an E2E spec is a guess about how long the app
- * takes. Too short and the test flakes; long enough and it hides the state the
- * test never checked — the documents spec "confirmed" a document by clicking,
- * sleeping two seconds and accepting either outcome. Nothing in lint counts
- * them, so the number only ever went up.
+ * `page.waitForTimeout(n)` in an E2E spec guesses how long the app takes: too
+ * short it flakes, long enough it hides the state never checked.
  *
- * A ratchet, not a ban: the calls that exist are recorded in
- * `e2e-wait-for-timeout-baseline.json` and the count may fall, never rise.
- * Replace a wait with an `expect(...)` / `expect.poll(...)` on the state it was
- * waiting for, then lower the baseline with `--write-baseline`.
+ * A ratchet: the count recorded in `e2e-wait-for-timeout-baseline.json` may
+ * fall, never rise. Replace a wait with `expect(...)` / `expect.poll(...)` on
+ * the state it waited for, then lower the baseline with `--write-baseline`.
  *
  * Modes:
  *   node check-e2e-wait-for-timeout.mjs                  # exit 1 above the baseline

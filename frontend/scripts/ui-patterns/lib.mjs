@@ -1,11 +1,6 @@
 /**
- * Shared reading and parsing for the UI pattern detectors.
- *
- * Every detector answers the same question about the same corpus, so the walk
- * happens once and the parsed shapes (`<Button>` tags, className literals) are
- * cut here rather than re-derived with a slightly different regex in each
- * detector — that drift is exactly what let one gate guard an incident while
- * a review looked at the class.
+ * Shared corpus walk and parsing (`<Button>` tags, className literals), so
+ * detectors cannot drift apart.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -16,12 +11,8 @@ let cached = null;
 let cachedScripts = null;
 
 /**
- * Every non-test file under `src/` whose name passes `keep`, read once.
- *
- * Done in Node rather than `grep -rl --include=*.tsx`, because the frontend
- * container carries BusyBox grep, which has no `--include` (GNU-only) — the
- * detectors must behave identically on the host and inside
- * `docker compose exec frontend`.
+ * Every non-test file under `src/` whose name passes `keep`. Walked in Node: the
+ * frontend container's BusyBox grep has no `--include`.
  */
 function read(keep) {
   const out = [];
@@ -51,12 +42,9 @@ export function sourceFiles() {
 }
 
 /**
- * The same corpus plus every non-test `.ts` — hooks and helpers included.
- *
- * A rule about what reaches the reader cannot stop at `.tsx`: half the
- * mistakes are made in a hook that hands a component a finished sentence.
- * Detectors that read markup stay on `sourceFiles`, so their counts keep
- * meaning what they meant.
+ * The same corpus plus non-test `.ts`: hooks can hand a component a finished
+ * sentence. Markup detectors stay on `sourceFiles`, so their counts keep their
+ * meaning.
  */
 export function scriptFiles() {
   cachedScripts ??= read(
@@ -75,17 +63,8 @@ export function lineAt(text, index) {
 }
 
 /**
- * The same text with every block comment blanked out, newlines kept.
- *
- * A detector that reads raw text also reads the examples in the doc comments
- * explaining the rule — `label-line-box` reported the `<label>` in
- * `ListControlBar`'s own JSDoc, which is prose about the mistake and not the
- * mistake. Offsets and line numbers survive because the comment is replaced
- * character for character, so `lineAt` still points at the file the terminal
- * opens.
- *
- * Block comments only: `//` also lives inside every URL in the corpus, and a
- * rule that blanks the rest of those lines loses real code.
+ * The text with block comments blanked, newlines and offsets kept, so examples
+ * in doc comments are not findings. Block only: `//` also lives in every URL.
  */
 export function withoutBlockComments(text) {
   return text.replace(/\/\*[\s\S]*?\*\//g, (match) =>
@@ -94,14 +73,8 @@ export function withoutBlockComments(text) {
 }
 
 /**
- * The offset of a tag's closing `>`, or -1 if it never closes.
- *
- * Not `[^>]*>`: a JSX attribute holds arbitrary expressions, and
- * `onClick={() => close()}` carries a `>` of its own. The cheap regex stops
- * at that arrow and reports a tag missing everything after it — including,
- * more often than not, the className the detector came to read. That blind
- * spot is why `<Button className="h-auto">` with an inline handler passed a
- * gate written to catch exactly it.
+ * The offset of a tag's closing `>`, or -1. Not `[^>]*>`: `onClick={() => …}`
+ * holds a `>` that would cut off the className.
  */
 export function tagEnd(text, start) {
   let depth = 0;
@@ -136,24 +109,12 @@ export function openingTags(text, component) {
 }
 
 /**
- * Opening tags of one component, each with the className of the element
- * directly enclosing it.
+ * Opening tags of a component, each with the className of the element directly
+ * enclosing it (a layout rule needs the real parent, not the preceding tag).
  *
- * A layout rule has to know the *parent*: `flex-1` stakes a button on the
- * axis of the container it is a flex item of, and one wrapper further out a
- * column container is no longer that. The nearest tag *before* the button in
- * the text is not the answer — it is a sibling, or a section that closed
- * pages ago. So the file is walked forward once over a stack of open
- * elements, the way a browser pairs tags; what the button sees as its parent
- * is whatever the stack holds when its own tag opens.
- *
- * The walk is a heuristic reader, not a parser, and stays total over text it
- * cannot read: a tag whose end never comes holds nothing open, a fragment
- * holds nothing at all, and a closing tag with no matching entry is ignored
- * rather than allowed to pop the stack inside out. `classNameOf` reads
- * plain-string classNames and `cn(...)` expressions alike, so a parent also
- * says whether its className was a literal — an expression's text is a
- * *maybe*, and a rule that must be sure gives up on it rather than guess.
+ * A heuristic stack walk that stays total: an unclosed tag or a fragment holds
+ * nothing, and an unmatched closing tag is ignored. The parent also reports
+ * whether its className is a literal; an expression is only a maybe.
  */
 export function openingTagsWithParent(text, component) {
   const stack = [];
@@ -209,13 +170,8 @@ export function openingTagsWithParent(text, component) {
 }
 
 /**
- * The offset of the tag's own `className=`, or -1.
- *
- * Not `indexOf`: a prop can hold JSX of its own, and
- * `rightIcon={<button className="h-11 w-11">}` puts a className inside the tag
- * that belongs to a different element. A detector reading it judged the field
- * by its clear-search button — and every rule built on `classNameOf` inherited
- * that mistake.
+ * The offset of the tag's own `className=`, or -1. Not `indexOf`: JSX in a prop
+ * (`rightIcon={<button className=…>}`) has its own.
  */
 function ownClassNameAt(tag) {
   let depth = 0;
@@ -238,9 +194,7 @@ function ownClassNameAt(tag) {
 }
 
 /**
- * The classes a tag asks for — the inside of `className=`, whether it is a
- * plain string, a template literal or a `cn(...)` call with nested calls of
- * its own. Returns null when the tag sets no className.
+ * The inside of `className=` (string, template or `cn(...)` call), or null.
  */
 export function classNameOf(tag) {
   const at = ownClassNameAt(tag);
@@ -273,13 +227,8 @@ export function classNameOf(tag) {
 }
 
 /**
- * Whether a tag's own className is written as a plain string.
- *
- * `classNameOf` reads an expression too — rules like `button-size-override`
- * want the `cn(...)` text — but an expression's text is a *maybe*: only some
- * of its branches may hold a class, and which ones render is a judgement a
- * static read cannot make. A rule that must be sure the class is always
- * there asks this.
+ * Whether the className is a plain string. An expression's classes may render
+ * only on some branches; a rule that must be sure asks this.
  */
 export function classNameIsLiteral(tag) {
   const at = ownClassNameAt(tag);
@@ -287,16 +236,8 @@ export function classNameIsLiteral(tag) {
 }
 
 /**
- * The same text with comments blanked out — block comments and line comments
- * alike, newlines and offsets kept.
- *
- * `withoutBlockComments` is enough for a rule that reads JSX tags, because a
- * doc comment holding an example is a block. A rule that reads a *tag name*
- * needs this one instead: half of what a `<select>` scan finds in this repo is
- * a `//` line explaining why the previous `<select>` was removed.
- *
- * A `//` preceded by `:` is left alone — that is the middle of a URL, and
- * blanking the rest of that line takes real code with it.
+ * The text with block and line comments blanked, offsets kept: needed by rules
+ * reading tag names, which `//` lines often mention. `//` after `:` is a URL.
  */
 export function withoutComments(text) {
   return withoutBlockComments(text).replace(
@@ -306,11 +247,8 @@ export function withoutComments(text) {
 }
 
 /**
- * The `?` of the first ternary in an expression, and the `:` that answers it.
- *
- * Quote- and bracket-aware, so a `md:h-10` inside a string and an `a ? b : c`
- * inside a nested call are both read as what they are. `?.` and `??` are not
- * ternaries and are skipped.
+ * The `?` of the first ternary and its `:`, quote- and bracket-aware; `?.` and
+ * `??` are skipped.
  */
 function firstTernary(expr) {
   let quote = null;
@@ -347,13 +285,8 @@ function firstTernary(expr) {
 const MAX_ALTERNATIVES = 8;
 
 /**
- * Every class list a className expression can actually produce.
- *
- * A rule that asks "does this button state its padding?" has to ask it of each
- * branch, not of the text of the whole expression. `className={variant ===
- * "bordered" ? "px-3 py-2.5 border" : "w-full"}` reads as padded when the two
- * branches are concatenated, and the second branch is the one that rendered a
- * 21px row.
+ * Every class list a className expression can produce. Ask each branch: joined,
+ * one padded branch hides a bare one.
  */
 export function classNameAlternatives(className) {
   if (!className) return [""];
@@ -380,9 +313,7 @@ export function classNameAlternatives(className) {
 }
 
 /**
- * Where the condition of a ternary begins — back to the enclosing comma,
- * bracket or start of the expression. Everything from there to the `?` is a
- * test, never a class list.
+ * Where a ternary's condition begins; up to the `?` is a test, never classes.
  */
 function findConditionStart(expr, question) {
   for (let i = question - 1; i >= 0; i--) {
@@ -392,12 +323,8 @@ function findConditionStart(expr, question) {
 }
 
 /**
- * The part of a className that carries no responsive modifier.
- *
- * `cn()` is `twMerge`, which resolves conflicts within a variant group only:
- * a plain `h-8` displaces the variant's `h-11` but leaves its `md:h-10`
- * standing. So an override without a modifier wins below `md` and loses on
- * every desktop — silently, which is why review keeps passing it.
+ * The className without responsive modifiers. `cn()` is twMerge, which resolves
+ * per variant group: a plain `h-8` leaves `md:h-10` standing.
  */
 export function withoutResponsive(className) {
   return className.replace(/\b[a-z]+:[^\s"'`]+/g, "");

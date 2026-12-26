@@ -1,37 +1,29 @@
 #!/usr/bin/env node
 /**
- * The bundle size budget — a tripwire for a large jump in what a reader
- * downloads. This script reads `dist/` the way a browser does — index.html,
- * then the closure of its static imports — and fails when a paid path
- * outgrows its limit:
+ * The bundle size budget, a tripwire for a large jump in downloads. Reads
+ * `dist/` as a browser does (index.html and the static import closure) and fails
+ * when a paid path outgrows its limit:
  *
- *   initial      — index.html plus the closure of the entry chunk.
- *   signIn       — what a page reached without an account downloads before it
- *                  renders, short of the page's own chunk: initial, the App
- *                  tree's closure and the reader's core translations.
- *   appFirstPaint — the signed-in start: signIn plus, in the reader's
- *                  language, the catalog of each module the measured
- *                  organization has on (`modules` in phone-budget.json). No
- *                  other module's catalog is downloaded, so none is priced;
- *                  the report adds what every module on would cost.
+ *   initial      — index.html plus the entry chunk's closure.
+ *   signIn       — a page without an account, short of its own chunk: initial,
+ *                  the App tree's closure and the core translations.
+ *   appFirstPaint — signIn plus the catalogs of the modules the measured
+ *                  organization has on (`modules` in phone-budget.json); the
+ *                  report adds the cost of every module on.
  *
- * A reader pays for one language, their own. English is the fallback and is
- * fetched only when a key misses, so a non-English reader does not pay for
- * it; the report prints both readers' figures, and a budget covers the
- * heavier one.
+ * A reader pays for their own language only (English is fetched just on a
+ * missing key). The report prints an English and a non-English reader; a budget
+ * covers the heavier.
  *
- * The limits live in phone-budget.json (`startKiB`, and `budget.jsKiB` per
- * screen), each set HEADROOM_KIB above what the build weighed. At that
- * distance a sentence, a language or a module stays green, and what reaches a
- * limit is worth a look: a static import that walks a large dependency into
- * the start, or many small additions since the limit was set.
+ * Limits are in phone-budget.json (`startKiB`, `budget.jsKiB` per screen),
+ * HEADROOM_KIB above the build.
  *
  *   node scripts/check-bundle-budget.mjs           # judge dist/
  *   node scripts/check-bundle-budget.mjs --write   # set every limit from dist/
  *
- * `--write` is what `make raise-phone-budget` ends with, after the phone
- * measurement. The gate runs in `build:check`, not in `npm run build`: a size
- * limit is a review signal, not a reason to stop a production image.
+ * `make raise-phone-budget` ends with `--write`. Runs in `build:check`, not
+ * `npm run build`: a limit is a review signal, not a reason to stop a production
+ * image.
  */
 import { readFileSync, readdirSync, existsSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -43,19 +35,14 @@ const dist = join(root, "dist");
 const budgetFile = join(root, "scripts", "phone-budget.json");
 
 /**
- * The room a limit leaves above the measured size, in KiB of gzip: about an
- * eighth of a second on the phone profile, less than a load time there moves
- * from one run to the next.
+ * KiB of gzip a limit leaves above the measured size: about an eighth of a
+ * second on the phone, less than load times vary.
  */
 const HEADROOM_KIB = 25;
 
 /**
- * The phone budget, per screen: what a reader on a mid Android over slow 4G
- * downloads for each core screen, in KiB of gzip. `phone-budget.json` holds
- * the limits and the recorded measurement beside them; the load-time
- * half of it is enforced by `npm run perf:phone`, which needs a running stack
- * and a browser (`make check-frontend` runs it). The bytes need neither, so
- * they are checked here, on every build, from what `dist/` holds.
+ * Per-screen limits in KiB of gzip, checked from `dist/` alone; load times are
+ * checked by `npm run perf:phone`.
  */
 const PHONE_BUDGET = JSON.parse(readFileSync(budgetFile, "utf8"));
 
@@ -119,10 +106,8 @@ if (!appChunk) {
 }
 const appFiles = closure([`assets/${appChunk}`]);
 
-// One language's files are fetched before the first render: the reader's own.
-// The core's chunk is what every page waits for; the signed-in application
-// waits for the catalogs of the modules switched on, one chunk each
-// (vite.config.ts names both).
+// Only the reader's language is fetched before first render: the core chunk,
+// plus one chunk per module switched on (vite.config.ts).
 const coreKib = {};
 const moduleKib = {};
 for (const name of readdirSync(distDir)) {
@@ -191,11 +176,8 @@ const signedIn = startKib(measuredModules);
 const everyModule = Object.keys(moduleKib);
 const allOn = startKib(everyModule);
 
-// A screen's price is the start that leads to it — `signedOut` screens in
-// phone-budget.json take the sign-in one, plus the catalogs of the modules the
-// screen names in `catalogs`, since a page without an account loads its own
-// module's texts and no other's — plus the closure of its own lazy chunks: the
-// part nothing else on the way in had already paid for.
+// A screen costs its start (`signedOut` screens: sign-in plus their `catalogs`)
+// plus the lazy chunks nothing on the way in paid for.
 const chunkNamed = (prefix) =>
   readdirSync(distDir).find((name) =>
     new RegExp(`^${prefix}-[\\w-]+\\.js$`).test(name),

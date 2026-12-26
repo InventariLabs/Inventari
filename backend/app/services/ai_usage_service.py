@@ -1,9 +1,6 @@
 # architecture: core_service_direct_db
-# This service lives in app/services/ (Core), not a module, so the architecture
-# linter (which scans app/modules/) does not gate it. Direct DB access here is
-# the canonical Core pattern (like other services in this package). Writes are
-# flush-only — the caller (via get_async_db) owns the commit, matching the
-# CoreAPI contract documented in app/core/public_api/__init__.py.
+# Core service with direct DB access. Writes are flush-only: the caller owns the
+# commit (app/core/public_api/__init__.py).
 
 from calendar import monthrange
 from collections.abc import Awaitable, Callable
@@ -41,17 +38,11 @@ async def log_ai_usage_async(
 ) -> AIUsageLog:
     """Write an AI usage log entry. Flushes but does NOT commit.
 
-    The caller's transaction (typically the ``get_async_db`` dependency, which
-    commits on successful request completion) owns the commit. The row is
-    written in a savepoint, so a caller that treats logging as best-effort can
-    catch the error and go on with its own work.
-
-    *user_id* may be ``None`` — the column is nullable and a call the
-    organization pays for is booked even when nobody was logged in
-    (connection tests, background jobs). The LLM ledger path
-    (``core_api.ai_usage.log_llm_usage_async``) goes further and commits its
-    own session, because that row must survive a request that ends in an
-    error response after the provider charged for it.
+    The caller owns the commit. The row is written in a savepoint, so a
+    best-effort caller can catch the error and go on. *user_id* is None when
+    nobody was logged in (connection tests, background jobs).
+    ``log_llm_usage_async`` commits the row in its own session, so that it
+    survives a request ending in an error after the provider charged for it.
     """
     log_entry = AIUsageLog(
         user_id=user_id,
@@ -65,8 +56,6 @@ async def log_ai_usage_async(
         cost_is_estimated=cost_is_estimated,
         action_type=action_type,
     )
-    # A savepoint: a row that cannot be written takes back only itself, so a
-    # caller that logs best-effort keeps the rest of its transaction.
     async with db.begin_nested():
         db.add(log_entry)
         await db.flush()
@@ -83,18 +72,10 @@ def _current_month_range() -> tuple[datetime, datetime]:
 
 
 class AIUsageLimitExceededError(ServiceRejectionError):
-    """The organization has spent the ceiling this call would draw on.
+    """The organization has reached the ceiling this call would draw on.
 
-    A ``ValueError`` as the service contract promises (AGENTS.md §Backend.3),
-    and one that carries what the counter measured: which ceiling fired
-    (``limit_key``), how much of it is used, and the period the count was taken
-    over. The sentence alone is not enough for a caller: an API can only hand a
-    reader back what it was given, and "quota exceeded" with no numbers in it
-    sends whoever hit the ceiling looking for the reason in the wrong place.
-
-    The 429 carries those numbers as fields, not only inside the sentence, so
-    a screen can label them without parsing prose. One code for both ceilings;
-    ``limit_key`` says which.
+    A ``ValueError`` (AGENTS.md §Backend.3) answered 429, carrying as fields which
+    ceiling fired (``limit_key``), the use, the limit and the period.
     """
 
     status_code = 429
@@ -163,11 +144,7 @@ async def get_org_limits_async(
 async def check_ai_limit_async(
     db: AsyncSession, organization_id: UUID, action_type: str
 ) -> None:
-    """Async: raise AIUsageLimitExceededError if the org has exceeded its limits.
-
-    The refusal names the ceiling that fired and reports the count it measured
-    over the current month — the numbers a caller needs to say *what* ran out.
-    """
+    """Raise AIUsageLimitExceededError if the org is at its limit this month."""
     limits = await get_org_limits_async(db, organization_id)
     start, end = _current_month_range()
 
@@ -243,20 +220,11 @@ async def enforce_ai_limit_async(
     *,
     check: Callable[[AsyncSession, UUID, str], Awaitable[None]] | None = None,
 ) -> None:
-    """Gate a billable AI call: over the ceiling it refuses, an outage it ignores.
+    """Gate a billable AI call: over the ceiling it refuses (429), but an outage
+    of the counter lets the call through rather than take the feature down.
 
-    The refusal is a 429 whose body carries what the counter measured — how
-    much is used of what limit, which ceiling that was, and the period it
-    applies to. ``AI usage quota exceeded`` was true and useless: it named no
-    cause, no number and no period, so the reader could neither act on it nor
-    report it.
-
-    Best-effort by design: a quota service that is itself down must not take
-    the feature with it, or an organization cannot scan anything because a
-    counter could not be read.
-
-    ``check`` is the counter to ask; the public facade hands in its own
-    ``check_limit_async`` so that stays the one place a caller substitutes it.
+    ``check`` is the counter to ask; the public facade passes its own
+    ``check_limit_async`` so that stays the one place to substitute it.
     """
     try:
         await (check or check_ai_limit_async)(db, organization_id, action_type)
@@ -277,32 +245,20 @@ async def log_llm_usage_async(
     estimate_cost: Callable[..., Awaitable[tuple[float, bool]]] | None = None,
     log_usage: Callable[..., Awaitable[object]] | None = None,
 ) -> None:
-    """Best-effort LLM usage logging shared by vision/recipes.
+    """Best-effort LLM usage logging shared by vision and recipes.
 
-    Never crashes the main flow. *response* is an ``LlmResponse``
-    (duck-typed to keep the service free of core/llm imports at module
-    scope). *client* is the adapter that made the call — the ledger
-    reads from it the provider who actually answered.
+    The row is written and committed in its own session on the same engine, so a
+    request ending in an error after the provider answered still records the
+    tokens charged; an unanswered call writes nothing. A call without a user is
+    recorded too, or cost stats and the monthly limit would miss real spend.
 
-    The row is a bookkeeping record, not part of the business
-    transaction, so it is written and committed in its own session
-    bound to the same engine: a request that ends in an error response
-    after the provider answered (422 for an unusable answer, 503 for a
-    failed read-back) still leaves behind the tokens it was charged
-    for. A call the provider never answered still writes nothing.
-    A call without a user (connection tests, background jobs) is still
-    a call the organization pays for — the column is nullable on
-    purpose, and withholding the row would blind both the cost stats
-    and the monthly limit to real spend.
+    That session sees only committed data: commit a new organization or user
+    before logging its usage, or the foreign key fails and is merely logged.
 
-    The ledger session sees only data committed before the call: a
-    flow that creates the organization or user inside its own
-    uncommitted transaction and then logs usage would trip the foreign
-    key, and the best-effort wrapper would swallow it into a log line.
-    Commit first, then log.
-
-    ``estimate_cost`` and ``log_usage`` are the two writers to use; the
-    public facade hands in its own methods, so they stay substitutable there.
+    *response* is an ``LlmResponse``, duck-typed to avoid core/llm imports here;
+    *client* is the adapter that made the call and names the provider.
+    ``estimate_cost`` and ``log_usage`` are the writers; the public facade passes
+    its own so they stay substitutable.
     """
     estimate = estimate_cost or estimate_cost_async
     write_ledger = log_usage or log_ai_usage_async
@@ -330,12 +286,9 @@ async def log_llm_usage_async(
         provider = getattr(client, 'connection_provider', None) or 'unknown'
         from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
-        # The session's ``bind`` attribute is the engine an async
-        # sessionmaker needs; ``get_bind`` hands back the sync facade,
-        # which is not the same thing and would fail later, mid-write.
-        # A session bound to a connection (or unbound) cannot give the
-        # ledger its own transaction — saying so beats guessing with a
-        # cast and losing the row after a one-line log entry.
+        # An async sessionmaker needs the engine (``bind``, not ``get_bind``). A
+        # session bound to a connection, or unbound, cannot give the ledger its
+        # own transaction.
         bind = getattr(db, 'bind', None)
         if not isinstance(bind, AsyncEngine):
             raise RuntimeError(

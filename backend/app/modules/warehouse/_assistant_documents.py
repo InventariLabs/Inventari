@@ -1,9 +1,7 @@
 """What an assistant account may do to a document: prepare it, not commit it.
 
-An assistant writes drafts and submits them where a module holds them for a
-person. Whether it is acting is asked of the user a step is recorded under as
-well as of the request, because scheduled work runs under the user who set it
-up with no request around it.
+The user a step is recorded under is asked as well as the request: scheduled
+work runs under the user who set it up, with no request around it.
 """
 
 from __future__ import annotations

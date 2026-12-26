@@ -15,16 +15,12 @@ import {
   formatQuantityLocalized,
   unitLabel,
   useFormGuard,
-  useHasPermission,
 } from "@/module-sdk";
 
 import type { LinePromise, Order, OrderLine, Supply } from "../api/sales";
-import {
-  useAddPromise,
-  useOrderFromSupplier,
-  useRemovePromise,
-  useSupply,
-} from "../hooks/useSales";
+import { useAddPromise, useRemovePromise, useSupply } from "../hooks/useSales";
+import { useSupplierOrder } from "../hooks/useSupplierOrder";
+import { NothingToPromise } from "./NothingToPromise";
 
 const FROM_KEYS = {
   run: "promise.from.run",
@@ -118,8 +114,7 @@ export function LinePromises({
 }) {
   const { t } = useTranslation("sales");
   const remove = useRemovePromise();
-  const buy = useOrderFromSupplier();
-  const mayBuy = useHasPermission("purchase_orders:write");
+  const supplier = useSupplierOrder(order, line);
   const promises = line.promises ?? [];
   const short =
     order.status === "CONFIRMED" && line.is_stock && line.product_template_id
@@ -172,19 +167,13 @@ export function LinePromises({
               quantity: formatQuantityLocalized(t, short, line.unit),
             })}
           </Button>
-          {order.can_order_from_supplier && mayBuy ? (
+          {supplier.offered ? (
             <Button
               size="sm"
               variant="outline"
-              isLoading={buy.isPending}
+              isLoading={supplier.isPending}
               aria-label={t("promise.orderNamed", { name: line.name })}
-              onClick={() =>
-                buy.mutate({
-                  id: order.id,
-                  lineId: line.id,
-                  version: order.version,
-                })
-              }
+              onClick={() => supplier.place()}
             >
               {t("promise.order", {
                 quantity: formatQuantityLocalized(t, short, line.unit),
@@ -222,15 +211,24 @@ export function PromiseSheet({
     <Sheet open onClose={onClose} maxWidth="md" aria-label={title}>
       <SheetHeader title={title} onClose={onClose} />
       <QueryResult query={supply}>
-        {(data) => (
-          <PromiseForm
-            order={order}
-            line={line}
-            quantity={quantity}
-            supply={data}
-            onClose={onClose}
-          />
-        )}
+        {(data) =>
+          data.sources.length > 0 || data.can_plan_run ? (
+            <PromiseForm
+              order={order}
+              line={line}
+              quantity={quantity}
+              supply={data}
+              onClose={onClose}
+            />
+          ) : (
+            <NothingToPromise
+              order={order}
+              line={line}
+              quantity={quantity}
+              onClose={onClose}
+            />
+          )
+        }
       </QueryResult>
     </Sheet>
   );
@@ -258,10 +256,7 @@ function PromiseForm({
   const [day, setDay] = useState("");
   useFormGuard(Boolean(picked || typed || day), t("guardName"));
 
-  const choice =
-    picked ||
-    supply.sources[0]?.source_id ||
-    (supply.can_plan_run ? NEW_RUN : "");
+  const choice = picked || supply.sources[0]?.source_id || NEW_RUN;
   const source = supply.sources.find((item) => item.source_id === choice);
   const most = source ? Math.min(quantity, Number(source.free)) : quantity;
   const amount = typed.trim().replace(",", ".") || String(most);
@@ -295,47 +290,37 @@ function PromiseForm({
       }}
     >
       <SheetBody className="flex flex-col gap-4 p-5">
-        {choice ? (
-          <>
-            <NativeSelect
-              label={t("promise.sourceLabel")}
-              value={choice}
-              onChange={(event) => {
-                setPicked(event.target.value);
-                setTyped("");
-              }}
-            >
-              {supply.sources.map((item) => (
-                <option key={item.source_id} value={item.source_id}>
-                  {t(OPTION_KEYS[kindOf(item.source_type)], {
-                    number: item.number ?? "",
-                    date: formatDateInZone(item.day, undefined),
-                    free: formatQuantityLocalized(t, item.free, line.unit),
-                  })}
-                </option>
-              ))}
-              {supply.can_plan_run ? (
-                <option value={NEW_RUN}>{t("promise.newRun")}</option>
-              ) : null}
-            </NativeSelect>
-            <Input
-              label={t("lines.quantity")}
-              inputMode="decimal"
-              suffix={unitLabel(t, line.unit) || undefined}
-              value={typed || String(most)}
-              onChange={(event) => setTyped(event.target.value)}
-            />
-            {choice === NEW_RUN ? (
-              <DateInput
-                label={t("supply.runDay")}
-                value={day}
-                onChange={setDay}
-              />
-            ) : null}
-          </>
-        ) : (
-          <p className="m-0 text-sm text-on-secondary">{t("promise.none")}</p>
-        )}
+        <NativeSelect
+          label={t("promise.sourceLabel")}
+          value={choice}
+          onChange={(event) => {
+            setPicked(event.target.value);
+            setTyped("");
+          }}
+        >
+          {supply.sources.map((item) => (
+            <option key={item.source_id} value={item.source_id}>
+              {t(OPTION_KEYS[kindOf(item.source_type)], {
+                number: item.number ?? "",
+                date: formatDateInZone(item.day, undefined),
+                free: formatQuantityLocalized(t, item.free, line.unit),
+              })}
+            </option>
+          ))}
+          {supply.can_plan_run ? (
+            <option value={NEW_RUN}>{t("promise.newRun")}</option>
+          ) : null}
+        </NativeSelect>
+        <Input
+          label={t("lines.quantity")}
+          inputMode="decimal"
+          suffix={unitLabel(t, line.unit) || undefined}
+          value={typed || String(most)}
+          onChange={(event) => setTyped(event.target.value)}
+        />
+        {choice === NEW_RUN ? (
+          <DateInput label={t("supply.runDay")} value={day} onChange={setDay} />
+        ) : null}
       </SheetBody>
       <FormSheetFooter
         isPending={add.isPending}

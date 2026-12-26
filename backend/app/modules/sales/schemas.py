@@ -351,6 +351,10 @@ class PaymentCreate(BaseModel):
     version: int | None = None
 
 
+class MarkPaidRequest(BaseModel):
+    version: int | None = None
+
+
 class PaymentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -371,6 +375,8 @@ class MoneyOut(BaseModel):
     shipped_gross: Money
     owed_now: Money
     balance_to_return: Money
+    #: What marking the order as paid records; zero when nothing is missing.
+    rest_to_pay: Money
     payment_state: str
     due_on: date | None
 
@@ -631,6 +637,7 @@ class CustomerOrder(BaseModel):
     owed_now: Money
     balance_to_return: Money
     due_on: date | None
+    overpaid: bool
     customer_reference: str | None
     note: str | None
     #: Why it was refused, or what the customer said on withdrawing it.

@@ -2,24 +2,14 @@
 /**
  * check-empty-state.mjs
  *
- * A page's empty state is the first screen a new organization sees of a
- * module, and UI_GUIDELINES §11.7 asks it for a title and a separate
- * description; whether it also carries the call to action is the page's
- * choice, so this gate does not look for one. The `<EmptyState>` component
- * takes `description` as an optional prop, so without the gate a page can
- * ship the description inside the title — "No locations yet. Add your first."
- * rendered as one heading, in heading weight.
+ * UI_GUIDELINES §11.7 asks a page's empty state for a title and a separate
+ * description; a call to action is the page's choice. `description` is optional
+ * on `<EmptyState>`, so without this a page can fold it into the heading.
  *
- * The rule is about pages, not about panels: a compact empty state inside a
- * card, a tab or a modal may stand as a single line. So this gate scans the
- * page files — `modules/<module>/pages/**\/*Page.tsx`, and the
- * `*EmptyState.tsx` helpers a page hands its empty state to — and flags every
- * `<EmptyState>` whose opening tag carries no `description` attribute.
- *
- * The AST, not a regex: a description can be a multi-line conditional
- * expression, and a tag can carry a spread no scan can read. A spread does
- * not count as a description — the sentence has to be visible to the reader
- * of the code and to this gate.
+ * Only pages: a compact empty state in a card, tab or modal may be one line.
+ * Scanned: `modules/<module>/pages/**\/*Page.tsx` and the module's
+ * `*EmptyState.tsx` helpers. Parsed, since a description can be a multi-line
+ * expression; a spread does not count, as the description must be visible.
  *
  * Modes:
  *   node check-empty-state.mjs            # report, exit 1 on findings
@@ -37,9 +27,8 @@ const QUIET = process.argv.includes("--quiet");
 const PAGE = /^modules\/[^/]+\/pages\/.*Page\.tsx$/;
 
 /**
- * A page's empty state pulled out into its own component (function-length
- * extractions do this) keeps the page's duty, so a module file named
- * `*EmptyState.tsx` is scanned wherever it sits.
+ * An empty state extracted into its own component keeps the page's duty,
+ * wherever in the module it sits.
  */
 const EMPTY_STATE_HELPER = /^modules\/[^/]+\/(?:.*\/)?[^/]*EmptyState\.tsx$/;
 

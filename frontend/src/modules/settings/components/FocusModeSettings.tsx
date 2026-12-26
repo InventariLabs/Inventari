@@ -41,7 +41,9 @@ import type { FocusModeDiff } from "@/lib/api/modules";
  *
  * Only modules that declared `standalone` in their manifest are listed
  * (`moduleRegistry.getStandaloneModules`) — a module that never declared it
- * cannot be shown on its own, whatever the organization asks for.
+ * cannot be shown on its own, whatever the organization asks for. The one
+ * exception is the module being shown right now: its toggle is the only way
+ * out, so it stays until the organization leaves.
  */
 export function FocusModeSettings() {
   const { t, i18n } = useTranslation("common");
@@ -101,6 +103,12 @@ export function FocusModeSettings() {
     () => moduleRegistry.getStandaloneModules(enabledModules),
     [enabledModules],
   );
+  const listedNames = useMemo(() => {
+    const names = standaloneModules.map((mod) => mod.name);
+    return focusModule && !names.includes(focusModule)
+      ? [focusModule, ...names]
+      : names;
+  }, [standaloneModules, focusModule]);
 
   const pendingModule = useMemo(
     () => standaloneModules.find((mod) => mod.name === pendingId) ?? null,
@@ -233,38 +241,38 @@ export function FocusModeSettings() {
           {t("settings.myModules.focusHint")}
         </p>
 
-        {standaloneModules.length === 0 ? (
+        {listedNames.length === 0 ? (
           <NothingToFocusOn
             catalogue={moduleCatalogue}
             enabledModules={enabledModules}
           />
         ) : (
           <ul className="mt-4 space-y-2">
-            {standaloneModules.map((mod) => {
-              const entry = moduleCatalogue?.find((m) => m.name === mod.name);
+            {listedNames.map((name) => {
+              const entry = moduleCatalogue?.find((m) => m.name === name);
               const labels = moduleLabels(
                 entry ?? {
-                  name: mod.name,
-                  display_name: mod.name,
+                  name,
+                  display_name: name,
                   description: "",
                 },
               );
               return (
                 <li
-                  key={mod.name}
+                  key={name}
                   className={cn(
                     "rounded-xl border p-3 transition-colors",
-                    mod.name === (pendingId ?? focusModule)
+                    name === (pendingId ?? focusModule)
                       ? "border-primary-500 bg-primary-50/40 dark:bg-primary-950/20"
                       : "border-border",
                   )}
                 >
                   <Checkbox
-                    checked={mod.name === (pendingId ?? focusModule)}
+                    checked={name === (pendingId ?? focusModule)}
                     disabled={isBusy}
                     className="mt-0.5 self-start"
                     onChange={(event) =>
-                      handleToggle(mod.name, event.target.checked)
+                      handleToggle(name, event.target.checked)
                     }
                     aria-label={t("settings.myModules.focusToggle", {
                       name: labels.name,
@@ -284,10 +292,8 @@ export function FocusModeSettings() {
                       </span>
                     }
                   />
-                  {failedId === mod.name && (
-                    <PreviewFailed
-                      onRetry={() => handleToggle(mod.name, true)}
-                    />
+                  {failedId === name && (
+                    <PreviewFailed onRetry={() => handleToggle(name, true)} />
                   )}
                 </li>
               );
@@ -306,7 +312,7 @@ export function FocusModeSettings() {
 
       {previewMutation.isError &&
         failedId &&
-        !standaloneModules.some((mod) => mod.name === failedId) && (
+        !listedNames.includes(failedId) && (
           <PreviewFailed onRetry={() => handleToggle(failedId, true)} />
         )}
 

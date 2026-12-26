@@ -36,14 +36,9 @@ from app.services.items.weight import (
     partial_package,
 )
 
-#: What a tracked field names on the product, where the two vocabularies do
-#: not say a field in the same words. A location's tracked-field toggles call
-#: the product's description "Notes" and its purchase price "Price" — the keys
-#: they store in ``context_schema`` — while the sheet names its columns after
-#: the product's own fields. Product code and Shelf / position already carry
-#: the product's key. Both spellings are taken for the same field; matching
-#: the tracked keys straight against the columns dropped the Description
-#: column from every sheet of an organization whose locations track Notes.
+#: Tracked-field keys that differ from the product's own: a location's
+#: ``context_schema`` stores "Notes" and "Price" under these, while the sheet
+#: names its columns after the product's fields.
 _TRACKED_FIELD_ALIASES = {'notes': 'description', 'price': 'purchase_price'}
 
 
@@ -61,10 +56,9 @@ def _org_currency(db: Session, organization_id: UUID | None) -> str:
 #: How many records one read of the export fetches.
 _PAGE_SIZE = 2_000
 
-#: Postgres plans a query read through a cursor for the first tenth of its
-#: rows unless told otherwise, and under a filter that sums stock per product
-#: ("running low") that plan takes several times as long to read them all.
-#: Local to the transaction.
+#: Postgres plans a cursor query for the first tenth of its rows unless told
+#: otherwise, which is several times slower for reading them all under the
+#: "running low" filter. Local to the transaction.
 _PLAN_FOR_EVERY_ROW = select(func.set_config('cursor_tuple_fraction', '1', True))
 
 
@@ -116,12 +110,9 @@ def _iter_items(
 ) -> Iterator[Item]:
     """The rows the list would show for the same filters, all pages at once.
 
-    Same builder as ``GET /items`` — the sheet a reader downloads from under
-    "Showing 1–50 of 102" holds those 102 rows, not the whole organization.
-    The records are read a page at a time, keyed on the id, and handed on
-    one by one: the export does not hold every record with its category,
-    template, shelf and unit in one list, which at 100 000 products would grow
-    the worker until the container killed it.
+    Read a page at a time, keyed on the id, and handed on one by one: holding
+    every record with its relations at once would exhaust the worker's memory
+    at 100 000 products.
     """
     query = _matching(
         select(Item)
@@ -156,19 +147,14 @@ def _active_field_keys(
 ) -> tuple[set[str], bool, dict[str, str]]:
     """Which tracking fields this export shows, and the header for each.
 
-       Keys come from the organisation's storage schemas and from the categories
-    of the exported items (: equipment locations carry empty schemas, so
-       location-only gating hid Price/description/weight from every equipment
-       export).
+    Keys come from the organization's storage schemas and from the categories
+    of the exported items, because equipment locations carry empty schemas.
 
-       One label per field key for the WHOLE sheet: a header taken from the row's
-       own category split the same field across two columns ("Status" for
-       categorised assets, "Equipment Status" for the rest), which broke
-       re-importing the sheet (audit 2026-08-16). Categories are visited in a
-       stable order so the chosen label does not depend on row order.
+    A field key has one label for the whole sheet, or a field would be split
+    across two columns and the sheet could not be imported again. Categories
+    are visited by name, so the label does not depend on row order.
     """
-    # Only the two JSONB schema columns are needed — avoid loading
-    # full StorageLocation rows (including nested relations).
+    # Only the two JSONB schema columns, not whole locations with relations.
     schema_rows = db.execute(
         select(
             StorageLocation.context_schema,
@@ -177,11 +163,8 @@ def _active_field_keys(
     ).all()
 
     active_keys: set[str] = set()
-    # The same rule the form reads a schema by: an empty context_schema is
-    # "no restriction", not "no fields". A location without one allows every
-    # field, so a key any exported item carries travels — a home with expiry
-    # dates on the list get a sheet with the column, so the round trip through
-    # that sheet keeps them.
+    # As on the form, an empty context_schema means "no restriction", not "no
+    # fields": any key an exported item carries then gets its column.
     unrestricted = False
     for context_schema, field_definitions in schema_rows:
         if context_schema:
@@ -210,9 +193,8 @@ def _active_field_keys(
 def _location_paths(db: Session, organization_id: UUID | None) -> dict[UUID, str]:
     """Every location of the organization by its full path, root first.
 
-    The arrow is the one the import reads a path by, so a sheet's Location
-    column names one place unambiguously — two locations called "Server Room"
-    are told apart by what they sit in — and still reads back.
+    The import reads a path by the same arrow, and two locations of one name
+    are told apart by what they sit in.
     """
     rows = db.execute(
         select(
@@ -245,8 +227,7 @@ def _cell_value(item: Item, key: str) -> object:
     if key == 'freeze_date':
         return (item.meta_data or {}).get('food', {}).get('freeze_date')
     if key == 'weight':
-        # Computed from the template's unit weight; the item carries none
-        # of its own (ADR-015).
+        # Computed from the template's unit weight (ADR-015).
         return item.total_weight
     return getattr(item, key, None)
 
@@ -270,8 +251,8 @@ def _meta_entries(
         elif k == 'equipment' and isinstance(v, dict):
             for eq_k, eq_v in v.items():
                 yield 'equipment', eq_k, eq_v
-        # The shelf a used-up record left is an internal id the application
-        # keeps to bring it back, not something a reader wrote.
+        # The shelf a used-up record left is the application's own id, not
+        # something a reader wrote.
         elif k not in ['off_enriched', 'nutrition_source', 'food', EMPTIED_FROM]:
             yield 'custom', k, v
 
@@ -281,11 +262,9 @@ def _meta_header(
 ) -> str:
     """The header of a ``meta_data`` column.
 
-    Equipment meta columns use the declared field labels (the same source
-    the import analyzer suggests) instead of raw database keys, so a sheet
-    can be re-imported without mapping. The mark of an opened package is the
-    application's own, not a field a person added, so it takes the screens'
-    word for it.
+    Equipment columns use the declared field labels, as the import analyzer
+    does, so a sheet can be imported again without mapping. The mark of an
+    opened package is the application's own and takes the screens' word.
     """
     if kind == 'nutrition':
         return f'Nutri: {key}'
@@ -305,10 +284,8 @@ def _meta_cell(value: object) -> object:
     return value
 
 
-#: What the list and the product page show about a product, so the sheet
-#: carries it whenever any exported row has a value — whatever the locations
-#: track. A location that tracks no notes still has products with a
-#: description on screen, and a copy of the catalogue that loses it is not one.
+#: Exported whenever any row has a value, whatever the locations track: the
+#: list and the product page show these for every product.
 _ALWAYS_WHEN_CARRIED = frozenset({'sku', 'min_quantity', 'description'})
 
 #: The columns every sheet has, first, as keys of the workbook's words.
@@ -324,9 +301,8 @@ _SYSTEM_COLS = (
     'recordId',
 )
 
-#: The columns the import wizard maps back onto a product. Everything else in
-#: the sheet is written for the reader and does not come back — the second
-#: sheet of the workbook says which is which.
+#: The columns the import wizard maps back onto a product. The rest are for
+#: the reader; the workbook's second sheet says which is which.
 _READ_BACK_ON_IMPORT = (
     'name',
     'quantity',
@@ -344,9 +320,9 @@ _READ_BACK_ON_IMPORT = (
     'purchasePrice',
 )
 
-#: The columns whose note says more than that: the verdict on import and the
-#: note. The two codes are read only when the reader asks for it, in the
-#: import wizard's update mode, where they say which record a row is about.
+#: The columns with a verdict and a note of their own. The label code and the
+#: record id are read only in the import wizard's update mode, where they say
+#: which record a row is about.
 _OWN_NOTES = {
     'labelCode': ('readInUpdate', 'labelCodeNote'),
     'recordId': ('readInUpdate', 'recordIdNote'),
@@ -380,9 +356,8 @@ def _read_me(
 class _Scan(NamedTuple):
     """What the exported records say about the sheet's shape.
 
-    The columns of the sheet depend on every record — a column exists when any
-    record carries a value for it — so the shape is known before the first row
-    is written.
+    A column exists when any record carries a value for it, so the shape has to
+    be known before the first row is written.
     """
 
     categories: Sequence[Category]
@@ -402,12 +377,10 @@ def _scan_records(
 ) -> _Scan:
     """Ask the database for the shape of the sheet, without loading the records.
 
-    Loading each record with its category, product card, shelf and unit is
-    most of the time an export takes, so it is done once, for the rows. Here a
-    record is its category, its ``meta_data`` (for the keys) and one answer
-    per flag; each flag asks in SQL what :func:`_cell_value` answers for one
-    record, and has to agree with it. All of it comes from one statement,
-    because a filter can cost seconds to evaluate.
+    Loading the records is most of an export's time, so it is done once, for
+    the rows. Each flag asks in SQL what :func:`_cell_value` answers for one
+    record and has to agree with it. One statement, because a filter can cost
+    seconds to evaluate.
     """
     # Aliases: a filter's own subquery over these tables must not correlate
     # with the joins made here.
@@ -571,24 +544,23 @@ def _sheet(
     user_storage_ids: list[UUID] | None = None,
     on_record: Callable[[], None] = _nothing,
 ) -> _Sheet:
-    """The sheet of the items, dynamically including active tracking fields.
+    """The sheet of the items, with the tracking fields that are in use.
 
-    ``filters`` are the list's own (``_apply_item_filters`` keywords), so the
-    sheet covers exactly the rows the list shows. ``enrichment`` carries rows
-    contributed by feature modules through :mod:`app.core.export_enrichers`
-    (e.g. equipment's "Assigned To") — Core renders them without knowing the
-    module. ``on_record`` hears every record as its row is read.
+    ``filters`` are the list's own (``_apply_item_filters`` keywords).
+    ``enrichment`` carries columns contributed by feature modules through
+    :mod:`app.core.export_enrichers` (equipment's "Assigned To").
+    ``on_record`` is called for every record as its row is read.
 
-    The rows are read when they are written, on *db*, so the sheet is written
-    before the session closes.
+    The rows are read on *db* while they are written, so the sheet has to be
+    written before the session closes.
     """
     org_currency = _org_currency(db, current_user.organization_id)
     filters = filters or {}
     lang = get_current_lang()
     words = workbook_words(lang)
     headers = dict(words['columns'])
-    # The same name the form and the import mapper use: it is a rate, not the
-    # invoice total for the quantity in the row beside it.
+    # A rate per unit, not the invoice total for the row's quantity; the form
+    # and the import mapper use the same name.
     headers['purchasePrice'] = f'{headers["purchasePrice"]} ({org_currency})'
 
     key_map = {
@@ -695,10 +667,9 @@ def export_items_to_xlsx(
 ) -> StreamingResponse:
     """The sheet of the items (:func:`_sheet`) as a downloadable workbook.
 
-    The workbook is written row by row to a temporary file and streamed back
-    from it, so the memory it takes does not depend on how many records the
-    sheet holds; a sheet that fills (a million rows) continues on the next
-    one (:func:`app.core.xlsx_export.rows_to_xlsx_response`).
+    Written row by row to a temporary file and streamed from it, so its memory
+    does not grow with the records. A sheet that fills (a million rows)
+    continues on the next (:func:`app.core.xlsx_export.rows_to_xlsx_response`).
     """
     sheet = _sheet(db, current_user, filters, enrichment, user_storage_ids)
     return rows_to_xlsx_response(
@@ -723,11 +694,10 @@ async def export_items_async(
     enrichment: dict[UUID, dict[str, object]],
     user_storage_ids: list[UUID] | None,
 ) -> StreamingResponse:
-    """:func:`export_items_to_xlsx`, written on a thread on a session of its own.
+    """:func:`export_items_to_xlsx`, on a thread and a session of its own.
 
-    Writing a sheet is Python from the first row to the last, a millisecond
-    a record; on the event loop it held every other request of the worker
-    for as long. On a thread the loop goes on answering them.
+    Writing a sheet is about a millisecond of Python a record, which on the
+    event loop would hold every other request of the worker.
     """
     return await run_sync_in_thread(
         lambda: _in_own_session(
@@ -749,17 +719,13 @@ def write_workbook_file(
     *,
     lang: Language = 'en',
 ) -> None:
-    """Write the workbook of an export job to *path*: the body of a process of its own.
+    """Write the workbook of an export job to *path*, in a process of its own.
 
-    Not a thread of the worker: writing the sheet is Python from the first
-    record to the last, and on a thread it still took the interpreter from
-    the event loop for most of that time, so the worker's other requests
-    answered several times slower until the sheet was done. A process runs
-    on its own interpreter, which has no request to read *lang*, the language
-    of the sheet's words, from. It loads the models the way a command does
-    (every module's tables, so the mappers resolve), reads on an engine of
-    its own at *database_url*, and adds one to *steps* (a shared integer)
-    for every record it reads for a row.
+    A process and not a thread, because a thread would take the interpreter
+    from the event loop for most of the writing. It has no request, so *lang*
+    is the language of the sheet's words. It loads every module's tables so
+    the mappers resolve, reads on its own engine at *database_url*, and adds
+    one to *steps* (a shared integer) for every record it reads for a row.
     """
     import shutil
 

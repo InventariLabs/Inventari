@@ -10,12 +10,39 @@ const FIELDS = [
   { name: "frozen_shelf_life_days", label: "shelfLife.frozen" },
 ] as const;
 
+/** The numbers the product already keeps. */
+export type StoredShelfLife = Partial<
+  Record<(typeof FIELDS)[number]["name"], number | null>
+> | null;
+
+/**
+ * Whether a product is asked how long it keeps. The question goes with the
+ * expiry date, stays for one filed under no category, and a number the product
+ * keeps or is being given is never hidden from the person who could correct it.
+ */
+export function asksShelfLife(
+  formData: Partial<
+    Record<"category_id" | (typeof FIELDS)[number]["name"], unknown>
+  >,
+  expiryOffered: boolean,
+  stored: StoredShelfLife | undefined,
+): boolean {
+  return (
+    expiryOffered ||
+    !formData.category_id ||
+    FIELDS.some(({ name }) => stored?.[name] != null || Boolean(formData[name]))
+  );
+}
+
 interface ShelfLifeSectionProps {
   formData: ItemFormData;
   onInputChange: (name: string, value: unknown) => void;
   /** The product is the shared catalogue's: how long it keeps is not this
    *  organization's to change, so the numbers are shown, not offered. */
   sharedProduct?: boolean;
+  /** Whether the form offers the product an expiry date. */
+  expiryOffered: boolean;
+  stored?: StoredShelfLife;
 }
 
 /**
@@ -29,8 +56,11 @@ export function ShelfLifeSection({
   formData,
   onInputChange,
   sharedProduct = false,
+  expiryOffered,
+  stored,
 }: ShelfLifeSectionProps) {
   const { t } = useTranslation("items");
+  if (!asksShelfLife(formData, expiryOffered, stored)) return null;
 
   return (
     <div className="space-y-3">

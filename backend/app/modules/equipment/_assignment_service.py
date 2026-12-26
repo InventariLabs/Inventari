@@ -24,8 +24,9 @@ from app.i18n.service import get_current_lang, get_error_message
 from ._approval_checkout import ensure_approval_covers_checkout
 from ._assets_service import get_asset_async
 from ._org_day import org_day, pin_org_day_end
+from ._returns import EquipmentReturnDTO, tell_return_async
 from ._unit_identity import audit_identity
-from .bulk_service import CHECKOUT_REFUSALS, row_error
+from .bulk_service import CHECKOUT_REFUSALS, checkout_block, row_error
 from .models import EquipmentAssignment
 from .my_assets_service import held_by_clause
 from .schemas import AssignmentCheckin, AssignmentCreate, AssignmentSchema
@@ -63,9 +64,9 @@ async def checkout(
     if not item:
         raise NotFoundException('item', lang)
 
-    equipment_ns = (item.meta_data or {}).get('equipment', {})
-    refusal = CHECKOUT_REFUSALS.get(equipment_ns.get('equipment_status'))
-    if refusal is not None:
+    block = checkout_block(item)
+    if block is not None:
+        refusal = CHECKOUT_REFUSALS[block]
         raise ConflictException(
             code=rejection_code(refusal), message=get_error_message(refusal, lang)
         )
@@ -250,6 +251,18 @@ async def checkin(
         raise ServiceRejectionError('storage_not_found')
 
     now = datetime.now(UTC)
+    await tell_return_async(
+        db,
+        org_id,
+        EquipmentReturnDTO(
+            assignment_id=assignment.id,
+            item_id=assignment.item_id,
+            returned_at=now,
+            condition=data.checkin_condition,
+            note=data.checkin_notes,
+        ),
+        user_id,
+    )
     assignment.checked_in_at = now
     assignment.checked_in_by = user_id
     assignment.checkin_notes = data.checkin_notes

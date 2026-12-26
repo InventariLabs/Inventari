@@ -42,17 +42,14 @@ from .schemas import (
 from .tax_rate_assignment_service import product_tax_rates_async
 from .work_item_service import UNASSIGNED, assemble_work_items_async
 
-# Read-only query endpoints split out of ``router.py`` to keep that file
-# under the 400-LOC lint limit. The ``require_module('warehouse')``
-# dependency is inherited from the parent ``router`` that includes this
-# sub-router (see ``router.include_router(query_router)``).
+# Read-only queries split from ``router.py`` for the line limit;
+# ``require_module('warehouse')`` is inherited from the parent router.
 query_router = APIRouter()
 
 #: The most tasks one request lists.
 _MAX_WORK_LIMIT = 1000
-#: How deep a filtered view looks into each source: all of it. A filter or a
-#: count made over a source's first rows would drop a column, a person or an
-#: overdue card that happens to lie past them, with no sign that it did.
+#: A filtered view reads every row of each source: filtering only the first rows would
+#: silently drop a column, person or overdue card.
 _EVERY_ROW = 2**31 - 1
 
 
@@ -131,20 +128,16 @@ async def get_documents_todo(
 ) -> DocumentsTodoResponse:
     """The floor's queue: inbound and outbound work, and what needs a decision.
 
-    Each side is one list with the work stage and next action derived from the
-    document's own sessions, picked quantities and packages, and the server's
-    total for that side. Each side pages on its own offset. The document
-    status stays what it is; the stage is how far the work has actually gone.
+    Each side lists documents with the work stage and next action (derived from their
+    sessions, picked quantities and packages; the document status is unchanged), its own
+    server total and offset.
 
-    ``decisions`` names the backorder drafts, the documents this person can
-    approve and the goods held in quarantine, each opening where the decision
-    is taken. Reading the queue confirms nothing.
+    ``decisions`` holds backorder drafts, documents this person can approve and goods in
+    quarantine. Reading the queue confirms nothing.
 
-    ``work_items`` is the same work as one list of tasks, joined by what the
-    documents do not hold: deliveries ordered but not yet received, planned
-    production and counts that have fallen due, the tasks added by hand and
-    the reader's own unfinished drafts, which only their author sees. Each
-    carries its assignee and the one action that moves it on.
+    ``work_items`` is the same work as one list of tasks, plus ordered deliveries not
+    yet received, planned production, due counts, hand-added tasks and the reader's own
+    unfinished drafts. Each carries its assignee and the action that moves it on.
     """
     page = work_limit or limit
     location_ids = (
@@ -269,12 +262,9 @@ async def list_documents_awaiting_my_approval(
 ) -> DocumentListResponse:
     """List documents the current user can act on (PENDING/IN_PROGRESS).
 
-    Powers the "To approve" submenu in the warehouse module — approvers
-    see only what they can act on without leaving the document context. The
-    same read fills To do's *Needs a decision* block, so one rule answers
-    both: the approvals module must be on, the reader must hold
-    ``approvals:approve`` and the open stage must name them. A disabled
-    module reads as an empty queue; a failed lookup is a 500.
+    For the "To approve" submenu and To do's *Needs a decision*: the approvals module
+    must be on, the reader must hold ``approvals:approve`` and be named by the open
+    stage. A disabled module reads as empty; a failed lookup is a 500.
     """
     documents, total = await awaiting_approval_documents_async(
         db, org_id, current_user, limit=limit, offset=offset
@@ -310,23 +300,16 @@ async def get_price_hint(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> PriceHintResponse:
-    """suggested unit price for a product on a document.
+    """Suggested unit price for a product on a document.
 
-    Chain: partner pricelist (purchase_orders module, when it is there) →
-    most recent priced purchase → nothing. Enables the "auto-suggest price"
-    step of value tracking without making the warehouse module depend on
-    the purchase_orders module being enabled.
-
-    Both prices are what the goods cost: a supplier's offer and what was
-    last paid. A delivery's line price is what the customer pays, and
-    nothing here knows that, so a delivery gets the rate of tax alone. A
-    document that takes goods into its own use (an internal issue) is
-    valued at cost and keeps the chain.
+    The partner's pricelist offer (when the purchase orders module is enabled), else the
+    most recent priced purchase, else nothing. These are costs: a delivery (customer
+    price) gets only the tax rate; an internal issue is valued at cost and keeps the
+    chain.
     """
     profile = await get_profile(db, org_id)
-    # The same rate the document itself will apply: the one the product or
-    # its category names, else the profile's explicit entry, else the
-    # country's standard rate when the profile states no opinion.
+    # The rate the document itself will apply: the product's or category's, else the
+    # profile's, else the country's.
     tax_rate = (await product_tax_rates_async(db, org_id, [template_id])).get(
         template_id
     )
@@ -337,14 +320,10 @@ async def get_price_hint(
 
     orders = await order_side_async(db, org_id) if partner_id is not None else None
     if partner_id is not None and orders is not None:
-        # A switched-off orders module is ``None`` above, and an empty
-        # pricelist is an empty list: what the lookup raises is a defect, and
-        # falling through to the last purchase would suggest another price.
-        # The offer this line can get: valid today, a quantity tier it
-        # reaches (a line with no quantity yet is one unit), the house
-        # currency before another. The cheapest number over the whole list
-        # named a tier the supplier would not charge and a price that had
-        # expired.
+        # A disabled orders module is ``None``; an error from the lookup is a defect,
+        # not a reason to fall back to another price. The offer must fit this line:
+        # valid today, its quantity tier reached (no quantity yet is one unit), house
+        # currency first.
         best = await orders.get_best_offer_for_partner_async(
             db,
             org_id,
@@ -467,11 +446,7 @@ async def export_document_register_csv(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> Response:
-    """The register as a file — the one way to get everything.
-
-    The paged register cannot serve this, so the export queries its own rows
-    and no limit touches it.
-    """
+    """The register of the asked range and filters as a file, unpaged."""
     csv_content = await get_register_csv(
         db=db,
         org_id=org_id,

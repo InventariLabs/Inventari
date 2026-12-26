@@ -6,9 +6,11 @@ from fastapi import APIRouter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
+from app.core.module_sdk import register_away_goods
 from app.core.modules import BaseModule
 from app.core.public_api import core_api
 
+from ._away_goods import away_goods_async
 from ._module_declarations import build_equipment_metadata
 
 
@@ -38,6 +40,10 @@ def _register_record_placement() -> None:
 
 
 _register_record_placement()
+
+
+# Tell Core which assets are out, so a count does not read them as missing.
+register_away_goods('equipment', away_goods_async)
 
 
 def _register_approval_target_summaries() -> None:

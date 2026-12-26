@@ -3,6 +3,7 @@ import type { WithServerDefaults } from "@/types/request";
 import type { ProductOption } from "@/modules/maker/api/products";
 
 export type BomLine = components["schemas"]["BoMLineRead"];
+export type MissingIngredient = components["schemas"]["MissingIngredient"];
 
 export type BomMoveRequest = components["schemas"]["BomMoveRequest"];
 
@@ -92,11 +93,14 @@ export type RunBatch = components["schemas"]["RunBatchRead"];
 
 /** What a product's card says for its label, and what its recipe adds. */
 export type LabelFacts = components["schemas"]["LabelFactsRead"];
+/** How one record of a product is filed: its category and its place. */
+export type LabelFiling = components["schemas"]["LabelFiling"];
 export type LabelFactsUpdate = components["schemas"]["LabelFactsUpdate"];
 
 /** A made product's label as one recipe computes it. */
 export type RecipeLabel = components["schemas"]["RecipeLabelRead"];
 export type LabelIngredient = components["schemas"]["LabelIngredient"];
+export type LabelUnchecked = components["schemas"]["LabelUnchecked"];
 export type LabelAllergen = components["schemas"]["LabelAllergen"];
 export type LabelNutrition = components["schemas"]["LabelNutrition"];
 

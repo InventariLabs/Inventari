@@ -2,19 +2,15 @@ import { api, getEveryPage } from "./client";
 import type { ModuleInfo } from "@/types";
 import type { components } from "@/types/api-generated";
 
-/** Generated schema (GET /modules/focus) — the contract lives in api-generated.ts. */
 export type FocusModeResponse = components["schemas"]["FocusModeResponse"];
 export type FocusModeDiff = components["schemas"]["FocusModeDiff"];
-/** Generated schema (GET /modules/{name}/enable-preview). */
 export type ModuleEnablePreview = components["schemas"]["ModuleEnablePreview"];
 
 type ModuleSettingsResponse = components["schemas"]["ModuleSettingsResponse"];
 
 /**
- * The settings response as the screens read it. The wire types
- * `settings_schema` as any JSON object; it is a JSON Schema document, and
- * this is the one place that says so — every other field comes from the
- * contract unchanged.
+ * The settings response as the screens read it: the wire types
+ * `settings_schema` as any JSON object, and it is a JSON Schema document.
  */
 export type ModuleSettings = Omit<ModuleSettingsResponse, "settings_schema"> & {
   settings_schema?: ModuleSettingsSchema | null;

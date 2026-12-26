@@ -1,11 +1,8 @@
 """Consumption (usage + disposal) read-model.
 
-Quantities come from ItemHistory, which records every such event whether or
-not the record has a product template — a use, a disposal, or a deletion whose
-reason means one of them (``outflows``). Values come from the valuation
-ledger, where an outflow is priced once, at the moment it happens, and never
-recomputed — see ``_outflow_value``. Domain-neutral: tracks how stock is used
-and wasted across food, equipment, and warehouse verticals.
+Quantities come from ItemHistory, which records every such event with or without
+a product template (``outflows``). Values come from the valuation ledger, which
+prices an outflow once, when it happens (``_outflow_value``).
 """
 
 from __future__ import annotations
@@ -41,9 +38,8 @@ from .waste import waste_report_async
 
 logger = get_logger(__name__)
 
-# What each history action is to this report. The query below is filtered to
-# these actions, deliberately derived from the mapping: widening the filter
-# must not widen what the mapping pretends to know.
+# The query is filtered to the mapping's actions, so widening the filter cannot
+# widen what the mapping claims to know.
 _KIND_OF_ACTION: dict[str, str] = {
     **dict.fromkeys(CONSUMPTION_ACTIONS, 'consumed'),
     **dict.fromkeys(DISPOSAL_ACTIONS, 'wasted'),
@@ -54,13 +50,10 @@ _QUERIED_ACTIONS: tuple[str, ...] = tuple(_KIND_OF_ACTION)
 def _top_ten(
     by_product: dict[str, dict[str, Any]], measure: str
 ) -> list[dict[str, Any]]:
-    """The ten products largest by *measure*; equal ones in the order of their names.
+    """The ten products largest by *measure*, ties broken by name.
 
-    The lines come out of a ``GROUP BY`` in no order of their own, so a
-    ranking by the figure alone left a tie at the tenth place to whatever
-    order the database returned them in, and the same window could name a
-    different tenth product on the next reading. The name is what the report
-    rolls records up by, so the figure and then the name is a total order.
+    The lines come out of a ``GROUP BY`` in no order, so without a total order
+    the tenth place could change between readings.
     """
     return sorted(
         by_product.values(),
@@ -69,12 +62,9 @@ def _top_ten(
 
 
 def _by_category(by_product: dict[str, dict[str, Any]]) -> list[CategoryConsumptionDTO]:
-    """The product lines rolled up per category, largest value first.
+    """The product lines rolled up per category, ranked by value, then name.
 
-    Ranked by value, then by name: a quantity summed over a category adds
-    kilograms to pieces, so only the value compares one category with
-    another. The quantity is still the sum the lines carry, as the contract
-    has it.
+    Only value compares categories: a summed quantity adds kilograms to pieces.
     """
     lines: dict[tuple[str, str | None], dict[str, Any]] = {}
     for product in by_product.values():
@@ -120,19 +110,15 @@ async def get_consumption_stats_async(
         )
 
     date_from = await org_window_start_async(db, organization_id, days)
-    # A vertical module's records stay out unless the organization shows
-    # module data, as they stay out of the products list.
+    # A vertical module's records stay out unless the organization shows module data.
     hidden = await hidden_module_tags_async(db, organization_id)
 
-    # Summed where the rows live: one line per record and kind, however many
-    # events the window holds. A use or a disposal says its quantity as
-    # ``qty``, a deletion as the quantity the record held; a row without it
-    # adds nothing but still counts as an event. ``->>`` reads it straight out
-    # of the JSON column, so nothing is parsed row by row in Python.
+    # One line per record and kind, summed in SQL. A use or disposal says its
+    # quantity as ``qty``, a deletion as what the record held; a row without it
+    # adds nothing but still counts as an event.
     #
-    # The organization filter is what lets the window ride
-    # ``ix_item_history_org_action_created``; the storage filter keeps the
-    # report to records that are on the organization's shelves.
+    # The organization filter lets the window use
+    # ``ix_item_history_org_action_created``.
     events = (
         select(
             outflow_action().label('action'),
@@ -174,10 +160,8 @@ async def get_consumption_stats_async(
         )
     ).all()
 
-    # The kind of a line is the mapping's to decide, not the WHERE clause's:
-    # the filter only spares the database the rows nobody asked about, so a
-    # line it lets through that the mapping cannot name is left out — and
-    # said so, or a new kind would vanish from the report unnoticed.
+    # The mapping, not the WHERE clause, decides a line's kind; one it cannot
+    # name is left out and logged.
     by_kind: dict[str, list[Any]] = {'consumed': [], 'wasted': []}
     skipped: dict[str, int] = {}
     for row in rows:
@@ -186,8 +170,8 @@ async def get_consumption_stats_async(
             skipped[row.action] = skipped.get(row.action, 0) + row.events
             continue
         if kind == 'wasted' and Decimal(str(row.quantity or 0)) <= 0:
-            # A write-off its undo reversed nets to nothing; it is not a
-            # disposal the report should name, nor an event it should count.
+            # A write-off its undo reversed nets to nothing: not a disposal to
+            # name or count.
             continue
         by_kind[kind].append(row)
     if skipped:
@@ -207,10 +191,8 @@ async def get_consumption_stats_async(
     ) -> tuple[dict[str, dict[str, Any]], Decimal, int]:
         """Roll the per-record lines up per product, with the ledger's value.
 
-        A record contributes its value once, on the first line that names
-        it: the ledger already summed every outflow that record had in the
-        window, and adding it per line would multiply it by the number of
-        vocabularies its events were written in.
+        A record's value is added once: the ledger already summed all its
+        outflows in the window, and it may appear on several lines.
         """
         by_product: dict[str, dict[str, Any]] = {}
         counted: set[Any] = set()
@@ -250,9 +232,8 @@ async def get_consumption_stats_async(
     total_events = consumed_events + wasted_events
     waste_event_rate = wasted_events / total_events if total_events > 0 else 0.0
 
-    # Zero and "no idea" are different answers. Before the ledger kept the
-    # value of an outflow there is nothing to read, and there is no honest way
-    # to reconstruct it — so say so instead of printing a confident 0.00.
+    # Zero and unknown differ: outflows from before the ledger kept their value
+    # cannot be priced.
     valued = await window_is_valued_async(db, organization_id, date_from)
 
     return ConsumptionStatsDTO(

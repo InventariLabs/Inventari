@@ -2,60 +2,34 @@
 /**
  * check-focus-reachability.mjs
  *
- * Single-module focus mode hides every module but the chosen one from the
- * navigation — but the hidden modules' routes STAY MOUNTED. The static
- * reachability gates (check-route-reachability, check-reachability) read
- * App.tsx and the module.ts files and cannot see runtime hiding, so a route
- * can be mounted, linked, and still unreachable for an organization that hid
- * its owner. The classic case: /inventory/labels (the label pool) and
- * /labels/scan/:code (the one entry a printed QR sticker has) once inventory
- * is hidden — a sticker that stops scanning is a broken physical artifact,
- * not a UI glitch.
+ * Focus mode hides other modules from the navigation but their routes stay
+ * mounted, which the static reachability gates cannot see: hiding inventory must
+ * not strand /inventory/labels or /labels/scan/:code (what a printed QR opens).
+ * Each `standalone` module's declaration (completeness enforced by
+ * standaloneGate.test.ts) is checked per route:
  *
- * What makes this checkable at all is the `standalone` declaration: a module
- * that may serve as the single focus module must account for every adoptable
- * core section ("adopt" / "renounce", enforced by standaloneGate.test.ts)
- * and name the core nav sections it keeps (`keepCoreNav`). This gate recomputes
- * reachability from that DECLARED configuration, per standalone module:
+ *   adopted     — under a section the module adopts.
+ *   renounced   — under a section it renounces (unreachable on purpose).
+ *   kept        — under a keepCoreNav section.
+ *   core-list   — under a core nav section it did not keep (empty keepCoreNav is
+ *                 a choice).
+ *   base        — the owner module's basePath: hiding it is what focus does.
+ *   UNACCOUNTED — anything else: the finding.
  *
- *   adopted     — route under a section the module adopts: the shell renders
- *                 it under the module's banner. Accounted for.
- *   renounced   — under a section the module renounces: declared
- *                 unreachable-on-purpose. Accounted for.
- *   kept        — under a keepCoreNav section that stays visible. Accounted.
- *   core-list   — under a core nav section the module did NOT keep: hidden by
- *                 the module's own declaration (an empty keepCoreNav is a
- *                 declared choice, not an oversight). Accounted.
- *   base        — the owner module's own basePath route (/inventory): hiding
- *                 the module's dashboard IS the act of focus. Accounted.
- *   UNACCOUNTED — anything else: a mounted core route no declaration covers.
- *                 This is the finding. It names the route, the owner module
- *                 whose hiding orphaned it, and the focus module that failed
- *                 to account for it.
+ * A prefix in CORE_SECTION_PATH_PREFIXES or KEEPABLE_CORE_NAV_PATHS that matches
+ * no mounted route is reported too.
  *
- * Drift is checked both ways: a prefix in CORE_SECTION_PATH_PREFIXES (or in
- * KEEPABLE_CORE_NAV_PATHS below) that no mounted route matches is a dead
- * claim — an adoption pointing at a deleted route — and is reported too.
- *
- * Scope is the routes focus-mode hiding can orphan: the routes of the core
- * modules that own the adoptable sections (SECTION_OWNERS below) plus static
- * App.tsx routes under /inventory or /labels. The owner set is hardcoded on
- * purpose: adding a new core surface that focus mode could orphan is the
- * deliberate act of extending it — the same philosophy as standaloneGate's
- * ADOPTABLE_CORE_SECTIONS. Optional modules (recipes, maker, …) hidden in
- * focus mode are out of scope: hiding them is the point of the mode and the
- * command palette still reaches them — the single-module-mode decision on
- * optional modules is exactly that: they stay reachable outside the
- * navigation, so flagging them would be noise.
+ * Scope: routes of SECTION_OWNERS (hardcoded, so extending it is deliberate) and
+ * static App.tsx routes under /inventory or /labels. Optional modules are out:
+ * hiding them is the point and the command palette reaches them.
  *
  * Modes:
  *   node check-focus-reachability.mjs                 # full report, exit 1
  *   node check-focus-reachability.mjs --baseline      # only NEW findings fail
  *   node check-focus-reachability.mjs --write-baseline  # snapshot current
  *
- * Baseline: frontend/scripts/focus-reachability-baseline.json
- * The goal is an EMPTY baseline — account for the route in the module's
- * standalone declaration (or remove the route), don't grandfather it.
+ * Baseline: frontend/scripts/focus-reachability-baseline.json. Keep it empty:
+ * account for the route in the standalone declaration, or remove it.
  */
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, join } from "node:path";
@@ -69,20 +43,13 @@ const APP_TSX = resolve(SRC, "App.tsx");
 const CORE_SECTIONS_TS = resolve(SRC, "lib/moduleRegistry/coreSections.ts");
 const BASELINE_PATH = resolve(ROOT, "scripts/focus-reachability-baseline.json");
 
-// The core modules whose routes focus-mode hiding can orphan — the owners of
-// the adoptable sections. inventory carries the /inventory/* sections;
-// spaces, stock_takes and stats host their sections in the inventory shell
-// (`ModuleRoute.shell`); printing owns the flat /labels/scan/:code a physical
-// QR sticker references.
+// Owners of the adoptable sections: spaces, stock_takes and stats host theirs in
+// the inventory shell (`ModuleRoute.shell`); printing owns /labels/scan/:code.
 const SECTION_OWNERS = ["inventory", "spaces", "stock_takes", "stats", "printing"];
 
-// Where each keepable core nav section lives in the route tree — the path map
-// for CoreNavSection ("items" | "storages" | "categories" | "stock" | "moves")
-// from moduleInterfaces.ts. It lives here, not in src/, because the shell
-// reads keepCoreNav as section names against inventory's moduleNav items and
-// never needs the route prefixes; this gate does. Keep it next to the
-// classification that depends on it, and match longest-prefix-first so
-// /inventory/stock-takes never falls into `stock`.
+// Route prefixes of each CoreNavSection (moduleInterfaces.ts); the shell only
+// needs the names. Matched longest-prefix-first, so /inventory/stock-takes never
+// falls into `stock`.
 const KEEPABLE_CORE_NAV_PATHS = {
   items: ["/inventory/items"],
   storages: ["/inventory/locations"],
@@ -92,16 +59,12 @@ const KEEPABLE_CORE_NAV_PATHS = {
 };
 
 // ---------------------------------------------------------------------------
-// Parsing helpers — copied from check-route-reachability.mjs. These are
-// single-file scripts with nothing exported between them; a copied 10-line
-// brace counter beats inventing a shared package for two gates.
+// Parsing helpers, copied from check-route-reachability.mjs.
 // ---------------------------------------------------------------------------
 
 /**
- * Contents of a `key: [ ... ]` / `key: { ... }` literal in a module file.
- * Brace counting rather than a parser: module.ts files are prettier-formatted
- * registration calls, and importing them would need a DOM, i18n and every
- * icon package the modules pull in.
+ * Contents of a `key: [ … ]` / `key: { … }` literal in a module file. Brace
+ * counting: importing module.ts would need a DOM and i18n.
  */
 export function sliceBlock(text, key) {
   const start = text.search(new RegExp(`^\\s*${key}:\\s*[[{]`, "m"));
@@ -110,10 +73,8 @@ export function sliceBlock(text, key) {
 }
 
 /**
- * Contents of an `export const NAME ... = { ... }` / `[ ... ]` literal.
- * Unlike sliceBlock the value is not directly after the key (a type
- * annotation sits in between), so the opening brace is the first one after
- * the name.
+ * Contents of an `export const NAME … = { … }` / `[ … ]` literal: the first
+ * brace after the name, past any type annotation.
  */
 export function sliceConst(text, name) {
   const start = text.search(new RegExp(`\\b${name}\\b`));
@@ -133,10 +94,8 @@ function sliceFrom(text, braceStart) {
   let depth = 0;
   for (let i = braceStart; i < text.length; i++) {
     const ch = text[i];
-    // Skip comments first: coreSections.ts documents its entries with `//`
-    // lines, and a lone backtick or apostrophe inside a comment (printing's,
-    // `/labels/scan/:code`) would otherwise be read as a string opener and
-    // swallow the rest of the file.
+    // Skip comments first: an apostrophe or backtick in one would open a
+    // string and swallow the rest.
     if (ch === "/" && text[i + 1] === "/") {
       while (i < text.length && text[i] !== "\n") i++;
       continue;
@@ -182,10 +141,8 @@ function stringsIn(block) {
 // ---------------------------------------------------------------------------
 
 /**
- * `CORE_SECTION_PATH_PREFIXES` from coreSections.ts, as
- * { section: [prefix, ...] }. Parsed, not imported: the module pulls in
- * lucide-react, and a gate that needs a bundler to read a map is a gate that
- * stops running the day an import breaks.
+ * `CORE_SECTION_PATH_PREFIXES` as { section: [prefix] }. Parsed, not imported:
+ * coreSections.ts pulls in lucide-react.
  */
 export function parseCoreSectionPrefixes(text) {
   const block = sliceConst(text, "CORE_SECTION_PATH_PREFIXES");
@@ -198,9 +155,7 @@ export function parseCoreSectionPrefixes(text) {
 }
 
 /**
- * A module's `standalone` declaration, or null when the module does not
- * declare one (most modules — only a focus candidate does).
- * Returns { coreSections: { section: "adopt"|"renounce" }, keepCoreNav: [] }.
+ * A module's `standalone` declaration ({ coreSections, keepCoreNav }), or null.
  */
 export function parseStandalone(text) {
   const block = sliceBlock(text, "standalone");
@@ -234,9 +189,8 @@ function moduleFiles() {
 // ---------------------------------------------------------------------------
 
 /**
- * The routes one owner module contributes, plus its basePath. Index entries
- * render AT the base path; the base path itself comes from moduleNav and is
- * classified on its own (`base`).
+ * The routes one owner module contributes, plus its basePath (from moduleNav,
+ * classified as `base`).
  */
 function readOwnerRoutes(name) {
   const file = ["module.ts", "module.tsx"]
@@ -246,9 +200,8 @@ function readOwnerRoutes(name) {
 }
 
 /**
- * The same, from a module file's source. Comments are blanked first: one
- * standing between two route entries would join them into one, and an index
- * entry would take its neighbours out of scope with it.
+ * The same, from source. Comments are blanked first: one between two entries
+ * would join them, and an index entry would drop its neighbours.
  */
 export function ownerRoutesIn(source, name) {
   const text = blankComments(source);
@@ -273,11 +226,8 @@ export function ownerRoutesIn(source, name) {
 }
 
 /**
- * Static App.tsx routes under /inventory or /labels. Redirect aliases are
- * skipped: a `<Navigate>` / `RedirectPreserving` route forwards to the real
- * route, which is classified on its own — flagging the forwarding address
- * would double-report the destination. (Today the only static route in these
- * trees is exactly such an alias: /labels → /inventory/labels.)
+ * Static App.tsx routes under /inventory or /labels. Redirects are skipped, as
+ * their destination is classified.
  */
 function readAppStaticRoutes() {
   const lines = readFileSync(APP_TSX, "utf8").split(/\r?\n/);
@@ -290,9 +240,7 @@ function readAppStaticRoutes() {
     }
     if (!lines[i].includes("<Route")) continue;
 
-    // Same tag-span scan as check-route-reachability's extractRoutes:
-    // prettier puts the closing `>`/`/>` of the ROUTE tag at the same
-    // indentation as `<Route`.
+    // The Route's `>`/`/>` is at the same indentation as `<Route` (prettier).
     let path = null;
     let isRedirect = false;
     const indent = lines[i].match(/^\s*/)[0].length;
@@ -330,11 +278,8 @@ function readAppStaticRoutes() {
 // ---------------------------------------------------------------------------
 
 /**
- * Every prefix a classification can come from, longest first, so a more
- * specific path always wins over a shallower one that happens to prefix it
- * (/inventory/stock-takes is `stock_takes`, never `stock`). `kind` says which
- * map the prefix came from: an adoptable section ("section") or a keepable
- * core nav section ("coreNav").
+ * Every classification prefix, longest first, so the more specific one wins.
+ * `kind`: "section" (adoptable) or "coreNav" (keepable).
  */
 export function buildPrefixTable(sectionPrefixes) {
   const entries = [];
@@ -350,9 +295,8 @@ export function buildPrefixTable(sectionPrefixes) {
 }
 
 /**
- * First table entry whose prefix covers the route, on a segment boundary —
- * without the boundary /inventory/stock would swallow a hypothetical
- * /inventory/stockade.
+ * First entry whose prefix covers the route on a segment boundary, so
+ * /inventory/stock does not take /inventory/stockade.
  */
 export function matchPrefix(route, table) {
   for (const entry of table) {
@@ -363,10 +307,7 @@ export function matchPrefix(route, table) {
   return null;
 }
 
-/**
- * Where one in-scope route stands under one focus module's declaration.
- * See the header for the meaning of each status.
- */
+/** One in-scope route under one focus declaration; statuses as in the header. */
 export function classifyRoute(route, { basePath, focus, table }) {
   if (basePath && route === basePath) return { status: "base" };
   const m = matchPrefix(route, table);
@@ -387,13 +328,9 @@ export function classifyRoute(route, { basePath, focus, table }) {
 }
 
 /**
- * Classify every in-scope route against every focus module, plus the drift
- * check: a prefix no mounted route matches is a dead claim (an adoption
- * pointing at a deleted route) and is reported as map drift.
- *
+ * Classifies every route against every focus module and reports dead prefixes.
  * scopeRoutes: [{ path, owner, isBase? }]; focusModules:
- * [{ name, coreSections, keepCoreNav }]. Returns
- * { perModule: Map<name, counts>, findings: [...] }.
+ * [{ name, coreSections, keepCoreNav }]; returns { perModule, findings }.
  */
 export function collectFindings(scopeRoutes, focusModules, table) {
   const perModule = new Map();
@@ -455,9 +392,8 @@ export function findingKey(f) {
 }
 
 /**
- * Split current findings against the baseline: only findings NOT in the
- * baseline fail the gate; baseline entries that no longer occur are reported
- * as fixed so the snapshot gets refreshed.
+ * Only findings not in the baseline fail; baseline entries gone are reported as
+ * fixed.
  */
 export function diffBaseline(findings, baselineKeys) {
   const baseline = new Set(baselineKeys);
@@ -472,8 +408,7 @@ export function diffBaseline(findings, baselineKeys) {
 // ---------------------------------------------------------------------------
 // Main
 //
-// Guarded so the module can be imported by its test without the CLI running
-// (and calling process.exit) as a side effect of the import.
+// Guarded so the test can import the module without running the CLI.
 // ---------------------------------------------------------------------------
 
 function main() {

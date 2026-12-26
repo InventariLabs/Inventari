@@ -186,6 +186,35 @@ describe("useCompleteStockTakeFlow", () => {
     expect(asked[0].message).not.toContain("overwrites");
   });
 
+  it("asks whether the place is empty when the list is", async () => {
+    const { result } = renderHook(
+      () => useCompleteStockTakeFlow("1", [], confirm),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.handleComplete();
+    });
+
+    await waitFor(() => expect(asked.length).toBe(1));
+    expect(asked[0].message).toContain("Is there really nothing here?");
+    expect(asked[0].message).not.toContain("No counted number differs");
+  });
+
+  it("does not call a list that has not loaded empty", async () => {
+    const { result } = renderHook(
+      () => useCompleteStockTakeFlow("1", undefined, confirm),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.handleComplete();
+    });
+
+    await waitFor(() => expect(asked.length).toBe(1));
+    expect(asked[0].message).not.toContain("Is there really nothing here?");
+  });
+
   it("counts a unit found away from its record among the changes", async () => {
     const moved = [
       { ...lines[0], expected_location_id: "shelf-1" },

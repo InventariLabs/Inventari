@@ -388,6 +388,13 @@
     "unitMustBeConvertible": "Zu {{unit}} passen nur die angebotenen Einheiten."
   },
   "composition": {
+    "missing": {
+      "title": "Fehlende Zutaten",
+      "explanation": "Sie sind mit keinem Produkt verknüpft. Deshalb werden sie weder vom Bestand abgebucht noch kalkuliert, und auf dem Etikett gelten ihre Allergene als ungeprüft. Verknüpfen Sie jede mit einem Produkt oder entfernen Sie sie.",
+      "link": "Mit Produkt verknüpfen",
+      "linkTitle": "„{{name}}“ mit einem Produkt verknüpfen",
+      "submit": "Verknüpfen"
+    },
     "ingredientsTitle": "Zutaten",
     "perBatchHint": "Mengen gelten pro Charge.",
     "perBatchShort": "pro Charge",
@@ -866,6 +873,7 @@
       "saveFailed": "Das Etikett konnte nicht gespeichert werden"
     },
     "tab": {
+      "leftOut": "In dieser Liste fehlen: {{names}}. Eine Zutatenliste wird erst gedruckt, wenn jede mit einem Produkt verknüpft oder entfernt ist.",
       "ingredients": "Zutaten, die schwerste zuerst",
       "noIngredients": "Diese Formel hat noch keine Zutaten.",
       "noAllergens": "Keine Zutatenkarte nennt ein Allergen.",

@@ -52,8 +52,7 @@ from app.services.storage._relocation import record_moved_location_async
 
 
 def _org_id(user: UserContextDTO) -> UUID:
-    """The caller's organization, asserted — every write path here has
-    already refused to run without one."""
+    """The caller's organization; every write path has already required one."""
     assert user.organization_id is not None
     return user.organization_id
 
@@ -81,12 +80,9 @@ async def _validate_parent_id(
 ) -> StorageLocation | None:
     """Validate a storage location's new parent and return it.
 
-    Checks, in order:
-    - the parent exists and belongs to the same organization (404),
-    - the parent is not the edited node itself (400),
-    - the parent is not archived (400): an archived place is off the lists
-      and hides its subtree, so filing a live place under it would strand it,
-    - the parent is not a descendant of the edited node (409 STORAGE_CYCLE).
+    Refused, in order: a parent outside the organization (404), the node
+    itself (400), an archived parent, which would strand the child (400), a
+    descendant of the node (409 STORAGE_CYCLE).
     """
     if parent_id is None:
         return None
@@ -105,14 +101,7 @@ async def _validate_parent_id(
 async def _parent_name(
     db: AsyncSession, organization_id: UUID | None, parent_id: UUID | None
 ) -> str | None:
-    """The name of the location above this one, or ``None`` when there is none.
-
-    ``Parent: 67d57628`` is eight characters of a UUID, which is not an answer
-    to "where did this go". Read here, in the same transaction as the write:
-    the parent is renamed later, and the journal is the record of what it was
-    called when the change was made. A row the caller has already read for
-    validation is in the session, so naming it costs no second query.
-    """
+    """The parent's name for the journal, which keeps it as it was called then."""
     if parent_id is None:
         return None
     parent = await db.get(StorageLocation, parent_id)
@@ -124,13 +113,9 @@ async def _parent_name(
 async def _storage_type_name(
     db: AsyncSession, storage_type_id: UUID | None
 ) -> str | None:
-    """The kind of place this is, or ``None`` when it has no type.
+    """The type's name for the journal, or ``None``.
 
-    ``Storage type: 4a2e2c4b`` is the same eight characters of a UUID as the
-    parent line beside it, read the same way and for the same reason: the type
-    is renamed later, and the journal says what it was called when the change
-    was made. Not scoped to the organization — the seeded system types carry
-    none, and every organization is meant to use them.
+    Not scoped to the organization: seeded system types carry none.
     """
     if storage_type_id is None:
         return None
@@ -141,11 +126,7 @@ async def _storage_type_name(
 async def _partner_name(
     db: AsyncSession, organization_id: UUID, partner_id: UUID | None
 ) -> str | None:
-    """The name of the partner a place stands at, or ``None`` at none.
-
-    Named in the journal for the reason the parent is: the partner is renamed
-    or removed later.
-    """
+    """The partner's name for the journal, or ``None``."""
     if partner_id is None:
         return None
     return cast(
@@ -187,14 +168,7 @@ async def _names_of_changed_links(
     changed: list[str],
     side: dict[str, object],
 ) -> dict[str, str | None]:
-    """The names a journal entry prints beside the links it changed, on one side.
-
-    A move is a change of parent, and ``parent_id`` alone does not say which
-    shelf the location left or which one it landed on; the type and the
-    partner are the same pair on the same row. Each name goes on the side it
-    belongs to, read before the change is written down: the old parent,
-    type or partner can be renamed or removed afterwards.
-    """
+    """Names to journal beside the changed links, on one side of the change."""
     names: dict[str, str | None] = {}
     if 'parent_id' in changed:
         names['parent_name'] = await _parent_name(
@@ -219,10 +193,8 @@ async def _check_short_code_unique(
 ) -> None:
     """Raise if the organization already uses this short code.
 
-    Scoped to the organization on purpose: the check spans only the
-    organization's rows, so a code taken by one tenant is not refused to the
-    others — and the refusal message ("another location") would confirm that a row exists
-    somewhere the caller cannot see.
+    Only the organization's rows are checked: refusing another tenant's code
+    would confirm that a row exists where the caller cannot see.
     """
     query = select(StorageLocation).where(
         StorageLocation.organization_id == organization_id,
@@ -231,9 +203,8 @@ async def _check_short_code_unique(
     if exclude_id is not None:
         query = query.where(StorageLocation.id != exclude_id)
     result = await db.scalars(query)
-    # A pool label's code counts too: a renumbered location's old sticker
-    # lives on as one, and a new location taking that code would make the
-    # old sticker name another shelf.
+    # A pool label's code counts too: a renumbered location's old sticker lives
+    # on as one, and reusing its code would make it name another shelf.
     label = await db.scalar(
         select(LabelPool.id).where(
             LabelPool.organization_id == organization_id,
@@ -259,11 +230,7 @@ async def _assert_storage_type_available(
 ) -> None:
     """Mine or global, and nothing else.
 
-    A foreign key is not a tenant boundary: looking the type up by primary
-    key alone accepted any UUID in the installation, another organization's
-    custom type included. The second half of the condition is equally
-    load-bearing -- the seeded system types carry no organization at all,
-    and every organization is meant to use them.
+    A foreign key is not a tenant boundary; system types carry no organization.
     """
     found = await db.scalars(
         select(StorageType).where(
@@ -293,11 +260,8 @@ async def create_storage(
     parent_id = storage_data.get('parent_id')
     parent = await _validate_parent_id(db, user.organization_id, None, parent_id)
 
-    # A location whose only address is inside a module's location belongs to
-    # that module's world for listing purposes: without the inheritance the
-    # child stayed on the general lists its parent dropped out of — an orphan
-    # that could not say where it lived. Only an absent tag is filled; one the
-    # caller (or an interceptor) set is their claim and always wins.
+    # A child of a module's location inherits its context tag, or it would stay
+    # on the general lists its parent is left out of. A tag already set wins.
     if parent is not None and not storage_data.get('context_tag'):
         if parent.context_tag:
             storage_data['context_tag'] = parent.context_tag
@@ -322,15 +286,11 @@ async def create_storage(
     storage = StorageLocation(**final_data)
     storage.organization_id = user.organization_id  # type: ignore[assignment]
     storage.created_by = user.id
-    # Anything created through the API is a real place. The virtual
-    # counterparts (consumption, loss, production) are seeded per
-    # organization straight through the model, so this path never needs to
-    # produce one — and a payload or an interceptor cannot smuggle one in.
+    # Overrides any payload or interceptor: virtual places are only seeded,
+    # straight through the model.
     storage.usage = LocationUsage.INTERNAL.value
     if storage.short_code:
-        # Client-supplied code. Without this the duplicate only surfaces as an
-        # IntegrityError from the unique constraint, i.e. a 500 on a request
-        # the caller could have been told about.
+        # The unique constraint alone would answer with a 500.
         await _check_short_code_unique(db, user.organization_id, storage.short_code)
     else:
         storage.short_code = await code_for_new_location_async(
@@ -363,9 +323,8 @@ async def create_storage(
             ),
         },
     )
-    # The commit is the caller's (request-scoped session, onboarding
-    # bundle, hierarchy chain — each owns its unit of work). The refresh
-    # stays: the caller reads back what the interceptors may have changed.
+    # No commit: the caller owns the unit of work. The refresh lets the caller
+    # read back what the interceptors may have changed.
     await db.refresh(storage)
     await event_bus.emit_transactional(
         db,
@@ -383,11 +342,9 @@ async def create_storage(
     return storage
 
 
-# The pair this module's journal keys come from: the update path builds its
-# `before` from the payload (`audited_fields` below), so every key it can
-# write is a field the schema and the model share. The snapshot-key exporter
-# reads this declaration (backend/scripts/export_audit_snapshot_keys.py); a
-# writer of the same shape declares its own pair beside its own loop.
+# The schema and model the update journal's keys come from, read by
+# backend/scripts/export_audit_snapshot_keys.py. A writer of the same shape
+# declares its own pair.
 AUDIT_PAYLOAD_SCHEMA = ('StorageLocationUpdate', 'StorageLocation')
 
 
@@ -402,18 +359,12 @@ async def update_storage(
     # What a change of parent means, not a field of the location: see
     # ``StorageLocationUpdate.relocation``.
     relocation = update_data.pop('relocation', None)
-    # Judged on the payload as it arrived, before any interceptor rewrites it.
-    # Flipping a shelf to a virtual usage takes its contents out of stock,
-    # reports, purchase suggestions and scan lookup, and the shelf itself out
-    # of the tree it was reached from — so the way back is gone too. Nothing
-    # in the app offers the change any more; this is the other bar on the
-    # same door.
+    # Judged before any interceptor rewrites the payload. A virtual usage would
+    # take the shelf and its contents out of stock, reports, suggestions, scan
+    # lookup and the tree, leaving no way back.
     if 'usage' in update_data and update_data['usage'] != storage.usage:
         raise FieldRejectionError('storage_usage_immutable', field='usage')
 
-    # The same rule as on create, and it was missing entirely here: the
-    # field went from the payload onto the model without so much as an
-    # existence check.
     if update_data.get('storage_type_id'):
         await _assert_storage_type_available(
             db, _org_id(user), update_data['storage_type_id']
@@ -440,10 +391,7 @@ async def update_storage(
         new_parent = await _validate_parent_id(
             db, user.organization_id, storage.id, new_parent_id
         )
-        # The same inheritance as on create: filing an untagged location into
-        # a module's subtree makes it that module's data, or the move would
-        # strand it on the general lists its new parent is hidden from. A tag
-        # the location already carries is never rewritten by a move.
+        # Inherited as on create. A move never rewrites a tag already carried.
         if (
             new_parent is not None
             and not storage.context_tag
@@ -476,15 +424,9 @@ async def update_storage(
                 flag_modified(storage, field)
     await _flush_under_the_name_rule(db, storage.name)
 
-    # A re-filing that changed nothing is not an event — the same rule the
-    # item update applies. A change of `usage` is the quiet, org-wide one
-    # (a virtual location stops counting into the stock the reader sees),
-    # and this entry is the trail it leaves.
+    # An update that changed nothing is not journalled.
     after = {f: getattr(storage, f) for f in audited_fields}
-    # A list, not a set: the order the fields were audited in decides the
-    # order the Detail column prints them, and a set has none — the same
-    # entry put its lines in a different order every time the page was
-    # opened, and the parent of a move is the line the reader came for.
+    # A list: its order is the order the Detail column prints the changes in.
     changed = [f for f in audited_fields if audit_key(before[f]) != audit_key(after[f])]
     if changed:
         before_values = {f: audit_value(before[f]) for f in changed}
@@ -545,12 +487,9 @@ async def archive_storage(
 ) -> StorageLocation:
     """Archive a location, optionally relocating its items first.
 
-    The flag lives in the existing JSONB ``settings`` (decision: no new Core
-    column). Items standing on the location itself are moved to
-    *move_items_to* when given; without a target, a location that still
-    holds items is rejected. The locations inside are not archived with it —
-    they stay active, so the stock on them stays where it is, and one of them
-    is a valid target for the stock of the archived location.
+    The flag is ``settings['archived']``. Items on the location itself move to
+    *move_items_to*; without it, a location that holds items is refused. Child
+    locations are not archived, keep their stock and are valid targets.
     """
     from app.models.item import Item
     from app.schemas.item import ItemMove
@@ -631,10 +570,8 @@ async def unarchive_storage(
 ) -> StorageLocation:
     """Put an archived location back on the lists, trees and pickers.
 
-    Archiving is where a location that may not be deleted is sent, so the
-    door has to open both ways — the only way back must not be an UPDATE
-    against the database. Restoring under a still-archived parent is
-    refused: the child would return to a branch that is not there.
+    Archiving is where an undeletable location goes, so there must be a way
+    back. Refused under a still-archived parent.
     """
     from app.services.storage._queries import get_storage_async
 
@@ -705,31 +642,23 @@ async def delete_storage(
     db: AsyncSession, storage: StorageLocation, user: UserContextDTO
 ) -> None:
     """Delete storage location after running interceptors."""
-    # Server-side guard: prevent deleting storage with records standing in it
-    # — at home, or checked out to it: a placement names the location the same
-    # way a home does, and a delete would leave the open assignment naming a
-    # row that is gone.
+    # No delete while records stand here, at home or checked out to it: an open
+    # assignment would name a row that is gone.
     from sqlalchemy import func
 
     from app.models.stock_move import StockMove
 
-    # Serialize DELETE with any concurrent stock_move INSERT for the same
-    # storage. Prevents TOCTOU where move_count check passes (no moves yet),
-    # but a concurrent item change inserts a StockMove between check and
-    # the DELETE, triggering the ck_stock_moves_at_least_one_location
-    # violation via the FK ON DELETE SET NULL cascade.
+    # The lock serializes deletes of this location only. A stock move inserted
+    # after the count below surfaces as the IntegrityError handled further down.
     await acquire_advisory_lock(db, f'storage_delete:{storage.id}')
 
     named = await item_counts_naming_locations_async(db, _org_id(user), [storage.id])
     if named.get(storage.id, 0) > 0:
         raise ConflictRejectionError('storage_delete_failed_items')
 
-    # Server-side guard: prevent deleting storage referenced by StockMove ledger.
-    # The FK on from_location_id / to_location_id uses ON DELETE SET NULL,
-    # which would nullify the column — but the ck_stock_moves_at_least_one_location
-    # CHECK constraint forbids both columns from being NULL simultaneously,
-    # so the cascading UPDATE fails. Reject deletion and require an explicit
-    # archival workflow before removing storages that participate in history.
+    # A location in the movement history is not deleted: the FKs are ON DELETE
+    # SET NULL, which breaks ck_stock_moves_at_least_one_location for a move
+    # with no other location. Archiving is the way out.
     move_count = await db.scalar(
         select(func.count())
         .select_from(StockMove)
@@ -745,17 +674,13 @@ async def delete_storage(
             count=move_count,
         )
 
-    # And the stock the register holds here. A live record on the location,
-    # or a reservation row promising its stock, with no movement naming the
-    # location would leave the register with the location, and no movement
-    # would say so.
+    # Nor one the register holds stock on (a live record or a reservation): the
+    # stock would leave with it, and no movement would say so.
     if await locations_holding_stock_async(db, _org_id(user), [storage.id]):
         raise ConflictRejectionError('storage_delete_blocked_by_stock')
 
-    # The children are lifted onto this place's level (below): one that bears
-    # the name of a place already standing there would meet it in the
-    # sibling-name index. Said here, naming the child, instead of as the
-    # index's violation.
+    # The children move up a level. A name clash there is refused here, naming
+    # the child, rather than as a violation of the sibling-name index.
     namesake = await _lifted_child_meeting_a_namesake(db, storage)
     if namesake is not None:
         raise ConflictRejectionError(
@@ -764,21 +689,16 @@ async def delete_storage(
             name=namesake,
         )
 
-    # Defense-in-depth: if a StockMove was concurrently inserted after our
-    # move_count check (despite the advisory lock, e.g. lock not held by
-    # the inserter), the FK SET NULL cascade may now violate the CHECK.
-    # Translate the IntegrityError into a retryable business-rule error
-    # instead of a 500. Modules must guard their own references via
-    # storage interceptors (run below, before any DELETE is attempted);
-    # any other constraint that still fires here gets a generic message
-    # naming it instead of a misleading stock-movement one.
+    # A movement can still arrive after the count above and violate the CHECK:
+    # answered as a retryable refusal, not a 500. Modules guard their own
+    # references with the before-delete interceptors; any other constraint is
+    # named in a generic refusal.
     from sqlalchemy.exc import IntegrityError
 
     context = build_module_context(db, user.organization_id, user)
     await interceptor_pipeline.run_before_storage_delete(storage.id, context)
 
-    # Written before the delete: the row the entry names is about to stop
-    # existing, and the journal is the only place its name survives.
+    # Journalled before the delete: afterwards only the journal has the name.
     await log_action_async(
         db,
         organization_id=_org_id(user),
@@ -794,19 +714,11 @@ async def delete_storage(
         },
     )
 
-    # The children are LIFTED, not orphaned: every confirmation in the
-    # application promises that the child locations move up a level, and the
-    # FK's ON DELETE SET NULL would otherwise send them all to the top of the
-    # tree — a rebuild nobody was told about. Reparenting first also leaves
-    # the cascade nothing to fire on. Grandchildren are not touched: they keep
-    # their own parent, which is the child that just moved.
-    #
-    # The lifted children land on the level the doomed row still stands on, so
-    # a child bearing the deleted row's own name would meet it in the sibling-
-    # name index — for a state the delete does not leave behind (one place of
-    # that name on the level). The doomed row therefore gives up its name
-    # first; the audit entry above already holds it. A child that meets a
-    # different, surviving sibling still collides, and that refusal is right.
+    # The children move up a level, as the confirmations promise; ON DELETE SET
+    # NULL would send them to the top of the tree. Grandchildren keep their
+    # parent. The doomed row gives up its name first (the journal holds it), or
+    # a child of the same name would collide with it; a child matching a
+    # surviving sibling still does, rightly.
     try:
         await db.execute(
             update(StorageLocation)
@@ -825,11 +737,9 @@ async def delete_storage(
         await db.delete(storage)
         await db.flush()
     except IntegrityError as exc:
-        # No rollback here: the transaction belongs to the caller, and a
-        # rollback would silently erase everything the caller wrote before
-        # asking for this delete — journal entries included. The failed
-        # flush has poisoned this transaction for further SQL, so the
-        # caller ends it; the request-scoped session rolls back on teardown.
+        # No rollback: the transaction is the caller's, and it would erase what
+        # the caller wrote, journal entries included. The failed flush has
+        # poisoned it, so the caller ends it.
         constraint = constraint_name_of(exc)
         if constraint == 'ck_stock_moves_at_least_one_location':
             raise ConflictRejectionError(
@@ -839,11 +749,7 @@ async def delete_storage(
             'storage_delete_blocked_by_references', constraint=constraint
         ) from exc
 
-    # One delete is the delete: the flush above already sent it, and a
-    # second call on a flushed-and-deleted instance only confuses the
-    # unit of work. The commit is the caller's: the request-scoped session
-    # commits once, on success, and a service that commits mid-flight
-    # slices the caller's unit of work in two.
+    # Flushed, not committed: the commit is the caller's.
     storage_id = storage.id
     await event_bus.emit_transactional(
         db,

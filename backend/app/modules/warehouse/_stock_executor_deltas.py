@@ -1,9 +1,7 @@
-"""Stock executor — signed-delta operations (correction + adjustment).
+"""Stock executor — signed-delta operations (correction and adjustment).
 
-Extracted from document_stock_executor.py to keep the dispatcher under
-the 400-LOC module guideline. Both apply a signed done_quantity delta as
-one movement pass (single named grain, post_movement_async) with the lot
-resolved from the document line.
+Both apply a signed done_quantity delta as one movement pass (single named grain,
+``post_movement_async``) with the lot resolved from the document line.
 """
 
 from __future__ import annotations
@@ -49,16 +47,11 @@ async def _move_delta_at(
 ) -> None:
     """Apply a signed delta to one location's stock, and record the move.
 
-    The movement and the records named on this pass have to agree about
-    direction, so the sign is read once, here, not separately in each branch:
-    a transfer correction's two sides and a plain one's.
-
-    A correction restates one named grain — the batch-less one too, when the
-    original line named no batch — and the movement takes exactly that
-    grain; a removal strategy would pick and could correct a batch the
-    original never touched. The first call of a transfer correction carries
-    the record posts, so the record is stated once, inside the stock's
-    locks.
+    The sign is read once, so movement and records agree on direction on both sides of a
+    transfer correction too. The movement takes exactly the named grain, batchless
+    included; a removal strategy could correct a batch the original never touched. The
+    first call of a transfer correction carries the record posts, so the record is
+    stated once, inside the stock's locks.
     """
     await core_api.stock.post_movement_async(
         db,
@@ -89,30 +82,18 @@ def _correction_landing_location(
 ) -> UUID | None:
     """Where a correction of *original_type* lands its delta.
 
-    Where the original happened, not where the record's shelf is now —
-    the correction rewrites what that original did, so it happens where the
-    original did it. The door that executed the original recorded that place
-    in ``executed_location_id``, and it is not always the document's location:
-    a receipt lands the goods with the record it tops up, and its own docstring
-    says so. Reading the document's target instead put a correction's stock on
-    a shelf the delivery never touched, and the reconciliation report named
-    drift nobody caused: that report pairs, per (card, shelf), the shelf the
-    records make against the movement ledger, so a delta landed elsewhere
-    moved the ledger without the record, and the record's shelf read 12
-    where it held 10.
-
-    The document's own location stays the answer for lines that record no
-    executed place (a dispatch or write-off pinned to no shelf, a transfer),
-    and for documents seeded before the column existed.
+    Where the original happened (``executed_location_id``), not where the record now
+    stands or the document's location: a receipt may top up a record elsewhere, and a
+    delta landed on another shelf drifts the reconciliation report. Lines with no
+    executed place (unpinned dispatch or write-off, transfer, older documents) fall back
+    to the document's location.
     """
     landed = original_line.executed_location_id if original_line else None
     if dt.is_receipt(original_type):
         return landed or doc.target_location_id or item_location
     if dt.is_dispatch(original_type) or dt.is_scrap(original_type):
-        # A write-off leaves by the shelf it recorded, else the one its
-        # document names. The record's own place is the wrong answer once it
-        # was emptied and filed under Consumed — a correction of it would
-        # credit a place stock does not stand in.
+        # A write-off leaves by its recorded shelf, else the document's: an emptied
+        # record filed under Consumed is the wrong place.
         return landed or doc.source_location_id or item_location
     return landed or item_location
 
@@ -120,11 +101,10 @@ def _correction_landing_location(
 async def _lock_what_the_lines_change(
     db: AsyncSession, doc: Document, original: Document, sign: int
 ) -> None:
-    """Lock the records of the lines that change stock, and the cost layers they draw.
+    """Lock the records of the lines that change stock, and the cost layers they draw,
+    together before the first line is read.
 
-    Together before the first line is read; each line's own request for its
-    record, and each removal's for its layers, is then answered from what is
-    held. A line that names no record is refused where it is walked.
+    A line naming no record is refused where it is walked.
     """
     changing = [line for line in doc.lines if line.done_quantity != Decimal('0')]
     await core_api.items.lock_records_async(
@@ -146,11 +126,8 @@ async def _lock_what_the_lines_change(
 def _refuse_a_record_left_below_zero(
     line: DocumentLine, held: Decimal, change: Decimal
 ) -> None:
-    """Refuse a correction that takes more off the line's record than it holds.
-
-    Names the product the way the screen does and states the quantities in the
-    screen's own shape; a record id means nothing to the person standing at
-    the goods.
+    """Refuse a correction that takes more off the line's record than it holds, naming
+    the product and quantities as the screen does.
     """
     if held + change >= 0:
         return
@@ -166,13 +143,9 @@ def _refuse_a_record_left_below_zero(
 async def require_correction_fits_records(db: AsyncSession, doc: Document) -> None:
     """Refuse, before the correction is numbered, a delta its records cannot take.
 
-    The completion asks the same question of the same records, but by then the
-    document has been confirmed and carries a number its author cannot
-    remove; asking at confirmation means a refused correction is still a
-    draft. Only the plan is known here, so a quantity entered at completion
-    is checked again there. The lines are weighed together, record by record:
-    two lines that restate the same record each fit it alone and together
-    may not.
+    At completion the document already carries a number, so asking at confirmation keeps
+    a refused correction a draft. A quantity entered at completion is checked again
+    there. Lines on the same record are weighed together.
     """
     if not doc.corrects_document_id:
         return
@@ -215,12 +188,9 @@ async def _correction_history_async(
 ) -> tuple[dict[str, str], bool]:
     """The history of a correction, and whether it restates a customer's return.
 
-    Correcting such a return buys nothing, whichever way it goes: its rows and
-    its layers are a return's.
+    Correcting such a return buys nothing: its rows and layers are a return's.
     """
-    # The same reason every other document door writes. A correction spells its
-    # own dict with the reason in it, so its quantity row sits beside the receipt
-    # rows that carry one.
+    # With a reason, like the receipt rows beside it in the history.
     history = {
         **_base_history(doc),
         'corrects_document_number': original.number,
@@ -242,11 +212,9 @@ async def execute_correction(
     unit_confirmed_over_template: bool = False,
 ) -> None:
     """Apply CORRECTION: signed delta against an original document's stock effect."""
-    # Corrections restate a single named grain on the movement pass, with
-    # the lot resolved from the original document line,
-    # so cross-lot FEFO/FIFO is not applied here. Acceptable for now because
-    # corrections target a specific known lot; revisit if corrections ever
-    # need to span multiple unlabeled lots.
+    # A correction restates a single named grain, the lot taken from the original line,
+    # so no cross-lot FEFO/FIFO; revisit if corrections must span several unlabeled
+    # lots.
     if not doc.corrects_document_id:
         raise ServiceRejectionError('document_correction_missing_original')
 
@@ -282,9 +250,8 @@ async def execute_correction(
             # of the original the correction leaves alone.
             continue
         if not line.item_id:
-            # This is refused rather than skipped with the zero deltas, so a
-            # correction cannot report itself applied while one of its lines
-            # moved nothing.
+            # Refused, not skipped like zero deltas, so a correction cannot report
+            # itself applied while a line moved nothing.
             raise ServiceRejectionError('document_correction_lines_reference_items')
 
         # name the product in the failure instead of echoing the raw
@@ -297,12 +264,8 @@ async def execute_correction(
         )
 
         stock_template_id = line.product_template_id or item.template_id
-        # A record that predates its card holds its stock outside the ledger,
-        # and this door's ledger writes were gated on the very id such a row
-        # does not have: the correction drifted off the record while the
-        # register read empty. The card comes first — the same adoption the
-        # receipt and the outbound doors run — and the block below treats the
-        # row as the carded stock it now is.
+        # A record that predates its card holds stock outside the ledger: adopt the card
+        # first, as receipt and outbound do.
         adopted = stock_template_id is None
         if adopted:
             stock_template_id = await _adopt_card_async(
@@ -315,11 +278,9 @@ async def execute_correction(
             )
             line.product_template_id = stock_template_id
             await db.flush()
-            # The card is the record's now, and so is the shelf it stands on:
-            # the count it already held was never in the register. The opening
-            # is posted at the record's home — the shelf the report counts the
-            # item side under — or, for a record that names none, where this
-            # correction is about to land its delta.
+            # The count already held was never in the register: post the opening at the
+            # record's home shelf (where the report counts it), else where this delta
+            # lands.
             await _post_opening_balance_async(
                 db,
                 doc,
@@ -334,10 +295,7 @@ async def execute_correction(
                     original_line=original_line,
                 ),
             )
-        # A correction inherits the unit of the line it corrects, and every
-        # other executor converts before it writes. This one did not, so
-        # taking back 500 g of a product kept in kilograms took back 500 kg —
-        # off the record and off the ledger at once.
+        # Convert to the stock unit, or 500 g of a kilogram product takes back 500 kg.
         delta = await core_api.uoms.to_stock_uom_async(
             db, doc.organization_id, stock_template_id, delta, line.uom_id
         )
@@ -346,10 +304,8 @@ async def execute_correction(
         new_qty = old_qty + effective_delta
 
         _refuse_a_record_left_below_zero(line, old_qty, effective_delta)
-        # The batch the line names — copied from the line it corrects — and
-        # without one the record's own: the record holds one batch, and a
-        # correction that names none would change the batch-less stock under
-        # a record that has one.
+        # The line's batch (copied from the corrected line), else the record's:
+        # otherwise batchless stock would change under a batched record.
         lot_id = (
             await _resolve_lot(db, doc, line, create_if_missing=False) or item.lot_id
         )
@@ -423,19 +379,11 @@ async def execute_correction(
             # (a transfer correction moves stock between locations, net zero).
             if not is_int:
                 if effective_delta > 0:
-                    # Goods coming back onto the shelf because a dispatch
-                    # was overstated come back at what they cost when they
-                    # left, which the reversal reads off the outflow. The
-                    # correction line carries the dispatch's sales price —
-                    # what the goods sold for, never what they cost — so a
-                    # dispatch-like original states no price at all here:
-                    # where it posted an outflow the reversal replaces that
-                    # price, and where it posted none (a record that had no
-                    # card when it was dispatched) the layer falls back to
-                    # the organization's rate instead of putting the margin
-                    # back on the shelf. A receipt corrected upwards is a
-                    # receipt being restated, and keeps its line's price,
-                    # restated per the stock unit the layer keeps.
+                    # Goods returning from an overstated dispatch come back at their
+                    # outflow cost, which the reversal reads. The line carries the sales
+                    # price, so a dispatch-like original states none; with no outflow
+                    # (no card at dispatch) the layer uses the organization's rate. A
+                    # receipt corrected upwards keeps its line's price, per stock unit.
                     unit_cost = (
                         _price_per_stock_unit(line, effective_delta)
                         if sign > 0
@@ -460,9 +408,8 @@ async def execute_correction(
                         stock_template_id,
                         abs(effective_delta),
                         document_line_id=line.id,
-                        # The goods go back off the delivery they came in on,
-                        # at that delivery's price — not off whichever layer
-                        # in the warehouse happens to be oldest.
+                        # Back off the delivery they came in on, at its price, not the
+                        # oldest layer.
                         reverses_line_id=line.corrects_line_id,
                     )
 
@@ -475,10 +422,8 @@ async def execute_adjustment(
     unit_confirmed_over_template: bool = False,
 ) -> None:
     """Apply ADJUSTMENT: positive/negative delta to item quantity at item's location."""
-    # Adjustments restate a single named grain on the movement pass, with
-    # the lot resolved from the document line.
-    # Acceptable because adjustments target a specific known lot; revisit
-    # if adjustments ever need to span multiple unlabeled lots.
+    # Adjustments restate a single named grain, lot from the line; revisit if they must
+    # span several unlabeled lots.
     for line in doc.lines:
         delta = line.done_quantity
         if delta == Decimal('0'):
@@ -490,12 +435,8 @@ async def execute_adjustment(
         item = await _get_item_or_raise(db, doc.organization_id, line.item_id)
 
         stock_template_id = line.product_template_id or item.template_id
-        # A record that predates its card holds its stock outside the ledger,
-        # and this door's ledger writes were gated on the very id such a row
-        # does not have: the count drifted off the record while the register
-        # read empty. The card comes first — the same adoption the receipt and
-        # the outbound doors run — and the block below treats the row as the
-        # carded stock it now is.
+        # A record that predates its card holds stock outside the ledger: adopt the card
+        # first, as receipt and outbound do.
         adopted = stock_template_id is None
         if adopted:
             stock_template_id = await _adopt_card_async(
@@ -508,10 +449,8 @@ async def execute_adjustment(
             )
             line.product_template_id = stock_template_id
             await db.flush()
-            # The card is the record's now, and so is the shelf it stands on:
-            # the count it already held was never in the register. The opening
-            # is posted on the very shelf the delta below lands on, so the
-            # pair (card, location) keeps saying one number.
+            # Post the opening on the shelf the delta lands on, so (card, location)
+            # keeps one number.
             await _post_opening_balance_async(
                 db,
                 doc,
@@ -566,10 +505,7 @@ async def execute_adjustment(
                 owner_id=item.owner_id,
                 record_posts=record_posts,
             )
-            # Keep the StockValuationLayer consistent with the stock change.
-            # Without this, ADJUSTMENT moved the stock while SVL stayed
-            # frozen, corrupting the valuation (understated on positive
-            # adjustment, unconsumed layers on negative adjustment).
+            # Keep StockValuationLayer consistent with the stock change.
             if delta > 0:
                 if line.unit_price is not None:
                     await core_api.valuation.record_receipt_async(

@@ -71,6 +71,7 @@ const money = {
   shipped_gross: "61.50",
   owed_now: "61.50",
   balance_to_return: "0.00",
+  rest_to_pay: "0.00",
   payment_state: "unpaid",
   due_on: null,
 };
@@ -869,6 +870,59 @@ describe("an order", () => {
       "/sales/orders/:id",
     );
     await screen.findByText("Raspberry syrup");
+    expect(
+      screen.queryByRole("button", { name: "Download confirmation (PDF)" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("gives a reader the confirmation beside the order's title", async () => {
+    signInWith(["sales:read"]);
+    let asked = 0;
+    server.use(
+      http.get("/api/v1/sales/orders/:id/pdf", () => {
+        asked += 1;
+        return new HttpResponse("%PDF-1.7");
+      }),
+    );
+    const user = renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    const button = await screen.findByRole("button", {
+      name: "Download confirmation (PDF)",
+    });
+    const invoice = screen.getByRole("heading", { name: "Invoice" });
+    expect(invoice.compareDocumentPosition(button)).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
+    );
+    // What changes the order stays away from somebody who may only read.
+    expect(
+      screen.queryByRole("button", { name: "Edit details" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(button);
+    await waitFor(() => expect(asked).toBe(1));
+  });
+
+  it("offers no confirmation PDF for an offer nobody accepted yet", async () => {
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          status: "OFFER",
+          shipping_state: "offer",
+          documents: [],
+          invoice_records: [],
+        }),
+      ),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    await screen.findByRole("button", { name: "Confirm" });
     expect(
       screen.queryByRole("button", { name: "Download confirmation (PDF)" }),
     ).not.toBeInTheDocument();
@@ -3356,6 +3410,68 @@ describe("an order on a phone", () => {
     expect(details.queryByText("Delivery address")).toBeNull();
     await user.click(details.getByRole("button", { name: /empty fields/ }));
     expect(details.getByText("Delivery address")).toBeInTheDocument();
+  });
+});
+
+describe("marking an order as paid", () => {
+  const serveOrder = (changes: Record<string, unknown>) =>
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({ ...order, documents: [], ...changes }),
+      ),
+    );
+  const open = () =>
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+  const due = { money: { ...money, rest_to_pay: "61.50" } };
+
+  it.each(["desktop", "phone"])(
+    "takes one press on a %s and sends no amount",
+    async (screenKind) => {
+      if (screenKind === "phone") mockPhoneViewport();
+      let sent: unknown;
+      serveOrder(due);
+      server.use(
+        http.post("/api/v1/sales/orders/:id/mark-paid", async ({ request }) => {
+          sent = await request.json();
+          return HttpResponse.json({}, { status: 201 });
+        }),
+      );
+      const user = open();
+
+      await user.click(
+        await screen.findByRole("button", { name: "Mark as paid" }),
+      );
+
+      await waitFor(() => expect(sent).toEqual({ version: order.version }));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    },
+  );
+
+  it.each<[string, Record<string, unknown>, string[]]>([
+    [
+      "nothing is missing",
+      { money: { ...money, rest_to_pay: "0.00" } },
+      ["sales:read", "sales:write"],
+    ],
+    [
+      "the order is still an offer",
+      { ...due, status: "OFFER", shipping_state: "offer" },
+      ["sales:read", "sales:write"],
+    ],
+    ["the reader may only look", due, ["sales:read"]],
+  ])("is not offered when %s", async (_, changes, permissions) => {
+    signInWith(permissions);
+    serveOrder(changes);
+    open();
+
+    await screen.findByText("Cafe Rose");
+    expect(
+      screen.queryByRole("button", { name: "Mark as paid" }),
+    ).not.toBeInTheDocument();
   });
 });
 

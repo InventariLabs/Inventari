@@ -54,9 +54,8 @@ class InventoryPeriod(CoreModelBase):
 
     __tablename__ = 'inventory_periods'
     __table_args__ = (
-        # one period row per (org, year, month). Uniqueness is a hard constraint,
-        # not only an advisory lock, so a race or a bypassed code path cannot
-        # create duplicate closure rows.
+        # Enforced by the database, not only an advisory lock: a race or a
+        # bypassing code path must not create duplicate closure rows.
         UniqueConstraint(
             'organization_id',
             'year',
@@ -90,11 +89,7 @@ class InventoryPeriod(CoreModelBase):
 
 
 class ExtraCostKind(StrEnum):
-    """What the extra invoice was for.
-
-    Countable, unlike a note. The four cover what a small importer actually
-    receives; anything else is OTHER with a note beside it.
-    """
+    """What the extra invoice was for; anything else is OTHER, with a note."""
 
     FREIGHT = 'freight'
     DUTY = 'duty'
@@ -105,11 +100,8 @@ class ExtraCostKind(StrEnum):
 class ExtraCostAllocation(StrEnum):
     """How one invoice is spread over the goods it arrived with.
 
-    ``VALUE`` is the default because a shipment is usually charged in
-    proportion to what it is worth; ``WEIGHT`` is what a haulier actually
-    bills for; ``QUANTITY`` is the fallback that works when nobody typed a
-    price — such a line has an unknown cost basis, and a share of a total of
-    zero is a division by zero, not a cost.
+    ``VALUE`` is the default, ``WEIGHT`` is what a haulier bills by, and
+    ``QUANTITY`` works even when nobody typed a price.
     """
 
     VALUE = 'value'
@@ -120,15 +112,9 @@ class ExtraCostAllocation(StrEnum):
 class DocumentExtraCost(CoreModelBase):
     """Freight, duty or insurance that belongs in the value of a receipt.
 
-    Without these the shelf is worth what the supplier invoiced and nothing
-    else, so every margin computed from it is wrong by the cost of getting
-    the goods there — the single most common reason a warehouse's stock value
-    disagrees with its accounts.
-
-    Accepted only while the receipt is unposted. Once the layers are written
-    the goods may already have left, and there is nothing left to charge:
-    spreading the invoice over what remains needs a general ledger to absorb
-    the rest, and this product deliberately has none.
+    Accepted only while the receipt is unposted: afterwards the goods may have
+    left, and absorbing the rest would need a general ledger, which this product
+    deliberately lacks.
     """
 
     __tablename__ = 'document_extra_costs'
@@ -165,16 +151,10 @@ class DocumentExtraCost(CoreModelBase):
 
 
 class DocumentCostVariance(CoreModelBase):
-    """A cost of a delivery that did not reach any product.
+    """A cost of a delivery that reached no product, such as a late freight bill.
 
-    A freight bill that arrives after the receipt is posted has nowhere to go:
-    the layers are written and the goods may have left. The number is still a
-    fact about the delivery, so it is kept here, with its reason, and reported.
-
-    It is deliberately not part of any stock value: no report adds it to the
-    shelf, and it has no counter-account, no double entry and no chart of
-    accounts. Systems with a general ledger book the same figure to a price
-    variance account; this product records the figure itself.
+    Kept with its reason and reported, but part of no stock value: there is no
+    ledger to book it to.
     """
 
     __tablename__ = 'document_cost_variances'
@@ -214,16 +194,9 @@ class DocumentCostVariance(CoreModelBase):
 class DocumentNumberSequence(CoreModelBase):
     """The counter behind one numbering prefix, which only ever goes up.
 
-    The next number comes from a counter that only goes up, not from a scan of
-    the numbers already taken. A register is not a counter, and a draft deleted
-    the same afternoon leaves no number behind for the next document. A
-    number that identifies two documents in the same year is the one thing a
-    register may not do, and it is why Odoo (``ir.sequence``) and ERPNext
-    (Naming Series) both keep a stored counter rather than a maximum.
-
-    One row per prefix, and the prefix already carries the type and the
-    period, so a new year starts a new count on its own. ``next_value`` is the
-    number the next document will be given.
+    Not the maximum of the numbers taken: a deleted draft's number would be given
+    again. The prefix carries type and period, so a new year starts its own
+    count. ``next_value`` is the number the next document gets.
     """
 
     __tablename__ = 'document_number_sequences'

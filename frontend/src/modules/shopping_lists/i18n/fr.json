@@ -59,7 +59,8 @@
     "toBuyCount_other": "{{count}} à acheter",
     "purchasedCount_one": "{{count}} acheté",
     "purchasedCount_other": "{{count}} achetés",
-    "markPurchasedNamed": "Marquer comme acheté : {{name}}"
+    "purchasedNamed": "Acheté : {{name}}",
+    "toBuyNamed": "À acheter : {{name}}"
   },
   "addItem": {
     "title": "Ajouter à la liste",

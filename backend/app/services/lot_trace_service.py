@@ -1,19 +1,13 @@
 """A batch's trace for a recall: one step back, one step forward.
 
-EU 178/2002 Art. 18 asks every food business to name the immediate supplier
-and the immediate customer of what it handled, with quantities and dates.
-Every fact is in the ledger already — each movement of a batch carries its
-date, quantity and source — and the lot page does the adding up rather than
-leaving the raw rows to the reader.
+EU 178/2002 Art. 18 asks a food business to name the immediate supplier and
+customer of what it handled, with quantities and dates.
 
-The trace reads the ledger by source instead of by row. Every movement of the
-batch under one reference nets into one entry, in or out; movements between
-two shelves are left out, because the goods never left the house. The module
-that wrote a source names it (``app.core.lot_trace``): the document number,
-the partner. A source that transforms — a production run that consumed the
-batch and made another — is followed to the batch it made, and that batch's
-own trace is appended, so a recall of an ingredient reaches the customers of
-the product made from it.
+The ledger is read by source: a batch's movements under one reference net into
+one entry, in or out, and shelf-to-shelf moves are left out. The module that
+wrote a source names it (``app.core.lot_trace``). A source that transforms, like
+a production run, is followed to the batch it made, so a recall of an
+ingredient reaches the customers of the product made from it.
 """
 
 from __future__ import annotations
@@ -25,7 +19,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import case, func, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import (
@@ -43,18 +37,15 @@ from app.models.stock_move import StockMove, StockMoveReferenceType
 from app.models.uom import Uom
 from app.services.pdf_utils import format_partner_address
 
-#: How many batches one trace walks before it stops and says so. A run that
-#: fans one ingredient batch out into hundreds of products is a report of its
-#: own, not a page.
+#: Batches one trace walks before it reports ``truncated``; a wider fan-out is
+#: a report of its own, not a page.
 MAX_TRACED_LOTS = 50
 
 _IN = 'in'
 _OUT = 'out'
 
-#: What the export's Source column says, in the words the stock ledger's
-#: screen uses. The sheet is handed to an inspector, so it says "Production",
-#: not the ledger's ``maker_production``; a source this build does not name
-#: prints as the ledger wrote it rather than as a blank cell.
+#: The export's Source column, in the words of the stock ledger's screen; a
+#: source not named here prints as the ledger wrote it, not as a blank cell.
 _SOURCE_WORDS = {
     'document': 'Document',
     'item': 'By hand',
@@ -116,22 +107,29 @@ async def _lot_headers_async(
 async def _net_by_reference_async(
     db: AsyncSession, organization_id: UUID, lot_id: UUID
 ) -> dict[_Ref, tuple[Decimal, datetime]]:
-    """Every source of the batch's crossings, with its net quantity and date.
+    """Net quantity and last date per source; positive is in, negative is out.
 
-    Positive is in, negative is out. A source that nets to nothing — a run
-    undone, a receipt corrected away under its own reference — is dropped.
+    A source that nets to nothing (a run undone, a receipt corrected away) is
+    dropped.
     """
-    # A deletion and its restore are the record's own changes: they net with
-    # the rest of what was done to it by hand, so a record deleted and brought
-    # back leaves no line and no customer.
+    # A deletion, a restore, a correction and what an import changed on an
+    # existing record (an import movement with a reason) are the record's own
+    # changes: they net with what was done to it by hand, so a record deleted
+    # and brought back leaves no line and no customer.
     kind = case(
         (
-            StockMove.reference_type.in_(
-                (
-                    StockMoveReferenceType.ITEM_DELETION,
-                    StockMoveReferenceType.ITEM_RESTORE,
-                    StockMoveReferenceType.CORRECTION,
-                )
+            or_(
+                StockMove.reference_type.in_(
+                    (
+                        StockMoveReferenceType.ITEM_DELETION,
+                        StockMoveReferenceType.ITEM_RESTORE,
+                        StockMoveReferenceType.CORRECTION,
+                    )
+                ),
+                and_(
+                    StockMove.reference_type == StockMoveReferenceType.IMPORT,
+                    StockMove.reason.is_not(None),
+                ),
             ),
             StockMoveReferenceType.ITEM.value,
         ),
@@ -371,10 +369,8 @@ async def trace_lot_async(
 def trace_to_export_frame(trace: LotTraceDTO, tz: Any) -> Any:
     """The trace as one sheet: a row per crossing, in the batch's order.
 
-    One flat table rather than a sheet per batch: an inspector filters and
-    sums a column, and every row says which batch and product it is about.
-    Dates go out in the reader's clock without an offset, the way the
-    ledger's export does (Excel refuses an aware datetime).
+    One flat table, so an inspector can filter and sum a column. Dates are in
+    the reader's clock without an offset: Excel refuses an aware datetime.
     """
     import pandas as pd
 

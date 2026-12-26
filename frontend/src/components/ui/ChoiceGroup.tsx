@@ -2,6 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "./Button";
 import { FIELD_LABEL_CLASS, RequiredStar } from "./fieldLabel";
+import { HelpField } from "./HelpField";
 
 export interface ChoiceOption {
   id: string;
@@ -22,6 +23,8 @@ export interface ChoiceGroupProps {
   label: string;
   /** Sits under the label, before the options — a sentence, not a tooltip. */
   hint?: string;
+  /** A sentence behind a "?" beside the label, for a question few meet. */
+  help?: string;
   options: ChoiceOption[];
   value: string;
   onChange: (id: string) => void;
@@ -77,6 +80,7 @@ const UNSELECTED = "border-border text-on-secondary hover:border-primary-400";
 export function ChoiceGroup({
   label,
   hint,
+  help,
   options,
   value,
   onChange,
@@ -109,12 +113,8 @@ export function ChoiceGroup({
     radios?.[next]?.focus();
   };
 
-  return (
-    <div className={cn("w-full space-y-1.5", className)}>
-      <p id={labelId} className={FIELD_LABEL_CLASS}>
-        {label}
-        {required && <RequiredStar />}
-      </p>
+  const body = (
+    <>
       {hint && <p className="text-xs text-on-muted">{hint}</p>}
       <div
         ref={groupRef}
@@ -185,6 +185,30 @@ export function ChoiceGroup({
           {error}
         </p>
       )}
+    </>
+  );
+
+  if (help) {
+    return (
+      <HelpField
+        label={label}
+        help={help}
+        labelId={labelId}
+        required={required}
+        className={className}
+      >
+        {body}
+      </HelpField>
+    );
+  }
+
+  return (
+    <div className={cn("w-full space-y-1.5", className)}>
+      <p id={labelId} className={FIELD_LABEL_CLASS}>
+        {label}
+        {required && <RequiredStar />}
+      </p>
+      {body}
     </div>
   );
 }

@@ -1,26 +1,12 @@
-"""Single-module focus mode — enter, leave, and preview.
+"""Single-module focus mode: enter, leave and preview.
 
-An organization can focus on one module: the workspace narrows to that module
-and what it needs, and everything else steps back. The mode is carried by two
-columns on the organization — ``focus_module`` (the choice, or NULL outside the
-mode) and ``pre_focus_enabled_modules`` (the enabled set captured on entry).
-
-The heavy lifting reuses the profile-switch planner rather than growing a
-parallel machine: focusing on a module is planned exactly like switching to a
-profile whose ``default_modules`` is the focus choice and its declared
-background providers. The planner's dependency
-closure adds what the module requires, its reverse cascade and per-module
-reasons say what switches off and why, and its validation rejects a target the
-organization has no right to. What is different from a profile switch:
-
-* nothing is seeded and no module settings are overwritten — focus changes
-  which modules are on, not what they contain,
-* leaving restores the snapshot taken on entry — the state before the choice,
-  not the active profile's defaults — plus the focus module and what it needs,
-  and ``active_profile_id`` is never touched, so the profile survives the mode
-  unchanged. The focus module stays on because it is the one the organization
-  chose: entered at onboarding the snapshot predates it, and restoring that
-  alone would switch it off.
+The choice is ``organization.focus_module`` (NULL outside the mode), and the set
+enabled on entry is kept in ``pre_focus_enabled_modules``. Focusing is planned
+like a switch to a profile of the choice and its background providers
+(requirements added, dependants switched off, a target the organization has no
+right to refused), but nothing is seeded, no module settings are overwritten and
+``active_profile_id`` is never touched. Leaving restores the snapshot, not the
+profile's defaults, plus the focus module and what it needs.
 """
 
 from __future__ import annotations
@@ -67,12 +53,9 @@ logger = logging.getLogger(__name__)
 async def load_org_for_focus_async(
     db: AsyncSession, organization_id: UUID
 ) -> Organization | None:
-    """The organization row with the deferred focus columns eager-loaded.
+    """The organization with its deferred focus columns loaded.
 
-    ``focus_module``, ``pre_focus_enabled_modules`` and ``active_profile_id``
-    are deferred on the model; reading any of them after the load would fire a
-    lazy SELECT outside the greenlet, so the query undeferred them up front.
-    The API layer hands the id down rather than touching the model itself.
+    Reading them later would fire a lazy SELECT outside the greenlet.
     """
     return (
         await db.execute(
@@ -97,19 +80,16 @@ class FocusModeError(CodedConflictError):
 
 
 class FocusModeApplyError(RuntimeError):
-    """Raised when entering or leaving focus mode fails mid-apply.
+    """Entering or leaving focus mode failed mid-apply.
 
-    The apply ran in a savepoint, rolled back when this is raised; what the
-    caller wrote before asking still stands, and its fate is the caller's.
+    The apply's savepoint is rolled back; what the caller wrote earlier stands.
     """
 
 
 def _focus_profile(focus_module: str) -> ProductProfile:
-    """A synthetic profile containing the focus choice and background providers.
+    """The focus choice and its background providers as a profile for the planner.
 
-    Feeding this to the planner is what computes ``[focus] + background + requires`` as the
-    target set — the same dependency closure a profile switch uses. The seed
-    name is empty on purpose: focus mode never seeds.
+    The seed name is empty: focus mode never seeds.
     """
     module = module_registry.get(focus_module)
     background = module.focus_background_modules if module else ()
@@ -150,13 +130,8 @@ def _build_focus_plan(
 
 
 def _validate_focus_target(organization: Organization, focus_module: str) -> None:
-    """Reject a focus choice the organization cannot stand behind.
-
-    The always-on floor is not a focus candidate, an unknown module is not a
-    module, and a premium module the organization has not unlocked is not
-    theirs to focus on. Each refusal carries a machine-readable code so the
-    endpoint can say why in the reader's language.
-    """
+    """Refuse an always-on, unknown or locked premium module, each with its own
+    machine-readable code."""
     if is_always_on(focus_module):
         raise FocusModeError(
             'focus_mode_module_always_on',
@@ -209,11 +184,7 @@ async def _apply_module_delta(
     to_enable: list[str],
     user: UserContextDTO | None,
 ) -> None:
-    """Run disable/enable lifecycle hooks for a computed module delta.
-
-    Only registered backend modules have hooks; virtual and frontend-only
-    names are persisted on ``enabled_modules`` but have nothing to run.
-    """
+    """Run disable/enable hooks; virtual and frontend-only names have none."""
     modules_by_name = {m.metadata.name: m for m in module_registry.get_all()}
     disable = [modules_by_name[n] for n in to_disable if n in modules_by_name]
     enable = [modules_by_name[n] for n in to_enable if n in modules_by_name]
@@ -273,9 +244,8 @@ async def _finalize_and_notify(
         )
     await db.flush()
 
-    # The per-request module guard caches the enabled set; the focus rewrite
-    # must reach it, once the caller's transaction has committed — cleared
-    # earlier, a concurrent read re-caches the old set for the full TTL.
+    # The module guard caches the enabled set. Clear it only after the commit, or a
+    # concurrent read re-caches the old set for the full TTL.
     from app.core._require_module import invalidate_org_module_caches
 
     org_id = organization.id
@@ -289,13 +259,10 @@ async def enter_focus_mode(
     focus_module: str,
     user: UserContextDTO | None = None,
 ) -> ProfileSwitchPlan:
-    """Enter single-module mode on *focus_module*.
+    """Enter single-module mode on *focus_module*, journalling each module switched.
 
-    Snapshots the current enabled set, plans and applies the narrowing through
-    the profile-switch planner, records the choice and journals each module it
-    switches on or off, as leaving does. Idempotency is a
-    refusal: an organization already in focus mode must leave before focusing
-    on something else, so the snapshot is never overwritten mid-mode.
+    An organization already in focus mode is refused, so the snapshot is never
+    overwritten.
 
     Raises:
         FocusModeError: If already in focus mode or the choice is invalid.
@@ -354,13 +321,10 @@ async def exit_focus_mode(
     organization: Organization,
     user: UserContextDTO | None = None,
 ) -> list[str]:
-    """Leave single-module mode, restoring the state from before the choice.
+    """Leave single-module mode, journalling each module switched.
 
-    The enabled set goes back to the snapshot taken on entry — not to the
-    active profile's defaults — with the focus module and what it needs kept
-    on, and the focus columns are cleared. The ``active_profile_id`` was never
-    touched, so the profile stands as it did. Each module the exit switches on
-    or off is journalled, as a toggle in the store would be.
+    The enabled set goes back to the entry snapshot, plus the focus module and
+    what it needs.
 
     Raises:
         FocusModeError: If the organization is not in focus mode.
@@ -370,8 +334,7 @@ async def exit_focus_mode(
         raise FocusModeError('focus_mode_not_active', code='not_in_focus')
 
     focus_module = organization.focus_module
-    # Entered at onboarding, the snapshot predates the chosen module; entered
-    # from Settings it already holds it. Either way the choice is kept.
+    # Entered at onboarding, the snapshot predates the chosen module.
     snapshot = list(organization.pre_focus_enabled_modules or [])
     chosen = _build_focus_plan(organization, focus_module, snapshot).enable
     snapshot += [m for m in chosen if m not in snapshot and not is_always_on(m)]

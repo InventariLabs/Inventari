@@ -89,7 +89,7 @@ describe("equipment i18n parity", () => {
   });
 
   it.each(maintainedCatalogs)(
-    "%s exposes 35 top-level namespaces",
+    "%s exposes 38 top-level namespaces",
     (_lang, catalog) => {
       // `gettingStarted` moved to a top-level namespace so
       // GettingStarted resolves `equipment:gettingStarted.title`
@@ -101,7 +101,8 @@ describe("equipment i18n parity", () => {
       // shell copy.
       // removed `_vocabulary` — dev-only SSOT notes, not UI strings.
       // `inspections` carries the inspection plans and their due list.
-      expect(Object.keys(catalog).length).toBe(37);
+      // `departure` says what took an asset that has no stock left.
+      expect(Object.keys(catalog).length).toBe(38);
     },
   );
 

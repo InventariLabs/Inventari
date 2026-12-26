@@ -1,16 +1,9 @@
-"""Freight, duty and insurance, spread over the goods they arrived with.
+"""Freight, duty and insurance, spread over the goods they arrived with, so
+stock value includes the cost of getting the goods there.
 
-Without them the shelf is worth what the supplier invoiced and nothing else,
-so every margin computed from it is short by the cost of getting the goods
-there — the most common reason a warehouse's stock value disagrees with its
-accounts.
-
-Only while the receipt is unposted. Once the layers are written the goods may
-already have left, and "spread it over what is still there" is a division by
-zero on a delivery that sold out. The standard answers (ERPNext reposts
-backwards, Odoo books the uncoverable part to a price-difference account)
-both need a general ledger, and this product deliberately has none — so the
-refusal says that, and says what to do instead.
+Only while the receipt is unposted: once the cost layers are written the goods
+may have left, and reposting or a price-difference account would need a general
+ledger, which this product deliberately lacks.
 """
 
 from __future__ import annotations
@@ -50,11 +43,9 @@ _CENT = Decimal('0.01')
 
 
 class AllocatableLine(Protocol):
-    """The three fields an allocation reads off a line.
+    """The fields an allocation reads off a line.
 
-    A protocol rather than the ORM class: the arithmetic is the part worth
-    testing on its own, and a test that has to build a Document, its lines
-    and a session to divide two hundred by a hundred is a test nobody writes.
+    A protocol, not the ORM class, so the arithmetic can be tested on its own.
     """
 
     id: UUID
@@ -63,11 +54,7 @@ class AllocatableLine(Protocol):
 
 
 def _planned_quantity(line: DocumentLine) -> Decimal:
-    """What the line will bring, before anybody has received it.
-    The preview runs on a draft, where nothing is done yet, so it reads the
-    expected quantity; the allocation that actually prices the layers reads
-    what was received, because that is what reached the shelf.
-    """
+    """The received quantity, or the expected one for a draft's preview."""
     return line.done_quantity or line.expected_quantity
 
 
@@ -87,10 +74,8 @@ def _weights(
 ) -> tuple[dict[UUID, Decimal], str]:
     """``({line_id: weight}, method actually used)``.
 
-    A share of a total of zero is a division by zero, not a cost. Value
-    allocation on a delivery nobody priced, and weight allocation on products
-    whose weight nobody filled in, both fall back to quantity — and say so,
-    rather than quietly producing a number.
+    Value or weight allocation with nothing to weigh by (an unpriced delivery, no
+    product weights) falls back to quantity, and says so.
     """
 
     def _by_quantity() -> dict[UUID, Decimal]:
@@ -125,15 +110,10 @@ def allocate(
     weight_by_template: dict[UUID, Decimal] | None = None,
     quantity_of: Callable[[Any], Decimal] = _executed_quantity,
 ) -> tuple[dict[UUID, Decimal], str]:
-    """Spread one invoice over the lines. ``({line_id: share}, method used)``.
+    """Spread one invoice over the lines: ``({line_id: share}, method used)``.
 
-    The shares add up to the amount to the cent, and the remainder lands on
-    the last line. Which line carries it is convention rather than
-    arithmetic, so it follows the systems our users arrive from: Odoo rounds
-    half-up per line and adds the difference to the last valuation line,
-    ERPNext rounds to the field precision and adds it to the last item. The
-    same delivery priced there and priced here comes out the same, which is
-    worth more than a cent placed more elegantly.
+    Shares add up to the amount to the cent; the remainder lands on the last
+    line, as in Odoo and ERPNext, so a delivery prices the same there and here.
     """
     weights, used = _weights(lines, method, weight_by_template or {}, quantity_of)
     total_weight = sum(weights.values(), start=Decimal('0'))
@@ -173,11 +153,7 @@ async def log_cost_change_async(
     user_id: UUID | None,
     snapshot: dict[str, object],
 ) -> None:
-    """One journal row for the receipt's cost change.
-
-    An update: a cost put on a receipt or taken off it neither creates nor
-    deletes the receipt.
-    """
+    """One journal row for the receipt's cost change: an update of the receipt."""
     await core_api.audit_log.log_action_async(
         db,
         organization_id=organization_id,
@@ -197,13 +173,10 @@ def assert_open(doc: Document) -> None:
 
 
 def assert_currency(doc: Document, currency: str | None) -> None:
-    """The cost is in the document's currency, or names none at all.
+    """The cost is in the document's currency, or names none.
 
-    Both halves matter. Converting at a rate nobody recorded is how a value
-    becomes a number with no history behind it, which is the standing policy
-    for prices — and a cost that names a currency the document does not is the
-    same problem with the mismatch hidden one level down, because a document
-    without a currency means "the organization's".
+    No conversion at a rate nobody recorded. A document without a currency means
+    the organization's, so a cost naming one mismatches it too.
     """
     if currency == doc.currency or currency is None:
         return
@@ -236,8 +209,7 @@ async def add_async(
     )
     db.add(cost)
     await db.flush()
-    # A freight bill on a receipt moves what the delivery cost: the log keeps
-    # the kind and the amount, so the document's total has an author.
+    # Journalled with kind and amount, so the document's total has an author.
     await log_cost_change_async(
         db,
         organization_id,
@@ -315,9 +287,7 @@ async def surcharges_async(
 ) -> tuple[dict[UUID, Decimal], list[str]]:
     """``({line_id: total surcharge}, methods that had to fall back)``.
 
-    Each cost is spread on its own terms and the shares are summed, so a
-    freight bill split by weight and a customs bill split by value do not
-    have to agree on a method.
+    Each cost is spread by its own method and the shares are summed.
     """
     costs = await list_async(db, doc.organization_id, doc.id)
     if not costs:

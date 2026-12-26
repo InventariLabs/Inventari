@@ -1,24 +1,14 @@
 """One precedence rule for a record's unit, and the paper it leaves.
 
-The matched product template's unit is the reference: quantities named in
-another unit are converted into it on the way in (the documents executor
-does exactly that), and a BoM line in a unit that cannot be read as it is
-refused with a named cause. A record may still be entered in a different
-unit, but only through a choice the caller confirmed — and that choice is
-written down, because a picker left on the previous product's grams turns
-two kilograms into two grams without anybody deciding it.
+The matched product template's unit is the reference. A record may be entered
+in another unit only through a choice the caller confirmed, or a picker left
+on grams would turn two kilograms into two grams. This module owns the refusal
+of an unconfirmed difference and the history entry for a confirmed one.
 
-This module owns both halves of that sentence: the refusal for a difference
-nobody confirmed, and the history entry for one they did. A second copy of
-either is how the rule drifts back into a per-door opinion.
-
-A confirmed difference does not keep the record in the chosen unit. The
-movement, the cost layer and the records' view carry a number and no unit,
-so the number has to be the card's: the quantity and the unit price
-are restated in the card's unit on the way in (``keep_in_card_unit_async``),
-and the history entry keeps what was entered. That is the rule Odoo, ERPNext,
-SAP and Dynamics keep: one stock unit per product, every entry converted
-into it, nothing converted on the way out.
+A confirmed difference is restated in the card's unit on the way in
+(``keep_in_card_unit_async``), because the movement, the cost layer and the
+records' view carry a number and no unit; the history entry keeps what was
+entered.
 """
 
 from __future__ import annotations
@@ -42,8 +32,7 @@ from app.services.uom_service import STOCK_PLACES, convert_quantity, get_uom_asy
 
 from .history import log_history_async
 
-#: The reason this module writes into a record's history. Spelled once, so
-#: a reader searching for it finds every row that records the choice.
+#: The reason this module writes into a record's history.
 UNIT_CHOSEN_OVER_TEMPLATE = 'unit_chosen_over_template'
 
 
@@ -56,11 +45,7 @@ class _UnitWords:
 
 
 async def _unit_words_async(db: AsyncSession, uom_id: UUID | None) -> _UnitWords:
-    """Read a unit's symbol and name, in the transaction that is already open.
-
-    ``None``/``None`` for a blank unit — the same reading the update path
-    uses when it names the old and the new unit beside each other.
-    """
+    """Read a unit's symbol and name; ``None``/``None`` for a blank unit."""
     if uom_id is None:
         return _UnitWords(None, None)
     row = (
@@ -81,16 +66,11 @@ async def refuse_unconfirmed_unit_difference_async(
 ) -> None:
     """Refuse a unit the matched template does not keep, unless it is confirmed.
 
-    Silence is the thing being refused, not the difference: a caller that
-    knows the template says kilograms and types grams on purpose says so
-    once, through ``unit_confirmed_over_template``, and the quantity is
-    restated in kilograms with a history line behind it. Everything else — a filled-in field, a
-    stale picker, a module answering for the wrong product — stops here,
-    where both units can be named in the reader's language.
-
-    A template with no unit of its own makes no claim, so there is nothing
-    to differ from and nothing to confirm; the unitless-template case is the
-    piece default's, decided elsewhere.
+    A caller that means the difference says so through
+    ``unit_confirmed_over_template``; anything else (a stale picker, a module
+    answering for the wrong product) stops here, with both units named in the
+    reader's language. A template with no unit makes no claim, so there is
+    nothing to confirm; that case takes the piece default, decided elsewhere.
     """
     if confirmed or template_uom_id is None or chosen_uom_id is None:
         return
@@ -119,17 +99,12 @@ async def log_unit_chosen_over_template_async(
 ) -> None:
     """Write the confirmed choice into the record's history.
 
-    The two units travel as symbols and as names, and the reason travels
-    beside them: a later reader asking "the record says 0.5 kg, who typed
-    500 g" finds a row that says so, in the same shape whatever door the
-    choice came through. *entered_quantity* is the number as it was typed,
-    in the chosen unit, and it sits beside the one the record keeps; an edit
-    that named a unit and no quantity has none to write.
+    *entered_quantity* is the number as typed, in the chosen unit, written
+    beside the one the record keeps; an edit that named a unit and no quantity
+    has none.
 
-    A confirmation with no difference behind it is not a choice: callers
-    that cannot know whether a difference exists — the importer spends the
-    flag on every row — still pass it, so the flag alone cannot put an entry
-    here. No difference, no row, like the refusal's own "no claim" reading.
+    No difference, no row, even when confirmed: a caller such as the importer
+    sets the flag on every row without knowing whether a difference exists.
     """
     if (
         template_uom_id is None
@@ -164,11 +139,9 @@ async def _card_units_per_chosen_unit_async(
 ) -> Decimal | None:
     """How many of the card's units one chosen unit is, or ``None``.
 
-    Within a category it is the units' own ratio — a gram is 0.001 kg.
-    Between a piece and a weight or a volume it is what one piece measures,
-    which the card keeps: three loaves on a card kept in kilograms weigh
-    three times the card's loaf, and a kilo of apples on a card that counts
-    them is a kilo over the card's apple. Nothing else crosses a category.
+    Within a category it is the units' own ratio: a gram is 0.001 kg. Between
+    a piece and a weight or a volume it is what one piece measures on the
+    card. Nothing else crosses a category.
     """
     ratio, ok = convert_quantity(Decimal('1'), chosen, card_uom)
     if ok:
@@ -204,17 +177,14 @@ async def keep_in_card_unit_async(
 ) -> Decimal | None:
     """Restate *data*'s quantity and unit price in the card's unit, in place.
 
-    *data* is a record's incoming fields — a create's or an edit's — with
-    the unit already settled and its difference from the card already
-    confirmed. When the unit is not the card's, the quantity is converted
-    into the card's unit, rounded to the three places every stock column
-    keeps, the unit price is converted the other way so the value stays
-    what it was, and the unit becomes the card's. A card with no unit makes
-    no claim, and a record without a card has no stock to keep.
+    *data* is the incoming fields of a create or an edit, with any unit
+    difference already confirmed. The quantity is rounded to the three places
+    stock columns keep, and the unit price is converted the other way so the
+    value stays what it was. A card with no unit makes no claim, and a record
+    without a card has no stock to keep.
 
-    A unit that does not convert is refused by name, both units in the
-    reader's language, before anything is written: a number the stock
-    cannot read is not one to keep beside it.
+    A unit that does not convert is refused, with both units in the reader's
+    language, before anything is written.
 
     Returns how many of the card's units one of the named units is, or
     ``None`` when there was nothing to convert.

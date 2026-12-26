@@ -208,6 +208,26 @@ class TestTerms:
         db_session.commit()
         assert _terms(client, eq_auth_headers)['counts']['all'] == 1
 
+    def test_the_terms_of_several_named_assets_come_in_one_answer(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_item: Item,
+        second_item: Item,
+        db_session: Session,
+        eq_org: Organization,
+        eq_storage_location: StorageLocation,
+        eq_category: Category,
+    ) -> None:
+        _asset(db_session, eq_org, eq_storage_location, eq_category, 'UPS')
+        _plan(client, eq_auth_headers, category_id=str(eq_category.id))
+        named = {str(eq_item.id), str(second_item.id)}
+
+        page = _terms(client, eq_auth_headers, item_id=sorted(named))
+
+        assert {t['item_id'] for t in page['items']} == named
+        assert page['total'] == 2
+
     def test_a_term_says_which_of_two_assets_of_one_name_it_is(
         self,
         client: TestClient,

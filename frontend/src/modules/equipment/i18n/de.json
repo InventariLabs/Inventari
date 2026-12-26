@@ -204,7 +204,8 @@
     "maintenance": "Wartung",
     "retired": "Ausgemustert",
     "unknown": "Unbekannt",
-    "out_of_use": "Außer Betrieb"
+    "out_of_use": "Außer Betrieb",
+    "gone": "Ausgebucht"
   },
   "list": {
     "export_needs_read": "Ihre Rolle darf die Geräteliste nicht exportieren: Der Export setzt das Recht zum Ansehen von Produkten voraus.",
@@ -977,6 +978,8 @@
     "excluded_currency_note_other": "Nicht in den Summen: {{count}} Geräte mit Preis in einer anderen Währung",
     "excluded_retired_note_one": "Nicht in den Summen: {{count}} ausgemustertes Gerät",
     "excluded_retired_note_other": "Nicht in den Summen: {{count}} ausgemusterte Geräte",
+    "excluded_gone_note_one": "Nicht in den Summen: {{count}} ausgebuchtes Gerät",
+    "excluded_gone_note_other": "Nicht in den Summen: {{count}} ausgebuchte Geräte",
     "no_status_note_one": "{{count}} bewertetes Gerät hat keinen Status",
     "no_status_note_other": "{{count}} bewertete Geräte haben keinen Status",
     "not_configured": "Nicht konfiguriert",
@@ -1073,6 +1076,8 @@
     "comes_back_other": "Ausleihen und Buchen sind erst wieder möglich, wenn eine bestandene Prüfung erfasst ist.",
     "performed_by": "Durchgeführt von",
     "returns_to_use": "Mit dem Speichern ist das Gerät wieder in Betrieb.",
+    "assets_return_to_use_one": "Mit dem Speichern ist {{count}} Gerät wieder in Betrieb",
+    "assets_return_to_use_other": "Mit dem Speichern sind {{count}} Geräte wieder in Betrieb",
     "stays_out": "Das Gerät bleibt außer Betrieb: Der Plan „{{plan}}“ ist noch nicht bestanden.",
     "days_overdue_one": "{{count}} Tag überfällig",
     "days_overdue_other": "{{count}} Tage überfällig",
@@ -1138,5 +1143,15 @@
     "history": "Prüf- und Reparaturverlauf",
     "out_of_use_since": "Außer Betrieb seit {{date}}",
     "out_of_use_why": "Die Prüfung „{{plan}}“ wurde nicht bestanden. Das Gerät ist wieder in Betrieb, sobald Sie eine bestandene Prüfung erfassen."
+  },
+  "departure": {
+    "issued": "Ausgegeben",
+    "scrapped": "Verschrottet",
+    "consumed": "Verbraucht",
+    "disposed": "Entsorgt",
+    "missing": "Bei der Inventur nicht gefunden",
+    "no_stock": "Kein Bestand",
+    "notice_title": "Dieses Gerät ist nicht mehr im Bestand",
+    "notice_hint": "Es kann weder ausgegeben noch vermietet werden. Es kommt zurück, sobald sein Bestand zurück ist."
   }
 }

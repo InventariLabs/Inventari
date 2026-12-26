@@ -13,6 +13,7 @@ import {
 } from "@/lib/i18nHelpers";
 import { PhoneListRow, useFocusOnMount } from "@/module-sdk";
 import {
+  accountedCount,
   expectedOnPlace,
   noteNames,
   saveIsDisabled,
@@ -26,6 +27,7 @@ import {
   CountReasonField,
   CountStepper,
 } from "./StockTakeCountParts";
+import StockTakeAway from "./StockTakeAway";
 import type { StockTakeRowProps } from "./StockTakeItemCard";
 
 interface Props extends StockTakeRowProps {
@@ -62,7 +64,10 @@ function rowFigures(
       expected === null
         ? t("stock_takes:item.countedShort")
         : t("stock_takes:item.expectedAmount", { amount: withUnit(expected) }),
-    difference: expected === null ? null : savedCount - Number(expected),
+    difference:
+      line && expected !== null
+        ? accountedCount(savedCount, line) - Number(expected)
+        : null,
     withUnit,
   };
 }
@@ -165,6 +170,8 @@ export default function StockTakePhoneRow(props: Props) {
     saveError,
     reasonCode,
     reasonRequired = true,
+    isInProgress,
+    onAnswerHeld,
     open,
     onToggle,
   } = props;
@@ -233,12 +240,22 @@ export default function StockTakePhoneRow(props: Props) {
       value={figures.value}
       subValue={figures.subValue}
       footer={
-        !open &&
-        saveError && (
-          <p role="alert" className="text-xs font-medium text-red-600">
-            {saveError}
-          </p>
-        )
+        <>
+          <StockTakeAway
+            line={stockTakeItem}
+            productName={[name, ...marks].join(", ")}
+            onAnswer={
+              isInProgress
+                ? (heldCounted) => onAnswerHeld(itemId, heldCounted)
+                : undefined
+            }
+          />
+          {!open && saveError && (
+            <p role="alert" className="text-xs font-medium text-red-600">
+              {saveError}
+            </p>
+          )}
+        </>
       }
       panel={<OpenRow {...props} productName={[name, ...marks].join(", ")} />}
     >

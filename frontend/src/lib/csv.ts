@@ -4,16 +4,9 @@ import { downloadBlob } from "@/utils/helpers";
 /**
  * One CSV writer for every screen that offers a download.
  *
- * The escaping rule was written out three times — documents, the audit log,
- * the stock-take report — and the anchor dance that saves the file three
- * more, next to the `downloadBlob` that has always done it. They had
- * already stopped agreeing: two wrote the byte-order mark that makes a
- * spreadsheet read UTF-8 names, the third did not, so exported audit
- * entries arrived with mangled accents.
- *
- * The files are for a person's spreadsheet, so they follow the reader's
- * language: where it writes a decimal comma, a spreadsheet splits columns on
- * ";". Numbers are the caller's to write with the reader's mark.
+ * The file is for a person's spreadsheet, so it follows the reader's language:
+ * where that writes a decimal comma, a spreadsheet splits columns on ";".
+ * Numbers are the caller's to write with the reader's mark.
  */
 
 export function csvDelimiter(): string {
@@ -34,11 +27,8 @@ function isFormulaLike(text: string): boolean {
 }
 
 /**
- * A value as one CSV field: quoted only when it has to be.
- *
- * A quote inside a quoted field is doubled — that is the whole of RFC 4180
- * on the subject, and the reason a product named 12" Pan does not shift
- * every column after it. A formula is defused with a leading tab.
+ * A value as one CSV field, quoted only when it has to be, with inner quotes
+ * doubled (RFC 4180). A formula is defused with a leading tab.
  */
 export function csvCell(value: unknown): string {
   const raw = String(value ?? "");
@@ -55,11 +45,8 @@ export function toCsv(rows: readonly (readonly unknown[])[]): string {
 }
 
 /**
- * Hand the reader a CSV file.
- *
- * The byte-order mark goes in front unconditionally: without it Excel reads
- * the file in the system code page, and every name with an accent in it
- * arrives broken.
+ * Hand the reader a CSV file. The byte-order mark makes Excel read it as UTF-8
+ * rather than in the system code page, which breaks accented letters.
  */
 export function downloadCsv(content: string, filename: string): void {
   downloadBlob(

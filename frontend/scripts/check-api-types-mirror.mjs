@@ -2,41 +2,16 @@
 /**
  * check-api-types-mirror.mjs
  *
- * A type that keeps a backend schema's name must be an alias of it, never a
- * copy of its fields.
+ * A declaration whose name is a key of `components["schemas"]` must be the bare
+ * alias `export type Item = components["schemas"]["Item"];`. A copy can drift
+ * while `tsc` stays green. `check-mirrored-types` only covers interfaces that
+ * opted in with `@mirrors`.
  *
- * `check-mirrored-types` answers a different question: it compares the
- * interfaces that opted in with `@mirrors`, field by field. Opting in is
- * voluntary, so it says nothing about the 180-odd declarations that never
- * mention the wire at all and sit under exactly the names the wire uses. Two
- * names, two shapes, one of them wrong, and `tsc` green over both — which is
- * how `DocumentLine.quantity` came to be `number` while the backend sent a
- * Decimal as text, and `Category.category_type` three food values while the
- * backend typed a plain string.
+ * Every top-level declaration is read, exported or not. Names that are not
+ * schemas are untouched.
  *
- * This gate closes that door by construction: a declaration whose name is a
- * key of `components["schemas"]` is either
- *
- *     export type Item = components["schemas"]["Item"];
- *
- * or a finding. Nothing in between. An alias cannot drift, and a hand-written
- * body can only be kept honest by someone re-reading the schema, which is the
- * work this exists to stop expecting of people.
- *
- * The names that are NOT schemas — `ItemProps`, `UseItemsState`, a form's own
- * working shape — are untouched here: they carry no schema name, so they are
- * never compared with one. That is the whole of what "UI-only types stay
- * hand-written" means at this gate's altitude.
- *
- * The scan reads every top-level declaration, exported or not: a private
- * copy under a schema's name drifts exactly like an exported one, and
- * `tsc` is as silent over it.
- *
- * Baseline: frontend/scripts/api-types-mirror-baseline.txt, one `path::Name`
- * per line. It is a list of copies that already existed, sorted so that two
- * subtasks converting their own files delete their own lines and merge
- * without conflict. `--write-baseline` is the only writer; a plain run fails
- * on a key the file does not hold yet.
+ * Baseline: frontend/scripts/api-types-mirror-baseline.txt, one `path::Name` per
+ * line, written only by `--write-baseline`.
  *
  * Modes:
  *   node check-api-types-mirror.mjs                    # every finding fails
@@ -66,13 +41,7 @@ function walk(dir, out = []) {
   return out;
 }
 
-/**
- * Which files this gate reads.
- *
- * Tests are excluded on purpose: a fixture that plants an interface under a
- * schema's name is the test doing its job, and baselining it would teach the
- * gate that test code is where copies live.
- */
+/** Which files are read. Tests are excluded: fixtures plant copies on purpose. */
 export function isScanned(rel) {
   if (!rel.endsWith(".ts") && !rel.endsWith(".tsx")) return false;
   if (rel === "types/api-generated.ts") return false;
@@ -81,24 +50,10 @@ export function isScanned(rel) {
 }
 
 /**
- * The keys of `components["schemas"]`.
- *
- * Scoped to the `schemas: {` block first: the eight-space level repeats
- * outside it, and inside an operation the `parameters: {`, `requestBody: {`
- * and `responses: {` members sit at exactly that indentation — watching them
- * as schema names would fail a screen that declares its own `Responses`. The
- * narrower indentation is what keeps the nested object members of a schema —
- * twelve spaces — and the `schemas: {` line itself out of the set;
- * `check-mirrored-types` lost an afternoon to "Category" matching "ByCategory"
- * the other way round.
- *
- * Within the block every eight-space line is a key, whatever its value: an
- * object schema (`Name: {`), a named union (`Name: "a" | "b"`) and a quoted
- * name for what is not an identifier (`"X-Input": {`) all count. A union is a
- * declaration under a schema's name exactly like an object is, and a gate that
- * watched only the objects left `StockTakeStatus`, `DocumentLineStatus`,
- * `LlmProvider` and `LlmCapability` as hand-written copies on the day it was
- * written.
+ * The keys of `components["schemas"]`: the eight-space lines inside the
+ * `schemas: {` block, as that indentation also occurs inside operations
+ * (`responses: {`). Objects, unions (`Name: "a" | "b"`) and quoted names all
+ * count.
  */
 export function schemaNames(generatedSource) {
   const names = new Set();
@@ -129,10 +84,8 @@ export function declarations(text) {
 }
 
 /**
- * The right-hand side of a `type X = …` declaration, read to the `;` that
- * closes it rather than to the first one on the line: a union or an object
- * body carries semicolons of its own, and stopping there would read a
- * fragment and call it an alias.
+ * The right-hand side of `type X = …`, up to the closing `;` at depth zero:
+ * unions and object bodies hold their own.
  */
 export function rightHandSide(text, from) {
   let depth = 0;
@@ -152,9 +105,8 @@ export function rightHandSide(text, from) {
       continue;
     }
     if (")]}>".includes(char)) {
-      // The `>` of `=>` closes no type parameter list, and the depth never
-      // goes below zero: a closer with nothing open must not bury the rest
-      // of the declaration where a `;` can no longer end it.
+      // The `>` of `=>` closes nothing, and depth never goes below zero, or a
+      // stray closer would hide the terminating `;`.
       if (!(char === ">" && text[i - 1] === "=") && depth > 0) depth -= 1;
       continue;
     }
@@ -168,15 +120,9 @@ export function rightHandSide(text, from) {
 }
 
 /**
- * The schema an alias points at, or null when it is not an alias at all.
- *
- * An alias is the bare reference — nothing wrapped around it. `Pick<…>`,
- * `Partial<…>` and `… | null` are derived from a schema, and derived shapes
- * can still drift from it (a wrapper is a decision about the shape, taken in
- * the frontend, where the schema cannot argue back), so they are findings.
- * A reference to a DIFFERENT schema under this name is also a finding: two
- * things called `Item` that mean different things is the defect this gate
- * exists for, not an escape from it.
+ * The schema a bare alias points at, else null. `Pick<…>`, `Partial<…>`,
+ * `… | null` can still drift, and an alias of a different schema is two meanings
+ * for one name: all are findings.
  */
 export function aliasTarget(rhs) {
   const match = /^\s*components\s*\[\s*(['"])schemas\1\s*\]\s*\[\s*(['"])([^'"]+)\2\s*\]\s*$/.exec(
@@ -201,10 +147,8 @@ export function whyNotAlias(name, kind, rhs) {
   return "a hand-written type";
 }
 
-/**
- * The suffixes the backend puts on a schema whose bare name the frontend then
- * takes for its own copy: `AiConnection` for `AiConnectionDTO`.
- */
+/** Backend schema suffixes the frontend drops in its copy (`AiConnection` for
+ *  `AiConnectionDTO`). */
 export const SHADOW_SUFFIXES = ["DTO", "Response", "Out", "Read", "Schema"];
 
 /** The schemas a declaration shadows under a suffix: `AiConnection` -> `AiConnectionDTO`. */
@@ -212,10 +156,7 @@ export function shadowedSchemas(name, schemas) {
   return SHADOW_SUFFIXES.map((suffix) => `${name}${suffix}`).filter((key) => schemas.has(key));
 }
 
-/**
- * The operands of `A & B | C` at depth zero, looking through parentheses that
- * wrap a whole operand: `({ id: number })` is the object body it wraps.
- */
+/** Operands of `A & B | C` at depth zero, looking through wrapping parentheses. */
 export function topLevelOperands(rhs) {
   const text = rhs.trim();
   const operands = [];
@@ -254,8 +195,8 @@ function unwrapped(operand) {
 }
 
 /**
- * An operand with every `{ … }` object body blanked: a schema named inside
- * `Array<{ x: Schemas["A"] }>` sits in hand-written fields and derives nothing.
+ * An operand with `{ … }` bodies blanked: a schema named inside one derives
+ * nothing.
  */
 function outsideObjectBodies(operand) {
   let out = "";
@@ -269,21 +210,12 @@ function outsideObjectBodies(operand) {
 }
 
 /**
- * Why a declaration that shadows `AiConnectionDTO` as `AiConnection` is not
- * measured, or null when it is.
- *
- * Measured means one of two: a type with an operand that is not an object
- * body of its own and names a generated schema — through `components`, or by
- * the shadowed key itself in a local alias (`Schemas["AiConnectionDTO"]`,
- * `Omit<AiConnectionDTO, …>`); the bare alias, `Pick`/`Omit` and an
- * intersection are all that, and the difference is stated beside them. Fields
- * written by hand beside it (an object body, also one inside a generic) must
- * sit beside the shadowed key itself, so `Item & { … }` under the name
- * `Widget` is not measured against `WidgetDTO` — or an interface whose doc comment carries `@mirrors` for one, which
- * `check-mirrored-types` then compares field by field. Anything else is a
- * second set of fields under a name the wire almost uses — a schema
- * mentioned inside the body of an object type, or not at all, derives
- * nothing.
+ * Why a declaration shadowing `AiConnectionDTO` as `AiConnection` is not
+ * measured, or null when it is. Measured: a type with a non-object-body operand
+ * naming a generated schema (via `components`, or the shadowed key in a local
+ * alias), where hand-written fields beside it require the shadowed key itself;
+ * or an interface whose doc comment `@mirrors` one, which
+ * `check-mirrored-types` compares.
  */
 export function whyNotMeasured(decl, shadowed, rhs, doc) {
   if (decl.kind === "type") {
@@ -352,10 +284,7 @@ export function findingKey(finding) {
 }
 
 /**
- * Sorted by path, then by name. The lines are what a parallel subtask
- * deletes — one file's worth of them — so the order has to be the order the
- * file is written in, or two branches touching different lines of an
- * unsorted file disagree about where they end.
+ * Sorted by path, then name, so branches deleting their own lines merge cleanly.
  */
 export function baselineLines(findings) {
   return [...new Set(findings.map(findingKey))].sort();

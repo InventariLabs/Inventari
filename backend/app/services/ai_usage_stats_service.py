@@ -1,15 +1,11 @@
 # architecture: core_service_direct_db
-# This service lives in app/services/ (Core), not a module, so the architecture
-# linter (which scans app/modules/) does not gate it. Direct DB access here is
-# the canonical Core pattern. Reads only.
+# In app/services/ (Core), which the architecture linter (app/modules/) does not
+# scan; direct DB access is the Core pattern.
 
 """AI usage stats service — global and per-org AI usage analytics.
 
-These queries live in Core so that a hosting (cloud) module can consume
-them through ``core_api.ai_usage`` without importing
-``app.models.*`` or ``app.services.*`` directly.
-
-All functions are READ-ONLY.
+In Core so a hosting (cloud) module can use them through ``core_api.ai_usage``
+without importing ``app.models.*`` or ``app.services.*``. Read-only.
 """
 
 from __future__ import annotations
@@ -110,12 +106,9 @@ async def get_global_ai_stats_async(
     )
     by_model = by_model_result.all()
 
-    # The provider column is reported verbatim, NULL included: a row the
-    # ledger never stamped is a bucket of its own, not a silent omission.
-    # 'openrouter' rows written before the ledger recorded the real provider
-    # cannot be told apart from true OpenRouter calls — no backfill can
-    # recover what was never stored — so the bucket reads "recorded as
-    # OpenRouter", which the DTO says.
+    # The provider is reported verbatim, NULL as a bucket of its own. Old
+    # 'openrouter' rows cannot be told from real OpenRouter calls, so that
+    # bucket means "recorded as OpenRouter", as the DTO says.
     by_provider_result = await db.execute(
         select(
             AIUsageLog.provider,
@@ -237,10 +230,8 @@ async def get_org_ai_stats_async(
         or 0
     )
 
-    # LEFT OUTER JOIN on purpose: rows with no user — connection tests,
-    # background jobs, and rows whose user was deleted (the FK is
-    # ON DELETE SET NULL) — must land in an explicit unassigned row, or a
-    # reader summing by_user silently loses what the organization paid for.
+    # LEFT OUTER JOIN: rows with no user (connection tests, background jobs,
+    # deleted users) form an unassigned row, or by_user sums short.
     by_user_result = await db.execute(
         select(
             User.id,

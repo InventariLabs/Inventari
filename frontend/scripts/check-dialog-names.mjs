@@ -4,43 +4,14 @@
  *
  * Every dialog says what it is.
  *
- * A `<Sheet>` renders `role="dialog"` with `aria-modal`. Without a name, a
- * screen reader announces "dialog" and nothing else — or, worse, reads the
- * whole panel as one run-on sentence. Four such dialogs were once found in a
- * row; a fifth had wired its heading id to `aria-describedby`, so it had a
- * description and no name at all.
- *
- * A dialog passes when its opening tag carries `aria-label` or
- * `aria-labelledby`. Radix dialogs (`<DialogContent>` with `<DialogTitle>`)
- * are named by Radix itself and are not scanned here. A Radix popover panel
- * (`<PopoverPrimitive.Content>`) is a `role="dialog"` too and has no title to
- * borrow a name from: it carries a name of its own unless it states another
- * role.
- *
- * The second rule exists because the first one was blind: it reads
- * windows that *declared* a role and stopped short of a name, and says
- * nothing about a window that never declared one. The
- * post-cooking rating screen covered the whole viewport, held no focus and
- * ignored Escape — and this gate called the tree clean. So: an element in the
- * fullscreen layer is a screen standing in front of the app, and has to say
- * `role="dialog"`. Once it does, the naming rule above applies to it too.
- *
- * The third rule answers the same blindness one step further on. The storage
- * wizard declared the role — so it passed everything above — and answered no
- * key at all: Escape moved focus to the cross and the sheet stayed open. A
- * window that covers the application and calls itself a dialog owes the reader
- * an exit, so the declaration now has to come with one: the component renders
- * the surface through the primitive that brings the key (`<Sheet>`, Radix's
- * dialog), or answers Escape itself.
- *
- * That evidence is read from the component that renders the overlay — not
- * from the file at large — and has to be used. Three probes broke the first
- * version, which tested the whole file for the bare string "Escape": a
- * comment mentioning the key was enough, an import nobody called was enough,
- * and the layer had to be written as a class, so `style={{ zIndex: … }}` —
- * the idiom `Sheet` itself uses — was invisible. A fourth: the rule knew the
- * fullscreen layer and nothing else, while a hand-rolled `role="dialog"` on
- * `--z-modal` is a dialog in exactly the same way.
+ *   1. A `<Sheet>` (`role="dialog"`, `aria-modal`) carries `aria-label` or
+ *      `aria-labelledby`; so does a `<PopoverPrimitive.Content>` unless it states
+ *      another role. Radix `<DialogContent>` with `<DialogTitle>` is named by
+ *      Radix and not scanned.
+ *   2. An element in the fullscreen layer declares `role="dialog"`.
+ *   3. A `role="dialog"` on a modal layer offers an exit: the component rendering
+ *      it uses `<Sheet>` or a Radix dialog, or handles Escape itself. A comment
+ *      or an unused import is not evidence.
  *
  * Modes:
  *   node check-dialog-names.mjs             # report and exit 1 on findings
@@ -73,21 +44,14 @@ export function isScanned(rel) {
 }
 
 /**
- * The opening `<Sheet ...>` tags in a file, as text.
- *
- * Scans to the matching `>` while counting braces, because a prop value can
- * contain one (`onClose={() => setOpen(false)}`) and a regex that stops at
- * the first `>` would cut the tag in half.
+ * The opening `<Sheet …>` tags, brace-aware: `onClose={() => …}` holds a `>`.
  */
 export function sheetTags(text) {
   return tagsMatching(text, /<Sheet(?=[\s/>])/g);
 }
 
 /**
- * The opening `<PopoverPrimitive.Content ...>` tags in a file, as text.
- *
- * Radix gives the panel `role="dialog"` unless the tag says another role, so
- * the panel is a dialog like a `<Sheet>` and owes the same name.
+ * The `<PopoverPrimitive.Content …>` tags: Radix gives them `role="dialog"`.
  */
 export function popoverTags(text) {
   return tagsMatching(text, /<PopoverPrimitive\.Content(?=[\s/>])/g);
@@ -111,19 +75,14 @@ function tagsMatching(text, opener) {
 }
 
 /**
- * The modal z-layers (UI_GUIDELINES §4.1). A surface on any of them stands
- * over the application; longest name first, so the alternation built from
- * this list cannot read `--z-modal-nested` as `--z-modal`.
+ * The modal z-layers (UI_GUIDELINES §4.1), longest name first so `modal` does
+ * not match inside `modal-nested`.
  */
 export const MODAL_LAYERS = ["modal-nested", "fullscreen", "confirm", "modal"];
 
 /**
- * The opening tags of elements parked on a modal z-layer, with their offsets.
- *
- * Two spellings count — `z-[var(--z-modal)]` inside a `className` and the
- * same layer written through `style={{ zIndex: "var(--z-modal)" }}`, which is
- * how `Sheet` itself sets it. Read like `sheetTags`, brace-aware, so a `>`
- * inside a prop does not end the tag early.
+ * Opening tags on a modal z-layer, with offsets, whether set by className
+ * `z-[var(--z-modal)]` or by `style={{ zIndex }}` as `Sheet` does.
  */
 function scanOverlayTags(text, layers = MODAL_LAYERS) {
   const pattern = [...layers].sort((a, b) => b.length - a.length).join("|");
@@ -155,12 +114,9 @@ function scanOverlayTags(text, layers = MODAL_LAYERS) {
 }
 
 /**
- * The layer written as a number — `z-50`, `z-[400]`, `zIndex: 400`.
- *
- * The guidelines forbid it, and `UomSelect` does it anyway. A number at or
- * above the lowest modal token stands over the application whatever it is
- * called; a smaller one counts only when the element is `fixed inset-0`, i.e.
- * covers the viewport. A value of 400 or more is the fullscreen layer.
+ * Numeric layers (`z-50`, `zIndex: 400`), forbidden but present (`UomSelect`):
+ * at or above MODAL_FLOOR they count; below it only when `fixed inset-0`. 400 or
+ * more is fullscreen.
  */
 const MODAL_FLOOR = 100;
 const FULLSCREEN_FLOOR = 400;
@@ -192,12 +148,8 @@ export function undeclaredIn(rel, text) {
 }
 
 /**
- * The unit the evidence is read from: the component that renders the overlay.
- *
- * A file holds several — a screen and the list it opens, a hook and the form
- * that calls it. Evidence counts inside the one the overlay stands in, which
- * is the nearest top-level definition at or above the tag, up to the next
- * one. Definitions are read at column zero, the way this tree formats them.
+ * Evidence is read from the component rendering the overlay: the nearest
+ * column-zero definition at or above the tag, up to the next one.
  */
 const COMPONENT_START =
   /^(?:(?:export\s+)?(?:default\s+)?function\s+[A-Za-z0-9_]+|(?:export\s+)?(?:const|let|var)\s+[A-Za-z0-9_]+\s*=\s*(?:React\.)?(?:forwardRef|memo|function|\()|(?:export\s+)?class\s+[A-Za-z0-9_]+)/gm;
@@ -221,26 +173,15 @@ function componentAround(text, index) {
   return text.slice(begin, end);
 }
 
-/**
- * Comments are not code. A rule that read them as evidence would accept a
- * sentence about the key on a screen that answers nothing — the first probe
- * that broke the rule was exactly that comment.
- */
+/** Comments are stripped: a comment about the key is not evidence. */
 function withoutComments(text) {
   return text.replace(/\/\*[^]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 }
 
 /**
- * The evidence that a surface closes when Escape is pressed.
- *
- * Deliberately literal, because the cost of a wrong verdict is asymmetric:
- * a rule that guesses will one day report a dialog that is already right, and
- * the reader learns to skip the output. Two kinds of evidence count — the key
- * handled in this component, spelled the way this tree spells it
- * (`if (e.key === "Escape")`, `onEscapeKeyDown`), and the shared primitive
- * that brings the key with it (`<Sheet>`, a Radix dialog element). The
- * primitive has to be *rendered* here: an import nobody calls is a dead line,
- * not an exit, which is what the fourth probe showed.
+ * Evidence that Escape closes a surface: the key handled here
+ * (`e.key === "Escape"`, `onEscapeKeyDown`), or a `<Sheet>` / Radix dialog
+ * element actually rendered. Deliberately literal, to avoid false findings.
  */
 const ANSWERS_ESCAPE = [
   /\.key\s*(?:===|!==|==|!=)\s*["'`]Escape["'`]/,
@@ -262,17 +203,8 @@ function answersEscapeIn(component) {
 }
 
 /**
- * Dialogs on a modal layer that declare `role="dialog"` and show no way out.
- *
- * The role was the whole of the second rule, and that role alone misses
- * something: the storage wizard rendered its own `role="dialog"`, so it
- * passed this gate and answered nothing — the keyboard pressed at it moved
- * focus to the cross and stayed there. A window that covers the application
- * and declares itself a dialog owes the reader an exit, so the declaration
- * now has to come with one, in the component that renders it.
- *
- * An element on a modal layer with no role is not this rule's business —
- * `undeclaredIn` reports the fullscreen ones.
+ * `role="dialog"` elements on a modal layer with no way out in their component.
+ * Elements without a role are `undeclaredIn`'s business.
  */
 export function undismissibleIn(rel, text) {
   return scanOverlayTags(text)

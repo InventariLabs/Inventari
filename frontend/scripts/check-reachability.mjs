@@ -2,28 +2,18 @@
 /**
  * check-reachability.mjs
  *
- * Detects source files no production entry point can reach.
- *
- * knip already asks "is this file imported?" — and answers yes for a
- * component whose only importer is its own spec, because knip.json declares
- * `src/**\/*.test.{ts,tsx}` an entry point. The effect is perverse: the more
- * diligently a feature is tested, the more effectively it hides. This gate
- * asks a different question — "can the running app reach it?" — by walking
- * the import graph from the PRODUCTION roots only. Specs are consumers here,
- * like any other file, never roots.
- *
- * A file that is unreachable AND imported by a spec gets its own marker: that
- * is not ordinary dead code, it is a feature somebody wrote, tested, and never
- * wired up.
+ * Finds source files no production entry point reaches. knip counts a test as an
+ * entry, so a tested but unwired component looks used; here specs are never
+ * roots. An unreachable file imported by a spec is marked: written, tested,
+ * never wired up.
  *
  * Modes:
  *   node check-reachability.mjs                   # full report, exit 1
  *   node check-reachability.mjs --baseline        # only NEW findings fail
  *   node check-reachability.mjs --write-baseline  # snapshot current state
  *
- * Baseline: frontend/scripts/reachability-baseline.json
- * The goal is an EMPTY baseline — wire the file up or delete it, don't
- * grandfather it.
+ * Baseline: frontend/scripts/reachability-baseline.json. Keep it empty: wire the
+ * file up or delete it.
  */
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, dirname, relative, join } from "node:path";
@@ -34,13 +24,9 @@ const SRC = resolve(ROOT, "src");
 const BASELINE_PATH = resolve(ROOT, "scripts/reachability-baseline.json");
 
 // ---------------------------------------------------------------------------
-// Production roots — every entry point the shipped bundle starts from.
-// main.tsx boots the app; App.tsx holds the static route table; each module.ts
-// self-registers on import and each public.ts declares a page without an
-// account (publicRoutes.ts globs them); the design system under components/ui
-// is public
-// surface consumed ad-hoc by any module (same rationale as knip.json's entry
-// list, kept in sync with it deliberately).
+// Production roots: main.tsx, App.tsx, each module.ts (self-registers) and
+// public.ts (publicRoutes.ts globs them), and components/ui, public to any
+// module. Kept in sync with knip.json's entry list.
 // ---------------------------------------------------------------------------
 const ROOT_PATTERNS = [
   "main.tsx",
@@ -78,9 +64,8 @@ function walk(dir, out = []) {
 }
 
 /**
- * Every module specifier a file pulls in: static imports, re-exports and
- * dynamic `import()`. Bare package names and asset imports fall out in
- * resolve() — matching them here would mean duplicating the resolver.
+ * Every specifier a file pulls in (imports, re-exports, `import()`); resolve()
+ * drops bare packages and assets.
  */
 const SPECIFIER_RE =
   /(?:^|[^\w$])(?:import|export)\s[^;'"]*?from\s*["']([^"']+)["']|(?:^|[^\w$])import\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
@@ -114,8 +99,7 @@ const isRoot = (rel) =>
   ROOT_PATTERNS.some((p) => (typeof p === "string" ? p === rel : p.test(rel)));
 
 /**
- * Walk the import graph and return every source file no root can reach.
- * Exported so the spec can drive it over a fixture graph instead of src/.
+ * The source files no root reaches. Exported for the test's fixture graph.
  */
 export function unreachableFrom(files, readFile) {
   const known = new Set(files);

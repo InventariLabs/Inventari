@@ -2,23 +2,15 @@
 /**
  * check-a11y-baseline.mjs
  *
- * The jsx-a11y rules are on for every product component. A file that already
- * held a finding when they were switched on is relaxed in eslint.config.js —
- * and a whole-file "off" says "nothing in this file is measured any more": a
- * second missing label next to the first would pass unseen.
+ * A whole-file "off" in eslint.config.js would let a relaxed file gain findings
+ * unseen, so this is a ratchet: their jsx-a11y findings are frozen in
+ * scripts/a11y-baseline.json, one count per file and rule, and eslint.config.js
+ * reads the list of relaxed files from the same JSON. A plain run lints the
+ * whole tree with the relaxation dropped and refuses any mismatch in either
+ * direction: a file gaining a finding, an unlisted file with findings, an entry
+ * that silences nothing.
  *
- * This turns the relaxation into a ratchet with the numbers in it. The
- * findings of every relaxed file are frozen in scripts/a11y-baseline.json,
- * one count per file and rule. A plain run lints the whole tree with the
- * relaxation dropped and refuses any mismatch, in either direction: a file
- * gaining a finding, a file with findings that is not listed, and an entry
- * that silences nothing are three different messages. The list of relaxed
- * files is read from the same JSON by eslint.config.js, so the two cannot
- * drift apart.
- *
- * `--write-baseline` is the only writer. It never invents an entry: it
- * snapshots what the rules report right now, so freezing a new debt is a
- * commit a reviewer sees as a line saying the gate covers less than before.
+ * `--write-baseline` is the only writer and records only current findings.
  *
  *   node scripts/check-a11y-baseline.mjs                  # check
  *   node scripts/check-a11y-baseline.mjs --write-baseline # snapshot now
@@ -34,9 +26,8 @@ const BASELINE_PATH = resolve(ROOT, "scripts/a11y-baseline.json");
 const BLOCK_NAME = "baseline:jsx-a11y-ratchet";
 
 /**
- * ESLint results → `{ file: { rule: count } }`, paths relative to the
- * frontend root. Only jsx-a11y findings are read; any other finding is some
- * other gate's business.
+ * ESLint results → `{ file: { rule: count } }`, paths relative to the frontend
+ * root; only jsx-a11y findings.
  */
 export function parseViolations(results, root) {
   const snapshot = {};
@@ -52,8 +43,8 @@ export function parseViolations(results, root) {
 }
 
 /**
- * The measured snapshot against the frozen one. Returns the reasons they
- * differ, each naming the file and rule and which direction the count moved.
+ * The reasons the measured snapshot differs from the frozen one, naming file,
+ * rule and direction.
  */
 export function compareSnapshots(measured, frozen) {
   const errors = [];

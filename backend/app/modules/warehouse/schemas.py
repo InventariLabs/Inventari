@@ -77,13 +77,10 @@ class PartnerSnapshot(BaseModel):
 
 
 class ApprovalDecisionSnapshot(BaseModel):
-    """One stage's verdict, as the timeline draws it.
+    """One approval stage's verdict, for the timeline.
 
-    ``decided_at`` is the fact the approval rung shows, and
-    ``decided_by``/``decided_by_name`` name the approver of that stage.
-    The document's own ``confirmed_at``/``confirmed_by`` are the
-    confirmation's — the approval is a moment of its own and does not
-    overwrite it.
+    The document's ``confirmed_at``/``confirmed_by`` belong to its confirmation;
+    the approval does not overwrite them.
     """
 
     status: str
@@ -110,19 +107,17 @@ class ApprovalSnapshot(BaseModel):
     status: str | None = None
     current_stage: int | None = None
     total_stages: int | None = None
-    # When the request was raised, and what each stage decided and when —
-    # the trace the status ladder is drawn from. A ladder built from the
-    # current status alone forgets the approval the moment it is decided.
+    # The request and each stage's decision: the status ladder is drawn from this
+    # trace, since the current status alone forgets the approval.
     created_at: datetime | None = None
     created_by: UUID | None = None
     created_by_name: str | None = None
     decisions: list[ApprovalDecisionSnapshot] = []
 
 
-#: Other modules' own fields on a document or a line: one key per module,
-#: named as the module is (the manifest's name pattern), holding that module's
-#: object. A flat value at the top level is refused — it would belong to no
-#: one, and the next module to write would overwrite it.
+#: Other modules' fields on a document or line: one object per module, under its
+#: manifest name. A flat top-level value is refused: it would belong to no one,
+#: and the next writer would overwrite it.
 ModuleMetaData = dict[
     Annotated[str, StringConstraints(pattern=r'^[a-z][a-z0-9_]*$', max_length=64)],
     dict[str, Any],
@@ -147,34 +142,29 @@ class DocumentLineCreate(BaseModel):
     )
     tax_rate: Decimal | None = Field(default=None, max_digits=5, decimal_places=2)
     source_po_line_id: UUID | None = None
-    # The shelf the worker named on this line. Kept on the create schema so
-    # a DRAFT edit that replaces all lines does not silently drop it.
+    # The shelf the worker named; here so a DRAFT edit replacing all lines keeps it.
     target_location_id: UUID | None = None
     # The same holds for other modules' fields on the line.
     meta_data: ModuleMetaData | None = None
-    #: The expected quantity is a count somebody typed to get a row — the
-    #: receive sheet's — not a figure from an order or a delivery note, so
-    #: receiving more than it says is not a surplus. Kept on the line of a
-    #: receipt only; any other document type drops it.
+    #: ``expected_quantity`` is a count typed to get a row (the receive sheet), so
+    #: receiving more is not a surplus. Kept on receipt lines only.
     expected_is_count: bool | None = None
-    # What a receipt says about the goods that arrived: how much of
-    # ``expected_quantity`` (the count that arrived) is held back and why.
-    # A draft keeps them and posting applies them, both under the three rules
-    # a completion applies; only a receipt may state a held quantity.
+    # On a receipt: the part of ``expected_quantity`` (the count that arrived) held
+    # back, and why. A draft keeps them and posting applies them under the rules
+    # of a completion; only a receipt may hold.
     held_quantity: Decimal | None = Field(default=None, ge=0)
     discrepancy_code: DocumentDiscrepancyCode | None = None
     discrepancy_reason: str | None = Field(default=None, max_length=500)
-    #: The answer to ``LOT_EXPIRY_CONFLICT``: ``expiry_date`` is the date
-    #: chosen for the lot and this is the one turned down. Only ``POST
-    #: /documents/post`` reads it.
+    #: The answer to ``LOT_EXPIRY_CONFLICT``: ``expiry_date`` is the date chosen
+    #: for the lot, this the one turned down. Read only by ``POST /documents/post``.
     rejected_expiry_date: date | None = None
 
     @classmethod
     def carrying(cls, unit_price: Decimal | None, **fields: object) -> Self:
         """A line copied from something stored, its price included.
 
-        The price bounds are for what a request names: a price below zero that
-        already stands is carried as it is, so the copy does not fail on it.
+        The bounds are for requested prices: a stored price below zero is carried
+        as is, so the copy does not fail on it.
         """
         if unit_price is not None and unit_price < 0:
             return cls(**fields).model_copy(update={'unit_price': unit_price})
@@ -204,8 +194,7 @@ class DocumentCreate(BaseModel):
     notes: str | None = Field(default=None, max_length=2000)
     external_reference: str | None = Field(default=None, max_length=100)
     meta_data: ModuleMetaData | None = None
-    #: Why the goods are written off — a scrap only; the service refuses any
-    #: other type rather than quietly storing a reason nothing reads.
+    #: A scrap's write-off reason; the service refuses it on any other type.
     reason_code: ScrapReasonCode | None = None
 
     @field_validator('notes')
@@ -231,18 +220,11 @@ class DocumentCreate(BaseModel):
     def validate_business_rules(self) -> Self:
         from . import document_types as dt
 
-        # NOTE: the partner requirement for IN/OUT lives in the service layer
-        # (_document_workflow_crud.create_document) because it depends on the
-        # organization module configuration (partners on/off) — a schema
-        # validator cannot know that.
-        #
-        # The source/target requirements live there too, for the same reason:
-        # an organization can name a default location per document type, and
-        # a validator that runs before those defaults are applied would reject
-        # the very requests the setting exists to simplify.
-        # ``validate_locations_async`` enforces them once the defaults are in.
-        #
-        # CORRECTION must be created via POST /warehouse/corrections, not DocumentCreate
+        # The IN/OUT partner requirement and the source/target ones are not here:
+        # they depend on organization settings (partners module, default location
+        # per type), so the service checks them (``create_document``,
+        # ``validate_locations_async``). CORRECTION only goes through
+        # POST /warehouse/corrections.
         if dt.is_correction(self.type):
             raise ValueError(
                 'Use POST /warehouse/corrections to create correction documents'
@@ -251,8 +233,8 @@ class DocumentCreate(BaseModel):
 
 
 class DocumentLineTargetUpdate(BaseModel):
-    """One receipt line's own destination. ``None`` clears the line's say —
-    the line goes back to following the rule and the document."""
+    """One receipt line's own destination. ``None`` clears it, so the line follows
+    the rule and the document again."""
 
     target_location_id: UUID | None = None
 
@@ -274,30 +256,23 @@ class DocumentUpdate(BaseModel):
 
 class DocumentLineExecution(BaseModel):
     line_id: UUID
-    # Corrections carry a signed delta, so the bound belongs with the line it
-    # applies to, not here: a bare ``ge=0`` left a client completing a -3
-    # correction no way to say it except ``3``, which the executor then added
-    # to stock. ``_apply_execution_quantities`` rejects a negative on
-    # every other document type and a sign that contradicts the line.
+    # May be negative: a correction carries a signed delta.
+    # ``_apply_execution_quantities`` rejects a negative on other types and a sign
+    # that contradicts the line.
     done_quantity: Decimal
-    #: How much of ``done_quantity`` is received but held back. Only a
-    #: receipt may hold goods, only with a code that says why, and never
-    #: more than it received; ``_apply_execution_quantities`` owns those
-    #: three refusals. Omitted means zero, so every caller that never held
-    #: anything keeps its payload unchanged.
+    #: The part of ``done_quantity`` received but held back: receipts only, only
+    #: with a discrepancy code, never above ``done_quantity``
+    #: (``_apply_execution_quantities``). Omitted means zero.
     held_quantity: Decimal | None = None
     discrepancy_code: DocumentDiscrepancyCode | None = None
     discrepancy_reason: str | None = Field(default=None, max_length=500)
-    #: The lot and expiry read off the pack for a product taken by earliest
-    #: expiry. The lot may stay empty; the date may not — without it the
-    #: received record sorts behind every dated one. They land on the
-    #: document line exactly as a receiving scan's do, and only when the
-    #: line carries no date of its own yet.
+    #: Lot and expiry read off the pack, for a product taken by earliest expiry.
+    #: The lot may be empty; the date may not, or the record sorts behind every
+    #: dated one. Written to the document line only if it has no date yet.
     batch_number: str | None = Field(default=None, max_length=100)
     expiry_date: date | None = None
-    #: Sent with the answer to ``LOT_EXPIRY_CONFLICT``: ``expiry_date`` is
-    #: the date chosen for lot ``batch_number`` and replaces the line's own,
-    #: and this is the date turned down.
+    #: With the answer to ``LOT_EXPIRY_CONFLICT``: ``expiry_date`` is chosen for
+    #: lot ``batch_number`` and replaces the line's; this one is turned down.
     rejected_expiry_date: date | None = None
 
 
@@ -308,18 +283,14 @@ class DocumentCancel(BaseModel):
 
 
 class DocumentComplete(BaseModel):
-    # Empty when only the confirmation or the shipment below travels (a
-    # correction has no per-line quantities): the lines are then read as with
-    # no body — what a session wrote stands.
+    # Empty when only the confirmation or shipment travels (a correction has no
+    # per-line quantities): lines are then read as with no body.
     lines: list[DocumentLineExecution] = Field(default_factory=list)
-    # The operator's answer to a record whose unit differs from the card its
-    # door adopts: confirm the difference and the record is restated into the
-    # card's unit on the way in. It speaks for every line, the way the dialog
-    # that produced it does.
+    # Confirms that a record whose unit differs from the card its door adopts is
+    # restated into the card's unit. Speaks for every line.
     unit_confirmed_over_template: bool = False
-    # A line the completion leaves unanswered is refused rather than booked
-    # as delivered in full, whether the body names no lines or only some;
-    # this is the caller saying that is exactly what it means.
+    # Guards against a silent full delivery: unanswered lines are refused, not
+    # booked in full, unless the caller says so.
     complete_as_planned: bool = Field(
         default=False,
         description=(
@@ -331,18 +302,16 @@ class DocumentComplete(BaseModel):
         ),
     )
 
-    # A dispatch's hand-over to a carrier, recorded in the same transaction
-    # as its stock. Refused on any other document type.
+    # A dispatch's hand-over to a carrier, in the same transaction as its stock.
+    # Refused on other types.
     shipment: ShipmentCreate | None = None
 
 
 class DocumentLineTracking(BaseModel):
     """The lot and expiry read off a pack for one receipt line.
 
-    A one-step posting books every line as planned, so it has no per-line
-    quantities to answer with — only the tracking the execution screen's
-    lot-and-expiry question collected. The values land on the line exactly
-    as a receiving scan's do.
+    A one-step posting books every line as planned, so it carries only this
+    tracking, landing on the line as a receiving scan's does.
     """
 
     line_id: UUID
@@ -393,29 +362,23 @@ class DocumentLineSchema(BaseModel):
     quantity: Decimal
     expected_quantity: Decimal
     done_quantity: Decimal
-    #: The part of ``done_quantity`` that is booked but held back — see
-    #: ``DocumentLine.held_quantity``.
+    #: The booked but held part of ``done_quantity`` (``DocumentLine.held_quantity``).
     held_quantity: Decimal
     #: The part of ``done_quantity`` a picker confirmed without scanning it.
     unscanned_quantity: Decimal = Decimal('0')
-    #: What a return of this line can still take back: ``done_quantity`` less
-    #: what corrections and returns, drafts included, already took, and — on
-    #: a receipt — no more than the line's record holds less what those
-    #: restatements not yet applied still claim. Set only when one document is
-    #: read, and only once it is completed — ``None`` elsewhere, where nothing
-    #: can be returned yet.
+    #: What a return can still take back: ``done_quantity`` less what corrections
+    #: and returns (drafts included) took, and on a receipt at most what the
+    #: line's record holds less their unapplied claims. Set only when one
+    #: completed document is read.
     returnable_quantity: Decimal | None = None
-    #: What the line's record holds, in the line's own unit, when the shelf —
-    #: less what the restatements not yet applied still claim — is what caps
-    #: ``returnable_quantity`` below ``done_quantity``.
+    #: What the line's record holds, in the line's unit, when that (less unapplied
+    #: claims) is what caps ``returnable_quantity`` below ``done_quantity``.
     returnable_on_shelf: Decimal | None = None
-    #: The document whose restatement already takes part of this line — a
-    #: draft holds it until it is applied or deleted, so the correction
-    #: window can say why it offers less than the line executed.
+    #: The document that already restates part of this line (a draft holds it
+    #: until applied or deleted), so the screen can say why less is offered.
     returnable_held_by: LineRestatementSchema | None = None
-    #: What completed corrections have added to or taken off this line, in the
-    #: line's unit. The stored ``done_quantity`` stays what was first booked;
-    #: this is the change applied since. None outside a completed detail read.
+    #: What completed corrections added or took off, in the line's unit;
+    #: ``done_quantity`` stays as first booked. None outside a completed detail read.
     correction_delta: Decimal | None = None
     #: ``done_quantity`` restated by completed corrections — what the line
     #: stands at now. None outside a completed detail read.
@@ -431,47 +394,39 @@ class DocumentLineSchema(BaseModel):
     discrepancy_reason: str | None
     line_number: int
     source_po_line_id: UUID | None = None
-    #: ``expected_quantity`` is a count somebody typed on the receive sheet,
-    #: not a figure from an order or a delivery note — so the screens do not
-    #: call it planned.
+    #: ``expected_quantity`` was typed on the receive sheet, not taken from an
+    #: order or delivery note, so screens do not call it planned.
     expected_is_count: bool = False
-    # Where this line's goods actually landed. A putaway rule can send a
-    # delivery somewhere other than the document's target location, and the
-    # document records where they landed.
+    # Where the goods actually landed; a putaway rule may differ from the target.
     executed_location_id: UUID | None = None
     executed_location_name: str | None = None
-    # Where the goods WILL land, computed at read time by the same planner
-    # the executor uses — set only while the line still waits for execution.
-    # ``planned_source`` says who decided (serial / rule / document / record);
-    # for a rule, which one matched and by what key.
+    # Where the goods WILL land, computed at read time by the executor's planner,
+    # only while the line waits for execution. ``planned_source`` is serial / rule
+    # / document / record.
     planned_location_id: UUID | None = None
     planned_location_name: str | None = None
     planned_source: str | None = None
     planned_rule_id: UUID | None = None
     planned_rule_match_key: str | None = None
     planned_rule_match_name: str | None = None
-    # The line's own destination, when the worker named one; the planner
-    # reads it before the rule.
+    # The destination the worker named; the planner reads it before the rule.
     target_location_id: UUID | None = None
-    # The shelf the line takes from when the document's source is a zone,
-    # pinned at confirmation (``DocumentLine.source_location_id``).
+    # The shelf taken from when the document's source is a zone, pinned at
+    # confirmation.
     source_location_id: UUID | None = None
     source_location_name: str | None = None
-    # Set when a matching rule had to step aside — its target is archived
-    # or virtual — so the plan can say why the rule did not win.
+    # Why a matching rule stepped aside (its target is archived or virtual).
     planned_rule_warning: str | None = None
-    # Set when the rule's shelves are all too full: the plan names the
-    # first shelf anyway, with the numbers that say by how much it is over.
+    # The rule's shelves are all too full: the plan names the first anyway, with
+    # the numbers showing by how much.
     planned_over_capacity: bool | None = None
     planned_capacity_used: Decimal | None = None
     planned_capacity_max: Decimal | None = None
-    # The shelf's whole fill in percent — the sum of every limited product's
-    # share — set only when other products share the shelf, so a full shelf
-    # is explained even where this product's own pair looks roomy.
+    # Whole-shelf fill in percent (every limited product's share), set only when
+    # other products share the shelf.
     planned_shelf_fill: int | None = None
-    # Set when the line's unit does not convert to its product's stock unit:
-    # the sentence naming both units, so the line can be corrected while the
-    # rest of the document stays readable.
+    # A sentence naming both units when the line's does not convert to the stock
+    # unit; the rest of the document stays readable.
     unit_conversion_error: str | None = None
     unit_price: Decimal | None
     tax_rate: Decimal | None
@@ -525,49 +480,36 @@ class DocumentSchema(BaseModel):
     status: DocumentStatus
     partner_id: UUID | None
     partner_snapshot: PartnerSnapshot | None
-    #: True when the country's default asks for the partner's tax id and the
-    #: partner named on this document has none: the document still confirms,
-    #: and the screen shows the gap as a warning. Transient — populated on
-    #: read and by the transitions that answer with the document.
+    #: The country's default asks for the partner's tax id and it has none: the
+    #: document still confirms, and the screen warns. Transient: set on read and by
+    #: the transitions answering with the document.
     partner_tax_id_warning: bool = False
     corrects_document_id: UUID | None
-    # The type of the document this one corrects, read from the stored
-    # ``corrects_document_id`` relation. A correction's lines are signed
-    # deltas on the original, and only the original's type says which way a
-    # delta moves stock — a negative correction of a dispatch-like original
-    # (a scrap, say) puts goods back on the shelf. Transient — populated by
-    # the query service on read, not stored on the model.
+    # The corrected document's type: a correction's lines are signed deltas, and
+    # only the original's type says which way a delta moves stock (a negative
+    # correction of a scrap puts goods back). Transient: set on read.
     corrects_document_type: str | None = None
     reason_code: str | None = None
     backorder_id: UUID | None = None
-    # The number of the document this backorder continues, read from the
-    # stored ``backorder_id`` relation. Transient — populated by the To do
-    # queue so a draft names its origin without a second request.
+    # Number of the document this backorder continues. Transient: set by the To do
+    # queue.
     backorder_of_number: str | None = None
-    # Reverse pointer: set when this document spawned a backorder on complete
-    # . Transient — populated by the query/transition services,
-    # not stored on the model.
+    # The backorder this document spawned on completion. Transient.
     generated_backorder_id: UUID | None = None
     generated_backorder_number: str | None = None
-    # Pointer to the document a return reverses, read from the stored
-    # ``returns`` relation so readers name the original in their own
-    # language. Transient — populated by the query service and by the
-    # return service on creation, not stored on the model.
+    # The document a return reverses, so readers name it in their own language.
+    # Transient: set by the query service and on creating the return.
     return_of_id: UUID | None = None
     return_of_number: str | None = None
-    # The reverse pointer: the returns raised against this document that were
-    # not cancelled, oldest first. Transient — populated by the query service
-    # on read, never stored on the model.
+    # The non-cancelled returns raised against this document, oldest first.
+    # Transient: set on read.
     returns: list[ReturnRef] = Field(default_factory=list)
-    # The completed correction that undid this document in one press, read
-    # from the stored ``reverses`` relation. Transient — populated by the
-    # query service on read, never stored on the model.
+    # The completed correction that undid this document in one press. Transient:
+    # set on read.
     reversed_by_id: UUID | None = None
     reversed_by_number: str | None = None
-    # The purchase orders this document's lines were received against, read
-    # from the lines' ``source_po_line_id`` through the orders module.
-    # Transient — populated by the query service on read; empty when no line
-    # names an order or the orders module is off.
+    # Purchase orders the lines were received against. Transient: set on read;
+    # empty when no line names one or the orders module is off.
     source_orders: list[SourceOrderRef] = Field(default_factory=list)
     source_location_id: UUID | None
     target_location_id: UUID | None
@@ -579,26 +521,21 @@ class DocumentSchema(BaseModel):
     #: Other modules' fields on the document, under each module's name.
     meta_data: dict[str, dict[str, Any]] | None = None
     is_opening: bool = False
-    #: The document only records a movement another step already made — a
-    #: recipe's picking session took the goods. Posting it moves no stock,
-    #: and neither Undo nor a correction may move the shelf through it. The
-    #: screen reads this to name the action for what it does.
+    #: Records a movement another step already made (a recipe's picking session):
+    #: posting moves no stock, and Undo or a correction cannot move the shelf
+    #: through it. The screen names the action accordingly.
     stock_already_applied: bool = False
-    #: True when later movements took stock this document posted off its
-    #: shelf, so a one-press undo would be refused and the screen offers a
-    #: correction instead. Transient — populated on document reads.
+    #: Later movements took stock this document posted, so one-press undo would
+    #: be refused and the screen offers a correction. Transient: set on read.
     stock_used_since: bool = False
-    #: Completed corrections that restated this document, with the
-    #: write-offs that disposed of goods it held in quarantine. The screen
-    #: links to them and the printout names them; the current figures above
-    #: are what those documents left behind.
+    #: Completed corrections that restated this document, and write-offs of goods
+    #: it held in quarantine. The current figures are what they left behind.
     corrections: list[DocumentReference] = Field(default_factory=list)
     write_offs: list[DocumentReference] = Field(default_factory=list)
     lines: list[DocumentLineSchema]
     created_by: UUID
-    #: The module that created the document through its API, when one owns
-    #: it; empty for a document a person wrote. The screen keeps a member's
-    #: Delete off a module's draft, which stays a manager's to remove.
+    #: The module that created the document through its API; empty for a
+    #: person's. A module's draft can be deleted only by a manager.
     created_by_module: str | None = None
     confirmed_by: UUID | None
     confirmed_by_name: str | None = None
@@ -607,13 +544,12 @@ class DocumentSchema(BaseModel):
     cancelled_by: UUID | None = None
     cancelled_by_name: str | None = None
     created_by_name: str | None = None
-    #: True when an assistant account prepared the document: a person checks
-    #: it before anything is received.
+    #: Prepared by an assistant account: a person checks it before receiving.
     created_by_assistant: bool = False
     created_at: datetime
     updated_at: datetime
-    #: The number of the document's last write, the one its ETag carries:
-    #: an edit that sends it back as ``If-Match`` is refused when it moved.
+    #: Number of the last write, carried by the ETag: an edit sending it as
+    #: ``If-Match`` is refused when it moved.
     version: int
     confirmed_at: datetime | None
     completed_at: datetime | None
@@ -623,20 +559,16 @@ class DocumentSchema(BaseModel):
     total_gross: Decimal | None
     currency: str | None
     approval: ApprovalSnapshot | None = None
-    #: Every status the document entered, in order, each with its own moment
-    #: and the hand that made the change.
+    #: Every status entered, in order, with its moment and who changed it.
     status_history: list[DocumentStatusChangeSchema] = Field(default_factory=list)
-    #: True while the document waits in PENDING_APPROVAL for a module switched
-    #: off since: that hold has stood down, nobody can decide on it, and the
-    #: document is worked as the confirmed one it was. Transient — set by the
-    #: document read, False everywhere else.
+    #: Waiting in PENDING_APPROVAL for a module since switched off: the hold has
+    #: stood down and the document is worked as confirmed. Transient: set by the
+    #: document read, else False.
     hold_stood_down: bool = False
-    # The dispatch's hand-over, with its tracking link. Transient — populated
-    # by the query service and by completion, from ``document_shipments``.
+    # Hand-over with tracking link. Transient: set on read and by completion.
     shipment: DocumentShipmentSchema | None = None
-    # The work stage the To do queue derives from sessions, picked quantities
-    # and packages — never a stored document status. Transient: populated by
-    # ``document_todo_service`` for the queue's rows only, ``None`` elsewhere.
+    # Stage derived from sessions, picked quantities and packages, never a stored
+    # status. Transient: set only on To do queue rows.
     work_stage: (
         Literal['to_start', 'in_progress', 'picked', 'packed', 'ready'] | None
     ) = None
@@ -669,12 +601,7 @@ class DocumentSchema(BaseModel):
 
 
 class DocumentListResponse(PaginatedResponse[DocumentSchema]):
-    """Paginated document list — the canonical envelope.
-
-    Both endpoints already accepted ``limit``/``offset`` query params, so
-    ``limit``, ``offset`` and ``has_more`` report real values rather than
-    invented ones.
-    """
+    """Paginated document list."""
 
 
 class DocumentListUnitSchema(BaseModel):
@@ -700,10 +627,9 @@ class DocumentListLineSchema(BaseModel):
 class DocumentUnitProgressSchema(BaseModel):
     """What a document's lines in one unit planned and did, summed.
 
-    Kept per unit: 20 pcs and 12.5 kg are not 32.5 of anything. A sum is only
-    one product's own measure when the unit holds one product; ``product_count``
-    says whether the figure adds several together and the reader has to show
-    finished positions instead.
+    Kept per unit: 20 pcs and 12.5 kg do not add up. When ``product_count`` is
+    above one the sum mixes products, and finished positions should be shown
+    instead.
     """
 
     unit: str | None
@@ -729,13 +655,9 @@ class DocumentModuleLineSchema(BaseModel):
 class DocumentListRowSchema(BaseModel):
     """A document as the documents list shows it, without its lines.
 
-    The list prints a sentence, a count and a progress bar per document; the
-    lines themselves are the document's own screen. Carried whole, they made
-    a page of fifty documents a megabyte. What the row needs from them is
-    summed here: ``line_count``, ``unit_progress`` and the first two lines
-    (``first_lines``), which name the product of a one-line document.
-    ``module_lines`` are the lines a module's column can read — those that
-    carry fields of a module — and no others.
+    ``line_count``, ``unit_progress`` and the first two lines (``first_lines``)
+    summarise them; ``module_lines`` holds only the lines carrying a module's
+    fields.
     """
 
     id: UUID
@@ -748,13 +670,11 @@ class DocumentListRowSchema(BaseModel):
     target_location_id: UUID | None
     source_location_name: str | None = None
     target_location_name: str | None = None
-    #: The day the document is filed under, as the register reads it: its own
-    #: date, else the organization's day it was written.
+    #: The document's own date, else the organization's day it was written.
     document_date: date | None = None
     #: The document this draft continues, when a short completion raised it.
     backorder_id: UUID | None = None
-    #: The type of the document a correction corrects: its lines are deltas on
-    #: that document, and only its type says which way a delta moved stock.
+    #: A correction's original type, which says which way a delta moved stock.
     corrects_document_type: str | None = None
     scheduled_date: date | None
     notes: str | None
@@ -783,9 +703,8 @@ class DocumentListRowSchema(BaseModel):
     #: The lines a quantity was done on. A completed document's first lines
     #: are these first.
     moved_line_count: int
-    #: The lines finished: their done quantity reaches the planned one, with
-    #: no discrepancy code. The list shows this instead of a quantity sum when
-    #: several products share one unit.
+    #: Lines whose done quantity reaches the planned one with no discrepancy code;
+    #: shown instead of a quantity sum when several products share a unit.
     done_line_count: int
     #: The lines handled: finished in full or closed with a discrepancy code.
     #: Pending and partly executed lines still await work.
@@ -802,14 +721,9 @@ class DocumentRowListResponse(PaginatedResponse[DocumentListRowSchema]):
 class DocumentsTodoSection(BaseModel):
     """One side of the floor's queue: its rows and the server's own count.
 
-    The count describes every matching document, not the rows that fit in the
-    page — the two must agree when the queue is longer than one screen.
-
-    Not a pagination envelope on purpose (``docs/subsystems/PAGINATION.md``,
-    *Sections of a dashboard*): a section is one capped slice of a screen
-    that holds several of them, answered by one request. It has no page to
-    ask for, so ``limit``/``offset``/``has_more`` would promise a walk that
-    does not exist; the screen reads more than the cap from the document list.
+    ``total`` counts every matching document, not only the rows returned. It is a
+    capped slice of a dashboard with no pagination
+    (``docs/subsystems/PAGINATION.md``); the document list reads past the cap.
     """
 
     items: list[DocumentSchema]
@@ -819,11 +733,8 @@ class DocumentsTodoSection(BaseModel):
 class QuarantineHoldSchema(BaseModel):
     """Goods waiting for somebody to release them or write them off.
 
-    A named batch names itself. Goods held without one are named by the
-    receipt that placed them on the quarantine shelf and by the product the
-    decision is about, so the reader recognizes the row and reaches the
-    receipt or the shelf that holds it. The quantity is what is still held,
-    not what the receipt once set aside.
+    A batch names itself; goods held without one are named by the receipt that
+    quarantined them and the product. ``quantity`` is what is still held.
     """
 
     lot_id: UUID | None = None
@@ -855,12 +766,10 @@ class QuarantineTodoSection(BaseModel):
 class DocumentsTodoDecisions(BaseModel):
     """What waits on a person's answer rather than on the floor's work.
 
-    Three kinds, each opening the screen where its decision is taken: a
-    backorder draft is confirmed or cancelled on its document, a document
-    waiting for approval is approved or rejected there, and goods in
-    quarantine are released or written off — a batch on its own screen, a
-    receipt's held quantity with the transfer or scrap off the quarantine
-    shelf. Reading this block decides nothing.
+    A backorder draft is confirmed or cancelled on its document, a pending
+    approval is decided there, and quarantined goods are released or written off
+    (a batch on its own screen, a receipt's held quantity by transfer or scrap
+    off the quarantine shelf). Reading this decides nothing.
     """
 
     backorders: DocumentsTodoSection
@@ -869,8 +778,8 @@ class DocumentsTodoDecisions(BaseModel):
 
 
 class DocumentsTodoResponse(BaseModel):
-    """To do's tasks, the two document lists they are partly built from, and
-    the decisions waiting on a person."""
+    """To do's tasks, the two document lists they are partly built from, and the
+    decisions waiting on a person."""
 
     inbound: DocumentsTodoSection
     outbound: DocumentsTodoSection
@@ -879,10 +788,10 @@ class DocumentsTodoResponse(BaseModel):
 
 
 class PriceHintResponse(BaseModel):
-    """suggested unit price for a product on a document.
+    """Suggested unit price for a product on a document.
 
-    ``source`` is ``pricelist`` (partner offer), ``last_purchase``
-    (most recent priced receipt) or ``None`` when no price is known.
+    ``source`` is ``pricelist`` (partner offer), ``last_purchase`` (latest priced
+    receipt) or ``None`` when no price is known.
     """
 
     unit_price: Decimal | None = None
@@ -924,10 +833,8 @@ class CorrectionCreate(BaseModel):
 
     @model_validator(mode='after')
     def other_needs_a_note(self) -> 'CorrectionCreate':
-        """A correction rewrites recorded history, so it says why.
-
-        The code carries that for every named reason; OTHER carries nothing,
-        so there the note is the reason and cannot be blank.
+        """The reason codes say why history is rewritten; OTHER says nothing, so
+        its note cannot be blank.
         """
         if self.reason_code == FREE_TEXT_REASON_CODE and not (self.notes or '').strip():
             raise ValueError('Correction reason is required')
@@ -988,28 +895,21 @@ class DocumentSummary(BaseModel):
     type: str
     status: str
     created_at: datetime
-    #: Why the correction was raised — the picker that demanded it owes the
-    #: reader the answer on every screen that names the correction.
+    #: Why the correction was raised.
     reason_code: str | None = None
-    #: What each correction line changed, and what the original line stood at
-    #: once a completed correction applied it.
+    #: What each correction line changed, and the original line's quantity once a
+    #: completed correction applied it.
     lines: list[CorrectionLineSummary] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class DocumentTargetSummaryDTO(BaseModel):
-    """Lightweight document summary for cross-module consumers (e.g., approvals).
+    """Lightweight document summary for other modules (e.g. approvals).
 
-    Surfaces the fields an approver needs to identify and bound the value of
-    the document they're reviewing, without loading the full document or its
-    lines. Fetched in a single batched IN-query with a COUNT subquery — see
-    ``WarehouseAPI.get_target_summaries_by_ids_async``.
-
-    ``source_location_name`` and
-    ``target_location_name`` are surfaced so the approvals card can show
-    a meaningful fallback for documents that have no partner (typically
-    INT — internal transfers between storage locations).
+    What an approver needs to identify the document and bound its value, without
+    its lines. The location names stand in for the partner on documents without
+    one (typically internal transfers).
     """
 
     id: UUID
@@ -1024,11 +924,8 @@ class DocumentTargetSummaryDTO(BaseModel):
     line_names: list[str] = Field(default_factory=list)
     source_location_name: str | None = None
     target_location_name: str | None = None
-    #: True when the document was submitted through the one-step action, whose
-    #: approval posts the stock instead of leaving the document confirmed for
-    #: a later execution. The approvals screen says which of the two this
-    #: approval does; without it the reader was promised a second step that
-    #: never comes.
+    #: Submitted through the one-step action: approving it posts the stock instead
+    #: of leaving it confirmed for later execution.
     posts_on_approval: bool = False
 
     model_config = ConfigDict(from_attributes=True)
@@ -1097,10 +994,10 @@ class CostVarianceRow(CostVarianceOut):
 
 
 class CostVariancesList(PaginatedResponse[CostVarianceRow]):
-    """A page of the costs that reached no product, with the sums of all.
+    """A page of costs that reached no product.
 
-    ``totals`` is per currency and covers the whole period, not the page: a
-    variance is never converted, so two currencies are two sums.
+    ``totals`` covers the whole period, not the page, one sum per currency:
+    variances are never converted.
     """
 
     totals: dict[str, Decimal] = {}
@@ -1130,10 +1027,10 @@ class LineAmountsDTO(BaseModel):
 
 
 class DocumentLineStateDTO(BaseModel):
-    """One document line as a module that created the document reads it.
+    """One document line as the module that created the document reads it.
 
     ``expected_quantity`` is what the line holds or planned, ``done_quantity``
-    what completion shipped; ``status`` is the document's.
+    what completion shipped; ``document_status`` is the document's.
     """
 
     document_id: UUID

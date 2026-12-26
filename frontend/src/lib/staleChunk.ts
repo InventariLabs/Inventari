@@ -1,17 +1,13 @@
 /**
  * A lazy route whose chunk cannot be fetched.
  *
- * Every deploy renames the hashed files under `/assets`. A tab opened before
- * the deploy still holds the old names, and a restart can drop a request for
- * a moment too, so `import()` rejects with "Failed to fetch dynamically
- * imported module" and the reader met a raw TypeError on screen.
- *
- * The bundler dispatches `vite:preloadError` for every dynamic import that
- * fails, so one listener covers every `lazy()` in the app. It reloads once —
- * the reload picks up the new `index.html` and its new names — and a guard
- * keeps a chunk that is really gone from turning that into a reload loop.
- * The failure that outlives the guard reaches the error screens, which
- * recognise it with `isStaleChunkError` and say what happened in words.
+ * A deploy renames the hashed files under `/assets`, and a tab opened before it
+ * holds the old names; a restart can also drop a request for a moment. The
+ * bundler dispatches `vite:preloadError` for every dynamic import that fails,
+ * so one listener covers every `lazy()` in the app. It reloads once, which
+ * brings the new `index.html`, and a guard keeps a chunk that is really gone
+ * from turning that into a loop. A failure that outlives the guard reaches the
+ * error screens, which recognise it with `isStaleChunkError`.
  */
 
 export const RELOAD_GUARD_KEY = "inventari.staleChunkReloadAt";
@@ -24,9 +20,8 @@ export const RELOAD_GUARD_MS = 30_000;
 const STALE_CHUNK_MESSAGE =
   /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS/i;
 
+/** Matched on the browser's wording, which is never shown to the reader. */
 export function isStaleChunkError(error: unknown): boolean {
-  // Matched on the browser's own wording, never shown: the reader gets a
-  // translated sentence instead.
   return error instanceof Error && STALE_CHUNK_MESSAGE.test(String(error));
 }
 

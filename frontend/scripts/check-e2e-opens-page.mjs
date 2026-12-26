@@ -2,20 +2,17 @@
 /**
  * check-e2e-opens-page.mjs
  *
- * The browser run is the slowest gate. A test in it that never opens a page is
- * an HTTP test paying for a browser it does not use, and it usually repeats
- * what a backend test checks in milliseconds. This refuses a new one.
+ * Refuses a new browser test that never opens a page: it pays for a browser it
+ * does not use, usually to repeat a backend test.
  *
- * A test opens a page when its body, or a `beforeEach` around it, uses one of
- * the fixtures that drive a browser (`page`, `context`, `browser`, `camera`),
- * or a page kept from `newPage()`. Taking the fixture without using it does not
- * count, and neither does `page.request`, which sends HTTP and shows nothing.
- * A test that opens a page only to satisfy this rule is for the reviewer to
- * catch.
+ * A test opens a page when its body, or a `beforeEach` around it, uses a
+ * fixture that drives a browser (`page`, `context`, `browser`, `camera`) or a
+ * page kept from `newPage()`. An unused fixture does not count, nor does
+ * `page.request`, which is plain HTTP. A page opened only to satisfy the rule is
+ * for the reviewer to catch.
  *
- * The tests that open no page on purpose stand in
- * `e2e-no-page-register.json`, each with its reason. The register only
- * shrinks: it holds at most `limit` entries, and an entry whose test is gone
+ * Deliberate page-less tests stand in `e2e-no-page-register.json`, each with a
+ * reason. It only shrinks: at most `limit` entries, and one whose test is gone
  * or now opens a page fails until `--write-baseline` drops it and lowers the
  * limit. The writer never adds an entry.
  *

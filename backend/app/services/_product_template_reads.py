@@ -1,10 +1,4 @@
-"""Read-only ProductTemplate lookups.
-
-Extracted from ``product_template_service.py`` — read operations on
-ProductTemplate (list, get, exists, lookup by barcode / recipe usage).
-Kept separate from writes so the public API can depend on this file
-without pulling in the heavier write-side code paths.
-"""
+"""Read-only ProductTemplate lookups."""
 
 from __future__ import annotations
 
@@ -45,12 +39,8 @@ async def list_templates_for_org_async(
 
 
 async def count_templates_for_org_async(db: AsyncSession, org_id: UUID) -> int:
-    """Count the templates an org can pick from (org-scoped + global rows).
-
-       Same visibility set as :func:`list_templates_for_org_async` — the
-    "is the catalog empty" question for form gates must answer
-       what the picker would actually offer.
-    """
+    """Count the templates an org can pick from (its own and global), the same set
+    as :func:`list_templates_for_org_async`."""
     return (
         await db.scalar(
             select(func.count(ProductTemplate.id)).where(
@@ -69,15 +59,10 @@ async def list_templates_by_ids_async(
     org_id: UUID,
     template_ids: list[UUID],
 ) -> list[ProductTemplate]:
-    """Load several templates at once, scoped to org + global rows.
+    """Several templates at once, scoped to org + global rows.
 
-    The batch twin of ``get_template_for_org_async``. Availability checks
-    resolve many templates per request and reading them one at a time turns
-    a list of recipes into a query per ingredient.
-
-    The ids travel as one array, not one bind parameter each: a report over a
-    warehouse names every product it holds, and past 32 767 parameters the
-    driver refuses the statement.
+    The ids travel as one array: past 32 767 bind parameters the driver refuses
+    the statement.
     """
     if not template_ids:
         return []
@@ -98,12 +83,11 @@ async def list_templates_by_ids_async(
 async def category_names_by_ids_async(
     db: AsyncSession, org_id: UUID, template_ids: Iterable[UUID]
 ) -> dict[UUID, tuple[str, str | None]]:
-    """For each template, the category most of this organization's records name.
+    """For each template, the ``(name, code)`` of the category most of this
+    organization's records name; a tie goes to the first name.
 
-    Returns ``(name, code)``: the name is the record's fallback and the code
-    lets a screen in the reader's language name a seeded category. Records
-    that are gone count too, so a product made to order keeps the category
-    it was last filed under. A tie goes to the first name.
+    The code lets a screen translate a seeded category. Deleted records count too,
+    so a product made to order keeps its category.
     """
     ids = list(dict.fromkeys(template_ids))
     if not ids:
@@ -130,14 +114,10 @@ async def names_and_units_by_ids_async(
     org_id: UUID,
     template_ids: Iterable[UUID],
 ) -> dict[UUID, tuple[str, str | None]]:
-    """Each template's name and its unit's symbol, in one narrow read.
+    """Each template's name and unit symbol, in one narrow read: loading whole
+    templates with their units is far too slow for a report.
 
-    A report that prints a product beside a stored id needs these two
-    columns and nothing else. Loading whole templates for them — the unit
-    relationships with them — cost about a second for the products of one
-    zone at a hundred thousand products. Same visibility as
-    :func:`list_templates_by_ids_async`: the organization's own and the
-    global rows; an id outside them is absent.
+    Own and global rows only; an id outside them is absent.
     """
     ids = list(dict.fromkeys(template_ids))
     if not ids:
@@ -161,24 +141,17 @@ async def list_templates_for_org_with_recipe_usage_async(
     org_id: UUID,
     limit: int = 200,
 ) -> list[ProductTemplate]:
-    """List org + global templates ordered by recipe-ingredient usage.
+    """Own and global templates, those this org's recipe ingredients use most
+    first, then by name. For the recipes LLM-prompt catalogue.
 
-    Templates referenced by this org's recipe ingredients surface first
-    (the most likely relevant matches for LLM-prompt catalog dumps),
-    then alphabetical. Tier 2 CoreAPI extension for the recipes
-    ``template_matcher`` LLM-prompt builder.
-
-    The usage count comes from the recipes module's own ``RecipeIngredient``
-    table, so the ordering is supplied by that module through
-    ``app.core.template_ranking``. Without it, falls back to alphabetical.
+    The recipes module supplies the ranking through ``app.core.template_ranking``;
+    without it the order is alphabetical.
     """
     from app.core.template_ranking import rank_templates_by_usage
 
     ranked = await rank_templates_by_usage(db, org_id, limit)
     if ranked is not None:
         return ranked
-    # No recipes module: usage counts do not exist, so plain alphabetical
-    # ordering is the honest answer rather than an error.
     return await list_templates_for_org_async(db, org_id, limit=limit)
 
 
@@ -212,12 +185,9 @@ async def template_exists_for_org_async(
 def template_by_code_query(org_id: UUID, code: str) -> Select[tuple[ProductTemplate]]:
     """The catalogue rows a scanned code can name: by barcode, else by SKU.
 
-    A small warehouse prints its own labels from the SKU, and a supplier's
-    alphanumeric code lives in the barcode column, so both are the same
-    question. A row whose barcode is the code comes before one whose SKU is
-    (``uq_templates_org_sku`` keeps a SKU unique per organization, but a
-    shipped template may be global), and the organization's own row before a
-    global one.
+    SKU counts because small warehouses print labels from it. A barcode match
+    precedes a SKU match (a global template may share the SKU), then the
+    organization's own row precedes a global one.
     """
     return (
         select(ProductTemplate)
@@ -238,14 +208,11 @@ def template_by_code_query(org_id: UUID, code: str) -> Select[tuple[ProductTempl
 async def get_template_by_barcode_async(
     db: AsyncSession, org_id: UUID, barcode: str
 ) -> ProductTemplate | None:
-    """Async: the template a scanned code names, scoped to org + global templates.
+    """The template a scanned code names, among org + global templates.
 
-    The one lookup behind the scan pages and the picking and receiving
-    sessions, so it answers in the order the scan registry does. The code is
-    whatever the scanner read, so a scan address is unwrapped first; the text
-    of a printed pool label then comes before any product identity (it names
-    the template of the record it is stuck to), then the catalogue by barcode
-    or SKU, and last the barcode of a stock record, which names its template.
+    Answers in the scan registry's order, after unwrapping a scan address: a
+    printed pool label (the template of the record it is on), then the catalogue
+    by barcode or SKU, last a stock record's barcode.
     """
     from app.core.scan_registry import extract_scan_code
 

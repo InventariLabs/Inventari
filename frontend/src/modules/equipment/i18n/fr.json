@@ -211,7 +211,8 @@
     "maintenance": "Maintenance",
     "retired": "Retiré",
     "unknown": "Inconnu",
-    "out_of_use": "Hors service"
+    "out_of_use": "Hors service",
+    "gone": "Sorti du stock"
   },
   "list": {
     "export_needs_read": "Votre rôle ne peut pas exporter la liste du matériel : l'export exige le droit de consulter les produits.",
@@ -988,6 +989,9 @@
     "excluded_retired_note_one": "Hors totaux : {{count}} actif retiré",
     "excluded_retired_note_many": "Hors totaux : {{count}} actifs retirés",
     "excluded_retired_note_other": "Hors totaux : {{count}} actifs retirés",
+    "excluded_gone_note_one": "Hors totaux : {{count}} actif sorti du stock",
+    "excluded_gone_note_many": "Hors totaux : {{count}} actifs sortis du stock",
+    "excluded_gone_note_other": "Hors totaux : {{count}} actifs sortis du stock",
     "no_status_note_one": "{{count}} actif évalué n’a pas de statut",
     "no_status_note_other": "{{count}} actifs évalués n’ont pas de statut",
     "not_configured": "Non configuré",
@@ -1084,6 +1088,8 @@
     "comes_back_other": "Ils ne pourront être ni remis ni réservés avant la saisie d'un contrôle conforme.",
     "performed_by": "Réalisé par",
     "returns_to_use": "L'enregistrement remet l'actif en service.",
+    "assets_return_to_use_one": "L'enregistrement remet {{count}} actif en service",
+    "assets_return_to_use_other": "L'enregistrement remet {{count}} actifs en service",
     "stays_out": "L'actif reste hors service : le plan « {{plan}} » est toujours non conforme.",
     "days_overdue_one": "{{count}} jour de retard",
     "days_overdue_other": "{{count}} jours de retard",
@@ -1149,5 +1155,15 @@
     "history": "Historique des contrôles et réparations",
     "out_of_use_since": "Hors service depuis le {{date}}",
     "out_of_use_why": "Le contrôle « {{plan}} » n'est pas conforme. L'actif revient en service dès que vous saisissez un contrôle conforme."
+  },
+  "departure": {
+    "issued": "Sorti",
+    "scrapped": "Mis au rebut",
+    "consumed": "Consommé",
+    "disposed": "Éliminé",
+    "missing": "Manquant à l’inventaire",
+    "no_stock": "Plus de stock",
+    "notice_title": "Cet actif n’est plus en stock",
+    "notice_hint": "Il ne peut être ni remis ni loué. Il revient quand son stock revient."
   }
 }

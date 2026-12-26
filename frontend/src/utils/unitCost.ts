@@ -1,9 +1,8 @@
 /**
- * Unit costs and unit prices, and the figures they print, for arithmetic
- * shown beside them.
+ * Unit costs and unit prices as text, and the figures they print.
  *
- * Kept apart from `formatters.ts`: the public order page loads that module,
- * and the cost tab's rounding is not part of its page.
+ * Kept apart from `formatters.ts`: the public order page loads that module, and
+ * this rounding is not part of its page.
  */
 import i18next from "i18next";
 import { roundHalfUp } from "@/utils/money";
@@ -82,13 +81,11 @@ function roundedUnitRate(
 }
 
 /**
- * The cost of making one unit — a piece, a kilogram, a gram — as money.
+ * The cost of making one unit (a piece, a kilogram, a gram) as money.
  *
- * A cost of at least the currency's smallest coin is money and prints at the
- * currency's own places: 0.930983 a piece is 0.93 zł, not six digits of a
- * division nobody can pay. Below a grosz (0.0075 a gram) the rate keeps the
- * places that say what it costs, up to the six a stored rate keeps; two
- * places would turn it into 0.01 or 0.00.
+ * From the currency's smallest coin up it prints at the currency's own places:
+ * 0.930983 a piece is 0.93 zł. Below that coin (0.0075 a gram) it keeps up to
+ * the six places a stored rate has; two would turn it into 0.01 or 0.00.
  */
 export function formatUnitCost(
   amount: number | string | null | undefined,
@@ -99,10 +96,8 @@ export function formatUnitCost(
 }
 
 /**
- * The numeric value `formatUnitPrice` prints, for arithmetic shown beside it.
- *
- * The price and the margin beside it must add up; rounding one and
- * subtracting the other from the raw number leaves them a grosz apart.
+ * The number `formatUnitPrice` prints, for arithmetic shown beside it: the price
+ * and the margin next to it must add up.
  */
 export function roundUnitPrice(
   amount: number | string | null | undefined,
@@ -112,13 +107,7 @@ export function roundUnitPrice(
   return roundedUnitRate(amount, currency, locale, false);
 }
 
-/**
- * The numeric value `formatUnitCost` prints, for arithmetic shown beside it.
- *
- * On a cost tab the estimated cost and the margin beside it are read
- * together; subtracting the raw cost from a rounded price puts them a grosz
- * apart.
- */
+/** The number `formatUnitCost` prints, for arithmetic shown beside it. */
 export function roundUnitCost(
   amount: number | string | null | undefined,
   currency: string | null | undefined,
@@ -128,12 +117,10 @@ export function roundUnitCost(
 }
 
 /**
- * The margin or saving per unit, worked out from the figures the page prints.
- *
- * Subtracting the raw cost from a price printed at fewer places puts the two
- * a grosz apart: 0.125 − 0.93 is −0.805, not the −0.81 the raw arithmetic
- * rounds to. A result below the currency's smallest coin is a rate of its own
- * and keeps its places rather than rounding to a coin it is not.
+ * The margin or saving per unit, from the figures the page prints: the raw cost
+ * subtracted from a rounded price would be a grosz apart (0.125 − 0.93 is
+ * −0.805, where the raw numbers round to −0.81). A result below the currency's
+ * smallest coin is a rate of its own and stays unrounded.
  */
 export function unitResult(
   referencePrice: number,

@@ -71,6 +71,7 @@ from app.core.audit_actor import (
     audit_actor_scope,
     current_actor,
 )
+from app.core.away_stock import AwayGoods, away_goods_async, register_away_goods
 from app.core.context import ModuleContext
 from app.core.contracts import ModuleModelBase
 from app.core.contributions import (
@@ -127,6 +128,7 @@ from app.core.file_reference import (
 from app.core.grocy_file import GrocyFile, GrocyShoppingListEntry
 from app.core.gs1 import Gs1Code, parse_gs1
 from app.core.held_back_locations import register_held_back_locations
+from app.core.import_run import import_run
 from app.core.import_sheet import SheetColumns, cell_text, read_sheet
 from app.core.interceptors import InterceptorPipeline, interceptor_pipeline
 from app.core.limiter import limiter
@@ -227,6 +229,7 @@ __all__ = [
     'PRICE_MAX_DIGITS',
     'PRICE_SCALE',
     'AppException',
+    'AwayGoods',
     'BaseContribution',
     'BaseModule',
     'CategoryInterceptor',
@@ -280,6 +283,7 @@ __all__ = [
     'ValidationException',
     'assistant_is_acting',
     'audit_actor_scope',
+    'away_goods_async',
     'catalogue_status_refusal',
     'cell_text',
     'current_actor',
@@ -308,6 +312,7 @@ __all__ = [
     'hidden_module_tags_async',
     'hit_constraint',
     'if_match_holds',
+    'import_run',
     'interceptor_pipeline',
     'is_marked_open',
     'is_open_remainder',
@@ -321,6 +326,7 @@ __all__ = [
     'product_profile_theme',
     'record_settings',
     'register_api_key_scope',
+    'register_away_goods',
     'register_held_back_locations',
     'register_lot_trace_source',
     'read_only_post',

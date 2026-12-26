@@ -1,28 +1,10 @@
-"""Pure planner for switching an organization to a new product profile.
+"""Pure planner for switching an organization to another product profile.
 
-This is a deterministic, side-effect-free function that computes the
-delta between the org's current enabled-modules and the target profile's
-``default_modules``, including:
-
-* direct enable / disable lists — disable is a **delta** against the
-  source profile's ``default_modules``: only modules that the source
-  profile turned on and the target does not need are removed. Modules
-  the operator enabled manually are never touched,
-* a true reverse-dependency cascade: a fixpoint over ``requires`` that
-  disables enabled modules outside the target which (transitively)
-  require a module being removed, with a per-module reason,
-* deterministic topological ordering for enable and reverse-topological
-  ordering for disable,
-* a list of modules whose preset ``module_config`` will be applied,
-* validation errors for unknown modules, premium/entitlement conflicts,
-  dependency cycles, and impossible targets.
-
-When the organization has no ``active_profile_id`` (legacy), the source
-profile is ``None`` and the switch is purely additive.
-
-No DB, no hooks, no I/O. The caller is responsible for translating the
-plan into actual lifecycle execution while keeping transaction ownership.
-
+Deterministic, no DB, hooks or I/O; the caller applies the plan and owns the
+transaction. Disable is a delta against the source profile's
+``default_modules``, so a module the operator enabled manually goes only if the
+cascade over ``requires`` reaches it. Without a source profile the switch is
+purely additive.
 """
 
 from __future__ import annotations
@@ -50,16 +32,11 @@ class ProfileSwitchError(CodedConflictError):
 
 
 class ProfileSwitchPlan(BaseModel):
-    """Pure, deterministic plan for switching an org to a new profile.
+    """The plan for a switch.
 
-    No DB-, no hook-bound logic. The caller is responsible for applying
-    the plan in the correct order:
-
-    * disable modules in ``disable_all`` order (reverse topological),
-    * enable modules in ``enable`` order (topological),
-    * apply ``module_config`` entries in ``module_config_overwrite``,
-    * persist ``final_enabled_modules`` and ``active_profile_id``
-      atomically.
+    Apply in order: disable ``disable_all``, enable ``enable``, apply the presets
+    of ``module_config_overwrite``, then persist ``final_enabled_modules`` and
+    ``active_profile_id`` atomically.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -97,22 +74,18 @@ def build_profile_switch_plan(
         current_modules: Modules currently enabled for the organization.
         profile: Target ``ProductProfile``.
         modules: All registered ``BaseModule`` instances.
-        always_on: Modules that cannot be disabled — the effective set,
-            ``ALWAYS_ON_MODULES`` filtered through ``is_always_on``.
-        allowed_modules: Optional allow-list for premium/entitled modules.
-            When ``None``, the entitlement check is skipped.
-        source_profile: The organization's current ``ProductProfile``, if
-            any. The disable delta is computed against its
-            ``default_modules`` — modules enabled manually are kept.
-            When ``None`` (legacy org), the switch is purely additive.
+        always_on: Modules that cannot be disabled, i.e. ``ALWAYS_ON_MODULES``
+            filtered through ``is_always_on``.
+        allowed_modules: Allow-list for premium modules; ``None`` skips the check.
+        source_profile: The current profile; disable is computed against its
+            ``default_modules``. ``None`` makes the switch purely additive.
 
     Raises:
-        ProfileSwitchError: If the target is invalid (unknown module,
-            premium not allowed, dependency cycle, missing required dep).
+        ProfileSwitchError: Unknown module, premium not allowed, dependency cycle
+            or missing required dependency.
     """
-    # A module this instance keeps off takes no part in the plan: a profile
-    # that names it is applied without it, and one an organization already
-    # holds is neither disabled nor reported, only carried into the result.
+    # A module this instance keeps off takes no part: a profile naming it is
+    # applied without it, and one already held is carried into the result.
     withheld = {m.metadata.name for m in modules if is_withheld(m.metadata.name)}
     held_over = set(current_modules) & withheld
     current_set = set(current_modules) - withheld
@@ -194,9 +167,8 @@ def _validate_profile_modules(
 ) -> None:
     """Reject unknown modules and disallowed premium modules.
 
-    Virtual toggleable modules (no ``BaseModule`` registration, e.g.
-    ``partners``) are permitted — they are legitimate profile members that
-    the apply path persists directly on ``Organization.enabled_modules``.
+    Virtual toggleable modules (no ``BaseModule``, e.g. ``partners``) are valid
+    profile members, persisted directly on ``Organization.enabled_modules``.
     """
     unknown = sorted(target - registered - always_on - VIRTUAL_TOGGLEABLE_MODULES)
     if unknown:
@@ -278,13 +250,9 @@ def _compute_disable(
 ) -> tuple[set[str], set[str], dict[str, str]]:
     """Return (direct_disable, cascade_disable, cascade_reasons).
 
-    * direct_disable — profile-owned modules dropped by the switch:
-      (source_defaults - target) ∩ current - always_on. Modules the
-      operator enabled manually are never in this set.
-    * cascade_disable — fixpoint: enabled modules outside target whose
-      ``requires`` (transitively) hits a module being removed.
-      cascade_reasons maps each to the removed dependency that pulled
-      it in (first found, for the warning message).
+    Direct: (source_defaults - target) ∩ current - always_on. Cascade: enabled
+    modules outside the target that transitively require a removed one, each
+    mapped to the first such requirement found.
     """
     direct = ((source_defaults - target) & current_set) - always_on
     cascade: set[str] = set()

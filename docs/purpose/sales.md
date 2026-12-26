@@ -15,7 +15,7 @@ kept with where it came from (the customer's own price, the customer's price lis
 price); confirming, which holds the goods through a WZ; promising what is short from a planned
 production run or a purchase order, planning a run for it, and the urgent mark that decides who
 is served first when goods arrive; the state of an order, read from its
-lines and its WZs; payments as records and what is owed now; the data an invoicing program
+lines and its WZs; payments as records, marking an order paid in one press, and what is owed now; the data an invoicing program
 needs, as a copy and as a CSV; a PDF confirmation and sending it; an import of orders from a
 sheet; the partner's Sales tab; the start screen and what waits for a person; the sales and
 margin report of a period, per product and per customer, for those who may see margin; and

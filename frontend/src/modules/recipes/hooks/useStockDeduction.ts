@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { extractApiError } from "@/lib/errors";
 import { invalidation } from "@/lib/api/invalidation";
 import { recipesApi } from "../api/recipes";
+import { isPickingItemPartial } from "../utils";
 import type { PickingItem, PickingScanResponse } from "../types/core";
 
 /**
@@ -10,15 +11,17 @@ import type { PickingItem, PickingScanResponse } from "../types/core";
  *
  * This walks the SAME road "Take from stock" walks — start a picking session
  * for these servings, tick every ingredient the checklist can name off its
- * own recommended item (the tap path, so the server's unit bridge and its
- * refusals decide, never a local guess), then complete the session. Nothing
- * is marked taken that the server did not take: a refused row comes back as
- * an outcome the screen spells out, in the words the picking sheet uses.
+ * recommended item (the tap path, so the server's unit bridge and its
+ * refusals decide, never a local guess), and where that record does not hold
+ * the whole amount, off the next one the server recommends; then complete the
+ * session. Nothing is marked taken that the server did not take: a row left
+ * short comes back as an outcome the screen spells out.
  */
 
 /** Why a row came back untaken — a code the screen renders, not a sentence. */
 export type NotTakenReason =
   | "nothing_on_shelf"
+  | "short"
   | "unit_mismatch"
   | "not_in_recipe"
   | "already_picked"
@@ -27,6 +30,10 @@ export type NotTakenReason =
 export interface NotTakenRow {
   name: string;
   reason: NotTakenReason;
+  /** What the row did get and what it still lacks, in the recipe's unit. */
+  taken: number;
+  missing: number;
+  uom: string | null;
   /** The two readings behind a unit_mismatch, restated for the row. */
   detail?: {
     required: string;
@@ -38,8 +45,11 @@ export interface NotTakenRow {
 
 export interface DeductionOutcome {
   sessionId: string;
+  /** The ingredients taken in full. */
   taken: number;
   notTaken: NotTakenRow[];
+  /** Whether anything left the shelf, a part of a row included. */
+  movedStock: boolean;
 }
 
 export type DeductionResult =
@@ -59,13 +69,12 @@ export type DeductionResult =
       total: number;
     };
 
-function notTakenFromScan(
-  row: PickingItem,
+/** Why the shelf's answer left the row short, with the readings it gave. */
+function refusalOf(
   result: PickingScanResponse,
-): NotTakenRow {
+): Pick<NotTakenRow, "reason" | "detail"> {
   if (result.status === "unit_mismatch" && result.unit_mismatch) {
     return {
-      name: row.name,
       reason: "unit_mismatch",
       detail: {
         required: String(result.unit_mismatch.required_quantity),
@@ -80,9 +89,53 @@ function notTakenFromScan(
     result.status === "already_picked" ||
     result.status === "unit_mismatch"
   ) {
-    return { name: row.name, reason: result.status };
+    return { reason: result.status };
   }
-  return { name: row.name, reason: "refused" };
+  return { reason: "refused" };
+}
+
+/**
+ * Take what one row still needs, record after record, in the order the server
+ * recommends them. Null when the row got everything.
+ */
+async function takeRow(
+  recipeId: string,
+  sessionId: string,
+  row: PickingItem,
+  onTaken: () => void,
+): Promise<NotTakenRow | null> {
+  let left = row.quantity_to_pick - (row.quantity_picked ?? 0);
+  let refusal: Pick<NotTakenRow, "reason" | "detail"> | null = null;
+  const tried = new Set<string>();
+  let record = row.recommended_item_id;
+  // A record still recommended after its pick has given all it can.
+  while (record && !tried.has(record)) {
+    tried.add(record);
+    const result = await recipesApi.scanPicking(recipeId, sessionId, {
+      item_id: record,
+    });
+    if (result.status === "picked") {
+      onTaken();
+      left = Number(result.ingredient_remaining_quantity ?? 0);
+      if (left <= 0) return null;
+    } else if (result.status !== "not_in_stock") {
+      refusal = refusalOf(result);
+      break;
+    }
+    // Emptied, by this pick or since the checklist was read: ask what is next.
+    const sheet = await recipesApi.readPicking(recipeId, sessionId);
+    record =
+      sheet.items_to_pick.find((r) => r.ingredient_id === row.ingredient_id)
+        ?.recommended_item_id ?? null;
+  }
+  const taken = Math.max(0, row.quantity_to_pick - left);
+  return {
+    name: row.name,
+    taken,
+    missing: left,
+    uom: row.uom_symbol,
+    ...(refusal ?? { reason: taken > 0 ? "short" : "nothing_on_shelf" }),
+  };
 }
 
 export function useStockDeduction(recipeId: string) {
@@ -104,6 +157,7 @@ export function useStockDeduction(recipeId: string) {
     ): Promise<DeductionResult> => {
       setRunning(true);
       let taken = 0;
+      let movedStock = false;
       let total = 0;
       let sessionId: string | null = null;
       try {
@@ -122,26 +176,24 @@ export function useStockDeduction(recipeId: string) {
         for (const row of rows) {
           if (row.status === "skipped") continue;
           if (row.status === "picked") {
-            // A retry meets the rows the previous pass already took.
-            taken += 1;
-            continue;
+            // A retry meets the rows the previous pass already took, whole
+            // or in part.
+            movedStock = true;
+            if (!isPickingItemPartial(row)) {
+              taken += 1;
+              continue;
+            }
           }
-          if (row.status !== "pending" || !row.recommended_item_id) {
-            // "missing" knows the product and finds an empty shelf; "unknown"
-            // names nothing at all. Either way there is nothing to hand over.
-            notTaken.push({ name: row.name, reason: "nothing_on_shelf" });
-            continue;
-          }
-          const result = await recipesApi.scanPicking(
+          const short = await takeRow(
             recipeId,
             session.picking_session_id,
-            { item_id: row.recommended_item_id },
+            row,
+            () => {
+              movedStock = true;
+            },
           );
-          if (result.status === "picked") {
-            taken += 1;
-          } else {
-            notTaken.push(notTakenFromScan(row, result));
-          }
+          if (short) notTaken.push(short);
+          else taken += 1;
         }
         await recipesApi.completePicking(recipeId, session.picking_session_id);
         invalidateStock();
@@ -151,12 +203,13 @@ export function useStockDeduction(recipeId: string) {
             sessionId: session.picking_session_id,
             taken,
             notTaken,
+            movedStock,
           },
         };
       } catch (e: unknown) {
         // What already left the shelf stays taken on the server, so the
         // views behind the screen have to say so too.
-        if (taken > 0) invalidateStock();
+        if (movedStock) invalidateStock();
         return {
           kind: "failed",
           message: extractApiError(e, failureFallback),

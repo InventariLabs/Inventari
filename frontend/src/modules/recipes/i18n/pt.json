@@ -240,6 +240,7 @@
     "resumed_badge": "Retomado",
     "nothing_taken": "Nada foi separado, por isso não conta como cozinhado.",
     "summary_title": "Retirado do estoque",
+    "summary_not_taken": "Não retirados:",
     "unfinished": "Separação não concluída",
     "resume": "Retomar a separação",
     "resume_named": "Retomar a separação: {{recipe}}",
@@ -627,8 +628,10 @@
     "deduct_taking": "Retirando os ingredientes da prateleira…",
     "deduct_done_one": "{{count}} ingrediente retirado",
     "deduct_done_other": "{{count}} ingredientes retirados",
-    "deduct_not_taken_heading": "Não retirados:",
-    "deduct_reason_missing": "nada na prateleira",
+    "deduct_not_taken_heading": "Não retirados por completo:",
+    "deduct_reason_missing": "nada na prateleira, faltam {{missing}}",
+    "deduct_reason_short": "retirados {{taken}}, faltam {{missing}}",
+    "deduct_row_part": "retirados {{taken}}; {{reason}}",
     "deduct_reason_unit_mismatch": "as unidades não correspondem (a receita pede {{required}} e a prateleira tem {{available}})",
     "deduct_reason_not_in_recipe": "esse item não pertence a esta receita",
     "deduct_reason_already_picked": "já retirado",
@@ -862,6 +865,7 @@
     "delete_for": "Excluir coleção {{name}}"
   },
   "cookForStock": {
+    "missingIntro": "A receita de produção não conseguiu levar tudo. Vincule o que falta agora, ou mais tarde na receita.",
     "button": "Cozinhar um lote para o estoque",
     "title": "Cozinhar um lote para o estoque",
     "subtitle": "Cozinhar «{{name}}» para o estoque: escolha o produto, quanto rende um lote e para onde vai.",

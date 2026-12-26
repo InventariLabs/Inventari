@@ -1,14 +1,11 @@
 #!/usr/bin/env node
 /**
- * UI convention gate — rules that a type-checker cannot see and that a review
- * keeps missing, because the offending code *looks* correct.
+ * UI convention gate: rules a type-checker cannot see, the offending code
+ * looking correct.
  *
- * The rules are not written here. They live in `ui-patterns/`, next to the
- * detectors that only report, because a gate and a report that describe the
- * same mistake in two places drift: the report ends up seeing the class and
- * the gate the one incident that created it. This file decides which of them
- * stop a commit — `ui-patterns/index.mjs` explains what earns a rule that
- * promotion, and `npm run scan:ui` shows the rest.
+ * The rules live in `ui-patterns/`, shared with the report (`npm run scan:ui`)
+ * so the two cannot drift. `BLOCKING` in `ui-patterns/index.mjs` names those
+ * that stop a commit and says what earns that.
  */
 import { BLOCKING, DETECTORS } from "./ui-patterns/index.mjs";
 import { scriptFiles, sourceFiles } from "./ui-patterns/lib.mjs";

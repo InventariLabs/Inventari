@@ -2,53 +2,22 @@
 /**
  * check-quantity-render.mjs
  *
- * A unit of measure reaches the screen through a resolver, never as it came
- * off the wire.
+ * A unit of measure reaches the screen through a resolver, never as it came off
+ * the wire: the stored symbol ("pcs") is canonical, not localized
+ * (`formatQuantityLocalized` also fixes the `numeric(10,3)` decimals). Only the
+ * symbol is read: quantities also appear in comparisons and payloads.
  *
- * The symbol stored on a record is the canonical one — "pcs", "g", "pack" —
- * and printing it verbatim puts "4.000 pcs" on a Polish screen beside
- * "14,00 USD", two words and two decimal marks from two different languages
- * in one line. The translation has been in the core catalogue the whole time
- * (`common:units.<symbol>`), and so has the resolver that reads it:
- * `formatQuantityLocalized(t, quantity, symbol, rounding)`. Its own docstring
- * names both halves of the defect — the English symbol, and the three
- * decimals a `numeric(10,3)` column carries onto a unit that does not divide.
+ * A read passes when a shared resolver, a unit-catalogue lookup or a same-file
+ * wrapper reaching one encloses it. A symbol bound to a name is followed to
+ * where the name goes, unless a resolver or computation produced the name.
  *
- * Guarding the symbol guards the number with it: the resolver takes both, so
- * a call site that adopts it stops printing "4.000" at the same moment it
- * stops printing "pcs". That is why this gate reads the symbol and not the
- * quantity — a quantity identifier appears in comparisons, in `aria-valuenow`
- * and in payloads, and a rule chasing it would cry wolf until nobody read
- * the output.
- *
- * A read passes when a known resolver is in reach of it: one of the shared
- * ones, a `common:units.` lookup, or a wrapper defined in the same file whose
- * own body reaches one of those — because a one-line local helper around
- * `formatQuantityLocalized` is the resolver, and a gate that could not see
- * that would report the tables that already do this right.
- *
- * A read a statement spends on a name — `const unit = line.uom_symbol…` —
- * is followed to the places the name reaches. The statement itself is a
- * decision and not a sentence, but the name can be both: on the stock-take
- * card it fed `t("item.decreaseCountInUnit", { unit, … })` and printed "pcs"
- * inside a Polish sentence while every read the scanner watched sat in a
- * statement it looked away from. A name bound through a resolver
- * (`unitLabel(t, …)`) carries a resolved word and is not followed.
- *
- * What the scanner deliberately does not read:
- *   - a string literal `"uom_symbol"` — a column name in an import mapping is
- *     not a render;
- *   - `uom_symbol:` as an object key — building a payload is not a render;
- *   - a statement body (anything holding a `;`) — `COUNTABLE_UOMS.has(i.uom_symbol)`
- *     is a decision, not a sentence shown to anyone;
- *   - a value handed to a component as a prop (`uomSymbol={unitSymbol}`) — the
- *     consumer either renders it, and is read where it writes that render, or
- *     uses it for something else (precision, a step) and never prints it.
- *
- * Each of those was a false positive in an earlier version of this scanner,
- * and each is pinned by a test. An i18n interpolation value
- * (`t("...", { unit: line.uom_symbol })`) is NOT excluded: that is precisely
- * how "pcs" gets inside a translated sentence.
+ * Not read:
+ *   - a string literal `"uom_symbol"` (e.g. an import column name);
+ *   - `uom_symbol:` as an object key;
+ *   - a statement body (anything holding a `;`);
+ *   - a component prop (`uomSymbol={unitSymbol}`): the consumer's render is
+ *     read where written.
+ * An i18n interpolation value (`t("...", { unit })`) IS read.
  *
  * Modes:
  *   node check-quantity-render.mjs                    # report and exit 1
@@ -56,9 +25,7 @@
  *   node check-quantity-render.mjs --write-baseline   # snapshot current
  *   node check-quantity-render.mjs --quiet            # exit code only
  *
- * Baseline: frontend/scripts/quantity-render-baseline.json
- * The goal is an empty baseline. An entry is a screen still printing the
- * database's own spelling of a unit.
+ * Baseline: frontend/scripts/quantity-render-baseline.json. Keep it empty.
  */
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, relative } from "node:path";
@@ -71,13 +38,9 @@ const SRC = resolve(ROOT, "src");
 const BASELINE_PATH = resolve(ROOT, "scripts/quantity-render-baseline.json");
 
 /**
- * The shared resolvers. The translation lookup itself lives in
- * `lib/i18nHelpers.ts`, which is the one place allowed to read a symbol
- * without a resolver above it — `wmsUnitLabel` is that module's WMS wrapper
- * around `unitLabel` (one answer for the empty unit), so a symbol handed to
- * it is translated the same way and never reaches the screen as it came off
- * the wire. `quantityText` is the maker's wrapper around
- * `formatQuantityLocalized`, keeping the space before the unit unbreakable.
+ * The shared resolvers. `lib/i18nHelpers.ts` alone may read a symbol without
+ * one; `wmsUnitLabel` wraps `unitLabel`, `quantityText` wraps
+ * `formatQuantityLocalized`.
  */
 export const RESOLVERS = [
   "formatQuantityLocalized",
@@ -88,19 +51,13 @@ export const RESOLVERS = [
 ];
 
 /**
- * A lookup in a unit catalogue counts as resolving. Two namespaces carry unit
- * words in this tree — `common:units.<symbol>`, the core one the resolvers
- * read, and `items:uomSymbols.<name>`, keyed by the unit's name instead. Both
- * go through i18n, which is this gate's question; that there are two of them
- * is a separate finding and not one a scanner should pretend to settle.
+ * A unit-catalogue lookup counts as resolving: `common:units.<symbol>` or
+ * `items:uomSymbols.<name>`. That there are two is a separate matter.
  */
 const UNITS_KEY =
   /common:units\.|items:uomSymbols\.|items:uomNames\.|`units\.\$\{|["']units\.["']/;
 
-/**
- * A property read of the symbol — not a key, not a string literal. The Sales
- * API names the field `unit` where the others carry `uom_symbol`.
- */
+/** A property read of the symbol. The Sales API names the field `unit`. */
 const SYMBOL_READ =
   /(?:\.\s*(?:uom_symbol|unit_symbol|unit)|\buom\.symbol)\b(?!\s*:)/g;
 
@@ -108,10 +65,8 @@ const SYMBOL_READ =
 const LITERAL_HOLE = /\$\{(?:[^{}]|\{[^{}]*\})*\}/g;
 
 /**
- * The source with comments and the static text of string and template
- * literals blanked, leaving every offset — and every `${...}` hole — in
- * place. A property path inside a translated key (`"standing.unit"`) is
- * prose, not a read of a record's unit.
+ * The source with comments and literal text blanked, offsets and `${…}` holes
+ * kept: `"standing.unit"` in a key is not a read.
  */
 function blankLiterals(source) {
   const spans = [];
@@ -162,13 +117,7 @@ export function isScanned(rel) {
 }
 
 /** Comments blanked, not removed, so the line number stays true. */
-/**
- * Names defined in this file whose body reaches a resolver.
- *
- * A table wrapping `formatQuantityLocalized` in a two-line `quantity()` helper
- * is doing the right thing; without this the gate would report it and the
- * reader would learn the output is noise.
- */
+/** Names defined in this file whose body reaches a resolver. */
 export function localResolvers(text) {
   const names = new Set();
   const decl = /(?:const|let|var|function)\s+([A-Za-z0-9_$]+)\s*(?:=|\()/g;
@@ -220,13 +169,8 @@ export function bracedAround(text, index) {
 }
 
 /**
- * The callees whose parentheses are still open at a position.
- *
- * Read outward, not as a character window. The window this replaced accepted
- * a raw `<span>{line.uom_symbol}</span>` because a resolved call sat on the
- * line above it — the planted violation the gate was measured with went
- * straight through. A call encloses the read or it does not; proximity is not
- * evidence.
+ * The callees whose parentheses are still open at a position. A resolved call on
+ * the line above is not evidence: it must enclose the read.
  */
 export function enclosingCalls(text, index) {
   const calls = [];
@@ -265,14 +209,8 @@ export function isStatement(expr) {
 const TRANSLATORS = new Set(["t", "tDyn", "tDynamic", "translate", "tFor"]);
 
 /**
- * An object being built, not a sentence being shown.
- *
- * `{ uom_symbol: rule.uom_symbol }` handed to a form, or a hint object a
- * hook returns, is a payload: the screen that renders it is read on its own
- * terms, here, like every other. The one object literal that IS a render is
- * the interpolation argument of a translator — `t("…", { unit: symbol })`
- * puts "pcs" inside a translated sentence — so an object inside one of those
- * stays a finding.
+ * An object being built is a payload, read where it is rendered. Except a
+ * translator's interpolation argument, which is a render.
  */
 export function isPayloadObject(expr, enclosing = []) {
   if (
@@ -290,11 +228,8 @@ function lineOf(text, index) {
 }
 
 /**
- * The end of the statement a binding's right-hand side runs to.
- *
- * Braces, brackets and parentheses are counted, and a string or template
- * literal is skipped whole, so the `;` the statement ends on is the one at
- * depth zero and not one inside an arrow body or a message.
+ * The end of a binding's statement: the `;` at depth zero, skipping strings and
+ * templates.
  */
 function statementEnd(text, from) {
   let depth = 0;
@@ -318,18 +253,9 @@ function statementEnd(text, from) {
 }
 
 /**
- * Names a raw symbol read was bound to, with the offset of the binding.
- *
- * `const unit = line.uom_symbol?.trim() || null` spends its read on a
- * statement, and the name then carries "pcs" wherever it goes. A binding
- * whose right-hand side reaches a resolver or a `common:units.` lookup is
- * resolved at the seam and is not one of these.
- *
- * Neither is a name bound to a value *derived* from the read — a predicate
- * (`isFractionalCountable(item.uom_symbol)`), a handler `useCallback` builds.
- * The symbol went into a computation and what came out is a boolean or a
- * function, not the unit; following it would call `className={isCountable}`
- * a sentence about units.
+ * Names a raw symbol read was bound to, with the binding's offset. Not those
+ * resolved in the right-hand side, nor derived from the read (a predicate, a
+ * `useCallback` handler): the result is not the unit.
  */
 export function rawAliases(text, inScope, masked = text) {
   const names = new Map();
@@ -348,9 +274,8 @@ export function rawAliases(text, inScope, masked = text) {
     SYMBOL_READ.lastIndex = from;
     while ((read = SYMBOL_READ.exec(text)) !== null && read.index < to) {
       if (masked[read.index] !== text[read.index]) continue;
-      // A call opened before the right-hand side holds the whole binding as
-      // its argument (`memo(function C() { … })`); what makes the value
-      // derived is a call written inside the right-hand side, around the read.
+      // Only a call inside the right-hand side derives the value; one opened
+      // before it (`memo(function C() { … })`) wraps the whole binding.
       const enclosing = enclosingCalls(text, read.index).filter(
         (call) => call.at >= from,
       );
@@ -367,12 +292,8 @@ export function rawAliases(text, inScope, masked = text) {
 }
 
 /**
- * Whether the braces opened at `start` hold a JSX attribute value.
- *
- * `uomSymbol={unitSymbol}` gives the symbol to a component that asked for it
- * — precision, a step — and whether that value is printed is the consumer's
- * render, read where the consumer writes it. An object assigned to a
- * variable reads the same way from here, and is a payload by the same rule.
+ * Whether the braces at `start` hold a JSX attribute value. An assigned object
+ * matches too and is a payload by the same rule.
  */
 function isJsxAttributeValue(text, start) {
   let i = start - 1;
@@ -426,14 +347,9 @@ export function aliasFindings(text, name, from, inScope) {
 }
 
 /**
- * Lines where the unit of a `formatQuantityLocalized` call is a literal
- * `null` or `undefined`.
- *
- * The call is a resolver, so a read of the symbol inside it passes; with
- * the symbol left out of the call there is no read at all, and a stock
- * printed as "11.4" instead of "11.4 kg" slipped past every check above.
- * A quantity that has no unit (a count of batches) is not this call's job:
- * it goes through `formatQuantityValue`.
+ * Lines where `formatQuantityLocalized` gets a literal `null` / `undefined`
+ * unit: with no symbol read, nothing else catches it. A unitless count uses
+ * `formatQuantityValue`.
  */
 export function nullUnitCalls(text) {
   const lines = [];
@@ -457,10 +373,8 @@ export function rawUnitsIn(rel, source) {
     if (masked[match.index] !== text[match.index]) continue;
     const expr = bracedAround(text, match.index);
     if (isStatement(expr)) continue;
-    // A resolver counts when it ENCLOSES the read: either inside the braced
-    // expression, or as a call whose parentheses are still open here — which
-    // is how a `defaultValue` object inside a `tDyn("common:units…")` call is
-    // already resolved.
+    // A resolver counts when it ENCLOSES the read, in the braces or as a call
+    // still open here (a `defaultValue` inside `tDyn("common:units…")`).
     const enclosing = enclosingCalls(text, match.index);
     if (isPayloadObject(expr, enclosing)) continue;
     if (
@@ -471,9 +385,8 @@ export function rawUnitsIn(rel, source) {
       continue;
     if (UNITS_KEY.test(expr)) continue;
     if (enclosing.some((c) => UNITS_KEY.test(c.args))) continue;
-    // A value handed to a component as a prop is the consumer's to print, as
-    // the header says — the bound-name path below already reads it that way.
-    // A translator's argument stays a finding wherever it sits.
+    // A component prop is the consumer's to print; a translator's argument
+    // stays a finding.
     if (
       !enclosing.some((c) => TRANSLATORS.has(c.name)) &&
       isJsxAttributeValue(text, braceBounds(text, match.index).start)

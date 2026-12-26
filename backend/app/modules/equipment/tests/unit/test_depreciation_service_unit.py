@@ -50,6 +50,7 @@ def _mock_item(
     item.purchase_price = purchase_price
     item.serial_number = serial_number
     item.currency = currency
+    item.quantity = Decimal('1')
     meta: dict[str, dict[str, Any]] = {
         'equipment': {'equipment_status': equipment_status}
     }

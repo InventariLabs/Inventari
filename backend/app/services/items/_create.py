@@ -56,8 +56,7 @@ async def _ensure_storage_async(
 ) -> StorageLocation:
     storage = await _fetch_own_storage_or_404_async(db, item_in.location_id, org_id)
     # An archived location is off every picker, so a product stored there
-    # shows its location as "Unknown" and cannot be moved back. The screen
-    # does not offer "Add product" there, and the server refuses it too.
+    # would show its location as "Unknown" and could not be moved back.
     if (storage.settings or {}).get('archived') is True:
         raise ServiceRejectionError('storage_archived')
     return storage
@@ -68,7 +67,7 @@ async def _fetch_own_storage_or_404_async(
     storage_location_id: UUID,
     org_id: UUID,
 ) -> StorageLocation:
-    """The one place a ``storage_location_id`` is checked against its owner."""
+    """The location, or 404 when it is missing or another organization's."""
     storage = await db.scalar(
         select(StorageLocation).where(
             StorageLocation.id == storage_location_id,
@@ -87,15 +86,9 @@ async def _ensure_storage_location_async(
 ) -> None:
     """Refuse a ``storage_location_id`` owned by another organization.
 
-    The column decides who can see the record at all: both the item list and
-    the detail fetch are scoped by the locations the caller owns. Create ran
-    this check through :func:`_ensure_storage_async`; update and bulk update
-    let the id fall through to a plain ``setattr``, so a record could be
-    parked on another organization's shelf — where it became theirs to read
-    and to write, and where its stock followed it.
-
-    404 rather than 403, for the same reason as the category guard: a 403
-    would confirm the row exists.
+    The item list and the detail are scoped by location, so a foreign shelf
+    would hand the record and its stock to another organization. 404 rather
+    than 403, which would confirm the row exists.
     """
     if storage_location_id is None:
         return
@@ -110,21 +103,15 @@ async def _ensure_category_async(
 ) -> Category | None:
     """Refuse a ``category_id`` owned by another organization.
 
-    The item response serialises the whole category (name, field_definitions),
-    so an unchecked id let organization A read B's category configuration —
-    the storage location on the same request was guarded, the category was not.
+    The item response serialises the whole category, so an unchecked id would
+    leak another organization's configuration. Global categories have no
+    organization, so the rule is "mine or global" and
+    ``get_org_owned_or_404_async`` is too strict. 404 rather than 403, which
+    would confirm the row exists.
 
-    ``Category.organization_id`` is nullable by design (global categories),
-    so ``get_org_owned_or_404_async`` is too strict here: the rule is "mine or
-    global". 404 rather than 403 — a 403 would confirm the row exists.
-
-    Returns the row it validated, the way :func:`_ensure_storage_async` does,
-    so a caller that records the id can record its name without reading the
-    row a second time.
-
-    Deliberately NOT folded into
-    :func:`_validate_metadata_against_category_async`: that one returns early
-    for items without a category, which would skip the check for most items.
+    Kept apart from :func:`_validate_metadata_against_category_async`, which
+    checks only custom fields. Returns the row, so a caller can record its
+    name.
     """
     if category_id is None:
         return None
@@ -142,14 +129,9 @@ async def _ensure_uom_async(
 ) -> None:
     """Refuse a ``uom_id`` owned by another organization.
 
-    The item response embeds the unit (symbol, name, conversion factor), so
-    an unchecked id let organization A read B's unit definition and run its
-    quantity conversions on B's factor — the category on the same request
-    was guarded, the unit was not.
-
-    ``Uom.organization_id`` is nullable by design (system units), so the
-    rule is "mine or global", as for categories. 404 rather than 403 — a
-    403 would confirm the row exists.
+    The item response embeds the unit and conversions run on its factor.
+    System units have no organization, so the rule is "mine or global", as for
+    categories. 404 rather than 403, which would confirm the row exists.
     """
     uom = await db.get(Uom, uom_id)
     if uom is None or uom.organization_id not in (None, org_id):
@@ -160,16 +142,14 @@ async def _validate_metadata_against_category_async(
     db: AsyncSession,
     item_data: dict[str, Any],
 ) -> None:
-    """Validate ``item_data['meta_data']`` against the category's
-    ``field_definitions`` (the money/multi-select/select value
-    contract). No-op when the item has no category or no custom metadata.
+    """Validate ``item_data['meta_data']`` against the category's fields.
 
-    A custom field the category marks required must be filled: the add form
-    has always insisted, and the import and the API are the doors with no form
-    to do it for them.
+    Checks the value shapes (money, multi-select, select) and that a field the
+    category marks required is filled, since the import and the API have no
+    form to insist on it. Does nothing when the item has no category.
 
-    Raises :class:`FieldValueError` (a ``ValueError`` subclass) on a contract
-    violation; the API router maps that to HTTP 400.
+    Raises :class:`FieldValueError` (a ``ValueError``), which the API router
+    maps to HTTP 400.
     """
     from app.models.category import Category
     from app.services.fields.validation import (
@@ -198,10 +178,10 @@ async def _ensure_serial_unique_async(
     serial: str,
     exclude_item_id: UUID | None = None,
 ) -> None:
-    """Raise ValueError when another item in the org holds *serial*.
+    """Refuse a serial number another live item in the org holds.
 
-    Shared by create and update: the serial is stripped once, before the
-    check, and the error message reports that stripped value.
+    The serial is stripped before the check, and the error reports the
+    stripped value.
     """
     sn = serial.strip()
     if not sn:
@@ -224,16 +204,11 @@ async def _ensure_barcode_unique_async(
     barcode: str,
     exclude_item_id: UUID | None = None,
 ) -> None:
-    """Raise ValueError when another live item in the org holds *barcode*.
+    """Refuse a barcode another live item in the org holds.
 
-    One rule for create and update, so both paths say the same sentence.
-    Without it, creation answered a taken barcode with the
-    ``uq_items_org_barcode_active`` index — a raw 500 — where the very same
-    collision on the edit path was a clean refusal.
-
-    Check-then-insert: two concurrent creates on one barcode can both pass
-    this SELECT, and the unique index lets one row through. Creation answers
-    the other with this same sentence (:func:`_insert_the_record_async`).
+    Two concurrent creates can both pass this check; the unique index then
+    lets one through, and :func:`_insert_the_record_async` answers the other
+    with the same refusal.
     """
     stmt = select(Item).where(
         Item.organization_id == org_id,
@@ -248,7 +223,7 @@ async def _ensure_barcode_unique_async(
 
 
 def refuse_taken_barcode(barcode: str) -> NoReturn:
-    """The one sentence a taken code is refused with, whichever carrier has it."""
+    """Refuse a taken code with one sentence, whichever carrier has it."""
     raise ConflictRejectionError('barcode_in_use', barcode=barcode)
 
 
@@ -258,11 +233,8 @@ async def _validate_quantity_precision_async(
 ) -> None:
     """Refuse a quantity the record's unit cannot hold.
 
-    The unit must already be settled on ``item_data`` — callers resolve it
-    first, so the gate measures the unit the row will land with rather than
-    the one the request happened to name. A quantity with no unit at all is
-    the one thing this cannot judge, and it is a shape the resolver already
-    refuses.
+    Callers settle the unit on ``item_data`` first, so the check measures the
+    unit the row will land with. A quantity with no unit is not checked.
     """
     uom_id = item_data.get('uom_id')
     quantity = item_data.get('quantity')
@@ -279,22 +251,10 @@ async def _default_piece_uom_id_async(
 ) -> UUID:
     """The unit a product gets when nobody chose one: pieces.
 
-    Odoo defaults Units, ERPNext mandates a Default UoM, Zoho preselects —
-    "a quantity of what" is answered for the user, not asked. The
-    organization's own 'pcs' row wins over the system one, so a tenant that
-    renamed its piece keeps its vocabulary.
-
-    An installation with no piece row anywhere cannot answer that question,
-    and this is the one place that decides what happens then: the four doors
-    that ask it — the record resolver below, the record update that mints a
-    template for a record without one, the catalogue's own create, and the
-    document quick-create stub — all inherit this answer. Answering ``None``
-    let the blank travel on: each door minted a row whose unit column reads
-    "—" and before which the BoM convertibility guard falls silent, with
-    nothing in the response to tell the caller that "a quantity of what"
-    went unanswered. So the third answer is the honest one, and each door
-    already offers a way out: the two templates take a ``uom_id``, and the
-    two record doors a record carrying one.
+    The organization's own 'pcs' row wins over the system one, so a renamed
+    piece is kept. An installation with no piece row is refused: a record or
+    template without a unit would show "—" and slip past the BoM
+    convertibility guard. The caller's way out is to name a ``uom_id``.
     """
     from app.services.uom_service import get_uom_by_symbol_async
 
@@ -310,13 +270,11 @@ async def _resolve_record_unit_async(
     item_data: dict[str, Any],
     template: ProductTemplate,
 ) -> None:
-    """Fill a unit the caller left unset: the matched template's, else pieces.
+    """Fill a unit the caller left unset: the template's, else pieces.
 
-    A matched template is knowledge, and the default yields to it: a record
-    contradicting its own catalogue row about the unit meant the BoM
-    convertibility guard — which reads the template — checked a different
-    number than the shelf held. Pieces stay the answer for a
-    product the catalogue says nothing about."""
+    The BoM convertibility guard reads the template's unit, so a record must
+    not differ from it by default.
+    """
     if item_data.get('uom_id'):
         await _ensure_uom_async(db, item_data['uom_id'], org_id)
         return
@@ -334,12 +292,11 @@ async def _settle_unit_choice_async(
     *,
     confirmed: bool,
 ) -> tuple[UUID | None, Decimal | None]:
-    """Refuse an unconfirmed unit difference; keep a confirmed one in the card's unit.
+    """Refuse an unconfirmed unit difference; restate a confirmed one.
 
-    A confirmed difference is restated in the matched card's unit, not kept
-    in the chosen one: the movement, the cost layer and the records' view
-    carry the number without a unit. Returns the unit and the quantity as they
-    were entered, for the history row that says what was typed.
+    A confirmed difference is kept in the matched card's unit, because the
+    movement, the cost layer and the records' view carry the number without a
+    unit. Returns the unit and the quantity as entered, for the history row.
     """
     chosen_uom_id = item_data.get('uom_id')
     entered_quantity = item_data.get('quantity')
@@ -384,9 +341,8 @@ async def _log_item_created_async(
 ) -> None:
     payload = {
         'created': True,
-        # What the record started with, for the history screen to say. Not
-        # ``quantity``: the stock-move backfill reads that key as a movement
-        # still to be posted, and this one is posted with the record.
+        # Not ``quantity``: the stock-move backfill reads that key as a
+        # movement still to be posted, and this one is posted with the record.
         'initial_quantity': str(quantise(item.quantity or Decimal('0'), 3)),
         **(history_changes or {}),
     }
@@ -413,13 +369,10 @@ async def _resolve_org_currency_async(
 async def _insert_the_record_async(db: AsyncSession, item: Item) -> None:
     """Write a new record, answering a lost race for its code as a refusal.
 
-    The serial number and the record's own barcode are checked in statements
-    of their own before this: two creates that met the same new code both
-    looked, found it free and wrote, and the second hit the organization's
-    unique index. The savepoint keeps the surrounding transaction usable — an
-    import creating records in a loop goes on to the next — and the answer is
-    the sentence the check gives. A record wearing neither code cannot lose
-    this race and is written without one.
+    Two creates can both find one new barcode or serial number free, and the
+    second then hits the organization's unique index. The savepoint keeps the
+    surrounding transaction usable, so an import goes on to its next row. A
+    record with neither code cannot lose this race.
     """
     if not (item.barcode or item.serial_number):
         db.add(item)
@@ -430,8 +383,8 @@ async def _insert_the_record_async(db: AsyncSession, item: Item) -> None:
     serial = (item.serial_number or '').strip()
     try:
         async with db.begin_nested():
-            # Added inside the savepoint, so that its rollback takes the row
-            # that lost the race out of the session with it.
+            # Added inside, so the rollback also takes a losing row out of the
+            # session.
             db.add(item)
             await db.flush()
     except IntegrityError as exc:
@@ -445,11 +398,11 @@ async def _insert_the_record_async(db: AsyncSession, item: Item) -> None:
 
 
 async def _lock_record_group_async(db: AsyncSession, org_id: UUID, item: Item) -> None:
-    """Hold the group a new record joins, creating its anchor, before it is written.
+    """Lock the group a new record joins before the record is written.
 
-    The record's foreign key names its group's anchor, and the lock is what
-    creates an anchor for a product the shelf has never held. A record
-    without a card joins no group.
+    The record's foreign key names its group's anchor, and the lock creates
+    the anchor for a product the shelf has never held. A record without a card
+    joins no group.
     """
     if item.template_id is None:
         return
@@ -490,41 +443,31 @@ async def create_item_async(
     move_reference_type: str = StockMoveReferenceType.ITEM,
     currency_carried_from_record: bool = False,
 ) -> Item:
-    """Create one record, with its unit settled and accounted for.
+    """Create one record, with its unit settled and its stock posted.
 
-    ``unit_confirmed_over_template`` is the same confirmation the request
-    body carries (``ItemCreate``), for the callers that hold a schema rather
-    than a request: an importer whose sheet column named a unit is making
-    that choice itself, so it says so here. A caller that says nothing gets
-    the honest refusal when the unit differs from the matched template's.
+    ``unit_confirmed_over_template`` is the confirmation ``ItemCreate``
+    carries, for a caller such as an importer whose sheet named the unit.
+    Without it a unit that differs from the matched template's is refused.
 
-    ``currency_carried_from_record`` says the price and its currency are
-    read off an existing record rather than stated in the organization's
-    current money — a split remainder, an opened package, a count's twin on
-    another shelf — so a currency the organization has since left is written
-    as it stands. A caller that says nothing gets the plain create's rule.
+    ``currency_carried_from_record`` says the price and currency are read off
+    an existing record (a split remainder, an opened package, a count's twin
+    on another shelf), so a currency the organization has since left is kept.
+    Without it another currency than the organization's is refused.
 
-    ``history_action`` and ``label_code`` are the door's own identity, and
-    they travel here rather than as a second create sequence: a scan is one
-    more door into the same warehouse, and the row it writes is one more
-    record of the same kind. ``history_action`` names that birth in the
-    record's history (``CREATED_VIA_SCAN``), and ``label_code`` is the label
-    the record is born wearing — stamped before the journal entry and the
-    ``ITEM_CREATED`` event read it, because both serialise the row at the
-    moment they are written.
+    ``history_action`` names the record's birth in its history
+    (``CREATED_VIA_SCAN``). ``label_code`` is stamped before the journal entry
+    and the ``ITEM_CREATED`` event, because both serialise the row when they
+    are written.
 
-    ``lot_id`` and ``owner_id`` name the batch and owner the record's stock
-    is in, for a caller that knows them. ``lot_name`` names the batch where the
-    product may be minted by this very call, so no batch of it can exist yet;
-    it is opened with the record's date. ``move_reference_type`` is the source
-    the register names for the stock the record arrives with.
+    ``lot_id`` and ``owner_id`` name the batch and owner of the stock.
+    ``lot_name`` names the batch when this call may mint the product, so its
+    batch cannot exist yet; it is opened with the record's date.
+    ``move_reference_type`` is the source the register names for the stock.
     """
     if user.organization_id is None:
         raise ServiceRejectionError('user_has_no_organization')
     org_id = user.organization_id
 
-    # Same gate as the scan: an organization at its limit is full whichever
-    # door the product arrives through, and one door was answering 201.
     await check_item_quota_async(org_id, db)
 
     storage = await _ensure_storage_async(db, item_in, org_id)
@@ -537,12 +480,9 @@ async def create_item_async(
     item_data = keyed_by_column(item_in.model_dump(exclude_unset=True))
     if 'metadata' in item_data:
         item_data['meta_data'] = item_data.pop('metadata')
-    # An added_date nobody named is the record's birth day, and that day is
-    # the one the organization is on: the column's own default is the
-    # server's UTC day, which dates a product added after local midnight in
-    # Warsaw to yesterday, and one added in the evening in New York to
-    # tomorrow. A None here means "not said" (the core DTO carries the field
-    # on every call), not a NULL: the column is NOT NULL.
+    # The organization's own day, not the column's default, which is the
+    # server's UTC day. None means "not said" here, because the core DTO sends
+    # the field on every call and the column is NOT NULL.
     if item_data.get('added_date') is None:
         item_data['added_date'] = await org_today_async(db, org_id)
 
@@ -551,8 +491,6 @@ async def create_item_async(
 
     fold_legacy_dates_into_meta(item_data)
 
-    # Validate custom field values against the category's field_definitions
-    # (money / multi-select / select value-shape contract).
     await _validate_metadata_against_category_async(db, item_data)
 
     template, template_created, card_changes = await resolve_template_for_create_async(
@@ -570,43 +508,31 @@ async def create_item_async(
     context = build_module_context(db, org_id, user)
     item_data = await interceptor_pipeline.run_before_item_create(item_data, context)
 
-    #: The unit the matched template keeps, before this call can change it.
-    #: Read here because the minting branch below writes the record's unit
-    #: onto a template it just created, and the confirmation is about the
-    #: template the caller matched, not the one this request leaves behind.
+    #: The unit of the template the caller matched, read before the minting
+    #: branch below writes the record's unit onto a template it just created.
     matched_template_uom_id = template.uom_id
 
-    # The unit is settled before the quantity is measured, so the gate reads
-    # the unit this row will land with — the caller's, the matched template's,
-    # else pieces. The other order let the default land after the gate: 2.5
-    # entered here as "2.5 pieces" while the same 2.5 with ``uom_id: pcs``
-    # came back 400, and the only difference between the two requests was a
-    # field nobody filled.
+    # The unit is settled before the quantity is measured, so a default unit
+    # is held to the same precision as a named one.
     await _resolve_record_unit_async(db, org_id, item_data, template)
-    # The gate measures the number the caller named, not the store's three
-    # places: a kilogram keeps three too, so 1.1234 would arrive as 1.123 —
-    # a number it can hold — and be written without a word.
+    # Measured as the caller named it: rounded to three places first, 1.1234
+    # kg would pass as 1.123 and be written without a word.
     await _validate_quantity_precision_async(
         db, {**item_data, 'quantity': item_in.quantity_as_named}
     )
 
-    # The matched template's unit is the reference (AGENTS.md §4): a record
-    # landing in another one is a deliberate choice that has to be confirmed.
-    # The comparison comes after the hooks, so it sees the unit the row will
-    # land with however it was named — request, interceptor or module — and
-    # against the template the caller matched, read before the minting branch
-    # below writes this record's unit onto a row it just created.
+    # The matched template's unit is the reference (AGENTS.md §4), and landing
+    # in another one has to be confirmed. Compared after the hooks, so a unit
+    # named by an interceptor or a module is seen too.
     confirmed_unit = _take_unit_confirmation(item_data) or unit_confirmed_over_template
     chosen_uom_id, entered_quantity = await _settle_unit_choice_async(
         db, item_data, template, matched_template_uom_id, confirmed=confirmed_unit
     )
 
     if template_created and template.uom_id is None:
-        # The catalogue row minted by this call inherits the unit its first
-        # record landed with: a template without a unit is the same "a
-        # quantity of what" hole one shelf lower, and BoM lines written in
-        # any other unit would slip past the convertibility guard that only
-        # sees the template. A matched template keeps whatever it has.
+        # A minted template takes its first record's unit: without one, BoM
+        # lines in any unit would slip past the convertibility guard. A
+        # matched template keeps what it has.
         template.uom_id = item_data['uom_id']
         db.add(template)
 
@@ -615,9 +541,7 @@ async def create_item_async(
             db, org_id, template, lot_name, item_data.get('expiry_date')
         )
 
-    # The batch and owner are the caller's to say — a receipt that named a
-    # batch — and they are on the row before the posting writes its
-    # movement, so the movement names the record's own batch.
+    # Set before the posting, so the movement names the record's own batch.
     final_data = {
         k: v for k, v in item_data.items() if k in Item.__table__.columns.keys()
     } | {'lot_id': lot_id, 'owner_id': owner_id}
@@ -636,11 +560,10 @@ async def create_item_async(
 
     await _lock_record_group_async(db, org_id, item)
     await _insert_the_record_async(db, item)
-    # A record that arrives on an existing card has written the card's fields
-    # the payload named. The records already on that card post those same
-    # fields from their own edit forms, so their versions move too: a form
-    # opened before this create cannot write the old values back. The new
-    # record itself is born with the values and is no stale copy of anything.
+    # The create has written the card's fields its payload named, and other
+    # records of the card post those fields from their edit forms. Their
+    # versions move, so a form opened earlier cannot write old values back.
+    # The new record has the new values already.
     await stamp_card_change_async(db, item, card_changes, version_read=None)
     await read_back_a_new_record(
         db, item, storage=storage, category=category, template=template
@@ -649,11 +572,9 @@ async def create_item_async(
     if post_the_change:
         await _create_stock_entry_async(db, item, user.id, move_reference_type)
 
-    # The caller's ``history_changes`` says why the record arrived — a receipt
-    # it bought, a tool that asked for it — and the organization journal
-    # carries that reason so a create through a document or an agent reads
-    # apart from one typed on the screen. The rest of the extras travel as
-    # meta_data, the same way a quantity change's do.
+    # The organization journal carries the caller's reason, so a create through
+    # a document or an agent reads apart from one typed on the screen. The
+    # other extras travel as meta_data.
     audit_extras = dict(history_changes or {})
     audit_reason = audit_extras.pop('reason', None)
     if source_document_id is not None:
@@ -665,10 +586,8 @@ async def create_item_async(
         action=AuditAction.CREATE,
         target_type=AuditTargetType.ITEM,
         target_id=item.id,
-        # What the record came into the world with: the journal's Detail
-        # column reads this, so "with what" survives the moment it was true.
-        # The shelf and the category are named beside their ids — both rows
-        # were read a moment ago, and an id is not a place a reader can look.
+        # The shelf and the category are named beside their ids, as they were
+        # called at the creation.
         snapshot={
             'name': item.name,
             'brand': item.brand,
@@ -690,19 +609,14 @@ async def create_item_async(
             'storage_location_name': storage.name,
             'category_id': str(item.category_id) if item.category_id else None,
             'category_name': category.name if category is not None else None,
-            # The code beside the name, so the reader can say the word the
-            # product screen says: a seeded category carries its seed's
-            # English (`Dairy`) while the app reads it by code (`Nabiał`).
+            # A seeded category is stored under an English name (`Dairy`) and
+            # shown by its code's translation (`Nabiał`).
             'category_code': category.code if category is not None else None,
         },
         reason=audit_reason,
         meta_data=audit_extras or None,
     )
 
-    # The confirmed choice is written down beside the creation it belongs to:
-    # a quantity typed in a unit its product is not kept in is exactly the
-    # kind of answer the history exists to give, and the row that says it is
-    # the one a reader lands on from the record.
     if confirmed_unit:
         await log_unit_chosen_over_template_async(
             db,
@@ -745,12 +659,10 @@ def _ensure_item_currency_sync(
 ) -> None:
     """Settle a new record's currency against the organization's.
 
-    A record's own create is a statement of new money: the price typed into
-    the form is in the organization's current currency, and any other is
-    refused. A caller that opens a record *from an existing one* is not
-    making that statement — it carries the price the source holds and the
-    currency it was written in, which may be one the organization has since
-    left — and says so with ``currency_carried_from_record``.
+    A price typed into the form is in the organization's current currency, and
+    any other is refused. A caller that opens a record from an existing one
+    carries that record's price and currency, which the organization may have
+    left since, and says so with ``currency_carried_from_record``.
     """
     if item.currency and org_currency:
         if item.currency != org_currency and not currency_carried_from_record:

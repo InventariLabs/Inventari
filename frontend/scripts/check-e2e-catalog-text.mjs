@@ -2,41 +2,28 @@
 /**
  * check-e2e-catalog-text.mjs
  *
- * An E2E spec selects by what the screen says, and no local gate runs the
- * browser suite. A branch that renames a catalog string therefore leaves the
- * spec waiting for a text nothing renders, and learns it only after the merge.
- * This gate reads the catalog values the branch removed or changed and names
- * every spec line that still spells one of them.
+ * No local gate runs the browser suite, so a renamed catalog string leaves a
+ * spec waiting for text nothing renders. Names every spec line spelling a value
+ * the branch removed or changed: English in all specs and helpers, Polish in
+ * `polish-ui.spec.ts`.
  *
- * English values are searched in every spec and helper, Polish ones in
- * `polish-ui.spec.ts`, the one spec of the project that renders Polish.
- *
- * Only string, template and regular-expression literals are read: comments
- * and identifiers that happen to contain the word select nothing. A string with
- * `{{interpolations}}` or markup is searched by its longest literal fragment,
- * ignoring case and stopping at word boundaries. A literal of two or more
- * words that spells part of a removed text, and part of none a catalog still
- * holds, is reported as well: a spec rarely writes a long sentence whole. A
- * quoted literal has to spell that part in the catalog's letter case, which
- * leaves a label of the spec's own ("App store") alone.
+ * Only string, template and regex literals are read. A value with `{{…}}` or
+ * markup is searched by its longest literal fragment, case-insensitive, at word
+ * boundaries. A literal of two or more words spelling part of a removed text,
+ * and of none still held, is reported too; a quoted one must match the
+ * catalog's letter case.
  *
  * Not reported:
- *  - a word the screen only showed after a number ("{{count}} run") where no
- *    number stands before it in the spec: "npm run" and "Run the tests" are
- *    the verb, not the count,
- *  - a text some catalog of the same language still holds as a value (the
- *    label lives on under another key, or only its interpolation names or its
- *    letter case changed),
- *  - a literal that spells a longer text the catalogs do hold ("Qty per batch"
- *    after "per batch" went),
- *  - a word inside an address or a selector (`/inventory/items`, `#email`), or
- *    a quoted lowercase word on its own where the catalog capitalised it
- *    (`kind: "items"`): the code passes those around, no screen reads them out,
- *  - a test or step title and an `Error` message, which the screen never shows.
+ *  - a count's noun ("{{count}} run") with no number before it in the spec,
+ *  - a text some catalog of that language still holds (so neither does a change
+ *    of letter case or interpolation names),
+ *  - a literal spelling a longer text the catalogs do hold,
+ *  - a word inside an address or selector, or a lone lowercase quoted word the
+ *    catalog capitalised (`kind: "items"`),
+ *  - test or step titles and `Error` messages.
  *
- * Runs on the host: it needs git, which the frontend container does not have.
- * The range is the merge base of `--base` (default `origin/dev`) and HEAD to
- * the working tree.
+ * Runs on the host (needs git). Range: the merge base of `--base` (default
+ * `origin/dev`) and HEAD, to the working tree.
  *
  *   node frontend/scripts/check-e2e-catalog-text.mjs [--base <ref>]
  *
@@ -83,10 +70,7 @@ const parts = (value) => value.split(NOT_LITERAL).map((part) => part.trim());
 /** A value with its variable names taken out, for "does this text still exist". */
 const shape = (value) => parts(value).join("\u0000").toLowerCase();
 
-/**
- * True when the screen showed `fragment`, a single word, only right after a
- * variable: a count's noun, which a spec asks for after a number.
- */
+/** True when the screen showed this single word only right after a variable. */
 const countedNoun = (old, fragment) =>
   !/\s/.test(fragment) &&
   new RegExp(
@@ -95,9 +79,8 @@ const countedNoun = (old, fragment) =>
   ).test(old);
 
 /**
- * What stands before a count's noun in a literal that asks for it: a digit,
- * a regex's `\d+`, or a template's `${...}` (left as blanks), and nothing
- * else but spaces.
+ * What may precede a count's noun: a digit, `\d+` or a `${…}` (blanked), then
+ * only spaces.
  */
 const AFTER_A_NUMBER = /(?:^\s+|[\d)\]}]|\\d[+*?]?)\s*$/;
 
@@ -148,18 +131,15 @@ export function literals(source) {
     });
 }
 
-/**
- * `/add \(new\)/` and `'Don\'t'` spell the screen's text with escapes;
- * `\b` and `\n` stand between words.
- */
+/** Unescapes spec literals; `\b` and `\n` become spaces between words. */
 export const unescaped = (text) =>
   text.replace(/\\[bnrt]/g, " ").replace(/\\(?=[^A-Za-z0-9])/g, "");
 
 /**
  * The spec lines that spell a text the catalogs no longer hold.
  *
- * @param before  catalogs as they were, `{ path: json }`, changed files only
- * @param after   every catalog as it is now, `{ path: json }`
+ * @param before  changed catalogs as they were, `{ path: json }`
+ * @param after   every catalog now, `{ path: json }`
  * @param specs   `{ path: source }` of the E2E tree
  */
 export function findStaleText({ before, after, specs }) {
@@ -284,10 +264,7 @@ function git(...args) {
   });
 }
 
-/**
- * The spec lines that spell a text removed since the merge base with `base`.
- * Throws when git cannot read that base.
- */
+/** Findings since the merge base with `base`; throws when git cannot read it. */
 export function staleTextSince(base) {
   const from = git("merge-base", base, "HEAD").trim();
   // Files that existed at the base: an added catalog has no old text.

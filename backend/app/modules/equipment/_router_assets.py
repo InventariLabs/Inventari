@@ -6,13 +6,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
 from app.core.deps import get_async_db, get_current_user_context, require_org
+from app.core.exceptions import NotFoundException
 
 from ._asset_timeline import get_asset_timeline_async
-from ._assets_service import list_equipment_assets_async
+from ._assets_service import get_asset_async, list_equipment_assets_async
+from ._departure import departure_async, is_gone
 from ._schemas_equipment import (
     AssetTimelineResponse,
     EquipmentAssetItem,
     EquipmentAssetListResponse,
+    EquipmentDeparture,
 )
 
 router = APIRouter()
@@ -65,6 +68,8 @@ async def list_equipment_assets(
     payload: list[EquipmentAssetItem] = []
     for item in items:
         dto = EquipmentAssetItem.model_validate(item)
+        if is_gone(item.quantity):
+            dto.gone = await departure_async(db, org_id, item.id)
         holder = assigned.get(item.id)
         if holder is not None:
             dto.holder_name = holder.name
@@ -82,6 +87,22 @@ async def list_equipment_assets(
         limit=limit,
         total=total,
     )
+
+
+@router.get('/assets/{item_id}/departure', response_model=EquipmentDeparture | None)
+async def get_asset_departure(
+    item_id: UUID,
+    current_user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+    org_id: UUID = Depends(require_org),
+) -> EquipmentDeparture | None:
+    """What took the asset when it has no stock left, else null."""
+    item = await get_asset_async(db, org_id, item_id, include_archived=True)
+    if item is None:
+        raise NotFoundException('item')
+    if not is_gone(item.quantity):
+        return None
+    return await departure_async(db, org_id, item_id)
 
 
 @router.get(

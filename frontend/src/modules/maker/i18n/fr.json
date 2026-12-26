@@ -388,6 +388,13 @@
     "unitMustBeConvertible": "Avec {{unit}} ne vont que les unités proposées."
   },
   "composition": {
+    "missing": {
+      "title": "Ingrédients manquants",
+      "explanation": "Ils ne sont liés à aucun produit : ils ne sont ni sortis du stock ni comptés dans le coût, et l’étiquette considère leurs allergènes comme non vérifiés. Liez chacun à un produit ou retirez-le.",
+      "link": "Lier à un produit",
+      "linkTitle": "Lier « {{name}} » à un produit",
+      "submit": "Lier"
+    },
     "ingredientsTitle": "Ingrédients",
     "perBatchHint": "Quantités pour un lot.",
     "perBatchShort": "pour un lot",
@@ -867,6 +874,7 @@
       "saveFailed": "Impossible d'enregistrer l'étiquette"
     },
     "tab": {
+      "leftOut": "Absents de cette liste : {{names}}. Aucune liste d’ingrédients n’est imprimée tant que chacun n’est pas lié à un produit ou retiré.",
       "ingredients": "Ingrédients, du plus lourd au plus léger",
       "noIngredients": "Cette formule n'a pas encore d'ingrédients.",
       "noAllergens": "Aucune fiche d'ingrédient ne nomme d'allergène.",

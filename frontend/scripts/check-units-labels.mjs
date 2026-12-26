@@ -2,40 +2,18 @@
 /**
  * check-units-labels.mjs
  *
- * The backend composes whole refusal sentences of its own (a 400 body, a
- * toast the server sends), so the unit labels are mirrored word for word in
- * ``backend/app/i18n/_units.py`` from the frontend's ``units.*`` block —
- * and a mirror without a guard drifts in silence: one word changed on one
- * side and every language's sentence disagrees with the screen the reader
- * just came from. This is the guard: it reads BOTH sources and demands the
- * backend's symbol set match the frontend's word for word, per language.
+ * The backend composes refusal sentences, so backend/app/i18n/_units.py mirrors
+ * the frontend's `common:units.<symbol>` word for word per language.
+ * `units.validation.*` is deliberately not mirrored, and symbols the backend
+ * lacks are ignored.
  *
- * The frontend's ``units.validation.*`` block is deliberately not mirrored
- * (the server answers those conditions from the error catalogue); symbols
- * the backend does not carry are none of this gate's business.
- *
- * WHICH CATALOGUE IS CANONICAL. ``common:units.<symbol>`` is, and the word
- * for a unit lives nowhere else. There used to be three: this one, keyed by
- * symbol; ``items:uomSymbols.<name>``, keyed by the unit's name; and a copy
- * of eleven entries inside the warehouse module. Two of them had already
- * drifted — a metric cup was "kubek" in one and "filiżanka" in the other —
- * and nothing would have said so, because only this one is mirrored in the
- * backend and guarded here. The symbol wins because it is what the backend
- * composes its refusals from ("Jednostka szt. przyjmuje tylko liczby
- * całkowite"), and a reader must not meet two words for one unit in two
- * sentences of the same screen. ``items:uomNames.<name>`` stays: it
- * translates the unit's *name* ("Piece" → "Sztuka"), which is a different
- * thing from its symbol.
- *
- * So this gate now answers three questions, not one:
- *   1. does the backend's mirror match the screen, word for word;
- *   2. is there a second catalogue of unit words anywhere in the locales;
- *   3. does any sentence put punctuation straight after a placeholder that
- *      ends in a unit label (a unit, or a quantity or reading built from one) — because
- *      the Polish symbol for a piece is "szt." and it carries its own, so
- *      "Plan 3 szt.." was on the execution panel of every document.
- * The renderer's side of (2) — a screen printing the raw symbol instead of
- * asking the catalogue — is the `unit-symbol-unresolved` detector's.
+ * `common:units.<symbol>` is the only catalogue of unit words;
+ * `items:uomNames.<name>` translates unit names, which is different. Checked:
+ *   1. the backend mirror matches the screen;
+ *   2. no second catalogue of unit words exists in the locales;
+ *   3. no sentence puts punctuation right after a placeholder ending in a unit
+ *      label (Polish "szt." has its own full stop).
+ * A screen printing the raw symbol is the `unit-symbol-unresolved` detector's.
  *
  * Modes:
  *   node check-units-labels.mjs           # report and exit 1 on findings
@@ -124,10 +102,8 @@ export function rivalCatalogues(files, read = (f) => readFileSync(f, "utf8")) {
 }
 
 /**
- * The placeholders a unit label ends up in: the label itself (`unit`, `uom`,
- * the template's and the chosen unit of a conversion) and the readings built
- * from one (`quantity`, `remaining`, `required`, `available`). "szt." carries
- * its own full stop, so none of them may be followed by punctuation.
+ * Placeholders that end in a unit label (the label itself, or a reading built
+ * from one); none may be followed by punctuation.
  */
 export const UNIT_ENDING_PLACEHOLDERS = [
   "unit",
@@ -172,11 +148,7 @@ export function punctuationAfterUnit(
   return found;
 }
 
-/**
- * The gate itself. Guarded, because the file also exports its readers: a
- * test that imports them used to run the whole gate on import — against a
- * path that does not exist under the test runner — and exit the process.
- */
+/** Guarded, so a test importing the readers does not run the gate and exit. */
 function main() {
   const quiet = process.argv.includes("--quiet");
   const findings = [];
@@ -219,9 +191,7 @@ function main() {
   }
 
   if (findings.length > 0) {
-    // `--quiet` (what `npm run check:units-labels` passes) silences only the
-    // success line: a red gate that names nothing is no use to whoever has to
-    // fix it.
+    // `--quiet` silences only the success line: a red gate must name findings.
     console.error(
       `✗ the unit-label mirror drifted from the screen (${findings.length}):`,
     );

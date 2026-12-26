@@ -1,10 +1,8 @@
-"""The paper pick list — a dispatch or a pick session, lines in walk order.
+"""The paper pick list: a dispatch or a pick session, lines in walk order.
 
-A small business without scanners starts on paper, and paper has to say the
-same thing the screen says. The order is therefore not computed a second
-time here: a session's list reads the order its lines were given when the
-session was opened, and a dispatch not yet picked is walked through
-``walk_order_async`` — the function the session itself is ordered by.
+Paper must say what the screen says, so the order is not computed twice: a
+session's list reads its lines' stored order, and an unpicked dispatch goes
+through ``walk_order_async``, which orders sessions too.
 """
 
 from __future__ import annotations
@@ -77,11 +75,8 @@ async def _shelf_async(
 async def _dispatch_rows_async(
     db: AsyncSession, org_id: UUID, doc: Document
 ) -> list[PickListRow]:
-    """The lines of a dispatch nobody has started picking, in walk order.
-
-    Each line is planned exactly as opening a session would plan it (its
-    shelf, its batch), then put through the same walk.
-    """
+    """The lines of a dispatch nobody started picking, planned and walked as
+    opening a session would."""
     planned: list[tuple[WalkedLine, UUID | None]] = []
     for line in doc.lines:
         fields = await _pick_line_fields_async(db, line, doc)

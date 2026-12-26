@@ -84,8 +84,14 @@ def seed_food_categories(
                 owner_filter,
             )
         ).first()
+        # Food goes off, so the package nearest its date leaves first.
+        strategy = 'FEFO' if cat_data.get('context_tag') else None
         if not existing:
-            cat = Category(**cat_data, organization_id=organization_id)
+            cat = Category(
+                **cat_data,
+                organization_id=organization_id,
+                default_removal_strategy=strategy,
+            )
             db.add(cat)
         elif not insert_only:
             existing.code = cat_data['code']
@@ -94,6 +100,10 @@ def seed_food_categories(
             # The group the organisation sees and can edit.
             existing.group_label = cat_data['group_label']
             existing.context_tag = cat_data.get('context_tag')
+            # An order somebody chose stays theirs.
+            existing.default_removal_strategy = (
+                existing.default_removal_strategy or strategy
+            )
             if 'field_definitions' in cat_data:
                 existing.field_definitions = cat_data['field_definitions']
 

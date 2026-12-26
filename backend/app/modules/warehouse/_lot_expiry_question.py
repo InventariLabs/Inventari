@@ -1,10 +1,8 @@
 """Which date is right, when a known lot arrives with another one.
 
-A lot has one expiry date, and stock reads it before the date of any record.
-A delivery that states another date for a lot already on record is therefore
-a question for a person: either the pack was misread or the record is wrong.
-Every door that receives asks it, and the answer is written on the lot and in
-the audit log when the delivery is posted.
+A lot has one expiry date and stock reads it before any record's, so a delivery
+stating another one is a question for a person at every receiving door. The
+answer is written on the lot and in the audit log on posting.
 """
 
 from __future__ import annotations
@@ -72,8 +70,8 @@ async def known_expiry_async(
 ) -> date | None:
     """The date the lot stands at, before the goods being weighed.
 
-    An answer already given for this delivery comes first, then the lot on
-    record, then what the delivery itself said of it earlier (*parts*).
+    In order: an answer given for this delivery, the lot on record, what the
+    delivery itself said of it earlier (*parts*).
     """
     answered = _answered(parts)
     if answered is not None:
@@ -103,9 +101,8 @@ async def assert_lot_expiries_agree_async(
 ) -> list[LotAnswer]:
     """Refuse a receipt that gives a lot another date nobody was asked about.
 
-    Returns the answers the delivery carries, for the posting to write.
-    ``as_planned`` weighs what the document plans to bring, for a press that
-    parks it behind an approval, where nobody stands to answer.
+    Returns the delivery's answers, for the posting to write. ``as_planned``
+    weighs the planned goods: parking behind an approval leaves nobody to answer.
     """
     if not dt.is_receipt(doc.type) or doc.stock_already_applied:
         return []

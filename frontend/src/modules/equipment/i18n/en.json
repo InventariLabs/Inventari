@@ -204,7 +204,8 @@
     "maintenance": "Maintenance",
     "retired": "Retired",
     "unknown": "Unknown",
-    "out_of_use": "Out of Use"
+    "out_of_use": "Out of Use",
+    "gone": "Gone"
   },
   "list": {
     "export_needs_read": "Your role cannot export the asset list: the export needs permission to view products.",
@@ -977,6 +978,8 @@
     "excluded_currency_note_other": "Left out of the sum: {{count}} assets priced in another currency",
     "excluded_retired_note_one": "Left out of the sum: {{count}} retired asset",
     "excluded_retired_note_other": "Left out of the sum: {{count}} retired assets",
+    "excluded_gone_note_one": "Left out of the sum: {{count}} asset with no stock left",
+    "excluded_gone_note_other": "Left out of the sum: {{count}} assets with no stock left",
     "no_status_note_one": "{{count}} valued asset has no status",
     "no_status_note_other": "{{count}} valued assets have no status",
     "not_configured": "Not configured",
@@ -1073,6 +1076,8 @@
     "comes_back_other": "They cannot be handed out or booked until a passing inspection is recorded.",
     "performed_by": "Performed by",
     "returns_to_use": "Saving brings the asset back into use.",
+    "assets_return_to_use_one": "Saving brings {{count}} asset back into use",
+    "assets_return_to_use_other": "Saving brings {{count}} assets back into use",
     "stays_out": "The asset stays out of use: the plan \"{{plan}}\" is still failed.",
     "days_overdue_one": "{{count}} day overdue",
     "days_overdue_other": "{{count}} days overdue",
@@ -1138,5 +1143,15 @@
     "history": "Inspection and repair history",
     "out_of_use_since": "Out of use since {{date}}",
     "out_of_use_why": "The inspection \"{{plan}}\" failed. The asset returns to use when you record a passed inspection."
+  },
+  "departure": {
+    "issued": "Issued out",
+    "scrapped": "Scrapped",
+    "consumed": "Consumed",
+    "disposed": "Disposed of",
+    "missing": "Missing at stock take",
+    "no_stock": "No stock left",
+    "notice_title": "This asset is gone",
+    "notice_hint": "It has no stock left, so it cannot be issued or rented. It comes back when its stock does."
   }
 }

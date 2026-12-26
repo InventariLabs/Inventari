@@ -1,13 +1,8 @@
-"""Scheduled stock reconciliation — drift measured on a cycle, not on demand.
+"""Scheduled stock reconciliation: drift measured on a cycle, not on demand.
 
-``GET /stats/reconciliation`` answers only when somebody asks, and nobody
-asks until a report has been wrong for a month. This job runs the same
-two-pair comparison on a schedule, leaves the numbers in the log (the
-metric), warns the organization's admins when a drift appears or changes,
-reminds them once a week while it stands unchanged, and stores what it
-measured, so the screen can put a row beside its predecessor instead of
-asking the reader to watch a number they see once. A clean pass is stored
-and warns nobody.
+Runs the two-pair comparison, logs it, stores it for the screen's "previous"
+figures, and warns the organization's admins when a drift appears or changes,
+then weekly while it stands. A clean pass is stored and warns nobody.
 """
 
 from __future__ import annotations
@@ -29,19 +24,13 @@ logger = get_logger(__name__)
 
 _ZERO = Decimal('0')
 
-#: The settings key the previous pass is stored under. The drift warning's
-#: ``changed?`` question and the reconciliation screen's ``what did it look
-#: like last time`` read the same record — one write, two readers, so the
-#: number the screen calls "previous" is exactly the one that decided the
-#: last warning.
+#: The settings key the previous pass is stored under: the warning's "changed?"
+#: check and the screen's "previous" read the same record.
 _SIGNATURE_KEY = 'reconciliation_drift_signature'
 
-#: The warning's copy, one entry per language, read from the core catalogue —
-#: the same place every other translated message lives, so the sentence names
-#: the tabs exactly as the interface does in each language and cannot drift
-#: away from it. A recipient reads the entry their ``preferred_language``
-#: picks; an unknown language falls back to English inside the notification
-#: service.
+#: The warning's copy per language, from the core catalogue so it names the tabs
+#: as the interface does. The notification service falls back to English for an
+#: unknown language.
 _DRIFT_TITLE: dict[str, str] = {
     str(lang): get_error_message('reconciliation_drift_title', lang)
     for lang in SUPPORTED_LANGUAGES
@@ -59,11 +48,8 @@ _STANDING_CONTENT: dict[str, str] = {
     for lang in SUPPORTED_LANGUAGES
 }
 
-#: Each pair named the way the reconciliation screen names it — "the shelf vs
-#: the movement ledger", not "quant/ledger" — keyed by the figure that counts
-#: it. The warning lists only the pairs that disagree: the one that agrees is
-#: not news, and the model's own names for its layers read as noise to a
-#: household that never meets them.
+#: Each pair named as the reconciliation screen names it, keyed by the figure
+#: that counts it. The warning lists only the pairs that disagree.
 _PAIR_PHRASES: dict[str, dict[str, str]] = {
     figure: {
         str(lang): get_error_message(message_key, lang) for lang in SUPPORTED_LANGUAGES
@@ -74,8 +60,7 @@ _PAIR_PHRASES: dict[str, dict[str, str]] = {
     )
 }
 
-#: The figures a pass measures — what it stores, and what its signature is
-#: made of.
+#: The figures a pass stores and builds its signature from.
 _FIGURES = frozenset(
     {
         'quant_move_drift_count',
@@ -85,21 +70,14 @@ _FIGURES = frozenset(
     }
 )
 
-#: How long a drift may stand unchanged before the admins hear of it again.
-#: A change is news the pass it happens. A drift nobody acts on is repeated at
-#: this interval, since a fact nobody is told about again is one nobody looks at.
+#: How long a drift may stand unchanged before the admins are warned again.
 _STANDING_REMINDER = timedelta(days=7)
 
-#: How often the pass runs, and so how old a stored pass may be before an
-#: organization is measured again. The scheduler ticks at this interval and
-#: also once on every start of a backend process; without the age check each
-#: restart, and each of the web workers starting side by side, measured every
-#: organization again beside the users it was serving.
+#: The scheduler ticks at this interval and on every backend start, so a stored
+#: pass younger than this is not repeated.
 RECONCILIATION_INTERVAL = timedelta(hours=6)
 
-#: A pass is due a little before the interval is out: a tick lands a few
-#: seconds either side of the previous one, and a pass measured 5 h 59 min 58 s
-#: ago must not make the next tick wait another six hours.
+#: Ticks jitter by seconds; a pass 5 h 59 min old must not wait another interval.
 _DUE_SLACK = timedelta(minutes=5)
 
 
@@ -110,13 +88,10 @@ def _signature_of(figures: dict[str, Any]) -> str:
 def _encode_measurement(
     measured_at: datetime, figures: dict[str, Any], alerted_at: datetime
 ) -> str:
-    """The record both readers consume: this pass's figures, and when.
+    """This pass's figures, when it ran, and when the admins were last told.
 
-    Quantities travel as their exact string — the report's totals are
-    ``numeric`` values, and a float would make the stored record unable to
-    say whether its number was measured or rounded. ``alerted_at`` is when
-    the admins last heard about these figures, which is what the weekly
-    reminder of a standing drift counts from.
+    Values are stored as strings, as a float would lose the ``numeric`` totals.
+    The weekly reminder counts from ``alerted_at``.
     """
     return json.dumps(
         {
@@ -130,15 +105,10 @@ def _encode_measurement(
 def _decode_measurement(raw: object) -> tuple[str, str | None, str | None]:
     """The stored record as ``(signature, measured_at, alerted_at)``.
 
-    Records written before the pass carried its timestamp stored the bare
-    signature string; it compares the way it always did and the next pass
-    rewrites it in the structured shape. ``None`` reads as "never measured",
-    and a record from before the reminder has no ``alerted_at``. A figure
-    the job does not measure — a stored signature may carry the two pairs of
-    the dropped quant table — is left out of the signature, so a drift
-    standing on the measured pairs does not read as new.
-    Anything but a string under the key — only a hand-made write puts one
-    there — reads as never measured too, and the pass overwrites it.
+    A record may be a bare signature string or lack ``alerted_at``. Figures the
+    job does not measure are dropped from the signature, so a standing drift
+    does not read as new. A missing or non-string value reads as never measured
+    and is overwritten.
     """
     if not raw or not isinstance(raw, str):
         return '', None, None
@@ -175,10 +145,8 @@ def _drift_content(figures: dict[str, Any], *, standing: bool) -> dict[str, str]
 def decode_previous_measurement(raw: object) -> PreviousMeasurementDTO | None:
     """The stored pass as the DTO the public API hands to the screen.
 
-    A record from before the structured shape, or the absence of one, has
-    no timestamp to show — ``None`` is the honest answer, and the screen
-    says the previous measurement has not been taken yet. So does a value
-    of another shape under the key, which must not fail the whole screen.
+    None for anything without a timestamp (nothing stored, a bare signature,
+    another shape), which must not fail the screen.
     """
     if not isinstance(raw, str) or not raw.startswith('{'):
         return None
@@ -211,11 +179,10 @@ async def read_previous_measurement_async(
 async def reconcile_organization_async(
     db: AsyncSession, organization_id: UUID
 ) -> dict[str, Any]:
-    """Run both pair comparisons for one organization.
+    """Run both pair comparisons for one organization and log them.
 
-    Returns the reconciliation DTO's figures as a plain dict. Alerting,
-    storing and logging live here rather than in the read-model, so the
-    endpoint stays a pure read.
+    Returns the figures as a plain dict. Alerting and storing live outside the
+    read-model, so the endpoint stays a pure read.
     """
     from app.services.analytics.reconciliation import get_reconciliation_async
 
@@ -247,35 +214,14 @@ async def _record_pass_and_alert_admins_async(
 ) -> None:
     """Store this pass; warn the admins when a drift appears, changes or stands.
 
-    The write happens every pass: a record that only moved when the figures
-    did would leave the screen's "previous" naming a measurement taken the
-    day the drift last changed, not the one taken before this one — and the
-    reader comparing today's number against it could not tell a standing
-    figure from a stale one. The warning compares figures, never the
-    timestamp, so a standing drift does not warn again pass after pass. It
-    does come back once :data:`_STANDING_REMINDER` has passed since the admins
-    last heard of it, with its own sentence — "still standing", not "found" —
-    and a record from before the reminder starts that clock on this pass
-    rather than firing at once.
+    Written every pass, so the screen's "previous" is the last measurement, not
+    the last change. Only figures are compared, not timestamps, so a standing
+    drift warns again only after :data:`_STANDING_REMINDER` ("still standing");
+    a record without ``alerted_at`` starts that clock now.
 
-    Every admin is warned in the language they read. The row is text and
-    keeps the language it was written in, so the copy is a table keyed by
-    language — taken from the core catalogue, so it cannot drift from the
-    rest of the application — and the recipient's ``preferred_language``
-    picks the entry. It is not one English literal for every admin at
-    once: a Polish administrator would read it beside notifications that were
-    already translated. The sentence also names the two tabs the way the
-    interface names them (Statistics → Reconciliation, Statystyki →
-    Uzgodnienie); "Stats → Reconciliation" would point at labels no screen
-    carries.
-
-    Only a drift is news. The warning is not raised on any change of the
-    figures: the first pass of every organization, with nothing stored to
-    compare with, would tell a new organization "Stock drift detected" in its
-    first minute while the screen it linked to says "In agreement", and a
-    drift that disappeared would be announced as if it had just been found. A
-    clean pass is still stored, so a drift that comes back later is a change
-    again and warns.
+    Only a drift warns: a clean or first pass without one is stored silently, so
+    a drift that returns later warns again. Each admin reads their
+    ``preferred_language``.
     """
     from app.services.module_settings_service import (
         read_module_setting_async,
@@ -316,18 +262,15 @@ async def _warn_admins_async(
         title=_STANDING_TITLE if standing else _DRIFT_TITLE,
         content=_drift_content(figures, standing=standing),
         notification_type='warning',
-        # The address the reader actually lands on. This said '/stats',
-        # which is not a route in this application: the warning about
-        # drift ended on Page Not Found.
+        # The frontend route of the reconciliation screen.
         link='/inventory/stats/reconciliation',
     )
 
 
 async def _is_due_async(db: AsyncSession, organization_id: UUID, now: datetime) -> bool:
-    """Whether the organization's last stored pass is old enough to repeat.
+    """Whether the last stored pass is old enough to repeat.
 
-    No stored pass, or one from before the record carried its timestamp, is
-    due: nothing says it was measured.
+    No stored pass, or one without a timestamp, is due.
     """
     previous = await read_previous_measurement_async(db, organization_id)
     if previous is None:
@@ -338,9 +281,8 @@ async def _is_due_async(db: AsyncSession, organization_id: UUID, now: datetime) 
 async def run_reconciliation_once() -> None:
     """One pass over every organization: measure, log, store, alert on change.
 
-    An organization measured within the last interval is left alone, so a
-    backend that restarts, or starts several workers at once, does not run
-    the comparison again for every organization on every start.
+    Organizations measured within the last interval are skipped, so a restart
+    or another worker does not measure them all again.
     """
     from app.core import db_facade
     from app.models.organization import Organization

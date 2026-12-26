@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from sqlalchemy import (
     Boolean,
@@ -28,6 +28,16 @@ from app.core.module_sdk import PRICE_MAX_DIGITS, PRICE_SCALE, utc_now
 
 if TYPE_CHECKING:
     from app.models.product_template import ProductTemplate
+
+
+class MissingEntry(TypedDict):
+    """One of ``MakerRecipe.missing_ingredients`` as it is stored."""
+
+    id: str
+    name: str
+    quantity: str
+    uom_id: str | None
+    unit: str | None
 
 
 class MakerRecipe(Base):
@@ -132,6 +142,12 @@ class MakerRecipe(Base):
     source_snapshot_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
+    )
+    #: The kitchen recipe's ingredients that name no product, so there is no
+    #: line for them (``missing_ingredients``). Replace the list, never edit it
+    #: in place.
+    missing_ingredients: Mapped[list[MissingEntry]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

@@ -83,10 +83,15 @@ describe("standalone declaration gate", () => {
     const all = moduleRegistry.getAllRegisteredModules();
     expect(
       moduleRegistry.getStandaloneModules(all).map((mod) => mod.name),
-    ).toEqual(["equipment", "maker", "recipes", "shopping_lists", "warehouse"]);
+    ).toEqual(["equipment", "maker", "recipes", "warehouse"]);
     expect(
       moduleRegistry
-        .getStandaloneModules(["partners", "stock_takes", "nutrition"])
+        .getStandaloneModules([
+          "partners",
+          "shopping_lists",
+          "stock_takes",
+          "nutrition",
+        ])
         .map((mod) => mod.name),
     ).toEqual([]);
   });
@@ -104,6 +109,28 @@ describe("standalone declaration gate", () => {
         "stock_takes",
       )?.name,
     ).toBe("inventory");
+  });
+
+  it("an organization still focused on shopping lists keeps its home and its shell", () => {
+    const mod = moduleRegistry.getModule("shopping_lists")!;
+    expect(mod.standalone).toBeUndefined();
+    expect(resolveModuleTarget(mod)).toBe("/shopping-lists");
+    const enabled = ["inventory", "shopping_lists"];
+    for (const path of ["/shopping-lists", "/shopping-lists/list"]) {
+      expect(
+        moduleRegistry.getShellModule(path, enabled, "shopping_lists")?.name,
+      ).toBe("shopping_lists");
+    }
+    // A product opened from a list keeps the inventory shell's navigation.
+    expect(
+      moduleRegistry.getShellModule(
+        "/inventory/items",
+        enabled,
+        "shopping_lists",
+      )?.name,
+    ).toBe("inventory");
+    // The header marker, the administrator's way out, names the module by this.
+    expect(mod.launcher?.displayName).toBe("navigation.shopping");
   });
 
   it.each([

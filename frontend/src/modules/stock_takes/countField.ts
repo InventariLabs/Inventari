@@ -1,8 +1,24 @@
 import type { StockTakeItem } from "@/modules/stock_takes/types/stock-takes";
 import { countedAmount } from "@/modules/stock_takes/countingQuantity";
+import { toAmount } from "@/utils/formatters";
 
 /** Which way a counted number differs from the records, when it does. */
 export type Discrepancy = "missing" | "surplus" | null;
+
+/** Whether the row's asset is out with somebody or somewhere: not a piece
+ * to look for on the shelf. */
+export function isOut(line: StockTakeItem | undefined): boolean {
+  return Boolean(line?.away?.out_with);
+}
+
+/** A count with what is rightly away added: the number the records are held
+ * against. */
+export function accountedCount(counted: number, line: StockTakeItem): number {
+  // Rounded to the scale the quantity columns keep.
+  return (
+    Math.round((counted + (toAmount(line.away_quantity) ?? 0)) * 1000) / 1000
+  );
+}
 
 /**
  * Something typed that reads as no number ("1.34.13"): the save stays disabled

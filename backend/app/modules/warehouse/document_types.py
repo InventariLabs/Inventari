@@ -1,18 +1,11 @@
 """Single source of truth for document type groupings and predicates.
 
-All document-type classification logic lives here. Other files MUST import
-from this module instead of defining ad-hoc sets.
+Other files MUST import from here instead of defining ad-hoc sets.
 
-Canonical types: IN, OUT, INT, INTERNAL_IN, INTERNAL_OUT, CORRECTION,
-                 ADJUSTMENT, SCRAP
-Legacy codes:    PZ (→IN), WZ (→OUT), MM (→INT),
-                 PW (→INTERNAL_IN), RW (→INTERNAL_OUT)
-
-``INTERNAL_IN`` and ``INTERNAL_OUT`` were spelled ``PW`` and ``RW`` — the
-Polish abbreviations for *przyjęcie wewnętrzne* and *rozchód wewnętrzny* —
-which put two country-specific codes in an otherwise neutral vocabulary. The
-Polish spellings stay where they belong: in the ``PL Magazyn`` type labels and
-in the ``PL PZ`` print layout.
+Canonical types: IN, OUT, INT, INTERNAL_IN, INTERNAL_OUT, CORRECTION, ADJUSTMENT, SCRAP.
+Legacy Polish codes: PZ (→IN), WZ (→OUT), MM (→INT), PW (→INTERNAL_IN), RW
+(→INTERNAL_OUT); those spellings belong only in the ``PL Magazyn`` labels and ``PL PZ``
+layout.
 """
 
 from __future__ import annotations
@@ -43,9 +36,8 @@ ALL_TYPES: set[str] = {
     SCRAP,
 }
 
-#: The types one press of "Undo" reverses: a receipt, an issue, a move or a
-#: write-off. A correction or a stock take restates a difference of its own,
-#: so a mistake in either is another document, not the absence of the first.
+#: The types "Undo" reverses. A mistake in a correction or stock take, which restate a
+#: difference, takes another document.
 UNDOABLE_TYPES: frozenset[str] = frozenset(
     {IN, INTERNAL_IN, OUT, INTERNAL_OUT, INT, SCRAP}
 )
@@ -72,14 +64,9 @@ def normalize(doc_type: str) -> str:
 # Short codes — what a document number writes for its type
 # ---------------------------------------------------------------------------
 
-#: The short, country-neutral code each canonical type wears in a number.
-#:
-#: ``{TYPE}`` writes these short codes, so a number reads the same as the label
-#: on the screen, and a search for ``OUT/2026/001`` does not find a document
-#: numbered ``INTERNAL_OUT/2026/001``. These codes are the module's own, not a
-#: country's, so they read the same in every language: the Polish paperwork
-#: codes stay where they belong — the ``PL Magazyn`` type labels, which
-#: ``{TYPE_LABEL}`` writes into the number.
+#: The short, country-neutral code ``{TYPE}`` writes in a number, the same in every
+#: language, so ``OUT/2026/001`` does not match ``INTERNAL_OUT/2026/001``. Polish
+#: paperwork codes live in ``PL Magazyn`` type labels (``{TYPE_LABEL}``).
 SHORT_CODES: dict[str, str] = {
     IN: 'IN',
     OUT: 'OUT',
@@ -95,11 +82,9 @@ SHORT_CODES: dict[str, str] = {
 def short_code(doc_type: str) -> str:
     """The short code for *doc_type*.
 
-    Legacy spellings (PZ, WZ, MM, PW, RW) answer with their canonical
-    type's code. A value the module does not know keeps the spelling it
-    arrived with: purchase orders (``PO``) and production runs (``PR``)
-    number through the same engine, and they already carry short codes of
-    their own that must not be renamed.
+    Legacy spellings answer with their canonical code. An unknown value is kept:
+    purchase orders (``PO``) and production runs (``PR``) number through the same engine
+    with codes of their own.
     """
     return SHORT_CODES.get(normalize(doc_type), doc_type)
 
@@ -165,17 +150,12 @@ def is_internal_out(t: str) -> bool:
 
 
 def carries_value(t: str) -> bool:
-    """Documents whose lines carry price and VAT: goods coming in or going
-    out, from a partner or between the organization's own shelves.
+    """Documents whose lines carry price and VAT: goods coming in or going out, from a
+    partner or between the organization's own shelves.
 
-    A transfer moves the same goods to another shelf without changing what
-    they are worth; a correction records a difference and a scrap writes
-    goods off. None of the three asks for a price, so neither the form nor
-    the printout offers one — the screens read the same rule through
-    ``showsDocumentValue`` in the frontend.
-
-    What a document *stores* is a different question: a value already
-    written is kept, and the register lists it as before.
+    A transfer, correction or scrap asks for no price, so neither form nor printout
+    offers one (frontend ``showsDocumentValue``). A value already stored is kept and
+    listed.
     """
     return is_receipt(t) or is_dispatch(t)
 
@@ -198,12 +178,8 @@ def requires_partner(t: str) -> bool:
 def requires_stock_row(t: str) -> bool:
     """Documents whose lines must name a stock record, not just a product.
 
-    These take goods off a named shelf, and the executors move stock by
-    record: a line carrying only a catalogue entry has nothing to take.
-    Dispatch and transfer said so and refused. Scrap did not — it treated the
-    record as optional, found no location either, skipped the whole stock
-    block and let the document close as COMPLETED. The register then held a
-    write-off of goods still on the shelf, which is worse than a refusal.
+    They take goods off a named shelf and executors move stock by record. Without one a
+    scrap would complete with the goods still on the shelf.
     """
     return t in _REQUIRES_STOCK_ROW
 
@@ -211,14 +187,10 @@ def requires_stock_row(t: str) -> bool:
 def allows_negative_quantity(t: str) -> bool:
     """Types whose lines may carry a quantity of zero or less.
 
-    Only a correction may: its lines *are* deltas, and a delta of -2 is the
-    whole point of the document. Everywhere else a line is an amount, and the
-    totals every screen reads — "Plan", "received X of Y", the picking and
-    receiving counters — are plain sums over them, so one negative row makes
-    an incomplete receipt report a complete one. The rule lives here, beside
-    the type, rather than in whichever writer happens to check: line import
-    wrote straight to the table and so asked nobody, which is how a receipt
-    of 5 + 2 + (-5) came to declare a plan of 2.
+    Only a correction may, its lines being deltas. Elsewhere screen totals ("Plan",
+    "received X of Y", pick and receive counters) are plain sums, so a negative row
+    makes an incomplete receipt read complete. The rule lives here for any line writer
+    to ask.
     """
     return is_correction(t)
 
@@ -268,19 +240,16 @@ _RECEIPT = {IN, INTERNAL_IN, 'PZ', 'PW'}
 _DISPATCH = {OUT, INTERNAL_OUT, 'WZ', 'RW'}
 _TRANSFER = {INT, 'MM'}
 
-# For correction sign logic (includes transfers as receipt-like). A scrap
-# takes goods off the shelf like a dispatch, so less scrapped puts them back.
-# An adjustment is in neither: its lines are already differences, and a
-# mistake in one is a new adjustment, not a correction of it.
+# For correction sign (transfers count as receipt-like). A scrap takes goods off like a
+# dispatch, so less scrapped puts them back. An adjustment is in neither: a mistake in
+# one is a new adjustment.
 _RECEIPT_LIKE = {IN, 'PZ', INTERNAL_IN, 'PW', INT, 'MM'}
 _DISPATCH_LIKE = {OUT, 'WZ', INTERNAL_OUT, 'RW', SCRAP}
 
 # Location requirements (includes legacy codes)
 _REQUIRES_TARGET = {IN, INT, INTERNAL_IN, 'PZ', 'MM', 'PW'}
-# A write-off names the place its stock comes from, like any other document
-# that takes goods off a shelf: the person choosing what to scrap must see
-# which shelf's stock is about to leave. The line still names a stock record
-# (see requires_stock_row), and the two have to agree at confirmation.
+# A write-off names its source shelf so the person sees what is about to leave; the
+# line's stock record must agree with it at confirmation.
 _REQUIRES_SOURCE = {OUT, INT, INTERNAL_OUT, SCRAP, 'WZ', 'MM', 'RW'}
 
 # Lines that must name a stock record (see requires_stock_row).

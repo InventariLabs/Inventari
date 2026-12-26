@@ -1,5 +1,6 @@
 import "@/modules/shopping_lists/module";
 import "@/modules/equipment/module";
+import "@/modules/recipes/module";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -21,6 +22,7 @@ const enabledModules = [
   "items",
   "locations",
   "equipment",
+  "recipes",
   "shopping_lists",
   "nutrition",
 ];
@@ -85,6 +87,27 @@ const moduleCatalog: ModuleInfo[] = [
     display_name: "Shopping Lists",
     description: "Shopping lists.",
     icon: "list",
+    category: "business",
+    requires: ["items"],
+    version: "1.0.0",
+  },
+  {
+    module_type: "official",
+    capabilities: [],
+    optional_requires: [],
+    requires_api_key: false,
+    is_trusted: false,
+    is_always_on: false,
+    safety_warnings: [],
+    is_configured: true,
+    is_premium: false,
+    degraded: false,
+    degraded_parts: [],
+    frontend_state: "present",
+    name: "recipes",
+    display_name: "Recipes",
+    description: "Recipes.",
+    icon: "chef-hat",
     category: "business",
     requires: ["items"],
     version: "1.0.0",
@@ -183,12 +206,12 @@ describe("FocusModeSettings", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("checkbox", { name: "Show only Shopping Lists" }),
+      screen.getByRole("checkbox", { name: "Show only Recipes" }),
     ).toBeInTheDocument();
     // Only what declared `standalone` in its manifest is offered.
-    expect(
-      screen.queryByRole("checkbox", { name: /Nutrition/ }),
-    ).not.toBeInTheDocument();
+    for (const name of [/Nutrition/, /Shopping Lists/]) {
+      expect(screen.queryByRole("checkbox", { name })).not.toBeInTheDocument();
+    }
   });
 
   it("keeps each module's description with its tick instead of below the row", async () => {
@@ -354,7 +377,7 @@ describe("FocusModeSettings", () => {
 
     await userEvent.click(
       await screen.findByRole("checkbox", {
-        name: "Show only Shopping Lists",
+        name: "Show only Recipes",
       }),
     );
     await screen.findByTestId("focus-preview-failed");
@@ -364,7 +387,7 @@ describe("FocusModeSettings", () => {
     // saved-focus exit either — that would delete the focus it failed to
     // replace.
     expect(
-      screen.getByRole("checkbox", { name: "Show only Shopping Lists" }),
+      screen.getByRole("checkbox", { name: "Show only Recipes" }),
     ).not.toBeChecked();
     expect(
       screen.getByRole("checkbox", { name: "Show only Equipment Tracking" }),
@@ -419,7 +442,7 @@ describe("FocusModeSettings", () => {
     renderFocus();
     await userEvent.click(
       await screen.findByRole("checkbox", {
-        name: "Show only Shopping Lists",
+        name: "Show only Recipes",
       }),
     );
     const dialog = await screen.findByRole("alertdialog");
@@ -440,7 +463,7 @@ describe("FocusModeSettings", () => {
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
     );
     expect(
-      screen.getByRole("checkbox", { name: "Show only Shopping Lists" }),
+      screen.getByRole("checkbox", { name: "Show only Recipes" }),
     ).not.toBeChecked();
     expect(
       screen.getByRole("checkbox", { name: "Show only Equipment Tracking" }),
@@ -492,6 +515,51 @@ describe("FocusModeSettings", () => {
     await waitFor(() => expect(deletes).toBe(1));
   });
 
+  it.each([
+    ["alone", ["core", "items", "shopping_lists"]],
+    ["beside one that can", enabledModules],
+  ])(
+    "names a displayed module that is no longer offered and lets it be left: %s",
+    async (_case, modules) => {
+      let focused = true;
+      mockBaseEndpoints(modules);
+      server.use(
+        http.get("*/api/v1/modules/focus", () =>
+          HttpResponse.json({
+            ...focusedResponse,
+            applied: focused,
+            focus_module: focused ? "shopping_lists" : null,
+          }),
+        ),
+        http.delete("*/api/v1/modules/focus", () => {
+          focused = false;
+          return HttpResponse.json({ applied: false, focus_module: null });
+        }),
+      );
+      renderFocus();
+
+      const toggle = await screen.findByRole("checkbox", {
+        name: "Show only Shopping Lists",
+      });
+      expect(toggle).toBeChecked();
+      expect(screen.queryByTestId("focus-empty")).not.toBeInTheDocument();
+
+      await userEvent.click(toggle);
+      await userEvent.click(
+        within(await screen.findByRole("alertdialog")).getByRole("button", {
+          name: /show all modules/i,
+        }),
+      );
+      // Once left, it is not offered again.
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("checkbox", { name: "Show only Shopping Lists" }),
+        ).not.toBeInTheDocument(),
+      );
+      expect(focused).toBe(false);
+    },
+  );
+
   it("renders an explanatory empty state when nothing enabled can stand alone", async () => {
     mockBaseEndpoints(["core", "items", "locations"]);
     renderFocus();
@@ -510,9 +578,10 @@ describe("FocusModeSettings", () => {
     const rows = within(empty).getAllByRole("listitem");
     expect(
       rows.map(
-        (row) => within(row).getByText(/Equipment|Shopping/).textContent,
+        (row) =>
+          within(row).getByText(/^(Equipment Tracking|Recipes)$/).textContent,
       ),
-    ).toEqual(["Equipment Tracking", "Shopping Lists"]);
+    ).toEqual(["Equipment Tracking", "Recipes"]);
     for (const row of rows) {
       expect(within(row).getByText("Not enabled")).toBeInTheDocument();
     }

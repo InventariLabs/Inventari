@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CircleCheckBig, Pencil, Send, Wallet, XCircle } from "lucide-react";
+import {
+  CircleCheckBig,
+  Download,
+  Pencil,
+  Send,
+  Wallet,
+  XCircle,
+} from "lucide-react";
 
 import {
   AddRow,
@@ -59,7 +66,9 @@ import { UrgentBadge } from "../components/Urgent";
 import { useOrderRefusal } from "../hooks/useOrderRefusal";
 import {
   useConfirmOrder,
+  useDownloadConfirmation,
   useHandoverOrder,
+  useMarkPaid,
   useOrder,
   useRemoveLine,
   useReserveOrder,
@@ -168,6 +177,9 @@ function OrderBody({ order }: { order: Order }) {
   const confirming = confirm.isPending;
   const handingOver = handover.isPending;
   const sendOrder = send.mutate;
+  const download = useDownloadConfirmation();
+  const downloadConfirmation = download.mutate;
+  const downloading = download.isPending;
   const sentBack =
     confirmed && order.documents.some((doc) => doc.state === "sent_back");
   const waiting =
@@ -202,9 +214,10 @@ function OrderBody({ order }: { order: Order }) {
       title: order.number,
       subtitle: order.partner_name ?? undefined,
       backTo: "/sales/orders",
-      actions: canWrite ? (
+      actions: (
         <HeaderActions
           order={order}
+          canWrite={canWrite}
           open={open}
           confirmed={confirmed}
           canHandOver={canHandOver}
@@ -219,8 +232,12 @@ function OrderBody({ order }: { order: Order }) {
           confirming={confirming}
           handingOver={handingOver}
           onSend={() => sendOrder(order.id)}
+          onDownload={() =>
+            downloadConfirmation({ id: order.id, number: order.number })
+          }
+          downloading={downloading}
         />
-      ) : undefined,
+      ),
     });
   }, [
     setHeader,
@@ -237,6 +254,8 @@ function OrderBody({ order }: { order: Order }) {
     confirming,
     handingOver,
     sendOrder,
+    downloadConfirmation,
+    downloading,
   ]);
 
   return (
@@ -305,6 +324,7 @@ function OrderBody({ order }: { order: Order }) {
 
 function HeaderActions({
   order,
+  canWrite,
   open,
   confirmed,
   canHandOver,
@@ -317,8 +337,11 @@ function HeaderActions({
   handingOver,
   reserving,
   onSend,
+  onDownload,
+  downloading,
 }: {
   order: Order;
+  canWrite: boolean;
   open: boolean;
   confirmed: boolean;
   canHandOver: boolean;
@@ -331,6 +354,8 @@ function HeaderActions({
   handingOver: boolean;
   reserving: boolean;
   onSend: () => void;
+  onDownload: () => void;
+  downloading: boolean;
 }) {
   const { t } = useTranslation("sales");
   const ended = order.status === "CLOSED" || order.status === "CANCELLED";
@@ -345,7 +370,17 @@ function HeaderActions({
     id: Step,
     action: Omit<PageAction, "id" | "role">,
   ): PageAction => ({ ...action, id, role: roleOf(id) });
-  const offered: Array<PageAction | false> = [
+  // An order nobody agreed to yet, or one called off, has nothing to confirm.
+  const confirmation: PageAction | false = (confirmed ||
+    order.status === "CLOSED") && {
+    id: "pdf",
+    label: t("invoice.pdf"),
+    icon: <Download size={16} />,
+    variant: "outline",
+    isLoading: downloading,
+    onSelect: onDownload,
+  };
+  const steps: Array<PageAction | false> = [
     (open || confirmed) && {
       id: "edit",
       label: t("detail.editHeader"),
@@ -416,6 +451,8 @@ function HeaderActions({
         onSelect: () => onDialog({ kind: "payment" }),
       }),
   ];
+  // The confirmation is there to read; every other action changes the order.
+  const offered = canWrite ? [confirmation, ...steps] : [confirmation];
   return (
     <PageActions
       size="default"
@@ -899,6 +936,19 @@ function MoneyCard({
   const money = useMoney();
   const totals = order.money;
   const onPhone = useRecordOnPhone();
+  const mark = useMarkPaid();
+  // The server says what is missing; one press records it, so there is no form.
+  const markable = canWrite && Number(totals.rest_to_pay) > 0;
+  const markButton = markable ? (
+    <Button
+      variant="primary"
+      className={onPhone ? "w-full" : undefined}
+      isLoading={mark.isPending}
+      onClick={() => mark.mutate({ id: order.id, version: order.version })}
+    >
+      {t("payment.markPaid")}
+    </Button>
+  ) : null;
   const rows: Array<[string, string]> = [
     [t("detail.shippedValue"), money(totals.shipped_gross, order.currency)],
     [t("detail.paid"), money(totals.paid, order.currency)],
@@ -948,6 +998,7 @@ function MoneyCard({
             amount={money(payment.amount, order.currency)}
           />
         ))}
+        {markButton ? <div className="py-3">{markButton}</div> : null}
         {canWrite && !paymentInBar ? (
           <AddRow
             label={t("payment.record")}
@@ -963,12 +1014,15 @@ function MoneyCard({
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
         <h2 className="m-0 text-base font-semibold">{t("detail.payments")}</h2>
         {canWrite ? (
-          <Button
-            variant="primary"
-            onClick={() => onDialog({ kind: "payment" })}
-          >
-            {t("payment.record")}
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {markButton}
+            <Button
+              variant={markable ? "outline" : "primary"}
+              onClick={() => onDialog({ kind: "payment" })}
+            >
+              {t("payment.record")}
+            </Button>
+          </div>
         ) : null}
       </div>
       <p className="px-4 pb-2 pt-1 text-sm text-on-muted">

@@ -1,13 +1,9 @@
-"""How the warehouse is walked — the picking order.
+"""How the warehouse is walked: the picking order.
 
-The warehouse module owns the default walk: the numbers on the locations,
-then the code, then the name. A warehouse that picks by another rule — a
-zone first, a route a module computes from its own tables — registers a
-strategy here under its own name (at that module's import time, like a To do
-provider or a pre-post check) and the organization chooses one in the
-warehouse settings. The default is registered the same way and is what the
-walk uses when nothing is chosen, or when the chosen strategy's module is
-switched off for the organization.
+The default goes by the location numbers, then code and name. A module registers
+another way (a zone first, a computed route) under a name at import, and the
+organization chooses one in the warehouse settings. The default applies when
+nothing is chosen or the chosen strategy's module is switched off.
 """
 
 from __future__ import annotations
@@ -22,10 +18,9 @@ from app.core.contracts import PickOrderLineDTO
 from app.core.exceptions import ContractViolationError
 from app.core.public_api import core_api
 
-#: ``(db, org_id, lines) -> the same lines in pick order``. The lines carry
-#: each pick line's product, quantity, shelf and the shelf's path; returning
-#: them reordered is the walk. The strategy is asked inside the session
-#: start's transaction and must not commit.
+#: ``(db, org_id, lines) -> the same lines in pick order``; each line carries the
+#: product, quantity, shelf and its path. Asked inside the session start's
+#: transaction: it must not commit.
 PickOrderStrategy = Callable[
     [AsyncSession, UUID, list[PickOrderLineDTO]],
     Awaitable[Sequence[PickOrderLineDTO]],
@@ -46,14 +41,9 @@ def register_pick_order_strategy(
 ) -> None:
     """Claim a way of walking the warehouse under one name.
 
-    The name is the strategy's identity the organization's choice names —
-    it is offered in the warehouse settings under
-    ``<module>:pickOrderStrategies.<name>`` from *module*'s catalogue.
-    The stored choice is the name alone, so a name belongs to one module: a
-    module registering a name another module holds is refused, where it used
-    to replace the other's strategy (the default walk included) in silence.
-    The same module registering its own name again replaces the entry, which
-    keeps module reloads (and tests) from accumulating stale entries.
+    The settings offer it as ``<module>:pickOrderStrategies.<name>``. The stored
+    choice is the name alone, so a name another module holds is refused; the same
+    module registering it again replaces the entry (reloads, tests).
     """
     held = _STRATEGIES.get(name)
     if held is not None and held[0] != module:
@@ -70,11 +60,10 @@ def pick_order_strategies() -> dict[str, tuple[str, PickOrderStrategy]]:
 
 
 def strategy_label_key(module: str, name: str) -> str:
-    """The catalogue key the warehouse settings name this strategy by.
+    """The catalogue key the settings name this strategy by.
 
-    The full form the module settings' ``title_key`` takes: the screen
-    resolves it against the owning module's translation catalogue and falls
-    back to the bare name when the catalogue has none.
+    The form a module setting's ``title_key`` takes; the screen falls back to the
+    bare name.
     """
     return f'{module}:pickOrderStrategies.{name}'
 
@@ -82,12 +71,10 @@ def strategy_label_key(module: str, name: str) -> str:
 async def resolve_pick_order_strategy_async(
     db: AsyncSession, org_id: UUID
 ) -> PickOrderStrategy:
-    """The strategy this organization walks by — the default, never a refusal.
+    """The strategy this organization walks by: the default, never a refusal.
 
-    Nothing chosen, a name nothing registered, and a strategy whose module is
-    switched off for the organization all answer the default: the walk runs
-    the way it always did. A module turned off after its strategy was chosen
-    costs the organization its walk, not a session that will not start.
+    Nothing chosen, an unregistered name and a switched-off module all answer the
+    default, so the session still starts.
     """
     from .document_profile_service import get_profile
 
@@ -104,14 +91,10 @@ async def resolve_pick_order_strategy_async(
 async def _order_by_location_sequence(
     db: AsyncSession, org_id: UUID, lines: list[PickOrderLineDTO]
 ) -> Sequence[PickOrderLineDTO]:
-    """Order the lines the way the warehouse is walked.
+    """Order lines by the location numbers, each ancestor's then the location's.
 
-    A line's place on the walk is the numbers of the location it is taken
-    from — each ancestor's, then its own — so a whole aisle comes before the
-    next one and the shelves inside it follow their own numbers. A level
-    without a number comes after the numbered ones; equal paths fall back to
-    the code and then the name, which is the whole order when nobody numbered
-    anything. Lines with no location at all come last.
+    A level without a number comes after the numbered ones; equal paths fall back
+    to code, then name. Lines with no location come last.
     """
     depth = max((len(line.location_path) for line in lines), default=0)
 

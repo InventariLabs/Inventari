@@ -1,45 +1,24 @@
 /**
  * check-invalidation-keys.mjs
  *
- * Every query key — the one a query reads with and the one a mutation
- * invalidates — comes from `hooks/queries/keys.ts`.
+ * Every query key, read or invalidated, comes from `hooks/queries/keys.ts`: an
+ * invalidation prefix that matches nothing fails silently.
  *
- * React Query matches invalidations by prefix, and a prefix that matches
- * nothing fails silently: the mutation looks like it refreshes the screen,
- * the screen keeps its stale data, and nothing anywhere says so. The
- * application has been here twice — `["stats-overview"]`, invalidated three
- * times against a cache entry nothing ever wrote, and `["valuation"]`, which
- * no query in this tree has ever used.
+ * Every `queryKey:` value and the key passed to `invalidateQueries` must be
+ * rooted at `queryKeys`, directly or through a spread, call, property chain,
+ * same-file `const` or either branch of a conditional. Otherwise it is:
+ *   - a literal string array: never tolerated, its first segment also checked
+ *     against the registry's roots;
+ *   - a foreign root (variable, prop, local registry): counted per file in
+ *     `invalidation-keys-baseline.json` with a reason, owner and verdict. The
+ *     count may only fall; raising it or adding a file takes `--write-baseline`
+ *     plus a hand-written reason. A local registry never adds roots.
  *
- * The invariant, checked on the TypeScript AST (so a multi-line key, a
- * spread, a `.concat` and a conditional are all seen):
- *
- *   the value of every `queryKey:` property, and of the key handed to
- *   `invalidateQueries`, is rooted at `queryKeys` — directly, through a
- *   spread, a call, a property chain, a `const` in the same file that is
- *   itself rooted there, or either branch of a conditional.
- *
- * Anything else is a finding of one of two kinds:
- *   - a *literal* array of strings (`["ghost"]`) — never tolerated, and its
- *     first segment is also checked against the registry's roots;
- *   - a *foreign root* — a key held in a variable, a prop, or a local
- *     mini-registry (`const sabKeys = { all: [...] }`). The registry cannot
- *     check what such a key says, so each file that still has one is listed
- *     in `invalidation-keys-baseline.json` with a count, a reason, an owner
- *     and a verdict. The count may only fall; raising it, or adding a file,
- *     is `--write-baseline` plus a reason written by hand. A local registry
- *     never widens the set of roots a key is checked against.
- *
- * `verdict` is the triage bucket. `by-design` is a resting state — the file
- * cannot root the key, a prop forwarded from a module contributor — and
- * carries no date. `to-fold` waits for the fix, the local registry folded
- * into `hooks/queries/keys.ts`, and carries an expiry; past that date the
- * entry warns and keeps holding. A date in the code refuses whoever commits
- * that day, not whoever owns the entry — in a public repository that is an
- * outside contributor who cannot settle it — and under that pressure the
- * line gets re-dated, which records nothing. An entry with no reason, no
- * owner or no known verdict is refused, and so is a dated `by-design` entry
- * or an undated `to-fold` one.
+ * `verdict` is `by-design` (cannot be rooted; no date) or `to-fold` (to be
+ * folded into keys.ts; has an expiry, past which it warns and keeps holding:
+ * a failing date would block whoever commits that day). A missing reason,
+ * owner or known verdict, a dated `by-design` or an undated `to-fold` is
+ * refused.
  *
  * Modes:
  *   node check-invalidation-keys.mjs            # report and exit 1 on findings

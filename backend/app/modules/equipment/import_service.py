@@ -35,7 +35,8 @@ from app.core.import_sheet import (
 )
 from app.core.interceptors import InterceptorError
 from app.core.logging import get_logger
-from app.core.module_sdk import PRICE_MAX, refused_rows_file
+from app.core.module_sdk import PRICE_MAX, import_run, refused_rows_file
+from app.core.public_api import core_api
 
 from ._import_dedup_service import find_item_by_serial_async
 from ._serial import serial_of, without_serial
@@ -384,6 +385,10 @@ def _suggested_mapping(headers: list[str]) -> dict[str, str]:
     return suggested
 
 
+#: The duplicate modes in the words the audit log names an import's mode by.
+_LOGGED_MODES = {'create_only': 'skip', 'update': 'overwrite'}
+
+
 async def analyze_equipment_import(content: bytes, filename: str) -> ImportAnalysis:
     """Headers, preview and row count from the shared analyze, plus the suggested
     mapping of this module's fields."""
@@ -426,76 +431,85 @@ async def execute_equipment_import(
         category_founder=user if create_missing_categories else None,
     )
 
-    for index, row in df.iterrows():
-        # Numbered as the mapping preview does: data rows from 1, the header not
-        # counted.
-        row_num = int(index) + 1
-        mark = founding.mark()
-        try:
-            async with db.begin_nested():
-                outcome = await _process_row(
-                    db=db,
-                    row=row,
-                    mapping=mapping,
-                    sheet=sheet,
-                    org_id=org_id,
-                    user=user,
-                    default_location_id=default_location_id,
-                    default_category_id=default_category_id,
-                    duplicate_mode=duplicate_mode,
-                    founding=founding,
-                )
-        except _RowRefusalsError as row_refusals:
-            founding.forget_since(mark)
-            for refusal in row_refusals.refusals:
-                # One entry per fault of the row.
-                errors.append(explained_row(refusal, mapping, row=row_num))
-            failed += 1
-            continue
-        except (
-            ValueError,
-            SQLAlchemyError,
-            InvalidOperation,
-            InterceptorError,
-            AppException,
-            EntityNotFoundError,
-        ) as exc:
-            founding.forget_since(mark)
-            if isinstance(exc, AppException | EntityNotFoundError):
-                # Such as a name an archived place still holds, or a limit
-                # reached: the sentence the form would answer with.
-                errors.append(explained_row(exc, mapping, row=row_num))
-            elif isinstance(exc, InterceptorError) or (
-                isinstance(exc, ValueError) and is_reader_facing_value_error(exc)
-            ):
-                # A refusal this codebase wrote, in the request's language.
-                errors.append(refusal_row(exc, row=row_num))
-            else:
-                # A library's text (SQL, a DTO's name, echoed input) is not the
-                # reader's to see.
-                logger.exception('Import row %d failed', row_num)
-                errors.append(
-                    refusal_row(ServiceRejectionError('internal_error'), row=row_num)
-                )
-            failed += 1
-            continue
+    with import_run(filename, _LOGGED_MODES.get(duplicate_mode, 'add')) as run:
+        for index, row in df.iterrows():
+            # Numbered as the mapping preview does: data rows from 1, the header not
+            # counted.
+            row_num = int(index) + 1
+            mark = founding.mark()
+            try:
+                async with db.begin_nested():
+                    outcome = await _process_row(
+                        db=db,
+                        row=row,
+                        mapping=mapping,
+                        sheet=sheet,
+                        org_id=org_id,
+                        user=user,
+                        default_location_id=default_location_id,
+                        default_category_id=default_category_id,
+                        duplicate_mode=duplicate_mode,
+                        founding=founding,
+                    )
+            except _RowRefusalsError as row_refusals:
+                founding.forget_since(mark)
+                for refusal in row_refusals.refusals:
+                    # One entry per fault of the row.
+                    errors.append(explained_row(refusal, mapping, row=row_num))
+                failed += 1
+                continue
+            except (
+                ValueError,
+                SQLAlchemyError,
+                InvalidOperation,
+                InterceptorError,
+                AppException,
+                EntityNotFoundError,
+            ) as exc:
+                founding.forget_since(mark)
+                if isinstance(exc, AppException | EntityNotFoundError):
+                    # Such as a name an archived place still holds, or a limit
+                    # reached: the sentence the form would answer with.
+                    errors.append(explained_row(exc, mapping, row=row_num))
+                elif isinstance(exc, InterceptorError) or (
+                    isinstance(exc, ValueError) and is_reader_facing_value_error(exc)
+                ):
+                    # A refusal this codebase wrote, in the request's language.
+                    errors.append(refusal_row(exc, row=row_num))
+                else:
+                    # A library's text (SQL, a DTO's name, echoed input) is not the
+                    # reader's to see.
+                    logger.exception('Import row %d failed', row_num)
+                    errors.append(
+                        refusal_row(
+                            ServiceRejectionError('internal_error'), row=row_num
+                        )
+                    )
+                failed += 1
+                continue
 
-        if outcome == 'failed_missing_location':
-            errors.append(
-                refusal_row(
-                    ServiceRejectionError('import_location_unresolved'), row=row_num
+            if outcome == 'failed_missing_location':
+                errors.append(
+                    refusal_row(
+                        ServiceRejectionError('import_location_unresolved'), row=row_num
+                    )
                 )
-            )
-            failed += 1
-        elif outcome == 'created':
-            imported += 1
-        elif outcome == 'updated':
-            updated += 1
-        elif outcome == 'skipped':
-            skipped += 1
-            serial = row_text(row, mapping.get('serial_number'))
-            if serial:
-                skipped_serials.append(serial)
+                failed += 1
+            elif outcome == 'created':
+                imported += 1
+            elif outcome == 'updated':
+                updated += 1
+            elif outcome == 'skipped':
+                skipped += 1
+                serial = row_text(row, mapping.get('serial_number'))
+                if serial:
+                    skipped_serials.append(serial)
+
+        run.created, run.updated = imported, updated
+        run.skipped, run.failed = skipped, failed
+        await core_api.audit_log.log_action_async(
+            db, organization_id=org_id, user_id=user.id, **run.journal_entry()
+        )
 
     return {
         'imported': imported,
@@ -700,8 +714,6 @@ async def _process_row(
     founding: _Founding,
 ) -> str:
     """Process one import row; returns the outcome as a string."""
-    from app.core.public_api import core_api
-
     cells = _read_row_cells(row, mapping, sheet)
     name = cells.name
     equipment_meta = cells.equipment_meta
@@ -816,8 +828,6 @@ async def _apply_update_async(
     user: UserContextDTO,
 ) -> None:
     """Merge the imported equipment meta over the existing one."""
-    from app.core.public_api import core_api
-
     existing_meta = dict(item.meta_data or {})
     existing_equipment = dict(existing_meta.get('equipment') or {})
     existing_equipment.update(equipment_meta)

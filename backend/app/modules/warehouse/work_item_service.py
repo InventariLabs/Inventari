@@ -1,19 +1,11 @@
-"""One source of work for the floor: what needs doing, not what is confirmed.
+"""To do: the floor's work, derived at request time from the records that ask for it.
 
-To do is the work the floor has, not the list of confirmed documents. The work a small warehouse
-has is wider than its documents: a delivery that has been ordered but has no
-receipt yet, a production run planned for today, a document that waits for
-this person's approval, a count that has fallen due, goods waiting in a
-receiving area to be put away, and the odd job nobody would write a
-document for. Each of those is read here from the record that
-asks for it, at request time, as a ``WorkItemSchema``.
-
-A task keeps no state of its own. Starting a session moves its document to
-``in_progress``; posting or cancelling the source removes the task; nothing
-here is ticked by hand except a custom task, which has no source to ask. An
-unfinished draft a person typed is their own task, listed only for them.
-What cannot be derived lives in ``WorkItemOverlay``: the person a task is for,
-and the custom tasks themselves.
+Confirmed documents, orders without a receipt, production runs, approvals, due
+counts, put-aways and custom tasks, each a ``WorkItemSchema``. A task keeps no
+state: a session makes its document ``in_progress``, posting or cancelling the
+source removes it, and only custom tasks are ticked off. A typed, unfinished
+draft is listed only for its author. Assignees and custom tasks live in
+``WorkItemOverlay``.
 """
 
 from __future__ import annotations
@@ -84,13 +76,11 @@ def _document_item(
     stock_cover: StockCover | None = None,
     zone: tzinfo = UTC,
 ) -> WorkItemSchema:
-    """A task made of one document, with the stage the queue derived for it.
+    """A task made of one document, with the queue's stage for it.
 
-    A ``done`` one is a document posted lately: it keeps its sentence and asks
-    for nothing more. ``tally`` is its lines and the lines done in full,
-    counted by the caller (``line_tallies_async``) when the lines were not
-    loaded. ``zone`` is the organization's clock, which dates an undated
-    document; a caller with no organization to ask leaves the default.
+    A ``done`` one asks for nothing more. ``tally`` is (lines, lines done in
+    full), passed by callers that did not load lines. ``zone`` is the
+    organization's clock, which dates an undated document.
     """
     if tally is None:
         tally = (
@@ -101,8 +91,8 @@ def _document_item(
                 if (line.done_quantity or 0) >= line.expected_quantity
             ),
         )
-    # An undated document is due on the organization's day it was written,
-    # the same day the period guard and the register file it under.
+    # An undated document is due the day it was written, as the period guard and
+    # register file it.
     due = (doc.scheduled_date or local_day(doc.created_at, zone)) if scheduled else None
     inbound = dt.is_receipt(doc.type)
     place = doc.target_location if inbound else doc.source_location
@@ -186,12 +176,10 @@ async def _provided_items_async(
     limit: int,
     done_since: datetime | None,
 ) -> tuple[list[WorkItemSchema], int]:
-    """The tasks the other modules contribute: orders, production, counts, ...
+    """The tasks other modules contribute: orders, production, counts, ...
 
-    A provider is asked only while its module is enabled for the reader's
-    organization, so a module that is switched off takes its tasks with it.
-    One that fails is logged and skipped inside a savepoint, so the rest of
-    the list still arrives and the request's transaction stays usable.
+    Only enabled modules are asked. A failing provider is logged and skipped in a
+    savepoint, so the rest arrives and the transaction stays usable.
     """
     query = WorkItemQueryDTO(
         date_to=date_to, limit=limit, user_id=user.id, done_since=done_since
@@ -199,8 +187,7 @@ async def _provided_items_async(
     items: list[WorkItemSchema] = []
     total = 0
     for module, provider in work_item_providers().items():
-        # The organization's own rule: an empty list means every default
-        # module, which a raw membership test would read as none.
+        # Not a membership test: an empty list means every default module.
         if not await core_api.organizations.is_module_enabled_async(db, org_id, module):
             continue
         try:
@@ -268,9 +255,8 @@ def _in_view(
 ) -> bool:
     """Whether a filter shows the task.
 
-    A task is a person's when it was given to them, or when they hold the
-    session that is working on it (``holder_id``). ``UNASSIGNED`` asks only
-    whom it was given to.
+    A task is a person's when assigned to them or when they hold its working
+    session (``holder_id``). ``UNASSIGNED`` asks only about assignment.
     """
     if state is not None and item.state != state:
         return False
@@ -284,23 +270,18 @@ def _in_view(
     return view == 'all' or item.overdue
 
 
-#: Tasks that lead without a day: decisions waiting for a person and the
-#: unfinished drafts that person started.
+#: Kinds that lead without a day: decisions waiting on a person and their drafts.
 _LEADING_KINDS = frozenset({'approve', 'backorder', 'draft'})
 
 
 def _order(item: WorkItemSchema) -> tuple[Any, ...]:
-    """Decisions and unfinished drafts, then the overdue, then by day, then the undated.
+    """Decisions and drafts, then overdue, then by day, then undated.
 
-    A task with no day has nothing that falls due, so it comes after every
-    dated one instead of ahead of the overdue; a decision, which waits for a
-    person, and a draft that person started lead without a day. Among the
-    decisions a backorder whose stock has arrived goes first: it is the one
-    that can be issued now.
+    Among decisions, a backorder whose stock has arrived goes first, being
+    issuable now.
     """
     if item.state == 'done':
-        # What was finished lately, the latest first; the sources each hand
-        # theirs over newest first, but their lists are merged here.
+        # Latest first; the sources' lists are merged here.
         done_at = item.done_at.timestamp() if item.done_at else 0.0
         return (True, -done_at, item.key)
     return (
@@ -338,23 +319,18 @@ async def assemble_work_items_async(
 ) -> WorkItemsSection:
     """Every task the reader can see, soonest first.
 
-    The caller has already read the documents (the same rows the queue's two
-    lists are made of); the rest of the sources are read here. ``limit`` caps
-    the merged list and ``reach`` (``limit`` when not given) each source, and
-    ``total`` is the server's count
-    of every task there is, so a longer queue says so. ``documents_total`` is
-    the number of tasks the documents the caller read stand for in all.
+    The caller has read the documents; other sources are read here. ``limit``
+    caps the merged list, ``reach`` (default ``limit``) each source, and
+    ``total`` counts all tasks. ``documents_total`` is how many tasks the read
+    documents stand for.
 
-    ``view``, ``state`` and ``assignee`` (a user id, or ``UNASSIGNED``) narrow
-    the list before it is cut to ``limit``, so a filter looks through
-    everything the sources returned and not just the first page; its
-    ``total`` is the number of tasks that passed it. With ``include_done``,
-    the work posted or recorded in the last day is listed as ``done`` after
-    the open tasks; ``done_since`` shortens that to the reader's own day.
-    ``location_ids`` (a warehouse and the places under it) keeps the putaway
-    and posted-document tasks that stand in them; the sources the caller read
-    were narrowed the same way. ``location_epochs`` makes a posted document
-    stand in the place its shelf was in when it was done, not where it is now.
+    ``view``, ``state`` and ``assignee`` (a user id or ``UNASSIGNED``) filter
+    before the cut to ``limit``; ``total`` then counts what passed.
+    ``include_done`` lists work of the last day as ``done`` after the open tasks;
+    ``done_since`` narrows that to the reader's day. ``location_ids`` (a
+    warehouse and its places) narrows putaway and posted tasks, as the caller's
+    reads were narrowed. ``location_epochs`` files a posted document where its
+    shelf was when done.
     """
     window_start = datetime.now(UTC) - _DONE_WINDOW
     if done_since is not None:
@@ -375,8 +351,7 @@ async def assemble_work_items_async(
         for doc in drafts
     ]
     for item in draft_items:
-        # The draft belongs to the person who wrote it; that is what puts it
-        # in their *Mine* view without an assignment anybody could change.
+        # The author's: puts it in their *Mine* view without assignment.
         item.assignee_id = user.id
     items = [
         *draft_items,
@@ -497,7 +472,7 @@ async def _journal_async(
     target_id: UUID,
     snapshot: Mapping[str, object],
 ) -> None:
-    """One row in the organization log: who did what to which task."""
+    """One organization log row: who did what to which task."""
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -520,9 +495,8 @@ async def _assignment_snapshot_async(
 ) -> dict[str, object]:
     """What the log keeps of an assignment: the task in words, and the person.
 
-    A document's task is known by the document's number and a task somebody
-    wrote by its title; the person by their name beside their id, which the
-    log reads as the id's label. Tasks of other modules keep no name here.
+    A document's number or a custom task's title; other modules' tasks keep no
+    name. The person's name sits beside the id as its label.
     """
     snapshot: dict[str, Any] = {
         'assignee_id': str(assignee_id or ''),
@@ -549,7 +523,7 @@ async def _assignment_snapshot_async(
 
 
 def _already_taken_error() -> ConflictException:
-    """The refusal of a claim: somebody else was given the task first."""
+    """Refusal of a claim: somebody else took the task first."""
     return ConflictException(
         'WORK_ITEM_TAKEN',
         get_error_message('work_item_taken', get_current_lang()),
@@ -567,12 +541,9 @@ async def _claim_unassigned_async(
 ) -> None:
     """Give a task to ``assignee_id`` only while nobody else holds it.
 
-    One statement, so two people tapping the same task cannot both win: the
-    overlay row is inserted when there is none and updated when it is still
-    nobody's, and the conflict branch leaves another person's holder untouched.
-    A conflict that the update's own condition refused returns no row, which is
-    how the caller learns the task was taken; a claim by the person who already
-    holds it is a no-op success, so a double tap is harmless.
+    One upsert statement, so two people cannot both win: a conflict its
+    condition refuses returns no row, meaning taken. Re-claiming one's own task
+    succeeds.
     """
     table = WorkItemOverlay.__table__
     claimed = (
@@ -601,9 +572,8 @@ async def _claim_unassigned_async(
         raise _already_taken_error()
 
 
-#: The grants a task's next action can need. A document or a putaway is the
-#: warehouse's; a count, a production run and a replenishment open another
-#: module's screen and write there; reviewing an approval is the approver's.
+#: Grants a task's next action can need: the warehouse's, the module a count, run
+#: or replenishment writes to, or the approver's.
 WORK_ITEM_ACTION_GRANTS = (
     'warehouse:write',
     'stock_takes:write',
@@ -616,12 +586,7 @@ WORK_ITEM_ACTION_GRANTS = (
 async def assignable_user_ids_async(
     db: AsyncSession, org_id: UUID
 ) -> dict[str, list[UUID]]:
-    """The members who hold each grant a task can need, by grant.
-
-    A count, a production run and a replenishment each open another module's
-    screen, so one grant is not the answer for every row. The screen asks per
-    row for the grants that row's action needs.
-    """
+    """The members holding each grant a task can need, by grant."""
     return {
         permission: sorted(
             await core_api.roles.holders_of_permission_async(
@@ -645,13 +610,10 @@ async def assign_work_item_async(
 ) -> None:
     """Give a task to a person, or take it back to nobody.
 
-    A custom task carries its own assignee; for any other the overlay row is
-    made on first use. The person must belong to this organization.
-
-    ``only_if_unassigned`` turns the write into a claim: it lands only while
-    the task has nobody, and a task somebody else took first is refused with
-    a conflict instead of being taken from them. An ordinary assignment keeps
-    its deliberate reassignment, the desktop's choosing of a person.
+    Custom tasks carry their assignee; others get an overlay row on first use. The
+    person must belong to the organization. ``only_if_unassigned`` makes it a
+    claim, refused with a conflict if somebody else took it; otherwise
+    reassignment is deliberate.
     """
     lang = get_current_lang()
     assignee = (
@@ -671,9 +633,7 @@ async def assign_work_item_async(
     )
     if source_kind == CUSTOM_SOURCE_KIND:
         if only_if_unassigned:
-            # A custom task is its own overlay row, so the claim is one
-            # conditional UPDATE: the row decides between two people tapping
-            # it at once, not a holder either of them read a moment earlier.
+            # One conditional UPDATE, so the row decides between two claimers.
             claimed = (
                 await db.execute(
                     update(WorkItemOverlay)
@@ -691,8 +651,7 @@ async def assign_work_item_async(
                 )
             ).scalar_one_or_none()
             if claimed is None:
-                # Which refusal it is: no such task, or one somebody took
-                # while this person was looking at it.
+                # Which refusal: no such task, or taken meanwhile.
                 await get_custom_item_async(db, org_id, source_id)
                 raise _already_taken_error()
         else:
@@ -751,9 +710,8 @@ async def assign_work_item_async(
         )
     await db.flush()
     if assignee_id is None and source_kind == 'document':
-        # A sheet opened and left empty has started a session in the reader's
-        # name; giving the task back ends it, or the card would go on naming
-        # the reader as the one picking.
+        # An empty sheet's session is in the reader's name; end it, or the card
+        # still says they are picking.
         await cancel_empty_session_holding_async(db, org_id, source_id, user_id)
     await _journal_async(
         db,

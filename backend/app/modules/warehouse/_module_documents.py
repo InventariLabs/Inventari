@@ -1,30 +1,18 @@
-"""A module changes or cancels a document it created.
+"""A module changes or cancels a document it created (``created_by_module``).
 
-A module that keeps an order of its own (a customer order that holds its
-goods through a dispatch) creates the document through ``warehouse_api`` and
-follows the order afterwards: a line raised, lowered, removed or added, the
-order cancelled. Only the module that created the document may do so
-(``Document.created_by_module``), and only where the warehouse has not
-started on what it would change:
+Only where the warehouse has not started on what would change: an open scanning
+session or packages refuse everything; a line with anything picked
+(``done_quantity``) keeps its quantity and place, and its document cannot be
+cancelled.
 
-- an open scanning session on the document refuses everything;
-- a document with packages refuses everything;
-- a line with anything picked (``done_quantity``) keeps its quantity and its
-  place, and a document with such a line cannot be cancelled.
+A refusal is a ``DocumentChangeRefusedError``. Each call runs in a savepoint, so
+a refusal leaves the document, its holds and the caller's transaction as they
+were.
 
-A refusal is a ``DocumentChangeRefusedError``: its sentence is written for
-the module to show on its own line, ``reason`` is the word it branches on,
-and ``line_id`` names the document line it is about. Each call runs in a
-savepoint, so a refusal leaves the document, its holds and the rest of the
-caller's transaction as they were.
-
-Lowering a line releases the difference of its hold; raising it holds the
-extra on the shelf the line takes from, or refuses naming the record; an
-added line is held as confirmation holds a line. Once the change is written,
-the confirmation's pre-post checks are asked again: one that holds the
-document parks it in PENDING_APPROVAL, so a document raised past an approval
-threshold waits for the sign-off it now needs. Each change and each
-cancellation is journaled with the module and the user.
+Lowering a line releases that much of its hold, raising it holds the extra where
+the line takes from or refuses, an added line is held as on confirmation. Then
+the pre-post checks run again, and one that holds the document parks it in
+PENDING_APPROVAL. Changes and cancellations are journaled with module and user.
 """
 
 from __future__ import annotations
@@ -85,16 +73,14 @@ class DocumentChangeRefusedError(ServiceRejectionError):
     """A module's change or cancellation of a document, refused; nothing changed.
 
     Raised as ``DocumentChangeRefusedError('<key>', why=..., on_line=...,
-    **values)``. The message is the sentence for the module's own screen.
-    ``reason`` is what it branches on: ``not_found``, ``not_yours`` (a person
-    or another module created the document), ``status``, ``approval``
-    (waiting for a decision), ``picking`` (a scanning session is open on it),
-    ``packing``, ``picked`` (the line has goods picked), ``unknown_line``,
-    ``quantity``, ``short`` (the extra could not be held) or ``invalid`` (a
-    rule every document keeps, such as a line naming a product the
-    organization does not have, a month the warehouse has closed, or a
-    pre-post check that refuses the change). ``line_id`` names the document
-    line the refusal is about, when it is about one.
+    **values)``. The message is for the module's screen, ``line_id`` names the
+    line when there is one, and the module branches on ``reason``: ``not_found``,
+    ``not_yours`` (a person or another module created the document), ``status``,
+    ``approval`` (waiting for a decision), ``picking`` (a scanning session is
+    open), ``packing``, ``picked``, ``unknown_line``, ``quantity``, ``short``
+    (the extra could not be held) or ``invalid`` (a rule every document keeps: a
+    product the organization does not have, a closed month, a pre-post check
+    that refuses the change).
     """
 
     @property
@@ -120,11 +106,10 @@ async def change_document_lines_async(
 ) -> Document:
     """Change the lines of a confirmed document *module* created.
 
-    *quantities* sets a line's quantity, in the line's own unit; *remove*
-    takes lines off; *add* appends lines, as ``DocumentLineCreate``. The
-    document must be confirmed: a document waiting for approval, a draft, a
-    completed or a cancelled one is refused. A change the confirmation's
-    checks hold leaves the document waiting for the module that holds it.
+    *quantities* sets a line's quantity in its own unit, *remove* takes lines
+    off, *add* appends them. Any other status, waiting for approval included, is
+    refused. A change the confirmation's checks hold leaves the document waiting
+    for the module that holds it.
     """
     removed_ids = set(remove)
     async with _savepoint(db):
@@ -151,10 +136,8 @@ async def change_document_lines_async(
             return doc
 
         recompute_document_values(doc)
-        # The change is not a confirmation, but the document it leaves is the
-        # one that will post. Ask the checks that guard a confirmation again,
-        # so a document raised past an approval threshold waits for the
-        # sign-off it now needs instead of posting under the old one.
+        # What this leaves is what will post, so the confirmation's checks are
+        # asked again: a raise past an approval threshold waits for sign-off.
         try:
             holder = await run_pre_post_checks_async(
                 db, org_id, doc, 'confirm', confirmed_by=doc.confirmed_by
@@ -221,11 +204,9 @@ async def complete_document_async(
 ) -> Document:
     """Complete a confirmed dispatch *module* created, shipping what it holds.
 
-    The module's own hand-over: the document is completed as planned, so every
-    line ships the quantity its confirmation held and the warehouse's stock
-    posting runs unchanged. Refused as ``DocumentChangeRefusedError`` for a
-    document not created by *module*, one not confirmed, or one the warehouse
-    has in hand — a scanning session or packages. Runs in a savepoint; the
+    Completed as planned: every line ships its confirmed quantity through the
+    usual stock posting. Refused for a document not created by *module*, not
+    confirmed, or with a scanning session or packages. Runs in a savepoint; the
     caller commits.
     """
     async with _savepoint(db):
@@ -246,11 +227,9 @@ async def complete_document_async(
 
 @asynccontextmanager
 async def _savepoint(db: AsyncSession) -> AsyncIterator[None]:
-    """Run the call in a savepoint; any refusal inside is the module's.
+    """Run the call in a savepoint; every refusal inside becomes the module's.
 
-    A rule every document keeps refuses the call the same way as the rules
-    of this door, so the module catches one exception and finds the
-    document as it was.
+    So the module catches one exception and finds the document as it was.
     """
     try:
         async with db.begin_nested():

@@ -4944,8 +4944,10 @@ def _create_inspection_demo(db, org_id, created_by) -> int:
         plan = plans.get(fragment)
         if plan is None:
             continue
-        # Any asset the plan covers that is on the shelf: who holds which is
-        # drawn at random by the steps before this one.
+        # Any asset the plan covers that is on the shelf and was there that
+        # day: who holds which, and how old each one is, are drawn at random
+        # by the steps before this one.
+        done_on = TODAY - timedelta(days=days_ago)
         covered = assets.filter(
             Item.category_id == plan.category_id
             if plan.category_id
@@ -4957,6 +4959,7 @@ def _create_inspection_demo(db, org_id, created_by) -> int:
                 for asset in covered.all()
                 if (asset.meta_data or {}).get('equipment', {}).get('equipment_status')
                 == 'AVAILABLE'
+                and asset.created_at.astimezone(UTC).date() <= done_on
             ),
             None,
         )
@@ -4972,7 +4975,7 @@ def _create_inspection_demo(db, org_id, created_by) -> int:
                 description=note,
                 cost=Decimal('45.00'),
                 currency=currency,
-                performed_at=TODAY - timedelta(days=days_ago),
+                performed_at=done_on,
                 performed_by=plan.usual_performer,
                 plan_id=plan.id,
                 inspection_result=result,

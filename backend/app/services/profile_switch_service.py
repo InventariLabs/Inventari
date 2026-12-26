@@ -1,31 +1,7 @@
-"""Profile switch service — dry-run and apply paths.
+"""Profile switch: preview (pure, no writes) and apply.
 
-The dry-run path is a thin wrapper around the pure planner from
-:mod:`app.services.profile_switch_planner`. It must:
-
-* read the organization's current ``enabled_modules`` and
-  ``active_profile_id``,
-* compute the deterministic ``ProfileSwitchPlan``,
-* return it without any DB writes, lifecycle hooks, seed, or cache
-  invalidation.
-
-The apply path executes the plan transactionally:
-
-1. Build the plan.
-2. Disable modules in reverse-topological order.
-3. Apply the profile seed in insert-only mode (no overwrite).
-4. Apply ``module_config`` presets through the shared path, which journals
-   every namespace it moved.
-5. Enable modules in topological order.
-6. Persist the new ``enabled_modules``, ``active_profile_id``, and
-   ``onboarding_completed`` on the organization.
-7. Record the module events; the module cache is invalidated once the
-   caller's transaction commits.
-
-The steps run in a savepoint: if any fails, the switch is rolled back whole,
-what the caller wrote before stays, and the ``org:{id}:modules`` cache key is
-NOT invalidated.
-
+The apply steps run in a savepoint: on failure the switch is rolled back whole,
+what the caller wrote before stays, and the module cache is not invalidated.
 """
 
 from __future__ import annotations
@@ -64,10 +40,9 @@ logger = logging.getLogger(__name__)
 
 
 class ProfileSwitchApplyError(RuntimeError):
-    """Raised when a profile switch cannot be applied.
+    """A profile switch could not be applied.
 
-    The switch ran in a savepoint, rolled back when this is raised; what the
-    caller wrote before asking still stands, and its fate is the caller's.
+    Its savepoint is rolled back; what the caller wrote earlier stands.
     """
 
 
@@ -108,8 +83,7 @@ def preview_profile_switch(
         source_profile=source,
     )
 
-    # Stamp the from_profile_id from the org (the planner does not read
-    # the org — keeping it pure).
+    # Stamped here: the planner does not read the org, keeping it pure.
     return plan.model_copy(update={'from_profile_id': organization.active_profile_id})
 
 
@@ -121,29 +95,16 @@ async def apply_profile_switch(
     modules: Sequence[BaseModule] | None = None,
     user: UserContextDTO | None = None,
 ) -> ProfileSwitchPlan:
-    """Apply a profile switch transactionally.
+    """Apply a profile switch: disable hooks, insert-only seed (user
+    customisations survive), ``module_config`` presets (journalled), enable
+    hooks, then persist modules, profile and ``onboarding_completed``.
 
-    The function:
-
-    1. Builds the plan via the pure planner.
-    2. Runs disable hooks in reverse-topological order.
-    3. Applies the profile seed in insert-only mode (no overwrite of
-       user customisations). The seeder does NOT commit; the caller
-       owns the transaction.
-    4. Applies ``module_config`` presets through the shared settings path,
-       which names what it moved in the journal.
-    5. Runs enable hooks in topological order.
-    6. Persists ``enabled_modules``, ``active_profile_id``, and
-       ``onboarding_completed`` on the organization.
-    7. Records a module-enabled/disabled event per changed module in the
-       outbox; the module caches are invalidated once the caller commits.
-
-    The steps run in a savepoint: on any failure the switch is rolled back
-    whole, the caller's earlier writes stay, and the cache is left untouched.
+    Never commits; the module caches are invalidated once the caller does.
 
     Raises:
-        ProfileSwitchApplyError: If the plan is invalid or any
-            lifecycle hook, seed, or settings update fails.
+        ProfileSwitchApplyError: If a lifecycle hook, seed or settings update
+            fails.
+        ProfileSwitchError: If the plan is invalid.
     """
     if modules is None:
         modules = list(module_registry.get_all())
@@ -186,11 +147,9 @@ async def apply_profile_switch(
                 )
             )
 
-            # 2.5 A profile pick is also the route to the reader's language for
-            # rows seeded by profiles and modules the organization left behind —
-            # the picker shows them whatever the active profile is, and the
-            # per-profile seed above only ever localizes its own list. Still-
-            # literal rows move; names the organization typed stay.
+            # A profile pick also sets the reader's language: storage types seeded
+            # by profiles and modules left behind still show in the picker. Only
+            # untouched labels move; names the organization typed stay.
             from app.seed_profiles._storage_type_catalogue import (
                 localize_seeded_storage_types,
             )
@@ -216,9 +175,8 @@ async def apply_profile_switch(
                 enable_modules, organization.id, db=db, user=user
             )
 
-            # 5. Apply the document preset (value tracking etc.) when declared and
-            # the warehouse module ends up enabled. Runs inside the transaction
-            # (commit=False) so a failure rolls back the whole switch.
+            # 5. Document preset, inside the transaction so a failure rolls back
+            # the whole switch.
             await _apply_document_preset_async(
                 db, organization, profile, plan.final_enabled_modules
             )
@@ -254,18 +212,15 @@ async def apply_profile_switch(
         logger.exception('Profile switch failed for %s', profile.id)
         raise ProfileSwitchApplyError(f'Profile switch failed: {exc}') from exc
 
-    # 8. A profile switch rewrites the enabled set wholesale, and the
-    # per-request module guard was caching the old one. Cleared once the
-    # caller has committed: earlier, a concurrent read re-caches the old set
-    # for the full TTL.
+    # 8. Clear the module guard's cache only after the commit: earlier, a
+    # concurrent read re-caches the old set for the full TTL.
     from app.core._require_module import invalidate_org_module_caches
 
     org_id = organization.id
     after_commit(db, lambda: invalidate_org_module_caches(org_id))
 
     if plan.offer_location_renumbering:
-        # The stickers on the shelves carry random codes, and they stay: the
-        # switch only offers shelf codes, the warehouse renumbers on request.
+        # Existing codes stay on the stickers; the warehouse renumbers on request.
         logger.info(
             'Organization %s now numbers locations like shelves; '
             'its existing codes were kept and renumbering is offered',
@@ -281,12 +236,9 @@ async def _apply_document_preset_async(
     profile: ProductProfile,
     final_enabled_modules: list[str],
 ) -> None:
-    """Apply ``profile.document_preset`` inside the switch transaction.
-
-    Mirrors :func:`app.services.onboarding_service._apply_document_preset_async`
-    but does NOT commit — the caller owns the transaction so that a preset
-    failure rolls back the entire switch atomically.
-    """
+    """Apply ``profile.document_preset``; does not commit, so a failure rolls the
+    whole switch back. Skipped with a warning without warehouse or for an unknown
+    preset."""
     if not profile.document_preset:
         return
     if 'warehouse' not in final_enabled_modules:

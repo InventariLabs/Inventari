@@ -2,85 +2,34 @@
 /**
  * lint-i18n-raw.mjs
  *
- * Flags hardcoded user-facing English strings that bypass the i18n layer.
- * Designed to fail CI on any new regressions so we don't get "English text
- * appears in the German build" bug reports back.
+ * Fails on hardcoded user-facing English that bypasses i18n.
  *
- * Scope:
- *   - toast.success|error|info|warning|loading|message|dismiss(...)
- *     when the argument is a bare string or template literal (not t()), or a
- *     raw branch of `?:`, `??` or `||`
- *   - window.alert(...) / window.confirm(...)
- *   - an errorFallback option or prop, which useAppMutation shows as a toast
- *     whenever the API sends no message of its own
- *   - the fallback handed to extractApiError(), shown on the same terms
- *   - aria-label="..." / aria-description="..." / aria-placeholder="..." /
- *     alt="..." / errorFallback="..." / placeholder="..." / title="..." JSX
- *     attributes whose value is written out rather than translated,
- *     including a string literal in an expression container, the fixed text
- *     of a template, and each branch of `?:`, `??` or `||`. Decision
- *     recorded here: these attributes ARE covered — they are the class of
- *     user-facing literals a bare text-node rule cannot see, and they include
- *     the tooltip a reader hovers. Language-neutral tokens are allowed: codes
- *     and symbols without lowercase letters (PZ, LOC-001, "—", "•••"), e-mail
- *     examples (name@example.com), URLs, hostnames (smtp.gmail.com), paths /
- *     model ids (google/gemini-2.0-flash-001) and tech placeholders
- *     (<html>...). The address, path and hostname exemptions hold only for
- *     one unbroken token, so a sentence that contains "/" or "@" is still
- *     prose. Prose with lowercase letters is always flagged, however short:
- *     "Go up" is a sentence a reader reads.
- *   - every source directory under src/, not a hand-kept list of screen
- *     folders: a user-facing option table or document title lives in lib/ and
- *     hooks/ too, where a directory list cannot see it.
- *   - a JSX text node that is prose — the two findings that prompted it ("Active
- *     list" on the inventory dashboard, "Oops! Something went wrong" on the
- *     router's error screen) were exactly this shape. The rule used to be
- *     switched off here with "too many false positives (icons, whitespace,
- *     etc.) to do reliably from a regex"; measured on the tree when the
- *     regex was replaced by an AST walk, the exclusion was false — the
- *     walk flags a text node only when it carries a word of three letters
- *     or more and is not a name or a symbol (see FIXED_TEXT/UNIT_SYMBOLS).
- *     A code or a punctuation mark has no such word, which is what makes
- *     the rule safe without an allowlist.
- *   - a name/label/title string literal inside a module-scope array of
- *     option objects — seven label-size presets once lived there,
- *     in a `{ name: "Small (38x15)" }` shape no regex can tell from a config
- *     table. Objects that describe a third-party service (they carry a
- *     `logo`, `docsUrl` or `defaultBaseUrl` of their own) are exempt on
- *     purpose: a provider keeps its own name in every language, which is why
- *     the provider list is translated through `labelKey`/`name` alone.
- *   - a template literal glued around a t() interpolation — the shape
- *     `${t("…")} (${qty} left)`, which passed every rule above
- *     because the English word sat outside the `t()` call. The rule fires
- *     only when the interpolated expression really is a `t()` call and the
- *     literal text beside it carries prose; a URL or a path is neutral.
+ * Scope, over every source directory under src/:
+ *   - toast.success|error|info|warning|loading|message|dismiss(...) with a bare
+ *     string, template, or raw branch of `?:`, `??`, `||`
+ *   - window.alert / window.confirm
+ *   - `errorFallback` and the fallback passed to extractApiError(), shown when
+ *     the API sends no message
+ *   - aria-label, aria-description, aria-placeholder, alt, errorFallback,
+ *     placeholder and title written out rather than translated
+ *   - JSX text nodes holding a word of three or more letters that is not a name
+ *     or symbol (FIXED_TEXT, UNIT_SYMBOLS)
+ *   - name/label/title literals in module-scope option arrays; objects
+ *     describing a service (`logo`, `docsUrl`, `defaultBaseUrl`) are exempt, as
+ *     a provider keeps its name
+ *   - fixed prose beside a t() call in a template (`${t("…")} (${qty} left)`)
  *
- * The node-shaped rules arrived together, and what they cost is on the
- * record because the old comment here claimed the opposite. Measured on
- * 2026-09-18: the rule set below read **0
- * violations** on a file carrying one planted instance of each shape, and
- * **21** on the tree it had been guarding — a JSX text node, an option-table
- * label, and the glued template each sat behind a green gate. All 21 are
- * fixed in the change that added the rules, so the gate is green because the
- * tree is clean, not because the rules look away.
+ * Attribute values without prose are allowed: codes and symbols without
+ * lowercase letters, e-mail examples, URLs, hostnames, paths / model ids,
+ * <tag> placeholders. The address and path exemptions hold only for one
+ * unbroken token.
  *
- * Out of scope (intentional):
- *   - Interpolation placeholders {{ like }} inside t() defaultValue strings
- *     are correct i18next syntax
- *   - Tests / __tests__/ / __mocks__/ — they are allowed to use bare
- *     English to assert rendered output
- *   - A single-word text node that is a name or a symbol — "Inventari",
- *     "Nutri", "kcal". The boundary is honest rather than complete: "Yes"
- *     and "Prev" are three and four letters and are flagged, so the rule
- *     does catch single words; what it cannot do without a dictionary is
- *     tell a brand from a verb. Those go in FIXED_TEXT with a reason.
- *   - A bare string literal rendered from a JSX expression container outside
- *     a text attribute — `{cond ? "create" : "edit"}`. Tried and withdrawn in
- *     the same change: 234 findings on the tree, and almost every one of them
- *     was a key or a comparable value (`modal.type === "create"`,
- *     `i18next.t("…")`) that no walk of this depth can tell from a sentence.
- *     Catching them needs the kinds a type checker knows, not the kinds a
- *     syntax tree does.
+ * Out of scope:
+ *   - {{ placeholders }} in t() defaultValue strings
+ *   - tests, __tests__/, __mocks__/
+ *   - a string literal in a JSX expression outside a text attribute
+ *     (`{cond ? "create" : "edit"}`): mostly keys and compared values, which a
+ *     syntax tree cannot tell from prose
  *
  * Usage:
  *   node frontend/scripts/lint-i18n-raw.mjs          # exit 1 on violations
@@ -121,12 +70,9 @@ const TEXT_ATTRIBUTES = new Set([
   "title",
 ]);
 
-// an attribute literal is language-neutral — and therefore fine —
-// when it carries no prose: codes/symbols with no lowercase letters, e-mail
-// examples, URLs, hostnames, paths/model ids, or a <tag>... tech placeholder.
-// The `@`, `/` and dot exemptions hold only for one unbroken token — an
-// address, a path, a hostname — never for a sentence that happens to contain
-// the character: "Could not read the file and/or folder" is prose.
+// Language-neutral attribute literal: no lowercase letters, e-mail, URL,
+// hostname, path or model id, or <tag> placeholder. The `@`, `/` and dot
+// exemptions hold only for one token: "file and/or folder" is prose.
 const looksLanguageNeutral = (s) => {
   const text = s.trim();
   return (
@@ -139,10 +85,7 @@ const looksLanguageNeutral = (s) => {
   );
 };
 
-// Guard: a template literal containing `{t(` NOT preceded by
-// `$` means a missing `$` before the brace — the i18n key renders
-// verbatim (e.g. `{t("item.barcode")}: ...` instead of "Barcode: ...").
-// Legitimate interpolations always look like `${t("...")}`.
+// `{t(` in a template literal without `$` renders the key verbatim.
 const T17_TEMPLATE_KEY = /`[^`]*[^$]\{t\(/g;
 
 const allowIfLooksLikeI18nKey = (s) =>
@@ -153,11 +96,8 @@ const allowIfLooksLikeI18nKey = (s) =>
 // ---------------------------------------------------------------------------
 
 /**
- * Text nodes that stay as written in every language: a product's or a
- * standard's own name, and the lockups built out of them. Every entry is a
- * decision, and the reason is the same for all of them — a source is cited,
- * not translated. Adding one here is a claim that the string names something
- * (`Inventari`, `Nutri-Score`) rather than says something.
+ * Text nodes that stay as written in every language: names of products and
+ * standards, which are cited, not translated.
  */
 const FIXED_TEXT = new Set([
   "Inventari",
@@ -168,10 +108,7 @@ const FIXED_TEXT = new Set([
   "ODbL",
 ]);
 
-/**
- * Units and symbols carry no language. Written lowercase in most catalogs,
- * they are the one family of short lowercase words a text node may hold.
- */
+/** Units and symbols: the short lowercase words a text node may hold. */
 const UNIT_SYMBOLS = new Set([
   "g",
   "kg",
@@ -192,9 +129,7 @@ const UNIT_SYMBOLS = new Set([
   "f",
 ]);
 
-/** `&rarr;`, `&middot;` — an entity is markup, not a word, so it is removed
- *  before the text is read: leaving it in turns `Inventari &middot;` into a
- *  sentence with the word "middot" in it. */
+/** Entities are markup: `&middot;` must not read as the word "middot". */
 const HTML_ENTITY_RE = /&[a-zA-Z]+;/g;
 
 /** A lowercase identifier — `announcements`, `storage_location` — is a name
@@ -268,9 +203,8 @@ const templateText = (node) =>
         )
     : null;
 
-/** Every string a display slot can show: a literal, the fixed text of a
- *  template, or a branch of `?:`, `??` and `||`. A t() call contributes
- *  none, since it already translates. */
+/** Every literal a display slot can show, including `?:`, `??`, `||` branches;
+ *  t() calls contribute none. */
 function displayTexts(node) {
   if (!node) return [];
   if (
@@ -484,11 +418,7 @@ function checkAst(rel, text, kind, report) {
 // Walking and reporting
 // ---------------------------------------------------------------------------
 
-/**
- * Every violation in the given files, as text lines. Exported so the rule
- * itself can be tested: a lint whose failures nobody can plant is a lint
- * nobody can trust.
- */
+/** Every violation in the files, as text lines; exported for the test. */
 export function findViolations(files) {
   const found = [];
   const report = (line) => found.push(line);
@@ -516,9 +446,8 @@ function walk(dir, out = []) {
   return out;
 }
 
-/** Every source file the gate reads, relative to the given tree. Exported so
- *  the scan scope itself can be tested: narrowing SEARCH_DIRS back to a list
- *  of screen folders must fail a test, not only leave a comment saying so. */
+/** Every source file the gate reads; exported so a test catches the scan scope
+ *  narrowing. */
 export function collectFiles(root = ROOT) {
   const files = [];
   for (const d of SEARCH_DIRS) {

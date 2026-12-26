@@ -1,26 +1,23 @@
 #!/usr/bin/env node
 /**
- * Controls of one row line up, labels stay on one line, nothing is cut, and
- * no field on a phone is small enough for an iPhone to zoom on.
+ * Controls of one row line up, labels stay on one line, nothing is cut, and no
+ * phone field is small enough for an iPhone to zoom.
  *
- * Judging screens by eye keeps missing a field shifted by a few pixels, so
- * this opens every screen and main form in Chromium at five widths and reads
- * the element boxes (`screen-layout.mjs` holds the rules): at 1440 and 390 px
- * in the three maintained languages with the longest labels, Polish, German
- * and French; at 1024, 768 and 320 px in German alone, to keep it short. The
- * records it opens are long but plausible, or have nothing optional filled in
- * (`screen-layout-screens.mjs`).
+ * Opens every screen and main form in Chromium and reads element boxes (rules in
+ * `screen-layout.mjs`): 1440 and 390px in Polish, German and French (the longest
+ * labels); 1024, 768 and 320px in German only. Records are long or have nothing
+ * optional filled in (`screen-layout-screens.mjs`).
  *
- * It serves the built `dist/` against the running stack, as the phone budget
- * does, and signs in to the QA organization of `manage.py qa fixture
- * --variant one`, where it switches every module on:
+ * Serves the built `dist/` against the running stack and signs in to the QA
+ * organization of `manage.py qa fixture --variant one`, switching every module
+ * on:
  *
  *   make check-layout                      # fixture, then this script
  *   npm run check:layout -- --only /sales  # the screens whose address holds it
  *
- * Every fault fails. A layout that is meant to differ goes to
- * `screen-layout-exceptions.json` as a `match` (part of the reported line)
- * with its `reason`.
+ * Every fault fails; an intended layout goes to
+ * `screen-layout-exceptions.json` as a `match` (part of the reported line) with
+ * its `reason`.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -53,10 +50,8 @@ const PASSWORD = "QaFixture123";
 const PAGES = Number(process.env.LAYOUT_PAGES ?? 5);
 const LANGUAGES = ["pl", "fr", "de"];
 /**
- * A screen is opened once on each device and then narrowed, which costs a
- * reflow instead of another load. 1024 and 768 px are the first pixel of a
- * wider layout (`lg`, `md`), where it has the least room; the last pixel
- * before each is the roomiest of the narrower one.
+ * One load per device, then narrowed. 1024 and 768px are the first pixel of a
+ * wider layout (`lg`, `md`), where it has least room.
  */
 const DEVICES = [
   { height: 900, widths: [1440, 1024, 768] },
@@ -108,8 +103,8 @@ async function switchEveryModuleOn(call) {
 }
 
 /**
- * The screen's heading is on the page. A phone hides a desktop-only one, and
- * the sign-in screen heads its form with an `h2` there.
+ * Waits for the heading: a phone hides a desktop-only one, and the sign-in form
+ * uses an `h2`.
  */
 const heading = (page, timeout) =>
   page.locator("h1, h2").filter({ visible: true }).first().waitFor({ timeout });
@@ -203,8 +198,8 @@ const formIsOpen = async (page, fieldsBefore) =>
     .count()) > 0 || (await countFields(page)) > fieldsBefore;
 
 /**
- * Press the button named `name`, from the menu a phone folds it into when it
- * is not on the screen, and wait for the form it opens.
+ * Press the button `name`, via the phone's overflow menu when it is not on
+ * screen, and wait for its form.
  */
 async function openForm(page, name) {
   const before = await countFields(page);

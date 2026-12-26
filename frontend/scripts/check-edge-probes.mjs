@@ -1,28 +1,16 @@
 #!/usr/bin/env node
 /**
- * The edge's 404 rules must not answer an application route or a built file.
+ * nginx's scanner-probe 404 rules run before the SPA fallback, so they must not
+ * answer an application route or a built file.
  *
- * nginx answers a request with the first regex location that matches, before
- * the single-page fallback. The rules that turn scanner probes away (a path
- * naming another stack, or a backup copy of a file) are patterns over every
- * address the instance serves, so a route named `/vendor/...` or a built file
- * named `report.old` would stop being reachable while nothing else failed.
+ * Reads every regex location with `return 404;` from frontend/nginx.conf, in
+ * file order (first match wins), and matches it against the route table of
+ * check-route-reachability.mjs and every file of `dist/`. Runs after the build
+ * in `make check-frontend`; with no build it fails rather than skips.
  *
- * This gate reads the rules from `frontend/nginx.conf` — every regex location
- * that answers `return 404;`, in file order, because the first match wins — and
- * matches them against the route table `check-route-reachability.mjs` reads
- * (App.tsx, each module's `routes` and the redirect table) and against every
- * file of the built `dist/`. It runs after the build in `make check-frontend`;
- * a checkout with no build has nothing to measure and is refused rather than
- * skipped.
- *
- * A route's name is not the only address it serves. `/s/<code>` carries a
- * label's or a document number's own text, and a code can end in `.old` or
- * hold a `~`; a pattern check alone would call that address clear while the
- * scanner rule answers the printed label with 404. `TEXT_VALUES` gives every
- * such route an example value, and `ID_PARAMS` names the params that only ever
- * hold an id; the gate refuses a route with a variable segment on neither list,
- * so a new param is measured before it ships.
+ * A route also serves typed text (a code can end `.old` or hold `~`), so every
+ * variable segment needs an example in `TEXT_VALUES` or its param in
+ * `ID_PARAMS`, else the gate refuses it.
  *
  * Usage: node scripts/check-edge-probes.mjs [--dist <dir>]
  */
@@ -39,15 +27,9 @@ const LOCATION_HEAD = /^\s*location\s+(~[*]?)\s+(\S+)\s*\{/;
 const RETURN_404 = /^\s*return\s+404;\s*$/;
 
 /**
- * An example value for every route whose variable part is a person's text.
- *
- * A `:code` segment is a label's or a document number's code, and a `*` splat
- * carries the whole rest of the address; the application takes what the
- * operator typed, so such a code can end in `.old`, hold a `~` or read like
- * `VALVE.CGI2`. The edge rules are patterns over the whole address, so an
- * example value is the only way to prove they leave the address the app prints
- * alone. Every route that carries text needs a row here; `main` refuses one
- * with none.
+ * An example value for every route whose variable part is typed text (a label or
+ * document code, a `*` splat), which can end `.old`, hold `~` or read like
+ * `VALVE.CGI2`. `main` refuses a text route with no row.
  */
 export const TEXT_VALUES = [
   // The address a printed QR opens (backend core/scan_links.py; the `s/*`
@@ -58,12 +40,9 @@ export const TEXT_VALUES = [
 ];
 
 /**
- * Route params whose value is generated, never typed: none can end in `.old`,
- * hold a `~` or a `.php`, so no edge rule can take the address.
- *
- * A param is listed here only when every route that uses the name holds such a
- * value. A param whose value a person types (a code, a SKU, a document number)
- * belongs in `TEXT_VALUES` with an example instead.
+ * Params whose value is always generated, so no edge rule can take the address.
+ * List one only when every route using the name holds such a value; typed values
+ * belong in `TEXT_VALUES`.
  */
 export const ID_PARAMS = [
   // A UUID, or an integer primary key.
@@ -72,27 +51,23 @@ export const ID_PARAMS = [
   "recipeId",
   "zoneId",
   "locationId",
-  // Minted by the backend: /join carries the invitation code (letters and
-  // digits, _org_membership.py), /reset-password a signed JWT (letters,
-  // digits, `-`, `_`, with a `.` before each of its last two parts, both far
-  // longer than any extension a rule names).
+  // Minted by the backend: invitation code (letters and digits,
+  // _org_membership.py) and reset JWT (letters, digits, `-`, `_`; its
+  // dot-separated parts are far longer than any extension a rule names).
   "token",
   // A module's name, `^[a-z][a-z0-9_]*$` (backend module_manifest_schema.py).
   "name",
 ];
 
 /**
- * The variable part opening a route segment: `:name`, with the `?` that makes
- * it optional. React Router lets a name hold `-` and a segment go on after it
- * (`:sku.pdf`), so only the start of the segment is anchored.
+ * `:name` and its optional `?` opening a segment. React Router allows `-` and a
+ * suffix (`:sku.pdf`), so only the start is anchored.
  */
 const PARAM = /^:([\w-]+)\??/;
 
 /**
- * Whether a route has a variable segment that is not known to hold an id.
- *
- * A `*` splat carries the rest of the address and is never an id; a `:param`
- * is one only when `ID_PARAMS` names it.
+ * Whether a route has a variable segment not known to hold an id; a `*` splat
+ * never does.
  */
 export function carriesText(route) {
   return route.split("/").some((segment) => {
@@ -113,12 +88,8 @@ export function exampleAddress({ route, value }) {
 }
 
 /**
- * Every regex location of the config, in file order, with whether its whole
- * body is `return 404;`.
- *
- * Brace counting over lines rather than one expression: the file is
- * hand-formatted one directive per line, and a nested block inside a location
- * must not end the scan early. A one-line body is read from its own line.
+ * Regex locations in file order, with whether the body is just `return 404;`.
+ * Brace counting over lines, so a nested block does not end the scan.
  */
 export function regexLocations(nginxText) {
   const lines = nginxText.split("\n").map((line) => line.split("#", 1)[0]);
@@ -162,13 +133,9 @@ function isNotFound(body) {
 }
 
 /**
- * The paths whose first matching regex location answers 404, with the rule
- * that takes them.
- *
- * nginx evaluates the regex locations in file order and answers with the first
- * match. A path an earlier, ordinary location matches is served by that one and
- * is reported by neither list. A pattern that does not compile in JavaScript is
- * reported on its own: a gate that cannot measure a rule must not pass it.
+ * Paths whose first matching regex location answers 404, with the rule. A
+ * pattern JavaScript cannot compile is reported: an unmeasured rule must not
+ * pass.
  */
 export function blockedPaths(locations, paths) {
   const blocked = [];

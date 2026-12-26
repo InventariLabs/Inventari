@@ -1,15 +1,6 @@
-"""Startup-time self-healing for superuser promotion and org ``short_id`` backfill.
+"""Startup self-healing: superuser promotion and org ``short_id`` backfill.
 
-This lives in Core, not in a hosting module, so that every self-hosted
-instance gets:
-
-- backfill of ``short_id`` on organizations missing one
-- promotion of the configured ``SUPERUSER_EMAIL`` user (or first user) to superuser
-
-This is a Core concern (self-hosting), not a SaaS concern.
-
-Non-fatal: any error is logged and the transaction is rolled back so
-that startup never crashes the app.
+In Core, not a hosting module, because every self-hosted instance needs it.
 """
 
 from __future__ import annotations
@@ -26,13 +17,11 @@ logger = get_logger(__name__)
 
 
 async def run_startup_bootstrap_async(db: AsyncSession | None = None) -> None:
-    """Run startup self-healing.
+    """Run startup self-healing; idempotent.
 
-    Opens its own ``AsyncSession`` when *db* is ``None`` (caller does not
-    supply one — used from ``_lifespan.py``). When *db* is supplied the
-    caller owns the commit (used by tests).
-
-    Idempotent: safe to call on every startup.
+    With *db* ``None`` it opens and commits its own session, and a failure is
+    logged and rolled back so startup never crashes. A supplied *db* is the
+    caller's to commit.
     """
     if db is not None:
         await _bootstrap_inner(db)

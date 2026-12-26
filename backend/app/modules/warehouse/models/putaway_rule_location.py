@@ -1,10 +1,6 @@
-"""Putaway rule → ordered list of target locations.
+"""A putaway rule's shelves, in the order tried against capacity.
 
-One rule, many shelves, in order: the resolver walks the list against
-capacity and settles on the first shelf the goods fit. The list replaced
-the rule's single ``target_location_id`` column — the data migration made
-every existing target the head of its rule's list — so this table is the
-only place a rule's shelves live.
+This table is the only place a rule's shelves live.
 """
 
 from __future__ import annotations
@@ -23,11 +19,7 @@ from app.core.module_sdk import CoreModelBase
 
 
 class PutawayRuleLocation(CoreModelBase):
-    """One shelf on a rule's ordered list.
-
-    ``position`` decides the walking order — lower tries first. Unique per
-    (rule, location): the same shelf twice on one list says nothing twice.
-    """
+    """One shelf on a rule's ordered list; a lower ``position`` is tried first."""
 
     __tablename__ = 'putaway_rule_locations'
     __table_args__ = (

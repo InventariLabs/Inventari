@@ -35,6 +35,7 @@ import {
   useUpdateMakerRecipe,
 } from "@/modules/maker/hooks/useRecipes";
 import { AvailabilityBadge } from "@/modules/maker/components/AvailabilityBadge";
+import { MissingIngredients } from "@/modules/maker/components/MissingIngredients";
 import { RecipeShortageNotice } from "@/modules/maker/components/RecipeShortageNotice";
 import { RecipeYieldsCard } from "@/modules/maker/components/RecipeYieldsCard";
 import { CompositionTab } from "@/modules/maker/pages/tabs/CompositionTab";
@@ -283,6 +284,9 @@ export default function RecipeDetailPage() {
       )}
 
       <ReadOnlyNotice module="maker" />
+
+      {/* Above the tabs: the cost and the label both lack these. */}
+      <MissingIngredients recipe={recipe} canManage={canManage} />
 
       <RecipeYieldsCard recipeId={recipe.id} canManage={canManage} />
 

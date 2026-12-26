@@ -130,27 +130,18 @@ export const organizationsApi = {
     await api.delete(`/organizations/my/invitations/${invitationId}`);
   },
 
-  /**
-   * Invitations issued for this organization, newest first.
-   *
-   * The screen showed a freshly generated link and nothing else, so whether
-   * an earlier one had been used could only be inferred from who turned up
-   * in the member list.
-   */
+  /** Invitations issued for this organization, newest first. */
   listInvitations: async (): Promise<Invitation[]> => {
     return getEveryPage<Invitation>("/organizations/my/invitations");
   },
 
   /**
-   * Mail this organization sent that never arrived.
-   *
-   * The queue retries for about seven and a half minutes and then gives up.
-   * Until this read existed, the row it left behind was the end of the
-   * message for everyone outside the container log.
+   * Mail this organization sent that never arrived: the queue retries for about
+   * seven and a half minutes and then gives up.
    */
   listFailedEmails: async (): Promise<FailedEmail[]> => {
-    // The newest page only, as before the envelope: the card is a warning, not
-    // an archive of every bounce.
+    // The newest page only: the card is a warning, not an archive of every
+    // bounce.
     const response = await api.get<Page<FailedEmail>>(
       "/organizations/my/failed-emails",
     );
@@ -165,13 +156,9 @@ export const organizationsApi = {
   },
 
   /**
-   * Whether a join link still opens, asked without an account.
-   *
-   * The endpoint is public on purpose — the caller is the person the
-   * invitation was emailed to, arriving before they have anything to
-   * authenticate with — and lives outside /api/v1, so this call bypasses
-   * the authed client. The 404 is what lets the /join screen say "invalid
-   * or expired" instead of forwarding a dead link's reader to /login.
+   * Whether a join link still opens. The person asking may have no account yet,
+   * so the endpoint is public, lives outside /api/v1 and is called without the
+   * signed-in client. A 404 lets the /join screen say "invalid or expired".
    */
   checkInvitation: async (code: string): Promise<InvitationCheck> => {
     const response = await axios.get<InvitationCheck>(

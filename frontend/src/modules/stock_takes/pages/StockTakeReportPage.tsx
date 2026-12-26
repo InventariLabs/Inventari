@@ -15,6 +15,9 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { isNotFoundError } from "@/lib/errors";
 import { makeTDynamic } from "@/lib/i18nHelpers";
 import { useStockTakeReport } from "../hooks/useStockTakes";
+import { awayLines } from "../awayText";
+import { isOut } from "../countField";
+import StockTakeAway from "../components/StockTakeAway";
 import StockTakeClosedLocations from "../components/StockTakeClosedLocations";
 import StockTakePostingNote from "../components/StockTakePostingNote";
 import { numberTwins, recordMarks } from "../recordMarks";
@@ -121,7 +124,8 @@ export default function StockTakeReportPage() {
         // looked at — so leaving them out of this view let an empty list
         // claim "every item matched" beside a "Not counted" card.
         ...(report?.all_items ?? []).filter(
-          (item) => item.counted_quantity == null,
+          // An asset that is out was not there to be counted.
+          (item) => item.counted_quantity == null && !isOut(item),
         ),
       ]),
     [report],
@@ -167,6 +171,7 @@ export default function StockTakeReportPage() {
       t("report.startedAt"),
       t("report.completedAt"),
       t("report.startedBy"),
+      t("report.away"),
     ];
     const rows = sortByAbsDifference(report.all_items).map((item) => [
       item.item_name,
@@ -185,6 +190,7 @@ export default function StockTakeReportPage() {
       localMoment(report.started_at),
       localMoment(report.completed_at),
       report.started_by_name ?? "",
+      awayLines(t, item).join(" · "),
     ]);
     const csv = toCsv([headers, ...rows]);
     downloadCsv(
@@ -325,6 +331,9 @@ export default function StockTakeReportPage() {
                     {marksOf(item).join(" • ")}
                   </p>
                 )}
+                {/* Why the records and the count may part without a
+                    difference. */}
+                <StockTakeAway line={item} productName={item.item_name ?? ""} />
                 {/* The count found the difference; this is the only place
                     that says what made it. Without it the report answers
                     "how much" and never "why", which is the question asked
@@ -422,7 +431,7 @@ export default function StockTakeReportPage() {
                 })()}
                 {/* Counted: — is easy to read past; this says what the dash
                     is, in the same words as the summary card. */}
-                {item.counted_quantity == null && (
+                {item.counted_quantity == null && !isOut(item) && (
                   <Badge variant="outline" className="text-[10px]">
                     {t("report.itemNotCounted")}
                   </Badge>

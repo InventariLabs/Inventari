@@ -27,7 +27,10 @@ from app.core.contracts import (
 )
 from app.core.public_api._access import reads, writes
 from app.services import _stock_draw
-from app.services._stock_reservation import document_reservations_async
+from app.services._stock_reservation import (
+    document_reservations_async,
+    shelf_reservations_async,
+)
 
 
 class CoreStockAPI:
@@ -834,6 +837,20 @@ class CoreStockAPI:
         it or a write-off disposed of it — from the rows that remain.
         """
         return await document_reservations_async(db, organization_id, document_id)
+
+    @reads
+    async def list_shelf_reservations_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        location_ids: Collection[UUID],
+    ) -> list[ReservationDTO]:
+        """Every reservation row on the named shelves, with its document named.
+
+        What a reader of the shelf itself asks: a count has to know which of
+        the goods the books hold there some document is holding.
+        """
+        return await shelf_reservations_async(db, organization_id, location_ids)
 
     @writes
     async def release_unbacked_async(

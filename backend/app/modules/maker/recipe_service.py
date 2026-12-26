@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -347,8 +347,8 @@ async def create_recipe_from_culinary(
 
     The snapshot is frozen: later edits of the culinary recipe never propagate.
     Only ingredients linked to a product template become lines; free-text ones
-    have no stock to consume. ``source_recipe_id`` is a plain UUID, no FK across
-    modules.
+    have no stock to consume and are kept as the recipe's missing ingredients.
+    ``source_recipe_id`` is a plain UUID, no FK across modules.
 
     Idempotent per (output_template_id, source_recipe_id): an existing snapshot
     is returned as it is, or refused with ``ServiceRejectionError`` when a
@@ -455,6 +455,17 @@ async def create_recipe_from_culinary(
         is_default=not has_default,
         source_recipe_id=snapshot.id,
         source_snapshot_at=datetime.now(tz=UTC),
+        missing_ingredients=[
+            {
+                'id': str(uuid4()),
+                'name': ing.name,
+                'quantity': str(ing.quantity),
+                'uom_id': str(ing.uom_id) if ing.uom_id else None,
+                'unit': ing.uom_symbol,
+            }
+            for ing in snapshot.ingredients
+            if ing.template_id is None
+        ],
     )
     db.add(recipe)
     await db.flush()

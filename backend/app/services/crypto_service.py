@@ -1,17 +1,12 @@
 """
 Encryption helpers for sensitive values stored in organization settings.
 
-Uses Fernet symmetric encryption (AES-128-CBC + HMAC-SHA256) with a key
-derived from ENCRYPTION_KEY (SECRET_KEY when it is empty) via
-PBKDF2-HMAC-SHA256 (600 000 iterations) so brute-force of the encryption key
-is computationally infeasible. Values are read under the previous keys too
-(``_previous_materials``) and rewritten under the current one by
-``manage.py secrets reencrypt``.
+Fernet (AES-128-CBC + HMAC-SHA256) with a key derived from ENCRYPTION_KEY
+(SECRET_KEY when it is empty) via PBKDF2-HMAC-SHA256, 600 000 iterations.
+Values are read under the previous keys too (``_previous_materials``) and
+rewritten under the current one by ``manage.py secrets reencrypt``.
 
-Sensitive paths encrypted/decrypted automatically:
-  - settings.llm.api_key
-  - settings.smtp.password
-  - settings.modules.recipes.jina.api_key  (added in Jina security fix)
+The paths in ``SENSITIVE_PATHS`` are encrypted and decrypted automatically.
 """
 
 import base64
@@ -35,38 +30,30 @@ logger = get_logger(__name__)
 
 
 class UndecryptableSecretError(ValueError):
-    """Raised when stored ciphertext cannot be opened by any known key.
+    """Stored ciphertext that no known key opens.
 
-    "Cannot read this secret" is a different answer from "the secret is
-    empty", and only the type system keeps the two apart: every caller
-    that would otherwise have compared the result against ``''`` now has
-    to decide what an unreadable secret means for it — refuse delivery,
-    surface a re-enter hint, or knowingly degrade on a display path.
-
-    The message is for the operator reading a log or the ``secrets`` CLI,
-    never a sentence for a reader: ``reader_facing = False`` makes an
-    uncaught one answer with the generic translated sentence, and the
-    callers that tell a reader to re-enter the secret say so with a
-    catalogue key of their own.
+    A different answer from "the secret is empty", so each caller has to decide
+    what an unreadable secret means: refuse delivery, ask to re-enter, or degrade
+    on a display path. The message is for logs and the ``secrets`` CLI:
+    ``reader_facing = False`` makes an uncaught one answer with the generic
+    translated sentence, and a caller asking to re-enter uses its own key.
     """
 
     reader_facing = False
 
 
 class ModuleSecretBindingError(PermissionError):
-    """A module asked for a secret that is not bound to it, or whose binding was edited.
+    """A module asked for a secret not bound to it, or whose binding was edited.
 
-    A ``PermissionError`` so every caller that already refuses on one keeps
-    doing so. Like :class:`UndecryptableSecretError` the message is for the
-    log and the ``secrets`` CLI, not for a reader (``reader_facing = False``).
+    A ``PermissionError``, so callers that refuse on one do so here; the message
+    is for logs and the ``secrets`` CLI, not the reader.
     """
 
     reader_facing = False
 
 
-# Sentinel stored in DB instead of plaintext. The journal recognises a
-# ciphertext by the same prefix and cannot import this module, so the one
-# spelling lives in the core and is read from there.
+# Prefix of a ciphertext as stored. The journal recognises it too and cannot import
+# this module, so the spelling lives in the core.
 _ENC_PREFIX = CIPHERTEXT_PREFIX
 
 # Module-bound secrets: the owner module is authenticated data inside the
@@ -77,12 +64,9 @@ _MODULE_AEAD_NONCE_BYTES = 12
 _MODULE_AAD = b'inventari/module-secret/v1'
 _MODULE_KDF_INFO = b'inventari/module-secret-binding/v1'
 
-# Value returned to the frontend when a secret is set — never the real value
+# Sent to the frontend instead of a set secret
 MASKED_VALUE = '**********'
-# Dot-paths of sensitive leaf values in organization settings. Tuples may be
-# of any depth >= 2 — the implementation walks nested dicts recursively.
-# Adding the jina path closes a security gap: keys were read decrypted by
-# services but never auto-encrypted on save nor masked on read.
+# Dot-paths of sensitive leaf values in organization settings, any depth >= 2
 SENSITIVE_PATHS: list[tuple[str, ...]] = [
     ('llm', 'api_key'),
     ('smtp', 'password'),
@@ -94,9 +78,8 @@ _KDF_ITERATIONS = 600_000
 
 
 def _read_leaf(data: dict[str, Any], path: tuple[str, ...]) -> str | None:
-    """Return the value at the nested path, or None if any segment is missing
-    or non-dict along the way. Empty string is returned as-is so that callers
-    can distinguish "cleared" from "absent" when needed."""
+    """The value at the nested path, or None if a segment is missing or not a dict.
+    An empty string comes back as is ("cleared" differs from "absent")."""
     cur: dict[str, Any] | None = data
     for segment in path[:-1]:
         if not isinstance(cur, dict):
@@ -112,13 +95,8 @@ def _read_leaf(data: dict[str, Any], path: tuple[str, ...]) -> str | None:
 def _set_leaf(
     data: dict[str, Any], path: tuple[str, ...], value: str
 ) -> dict[str, Any]:
-    """Return a SHALLOW copy of *data* with the nested leaf at *path* set to
-    *value*. Original dict and untouched siblings are not mutated.
-
-    The base case (single-segment path) returns a fresh copy with the leaf
-    set; multi-segment paths recurse into a freshly-copied branch dict and
-    replace it at its parent key.
-    """
+    """A copy of *data* with the leaf at *path* set to *value*; only the branches on
+    the path are copied, and the original is not mutated."""
     if len(path) == 1:
         new_data = {**data}
         new_data[path[0]] = value
@@ -134,11 +112,8 @@ def _set_leaf(
 
 
 def _fernet_from(material: str) -> Fernet:
-    """Derive a Fernet instance from *material* via PBKDF2.
-
-    The salt is ``settings.FERNET_SALT`` (per-deployment) — never a
-    hardcoded constant shared across deployments.
-    """
+    """A Fernet key derived from *material* with the per-deployment
+    ``settings.FERNET_SALT``."""
     key_bytes = hashlib.pbkdf2_hmac(
         'sha256',
         material.encode(),
@@ -156,11 +131,9 @@ def _current_material() -> str:
 def _previous_materials() -> tuple[str, ...]:
     """Keys a stored value may still be sealed with, tried after the current one.
 
-    ``PREVIOUS_ENCRYPTION_KEY`` is the key an operator is rotating away from;
-    it keeps every secret readable until ``manage.py secrets reencrypt`` has
-    rewritten them all. ``SECRET_KEY`` covers values written before
-    ``ENCRYPTION_KEY`` existed — every install that never set it. The current
-    key is never among them.
+    ``PREVIOUS_ENCRYPTION_KEY`` is the key being rotated away from, readable
+    until ``manage.py secrets reencrypt`` rewrites everything; ``SECRET_KEY``
+    covers values written without ``ENCRYPTION_KEY``. Never the current key.
     """
     current = _current_material()
     found: list[str] = []
@@ -174,16 +147,11 @@ def _previous_materials() -> tuple[str, ...]:
 def _get_fernet() -> Fernet:
     """The key everything is written with.
 
-    ``ENCRYPTION_KEY`` when the deployment sets one, ``SECRET_KEY`` otherwise.
-    The fallback is what keeps an install that has not set the new value
-    working; the setting exists because one secret doing both jobs costs
-    twice. Rotating the signing key is the ordinary answer to a suspected
-    token leak — cheap, because it only logs everyone out — and it silently
-    destroyed every stored SMTP password and API key at the same time. One
-    leaked value also opened both.
+    ``ENCRYPTION_KEY``, falling back to ``SECRET_KEY`` for installs that never
+    set it. A separate key lets an operator rotate ``SECRET_KEY`` after a token
+    leak without destroying the stored secrets.
 
-    Cached: PBKDF2 at 600 000 iterations is deliberately slow, and this is on
-    the read path of the settings page.
+    Cached: PBKDF2 is deliberately slow and this is on the settings read path.
     """
     return _fernet_from(_current_material())
 
@@ -206,12 +174,9 @@ def encrypt_value(value: str) -> str:
 def encrypt_app_secret(value: str) -> str:
     """Encrypt a secret that belongs to the installation, not to a module.
 
-    The SMTP password, a provider API key the core LLM client reads: things
-    whose reader is core code, where there is no module to bind to. Nothing
-    is bound and that is correct here — the name exists so the choice is
-    visible at the call site instead of living in a docstring. A module's
-    secret goes through ``encrypt_module_secret`` and the architecture lint
-    refuses a module that reaches for this one.
+    For secrets core code reads (SMTP password, LLM provider key). A module's
+    secret goes through ``encrypt_module_secret``; the architecture lint refuses
+    a module that calls this one.
     """
     return encrypt_value(value)
 
@@ -219,40 +184,27 @@ def encrypt_app_secret(value: str) -> str:
 def decrypt_app_secret(value: str) -> str:
     """Read a value written by :func:`encrypt_app_secret`.
 
-    Strict: raises :class:`UndecryptableSecretError` when the stored value
-    cannot be opened (a key or salt rotation since it was saved). Callers
-    act on this value — send, sign, authenticate — and an action on an
-    empty string is an action on a secret that was never there.
+    Raises :class:`UndecryptableSecretError` rather than return an empty string,
+    since callers act on the value (send, sign, authenticate).
     """
     return decrypt_value(value)
 
 
 def decrypt_value(value: str) -> str:
-    """Decrypt an encrypted secret, or raise :class:`UndecryptableSecretError`.
+    """Decrypt a secret, or raise :class:`UndecryptableSecretError`.
 
-    Plain-text values pass through unchanged (backward compatibility —
-    values saved before encryption was introduced), and so does an empty
-    string: "never set" is a legal state and stays one.
-
-    An unreadable ciphertext — a FERNET_SALT or encryption-key rotation
-    since the value was saved — raises instead of returning
-    something a caller could mistake for a legally empty secret. Callers
-    decide what unreadable means for them: refuse, surface a re-enter
-    hint, or knowingly degrade via :func:`decrypt_value_lenient` on a
-    display path. The undecryptable ciphertext is left untouched in the
-    DB; it will be overwritten on the next save.
+    An empty string and plain text (saved before encryption) pass through. A
+    ciphertext no known key opens (FERNET_SALT or key rotation) raises and stays
+    in the DB until the next save; display paths use
+    :func:`decrypt_value_lenient`.
     """
     if not value:
         return value
     if not value.startswith(_ENC_PREFIX):
-        return (
-            value  # legacy plain-text — still valid, will be re-encrypted on next save
-        )
+        return value  # legacy plain text, encrypted on the next save
     ciphertext = value[len(_ENC_PREFIX) :].encode()
-    # Then the keys it may have been written under before: the one being
-    # rotated away from, and SECRET_KEY from before ENCRYPTION_KEY existed.
-    # The next save, or `manage.py secrets reencrypt`, rewrites it under the
-    # current key.
+    # Current key first, then the previous ones; the next save or
+    # `manage.py secrets reencrypt` rewrites under the current key.
     for fernet in (_get_fernet(), *_previous_fernets()):
         try:
             return fernet.decrypt(ciphertext).decode()
@@ -272,15 +224,11 @@ def decrypt_value(value: str) -> str:
 
 
 def decrypt_value_lenient(value: str) -> str:
-    """:func:`decrypt_value` for display paths: an unreadable secret reads
-    as empty instead of raising.
+    """:func:`decrypt_value` that reads an unreadable secret as empty.
 
-    Only for callers whose output is a *rendering* of the stored state —
-    the settings walk below, a mask — where the page must stay loadable so
-    the operator can re-enter the secret. Anything that acts on the value
-    (sends it, signs with it, authenticates with it) belongs on the strict
-    function, because an action on an empty string is an action taken on
-    a secret that was never there.
+    Only for rendering stored state (settings walk, mask), so the page still
+    loads and the secret can be re-entered. Anything that sends, signs or
+    authenticates with the value uses the strict function.
     """
     try:
         return decrypt_value(value)
@@ -289,19 +237,14 @@ def decrypt_value_lenient(value: str) -> str:
 
 
 def _module_aad(module_name: str) -> bytes:
-    """The bytes the cipher must authenticate: a domain marker plus the
-    owner's name. A value sealed for one module fails to open as another
-    module's, and edited stored text fails to open at all."""
+    """Associated data: a domain marker plus the owner's name, so a value sealed
+    for one module does not open as another's."""
     return _MODULE_AAD + b'\x00' + module_name.encode('utf-8')
 
 
 def _module_aead_from(material: str) -> AESGCM:
-    """Derive the module-secret AEAD key from *material*.
-
-    Same key material and KDF cost as the Fernet derivation, but a
-    domain-separated salt: two derivations of one secret must never meet
-    in two algorithms.
-    """
+    """The module-secret AEAD key: same material and KDF cost as Fernet, with a
+    domain-separated salt so one derived key never serves two algorithms."""
     salt = settings.FERNET_SALT.encode('utf-8') + _MODULE_KDF_INFO
     key = hashlib.pbkdf2_hmac('sha256', material.encode('utf-8'), salt, _KDF_ITERATIONS)
     return AESGCM(key)
@@ -309,11 +252,7 @@ def _module_aead_from(material: str) -> AESGCM:
 
 @lru_cache(maxsize=1)
 def _get_module_aead() -> AESGCM:
-    """The AEAD key module secrets are written with.
-
-    Cached for the same reason ``_get_fernet`` is — PBKDF2 at 600 000
-    iterations is a read-path cost on purpose only once.
-    """
+    """The AEAD key module secrets are written with; cached like ``_get_fernet``."""
     return _module_aead_from(_current_material())
 
 
@@ -324,8 +263,8 @@ def _previous_module_aeads() -> tuple[AESGCM, ...]:
 
 
 def _open_bound(module_name: str, body: str, keys: tuple[AESGCM, ...]) -> str | None:
-    """The plaintext of a bound body under the first of *keys* that opens
-    it for *module_name*, or ``None`` when none does."""
+    """Plaintext of a bound body under the first of *keys* that opens it for
+    *module_name*, or ``None``."""
     try:
         blob = base64.b64decode(body, altchars=b'-_', validate=True)
     except (binascii.Error, ValueError):
@@ -344,12 +283,11 @@ def _open_bound(module_name: str, body: str, keys: tuple[AESGCM, ...]) -> str | 
 
 
 def encrypt_module_secret(module_name: str, value: str) -> str:
-    """Encrypt *value* cryptographically bound to *module_name*.
+    """Encrypt *value* bound to *module_name*.
 
-    Returns ``enc:mod1:<nonce+ciphertext>``, AES-256-GCM with the module
-    name as associated data. ``decrypt_module_secret`` under any other
-    name — or after any edit of the stored text — fails instead of
-    yielding the plaintext.
+    Returns ``enc:mod1:<nonce+ciphertext>`` (AES-256-GCM, module name as
+    associated data): decrypting under another name, or after an edit of the
+    stored text, fails.
     """
     if ':' in module_name:
         raise ContractViolationError('module name must not contain a colon')
@@ -363,13 +301,9 @@ def encrypt_module_secret(module_name: str, value: str) -> str:
 
 
 def _looks_like_fernet_token(segment: str) -> bool:
-    """Structural, not cryptographic: a Fernet token is urlsafe base64 that
-    decodes to a payload whose first byte is the format version (0x80) and
-    whose body is long enough to carry the timestamp, IV and HMAC of an
-    empty message. A key rotation breaks decryption but never the shape,
-    so this stays true for legacy values nobody can read anymore — which
-    is what keeps the refusal below from swallowing them.
-    """
+    """Structural check: urlsafe base64 starting with the version byte 0x80 and long
+    enough for timestamp, IV and HMAC. A key rotation does not change the shape,
+    so unreadable legacy values are not refused as edited."""
     if len(segment) < 76:  # an empty-plaintext token encodes to 76 chars
         return False
     try:
@@ -380,14 +314,11 @@ def _looks_like_fernet_token(segment: str) -> bool:
 
 
 def _looks_like_sealed_blob(segment: str) -> bool:
-    """True for text shaped like a module-bound body: urlsafe base64 long
-    enough to carry a nonce plus a ciphertext and its tag (28 bytes of a
-    sealed empty string encode to 38 chars). Its first byte is the nonce,
-    random by construction — and random means it is the Fernet version byte
-    (0x80) about once in 256 bodies, which is the chance
-    ``_carries_an_edited_marker`` deals with: a stripped marker on such a
-    body reads through the legacy branch instead of being refused (measured:
-    12 of 3000 generated bodies, 0.40%)."""
+    """Urlsafe base64 long enough for nonce and tag (38 chars seal an empty string).
+
+    The first byte is a random nonce, so about 1 long body in 256 passes for a
+    Fernet token; with its marker stripped it reads as legacy, not refused.
+    """
     if len(segment) < 38:
         return False
     try:
@@ -398,12 +329,11 @@ def _looks_like_sealed_blob(segment: str) -> bool:
 
 
 def _carries_an_edited_marker(value: str) -> bool:
-    """True for a value shaped like a bound secret whose ``enc:mod1:``
-    marker was renamed or stripped: a sealed body is still there, but no
-    segment in front of it is the Fernet token both legacy formats put
-    there. Very long bound values (29 bytes of plaintext or more) can in
-    rare cases decode with a Fernet-looking first byte and degrade to the
-    old empty read — a wrong silence, not a wrong refusal."""
+    """A bound secret whose ``enc:mod1:`` marker was renamed or stripped: a sealed
+    body with no Fernet token in front of it, which both legacy formats have.
+
+    A long bound value (29+ bytes of plaintext) can rarely look Fernet-like and
+    read as empty instead of being refused."""
     segments = value[len(_ENC_PREFIX) :].split(':')
     return _looks_like_sealed_blob(segments[-1]) and not _looks_like_fernet_token(
         segments[0]
@@ -413,27 +343,17 @@ def _carries_an_edited_marker(value: str) -> bool:
 def decrypt_module_secret(module_name: str, value: str) -> str:
     """Read a value written by :func:`encrypt_module_secret`.
 
-    Raises ``PermissionError`` when the value is not bound to
-    *module_name* — another module's secret, or stored text edited on
-    its way through a table row. The error is one sentence for every
-    failure, so a wrong name and a tampered body are not distinguishable
-    from the outside.
+    Raises ``PermissionError`` when the value is not bound to *module_name*
+    (another module's secret or edited text), with one sentence so the two cannot
+    be told apart. A sealed body whose ``enc:mod1:`` marker was renamed or
+    stripped is refused too: read as legacy it would yield an empty string and an
+    empty signing key.
 
-    A value that still carries a sealed body but whose ``enc:mod1:``
-    marker was renamed or stripped is refused too, by shape: reading it
-    as legacy would return an empty string and log a key-rotation warning,
-    a diagnosis pointing away from the edit, and let a delivery sign with an
-    empty key.
+    Two unbound shapes are read without verification:
 
-    Two shapes written before binding are read without verification,
-    because that is what they are — app-wide values, isolated by
-    nothing:
-
-    - ``enc:<cipher>:<name>`` — the retired suffix format; the name sat
-      outside the cipher and never authenticated anything. Re-save the
-      value through :func:`encrypt_module_secret` to bind it.
-    - ``enc:<cipher>`` or plaintext — from the deprecated
-      :func:`encrypt_value` path.
+    - ``enc:<cipher>:<name>``: the retired suffix format, whose name never
+      authenticated anything. Re-save through :func:`encrypt_module_secret`.
+    - ``enc:<cipher>`` or plaintext, from :func:`encrypt_value`.
     """
     if value.startswith(_MODULE_AEAD_PREFIX):
         plain = _open_bound(
@@ -465,9 +385,9 @@ def decrypt_module_secret(module_name: str, value: str) -> str:
 def reencrypt_app_secret(value: str) -> str | None:
     """*value* sealed again under the current key, for a key rotation.
 
-    ``None`` when there is nothing to rewrite: empty, plain text, or already
-    under the current key. Raises :class:`UndecryptableSecretError` when no
-    known key opens it — the caller reports it and leaves it stored as it is.
+    ``None`` when there is nothing to rewrite (empty, plain text, already
+    current). Raises :class:`UndecryptableSecretError` when no known key opens
+    it; the caller reports it and leaves it stored.
     """
     if not value or not value.startswith(_ENC_PREFIX):
         return None
@@ -483,12 +403,10 @@ def reencrypt_app_secret(value: str) -> str | None:
 def reencrypt_module_secret(module_name: str, value: str) -> str | None:
     """*value* sealed again for *module_name* under the current key.
 
-    ``None`` when there is nothing to rewrite: empty, plain text, or already
-    readable under the current key. Anything else is read the way
-    :func:`decrypt_module_secret` reads it and written the way
-    :func:`encrypt_module_secret` writes — so a value in a shape from before
-    binding comes back bound. Raises what the reader raises when it cannot
-    open the value (``PermissionError``, :class:`UndecryptableSecretError`).
+    ``None`` when there is nothing to rewrite (empty, plain text, already bound
+    and current). An unbound legacy shape comes back bound. Raises
+    ``PermissionError`` or :class:`UndecryptableSecretError` when it cannot be
+    opened.
     """
     if not value or not value.startswith(_ENC_PREFIX):
         return None
@@ -510,13 +428,8 @@ def _transform_sensitive(
     org_settings: dict[str, Any],
     transformer: Callable[[str], str],
 ) -> dict[str, Any]:
-    """Apply *transformer* to every sensitive leaf value in org_settings.
-
-    Walks every path in ``SENSITIVE_PATHS`` regardless of depth, so tuples
-    like ``('modules', 'recipes', 'jina', 'api_key')`` are supported
-    alongside legacy 2-tuples. Returns a shallow copy where each touched
-    branch is itself a new dict — the original is never mutated.
-    """
+    """Apply *transformer* to every non-empty ``SENSITIVE_PATHS`` leaf, returning a
+    copy; the original is not mutated."""
     result: dict[str, Any] = {**org_settings}
     for path in SENSITIVE_PATHS:
         leaf = _read_leaf(result, path)
@@ -526,26 +439,18 @@ def _transform_sensitive(
 
 
 def decrypt_settings(org_settings: dict[str, Any]) -> dict[str, Any]:
-    """Return a copy of org_settings with sensitive leaf values decrypted.
+    """Copy of org_settings with sensitive leaves decrypted, for internal calls
+    (Vision, SMTP); never return it to the frontend.
 
-    Use this only for internal service calls (Vision, SMTP) — never return
-    the result of this function to the frontend.
-
-    Lenient on purpose, for RENDERING and read-only walks: an
-    undecryptable leaf reads as empty instead of taking the whole page
-    down. A leaf a caller ACTS on (the SMTP password) is not answered by
-    this walk — that field is re-read strictly at its acting caller, which
-    is where the rotation warning gets a name and a fix.
+    Lenient: an undecryptable leaf reads as empty. A value a caller acts on (the
+    SMTP password) is re-read strictly by that caller.
     """
     return _transform_sensitive(org_settings, decrypt_value_lenient)
 
 
 def mask_settings(org_settings: dict[str, Any]) -> dict[str, Any]:
-    """Return a copy of org_settings safe for API responses.
-
-    Sensitive values that are set are replaced with MASKED_VALUE so the
-    frontend knows a secret exists without ever seeing it.
-    """
+    """Copy of org_settings safe for API responses: set sensitive values become
+    MASKED_VALUE."""
     return _transform_sensitive(org_settings, lambda v: MASKED_VALUE if v else v)
 
 
@@ -553,19 +458,11 @@ def merge_incoming_settings(
     incoming: dict[str, Any],
     existing_encrypted: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    """Merge incoming settings from a PUT request with the existing encrypted
-    settings in the database.
+    """Merge the settings of a PUT request with the stored encrypted ones.
 
-    Rules (applied per path in ``SENSITIVE_PATHS``):
-    - If a sensitive field arrives as ``MASKED_VALUE``, keep the existing
-      encrypted value (the user did not change it).
-    - If a sensitive field arrives as empty string / None / path missing,
-      clear it.
-    - If a sensitive field arrives as a new value, encrypt it.
-    - All non-sensitive fields are taken from incoming unchanged.
-
-    Supports both 2-tuple legacy paths (e.g. ``('llm', 'api_key')``) and
-    deeper paths (e.g. ``('modules', 'recipes', 'jina', 'api_key')``).
+    Per ``SENSITIVE_PATHS`` path: ``MASKED_VALUE`` keeps the stored value; an
+    empty string, None or a missing path clears it; anything else is encrypted.
+    Other fields are taken from *incoming* unchanged.
     """
     existing = existing_encrypted or {}
     result: dict[str, Any] = {**incoming}
@@ -577,11 +474,11 @@ def merge_incoming_settings(
             continue
 
         if incoming_val == MASKED_VALUE:
-            # User did not touch this field — restore encrypted value from DB
+            # Untouched: restore the stored encrypted value
             existing_val = _read_leaf(existing, path) or ''
             result = _set_leaf(result, path, existing_val)
         else:
-            # New value provided — encrypt it
+            # A new value
             result = _set_leaf(result, path, encrypt_value(incoming_val))
 
     return result

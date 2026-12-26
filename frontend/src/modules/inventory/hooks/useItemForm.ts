@@ -36,7 +36,7 @@ import {
 } from "@/modules/shared/hooks/useUoms";
 import { useModuleValidation } from "@/hooks/useModuleValidation";
 import { changedSince } from "@/modules/shared/hooks/useRecordFields";
-import { useFieldDefinitions } from "./useFieldDefinitions";
+import { useFieldDefinitions, useProfileContext } from "./useFieldDefinitions";
 import {
   useSaveAfterUnitAnswer,
   useUnitChoice,
@@ -46,10 +46,15 @@ import { formatQuantityLocalized, makeTDynamic } from "@/lib/i18nHelpers";
 import { getLabel } from "@/modules/inventory/components/FieldRenderers/helpers";
 import type { CoreFormName } from "@/lib/moduleRegistry/moduleInterfaces";
 import type { StorageLocationSummary } from "@/types";
-import { useIsWarehouseWorkspace, useLocationsById } from "@/module-sdk";
+import {
+  useIsWarehouseWorkspace,
+  useLocationsById,
+  useIsHomeProfile,
+} from "@/module-sdk";
 import type { LocationScope } from "@/module-sdk";
 import { useStorageOffer } from "./useStorageOffer";
 import { frozenExpiry, useProposedExpiry } from "./useProposedExpiry";
+import { pricePerUnit } from "../lib/packs";
 import { withBatchFields, type ScannedBatch } from "../lib/scannedBatch";
 export interface ItemFormData {
   // Index signature required because uom field is a nested object
@@ -187,6 +192,7 @@ function warnIfCategoryHidesFilledFields(
   t: (key: string, opts?: Record<string, unknown>) => string,
   resolveLabel: (field: FieldDefinition) => string,
   scanned: ScannedBatch | undefined,
+  profileContext: string | undefined,
 ): void {
   if (!nextCategory) return;
   const nextVisible = new Set(
@@ -195,6 +201,7 @@ function warnIfCategoryHidesFilledFields(
         selectedCategory: nextCategory,
         selectedStorage,
         uomCategoryName,
+        profileContext,
       }),
       scanned,
     )
@@ -540,6 +547,8 @@ export function useItemForm({
   // warehouse can be the organization's profile or its one focused module.
   const warehouseProfile = useIsWarehouseWorkspace();
   const defaultQuantity = warehouseProfile ? "" : "1";
+  // A home is asked what the whole amount cost; the record keeps a unit's.
+  const pricedAsBought = useIsHomeProfile() && form === "item_create";
 
   const { formData, setFormData, restateFormData } = useFormState(
     () => initialFormState(initialData, lastItem, defaultQuantity),
@@ -706,6 +715,7 @@ export function useItemForm({
     [uomCategories, formData.uom_id],
   );
 
+  const profileContext = useProfileContext();
   // The visibility rules — the profile's context, the selected location's
   // tracked fields and the inventory-value switch — live in the sibling hook;
   // the form just consumes the list.
@@ -758,6 +768,7 @@ export function useItemForm({
               t,
               (f) => getLabel(f, tDyn),
               scanned,
+              profileContext,
             );
           }
           setFormData(
@@ -795,6 +806,7 @@ export function useItemForm({
       askIfDifferent,
       frozenDays,
       scanned,
+      profileContext,
     ],
   );
 
@@ -872,6 +884,14 @@ export function useItemForm({
         { templateUomId, isConfirmedChoice, initialUomId },
       );
 
+      const { purchase_price: paid, quantity } = submission;
+      if (pricedAsBought && paid && quantity) {
+        submission.purchase_price = pricePerUnit(
+          Number(paid),
+          Number(quantity),
+        );
+      }
+
       // Only a new product feeds the batch-mode memory: fixing a category on an
       // existing record must not set the default for the next new one, or a
       // correction on one item becomes a wrong value on the next.
@@ -894,6 +914,7 @@ export function useItemForm({
       retryUnitLookup,
       templateUomId,
       initialUomId,
+      pricedAsBought,
     ],
   );
 

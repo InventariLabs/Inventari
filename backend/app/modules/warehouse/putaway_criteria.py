@@ -1,17 +1,13 @@
 """What a module says about the shelves a putaway rule offers.
 
-The warehouse ranks shelves by what it knows — the operator's rules, the
-shelves' capacity, a shelf that holds one product only. A rule only one kind
-of warehouse has ("chilled goods go on a cold shelf", "no oxidiser beside a
-flammable") belongs to the module that knows it, which registers a criterion
-here under its own name, at its import time (like a pre-post check). The
-ranking asks every criterion of a module enabled for the organization which
-of a rule's shelves may not take the line, and walks the rest.
+A rule only one kind of warehouse has ("chilled goods go on a cold shelf") is
+registered by its module as a criterion, at import time. The ranking asks each
+module enabled for the organization which of a rule's shelves may not take the
+line.
 
-The criterion governs the rule's own list only. A shelf the worker names on
-the line, the serial number's own record and the document's destination are
-answers a person gave; a module that must stop those refuses the posting with
-a pre-post check instead.
+Only the rule's own list is governed. A shelf named on the line, on the serial
+number's record or as the document's destination is a person's answer; a module
+that must stop those refuses the posting with a pre-post check.
 """
 
 from __future__ import annotations
@@ -35,11 +31,7 @@ _CRITERIA: dict[str, PutawayCriterion] = {}
 
 
 def register_putaway_criterion(module: str, criterion: PutawayCriterion) -> None:
-    """Claim a say over the putaway ranking for one module.
-
-    Registering twice for the same module replaces the earlier criterion,
-    which keeps module reloads (and tests) from accumulating stale entries.
-    """
+    """Register the module's criterion; registering again replaces it."""
     _CRITERIA[module] = criterion
 
 
@@ -48,9 +40,8 @@ async def refused_shelves_async(
 ) -> set[UUID]:
     """The shelves of ``candidate`` any enabled module's criterion refuses.
 
-    An error propagates: a criterion that cannot answer has not said the
-    shelf is fine, and a plan that quietly ignored it would put the goods
-    where the module would have stopped them.
+    An error propagates: ignoring a criterion that cannot answer would put the
+    goods where its module would have stopped them.
     """
     refused: set[UUID] = set()
     if not candidate.location_ids:

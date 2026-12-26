@@ -7,6 +7,8 @@ import {
   MemoryRouter,
   Route,
   Routes,
+  useLocation,
+  useNavigate,
   type InitialEntry,
 } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -86,8 +88,42 @@ vi.mock("@/hooks/useOrganizationCurrency", () => ({
   useOrganizationCurrency: () => "PLN",
 }));
 
+// The windows an address hash opens, reduced to what the page hands them: the
+// ways they close.
 vi.mock("@/modules/warehouse/components/DocumentFormModal", () => ({
-  default: () => null,
+  default: (p: { onClose: () => void }) => (
+    <div role="dialog" aria-label="Edit form">
+      <button onClick={p.onClose}>Close</button>
+    </div>
+  ),
+}));
+
+interface FloorWindow {
+  onClose: (completed?: boolean) => void;
+  onRequestApproval?: () => void;
+  onPack?: () => void;
+}
+
+const floorWindow = vi.hoisted(
+  () => (name: string) =>
+    function FloorWindowStub(p: FloorWindow) {
+      return (
+        <div role="dialog" aria-label={name}>
+          <button onClick={() => p.onClose()}>Close</button>
+          <button onClick={() => p.onClose(true)}>Finish</button>
+          <button onClick={p.onRequestApproval}>Ask for approval</button>
+          <button onClick={p.onPack}>Pack</button>
+        </div>
+      );
+    },
+);
+
+vi.mock("@/modules/warehouse/components/picking/WmsPickingView", () => ({
+  default: floorWindow("Picking"),
+}));
+
+vi.mock("@/modules/warehouse/components/receiving/WmsReceivingView", () => ({
+  default: floorWindow("Receiving"),
 }));
 
 vi.mock("@/modules/warehouse/hooks/useDocuments", () => ({
@@ -210,14 +246,28 @@ function ShellWrapper({ children }: { children: ReactNode }) {
   );
 }
 
+/** The address as the reader sees it, and the way back from it. */
+function AddressBar() {
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <p data-testid="address">{pathname + search + hash}</p>
+      <button onClick={() => navigate(-1)}>Browser back</button>
+    </>
+  );
+}
+
 function pageTree(
   client: QueryClient,
   path: InitialEntry = "/warehouse/documents/doc-1",
 ) {
   return (
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter initialEntries={["/warehouse", path]} initialIndex={1}>
+        <AddressBar />
         <Routes>
+          <Route path="/warehouse" element={null} />
           <Route
             path="/warehouse/documents/:id"
             element={
@@ -2168,5 +2218,146 @@ describe("DocumentDetailPage", () => {
         screen.getAllByText((text) => text.includes(sentence)),
       ).toHaveLength(2);
     }
+  });
+});
+
+describe("DocumentDetailPage windows opened by the address", () => {
+  const PAGE = "/warehouse/documents/doc-1?from=todo";
+  const confirmed = (type: WarehouseDocument["type"]) =>
+    buildDocument({ type, status: "CONFIRMED" });
+  const address = () => screen.getByTestId("address").textContent;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    serveLocations([
+      { id: "loc-1", name: "Receiving" },
+      { id: "loc-2", name: "Staging Zone" },
+    ]);
+    showScanSession(undefined);
+    showDocument(buildDocument());
+    workflowMutations.requestApproval.mockImplementation(
+      (_payload: unknown, opts: { onSuccess: () => void }) => opts.onSuccess(),
+    );
+    vi.mocked(documentApprovalHooks.useRequestDocumentApproval).mockReturnValue(
+      {
+        mutate: workflowMutations.requestApproval,
+        isPending: false,
+      } as unknown as ReturnType<
+        typeof documentApprovalHooks.useRequestDocumentApproval
+      >,
+    );
+  });
+
+  it.each([
+    ["#edit", "Edit form", "Close", buildDocument()],
+    ["#receive", "Receiving", "Close", confirmed("IN")],
+    ["#receive", "Receiving", "Finish", confirmed("IN")],
+    ["#receive", "Receiving", "Ask for approval", confirmed("IN")],
+    ["#pick", "Picking", "Close", confirmed("OUT")],
+    ["#pick", "Picking", "Finish", confirmed("OUT")],
+    ["#pick", "Picking", "Ask for approval", confirmed("OUT")],
+  ] as const)(
+    "takes %s off the address when its window closes (%s: %s)",
+    async (hash, name, leaving, doc) => {
+      const user = userEvent.setup();
+      showDocument(doc);
+      await renderWithRoute(PAGE + hash);
+      const opened = screen.getByRole("dialog", { name });
+
+      await user.click(within(opened).getByRole("button", { name: leaving }));
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(address()).toBe(PAGE);
+
+      // The window left no entry of its own to come back to.
+      await user.click(screen.getByRole("button", { name: "Browser back" }));
+      expect(address()).toBe("/warehouse");
+    },
+  );
+
+  it("takes #execute off the address when its panel is closed", async () => {
+    const user = userEvent.setup();
+    showDocument(confirmed("IN"));
+    await renderWithRoute(`${PAGE}#execute`);
+    expect(
+      screen.getByRole("heading", { name: "Receive stock" }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(
+      screen.queryByRole("heading", { name: "Receive stock" }),
+    ).not.toBeInTheDocument();
+    expect(address()).toBe(PAGE);
+  });
+
+  it("takes #execute off the address once the document is posted", async () => {
+    const user = userEvent.setup();
+    workflowMutations.complete.mockImplementation(
+      (_payload: unknown, opts: { onSuccess: () => void }) => opts.onSuccess(),
+    );
+    showDocument(confirmed("IN"));
+    await renderWithRoute(`${PAGE}#execute`);
+
+    fireEvent.change(screen.getByLabelText("Executed quantity"), {
+      target: { value: "1" },
+    });
+    await user.click(
+      within(screen.getByTestId("action-bar")).getByRole("button", {
+        name: "Receive stock",
+      }),
+    );
+
+    expect(workflowMutations.complete).toHaveBeenCalled();
+    expect(address()).toBe(PAGE);
+  });
+
+  it("leaves the picking summary for the packing step's own hash", async () => {
+    const user = userEvent.setup();
+    showDocument(confirmed("OUT"));
+    await renderWithRoute("/warehouse/documents/doc-1#pick");
+
+    await user.click(screen.getByRole("button", { name: "Pack" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(address()).toBe("/warehouse/documents/doc-1#pack");
+  });
+
+  it("leaves another hash alone when a window opened from the page closes", async () => {
+    const user = userEvent.setup();
+    showDocument(confirmed("IN"));
+    await renderWithRoute(`${PAGE}#pack`);
+    await user.click(screen.getByRole("button", { name: "Scan receiving" }));
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(address()).toBe(`${PAGE}#pack`);
+  });
+
+  it("opens the edit form again from the rejection banner after closing it", async () => {
+    const user = userEvent.setup();
+    vi.mocked(documentApprovalHooks.useDocumentApproval).mockReturnValue({
+      data: rejectedRequest(),
+    } as unknown as ReturnType<
+      typeof documentApprovalHooks.useDocumentApproval
+    >);
+    await renderWithRoute();
+    const link = within(
+      screen.getByTestId("approval-rejected-banner"),
+    ).getByRole("link");
+
+    for (const press of ["first", "second"]) {
+      await user.click(link);
+      expect(
+        screen.getByRole("dialog", { name: "Edit form" }),
+        `the ${press} press`,
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    }
+
+    // Two visits to the form, and one press of Back still leaves the page.
+    await user.click(screen.getByRole("button", { name: "Browser back" }));
+    expect(address()).toBe("/warehouse");
   });
 });

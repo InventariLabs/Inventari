@@ -1,12 +1,9 @@
 """Name a document in a batch's trace: its number and the partner on it.
 
-Every receipt and delivery posts its movements under
-``reference_type='document'`` and the document's id; the trace in Core finds
-them by batch and asks here what each document is. The partner comes from the
-snapshot the document took when it was confirmed — the name and address the
-paper carries, which is what an inspector compares against — and, for a
-document confirmed before snapshots were taken, only as the partner's id,
-which Core reads from the partner record.
+Core's trace finds by batch the movements posted with
+``reference_type='document'`` and asks here what each document is. The partner is
+the snapshot taken at confirmation, the name and address on the paper that an
+inspector compares against; without a snapshot, only the partner's id.
 """
 
 from __future__ import annotations
@@ -26,8 +23,8 @@ from .models import Document
 class DocumentLotTraceSource(LotTraceSource):
     """The warehouse's documents, as a recall reads them."""
 
-    # The literal, not StockMoveReferenceType: a module does not import a
-    # core model. The value is StockMoveReferenceType.DOCUMENT's.
+    # StockMoveReferenceType.DOCUMENT's value: a module does not import a core
+    # model.
     reference_type = 'document'
 
     async def describe_async(

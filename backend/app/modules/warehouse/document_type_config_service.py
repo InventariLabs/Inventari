@@ -20,10 +20,7 @@ async def get_type_config(
 ) -> DocumentTypeConfig | None:
     """The organization's configuration for one document type, if it set one.
 
-       Read on the create path (defaults, partner requirement) and by the
-    numbering service. Until then the endpoints stored these settings
-       and nothing acted on them: the API accepted a configuration and the
-       documents ignored it.
+    Read on the create path (defaults, partner requirement) and by numbering.
     """
     result = await db.scalars(
         select(DocumentTypeConfig).where(

@@ -115,6 +115,13 @@ const RAW_ALLOWED: Array<{ file: string; matches: RegExp; why: string }> = [
     matches: /item\.uom\?\.category_name/,
     why: "the unit's category decides whether a weight row adds anything",
   },
+  {
+    // The unit's category again: records counted in different kinds of unit
+    // do not add up, so they are told apart by it.
+    file: "modules/inventory/lib/packs.ts",
+    matches: /record\.uom\?\.category_name/,
+    why: "the unit's category decides which records add up, nothing rendered",
+  },
 ];
 
 /** Whole files the raw scan has no opinion about, with the reason. */

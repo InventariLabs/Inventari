@@ -2,25 +2,13 @@
 /**
  * check-function-baseline.mjs
  *
- * A whole-file `complexity: "off"` does not say "this file is complex
- * enough already" — it says "nothing in this file is measured any more".
- * A baselined function could grow from 54 to 90 points for free, and a new
- * function added beside it was never measured at all. The file list was a
- * comment away from being the opposite of a gate.
+ * A whole-file `complexity: "off"` stops measuring everything in the file, so
+ * this is a ratchet: every function still over the limit has its frozen
+ * complexity in scripts/function-baseline.json. A plain run re-lints the relaxed
+ * files with the limit on and fails on any mismatch: growth, a new function over
+ * the limit, an unrecorded payoff, or an entry that silences nothing.
  *
- * This turns it into a ratchet with the numbers in it. Every function the
- * baseline still needs appears in scripts/function-baseline.json with its
- * frozen complexity; a plain run re-lints exactly the relaxed files with the
- * limit switched back on and refuses any mismatch, in either
- * direction. Growing a frozen function, adding a new one above the limit,
- * paying a debt without recording it, and leaving an entry that silences
- * nothing are four different messages and four ways to fail.
- *
- * `--write-baseline` is the only writer. It never invents an entry: it
- * snapshots the functions that are above the limit right now. So the only
- * way to freeze a new debt is to run it and commit the new numbers, where a
- * reviewer sees them as a one-line diff saying the gate covers less than it
- * did.
+ * `--write-baseline` is the only writer and records only current violations.
  *
  *   node scripts/check-function-baseline.mjs                  # check
  *   node scripts/check-function-baseline.mjs --write-baseline # snapshot now
@@ -35,11 +23,10 @@ const ROOT = resolve(import.meta.dirname, ".."); // frontend/
 const BASELINE_PATH = resolve(ROOT, "scripts/function-baseline.json");
 
 /**
- * The rule a function-level baseline covers. `blockName` is the `name` of the
- * whole-file override in eslint.config.js — the gate reads the file list from
- * there, so the two cannot drift apart silently: a file the config relaxes but
- * the baseline knows nothing about fails the run. A function's length in lines
- * is not measured: a line count forces splits by number, not by meaning.
+ * The rule the baseline covers. `blockName` is the `name` of the override in
+ * the config file eslint.config.js that lists the relaxed files, so one relaxed
+ * there but unknown here fails. A function's length in lines is deliberately not
+ * measured: a line count forces splits by number, not by meaning.
  */
 export const COMPLEXITY = {
   key: "complexity",
@@ -52,13 +39,9 @@ export const COMPLEXITY = {
 export const RULES = [COMPLEXITY];
 
 /**
- * From "Function 'StatsPage'" to "StatsPage".
- *
- * ESLint names a function by its declaration, and refuses to invent one for
- * an arrow assigned to a variable: those come through as the bare kind,
- * "Arrow function". Two of one kind in a file share a name — `compareRule`
- * compares their values as a multiset, so one growing still fails even when
- * the other shrank.
+ * "Function 'StatsPage'" to "StatsPage". ESLint names no arrow assigned to a
+ * variable, so those share "Arrow function"; `compareRule` compares same-named
+ * values as a multiset.
  */
 export function bareName(kind) {
   const quoted = /^(.*?) '(.+)'$/.exec(kind);
@@ -67,8 +50,7 @@ export function bareName(kind) {
 
 /**
  * ESLint results → `{ file: { function: [values] } }`, paths relative to the
- * frontend root and values sorted. Only messages of `rule` are read; any
- * other finding is some other gate's business.
+ * frontend root, values sorted; only messages of `rule`.
  */
 export function parseViolations(results, rule, root) {
   const snapshot = {};
@@ -93,9 +75,8 @@ export function parseViolations(results, rule, root) {
 }
 
 /**
- * One rule's measured snapshot against its frozen one. Returns the reasons
- * they differ, each naming the file, the function and which direction the
- * number moved.
+ * The reasons a measured snapshot differs from the frozen one, naming file,
+ * function and direction.
  */
 export function compareRule(label, measured, frozen) {
   const errors = [];
@@ -188,10 +169,8 @@ export function sortSnapshot(snapshot) {
 }
 
 /**
- * The whole-file overrides, with their `"off"` replaced by the limits the
- * main config sets. Read from the config itself rather than copied here, so
- * raising a limit in eslint.config.js raises the ratchet's ceiling with it —
- * there is no second number to forget.
+ * The overrides with `"off"` replaced by the main config's limits, read from the
+ * config so the two cannot drift.
  */
 function measureConfig(config) {
   const relaxed = new Map();

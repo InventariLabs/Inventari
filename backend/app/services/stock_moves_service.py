@@ -1,8 +1,6 @@
-"""StockMove service — explicit WMS stock movement records.
+"""StockMove service: explicit WMS stock movement records.
 
-Backs the public ``core_api.stock_moves`` namespace.  Read/write split:
-writes use ``db.add()`` + ``db.flush()`` only (no commit — the caller
-commits).  Reads are pure queries.
+Backs ``core_api.stock_moves``. Writes add and flush; the caller commits.
 """
 
 from __future__ import annotations
@@ -79,11 +77,8 @@ async def create_async(
 ) -> StockMoveDTO:
     """Async: create a single StockMove and return its DTO.
 
-    No ``db.commit()`` — the caller (router / module handler / a record's
-    own posting, ``_post_the_change_async``) is responsible for committing.
-    ``owner_id`` says whose goods moved — the organization's own when
-    None — and is the one contract every door's movement writes go
-    through, so the ledger can say whose goods left.
+    Does not commit; the caller does. ``owner_id`` says whose goods moved, None
+    being the organization's own.
     """
     if from_location_id is None and to_location_id is None:
         raise ContractViolationError(
@@ -134,10 +129,8 @@ async def record_async(
 ) -> None:
     """Write one movement of the ledger and hand nothing back.
 
-    ``create_async`` for a caller that has no use for the row it wrote, so
-    there is no read of it back: inside a posting the movement waits with the
-    posting's other appended rows and is written with them, one statement for
-    the lot.
+    No read-back: inside a posting the movement waits with the other appended
+    rows and is written with them in one statement. Does not commit.
     """
     if from_location_id is None and to_location_id is None:
         raise ContractViolationError(
@@ -220,20 +213,18 @@ async def list_by_template_async(
     return [StockMoveDTO.model_validate(r) for r in rows]
 
 
-#: Direction is not a column — it is the shape of the pair of locations.
-#: A row with no origin came in from outside, a row with no destination left,
-#: and a row with both moved between two of this organization's own places.
+#: Direction is not a column: no origin means in, no destination means out,
+#: both ends mean internal.
 DIRECTION_IN = 'in'
 DIRECTION_OUT = 'out'
 DIRECTION_INTERNAL = 'internal'
 
 
 def _moved_at() -> ColumnElement[Any]:
-    """When the goods moved, falling back to when the row was written.
+    """When the goods moved: ``completed_at``, else when the row was written.
 
-    ``completed_at`` is the date the movement belongs to, which is the one a
-    report has to cut on: a correction entered today for last week belongs to
-    last week. ``created_at`` only stands in for rows that never carried one.
+    Reports cut on this: a correction entered today for last week belongs to
+    last week.
     """
     return func.coalesce(StockMove.completed_at, StockMove.created_at)
 
@@ -241,14 +232,17 @@ def _moved_at() -> ColumnElement[Any]:
 def _not_a_correction() -> ColumnElement[bool]:
     """Keep a correction out of the two outside directions.
 
-    A quantity corrected up or down touches one shelf; its row carries the
-    shelf as the destination or the origin only because a movement needs at
-    least one end. It did not arrive from outside or leave to outside, so the
-    Received and Issued questions do not answer with it.
+    A correction touches one shelf, carried as origin or destination only
+    because a movement needs an end, so Received and Issued leave it out. A
+    file import's overwrite of a count says so in its reason, not its source.
     """
-    return or_(
-        StockMove.reference_type.is_(None),
-        StockMove.reference_type != StockMoveReferenceType.CORRECTION.value,
+    correction = StockMoveReferenceType.CORRECTION.value
+    return and_(
+        or_(
+            StockMove.reference_type.is_(None),
+            StockMove.reference_type != correction,
+        ),
+        or_(StockMove.reason.is_(None), StockMove.reason != correction),
     )
 
 
@@ -270,12 +264,10 @@ def _direction_condition(direction: str) -> ColumnElement[bool]:
 def _not_a_module_record(organization_id: UUID) -> ColumnElement[bool]:
     """Keep a move unless the records it belongs to are a module's.
 
-    A move that names its record (``item`` or ``import``) is judged by that
-    record, the way the lists judge it. Any other move carries only a
-    product, so the lists' rule is asked of the product: it stays as soon
-    as one record is ordinary, and a product with no record at all has
-    nothing a module could claim. Deleted records still count, or a
-    retired asset's history would resurface here.
+    A move naming its record (item or import) is judged by that record, as the
+    lists judge it. Any other is judged by its product: kept if one record is
+    ordinary or there is none. Deleted records still count, or a retired
+    asset's history would resurface here.
     """
     from app.core.module_ownership import unclaimed_by_a_module
     from app.core.module_scope import get_claimed_context_tags
@@ -317,9 +309,8 @@ async def _in_location(
 ) -> ColumnElement[bool]:
     """A movement that began or ended in the location or below it.
 
-    "Below it" is read as the tree stood at the movement's moment: goods put
-    on a shelf before it was physically carried elsewhere were in the
-    building it stood in then, whatever the tree says today.
+    "Below it" is the tree as it stood at the movement's moment: goods shelved
+    before a shelf was carried elsewhere were in the building it stood in then.
     """
     # Imported here: the relocation writes its movements through this module.
     from app.services.storage._relocation import subtree_epochs_async
@@ -341,9 +332,8 @@ async def _in_location(
     )
 
     def within(start: datetime | None, end: datetime | None) -> ColumnElement[bool]:
-        # A stretch ends at the move that closes it, and the row that move
-        # wrote is stamped with that very moment: it belongs to the place
-        # the location left as well as to the one it reached.
+        # The closing move's own row carries this very moment: it belongs to
+        # the place left as well as the one reached.
         before_end = (
             or_(moment < end, and_(is_a_relocation, moment == end))
             if end is not None
@@ -423,17 +413,12 @@ async def list_for_org_async(
 ) -> tuple[list[StockMoveDTO], int]:
     """One page of the movement ledger, newest first, plus the full count.
 
-    Every filter is optional and they compose. ``location_id`` answers for the
-    whole subtree below it, because a location is a tree and "what happened in
-    the warehouse" means its aisles too; a movement matches when either end of
-    it stands there.
+    Filters are optional and compose. ``location_id`` covers the whole subtree
+    and matches either end of a movement.
 
-    The next page is asked for with the last row of this one
-    (``after``: the date it sorts by and its id) rather than with a larger ``offset``:
-    the cost then stays the size of the page however deep the reader is. The
-    count is the whole answer to the filters, so a caller that already holds it
-    from the first page passes it back as ``known_total`` and the statement is
-    not run again.
+    Ask for the next page with ``after`` (the last row's sort date and id), not
+    a larger ``offset``, so the cost stays that of one page. A caller holding
+    the count passes it as ``known_total`` and it is not run again.
     """
     conditions = await _ledger_conditions(
         db,
@@ -472,8 +457,7 @@ async def list_for_org_async(
         return list(rows.all())
 
     if after is None:
-        # The id breaks ties so a page boundary never shows one row twice and
-        # hides another: two movements can share a completion instant.
+        # The id breaks ties: two movements can share a completion instant.
         page = await read([], [_moved_at().desc(), StockMove.id], limit)
     else:
         page = await read_page_after(
@@ -503,17 +487,15 @@ async def list_rows_for_org_async(
     known_total: int | None = None,
     count_up_to: int | None = None,
 ) -> tuple[list[StockMoveRowDTO], int]:
-    """The same page, read as sentences rather than as identifiers.
+    """The same page as :func:`list_for_org_async`, with names instead of ids.
 
-    Pages the same way as :func:`list_for_org_async`: by the last row seen.
-    ``count_up_to`` stops the count one row past it: a total above it means
-    the ledger holds more (``db_utils.LIST_COUNT_CAP``). Counting a month of
-    a large warehouse's movements on every first page was most of the page.
+    ``count_up_to`` stops the count one row past it: a total above it means the
+    ledger holds more (``db_utils.LIST_COUNT_CAP``), as counting a month of a
+    large warehouse was most of a page.
 
-    The names travel with the rows in one statement: resolving them per row
-    would cost five lookups a row, and a page holds up to five hundred. Every
-    join is an outer one — a movement need not have an origin, a batch or an
-    author, and a row missing one of those is still a row.
+    Names come in one statement, not five lookups a row on pages of up to five
+    hundred. Every join is outer: a movement need not have an origin, batch or
+    author.
     """
     conditions = await _ledger_conditions(
         db,
@@ -645,13 +627,10 @@ async def list_by_reference_async(
     limit: int = 200,
     offset: int = 0,
 ) -> list[StockMoveDTO]:
-    """Async: list moves linked to one source (e.g. a document_id).
+    """Async: moves linked to one source (e.g. a document), newest first.
 
-    Useful for traceability: "show every StockMove produced by receipt
-    document X" or "show every move attributed to adjustment Y". Newest
-    first; the id breaks a tie between moves posted in the same instant so
-    that a page boundary never repeats or skips one. Pair it with
-    :func:`count_by_reference_async` for the true total.
+    The id breaks ties so a page boundary never repeats or skips a move. See
+    :func:`count_by_reference_async` for the total.
     """
     rows = await db.scalars(
         select(StockMove)
@@ -694,16 +673,11 @@ async def posted_groups_async(
 ) -> list[StockMovePostedGroupDTO]:
     """Every group of stock one source filled, and when it last filled it.
 
-    Unlike :func:`list_by_reference_async` this is not a page. A caller
-    asking whether the stock a document posted has since been used has to
-    see every group it filled: a finite sample of the newest movements drops
-    the oldest group whole, and the oldest goods are the ones most likely to
-    have moved on since. The grouping is done in the statement, so the
-    complete answer costs one row per group rather than one per movement.
+    Not a page: a caller asking whether posted stock has been used must see
+    every group, and a sample of the newest movements drops the oldest goods,
+    the likeliest to have moved on. Grouped in the statement.
 
-    Only movements that landed somewhere and stand are read: an issue has no
-    destination, so it took stock off a shelf rather than filling one, and a
-    movement that is not ``done`` never landed at all.
+    Only ``done`` movements with a destination are read; others filled nothing.
     """
     rows = await db.execute(
         select(
@@ -753,20 +727,13 @@ async def any_departure_async(
 ) -> bool:
     """Whether stock left one group after *since*, other than excluded moves.
 
-    One question the document correction path asks before it undoes a
-    posted line: the line still says ten, but has anything taken those
-    goods off the shelf since? Answers for one product, one batch and one
-    owner — ``lot_id`` and ``owner_id`` compare null-safely, because "no
-    batch" is a group of its own. *from_location_id* narrows the answer to
-    one shelf; omitted, it asks across every shelf the goods may have moved
-    to. ``transfers_are_departures`` says whether a movement between two of
-    the organization's own shelves counts as a use: document corrections
-    count it, and a caller that treats a transfer as a move rather than a use
-    passes ``False``. ``excluded_reference_ids`` names the documents that
-    restate the original (its corrections and returns), whose movements are
-    not a use of the stock. ``since`` compares the moment the row was recorded,
-    which is the moment the goods landed and the clock the document's own
-    arithmetic runs on.
+    Asked before a document correction undoes a posted line. A group is one
+    product, batch and owner (``lot_id`` and ``owner_id`` compare null-safely).
+    *from_location_id* narrows to one shelf; omitted, every shelf.
+    ``transfers_are_departures`` False does not count a move between the
+    organization's own shelves as a use. ``excluded_reference_ids`` names the
+    documents restating the original (corrections, returns). ``since`` compares
+    the moment the row was recorded.
     """
     conditions: list[ColumnElement[bool]] = [
         StockMove.organization_id == organization_id,
@@ -803,15 +770,14 @@ async def any_departure_from_groups_async(
 ) -> bool:
     """Whether stock left any of *groups* after the group last filled, bar excluded moves.
 
-    :func:`any_departure_async` for many groups in one statement: a document of
-    two hundred lines filled two hundred groups, and asking them one by one was
-    two hundred round trips for one yes or no.
+    :func:`any_departure_async` for many groups in one statement, not a round
+    trip per line of a document.
     """
     if not groups:
         return False
-    # One array per column, unnested side by side: a VALUES list of bound
-    # parameters reaches the database untyped, and a group without a batch or
-    # an owner would make its column ``text``.
+    # One array per column, unnested side by side: a VALUES list reaches the
+    # database untyped, and a column of nulls (no batch, no owner) would be
+    # ``text``.
     wanted = (
         func.unnest(
             bindparam('products', [g.product_template_id for g in groups], ARRAY(Uuid)),
@@ -859,12 +825,7 @@ async def list_recent_async(
     *,
     limit: int = 200,
 ) -> list[StockMoveDTO]:
-    """Async: list the most recent moves across the org, newest first.
-
-    No product or source filter — used for dashboards and recent-activity
-    views.  Use ``list_by_template_async`` or ``list_by_reference_async``
-    for filtered reads.
-    """
+    """Async: the most recent moves across the organization, newest first."""
     rows = await db.scalars(
         select(StockMove)
         .where(StockMove.organization_id == organization_id)
@@ -897,33 +858,23 @@ async def list_receipts_for_aging_async(
 ) -> list[StockAgeEntryDTO]:
     """Per-receipt aging entries for a product, net of what has left.
 
-    Each entry corresponds to one StockMove that represents an
-    *incoming* movement (from_location_id IS NULL — external
-    receipt).  ``days_in_stock`` is computed from the movement's
-    business date against ``as_of`` (defaults to now) so reports can be
-    back-dated for testing or for a specific cutoff. Issues consume the
-    receipts oldest business date first, so the buckets' sum is the
-    stock a reader can still count — not everything that ever arrived.
+    A receipt is a movement with no origin. ``days_in_stock`` runs from its
+    business date to ``as_of`` (now by default). Issues consume receipts oldest
+    business date first, so the sum is stock that can still be counted.
 
-    The netting happens in the query, and ``limit`` (``None``: no limit)
-    counts only the receipts that still stand, oldest first. The issues are netted off
-    the receipts before the limit is applied, so a product with more receipts
-    than that keeps the newest ones — the very stock still on the shelf.
+    ``limit`` (None: no limit) counts only receipts still standing, oldest
+    first; issues are netted off before it applies.
     """
     if as_of is None:
         as_of = datetime.now(UTC)
 
-    # The age follows the movement's business date — the same
-    # coalesce(completed_at, created_at) the ledger itself sorts by. A
-    # booking typed days after the goods arrived would make the stock
-    # look younger than it is.
+    # The business date, as the ledger sorts by: a booking typed days late
+    # would make the stock look younger than it is.
     business_date = _moved_at()
     age_expr = func.extract('epoch', as_of - business_date) / literal_column('86400')
 
-    # Issues consume the receipts, oldest business date first, so the
-    # buckets say what is still on the shelf: ten received, four later
-    # dispatched; the buckets must not still age all ten, or their sum would never
-    # tie back to the stock a reader could count.
+    # Issues consume receipts oldest first: ten received and four dispatched
+    # must not still age ten.
     out_total = await db.scalar(
         select(func.coalesce(func.sum(StockMove.quantity), 0)).where(
             StockMove.organization_id == organization_id,
@@ -935,9 +886,8 @@ async def list_receipts_for_aging_async(
     )
     consumed = literal(Decimal(str(out_total or 0)), Numeric())
 
-    # What every receipt up to and including this one brought in. A receipt
-    # whose running total does not pass what left has been consumed whole;
-    # the first one past it gives up only the part the issues reached.
+    # A receipt whose running total does not pass what left is consumed whole;
+    # the first past it gives up only the part the issues reached.
     received_so_far = func.sum(StockMove.quantity).over(
         order_by=(business_date.asc(), StockMove.id.asc())
     )
@@ -957,9 +907,8 @@ async def list_receipts_for_aging_async(
             StockMove.product_template_id == product_template_id,
             StockMove.from_location_id.is_(None),
             StockMove.state == 'done',
-            # A report about a past day sees the receipts of that day and
-            # before, as it sees the issues: a later one would read 0 days
-            # old and change the report as the warehouse kept receiving.
+            # A past-day report sees only receipts of that day and before, as
+            # with issues, or it would change as the warehouse kept receiving.
             business_date <= as_of,
         )
         .subquery('receipts')
@@ -996,13 +945,8 @@ async def aggregate_aging_buckets_async(
     as_of: datetime | None = None,
     buckets: tuple[tuple[str, int, int | None], ...] = DEFAULT_AGE_BUCKETS,
 ) -> list[StockAgeBucketDTO]:
-    """Aggregate aging entries into user-defined buckets.
-
-    Default buckets: 0-30, 31-60, 61-90, 91-180, 180+ days.
-    Open-ended upper bound is ``max_days=None``.
-    """
-    # Every receipt still standing: a bucket that missed some would no
-    # longer tie back to the shelf.
+    """Aggregate aging entries into buckets; ``max_days`` None is open-ended."""
+    # Every receipt standing, or the buckets would not tie back to the shelf.
     entries = await list_receipts_for_aging_async(
         db,
         organization_id,
@@ -1038,9 +982,8 @@ def _in_bucket(days: int, min_d: int, max_d: int | None) -> bool:
     return days <= max_d
 
 
-#: Column order of the exported sheet, read by somebody who has never seen
-#: the application: what moved, how much, from where to where, and on whose
-#: authority.
+#: Column order of the exported sheet: what moved, how much, from and to where,
+#: on whose authority.
 _EXPORT_COLUMNS = [
     'When',
     'Product',
@@ -1061,14 +1004,11 @@ _EXPORT_COLUMNS = [
 def rows_to_export_frame(rows: list[StockMoveRowDTO], tz: tzinfo) -> Any:
     """The ledger as a table a spreadsheet can open.
 
-    Quantities go out as numbers, not strings: the first thing anyone does
-    with this file is sum a column. Dates go out as dates for the same
-    reason. The reference is the raw id — Core cannot name a document
-    without importing the module that owns one, and an id at least joins.
+    Quantities and dates go out typed, so they can be summed and sorted. The
+    reference is the raw id, as Core cannot name a module's document.
 
-    Timestamps are converted to the organization's own clock and stripped of
-    their offset: Excel refuses an aware datetime outright, and a sheet in
-    UTC would disagree with every screen the reader compares it against.
+    Timestamps are the organization's clock without offset: Excel refuses an
+    aware datetime, and UTC would disagree with every screen.
     """
     import pandas as pd
 

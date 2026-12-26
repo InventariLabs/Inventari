@@ -1,13 +1,4 @@
-"""Row-pipeline helpers for document import.
-
-Split out of :mod:`document_import_service` to keep that module focused on the
-public import entry points (``analyze_*`` / ``parse_*`` / ``import_*``). The
-helpers here turn a single DataFrame row into a :class:`DocumentLine`,
-resolving UoM symbols and ProductTemplate barcodes along the way.
-
-They are re-imported by ``document_import_service`` and consumed by
-``import_lines_from_dataframe``; not part of the module's public API.
-"""
+"""Turn one DataFrame row of a document import into a ``DocumentLine``."""
 
 from __future__ import annotations
 
@@ -34,12 +25,11 @@ _NAME_LIMIT = 255
 
 
 def _extract_string(row: pd.Series, col_name: str | None) -> str | None:
-    """Read a string column value as the reader typed it, or None when blank.
+    """A string cell as typed, or None when blank.
 
-    Through the shared cell reader: a blank in a column pandas made numeric
-    is NaN, not None, and ``str()`` of it is the word "nan" — which then
-    passed for a product name, a barcode and a lot. A whole float goes back
-    to its digits, so a barcode column with one blank keeps its barcodes.
+    Through the shared cell reader: ``str()`` of a NaN is "nan", which would pass
+    for a name, a barcode or a lot; a whole float goes back to its digits, so
+    barcodes survive.
     """
     if not col_name:
         return None
@@ -54,17 +44,11 @@ def _extract_decimal(
     default: Decimal | None = None,
     money: bool = False,
 ) -> Decimal | None:
-    """Read a decimal column value, or ``default`` when the cell is blank.
+    """A decimal cell, or ``default`` when blank.
 
-    A cell that holds something other than a number refuses the row and
-    names the column and the cell. The default fills in only a blank cell, never
-    a value that is not a number: "abc" in the quantity column does not import as
-    1, and "tanio" in the price column does not import as no price. An opening
-    balance built on such a guess would be wrong in a way nobody is told about.
-
-    The refusal is a translated one: the screen showing it writes the row
-    number in the reader's language, and the rest of the line stays in that
-    language too.
+    A cell that is not a number refuses the row, naming column and cell: a guess
+    would put a wrong figure into an opening balance unnoticed. The refusal is a
+    translated one, so the whole line is in the reader's language.
     """
     if not col_name:
         return default
@@ -80,12 +64,10 @@ def _extract_decimal(
 
 
 def _extract_date(row: pd.Series, col_name: str | None, sheet: SheetColumns) -> Any:
-    """Read a date column value the way its column writes dates, or refuse the cell.
+    """A date cell, read as its column writes dates; blank is None.
 
-    A blank cell is no date; a cell that holds something else than a date
-    refuses the row and names the column and the cell, as the product
-    import does — an expiry term that vanished would leave the row imported
-    with no expiry and nobody told.
+    Anything else refuses the row, naming column and cell: a dropped expiry would
+    go unnoticed.
     """
     if not col_name:
         return None
@@ -105,10 +87,7 @@ def _extract_date(row: pd.Series, col_name: str | None, sheet: SheetColumns) -> 
 async def _resolve_template_for_barcode(
     db: AsyncSession, org_id: UUID, barcode: str | None
 ) -> tuple[UUID | None, dict[str, Any] | None, UUID | None]:
-    """Return (template_id, product_snapshot, template_uom_id) for a matching barcode.
-
-    Returns (None, None, None) when no barcode is supplied or no template matches.
-    """
+    """``(template_id, product_snapshot, uom_id)`` of the barcode's product, or Nones."""
     if not barcode:
         return None, None, None
     from app.core.barcode import normalize_barcode
@@ -154,10 +133,8 @@ async def _resolve_template(
 ) -> tuple[UUID | None, dict[str, Any] | None, UUID | None]:
     """The product a row names: by barcode, then by SKU, then by its exact name.
 
-    A sheet kept outside this app rarely carries barcodes; it carries the
-    company's own codes and the names people use. Matching stopped at the
-    barcode, so every such row imported as "unmatched" and, once posted,
-    reached the shelf without a product, a movement or a cost layer.
+    Sheets kept elsewhere rarely carry barcodes, and a row left unmatched would
+    post with no product, movement or cost layer.
     """
     found = await _resolve_template_for_barcode(db, org_id, barcode)
     if found[0] is not None:
@@ -169,8 +146,8 @@ async def _resolve_template(
             template = await _ranked_exact(db, org_id, sku, field='sku')
         if template is not None:
             return template.id, _snapshot_of(template), template.uom_id
-        # The app calls the barcode "Product code", so a column headed
-        # "code" is read as the SKU and may hold barcodes all the same.
+        # The app calls the barcode "Product code", so a column headed "code" is
+        # read as the SKU and may hold barcodes.
         found = await _resolve_template_for_barcode(db, org_id, sku)
         if found[0] is not None:
             return found
@@ -205,25 +182,22 @@ async def _build_document_line(
     *,
     allow_negative_quantity: bool = False,
 ) -> tuple[DocumentLine, bool]:
-    """Build one DocumentLine from a row. Returns (line, matched_template).
+    """One ``DocumentLine`` from a row, and whether a product matched.
 
-    Raises ``ValueError`` when the row cannot become a line — no name, or a
-    cell that is not the number its column promises — so the caller reports
-    the row instead of skipping it in silence.
-    ``matched_template`` is True when a ProductTemplate was resolved.
+    Raises ``ValueError`` when the row cannot be a line (no name, not a number),
+    so the caller reports the row instead of skipping it.
     """
     barcode = _extract_string(row, column_mapping.get('barcode'))
     sku = _extract_string(row, column_mapping.get('sku'))
-    # A sheet kept by code alone ("code,quantity") has no name column; the
-    # code names the row until the catalogue says what the product is called.
+    # A "code,quantity" sheet has no name column: the code names the row until
+    # the catalogue says what the product is called.
     given_name = _extract_string(row, column_mapping.get('name'))
     name = given_name or sku or barcode
     if not name:
         raise ServiceRejectionError('import_line_name_missing')
     if len(name) > _NAME_LIMIT:
-        # The line and the product stub it may found share one name column.
-        # Left to the driver, the row is a truncation error the reader sees
-        # as "an internal error" and cannot correct.
+        # The line and a new product stub share this column; the driver's
+        # truncation error would reach the reader as "an internal error".
         source = 'name' if given_name else 'sku' if sku else 'barcode'
         raise ServiceRejectionError(
             'import_column_too_long',
@@ -235,21 +209,15 @@ async def _build_document_line(
     quantity = _extract_decimal(
         row, column_mapping.get('quantity'), sheet, default=Decimal('1')
     )
-    # The same question the form's own field asks. ``DocumentLineCreate``
-    # declares ``expected_quantity`` as ``Field(gt=0)``, and the field on
-    # screen carries a ``min`` from its unit — so a line of -5 was only ever
-    # reachable through this door. Whether a type may hold one at all is the
-    # type's own business (``document_types.allows_negative_quantity``): a
-    # correction's lines are deltas, everywhere else they are amounts that
-    # "Plan" and "received X of Y" add up.
+    # As the form asks: only a type whose lines are deltas (a correction) may
+    # hold a quantity of zero or less.
     if not allow_negative_quantity and quantity is not None and quantity <= 0:
         raise ServiceRejectionError(
             'import_quantity_not_positive',
             column=column_mapping.get('quantity'),
             value=quantity,
         )
-    # Through the same cell reader as the other columns: the resolver takes
-    # text, and a blank in a numeric column arrives as NaN.
+    # The cell reader again: the resolver takes text, and a numeric blank is NaN.
     uom_id = await uom_resolver.resolve(
         _extract_string(row, column_mapping.get('uom_symbol'))
     )

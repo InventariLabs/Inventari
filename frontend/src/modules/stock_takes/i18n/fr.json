@@ -55,7 +55,8 @@
     "closedLocations": "Emplacements clôturés",
     "closedEmpty": "Vide",
     "closedCounted": "Clôturé",
-    "closedByAt": "{{name}}, {{at}}"
+    "closedByAt": "{{name}}, {{at}}",
+    "away": "Hors de l’emplacement"
   },
   "empty": {
     "title": "Aucun inventaire",
@@ -132,6 +133,32 @@
     "countAgainFor": "Recompter : {{name}}",
     "reasonNeeded": "Motif à indiquer"
   },
+  "away": {
+    "outWith": "Remis à {{name}}",
+    "picked": "{{quantity}} prélevé(s) pour {{documents}}, plus ici",
+    "pickedAdded": "{{quantity}} prélevé(s) pour {{documents}}, ajouté(s) à votre comptage",
+    "heldAdded": "{{quantity}} réservé(s) pour {{documents}}, ajouté(s) à votre comptage",
+    "heldCounted": "{{quantity}} réservé(s) pour {{documents}}, inclus dans votre comptage",
+    "question": "{{quantity}} réservé(s) pour {{documents}}. Les avez-vous comptés ?",
+    "questionFor": "Marchandise réservée pour un document : {{name}}",
+    "yes": "Oui, comptés",
+    "yesFor": "Oui, comptés : {{name}}",
+    "no": "Non, pas comptés",
+    "noFor": "Non, pas comptés : {{name}}",
+    "change": "Modifier la réponse",
+    "changeFor": "Modifier la réponse : {{name}}"
+  },
+  "heldAtClose": {
+    "title": "Où est la marchandise réservée ?",
+    "message": "{{location}} n'est pas encore clôturé. Des documents y réservent de la marchandise qui manque dans votre comptage :",
+    "row": "{{name}} : {{quantity}} pour {{documents}}",
+    "where": "Marchandise réservée",
+    "setAside": "Mise de côté",
+    "setAsideMeans": "Elle reste en stock et n'est pas un manque.",
+    "notSetAside": "Pas mise de côté",
+    "notSetAsideMeans": "Ce qui manque dans votre comptage est un manque dans le rapport.",
+    "differs": "Si la réponse diffère selon les produits, annulez et répondez sur chaque ligne."
+  },
   "actions": {
     "cancel": "Annuler",
     "complete": "Terminer l'inventaire",
@@ -142,6 +169,7 @@
       "title": "Terminer l'inventaire",
       "confirmLabel": "Terminer",
       "noDifference": "Aucun nombre compté ne diffère du système : clôturer ne modifie aucun stock. Vous ne pourrez plus modifier les articles comptés ensuite.",
+      "nothingCounted": "La liste est vide : aucun produit n'a été compté à cet emplacement. N'y a-t-il vraiment rien ici ? Terminez seulement si l'emplacement est vide ; vous ne pourrez plus ajouter de produits à cet inventaire ensuite.",
       "message_one": "Terminer cet inventaire remplace le stock d'un produit par le nombre compté. Les lignes comptées ne pourront plus être modifiées.",
       "message_other": "Terminer cet inventaire remplace le stock de {{count}} produits par les nombres comptés. Les lignes comptées ne pourront plus être modifiées.",
       "unsaved_one": "Une ligne a une quantité, un motif ou une note non enregistrés ; ils seront perdus.",

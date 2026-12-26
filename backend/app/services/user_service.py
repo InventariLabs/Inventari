@@ -18,12 +18,7 @@ class UserService:
     async def get_users_by_ids_async(
         db: AsyncSession, user_ids: list[UUID]
     ) -> list[User]:
-        """Batch-load users by id list. Returns empty list for empty input.
-
-        Use for enrichment paths that reference many users (e.g. approval
-        requests with N decisions each having an approver). Avoids the
-        N+1 query pattern of calling ``get_by_id_model_async`` per id.
-        """
+        """Batch-load users by id, so enriching a list is not one query each."""
         if not user_ids:
             return []
         result = await db.scalars(select(User).where(User.id.in_(user_ids)))
@@ -111,7 +106,6 @@ class UserService:
     async def get_first_by_created_at_async(
         db: AsyncSession, organization_id: UUID | None = None
     ) -> User | None:
-        """Async variant for async callers."""
         query = select(User).where(User.is_assistant.is_(False))
         if organization_id is not None:
             query = query.where(User.organization_id == organization_id)
@@ -132,7 +126,6 @@ class UserService:
     async def get_by_id_in_org_async(
         db: AsyncSession, user_id: UUID, organization_id: UUID
     ) -> User | None:
-        """Async: get a user by id within a specific organization."""
         result = await db.scalar(
             select(User).where(
                 User.id == user_id,
@@ -143,12 +136,10 @@ class UserService:
 
     @staticmethod
     async def get_by_id_model_async(db: AsyncSession, user_id: UUID) -> User | None:
-        """Async: get the raw User model by id.
+        """Get the raw User model by id, NOT scoped by organization.
 
-        Intentionally NOT scoped by organization_id — used for JWT
-        subject→User resolution where the org is not yet known (it is
-        resolved *from* the user record).  All org-scoped reads must use
-        ``get_by_id_async`` or ``get_users_async`` instead.
+        For JWT subject→User resolution, where the organization is only known
+        from the user record. Org-scoped reads use ``get_by_id_in_org_async``.
         """
         result = await db.scalar(select(User).where(User.id == user_id))
         return result
@@ -163,11 +154,7 @@ class UserService:
 
     @staticmethod
     async def list_all_with_organization_async(db: AsyncSession) -> list[User]:
-        """List all users with the organization relationship eagerly loaded.
-
-        Returns SQLAlchemy ``User`` ORM objects so callers can use
-        ``UserSchema`` (``from_attributes=True``). Ordered by email.
-        """
+        """All users but assistants, by email, with the organization loaded."""
         from sqlalchemy.orm import joinedload
 
         result = await db.execute(

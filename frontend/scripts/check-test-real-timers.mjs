@@ -2,24 +2,21 @@
 /**
  * check-test-real-timers.mjs
  *
- * A unit test that sleeps for a guessed number of milliseconds costs that time
- * on every run and still fails on a machine slower than the guess. This counts
- * the waits on a real timer in unit-test code:
+ * A unit test that sleeps a guessed time costs it on every run and still fails
+ * on a slower machine. Counted in unit-test code:
  *
  * - `new Promise(…)` whose executor sets a timer with a delay;
  * - msw's `delay()`, a delay of its own or a number of milliseconds;
  * - the timers of `node:timers/promises` with a delay.
  *
- * A delay of zero is a turn of the event loop, not a wait, and is not counted
- * (`nextTurn` in `src/test/time.ts`). Wait for what the test is about instead:
- * `findBy…` / `waitFor`, `settle()`, `fakeClock()` with `passTime()`, or
- * `gate()`, all from there.
+ * A zero delay is a turn of the event loop, not a wait (`nextTurn` in
+ * `src/test/time.ts`). Wait for what the test is about instead: `findBy…` /
+ * `waitFor`, `settle()`, `fakeClock()` with `passTime()`, or `gate()`, all from
+ * there.
  *
- * A ratchet, not a ban: each file's waits are recorded in
- * `test-real-timers-baseline.json`; a file's count may fall, never rise, and a
- * new file starts at none. A test that hides a sleep where the count does not
- * look (a delay in a helper it calls, a polling loop on the clock) is for the
- * reviewer to catch.
+ * A ratchet: per-file counts in `test-real-timers-baseline.json` may fall, never
+ * rise, and a new file starts at none. A sleep the count does not see (a helper,
+ * a polling loop on the clock) is for the reviewer to catch.
  *
  * Modes:
  *   node check-test-real-timers.mjs --baseline         # exit 1 where a file grew

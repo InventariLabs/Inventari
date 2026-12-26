@@ -1,11 +1,8 @@
 """The strip above the work board: this week's work, counted from the records.
 
-Nothing is typed in for these numbers. A delivery's first scan opens a
-receiving session and its posting stamps the document, so the time between
-them is how long goods stood on the dock; a dispatch carries the day it was
-raised and the moment it was posted, so whether it left the same day is read
-off the document. The week is the organization's own, Monday to now, on its
-own clock.
+Dock-to-stock runs from a receiving session's first scan to the document's
+posting; same-day shipping compares a dispatch's creation with its posting. The
+week is Monday to now on the organization's clock.
 """
 
 from __future__ import annotations

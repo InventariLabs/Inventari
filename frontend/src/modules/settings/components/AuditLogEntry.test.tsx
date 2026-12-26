@@ -383,3 +383,17 @@ describe("AuditActor — a customer acting through the order link", () => {
     expect(screen.queryByText("Unknown user")).toBeNull();
   });
 });
+
+describe("AuditDetail — a record an import wrote", () => {
+  it("says which file the change came from", () => {
+    renderDetail({
+      ...quantityRow({ import: { file: "monday.xlsx" } }),
+      reason: null,
+    });
+
+    expect(
+      screen.getByText("From the import of monday.xlsx"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("—")).not.toBeInTheDocument();
+  });
+});

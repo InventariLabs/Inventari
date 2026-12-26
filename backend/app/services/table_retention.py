@@ -2,13 +2,10 @@
 """How long the tables that would otherwise only grow keep their rows.
 
 One daily run, one window per kind of row (``docs/SCALING.md`` lists every
-growing table and why the others keep everything). Only rows that have finished
-their work qualify: an event the relay has not published and mail still on its
-way stay however old they are.
-
-The windows apply to the whole installation. These rows are the system's own
-bookkeeping, not something an organization decides about, unlike its webhook
-log or its archive.
+growing table). Only rows that have finished their work qualify: an unpublished
+event and mail still on its way stay however old they are. The windows apply to
+the whole installation, not per organization: these rows are the system's own
+bookkeeping.
 """
 
 from collections.abc import Awaitable, Callable
@@ -46,13 +43,11 @@ def _days_before_now(days: int) -> datetime:
 async def _delete_in_batches(
     db: AsyncSession, model: Any, *conditions: ColumnElement[bool]
 ) -> int:
-    """Delete the matching rows a slice at a time, each slice committed.
+    """Delete the matching rows in slices, committing each.
 
-    The first run on an established install meets years of rows, and one
-    statement over all of them would be one long transaction. ``SKIP LOCKED``
-    keeps two nodes from waiting on each other when the scheduler has no Redis
-    lock to hold the tick to one of them; what one of them skips, the next run
-    takes.
+    Years of rows in one statement would be one long transaction. ``SKIP
+    LOCKED`` keeps two nodes from waiting on each other when no Redis lock holds
+    the tick to one of them; what one skips, the next run takes.
     """
     deleted = 0
     while True:
@@ -77,8 +72,8 @@ async def _delete_in_batches(
 async def purge_published_outbox(db: AsyncSession) -> int:
     """Delete outbox rows published before the window.
 
-    A published row has reached the stream and nothing reads it again; the
-    window only leaves room to look at what was sent recently.
+    Nothing reads a published row again; the window only leaves a recent look
+    at what was sent.
     """
     cutoff = _days_before_now(settings.EVENT_OUTBOX_RETENTION_DAYS)
     return await _delete_in_batches(db, EventOutbox, EventOutbox.published_at < cutoff)
@@ -87,8 +82,8 @@ async def purge_published_outbox(db: AsyncSession) -> int:
 async def purge_finished_email_jobs(db: AsyncSession) -> int:
     """Delete mail that was sent or gave up, once it is past the window.
 
-    Counted from ``created_at``, the one date every row has. The queue retries
-    for minutes, so it is as good as the date the mail finished.
+    Counted from ``created_at``, the one date every row has; retries take only
+    minutes.
     """
     cutoff = _days_before_now(settings.EMAIL_JOB_RETENTION_DAYS)
     return await _delete_in_batches(
@@ -116,9 +111,9 @@ async def purge_old_notifications(db: AsyncSession) -> int:
 async def purge_old_export_jobs(db: AsyncSession) -> int:
     """Delete export jobs a day after they started, each with its workbook.
 
-    A workbook is a copy of an organization's catalogue: it is kept long
-    enough to be fetched, not for good. The files go first; one already gone
-    (another node took it on the same tick) is no reason to keep the row.
+    A workbook is a copy of the catalogue, kept only long enough to be fetched.
+    Files go first; one already gone (another node on the same tick) does not
+    keep the row.
     """
     started_before = datetime.now(UTC) - EXPORT_KEPT_FOR
     paths = await db.scalars(
@@ -138,9 +133,9 @@ async def purge_old_export_jobs(db: AsyncSession) -> int:
 async def purge_old_import_jobs(db: AsyncSession) -> int:
     """Delete import jobs a week after they last moved, each with its answer.
 
-    The age is the last report, not the start: a running import reports every
-    batch, so a job that has been still for the whole window is finished, or
-    belongs to a worker that is gone and still reads "running".
+    Aged from the last report, not the start: a running import reports every
+    batch, so a job still for the whole window is finished or its worker is
+    gone, even if it reads "running".
     """
     still_since = datetime.now(UTC) - IMPORT_KEPT_FOR
     return await _delete_in_batches(

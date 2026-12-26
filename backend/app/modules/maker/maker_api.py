@@ -475,8 +475,9 @@ class MakerAPI:
         Composed in *lang*, allergens in capitals, from the formula the runs
         that filled the batch *lot_id* used, else from the product's default
         (``labelling.compose_for_label_async``). None for a product nobody
-        makes, for a batch two formulas filled, and while the module is off,
-        when nobody looks after the formula.
+        makes, for a batch two formulas filled, for a formula with an ingredient
+        it has no line for, and while the module is off, when nobody looks after
+        the formula.
         """
         if not await core_api.organizations.is_module_enabled_async(
             db, organization_id, 'maker'

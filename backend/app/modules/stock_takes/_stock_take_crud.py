@@ -30,6 +30,15 @@ from app.core.module_sdk import is_open_remainder
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
+from ._away import (
+    Answer,
+    is_new_count,
+    out_record_ids_async,
+    out_uncounted_async,
+    refuse_unanswered,
+    settle_async,
+    unanswered,
+)
 from .models import (
     StockTake,
     StockTakeClosedLocation,
@@ -66,6 +75,11 @@ UNSET: Final = _Unset()
 def sent_or_unset(dto: Any, field: str) -> Any:
     """*dto*'s ``field``, or ``UNSET`` when the payload did not carry the key."""
     return getattr(dto, field) if field in dto.model_fields_set else UNSET
+
+
+def progress_percent(counted: int, to_count: int) -> float:
+    """How far a count of *to_count* rows is, in percent."""
+    return counted / to_count * 100 if to_count > 0 else 0.0
 
 
 def record_counting_pass(
@@ -132,17 +146,7 @@ def apply_item_count(
     if not isinstance(lot_id, _Unset):
         stock_take_item.lot_id = lot_id
 
-    if stock_take_item.system_quantity is not None and counted_quantity is not None:
-        diff = abs(counted_quantity - stock_take_item.system_quantity)
-        if tolerance_percent is not None and stock_take_item.system_quantity != 0:
-            threshold = abs(stock_take_item.system_quantity) * tolerance_percent / 100
-            stock_take_item.is_discrepancy = 1 if diff > threshold else 0
-        else:
-            stock_take_item.is_discrepancy = 1 if diff > 0 else 0
-        # Counted away from its record's shelf: a difference of place, whatever
-        # the quantity says.
-        if stock_take_item.expected_location_id is not None:
-            stock_take_item.is_discrepancy = 1
+    stock_take_item.flag_discrepancy(tolerance_percent)
 
 
 async def get_stock_take_item_or_404(
@@ -216,6 +220,7 @@ async def list_stock_takes_filtered(
         counts = {
             row[0]: (row[1] or 0, row[2] or 0, row[3] or 0) for row in agg_rows.all()
         }
+    out = await out_uncounted_async(db, org_id, stock_takes)
 
     rows: list[dict[str, Any]] = []
     for st in stock_takes:
@@ -227,10 +232,9 @@ async def list_stock_takes_filtered(
         d['location_id'] = d.pop('storage_location_id')
         d['location_name'] = st.storage_location.name if st.storage_location else None
         d['started_by_name'] = st.user.full_name or st.user.email if st.user else None
-        d['progress_percent'] = (
-            d['counted_items_count'] / d['items_count'] * 100
-            if d['items_count']
-            else 0.0
+        d['out_items_count'] = out[st.id]
+        d['progress_percent'] = progress_percent(
+            d['counted_items_count'], d['items_count'] - out[st.id]
         )
         rows.append(d)
     return rows, total
@@ -493,6 +497,7 @@ async def count_item_and_commit(
         db, stock_take_item, count_data.counted_quantity, organization_id
     )
     await refuse_references_of_another_organization(db, count_data, organization_id)
+    new_count = is_new_count(stock_take_item, count_data.counted_quantity)
     record_counting_pass(stock_take_item, count_data.counted_quantity, user_id)
     # Read before the count overwrites them: the entry shows what it replaced.
     old_counted = stock_take_item.counted_quantity
@@ -507,6 +512,13 @@ async def count_item_and_commit(
         discrepancy_reason_code=sent_or_unset(count_data, 'discrepancy_reason_code'),
         assignee_id=sent_or_unset(count_data, 'assignee_id'),
         lot_id=sent_or_unset(count_data, 'lot_id'),
+    )
+    await settle_async(
+        db,
+        organization_id,
+        stock_take_item.stock_take_id,
+        {stock_take_item.id: Answer(new_count, count_data.held_counted)},
+        tolerance_percent,
     )
     # The row and its count are always named; the replaced number, the reason and
     # the notes only when they changed, so a save of a reason alone does not read
@@ -562,6 +574,7 @@ async def bulk_count_items_and_commit(
     )
     by_id = {sti.id: sti for sti in result.scalars().all()}
     updated: list[StockTakeItem] = []
+    answers: dict[UUID, Answer] = {}
     for update_data in items_update:
         if update_data.item_id is None:
             raise ServiceRejectionError('stock_take_bulk_item_id_required')
@@ -574,6 +587,10 @@ async def bulk_count_items_and_commit(
         )
         await refuse_references_of_another_organization(
             db, update_data, organization_id
+        )
+        answers[target.id] = Answer(
+            is_new_count(target, update_data.counted_quantity),
+            update_data.held_counted,
         )
         record_counting_pass(target, update_data.counted_quantity, user_id)
         apply_item_count(
@@ -590,6 +607,7 @@ async def bulk_count_items_and_commit(
             lot_id=sent_or_unset(update_data, 'lot_id'),
         )
         updated.append(target)
+    await settle_async(db, organization_id, stock_take_id, answers, tolerance_percent)
     await core_api.audit_log.log_action_async(
         db,
         organization_id=organization_id,
@@ -612,14 +630,21 @@ async def close_location(
     stock_take: StockTake,
     location_id: UUID,
     user_id: UUID,
+    *,
+    held_counted: bool | None = None,
 ) -> ShelfClosed:
     """Close *location_id*: every row still uncounted there is counted as zero.
 
-    The zero is the closer's own count, so the report shows a shortage and
-    finalization posts it. With no row, or every row at zero, the shelf is
-    confirmed empty. The closure is kept so the report can say who looked at
-    which shelf; a shelf counted further after being closed is closed by the
-    later look. Shelves below are not included: each is closed on its own.
+    Except an asset that is out: nobody expects to find it here, so its row is
+    left as it is. The zero is the closer's own count, so the report shows a
+    shortage and finalization posts it. Goods held for a document are part of
+    that shortage only if *held_counted* says so: with a row waiting for that
+    answer and none given, the close is refused and nothing is written.
+
+    With no row, or every row at zero, the shelf is confirmed empty. The
+    closure is kept so the report can say who looked at which shelf; a shelf
+    counted further after being closed is closed by the later look. Shelves
+    below are not included: each is closed on its own.
     """
     lang = get_current_lang()
     _tree_ids, _family_ids, paths = await get_storage_tree(
@@ -647,15 +672,40 @@ async def close_location(
         .scalars()
         .all()
     )
-    counted_as_zero = 0
+    uncounted = [row for row in rows if row.counted_quantity is None]
+    out = await out_record_ids_async(
+        db, stock_take.organization_id, [row.item_id for row in uncounted]
+    )
+    missing = {row.id for row in uncounted if row.item_id not in out}
     for row in rows:
-        if row.counted_quantity is not None:
-            continue
-        record_counting_pass(row, Decimal('0'), user_id)
-        apply_item_count(
-            row, Decimal('0'), tolerance_percent=stock_take.tolerance_percent
+        if row.id in missing:
+            record_counting_pass(row, Decimal('0'), user_id)
+            apply_item_count(
+                row, Decimal('0'), tolerance_percent=stock_take.tolerance_percent
+            )
+
+    async def settle(answers: dict[UUID, Answer]) -> list[StockTakeItem]:
+        return await settle_async(
+            db,
+            stock_take.organization_id,
+            stock_take.id,
+            answers,
+            stock_take.tolerance_percent,
         )
-        counted_as_zero += 1
+
+    counted = await settle(
+        {
+            row.id: Answer(new_count=row.id in missing)
+            for row in rows
+            if row.counted_quantity is not None
+        }
+    )
+    waiting = unanswered(counted)
+    if held_counted is None:
+        refuse_unanswered(waiting, 'stock_take_close_held_unanswered')
+    else:
+        await settle({row.id: Answer(held_counted=held_counted) for row, _ in waiting})
+    counted_as_zero = len(missing)
 
     closure = (
         (
@@ -675,7 +725,9 @@ async def close_location(
         )
         db.add(closure)
     closure.path = paths[location_id]
-    closure.empty = all(row.counted_quantity == 0 for row in rows)
+    closure.empty = all(
+        row.counted_quantity == 0 for row in rows if row.item_id not in out
+    )
     closure.closed_by = user_id
     closure.closed_at = datetime.now(UTC)
     # A shelf found empty leaves no number behind; this entry is the trace that
@@ -833,6 +885,14 @@ async def add_surplus_item(
     )
     _count_on(surplus, item, counted_on, counted_quantity, paths)
     db.add(surplus)
+    await db.flush()
+    await settle_async(
+        db,
+        org_id,
+        stock_take_id,
+        {surplus.id: Answer(new_count=True)},
+        stock_take.tolerance_percent,
+    )
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -907,6 +967,14 @@ async def _the_row_counted_where_found(
     closing the count moves the record, and the report shows both sides.
     """
     _count_on(row, record, shelf_id, counted_quantity, paths)
+    await db.flush()
+    await settle_async(
+        db,
+        stock_take.organization_id,
+        stock_take.id,
+        {row.id: Answer(new_count=True)},
+        stock_take.tolerance_percent,
+    )
     await core_api.audit_log.log_action_async(
         db,
         organization_id=stock_take.organization_id,
