@@ -373,6 +373,19 @@ says what the release does rather than what changed since them.
   production order, a document line, a document type's defaults and a label batch
   such a place. An equipment model took such a category, and an attestation such
   a place or category.
+- An organization that shows just one module can leave that view in **Settings →
+  Workspace mode** also when the module is no longer offered there, such as
+  Stock Takes. The screen named other modules to switch on and had no way out.
+
+### Removed
+
+- Shopping Lists is no longer offered under **Show just one module** in
+  **Settings → Workspace mode**, nor under **Which module?** at the first run:
+  it is an add-on to other work. The module itself is unchanged, and Recipes
+  shown alone still opens the shopping list in the background. An organization
+  that shows only Shopping Lists keeps working, now without the products,
+  locations and categories tabs beside its lists; an administrator leaves that
+  view in Workspace mode, and the other modules come back.
 
 ## v0.15.0 - 2026-12-24
 
