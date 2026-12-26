@@ -26,7 +26,10 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { QueryError } from "@/components/ui/QueryResult";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { ListControlBar } from "@/components/ui/ListControlBar";
+import {
+  ListControlBar,
+  type ListControlBarSearchProps,
+} from "@/components/ui/ListControlBar";
 import {
   useCreateStorageHierarchy,
   useUpdateStorage,
@@ -212,6 +215,41 @@ function ArchivedLocationsLink() {
         {t("locations:archived.title")}
       </Link>
     </div>
+  );
+}
+
+/** The search above the locations: the phone's list top or the desktop bar. */
+function LocationListControls({
+  search,
+  isPhone,
+  unanswered,
+  needle,
+  found,
+}: {
+  search: ListControlBarSearchProps;
+  isPhone: boolean;
+  /** The list is loading or failed, so there is nothing to count. */
+  unanswered: boolean;
+  needle: string;
+  found: number;
+}) {
+  const { t } = useTranslation(["equipment", "locations", "common"]);
+  if (!isPhone) {
+    return (
+      <ListControlBar
+        search={search}
+        resultCount={needle ? found : undefined}
+      />
+    );
+  }
+  return (
+    <PhoneListTop
+      search={search}
+      summary={
+        unanswered ? undefined : t("locationsPage.count", { count: found })
+      }
+      sortLabel={t("list.sort.name")}
+    />
   );
 }
 
@@ -438,23 +476,15 @@ export default function EquipmentLocationsPage() {
       )}
 
       {/* List */}
-      {(locations.length > 0 || needle) &&
-        (isPhone ? (
-          <PhoneListTop
-            search={searchField}
-            summary={
-              isError || isLoading
-                ? undefined
-                : t("locationsPage.count", { count: found })
-            }
-            sortLabel={t("list.sort.name")}
-          />
-        ) : (
-          <ListControlBar
-            search={searchField}
-            resultCount={needle ? found : undefined}
-          />
-        ))}
+      {(locations.length > 0 || needle) && (
+        <LocationListControls
+          search={searchField}
+          isPhone={isPhone}
+          unanswered={isError || isLoading}
+          needle={needle}
+          found={found}
+        />
+      )}
 
       {isError ? (
         <QueryError error={error} onRetry={() => refetch()} />
