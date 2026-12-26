@@ -2,12 +2,14 @@ import { useState } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
+  createBrowserRouter,
   createMemoryRouter,
   Outlet,
   RouterProvider,
   useNavigate,
+  useSearchParams,
 } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/Dialog";
 import { DiscardDraftDialog } from "@/components/ui/DiscardDraftDialog";
 import { Sheet } from "@/components/ui/Sheet";
@@ -227,5 +229,110 @@ describe("BackButtonGuard", () => {
     });
     expect(sheet("Filters")).toBeNull();
     expect(path()).toBe("/page");
+  });
+});
+
+function Filters() {
+  const [open, setOpen] = useState(false);
+  const [, setParams] = useSearchParams();
+  return (
+    <>
+      <button onClick={() => setOpen(true)}>Open filters</button>
+      <Sheet open={open} onClose={() => setOpen(false)} aria-label="Filters">
+        <button onClick={() => setParams({ only: "new" }, { replace: true })}>
+          Only new
+        </button>
+      </Sheet>
+    </>
+  );
+}
+
+/** A page loaded by its address: nothing of the application is behind it. */
+describe("BackButtonGuard on the first history entry", () => {
+  let router: ReturnType<typeof createBrowserRouter>;
+
+  function load(page: React.ReactNode) {
+    // What the tab showed before; reaching it means the application was left.
+    window.history.pushState(null, "", "/outside");
+    window.history.pushState(null, "", "/page");
+    // The shared setup pins `window.location`; the router needs the address
+    // the history is really at.
+    const tab = {
+      get location() {
+        return new URL(document.URL);
+      },
+      history: window.history,
+      document,
+      addEventListener: window.addEventListener.bind(window),
+      removeEventListener: window.removeEventListener.bind(window),
+    } as unknown as Window;
+    router = createBrowserRouter(
+      [
+        { path: "/outside", element: <p>Outside</p> },
+        {
+          path: "/page",
+          element: (
+            <>
+              <BackButtonGuard />
+              {page}
+            </>
+          ),
+        },
+      ],
+      { window: tab },
+    );
+    render(<RouterProvider router={markOwnPops(router)} />);
+    const back = () => act(async () => window.history.back());
+    return { user: userEvent.setup(), back, router };
+  }
+
+  const at = (address: string) =>
+    waitFor(() =>
+      expect(document.URL.replace(/^https?:\/\/[^/]+/, "")).toBe(address),
+    );
+
+  afterEach(() => {
+    router.dispose();
+    window.history.replaceState(null, "");
+  });
+
+  it("asks about typed text, then closes only the sheet", async () => {
+    const { user, back } = load(<PlainSheet name="Partner" />);
+    await user.click(screen.getByRole("button", { name: "Open Partner" }));
+    await user.type(screen.getByLabelText("Partner text"), "Bakery");
+
+    await back();
+    await waitFor(() => expect(question()).not.toBeNull());
+    await at("/page");
+    await user.click(
+      screen.getAllByRole("button", { name: /discard/i }).at(-1)!,
+    );
+    await waitFor(() => expect(sheet("Partner")).toBeNull());
+
+    // One press now leaves, as it did before the sheet was opened.
+    await back();
+    await at("/outside");
+  });
+
+  it("closes a dialog that was open when the page loaded", async () => {
+    const { back } = load(<RadixForm />);
+    await back();
+    await waitFor(() => expect(sheet("Radix")).toBeNull());
+    await at("/page");
+  });
+
+  it("does not take the browser anywhere else after a filter changed the address", async () => {
+    const { user, back, router } = load(<Filters />);
+    await user.click(screen.getByRole("button", { name: "Open filters" }));
+    await user.click(screen.getByRole("button", { name: "Only new" }));
+    const go = vi.spyOn(window.history, "go");
+
+    await back();
+    await waitFor(() => expect(sheet("Filters")).toBeNull());
+    await at("/page?only=new");
+    await waitFor(() => expect(router.state.location.search).toBe("?only=new"));
+    // `go(0)` is a reload.
+    expect(go).not.toHaveBeenCalled();
+    go.mockRestore();
   });
 });

@@ -195,3 +195,10 @@ export function hasListboxOpen(): boolean {
 export function hasAlertDialogOpen(): boolean {
   return document.querySelector('[role="alertdialog"]') !== null;
 }
+
+/** Whether any sheet, dialog or question is on the screen. */
+export function hasOverlayOpen(): boolean {
+  return (
+    document.querySelector('[role="dialog"], [role="alertdialog"]') !== null
+  );
+}

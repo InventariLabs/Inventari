@@ -10,8 +10,10 @@ import {
   getTopmostLayer,
   hasAlertDialogOpen,
   hasListboxOpen,
+  hasOverlayOpen,
   hasPopperLayerOpen,
 } from "@/components/ui/overlayStack";
+import { useSheetEntry } from "@/components/shell/useSheetEntry";
 import { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
 import { takeOwnPop } from "@/lib/ownPops";
 import { useFormGuardStore } from "@/store/formGuardStore";
@@ -20,9 +22,6 @@ type Field = HTMLInputElement | HTMLTextAreaElement;
 
 const isField = (target: unknown): target is Field =>
   target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
-
-const overlayOpen = () =>
-  document.querySelector('[role="dialog"], [role="alertdialog"]') !== null;
 
 /** Escape, sent the way a keyboard would: every layer already answers to it. */
 function pressEscape(): void {
@@ -58,6 +57,10 @@ export function BackButtonGuard() {
   /** What each field held when it was first focused. */
   const found = useRef(new WeakMap<Field, string>());
 
+  /** What a press does to the overlays, as of the latest render. */
+  const act = useRef({ closeTopmost: () => {}, guardNavigate });
+  const stepOnSheetEntry = useSheetEntry();
+
   useEffect(() => {
     const remember = ({ target }: FocusEvent) => {
       if (isField(target) && !found.current.has(target)) {
@@ -72,13 +75,14 @@ export function BackButtonGuard() {
     useCallback<BlockerFunction>(
       ({ currentLocation, nextLocation, historyAction }) => {
         if (historyAction !== "POP" || takeOwnPop()) return false;
-        if (overlayOpen()) return true;
+        if (stepOnSheetEntry(() => act.current.closeTopmost())) return false;
+        if (hasOverlayOpen()) return true;
         return (
           useFormGuardStore.getState().dirtyForm !== null &&
           currentLocation.pathname !== nextLocation.pathname
         );
       },
-      [],
+      [stepOnSheetEntry],
     ),
   );
 
@@ -103,7 +107,6 @@ export function BackButtonGuard() {
     }
   };
 
-  const act = useRef({ closeTopmost, guardNavigate });
   useEffect(() => {
     act.current = { closeTopmost, guardNavigate };
   });
@@ -112,7 +115,7 @@ export function BackButtonGuard() {
     if (blocker.state !== "blocked") return;
     // The router is stepping forward again; nothing may move before it has.
     return onceOnEntry(key, () => {
-      if (overlayOpen()) {
+      if (hasOverlayOpen()) {
         blocker.reset();
         act.current.closeTopmost();
       } else {

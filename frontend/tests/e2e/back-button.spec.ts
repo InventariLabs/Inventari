@@ -67,4 +67,27 @@ test.describe("Back button on a phone", () => {
     await expect(sheet).toBeHidden();
     await expect(page).toHaveURL(/\/partners$/);
   });
+
+  test("keeps a page loaded by its address under its sheet", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    await page.goto("/launcher");
+    // A second load: nothing of the application is behind this page.
+    await page.goto("/partners");
+    await page.getByRole("button", { name: "New", exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: "New partner" });
+    await sheet.getByRole("textbox", { name: /^Name/ }).fill("Testing Bakery");
+
+    await page.goBack();
+    const question = page.getByRole("alertdialog");
+    await expect(question).toBeVisible();
+    await expect(page).toHaveURL(/\/partners$/);
+    await question.getByRole("button", { name: "Discard" }).click();
+    await expect(sheet).toBeHidden();
+
+    // One press leaves the page, as before the sheet was opened.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/launcher$/);
+  });
 });
