@@ -372,6 +372,120 @@ describe("inspections — recording", () => {
   );
 });
 
+describe("inspections — several passed at once", () => {
+  const out = (id: string, over: Record<string, unknown> = {}) =>
+    term(id, { status: "OUT_OF_USE", failed: true, ...over });
+  const otherPlan = { plan_id: "plan-2", plan_name: "Fire" };
+
+  /** The due list holds `listed`; asked about assets, it answers for those. */
+  function serveRegister(
+    listed: ReturnType<typeof term>[],
+    unlisted: ReturnType<typeof term>[] = [],
+  ) {
+    const register = { rows: [...listed, ...unlisted] };
+    server.use(
+      http.get("/api/v1/equipment/inspections/terms", ({ request }) => {
+        const query = new URL(request.url).searchParams;
+        termQueries.push(query);
+        const ids = query.getAll("item_id");
+        const items = ids.length
+          ? register.rows.filter((row) => ids.includes(row.item_id))
+          : listed;
+        return HttpResponse.json({
+          ...onePage(items),
+          counts: { all: items.length, overdue: 1, soon: 1, later: 0 },
+        });
+      }),
+    );
+    return register;
+  }
+
+  async function recordAllPassed() {
+    renderPage();
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Select All" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Record inspection" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(
+      within(dialog).getByRole("radio", { name: "Passed" }),
+    );
+    return dialog;
+  }
+
+  const named = async (dialog: HTMLElement) =>
+    within(await within(dialog).findByTestId("returning-assets"))
+      .getAllByRole("listitem")
+      .map((row) => row.textContent);
+
+  it("names the assets that come back, told apart, and not one held out by another plan", async () => {
+    const twin = { item_name: "Switch" };
+    serveRegister(
+      [
+        out("a", { ...twin, serial_number: "SN-1" }),
+        term("b", { ...twin, serial_number: "SN-2" }),
+        out("c", { ...twin, serial_number: "SN-3" }),
+        out("d", { ...twin, serial_number: "SN-4" }),
+        out("d", { ...twin, serial_number: "SN-4", ...otherPlan }),
+      ],
+      [out("c", { ...twin, serial_number: "SN-3", ...otherPlan })],
+    );
+    const dialog = await recordAllPassed();
+
+    expect(await named(dialog)).toEqual(["Switch · SN-1", "Switch · SN-4"]);
+    expect(
+      within(dialog).getByText("Saving brings 2 assets back into use"),
+    ).toBeInTheDocument();
+    expect(termQueries.at(-1)?.getAll("item_id")).toEqual(["a", "c", "d"]);
+
+    await userEvent.click(
+      within(dialog).getByRole("radio", { name: "Failed" }),
+    );
+    expect(
+      within(dialog).queryByTestId("returning-assets"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("leaves out an asset that failed after the day of the pass", async () => {
+    serveRegister([out("a"), out("b", { due_date: "2999-01-01" })]);
+    const dialog = await recordAllPassed();
+
+    expect(await named(dialog)).toEqual(["Boiler a"]);
+  });
+
+  it("drops an asset already back once part of the batch is saved", async () => {
+    const register = serveRegister([out("a"), out("b")]);
+    serveRecords(() => {
+      register.rows = [term("a"), out("b")];
+      return {
+        success_count: 1,
+        errors: [{ item_id: "b", plan_id: "plan-1", error: "Busy" }],
+      };
+    });
+    const dialog = await recordAllPassed();
+    expect(await named(dialog)).toEqual(["Boiler a", "Boiler b"]);
+
+    await save(dialog);
+
+    await waitFor(async () =>
+      expect(await named(dialog)).toEqual(["Boiler b"]),
+    );
+  });
+
+  it("neither asks nor says anything when every asset is in use", async () => {
+    serveRegister(TERMS);
+    const dialog = await recordAllPassed();
+
+    expect(within(dialog).getByTestId("next-due")).toBeInTheDocument();
+    expect(
+      within(dialog).queryByTestId("returning-assets"),
+    ).not.toBeInTheDocument();
+    expect(termQueries.some((query) => query.has("item_id"))).toBe(false);
+  });
+});
+
 describe("inspections — a new plan", () => {
   it("names what is missing, then saves a plan for a category", async () => {
     let body: Record<string, unknown> | null = null;

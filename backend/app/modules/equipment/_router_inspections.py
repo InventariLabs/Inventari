@@ -35,7 +35,9 @@ router = APIRouter()
 async def list_inspection_terms(
     search: str | None = Query(None, max_length=200),
     category_id: UUID | None = None,
-    item_id: UUID | None = None,
+    item_id: list[UUID] | None = Query(
+        None, max_length=100, description='Only these assets; repeatable'
+    ),
     bucket: InspectionBucket | None = None,
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
@@ -48,7 +50,7 @@ async def list_inspection_terms(
         org_id,
         search=search,
         category_id=category_id,
-        item_id=item_id,
+        item_ids=item_id,
         bucket=bucket,
         limit=limit,
         offset=offset,

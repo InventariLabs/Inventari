@@ -111,7 +111,69 @@ function ReturnToUse({ term }: { term: InspectionTerm }) {
   );
 }
 
-/** What saving will do: the next dates, or the assets it takes out of use. */
+/**
+ * Of several terms, the assets that come back into use: every failure standing
+ * against them is ticked, and the pass is not dated before it.
+ */
+function ReturningAssets({
+  terms,
+  performedAt,
+}: {
+  terms: readonly InspectionTerm[];
+  performedAt: string;
+}) {
+  const { t } = useTranslation("equipment");
+  const { asset } = useTermName(terms);
+  const outOfUse = [
+    ...new Set(
+      terms
+        .filter((term) => term.status === "OUT_OF_USE")
+        .map((term) => term.item_id),
+    ),
+  ].sort();
+  // A failed term always counts as overdue.
+  const { data } = useInspectionTerms(
+    { item_id: outOfUse, bucket: "overdue", limit: 500 },
+    outOfUse.length > 0,
+  );
+  if (!data || outOfUse.length === 0) return null;
+
+  // Read from the answer, not from the ticked rows: after a partial save the
+  // assets already back have no failure left in it.
+  const failures = data.items.filter((row) => row.failed);
+  const ticked = new Set(terms.map(entryKey));
+  const held = new Set(
+    failures
+      .filter((row) => !ticked.has(entryKey(row)) || performedAt < row.due_date)
+      .map((row) => row.item_id),
+  );
+  const returning = new Map(
+    failures
+      .filter((row) => !held.has(row.item_id))
+      .map((row) => [row.item_id, asset(row)]),
+  );
+  if (returning.size === 0) return null;
+  return (
+    <div
+      role="status"
+      data-testid="returning-assets"
+      className="rounded-xl bg-surface-raised px-4 py-3"
+    >
+      <p className="text-sm font-semibold text-on">
+        {t("inspections.assets_return_to_use", { count: returning.size })}
+      </p>
+      <ul className="mt-1 space-y-0.5">
+        {[...returning].map(([id, name]) => (
+          <li key={id} className="break-words text-xs text-on-secondary">
+            {name}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** What saving will do: the next dates and the assets back in use, or those taken out. */
 export function RecordOutcomeNotes({
   terms,
   failed,
@@ -138,6 +200,9 @@ export function RecordOutcomeNotes({
   }
   return (
     <>
+      {performedAt && terms.length > 1 && (
+        <ReturningAssets terms={terms} performedAt={performedAt} />
+      )}
       {performedAt && <NextDates terms={terms} performedAt={performedAt} />}
       {terms.length === 1 && terms[0].status === "OUT_OF_USE" && (
         <ReturnToUse term={terms[0]} />

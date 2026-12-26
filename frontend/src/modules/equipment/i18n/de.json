@@ -1076,6 +1076,8 @@
     "comes_back_other": "Ausleihen und Buchen sind erst wieder möglich, wenn eine bestandene Prüfung erfasst ist.",
     "performed_by": "Durchgeführt von",
     "returns_to_use": "Mit dem Speichern ist das Gerät wieder in Betrieb.",
+    "assets_return_to_use_one": "Mit dem Speichern ist {{count}} Gerät wieder in Betrieb",
+    "assets_return_to_use_other": "Mit dem Speichern sind {{count}} Geräte wieder in Betrieb",
     "stays_out": "Das Gerät bleibt außer Betrieb: Der Plan „{{plan}}“ ist noch nicht bestanden.",
     "days_overdue_one": "{{count}} Tag überfällig",
     "days_overdue_other": "{{count}} Tage überfällig",

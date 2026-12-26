@@ -1076,6 +1076,8 @@
     "comes_back_other": "They cannot be handed out or booked until a passing inspection is recorded.",
     "performed_by": "Performed by",
     "returns_to_use": "Saving brings the asset back into use.",
+    "assets_return_to_use_one": "Saving brings {{count}} asset back into use",
+    "assets_return_to_use_other": "Saving brings {{count}} assets back into use",
     "stays_out": "The asset stays out of use: the plan \"{{plan}}\" is still failed.",
     "days_overdue_one": "{{count}} day overdue",
     "days_overdue_other": "{{count}} days overdue",

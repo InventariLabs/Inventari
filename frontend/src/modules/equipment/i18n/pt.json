@@ -1081,6 +1081,8 @@
     "comes_back_other": "Não poderão ser entregues nem reservados até que se registre uma revisão aprovada.",
     "performed_by": "Realizado por",
     "returns_to_use": "Ao salvar, o equipamento volta ao uso.",
+    "assets_return_to_use_one": "Ao salvar, {{count}} equipamento volta ao uso",
+    "assets_return_to_use_other": "Ao salvar, {{count}} equipamentos voltam ao uso",
     "stays_out": "O equipamento continua fora de uso: o plano \"{{plan}}\" ainda está reprovado.",
     "days_overdue_one": "{{count}} dia de atraso",
     "days_overdue_other": "{{count}} dias de atraso",

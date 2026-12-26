@@ -97,13 +97,13 @@ async def list_terms_async(
     *,
     search: str | None,
     category_id: UUID | None,
-    item_id: UUID | None,
+    item_ids: list[UUID] | None,
     bucket: str | None,
     limit: int,
     offset: int,
 ) -> InspectionTermPage:
     today = await core_api.organizations.today_async(db, org_id)
-    terms = await load_terms_async(db, org_id, item_ids=[item_id] if item_id else None)
+    terms = await load_terms_async(db, org_id, item_ids=item_ids)
     if category_id is not None:
         terms = [t for t in terms if t.item.category_id == category_id]
     if search:

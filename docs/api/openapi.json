@@ -5928,15 +5928,21 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string",
-                  "format": "uuid"
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "maxItems": 100
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "Only these assets; repeatable",
               "title": "Item Id"
-            }
+            },
+            "description": "Only these assets; repeatable"
           },
           {
             "name": "bucket",

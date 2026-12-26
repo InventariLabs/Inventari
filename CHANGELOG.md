@@ -28,6 +28,73 @@ under each release's tag:
   switches it off.
 - An assistant connected over MCP prepares a goods receipt from a supplier's
   delivery note or invoice, and a person approves, corrects or rejects it.
+- For a module: `@/modules/inventory/moduleApi` exports `useCountsAsFood`
+  and, for many products at once, `useFoodRule`, which answer whether a product
+  counts as food by the rule the product form asks an expiry date by;
+  `core_api.items.filing_by_template_async` answers where each product's
+  records are filed and stand; and a product's label facts, and the unchecked
+  ingredients of a recipe's label, list in `used_in` the same for everything
+  made from the product.
+- `@/module-sdk` exports `typedDecimal`, which reads a number typed into a
+  text box the way the reader's language writes it, and `readSessionJson` and
+  `writeSessionJson`, which remember a value for the browser tab.
+- Equipment has **Inspections**: plans that repeat every few months, for one
+  asset or a whole category, a list of what is overdue and coming up, and a
+  record of each inspection with its result, cost, performer, note and file.
+  Several assets can be recorded from one visit. A failed inspection takes the
+  asset **Out of Use**: it cannot be checked out or booked until a passing one
+  is recorded. Recording several as passed names, before you save, the assets
+  that come back into use. Administrators are reminded ahead of a date and when
+  it is overdue.
+- A shipment with Hermes links to the parcel's tracking page without any setup.
+- Assistants: an account for an AI agent or an automation, with its own name,
+  what it may do and its own keys, and no e-mail or password. With the API Keys
+  module on, an administrator adds one under **Settings → General → People**,
+  switches it off with one press, and history and the audit log name it, marked
+  as an assistant. It can never be an administrator, approve or reject. What it
+  may hold is a fixed list, so a permission a module brings is closed to it
+  until listed.
+- An assistant prepares a goods receipt from a supplier's delivery note or
+  invoice, through the new MCP tool `prepare_receipt`, and a person decides
+  about it. The document page says who prepared it and takes one answer for
+  the whole receipt: approve, correct, or reject with a reason, which the
+  assistant can read back. A line it could not match to a product is marked
+  for you, and the same supplier document prepared twice is one receipt. Where
+  an approval workflow for documents is active, the receipt waits for its
+  approver.
+- The customer's page behind an Order link says from which day a product that
+  is not in stock can come: the first planned batch or open purchase that
+  nobody was promised yet. Without one it stays "on order". A confirmed line
+  that waits for goods says when they are due.
+- The customer downloads the order confirmation from their page once the order
+  is confirmed, and a packing slip for each shipment sent out in packages. A
+  note you wrote on the order stays off their copy of the confirmation.
+- The printed order confirmation carries the customer's Order link as a QR
+  code, so the paper leads back to their page. A packing slip never does,
+  because it travels with the parcel. Whoever holds the confirmation can order
+  in the customer's name. Another module adds its own block to the printout
+  with `sales_api.register_confirmation_print_block`.
+- The first setup of **Equipment & Warehouse** offers Sales and Order link. A
+  module ticked there brings what it needs, and its row says so before you
+  tick it: Order link also turns on Sales. A module that a ticked one needs
+  stays on and names the one that needs it, so a new organization no longer
+  starts with Purchase Orders on and Warehouse off.
+- The public demo has a **Write to us** window, opened from the strip above
+  every screen. It gives contact@inventari.app with a button that copies it,
+  says what to write so that we can help, and opens your mail program; the app
+  itself sends and stores nothing. The strip's two links to GitHub Discussions
+  are now one.
+- In a home organization a new order asks only for the customer, what and how
+  many, at what price, for when, collected or delivered, and a note, in plain
+  words. The rest is under **More details**, whose line names every value it
+  holds, such as the customer's days to pay. The delivery address appears when
+  you choose delivery, and an order that is collected is saved without one.
+- A price typed on an order for a product that has none can be kept as the
+  product's price with one button under the line. Only people who may set
+  prices see it, and it never changes a price that exists.
+- The search box finds an order by its number and by the customer's name.
+- The installer names where to write when something is unclear or does not
+  work, at the end of an installation and of an update.
 
 ### Changed
 
