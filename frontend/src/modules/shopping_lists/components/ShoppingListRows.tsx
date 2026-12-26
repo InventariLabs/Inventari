@@ -5,6 +5,7 @@ import { useMoney } from "@/hooks/useMoney";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { AddRow, LineRow, RecordFrame } from "@/module-sdk";
 import { useShoppingNote } from "@/modules/shopping_lists/hooks/useShoppingNote";
+import { tickId } from "@/modules/shopping_lists/hooks/useTickFocus";
 import type { ShoppingListItem } from "@/modules/shopping_lists/types/shopping";
 import { cn } from "@/lib/utils";
 import { formatQuantityValue } from "@/utils/formatters";
@@ -53,6 +54,7 @@ function Tick({
   }
   return (
     <Button
+      id={tickId(item.id)}
       data-testid="purchase-checkbox"
       type="button"
       size="icon"

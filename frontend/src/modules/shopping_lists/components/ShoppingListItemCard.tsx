@@ -5,6 +5,7 @@ import Button from "@/components/ui/Button";
 import { useMoney } from "@/hooks/useMoney";
 import { formatQuantityValue } from "@/utils/formatters";
 import { useShoppingNote } from "@/modules/shopping_lists/hooks/useShoppingNote";
+import { tickId } from "@/modules/shopping_lists/hooks/useTickFocus";
 import { unitLabel } from "@/lib/i18nHelpers";
 
 interface ShoppingListItemCardProps {
@@ -49,6 +50,7 @@ export function ShoppingListItemCard({
       <div className="flex items-center p-4 gap-4">
         {canWrite ? (
           <Button
+            id={tickId(item.id)}
             data-testid="purchase-checkbox"
             size="icon"
             variant={item.is_purchased ? "default" : "outline"}
