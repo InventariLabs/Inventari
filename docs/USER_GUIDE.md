@@ -403,7 +403,10 @@ would have your browser tell that server what you scanned — so add your own in
   it shows what the file holds, what it would create and what stays in Grocy
   — recipes, chores, pictures, barcodes Grocy counts as a whole pack, whatever
   is switched off in Grocy and the like. A product keeps all its other
-  barcodes, except one that a different product here already has. Every batch of stock becomes a record with its
+  barcodes, except one that a different product here already has. A product
+  whose barcode is already on one here is added to that one, whatever the two
+  are called; where the names differ, the pair is listed before the move and
+  in its summary, so that a wrong barcode can be corrected first. Every batch of stock becomes a record with its
   best-before date, price, purchase date, shelf, store and opened mark, and
   each product keeps Grocy's default days sealed, after opening and frozen
   (only the days after thawing stay behind);

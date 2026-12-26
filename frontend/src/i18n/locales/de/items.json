@@ -250,6 +250,8 @@
       "newLocations": "Orte: {{names}}",
       "newCategories": "Kategorien: {{names}}",
       "newSuppliers": "Lieferanten: {{names}}",
+      "joinedByBarcode": "Kommt zu einem Produkt mit demselben Barcode",
+      "joinedByBarcodeCheck": "Falls eines davon ein anderes Produkt ist, korrigieren Sie seinen Barcode vor dem Umzug in Grocy oder hier: Sein Bestand würde sonst beim rechts genannten Produkt gezählt.",
       "currency": "Preise werden in {{currency}} gelesen. Grocy speichert seine Währung in den eigenen Einstellungen, nicht in dieser Datei.",
       "stays": "Bleibt in Grocy",
       "leftBehind": {

@@ -250,6 +250,8 @@
       "newLocations": "Locations: {{names}}",
       "newCategories": "Categories: {{names}}",
       "newSuppliers": "Suppliers: {{names}}",
+      "joinedByBarcode": "Added to a product with the same barcode",
+      "joinedByBarcodeCheck": "If one of these is a different product, correct its barcode in Grocy or here before the move: its stock would be counted on the product on the right.",
       "currency": "Prices are read in {{currency}}. Grocy keeps its currency in its own settings, not in this file.",
       "stays": "Stays in Grocy",
       "leftBehind": {

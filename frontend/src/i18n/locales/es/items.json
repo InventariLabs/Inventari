@@ -251,6 +251,8 @@
       "newLocations": "Ubicaciones: {{names}}",
       "newCategories": "Categorías: {{names}}",
       "newSuppliers": "Proveedores: {{names}}",
+      "joinedByBarcode": "Se añade a un producto con el mismo código de barras",
+      "joinedByBarcodeCheck": "Si alguno es un producto distinto, corrige su código de barras en Grocy o aquí antes de la mudanza: sus existencias se contarían en el producto de la derecha.",
       "currency": "Los precios se leen en {{currency}}. Grocy guarda su moneda en sus propios ajustes, no en este archivo.",
       "stays": "Se queda en Grocy",
       "leftBehind": {
