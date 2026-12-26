@@ -303,6 +303,11 @@ under each release's tag:
 
 ### Fixed
 
+- A warehouse document completed before its planned date is now dated the day
+  the goods moved, and numbered for that day. Goods handed over or received
+  early kept the planned date, so the register filed them in a month, or a year,
+  still to come while the sales report counted them today. Documents already
+  completed keep their date and number.
 - A line of a shopping list ticked by mistake and unticked again returns to its
   place instead of moving to another one, also after a reload. The API reads
   the lines in the same order, most urgent first and then oldest first, and a

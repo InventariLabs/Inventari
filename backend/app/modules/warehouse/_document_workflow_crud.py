@@ -1196,7 +1196,6 @@ async def _apply_header_fields_async(
     be empty is refused by name before anything is written.
     """
     from . import document_types as dt
-    from .document_type_config_service import get_type_config
 
     _write_scrap_reason(doc, data, sent)
     if 'partner_id' in sent:
@@ -1224,28 +1223,50 @@ async def _apply_header_fields_async(
             await validate_location_async(db, org_id, data.target_location_id)
             doc.target_location_id = data.target_location_id
     if 'scheduled_date' in sent and data.scheduled_date != doc.scheduled_date:
-        # A numbered document is filed under its number's period, so moving or clearing
-        # the date re-files the number. An unnumbered draft takes it at confirmation.
-        doc.scheduled_date = data.scheduled_date
-        if not is_temporary_number(doc.number):
-            from . import document_types as dt
-            from .document_type_config_service import get_type_config
-
-            type_config = await get_type_config(db, org_id, dt.normalize(doc.type))
-            doc.number = await number_for_date_async(
-                db,
-                org_id,
-                doc.type,
-                doc.number,
-                type_config.sequence_format if type_config else None,
-                doc.scheduled_date,
-            )
+        await _file_under_async(db, org_id, doc, data.scheduled_date)
     if 'notes' in sent:
         doc.notes = data.notes
     if 'external_reference' in sent:
         doc.external_reference = data.external_reference
     if 'meta_data' in sent:
         doc.meta_data = data.meta_data or None
+
+
+async def _file_under_async(
+    db: AsyncSession, org_id: UUID, doc: Document, day: date | None
+) -> None:
+    """Date *doc* *day*. A numbered document is filed under its number's period, so
+    moving or clearing the date re-files the number; an unnumbered draft takes its
+    number at confirmation.
+    """
+    doc.scheduled_date = day
+    if is_temporary_number(doc.number):
+        return
+    from .document_type_config_service import get_type_config
+
+    type_config = await get_type_config(db, org_id, dt.normalize(doc.type))
+    doc.number = await number_for_date_async(
+        db,
+        org_id,
+        doc.type,
+        doc.number,
+        type_config.sequence_format if type_config else None,
+        day,
+    )
+
+
+async def _date_no_later_than_today_async(
+    db: AsyncSession, org_id: UUID, doc: Document
+) -> None:
+    """File a document completed ahead of its date under the organization's today.
+
+    Goods cannot have moved on a day still to come. The month of today has to be open.
+    """
+    today = await core_api.organizations.today_async(db, org_id)
+    if doc.scheduled_date is None or doc.scheduled_date <= today:
+        return
+    await _file_under_async(db, org_id, doc, today)
+    await _check_document_period_open(db, org_id, doc)
 
 
 def _refuse_cleared(fields: list[str]) -> NoReturn:
