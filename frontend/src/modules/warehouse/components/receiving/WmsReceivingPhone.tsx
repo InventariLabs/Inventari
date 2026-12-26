@@ -1262,9 +1262,12 @@ export default function WmsReceivingPhone({
           >
             {t("receiving.phone.back")}
           </Button>
-          <span className="px-2 text-sm text-on-secondary">
-            {t("receiving.phone.savesAsYouGo")}
-          </span>
+          {/* Before the receipt exists nothing here outlives a reload. */}
+          {documentId && (
+            <span className="px-2 text-sm text-on-secondary">
+              {t("receiving.phone.savesAsYouGo")}
+            </span>
+          )}
         </div>
         <div className="space-y-1.5 px-2">
           <div className="space-y-0.5">

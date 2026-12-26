@@ -177,6 +177,7 @@ describe("WmsReceivingView on a phone", () => {
     // The header names the document and every expected line, not only the
     // card in hand.
     expect(await screen.findByText("Document PZ/2026/015")).toBeInTheDocument();
+    expect(screen.getByText("Saves as you go")).toBeInTheDocument();
     const headerLines = screen.getByRole("list", { name: "Lines" });
     const rows = within(headerLines).getAllByRole("listitem");
     expect(rows).toHaveLength(3);
