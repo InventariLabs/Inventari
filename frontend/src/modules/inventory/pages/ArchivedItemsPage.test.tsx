@@ -204,8 +204,19 @@ describe("ArchivedItemsPage", () => {
     expect(bread).toHaveTextContent("Note: wrong product, entered by mistake");
     expect(milk).not.toHaveTextContent("Note:");
     expect(
-      within(milk).getByRole("button", { name: "Restore Milk" }),
+      within(milk).getByRole("button", { name: "Actions for Milk" }),
     ).toBeInTheDocument();
+  });
+
+  it("keeps Restore in the row's menu where nothing can be removed", async () => {
+    serveOrganization({ allow_permanent_delete: false });
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Actions for Milk" }));
+    expect(screen.getByText("Restore")).toBeInTheDocument();
+    expect(screen.queryByText("Delete permanently")).not.toBeInTheDocument();
   });
 
   it("leaves a phone's row without a control for an account that only reads", () => {

@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import { ActionMenu, PhoneListRow } from "@/module-sdk";
 import { archivedReasonLabel } from "@/modules/shared/lib/archiveReasons";
@@ -38,6 +37,31 @@ export function ArchivedItemPhoneRow({
     item.deleted_at &&
       `${t("items:archivedDeletedAtLabel")}: ${formatDate(item.deleted_at)}`,
   ].filter(Boolean);
+  const actions = [
+    ...(onRestore
+      ? [
+          {
+            id: "restore",
+            label: t("items:restoreItem"),
+            icon: <RotateCcw size={16} />,
+            disabled: busy,
+            onSelect: onRestore,
+          },
+        ]
+      : []),
+    ...(onPurge
+      ? [
+          {
+            id: "purge",
+            label: t("items:purgeItem"),
+            icon: <Trash2 size={16} />,
+            destructive: true,
+            disabled: busy,
+            onSelect: onPurge,
+          },
+        ]
+      : []),
+  ];
   return (
     <PhoneListRow
       title={item.name}
@@ -52,43 +76,13 @@ export function ArchivedItemPhoneRow({
       }
       value={quantityText}
       action={
-        onPurge ? (
+        actions.length > 0 && (
+          // In a menu even when it is Restore alone: a button beside the
+          // text leaves a narrow phone only a few rows.
           <ActionMenu
             label={t("common:a11y.actionsNamed", { name: item.name })}
-            actions={[
-              ...(onRestore
-                ? [
-                    {
-                      id: "restore",
-                      label: t("items:restoreItem"),
-                      icon: <RotateCcw size={16} />,
-                      disabled: busy,
-                      onSelect: onRestore,
-                    },
-                  ]
-                : []),
-              {
-                id: "purge",
-                label: t("items:purgeItem"),
-                icon: <Trash2 size={16} />,
-                destructive: true,
-                disabled: busy,
-                onSelect: onPurge,
-              },
-            ]}
+            actions={actions}
           />
-        ) : (
-          onRestore && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onRestore}
-              disabled={busy}
-              aria-label={t("items:restoreItemNamed", { name: item.name })}
-            >
-              {t("items:restoreItem")}
-            </Button>
-          )
         )
       }
     >
