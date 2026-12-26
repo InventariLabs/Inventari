@@ -513,3 +513,94 @@ describe("ItemsPage — a role that adds products without reading them", () => {
     expect(await header.findByText("Add product")).toBeInTheDocument();
   });
 });
+
+/** A list whose matching products are all out of stock. */
+function serveSoldOut(products: number) {
+  const asks: URLSearchParams[] = [];
+  server.use(
+    http.get("/api/v1/items", ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      asks.push(params);
+      const shown = params.get("include_empty") === "true";
+      return HttpResponse.json({
+        items: shown ? [{ ...row("s", "Cheesecake"), quantity: 0 }] : [],
+        total: shown ? products : 0,
+      });
+    }),
+    http.get("/api/v1/items/aggregates", () =>
+      HttpResponse.json({ count: 0, total_weight: 0, total_value: 0 }),
+    ),
+    http.get("/api/v1/product-templates/search", () => HttpResponse.json([])),
+  );
+  return asks;
+}
+
+describe.each([
+  ["a desktop", () => desktop(true)],
+  ["a phone", () => mockPhoneViewport()],
+])("ItemsPage — sold-out products on %s", (_screen, viewport) => {
+  beforeEach(() => {
+    signInWith(["items:read", "items:write"]);
+    viewport();
+  });
+
+  afterEach(() => signOut());
+
+  it("counts them over an empty list and shows them in one press", async () => {
+    const asks = serveSoldOut(2);
+    const user = userEvent.setup();
+    const { search } = renderWithHeader();
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "2 products are out of stock",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No products")).not.toBeInTheDocument();
+
+    const empty = within(screen.getByTestId("empty-state"));
+    await user.click(empty.getByRole("button", { name: "Show out of stock" }));
+    expect(await screen.findAllByText("Cheesecake")).not.toHaveLength(0);
+    expect(search()).toBe("filter=used-up");
+    expect(last(asks).get("include_empty")).toBe("true");
+  });
+
+  it("counts the matches of an empty search, keeping the term", async () => {
+    const asks = serveSoldOut(1);
+    const user = userEvent.setup();
+    const { search } = renderWithHeader("/?search=cheese");
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "1 product is out of stock",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("No product in stock matches “cheese”."),
+    ).toBeInTheDocument();
+    // The search field has a clearing cross of the same name.
+    const empty = within(screen.getByTestId("empty-state"));
+    expect(
+      empty.getByRole("button", { name: "Clear search" }),
+    ).toBeInTheDocument();
+    const probe = asks.find((a) => a.get("include_empty") === "true")!;
+    expect(probe.get("search")).toBe("cheese");
+    expect(probe.get("per_product")).toBe("true");
+
+    await user.click(empty.getByRole("button", { name: "Show out of stock" }));
+    expect(await screen.findAllByText("Cheesecake")).not.toHaveLength(0);
+    expect(search()).toBe("search=cheese&filter=used-up");
+  });
+
+  it("still says nothing matches when nothing out of stock does", async () => {
+    serveSoldOut(0);
+    renderWithHeader("/?search=cheese");
+
+    expect(
+      await screen.findByText('No results for "cheese"'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: /out of stock/ }),
+    ).not.toBeInTheDocument();
+  });
+});

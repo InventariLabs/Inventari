@@ -689,6 +689,13 @@
     "keepTemplate": "Manter {{unit}}"
   },
   "showUsedUp": "Mostrar esgotados",
+  "outOfStock": {
+    "title_one": "{{count}} produto está esgotado",
+    "title_other": "{{count}} produtos estão esgotados",
+    "description": "Os produtos esgotados ficam fora desta lista até você pedir para vê-los.",
+    "descriptionSearch": "Nenhum produto em estoque corresponde a “{{term}}”.",
+    "showCount": "Mostrar esgotados ({{number}})"
+  },
   "removalStrategy": {
     "label": "Qual estoque sai primeiro",
     "sharedProduct": "Este produto vem do catálogo compartilhado, então a ordem de saída do estoque dele é a do catálogo e não pode ser alterada aqui.",

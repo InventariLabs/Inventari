@@ -686,6 +686,13 @@
     "keepTemplate": "Keep {{unit}}"
   },
   "showUsedUp": "Show out of stock",
+  "outOfStock": {
+    "title_one": "{{count}} product is out of stock",
+    "title_other": "{{count}} products are out of stock",
+    "description": "Products that are out of stock stay off this list until you ask for them.",
+    "descriptionSearch": "No product in stock matches “{{term}}”.",
+    "showCount": "Show out of stock ({{number}})"
+  },
   "removalStrategy": {
     "label": "Which stock leaves first",
     "sharedProduct": "This product comes from the shared catalogue, so the order its stock leaves in is the catalogue's and cannot be changed here.",

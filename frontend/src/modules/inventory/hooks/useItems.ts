@@ -117,6 +117,27 @@ export function useHiddenItemCount(
   return Math.max(unfilteredTotal - total, 0);
 }
 
+/**
+ * How many products an empty list leaves out because they are out of stock,
+ * under the list's own search and filters. Null until the answer is in, so
+ * the list does not say "nothing" first.
+ */
+export function useOutOfStockCount(
+  listParams: ItemAggregatesParams,
+  listIsEmpty: boolean,
+  /** The search field is ahead of the term the list asked for. */
+  typing: boolean,
+): number | null {
+  const enabled = listIsEmpty && !listParams.include_empty;
+  const { data, isError } = useItems(
+    { ...listParams, include_empty: true, per_product: true, limit: 1 },
+    false,
+    { enabled },
+  );
+  if (!enabled || isError) return 0;
+  return typing ? null : (data?.total ?? null);
+}
+
 export function useItem(itemId: string) {
   return useQuery<Item>({
     queryKey: queryKeys.items.detail(itemId),

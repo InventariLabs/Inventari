@@ -750,6 +750,15 @@
     "keepTemplate": "Zostaw {{unit}}"
   },
   "showUsedUp": "Pokaż wyczerpane",
+  "outOfStock": {
+    "title_one": "{{count}} produkt jest wyczerpany",
+    "title_few": "{{count}} produkty są wyczerpane",
+    "title_many": "{{count}} produktów jest wyczerpanych",
+    "title_other": "{{count}} produktu jest wyczerpane",
+    "description": "Wyczerpane produkty nie trafiają na tę listę, dopóki o nie nie poprosisz.",
+    "descriptionSearch": "Żaden produkt na stanie nie pasuje do „{{term}}”.",
+    "showCount": "Pokaż wyczerpane ({{number}})"
+  },
   "removalStrategy": {
     "label": "Co wydawać najpierw",
     "sharedProduct": "Ten produkt pochodzi ze wspólnego katalogu, więc kolejność wydawania jego zapasu należy do katalogu i nie da się jej tu zmienić.",

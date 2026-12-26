@@ -689,6 +689,13 @@
     "keepTemplate": "Mantener {{unit}}"
   },
   "showUsedUp": "Mostrar agotados",
+  "outOfStock": {
+    "title_one": "{{count}} producto está agotado",
+    "title_other": "{{count}} productos están agotados",
+    "description": "Los productos agotados no aparecen en esta lista hasta que los pida.",
+    "descriptionSearch": "Ningún producto con existencias coincide con «{{term}}».",
+    "showCount": "Mostrar agotados ({{number}})"
+  },
   "removalStrategy": {
     "label": "Qué sale primero",
     "sharedProduct": "Este producto procede del catálogo compartido, así que el orden en que sale su stock es del catálogo y no se puede cambiar aquí.",

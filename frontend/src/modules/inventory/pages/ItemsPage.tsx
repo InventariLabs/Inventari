@@ -11,6 +11,7 @@ import {
   useHiddenItemCount,
   useItemAggregates,
   useItems,
+  useOutOfStockCount,
 } from "@/modules/inventory/hooks/useItems";
 import type {
   ItemAggregatesParams,
@@ -372,6 +373,11 @@ export default function ItemsPage() {
     isNarrowed,
     perProduct || undefined,
   );
+  const outOfStockCount = useOutOfStockCount(
+    aggregateParams,
+    !isLoading && !isError && !matchesNothing && total === 0,
+    filters.searchInput !== filters.search,
+  );
   // Narrowing tools over an empty account are eight ways to sort nothing and
   // three ways to filter it. They come back the moment there is a row — or the
   // moment the reader narrows the list themselves and needs to widen it again.
@@ -545,6 +551,7 @@ export default function ItemsPage() {
         aggregates={aggregates}
         groupByCategory={groupByCategory}
         hiddenCount={hiddenCount}
+        outOfStock={{ count: outOfStockCount, show: usedUpChip.onToggle }}
         hasFilters={isNarrowed}
         onClearFilters={filters.clearFilters}
         isPlaceholderData={isPlaceholderData}

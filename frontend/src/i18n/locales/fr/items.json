@@ -689,6 +689,13 @@
     "keepTemplate": "Garder {{unit}}"
   },
   "showUsedUp": "Afficher les épuisés",
+  "outOfStock": {
+    "title_one": "{{count}} produit est épuisé",
+    "title_other": "{{count}} produits sont épuisés",
+    "description": "Les produits épuisés ne figurent dans cette liste que si vous les demandez.",
+    "descriptionSearch": "Aucun produit en stock ne correspond à « {{term}} ».",
+    "showCount": "Afficher les épuisés ({{number}})"
+  },
   "removalStrategy": {
     "label": "Ce qui sort en premier",
     "sharedProduct": "Ce produit vient du catalogue partagé : l'ordre de sortie de son stock appartient au catalogue et ne peut pas être modifié ici.",

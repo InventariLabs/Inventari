@@ -304,6 +304,36 @@ describe("ItemsEmptyState", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("offers the sold-out products beside the hidden module data", () => {
+    const show = vi.fn();
+    render(
+      <Shell>
+        <ItemsEmptyState
+          hasFilters={false}
+          hiddenCount={2}
+          outOfStock={{ count: 3, show }}
+        />
+      </Shell>,
+    );
+    expect(screen.getByText("Some products are hidden")).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show out of stock (3)" }),
+    );
+    expect(show).toHaveBeenCalled();
+  });
+
+  it("says nothing until the sold-out products are counted", () => {
+    render(
+      <Shell>
+        <ItemsEmptyState
+          hasFilters={true}
+          outOfStock={{ count: null, show: vi.fn() }}
+        />
+      </Shell>,
+    );
+    expect(screen.queryByTestId("empty-state")).not.toBeInTheDocument();
+  });
+
   it("keeps the narrowed answer when filters are active", () => {
     // "No results" for a search the reader typed is a different answer than
     // the module filter's — the hint must not overwrite it.
