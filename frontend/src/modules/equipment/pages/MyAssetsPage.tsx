@@ -23,7 +23,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { AssetStatusBadge } from "@/modules/equipment/components/AssetStatusBadge";
 import { MyAssetPhoneRow } from "@/modules/equipment/components/MyAssetPhoneRow";
-import { matchesSearch } from "@/modules/equipment/lib/matchesSearch";
+import { matchesSearch } from "@/modules/shared/lib/matchesSearch";
 import type { MyAsset } from "@/modules/equipment/api/equipment_assets";
 import { CheckinModal } from "@/modules/equipment/components/CheckinModal";
 import {

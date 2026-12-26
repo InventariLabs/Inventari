@@ -33,7 +33,6 @@
   "noOrdersDescription": "Utwórz pierwsze zamówienie zakupu.",
   "noOrdersDescriptionReadOnly": "Zamówienia zakupu pojawią się tutaj, gdy ktoś je złoży.",
   "notFound": "Nie znaleziono zamówienia",
-  "scheduled": "Planowana data",
   "downloadPdf": "Pobierz PDF",
   "linesProgress": "Postęp pozycji",
   "sendToVendor": "Wyślij do dostawcy",
@@ -391,7 +390,6 @@
   "backToList": "Wróć do zamówień",
   "confirmOrderDescriptionApproval": "Potwierdzenie kieruje zamówienie do kolejki akceptacji; przyjęcie będzie możliwe po jego akceptacji. Nadal możesz je później anulować.",
   "noPriceYet": "Jeszcze bez ceny",
-  "grossSuffix": "brutto",
   "confirmOrderUnpriced": "Część pozycji nie ma ceny, więc wartość jest nieznana i zamówienie trafia do akceptacji. Do {{threshold}} nie jest ona potrzebna: najpierw uzupełnij ceny.",
   "confirmOrderDeadEndWaits": "Na etapie „{{stage}}” poczeka na wycofanie wniosku albo na osobę, która może go rozstrzygnąć.",
   "requestApprovalDeadEndWaits": "Zamówienie {{number}} poczeka na etapie „{{stage}}” na wycofanie wniosku albo na osobę, która może go rozstrzygnąć.",
@@ -407,5 +405,13 @@
     "receive": "Przyjmij dostawę z zamówienia, a przyjęcie pojawi się tutaj.",
     "closed": "Na to zamówienie nie przyjęto żadnego towaru.",
     "openOrder": "Otwórz zamówienie"
+  },
+  "row": {
+    "delivery": "Dostawa {{date}}",
+    "overdue": "Po terminie: {{date}}",
+    "received": "przyjęto {{received}} z {{ordered}}",
+    "noSupplier": "Bez dostawcy",
+    "noPrice": "Bez ceny",
+    "noDate": "Bez terminu"
   }
 }

@@ -58,7 +58,6 @@ const pendingApprovalPO: PurchaseOrder = {
 const callbacks = {
   canWrite: true,
   canManage: true,
-  onView: vi.fn(),
   onEdit: vi.fn(),
   onConfirm: vi.fn(),
   onCancel: vi.fn(),
@@ -66,27 +65,71 @@ const callbacks = {
 };
 
 describe("PurchaseOrderListItem", () => {
-  it("says an order with an unpriced line has no price yet", () => {
+  it.each([
+    { what: "an unpriced line", total_gross: null, line_count: 1 },
+    { what: "no lines", total_gross: "0", line_count: 0 },
+  ])("says an order with $what has no price", ({ total_gross, line_count }) => {
     render(
       <PurchaseOrderListItem
-        purchaseOrder={{ ...purchaseOrderRow(draftPO), total_gross: null }}
+        purchaseOrder={{
+          ...purchaseOrderRow(draftPO),
+          total_gross,
+          line_count,
+        }}
         {...callbacks}
       />,
     );
-    expect(screen.getByText("No price yet")).toBeInTheDocument();
+    expect(screen.getByText("No price")).toBeInTheDocument();
+    expect(screen.queryByText(/0\.00/)).not.toBeInTheDocument();
   });
 
-  it("says the amount on the card is the gross value", () => {
+  it("shows the amount without calling it gross", () => {
     render(
       <PurchaseOrderListItem
         purchaseOrder={{
           ...purchaseOrderRow(draftPO),
           total_gross: "20664.00",
+          currency: "USD",
         }}
         {...callbacks}
       />,
     );
-    expect(screen.getByText("gross")).toBeInTheDocument();
+    expect(screen.getByText("$20,664.00")).toBeInTheDocument();
+    expect(screen.queryByText(/gross/i)).not.toBeInTheDocument();
+  });
+
+  it("says when an order has no supplier and no delivery date", () => {
+    render(
+      <PurchaseOrderListItem
+        purchaseOrder={{
+          ...purchaseOrderRow(draftPO),
+          partner_name: null,
+          scheduled_date: null,
+        }}
+        {...callbacks}
+      />,
+    );
+    expect(screen.getByText("No supplier")).toHaveClass("text-on-muted");
+    expect(screen.getByText("No date")).toBeInTheDocument();
+  });
+
+  it.each([
+    { status: "CONFIRMED" as const, overdue: true },
+    { status: "DRAFT" as const, overdue: false },
+  ])("a past date on a $status order: overdue $overdue", (row) => {
+    render(
+      <PurchaseOrderListItem
+        purchaseOrder={{
+          ...purchaseOrderRow(draftPO),
+          status: row.status,
+          scheduled_date: "2020-05-01",
+        }}
+        {...callbacks}
+      />,
+    );
+    const date = screen.getByText(/May 1, 2020/);
+    expect(date.textContent?.startsWith("Overdue")).toBe(row.overdue);
+    expect(date.classList.contains("text-on-danger")).toBe(row.overdue);
   });
 
   it("renders PO number", () => {
@@ -226,18 +269,17 @@ describe("PurchaseOrderListItem", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("calls onView when PO name is clicked", async () => {
-    const onView = vi.fn();
-    const user = userEvent.setup();
+  it("opens the order from its number", () => {
     render(
       <PurchaseOrderListItem
         purchaseOrder={purchaseOrderRow(draftPO)}
         {...callbacks}
-        onView={onView}
       />,
     );
-    await user.click(screen.getByText("PO/2026/001"));
-    expect(onView).toHaveBeenCalledOnce();
+    expect(screen.getByRole("link", { name: "PO/2026/001" })).toHaveAttribute(
+      "href",
+      "/purchase-orders/po-1",
+    );
   });
 
   it("calls onEdit when edit button is clicked", async () => {
@@ -289,7 +331,7 @@ describe("PurchaseOrderListItem", () => {
  * buttons overflow a 390 px viewport and "Cancel" was unreachable. The mobile
  * matchMedia override is scoped to this describe block.
  */
-describe("PurchaseOrderListItem — mobile (< sm)", () => {
+describe("PurchaseOrderListItem — on a phone", () => {
   const originalMatchMedia = window.matchMedia;
 
   beforeEach(() => {
@@ -373,34 +415,47 @@ describe("PurchaseOrderListItem — receipt progress", () => {
   const callbacks = {
     canWrite: true,
     canManage: true,
-    onView: vi.fn(),
     onEdit: vi.fn(),
     onConfirm: vi.fn(),
     onCancel: vi.fn(),
     onClose: vi.fn(),
   };
 
-  it("shows how much of a confirmed order has arrived", () => {
-    render(
-      <PurchaseOrderListItem
-        purchaseOrder={purchaseOrderRow({
-          ...confirmedPO,
-          lines: [{ ...confirmedPO.lines[0], quantity_received: "6" }],
-        })}
-        {...callbacks}
-      />,
-    );
+  it.each(["CONFIRMED", "CLOSED"] as const)(
+    "a %s order shows what arrived in place of its line count",
+    (status) => {
+      render(
+        <PurchaseOrderListItem
+          purchaseOrder={purchaseOrderRow({
+            ...confirmedPO,
+            status,
+            lines: [{ ...confirmedPO.lines[0], quantity_received: "6" }],
+          })}
+          {...callbacks}
+        />,
+      );
 
-    const meter = screen.getByRole("meter");
-    expect(meter).toHaveAttribute("aria-valuenow", "6");
-    expect(meter).toHaveAttribute("aria-valuemax", "24");
-    // The counter names itself — a bare "6/24" never said what it counted.
-    expect(screen.getByText("Received 6 of 24")).toBeInTheDocument();
-  });
+      expect(screen.getByText("received 6 of 24")).toBeInTheDocument();
+      expect(screen.queryByText("1 line")).not.toBeInTheDocument();
+      expect(screen.queryByRole("meter")).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(["DRAFT", "COMPLETED"] as const)(
+    "a %s order shows its line count",
+    (status) => {
+      render(
+        <PurchaseOrderListItem
+          purchaseOrder={purchaseOrderRow({ ...confirmedPO, status })}
+          {...callbacks}
+        />,
+      );
+      expect(screen.getByText("1 line")).toBeInTheDocument();
+      expect(screen.queryByText(/received/i)).not.toBeInTheDocument();
+    },
+  );
 
   it("writes the received and ordered figures with the reader's decimal mark", async () => {
-    // 1 of 2.5 kg read "1/2.5" beside "1/2,5" in the meter's own label — the
-    // visible text was the one place the raw JavaScript numbers got through.
     await withLanguage("pl", () => {
       render(
         <PurchaseOrderListItem
@@ -418,19 +473,9 @@ describe("PurchaseOrderListItem — receipt progress", () => {
         />,
       );
 
-      expect(screen.getByText("Przyjęto 1 z 2,5")).toBeInTheDocument();
+      expect(screen.getByText("przyjęto 1 z 2,5")).toBeInTheDocument();
       expect(screen.queryByText(/2\.5/)).not.toBeInTheDocument();
     });
-  });
-
-  it("shows nothing while the order is still a draft", () => {
-    render(
-      <PurchaseOrderListItem
-        purchaseOrder={purchaseOrderRow(draftPO)}
-        {...callbacks}
-      />,
-    );
-    expect(screen.queryByRole("meter")).not.toBeInTheDocument();
   });
 
   it("does not add pieces, kilograms and packs into one number", () => {
@@ -466,8 +511,8 @@ describe("PurchaseOrderListItem — receipt progress", () => {
       />,
     );
 
-    expect(screen.queryByText("56.5/62.5")).not.toBeInTheDocument();
-    expect(screen.queryByRole("meter")).not.toBeInTheDocument();
+    expect(screen.queryByText(/56\.5/)).not.toBeInTheDocument();
+    expect(screen.getByText("3 lines")).toBeInTheDocument();
     expect(
       screen.getByText("Received: 18/20 pcs. · 12.5/12.5 kg · 26/30 pack"),
     ).toBeInTheDocument();
@@ -531,43 +576,5 @@ describe("PurchaseOrderListItem — receipt progress", () => {
     expect(
       screen.queryByRole("button", { name: /cancel/i }),
     ).not.toBeInTheDocument();
-  });
-});
-
-describe("PurchaseOrderListItem — the supplier line on a phone", () => {
-  const originalMatchMedia = window.matchMedia;
-
-  beforeEach(() => {
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: query.includes("max-width"),
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    }));
-  });
-
-  afterEach(() => {
-    window.matchMedia = originalMatchMedia;
-  });
-
-  it("gives the supplier its own line and keeps its icon whole", () => {
-    const supplier = "Przedsiębiorstwo Wielobranżowe długiej nazwy";
-    render(
-      <PurchaseOrderListItem
-        purchaseOrder={{
-          ...purchaseOrderRow(draftPO),
-          partner_name: supplier,
-        }}
-        {...callbacks}
-      />,
-    );
-
-    const name = screen.getByText(supplier);
-    expect(name.parentElement).toHaveClass("flex", "min-w-0", "items-center");
-    expect(name.parentElement?.querySelector("svg")).toHaveClass("shrink-0");
   });
 });

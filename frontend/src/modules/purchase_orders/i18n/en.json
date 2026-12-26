@@ -33,7 +33,6 @@
   "noOrdersDescription": "Create your first purchase order to get started.",
   "noOrdersDescriptionReadOnly": "Purchase orders will appear here once they are created.",
   "notFound": "Purchase order not found",
-  "scheduled": "Scheduled",
   "downloadPdf": "Download PDF",
   "linesProgress": "Lines progress",
   "sendToVendor": "Send to supplier",
@@ -375,7 +374,6 @@
   "backToList": "Back to orders",
   "confirmOrderDescriptionApproval": "Confirming sends this order to the approval queue; receiving opens once it is approved. You can still cancel it afterwards.",
   "noPriceYet": "No price yet",
-  "grossSuffix": "gross",
   "confirmOrderUnpriced": "Some lines have no price yet, so the total is not known and the order goes to approval. At {{threshold}} or less it needs none: add the prices first.",
   "confirmOrderDeadEndWaits": "Confirming sends this order to the stage “{{stage}}”, where it waits until the request is withdrawn or someone can decide it.",
   "requestApprovalDeadEndWaits": "Requesting sends order {{number}} to the stage “{{stage}}”, where it waits until the request is withdrawn or someone can decide it.",
@@ -391,5 +389,13 @@
     "receive": "Receive the delivery from the order, and the receipt appears here.",
     "closed": "No goods were received against this order.",
     "openOrder": "Open the order"
+  },
+  "row": {
+    "delivery": "Delivery {{date}}",
+    "overdue": "Overdue: {{date}}",
+    "received": "received {{received}} of {{ordered}}",
+    "noSupplier": "No supplier",
+    "noPrice": "No price",
+    "noDate": "No date"
   }
 }

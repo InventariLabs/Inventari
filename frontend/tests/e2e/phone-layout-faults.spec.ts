@@ -671,9 +671,7 @@ test.describe("Phone layout — six visible faults", () => {
       await page.goto("/inventory/lots");
       for (const width of [WIDTH, 360]) {
         await page.setViewportSize({ width, height: 844 });
-        const card = page
-          .getByTestId("lot-card")
-          .filter({ hasText: lotBatch });
+        const card = page.getByTestId("lot-card").filter({ hasText: lotBatch });
         await expect(card).toBeVisible({ timeout: 15000 });
         const code = card.getByRole("link", { name: lotBatch });
         await expect(code).toHaveCSS("white-space", "nowrap");
@@ -726,7 +724,9 @@ test.describe("Phone layout — six visible faults", () => {
   }) => {
     void authenticatedPage;
     await page.goto("/purchase-orders/templates");
-    await page.getByRole("button", { name: `Edit ${poTemplateName}` }).click();
+    await page
+      .getByRole("button", { name: poTemplateName, exact: true })
+      .click();
     await page.getByRole("button", { name: "Show preview" }).click();
 
     await expectSheetFits(page, "the purchase-order layout");
@@ -775,7 +775,7 @@ test.describe("Phone layout — six visible faults", () => {
 
       await page.goto("/purchase-orders/templates");
       await page
-        .getByRole("button", { name: `Edit ${poTemplateName}` })
+        .getByRole("button", { name: poTemplateName, exact: true })
         .click();
       await page.getByRole("button", { name: "Show preview" }).click();
       await expectSheetFits(page, `the ${current} purchase-order layout`);

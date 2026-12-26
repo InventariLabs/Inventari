@@ -22,7 +22,7 @@ import {
   sortByCategoryLabel,
 } from "@/modules/equipment/components/assetUtils";
 import { CategoryPhoneRow } from "@/modules/equipment/components/CategoryPhoneRow";
-import { matchesSearch } from "@/modules/equipment/lib/matchesSearch";
+import { matchesSearch } from "@/modules/shared/lib/matchesSearch";
 import { CategoryFormModal } from "@/modules/inventory/moduleApi";
 import { useConfirm } from "@/hooks/useConfirm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";

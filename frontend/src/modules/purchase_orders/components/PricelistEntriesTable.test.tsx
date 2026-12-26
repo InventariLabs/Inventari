@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { render, screen, within } from "@/test/utils";
@@ -156,17 +157,52 @@ describe("the pricelist on a phone", () => {
     phone.value = false;
   });
 
-  it("gives each price a card with its minimum and both actions", () => {
+  function renderPhone(entries: PartnerPricelist[], readOnly = false) {
     phone.value = true;
-    renderTable([entry({ min_quantity: "10" })]);
+    const onEdit = vi.fn();
+    const onDelete = vi.fn();
+    render(
+      <PricelistEntriesTable
+        entries={entries}
+        isLoading={false}
+        readOnly={readOnly}
+        onEdit={onEdit}
+        onDelete={onDelete}
+        onCreate={vi.fn()}
+        catalogEmpty={false}
+      />,
+    );
+    return { onEdit, onDelete };
+  }
 
-    const card = screen.getByRole("listitem");
-    expect(card).toHaveTextContent("Mleko");
-    expect(card).toHaveTextContent(/From 10/);
-    expect(
-      within(card).getByRole("button", { name: "Delete Mleko" }),
-    ).toBeInTheDocument();
+  it("gives each price a row with its minimum, and deletes from its menu", async () => {
+    const user = userEvent.setup();
+    const milk = entry({ min_quantity: "10" });
+    const { onEdit, onDelete } = renderPhone([milk]);
+
+    const row = screen.getByRole("listitem");
+    expect(row).toHaveTextContent(/From 10/);
     expect(screen.queryByRole("table")).toBeNull();
+    await user.click(within(row).getByRole("button", { name: "Mleko" }));
+    expect(onEdit).toHaveBeenCalledWith(milk);
+    await user.click(within(row).getByRole("button", { name: /^Actions/ }));
+    await user.click(screen.getByRole("button", { name: /^Delete/ }));
+    expect(onDelete).toHaveBeenCalledWith(milk);
+  });
+
+  it("finds a price by its product", async () => {
+    const user = userEvent.setup();
+    renderPhone([entry(), entry({ id: "price-2", product_name: "Flour" })]);
+
+    await user.type(screen.getByRole("textbox"), "flo");
+    expect(screen.getByRole("listitem")).toHaveTextContent("Flour");
+  });
+
+  it("gives a reader rows without actions", () => {
+    renderPhone([entry()], true);
+    expect(
+      within(screen.getByRole("listitem")).queryByRole("button"),
+    ).toBeNull();
   });
 });
 

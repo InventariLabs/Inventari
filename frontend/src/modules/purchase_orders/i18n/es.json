@@ -33,7 +33,6 @@
   "noOrdersDescription": "Cree su primera orden de compra para comenzar.",
   "noOrdersDescriptionReadOnly": "Las órdenes de compra aparecerán aquí cuando alguien las haga.",
   "notFound": "Orden de compra no encontrada",
-  "scheduled": "Programado",
   "downloadPdf": "Descargar PDF",
   "linesProgress": "Progreso de líneas",
   "sendToVendor": "Enviar al proveedor",
@@ -375,7 +374,6 @@
   "backToList": "Volver a los pedidos",
   "confirmOrderDescriptionApproval": "La confirmación envía el pedido a la cola de aprobaciones; la recepción estará disponible una vez aprobado. Aún podrás cancelarlo más adelante.",
   "noPriceYet": "Aún sin precio",
-  "grossSuffix": "bruto",
   "confirmOrderUnpriced": "Algunas líneas aún no tienen precio, así que el total no se conoce y el pedido pasa a aprobación. Hasta {{threshold}} no hace falta: añade primero los precios.",
   "confirmOrderDeadEndWaits": "Confirmar envía este pedido a la etapa «{{stage}}», donde espera hasta que se retire la solicitud o alguien pueda resolverla.",
   "requestApprovalDeadEndWaits": "La solicitud envía el pedido {{number}} a la etapa «{{stage}}», donde espera hasta que se retire la solicitud o alguien pueda resolverla.",
@@ -391,5 +389,13 @@
     "receive": "Recibe la entrega desde el pedido y la recepción aparecerá aquí.",
     "closed": "No se recibió mercancía de este pedido.",
     "openOrder": "Abrir el pedido"
+  },
+  "row": {
+    "delivery": "Entrega {{date}}",
+    "overdue": "Atrasado: {{date}}",
+    "received": "recibido {{received}} de {{ordered}}",
+    "noSupplier": "Sin proveedor",
+    "noPrice": "Sin precio",
+    "noDate": "Sin fecha"
   }
 }

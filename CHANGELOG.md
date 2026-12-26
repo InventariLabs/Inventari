@@ -258,6 +258,14 @@ under each release's tag:
   row or on the record's page. **Select** for several assets, and import and
   export, are behind the three dots at the top. `@/module-sdk` exports
   `ActionMenu`, the menu a row carries.
+- On a phone, the warehouse and purchasing have that list too: warehouse
+  history, document templates, put-away rules, purchase orders and their
+  templates, and supplier prices. An order takes three lines: its number and
+  status, the supplier and the amount, the delivery date and the number of
+  lines, or how much has arrived; a late date is red. Templates, put-away
+  rules and prices can now be searched on a phone.
+- On a phone, the page of a purchase order shows its steps side by side with
+  their dates, then one row per detail, in about half the height.
 - On a phone, a long name in a list row wraps whole instead of ending in an
   ellipsis after two lines, so similar names can be told apart. Products and
   documents included, and rows that open in place, as in counting and prices.

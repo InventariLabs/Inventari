@@ -1,5 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/Card";
+import {
+  FieldRow,
+  PHONE_QUERY,
+  RecordFrame,
+  useMediaQuery,
+} from "@/module-sdk";
 import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
 import { formatDate, formatMoney } from "@/utils/formatters";
 import { POStatusTimeline, type POApprovalTrace } from "./POStatusTimeline";
@@ -69,6 +75,42 @@ export function PODetailsCard({
   const showDate = (value: string | null) =>
     value ? formatDate(value) : "\u2014";
 
+  const total =
+    po.total_gross == null
+      ? t("noPriceYet")
+      : formatMoney(po.total_gross, currency, i18n.language);
+  const timeline = { po, approval, completedAt, formatDate: showDate };
+  const isPhone = useMediaQuery(PHONE_QUERY);
+
+  if (isPhone) {
+    // The amount carries the currency, and the steps their own dates.
+    return (
+      <RecordFrame>
+        <div className="py-3">
+          <POStatusTimeline {...timeline} across />
+        </div>
+        <dl className="divide-y divide-border">
+          <FieldRow label={t("form.partner")}>
+            {partnerName ?? "\u2014"}
+          </FieldRow>
+          <FieldRow label={t("form.scheduledDate")}>
+            {showDate(po.scheduled_date)}
+          </FieldRow>
+          <FieldRow label={t("detail.total")}>
+            {po.total_gross == null && currency
+              ? `${total} · ${currency}`
+              : total}
+          </FieldRow>
+          {po.notes && (
+            <FieldRow label={t("form.notes")}>
+              <span className="whitespace-pre-wrap">{po.notes}</span>
+            </FieldRow>
+          )}
+        </dl>
+      </RecordFrame>
+    );
+  }
+
   return (
     <Card className="p-4 sm:p-6 space-y-5">
       <h2 className="text-sm font-medium text-on-secondary">{t("details")}</h2>
@@ -84,23 +126,11 @@ export function PODetailsCard({
           value={po.confirmed_at ? showDate(po.confirmed_at) : null}
         />
         <Field label={t("detail.currency")} value={currency ?? null} />
-        <Field
-          label={t("detail.total")}
-          value={
-            po.total_gross == null
-              ? t("noPriceYet")
-              : formatMoney(po.total_gross, currency, i18n.language)
-          }
-        />
+        <Field label={t("detail.total")} value={total} />
         <Field label={t("form.notes")} value={po.notes} wide />
       </dl>
 
-      <POStatusTimeline
-        po={po}
-        approval={approval}
-        completedAt={completedAt}
-        formatDate={showDate}
-      />
+      <POStatusTimeline {...timeline} />
     </Card>
   );
 }

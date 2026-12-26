@@ -82,7 +82,6 @@ test.describe("tab strips on a phone", () => {
 
   for (const path of [
     "/inventory/moves",
-    "/warehouse/history",
     "/warehouse/settings",
     "/approvals",
     "/recipes/ingredient-data",
