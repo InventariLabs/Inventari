@@ -10,7 +10,6 @@ import { watchSystemTheme } from "./store/themeStore";
 import { installToastDefaults } from "./lib/toastDefaults";
 import { unregisterLeftoverServiceWorkers } from "./lib/serviceWorkerCleanup";
 import { installStaleChunkRecovery } from "./lib/staleChunk";
-import { keepIosFromZoomingFields } from "./lib/iosFieldZoom";
 
 // Installability comes from the manifest alone, so this build registers no
 // service worker and keeps no cache. Any registration at this origin is a
@@ -21,7 +20,6 @@ if ("serviceWorker" in navigator) {
 }
 
 initWebVitals();
-keepIosFromZoomingFields();
 
 // A deploy renames every hashed chunk; a tab that still holds the old names
 // reloads once instead of showing the reader a TypeError.

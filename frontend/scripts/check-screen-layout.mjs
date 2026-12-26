@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Controls of one row line up, labels stay on one line, and nothing is cut.
+ * Controls of one row line up, labels stay on one line, nothing is cut, and no
+ * phone field is small enough for an iPhone to zoom.
  *
  * Opens every screen and main form in Chromium and reads element boxes (rules in
  * `screen-layout.mjs`): 1440 and 390px in Polish, German and French (the longest
