@@ -240,6 +240,7 @@
     "resumed_badge": "Retomado",
     "nothing_taken": "Nada foi separado, por isso não conta como cozinhado.",
     "summary_title": "Retirado do estoque",
+    "summary_not_taken": "Não retirados:",
     "unfinished": "Separação não concluída",
     "resume": "Retomar a separação",
     "resume_named": "Retomar a separação: {{recipe}}",

@@ -240,6 +240,7 @@
     "resumed_badge": "Resumed",
     "nothing_taken": "Nothing was taken, so this does not count as cooked.",
     "summary_title": "Taken from stock",
+    "summary_not_taken": "Not taken:",
     "unfinished": "Picking unfinished",
     "resume": "Resume picking",
     "resume_named": "Resume picking: {{recipe}}",

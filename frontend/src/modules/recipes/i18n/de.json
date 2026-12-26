@@ -240,6 +240,7 @@
     "resumed_badge": "Fortgesetzt",
     "nothing_taken": "Es wurde nichts entnommen, daher zählt es nicht als gekocht.",
     "summary_title": "Aus dem Bestand entnommen",
+    "summary_not_taken": "Nicht genommen:",
     "unfinished": "Entnahme nicht abgeschlossen",
     "resume": "Entnahme fortsetzen",
     "resume_named": "Entnahme fortsetzen: {{recipe}}",

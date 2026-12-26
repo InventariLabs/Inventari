@@ -240,6 +240,7 @@
     "resumed_badge": "Reprise",
     "nothing_taken": "Rien n'a été prélevé, ce n'est donc pas compté comme cuisiné.",
     "summary_title": "Prélevé du stock",
+    "summary_not_taken": "Non retirés :",
     "unfinished": "Prélèvement inachevé",
     "resume": "Reprendre le prélèvement",
     "resume_named": "Reprendre le prélèvement : {{recipe}}",

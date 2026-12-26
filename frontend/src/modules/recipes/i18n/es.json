@@ -240,6 +240,7 @@
     "resumed_badge": "Reanudada",
     "nothing_taken": "No se ha recogido nada, así que no cuenta como cocinado.",
     "summary_title": "Retirado de las existencias",
+    "summary_not_taken": "No retirados:",
     "unfinished": "Recogida sin terminar",
     "resume": "Reanudar la recogida",
     "resume_named": "Reanudar la recogida: {{recipe}}",

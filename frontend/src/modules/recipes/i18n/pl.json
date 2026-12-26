@@ -262,6 +262,7 @@
     "resumed_badge": "Wznowiona",
     "nothing_taken": "Nic nie pobrano, więc gotowanie nie zostało zapisane.",
     "summary_title": "Pobrane ze stanu",
+    "summary_not_taken": "Nie zdjęto:",
     "unfinished": "Pobieranie niedokończone",
     "resume": "Dokończ pobieranie",
     "resume_named": "Dokończ pobieranie: {{recipe}}",
