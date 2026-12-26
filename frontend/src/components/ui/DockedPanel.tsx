@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import {
   hasAlertDialogOpen,
   hasListboxOpen,
-  hasOverlaySheetOpen,
+  isSheetOnTop,
   hasPopperLayerOpen,
 } from "./overlayStack";
 
@@ -15,7 +15,7 @@ const DOCK_WIDTH = "25rem";
 function takenByAnotherLayer(event: KeyboardEvent): boolean {
   return (
     event.defaultPrevented ||
-    hasOverlaySheetOpen() ||
+    isSheetOnTop() ||
     hasAlertDialogOpen() ||
     hasPopperLayerOpen() ||
     hasListboxOpen() ||

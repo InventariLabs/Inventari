@@ -1,6 +1,8 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
+import { Dialog, DialogContent, DialogTitle } from "./Dialog";
 import { ModalShell } from "./ModalShell";
+import { Sheet } from "./Sheet";
 
 /**
  * The backdrop must only close on a press that *started* on it. A press that
@@ -81,5 +83,91 @@ describe("ModalShell inside a spaced container", () => {
       .parentElement!.parentElement as HTMLElement;
     expect(overlay.className).toContain("fixed");
     expect(overlay.className).toContain("!m-0");
+  });
+});
+
+describe("ModalShell over a sheet", () => {
+  const pressEscape = (on: string) =>
+    fireEvent.keyDown(screen.getByRole("button", { name: on }), {
+      key: "Escape",
+    });
+
+  it("keeps the sheet under it open on Escape", () => {
+    const onSheetClose = vi.fn();
+    render(
+      <>
+        <Sheet open onClose={onSheetClose}>
+          <p>Card</p>
+        </Sheet>
+        <ModalShell open onClose={() => {}}>
+          <button>Field</button>
+        </ModalShell>
+      </>,
+    );
+
+    pressEscape("Field");
+
+    expect(onSheetClose).not.toHaveBeenCalled();
+  });
+
+  it("hands Escape back to the sheet once it closes", () => {
+    const onSheetClose = vi.fn();
+    const both = (formOpen: boolean) => (
+      <>
+        <Sheet open onClose={onSheetClose}>
+          <button>Card</button>
+        </Sheet>
+        <ModalShell open={formOpen}>
+          <p>Form</p>
+        </ModalShell>
+      </>
+    );
+    const { rerender } = render(both(true));
+
+    rerender(both(false));
+    pressEscape("Card");
+
+    expect(onSheetClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a dialog opened from the form close on Escape", () => {
+    const onDialogChange = vi.fn();
+    render(
+      <>
+        <Sheet open onClose={() => {}}>
+          <p>Card</p>
+        </Sheet>
+        <ModalShell open>
+          <Dialog open onOpenChange={onDialogChange}>
+            <DialogContent aria-describedby={undefined}>
+              <DialogTitle>Why</DialogTitle>
+              <button>Reason</button>
+            </DialogContent>
+          </Dialog>
+        </ModalShell>
+      </>,
+    );
+
+    pressEscape("Reason");
+
+    expect(onDialogChange).toHaveBeenCalledWith(false);
+  });
+
+  it("leaves Escape to a sheet opened over it", () => {
+    const onSheetClose = vi.fn();
+    const form = (sheetOpen: boolean) => (
+      <ModalShell open>
+        <p>Form</p>
+        <Sheet open={sheetOpen} onClose={onSheetClose}>
+          <button>Picker</button>
+        </Sheet>
+      </ModalShell>
+    );
+    const { rerender } = render(form(false));
+
+    rerender(form(true));
+    pressEscape("Picker");
+
+    expect(onSheetClose).toHaveBeenCalledTimes(1);
   });
 });

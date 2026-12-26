@@ -1,8 +1,16 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  renderHook,
+} from "@testing-library/react";
 import i18n from "@/i18n/config";
 import { ExpectedLossEditor } from "./ExpectedLossEditor";
 import { makerRecipe } from "@/test/factories/maker";
+import { mockResizableViewport } from "@/test/viewport";
+import { useRecordOnPhone } from "@/hooks/useRecordOnPhone";
 
 const mocks = vi.hoisted(() => ({
   update: vi.fn(),
@@ -182,5 +190,18 @@ describe("the expected processing loss of a recipe", () => {
     expect(
       screen.getByText("Two open drafts keep their planned amount."),
     ).toBeInTheDocument();
+  });
+});
+
+describe("a loss being typed when the phone is turned", () => {
+  it("keeps the screen's shape", () => {
+    const resize = mockResizableViewport();
+    render(<ExpectedLossEditor recipe={weighed()} />);
+    const layout = renderHook(() => useRecordOnPhone());
+    fireEvent.click(screen.getByTestId("maker-expected-loss-edit"));
+
+    resize(true);
+
+    expect(layout.result.current).toBe(false);
   });
 });

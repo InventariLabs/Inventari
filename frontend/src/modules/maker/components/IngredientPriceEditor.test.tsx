@@ -1,10 +1,18 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  render,
+  screen,
+  waitFor,
+  renderHook,
+  act,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { signInWith, signOut } from "@/test/auth";
 import type { Uom, UomCategory } from "@/types";
 import { IngredientPriceEditor } from "./IngredientPriceEditor";
+import { mockResizableViewport } from "@/test/viewport";
+import { useRecordOnPhone } from "@/hooks/useRecordOnPhone";
 
 const setPrice = vi.hoisted(() => vi.fn());
 
@@ -246,5 +254,24 @@ describe("IngredientPriceEditor", () => {
     expect(
       screen.queryByTestId("maker-ingredient-price-edit"),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("IngredientPriceEditor when the phone is turned", () => {
+  beforeEach(() => signInWith(["maker:read", "maker:write", "maker:manage"]));
+  afterEach(() => signOut());
+
+  it("keeps the screen's shape while a price is being typed", async () => {
+    const resize = mockResizableViewport();
+    renderEditor();
+    const layout = renderHook(() => useRecordOnPhone());
+    await userEvent.click(screen.getByTestId("maker-ingredient-price-edit"));
+    const field = await screen.findByTestId("maker-ingredient-price-input");
+    await userEvent.type(field, "4");
+    act(() => (document.activeElement as HTMLElement).blur());
+
+    resize(true);
+
+    expect(layout.result.current).toBe(false);
   });
 });

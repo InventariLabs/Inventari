@@ -1,12 +1,20 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { signInWith, signOut } from "@/test/auth";
-import { act, render, screen, fireEvent } from "@testing-library/react";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  renderHook,
+  waitFor,
+} from "@testing-library/react";
 import { CompositionTab } from "./CompositionTab";
 import { tFor, withLanguage } from "@/test/mocks/i18n";
-import { mockPhoneViewport } from "@/test/viewport";
+import { mockPhoneViewport, mockResizableViewport } from "@/test/viewport";
 import { QueryWrapper } from "@/test/queryWrapper";
 import type { BomLine, MakerRecipe } from "@/modules/maker/types/maker";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents_products";
+import { useRecordOnPhone } from "@/hooks/useRecordOnPhone";
 
 const updateRecipeMutate = vi.fn();
 const updateBomLineMutate = vi.fn();
@@ -993,5 +1001,55 @@ describe("CompositionTab on a phone", () => {
     expect(
       screen.getByTestId("maker-composition-add-line"),
     ).toBeInTheDocument();
+  });
+});
+
+describe("CompositionTab when the phone is turned", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
+  });
+
+  afterEach(() => signOut());
+
+  it.each([
+    { from: "upright", to: "on its side", startOnPhone: true },
+    { from: "on its side", to: "upright", startOnPhone: false },
+  ])(
+    "keeps a partly filled add form turned from $from to $to",
+    async ({ startOnPhone }) => {
+      const resize = mockResizableViewport();
+      renderTab();
+      const layout = renderHook(() => useRecordOnPhone());
+      resize(startOnPhone);
+      expect(layout.result.current).toBe(startOnPhone);
+      pickIngredient();
+      const qty = screen.getByTestId("maker-composition-qty-input");
+      fireEvent.change(qty, { target: { value: "1.5" } });
+
+      resize(!startOnPhone);
+
+      expect(screen.getByTestId("maker-composition-qty-input")).toBe(qty);
+      expect(qty).toHaveValue("1.5");
+      expect(layout.result.current).toBe(startOnPhone);
+
+      // Emptied again, the screen follows the width.
+      fireEvent.click(screen.getByTestId("maker-composition-child-clear"));
+      fireEvent.change(qty, { target: { value: "1" } });
+      await waitFor(() => expect(layout.result.current).toBe(!startOnPhone));
+    },
+  );
+
+  it("keeps a yield being changed until the editor closes", async () => {
+    const resize = mockResizableViewport();
+    renderTab();
+    const layout = renderHook(() => useRecordOnPhone());
+    fireEvent.click(screen.getByTestId("maker-yield-edit"));
+    resize(true);
+
+    expect(layout.result.current).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(layout.result.current).toBe(true));
   });
 });

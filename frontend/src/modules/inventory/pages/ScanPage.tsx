@@ -592,8 +592,8 @@ export default function ScanPage() {
         }}
       />
       {consumeDialog}
-      {/* Put aside for the edit form, which is no sheet of the stack: Escape
-          would close the window under it. */}
+      {/* Put aside for the edit form: both stand on one tier, and this one,
+          later in the page, would cover it. */}
       {showStockActions && scannedLabelData && !showEditModal && (
         <StockActionSheet
           canWrite={canWrite}

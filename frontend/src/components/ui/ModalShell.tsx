@@ -8,9 +8,12 @@
  *
  * Children render inside the overlay; the overlay itself handles the
  * click-outside-to-close behaviour when an onClose handler is provided.
+ * While open it holds a place in the overlay stack, so a sheet under it leaves
+ * Escape alone; what the press does to the form is the form's own business.
  */
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { registerFormLayer } from "./overlayStack";
 import { Z_TIER_TO_VAR, type SheetZTier } from "./Sheet";
 
 type Backdrop = 50 | 60 | 80;
@@ -52,6 +55,12 @@ export function ModalShell({
   // (because the content shrank under the cursor) delivers its `click` to the
   // backdrop. Only a press that *started* on the backdrop may close the modal.
   const pressStartedOnBackdrop = React.useRef(false);
+
+  // A sheet this form was opened over would otherwise take itself for the
+  // highest layer and close on an Escape meant for the form.
+  React.useEffect(() => {
+    if (open) return registerFormLayer();
+  }, [open]);
 
   const handleMouseDown = React.useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {

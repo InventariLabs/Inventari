@@ -7,6 +7,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import ItemEditModal from "./ItemEditModal";
+import { Sheet } from "@/components/ui/Sheet";
 import { turns } from "@/test/time";
 
 vi.mock("sonner", () => ({
@@ -58,6 +59,47 @@ describe("ItemEditModal — leaving, refusals and the photo", () => {
     fireEvent.keyDown(window, { key: "Escape" });
 
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("closes itself on Escape, never the card it was opened from", async () => {
+    const onClose = vi.fn();
+    const onCardClose = vi.fn();
+    render(
+      <>
+        <Sheet open onClose={onCardClose}>
+          <p>Product card</p>
+        </Sheet>
+        <ItemEditModal itemId="1" onClose={onClose} />
+      </>,
+    );
+    const brand = await screen.findByDisplayValue("Test Brand");
+
+    fireEvent.keyDown(brand, { key: "Escape" });
+
+    expect(onCardClose).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("asks before Escape drops an edit made over a card", async () => {
+    const onClose = vi.fn();
+    const onCardClose = vi.fn();
+    render(
+      <>
+        <Sheet open onClose={onCardClose}>
+          <p>Product card</p>
+        </Sheet>
+        <ItemEditModal itemId="1" onClose={onClose} />
+      </>,
+    );
+    const brand = await screen.findByDisplayValue("Test Brand");
+    fireEvent.change(brand, { target: { value: "Typed" } });
+
+    fireEvent.keyDown(brand, { key: "Escape" });
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Leave without saving?");
+    expect(onCardClose).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("keeps a touched form open when the reader chooses to keep editing", async () => {

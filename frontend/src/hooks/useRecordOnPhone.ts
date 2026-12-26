@@ -11,9 +11,17 @@ const NOTHING_TYPED = new Set([
   "file",
 ]);
 
-/** Whether a dialog is open or something is being typed. */
+/**
+ * On a form's root while it holds input a rebuild would lose:
+ * `data-holds-input={dirty || undefined}`.
+ */
+const HOLDS_INPUT = "data-holds-input";
+
+/** Whether a dialog is open, a form holds input or something is being typed. */
 function midTask(): boolean {
-  if (document.querySelector('[aria-modal="true"]')) return true;
+  if (document.querySelector(`[aria-modal="true"], [${HOLDS_INPUT}]`)) {
+    return true;
+  }
   const focused = document.activeElement;
   if (focused instanceof HTMLTextAreaElement) return true;
   return (
@@ -25,7 +33,10 @@ function midTask(): boolean {
  * Whether a record's screen is drawn as a phone draws it: its rows and frames
  * rather than cards and tables. The two are different trees, so a change of
  * width — a phone turned on its side — would close an open dialog and drop
- * what was being typed. The screen keeps its shape until the reader is done.
+ * what was typed. The screen keeps its shape until the reader is done.
+ *
+ * A dialog and a focused text field are seen without help. A form that is part
+ * of the page says so itself with `data-holds-input`, as focus may have left it.
  */
 export function useRecordOnPhone(): boolean {
   const phone = useMediaQuery(PHONE_QUERY);
@@ -42,13 +53,17 @@ export function useRecordOnPhone(): boolean {
       window.clearTimeout(later);
       later = window.setTimeout(settle);
     };
-    const dialogs = new MutationObserver(settle);
-    dialogs.observe(document.body, { childList: true, subtree: true });
+    const changes = new MutationObserver(settle);
+    changes.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributeFilter: [HOLDS_INPUT],
+    });
     document.addEventListener("focusout", settleSoon);
     settle();
     return () => {
       window.clearTimeout(later);
-      dialogs.disconnect();
+      changes.disconnect();
       document.removeEventListener("focusout", settleSoon);
     };
   }, [phone, shown]);

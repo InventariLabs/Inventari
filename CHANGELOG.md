@@ -336,6 +336,17 @@ under each release's tag:
   the phone's scanning bar, adding a customer from a field, tape label sizes
   and reading a supplier's GS1 code while receiving.
 
+- An equipment protocol for an asset an assistant issued names the assistant and
+  prints no address. It showed the placeholder address an assistant account has
+  in place of an e-mail.
+- **Escape** in the product edit form leaves the product card it was opened from
+  open. It closed the card under the form; now the form answers the key, and
+  asks before it discards a change.
+- A phone turned on its side, or back, keeps what was typed into a form that is
+  part of the page: a new ingredient of a recipe, its yield, loss, costs and
+  prices, a run's notes and portions, a cooking session's notes and a price
+  list. A module's own form is kept the same way while its root carries
+  `data-holds-input`.
 - A thing that is not food is no longer asked about food. The product form
   showed **Shelf life** on a printer, and a screw used in the recipe of a shelf
   got **On the label** with *Allergens not checked yet*. Both now follow the

@@ -1,11 +1,18 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, render, screen, fireEvent } from "@testing-library/react";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  renderHook,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AxiosError, type AxiosResponse } from "axios";
 import { signInWith, signOut } from "@/test/auth";
 import { CostLinesEditor } from "./CostLinesEditor";
-import { mockPhoneViewport } from "@/test/viewport";
+import { mockPhoneViewport, mockResizableViewport } from "@/test/viewport";
 import type { RecipeCostLine } from "@/modules/maker/types/maker";
+import { useRecordOnPhone } from "@/hooks/useRecordOnPhone";
 
 vi.mock("@/hooks/useOrganizationCurrency", () => ({
   useOrganizationCurrency: () => "PLN",
@@ -438,5 +445,21 @@ describe("CostLinesEditor on a phone", () => {
 
     expect(screen.getByText("Jars")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});
+
+describe("CostLinesEditor when the phone is turned", () => {
+  beforeEach(() => signInWith(["maker:read", "maker:write", "maker:manage"]));
+  afterEach(() => signOut());
+
+  it("keeps the screen's shape while a line is being added", () => {
+    const resize = mockResizableViewport();
+    renderEditor();
+    const layout = renderHook(() => useRecordOnPhone());
+    fireEvent.click(screen.getByTestId("maker-cost-line-add"));
+
+    resize(true);
+
+    expect(layout.result.current).toBe(false);
   });
 });

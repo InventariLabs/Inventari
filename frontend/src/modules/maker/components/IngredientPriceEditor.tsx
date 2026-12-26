@@ -88,15 +88,17 @@ export function IngredientPriceEditor({
 
   if (editing) {
     return (
-      <TypedPriceForm
-        templateId={templateId}
-        stockUomId={ready ? stockUomId : undefined}
-        shownUomId={shownUom?.id ?? null}
-        shownRate={shownRate}
-        categories={categories}
-        currency={currency}
-        onClose={() => setEditing(false)}
-      />
+      <div className="contents" data-holds-input>
+        <TypedPriceForm
+          templateId={templateId}
+          stockUomId={ready ? stockUomId : undefined}
+          shownUomId={shownUom?.id ?? null}
+          shownRate={shownRate}
+          categories={categories}
+          currency={currency}
+          onClose={() => setEditing(false)}
+        />
+      </div>
     );
   }
 

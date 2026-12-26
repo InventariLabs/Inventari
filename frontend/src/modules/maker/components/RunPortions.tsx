@@ -90,7 +90,11 @@ export function RunPortions({
 
   const portions = order.portions ?? [];
   return (
-    <section className="space-y-3" aria-labelledby="run-portions-title">
+    <section
+      className="space-y-3"
+      aria-labelledby="run-portions-title"
+      data-holds-input={holdsWork || undefined}
+    >
       <h2 id="run-portions-title" className="text-base font-medium text-on">
         {t("progress.portions")}
       </h2>

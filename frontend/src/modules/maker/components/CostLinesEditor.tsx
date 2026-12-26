@@ -161,6 +161,7 @@ function CostLineForm({
     <div
       className="flex flex-wrap items-start gap-2 px-3 py-2 rounded-lg bg-surface-raised/40 border border-accent-200 sm:items-center"
       data-testid="maker-cost-line-draft"
+      data-holds-input
     >
       <NativeSelect
         wrapperClassName="w-32 min-w-0"

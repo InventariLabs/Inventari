@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, renderHook } from "@testing-library/react";
 import { RunNotesCard } from "./RunNotesCard";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { productionOrder } from "@/test/factories/maker";
+import { mockResizableViewport } from "@/test/viewport";
+import { useRecordOnPhone } from "@/hooks/useRecordOnPhone";
 
 const mocks = vi.hoisted(() => ({ update: vi.fn() }));
 
@@ -59,5 +61,18 @@ describe("RunNotesCard", () => {
     );
 
     expect(container.textContent).toBe("");
+  });
+});
+
+describe("a note being written when the phone is turned", () => {
+  it("keeps the screen's shape", () => {
+    const resize = mockResizableViewport();
+    render(<RunNotesCard order={run("IN_PROGRESS", null)} canWrite />);
+    const layout = renderHook(() => useRecordOnPhone());
+    fireEvent.click(screen.getByTestId("maker-run-notes-edit"));
+
+    resize(true);
+
+    expect(layout.result.current).toBe(false);
   });
 });

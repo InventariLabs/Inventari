@@ -4,6 +4,7 @@ from typing import Any, cast
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import UserDTO
 from app.core.datetimes import format_date_for, format_datetime_for
 from app.core.db_utils import get_org_owned_or_404_async
 from app.core.logging import get_logger
@@ -43,6 +44,19 @@ def _on_org_clock(value: datetime | None, org_timezone: tzinfo) -> datetime | No
     return value.astimezone(org_timezone)
 
 
+def _issued_by(issuer: UserDTO | None, lang: str) -> tuple[str, str]:
+    """The name and address of whoever handed the asset over.
+
+    An assistant's address is a placeholder, so the document never prints it.
+    """
+    if issuer is None:
+        return '—', ''
+    if issuer.is_assistant:
+        labels = _LABELS.get(lang, _LABELS['en'])
+        return issuer.full_name or labels['assistant'], ''
+    return issuer.full_name or issuer.email, issuer.email
+
+
 async def _build_context_async(
     db: AsyncSession,
     assignment: EquipmentAssignment,
@@ -62,12 +76,14 @@ async def _build_context_async(
         db, assignment.organization_id
     )
     issuer = (
-        await core_api.users.get_async(
-            db, assignment.organization_id, assignment.checked_out_by
+        await core_api.users.get_by_id_in_org_async(
+            db, assignment.checked_out_by, assignment.organization_id
         )
         if assignment.checked_out_by
         else None
     )
+
+    issued_by_name, issued_by_email = _issued_by(issuer, lang)
 
     meta: dict[str, Any] = {}
     if item and item.meta_data and isinstance(item.meta_data, dict):
@@ -124,8 +140,8 @@ async def _build_context_async(
         'checkout_notes': assignment.checkout_notes or '',
         'checkin_notes': assignment.checkin_notes or '',
         'checkin_condition': assignment.checkin_condition or '',
-        'issued_by_name': issuer.full_name or issuer.email if issuer else '—',
-        'issued_by_email': issuer.email if issuer else '',
+        'issued_by_name': issued_by_name,
+        'issued_by_email': issued_by_email,
         'organization_name': org_name or '—',
         'document_date': format_date_for(
             lang, datetime.now(org_timezone), country=country
