@@ -1,7 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
-import { SCANNER_KEEP_ATTRIBUTE, hasModalLayerOpen, useScannerInput } from "@/module-sdk";
+import {
+  SCANNER_KEEP_ATTRIBUTE,
+  hasModalLayerOpen,
+  useScannerInput,
+} from "@/module-sdk";
 import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
 import { DocumentLinesEditor } from "@/modules/warehouse/components/DocumentLinesEditor";
 import {
