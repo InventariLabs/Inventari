@@ -31,14 +31,10 @@ def decode_cursor(cursor: str) -> tuple[UUID, datetime]:
 class KeysetCursor:
     """Where a keyset-paginated list stopped, and what the first page learned.
 
-    ``sort_value`` and ``row_id`` are the last row the reader was given, which
-    is the whole of what the next page needs to start below it. ``total`` is
-    the size of the full answer, counted once on the first page and carried
-    from there, so no later page pays for a count and the figure the reader
-    sees does not move while they page. ``offset`` is how many rows came
-    before the next page, which lets the screen say "101-200 of 5,000" without
-    asking. ``total_capped`` says the first page stopped counting at
-    ``total`` (``db_utils.LIST_COUNT_CAP``): the list holds more.
+    ``sort_value`` and ``row_id`` are the last row given. ``total`` is counted
+    once on the first page and carried, so it does not move while paging.
+    ``offset`` is how many rows came before the next page. ``total_capped``
+    means counting stopped at ``total`` (``db_utils.LIST_COUNT_CAP``).
     """
 
     sort_value: datetime
@@ -80,9 +76,8 @@ def _invalid_keyset_cursor() -> ValidationException:
 def decode_keyset_cursor(cursor: str) -> KeysetCursor:
     """Decode a keyset cursor; a 400 when it is malformed or altered.
 
-    A cursor holds no authority: the query that reads it is still scoped to
-    the caller's organization and filters. The worst a forged one can do is
-    show its sender a wrong count.
+    A cursor holds no authority: the query stays scoped to the caller, so a
+    forged one can at worst show a wrong count.
     """
     try:
         payload = json.loads(base64.urlsafe_b64decode(cursor.encode()).decode())

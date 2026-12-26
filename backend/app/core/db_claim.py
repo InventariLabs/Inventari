@@ -1,9 +1,5 @@
-"""Shared SQL helpers for claim-then-work queue tables.
-
-Both ``_webhook_workers`` and ``email_jobs`` claim rows that are either
-(a) due for (re)processing or (b) zombies left by a crashed worker. The
-OR-clause shape is identical — keep it in one place.
-"""
+"""Claim clause for the queue tables of ``_webhook_workers`` and
+``email_jobs``."""
 
 from datetime import datetime
 from typing import Any
@@ -22,11 +18,9 @@ def due_or_zombie_clause(
     now: datetime,
     zombie_cutoff: Any,
 ) -> ColumnElement[bool]:
-    """Build ``(status=pending AND due_at<=now) OR (status=inflight AND claimed<cutoff)``.
+    """``(status=pending AND due_at<=now) OR (status=inflight AND claimed<cutoff)``.
 
-    ``zombie_cutoff`` may be a plain datetime (flat threshold) or a SQL
-    expression (per-row threshold, e.g. derived from a joined timeout
-    column).
+    ``zombie_cutoff`` is a datetime or a per-row SQL expression.
     """
     return or_(
         and_(status_col == pending_status, due_at_col <= now),

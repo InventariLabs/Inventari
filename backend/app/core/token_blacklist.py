@@ -24,34 +24,20 @@ class TokenBlacklist:
     """
     Redis-backed JWT access-token blacklist.
 
-    After a successful logout the access token is stored in Redis with a TTL
-    equal to the remaining lifetime of the token.  ``get_current_user`` checks
-    this store on every request; a revoked token yields a 401 immediately.
+    Logout stores the access token for its remaining lifetime;
+    ``get_current_user`` checks it on every request.
 
-    Fail-open / fail-closed behaviour
-    ----------------------------------
-    In production (``not settings.DEBUG and not settings.TESTING``), every
-    check that can deny access fails **closed** — if Redis is unavailable,
-    tokens are treated as revoked (access denied).  That covers the explicit
-    blacklist (:meth:`is_revoked`), the session-family marker
-    (:meth:`is_user_revoked`) and the credential-change marker
-    (:meth:`is_issued_before_credential_change`); writers
-    (:meth:`revoke`, :meth:`mark_credentials_changed`) raise instead of
-    silently dropping a revocation on the floor.  In development and test
-    mode the checks fail open to allow running without Redis.
-
-    The credential-change pair is never the exception — a Redis outage right
-    after a password reset must not quietly resurrect the sessions the reset
-    was meant to kill.
+    In production (``DEBUG`` and ``TESTING`` off) every check that can deny
+    access fails **closed** without Redis (the blacklist, the session-family
+    marker, the credential-change marker), and writers raise rather than drop a
+    revocation. Development and tests fail open.
     """
 
     PREFIX = 'token_blacklist:'
 
     def __init__(self) -> None:
         self._redis: RedisClient | None = None
-        # Fail-open mode (no Redis) is checked on every authenticated
-        # request — warn once per process instead of per request, otherwise
-        # TESTING-mode runs (E2E) drown the logs in identical warnings.
+        # Warn once per process: in fail-open mode every request would.
         self._warned_no_redis = False
 
     def set_redis(self, redis_instance: RedisClient) -> None:
@@ -90,14 +76,10 @@ class TokenBlacklist:
         try:
             key = f'{self.PREFIX}{token}'
             now_ts = str(int(now.timestamp()))
-            # NX, not SETEX: a token already on the list keeps the moment it
-            # was first revoked. /auth/refresh forgives a replay arriving
-            # within a short grace window measured from that moment, and then
-            # revokes the token it was handed — writing a fresh timestamp
-            # moved the anchor, so the same stolen cookie replayed every few
-            # seconds was forgiven for ever and minted a token pair each time.
-            # The entry's TTL was computed from this token's own expiry, so
-            # the surviving one already runs out at the right moment.
+            # NX, not SETEX: the first revocation time must survive.
+            # /auth/refresh forgives a replay within a grace window measured
+            # from it, so a fresh timestamp would let a stolen cookie be
+            # replayed for ever. The TTL comes from the token's own expiry.
             first_time = await self._redis.set(key, now_ts, ex=ttl_seconds, nx=True)
             if first_time:
                 logger.info('[TokenBlacklist] Token revoked (TTL=%ds).', ttl_seconds)
@@ -159,15 +141,9 @@ class TokenBlacklist:
     async def revoke_user_family(self, user_id: str, session_id: str = '') -> None:
         """Revoke all tokens for a user+session pair (reuse detection).
 
-        Stores a session-scoped revocation marker so that only tokens
-        within the same session are rejected.  Other sessions belonging
-        to the same user are unaffected.
-
-        Fail-closed in production, like its two siblings here. This is the
-        write reuse detection makes when it catches a refresh token being
-        replayed -- the one moment the system believes it is under attack --
-        and returning quietly meant the revocation it must not lose was the
-        one it dropped.
+        Other sessions of the user are unaffected; an empty *session_id* marks the
+        whole user. Fail-closed in production: this is written when an attack is
+        detected, so it raises rather than being dropped.
         """
         if self._redis is None:
             if self._fail_closed():
@@ -206,19 +182,13 @@ class TokenBlacklist:
     async def mark_credentials_changed(self, user_id: str) -> None:
         """Invalidate every token issued for *user_id* before this moment.
 
-        A password reset must throw out the sessions an attacker may already
-        hold. ``revoke_user_family`` cannot express this — its marker
-        is a permanent kill switch (nothing clears the user-wide key, and the
-        API-key flow honours it), so using it here would lock the user's API
-        keys out for the full refresh-token lifetime and would still not
-        block ``/auth/refresh``, which only ever consults the *session*-scoped
-        key. A timestamp marker cuts exactly the tokens minted before the
-        change and lets the very next login work.
+        Not ``revoke_user_family``: nothing clears its user-wide key and the
+        API-key flow honours it, so API keys would be locked out for the
+        refresh-token lifetime, while ``/auth/refresh`` consults only the
+        session key. A timestamp cuts exactly older tokens and lets the next
+        login work.
 
-        In production a missing marker is not a cosmetic failure — it means
-        the reset did not actually invalidate anything, so this raises rather
-        than returning quietly. ``revoke`` behaves the same way, and the
-        reset flow already lets that exception through.
+        In production a marker that cannot be written raises, as in ``revoke``.
         """
         if self._redis is None:
             if self._fail_closed():
@@ -235,9 +205,8 @@ class TokenBlacklist:
             from app.config import settings
 
             ttl = settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60
-            # Sub-second precision on purpose: ``iat`` is whole seconds, so a
-            # token minted in the same second as the change still compares as
-            # older (fail-closed — the user logs in again a second later).
+            # Sub-second on purpose: ``iat`` is whole seconds, so a token minted
+            # in the same second compares as older (fail-closed).
             now_ts = str(datetime.now(tz=UTC).timestamp())
             await self._redis.setex(f'{self.PREFIX}credchg:{user_id}', ttl, now_ts)
             logger.info(
@@ -258,19 +227,11 @@ class TokenBlacklist:
     ) -> bool:
         """True when the credential predates the user's last credential change.
 
-        A token without an ``iat`` claim (issued before this mechanism
-        existed) counts as older than any marker.
+        A token without ``iat`` counts as older than any marker. ``issued_at`` is a
+        float because an API key knows its creation time to the microsecond, and
+        truncating would refuse one minted in the marker's second.
 
-        ``issued_at`` is a float because not every caller is a JWT: an API key
-        knows its creation time to the microsecond, and truncating that to
-        whole seconds would refuse a key minted in the same second as the
-        marker — fail-closed is right for a token that cannot say when it was
-        minted, and wrong for a credential that can.
-
-        An unreadable marker store denies access in production. The
-        alternative — answering "not stale" because Redis is down — undoes
-        the password-reset guarantee precisely when the incident-response
-        path matters most. Only a marker that is *readable and absent*
+        Fails closed in production: only a marker that is *readable and absent*
         means the token survives.
         """
         if self._redis is None:
@@ -297,8 +258,7 @@ class TokenBlacklist:
         try:
             changed_at = float(raw)
         except (TypeError, ValueError):
-            # A corrupted marker is indistinguishable from "reset happened,
-            # value mangled" — deny in production, ignore in dev.
+            # A corrupted marker means a reset happened: deny in production.
             return self._fail_closed()
         if issued_at is None:
             return True
@@ -307,10 +267,7 @@ class TokenBlacklist:
     async def is_user_revoked(self, user_id: str, session_id: str = '') -> bool:
         """Check if a user+session token family has been revoked.
 
-        Fails closed in production for the same reason as
-        :meth:`is_revoked` — this marker is what refresh-token reuse
-        detection acts on, and answering "not revoked" during a Redis
-        outage hands a replayed token straight through.
+        Fails closed in production: reuse detection acts on this marker.
         """
         if self._redis is None:
             if self._fail_closed():
@@ -357,5 +314,5 @@ class TokenBlacklist:
             )
 
 
-# Module-level singleton – imported by auth_service and auth router.
+# Module-level singleton.
 token_blacklist = TokenBlacklist()

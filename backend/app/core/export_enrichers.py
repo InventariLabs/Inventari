@@ -1,13 +1,7 @@
-"""Export-enricher registry — inversion of Core → feature-module dependencies.
+"""Export-enricher registry, so Core's XLSX export never imports a module.
 
-Feature modules own vertical columns (e.g. equipment's "Assigned To" from
-the checkout table). Core's XLSX export must not import a feature module;
-instead modules *register* enrichment callables here at import time and the
-Core export endpoint calls them through this registry.
-
-Graceful degradation: when no enricher is registered for an enabled module
-(or the enricher itself fails), enrichment is simply skipped — a module can
-never break the export.
+Modules register callables for their own columns at import time. A missing or
+failing enricher is skipped, so a module cannot break the export.
 """
 
 from __future__ import annotations
@@ -24,8 +18,7 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-#: Enriches export rows for one organization: returns
-#: ``{item_id: {column_name: value}}`` for the columns the module owns.
+#: Returns ``{item_id: {column_name: value}}`` for one organization's rows.
 ExportEnricherFn = Callable[
     ['AsyncSession', 'UUID'], Awaitable[dict['UUID', dict[str, object]]]
 ]
@@ -43,9 +36,8 @@ async def enrich_export_rows(
 ) -> dict[UUID, dict[str, object]]:
     """Run every registered enricher whose module is enabled for the org.
 
-    Returns the merged ``{item_id: {column_name: value}}`` map; later
-    enrichers win on key collision. Never raises — a failing enricher is
-    logged and skipped so the export always completes.
+    Returns the merged map; later enrichers win a key collision. A failing one
+    is logged and skipped.
     """
     merged: dict[UUID, dict[str, object]] = {}
     for module_name, fn in _enrichers.items():

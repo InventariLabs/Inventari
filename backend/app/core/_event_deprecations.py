@@ -1,19 +1,12 @@
 """Deprecated event aliases with removal expiry.
 
-**The register stands empty today.** An alias gets a window only when a database
-outside disposable dev/demo data can hold a subscription to it, because
-administrators subscribe through ``webhook_endpoints.event_types``. An alias
-that no such database holds needs neither a window nor a migration, and a
-deadline for nobody would only be noise.
+Administrators subscribe through ``webhook_endpoints.event_types``, so an
+alias gets a dated window only when a database outside disposable dev/demo
+data can hold a subscription to it; otherwise it needs no window or
+migration. ``warn_if_deprecated`` logs a registered one once per process.
 
-The machinery below is not dead weight. An event deprecated once outside
-subscribers can depend on it gets a real, dated window: register it
-here, ``warn_if_deprecated`` logs once per process when it is emitted,
-and the expiry test fails the build once ``removal_release`` ships.
-
-Every entry carries a ``removal_release``: a unit test compares it against
-the backend version in ``pyproject.toml`` and fails once the release is
-reached, forcing either removal or an explicit expiry bump.
+A unit test fails once an entry's ``removal_release`` is reached by the
+backend version in ``pyproject.toml``, forcing removal or a new date.
 """
 
 from __future__ import annotations
@@ -24,10 +17,8 @@ from app.core.logging import get_logger
 
 logger = get_logger(__name__)
 
-#: The release a fresh entry may name as its removal deadline: two minor
-#: releases after the current one, the window CONTRACTS_STABILITY.md §2
-#: promises a stable surface. An entry carries its own date; nothing here
-#: moves when one lands.
+#: The removal release a fresh entry gets by default: two minor releases ahead,
+#: the window CONTRACTS_STABILITY.md §2 promises. Each entry carries its own.
 REMOVAL_RELEASE = '0.17.0'
 
 

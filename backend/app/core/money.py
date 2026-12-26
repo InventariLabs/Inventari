@@ -1,23 +1,11 @@
-"""Canonical money arithmetic — rounding and net/tax/gross, in one place.
+"""Canonical money arithmetic: rounding and net/tax/gross.
 
-Five modules were computing the same three numbers from a quantity, a unit
-price and a percentage tax rate, and two more carried their own rounding
-helper (``_q2``, ``_quantise``). Same arithmetic, five chances to drift.
-
-Two decisions this module makes on everyone's behalf:
-
-* **Rounding is HALF_UP.** Python's default for ``Decimal.quantize`` is
-  banker's rounding, which turns 0.005 into 0.00 — correct for statistics,
-  surprising on an invoice.
-* **Rounding happens line by line.** A line's net is rounded to money, its tax
-  is a percentage of that rounded net, and its gross is their sum. The same
-  rule stores a document line and prints an order: the tax is charged on the
-  net the document states, a receipt made from the line repeats both figures,
-  and a total is the sum of the printed lines rather than a rounded sum of raw
-  ones, so the footer adds up.
-
-Domain-neutral by construction: quantity × price + percentage tax is the
-same operation for food, equipment and warehouse stock.
+* **Rounding is HALF_UP**, not ``Decimal.quantize``'s banker's default, which
+  surprises on an invoice.
+* **Rounding happens line by line.** The net is rounded to money, the tax is a
+  percentage of that rounded net, and the gross is their sum. A stored line, a
+  printed order and a receipt made from a line carry the same figures, and a
+  total is the sum of printed lines, so the footer adds up.
 """
 
 from __future__ import annotations
@@ -35,7 +23,7 @@ def quantise(value: Decimal, places: int = 2) -> Decimal:
 
 
 def quantise_or_none(value: Decimal | None, places: int = 2) -> Decimal | None:
-    """``quantise`` that passes ``None`` through — the usual case for a nullable price."""
+    """``quantise`` that passes ``None`` through."""
     return None if value is None else quantise(value, places)
 
 
@@ -55,11 +43,8 @@ def line_amounts(
 ) -> LineAmounts:
     """Net, tax and gross for *quantity* at *unit_price* with a percentage rate.
 
-    The unit price is used at the full precision it is stored with: 6000 ml at
-    0.01998 is 119.88, not 120.00. The net is rounded first and the tax is a
-    percentage of that rounded net, the base a document line keeps and a
-    receipt made from the line books. A missing price or rate counts as zero —
-    a line without a price is worth nothing, not an error.
+    The unit price keeps its stored precision (6000 ml at 0.01998 is 119.88).
+    The tax is taken on the rounded net. A missing price or rate counts as zero.
     """
     net = quantise(
         Decimal(quantity) * Decimal(unit_price if unit_price is not None else ZERO)
@@ -82,14 +67,11 @@ class RateAmounts:
 def amounts_by_rate(
     rows: Iterable[tuple[Decimal | None, Decimal | None, Decimal | None]],
 ) -> list[RateAmounts]:
-    """Net and tax summed per tax rate, highest rate first.
+    """Net and tax summed per tax rate, highest rate first, as the law asks.
 
-    *rows* are ``(rate, net, tax)``, rounded or not; each sum is rounded
-    once, and the gross is the sum of the rounded parts, so a printed row
-    adds up. A row without a rate or a net is untaxed or unpriced and
-    belongs to no rate. One document carrying food at a reduced rate and
-    other goods at the standard one is the case this answers: the law asks
-    for the amounts per rate, not only the total.
+    *rows* are ``(rate, net, tax)``, rounded or not; each sum is rounded once
+    and the gross adds the rounded parts. A row without a rate or a net belongs
+    to no rate.
     """
     sums: dict[Decimal, tuple[Decimal, Decimal]] = {}
     for rate, net, tax in rows:

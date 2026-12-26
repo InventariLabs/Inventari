@@ -32,16 +32,9 @@ def _sa_json_default(obj: Any) -> Any:
 class SystemEvent(StrEnum):
     """Standard system events that modules can subscribe to.
 
-    This table lists what CORE ships. A module's own events are not here —
-    ``equipment.*``, ``document.*``, ``purchase_order.*`` and
-    ``receipt.created_from_po`` left before the repository went public and
-    now live only in ``app.modules.<module>.events``. Nothing about that
-    move touched the wire: those enums are ``StrEnum`` carrying the same
-    strings, and each module registers its payload at install. A
-    cross-module subscriber names the event by its string, never by
-    importing another module's enum.
-
-    No deprecated members today; ``app.core._event_deprecations`` lists none.
+    Core's events only; a module's own live in ``app.modules.<module>.events``.
+    A cross-module subscriber names one by its string, never by importing another
+    module's enum.
     """
 
     ITEM_CREATED = 'item.created'

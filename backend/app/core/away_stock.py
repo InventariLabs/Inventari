@@ -1,16 +1,8 @@
 """Goods the books count on a record that may not be standing there.
 
-A record keeps its quantity while its goods are picked for a delivery and
-waiting in a box, held for a document, or out with a person: none of those
-posts a movement. A flow that compares the shelf with the books (a stock
-take) has to know about them, and Core must not read a module's documents or
-assignments to find out.
-
-The owning module *registers* a provider here at startup; the reader asks
-:func:`away_goods_async` about the records it is looking at.
-
-Graceful degradation: with no provider registered nothing is away, and the
-books are compared with the shelf as they stand.
+Picked, held or handed-out goods post no movement, yet a stock take must know
+of them, and Core must not read a module's documents. The owning module
+registers a provider at startup. With none, nothing is away.
 """
 
 from __future__ import annotations
@@ -31,9 +23,8 @@ if TYPE_CHECKING:
 class AwayGoods:
     """One quantity that may be away from its shelf, and for whom.
 
-    It names either one record (``record_id``: an asset, a unit of its own)
-    or a group of stock (product, place, batch, owner) that several records
-    may share.
+    It names either a record (``record_id``) or a stock group (product, place,
+    batch, owner) that several records may share.
     """
 
     #: In the product's stock unit, as a record's quantity is.

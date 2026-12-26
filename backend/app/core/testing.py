@@ -1,8 +1,7 @@
 """Shared test helper for module integration tests.
 
-Provides reusable fixtures that replace the duplicated org→user→auth→storage_type→location
-chain found in every module conftest. Modules with unique needs can extend this with their
-own fixtures (categories with field_definitions, items with meta_data, documents with lines, etc.).
+Fixtures for the org, user, auth, storage type and location chain. A module
+with further needs extends them with its own.
 """
 
 import re
@@ -31,10 +30,8 @@ from app.services.token_service import create_access_token
 def seed_org_storage_types(db: Session, organization_id: Any) -> None:
     """Give *organization_id* the neutral and food storage types.
 
-    Storage types have an owner since, so a test that builds an
-       ``Organization`` by hand has to seed them the way org creation does in
-       production. The suite was written against the food vertical, so both sets
-       are seeded — the rows a session snapshot would otherwise hold globally.
+    Storage types have an owner, so an ``Organization`` built by hand needs
+    them seeded as org creation does; the suite assumes both sets.
     """
     from app.seed_profiles._food_home_storage_types import seed_food_storage_types
     from app.seed_profiles.base import seed_neutral_storage_types
@@ -52,8 +49,7 @@ def bearer(token: str) -> dict[str, str]:
 def auth_headers_for(user: User | uuid.UUID) -> dict[str, str]:
     """Headers that sign a request in as *user*, given as a row or as its id.
 
-    The id form is for a row another check has expired: reading ``user.id``
-    from it would load it again.
+    The id form is for an expired row: reading ``user.id`` would load it again.
     """
     user_id = user if isinstance(user, uuid.UUID) else user.id
     return bearer(create_access_token(data={'sub': str(user_id)}))
@@ -66,8 +62,7 @@ class ModuleTestHelper:
     def create_org(self, name: str, enabled_modules: list[str]) -> Organization:
         """Create an organization with the neutral storage types it owns.
 
-        Storage types belong to a tenant since, so an organization
-               without them has no SYSTEM type and cannot book consumption.
+        Without them it has no SYSTEM type and cannot book consumption.
         """
         from app.seed_profiles.base import seed_neutral_storage_types
 
@@ -82,12 +77,7 @@ class ModuleTestHelper:
     def set_module_settings(
         self, org: Organization, module_name: str, values: dict[str, Any]
     ) -> None:
-        """Write a module's organization settings (same namespace as CoreAPI).
-
-        For tests that need a module configured differently from its default —
-        e.g. a single-user organization allowing admins to approve their own
-        requests.
-        """
+        """Write a module's organization settings (same namespace as CoreAPI)."""
         settings = dict(org.settings or {})
         namespace = f'module:{module_name}'
         settings[namespace] = {**settings.get(namespace, {}), **values}
@@ -120,11 +110,7 @@ class ModuleTestHelper:
         email: str,
         role: str = 'admin',
     ) -> User:
-        """Async variant of ``create_user`` — for tests using the async session.
-
-        Uses the same password hashing as the sync variant (not a bare 'x'),
-        so users created here authenticate like production users.
-        """
+        """Async variant of ``create_user``, with the same password hashing."""
         user = User(
             email=email,
             hashed_password=get_password_hash('testpassword123'),
@@ -141,11 +127,8 @@ class ModuleTestHelper:
     def grant_permissions(self, user: User, permissions: list[str]) -> None:
         """Give *user* a role in their own organization carrying *permissions*.
 
-        Module permissions (``approvals:approve`` and friends) are enforced
-        by the guards, and the ``User.role`` string does not imply them.
-        Tests that exercise a guarded endpoint as a non-admin need an actual
-        grant, which is also what the product does — ``default_roles`` in the
-        manifest assigns these at module enable.
+        Guards enforce module permissions (``approvals:approve`` and the like),
+        and ``User.role`` does not imply them.
         """
         from app.models.role import Role, UserRole
 
@@ -255,13 +238,8 @@ class ModuleTestHelper:
 def error_message_pattern(key: str, *, lang: Language = 'en', **params: Any) -> str:
     """The catalogue sentence for *key*, escaped for ``pytest.raises(match=)``.
 
-    Services raise translated messages, so a test that spells the sentence out
-    breaks whenever a translator improves the wording — and passes while
-    asserting nothing if the sentence changes meaning. Matching the catalogue
-    keeps the assertion on *which rule fired*.
-
-    ``params`` fills the message's placeholders before escaping, so a test can
-    pin the interpolated values too.
+    Matching the catalogue asserts which rule fired and survives rewording.
+    ``params`` fills the placeholders before escaping.
     """
     return re.escape(get_error_message(key, lang, **params))
 
@@ -271,18 +249,13 @@ class _ShelfRowBase(DeclarativeBase):
 
 
 class ShelfRow(_ShelfRowBase):
-    """A group of stock as the records hold it — what a test reads, rather than a quant.
+    """A group of stock as the records hold it.
 
-    Mapped onto ``stock_quants_from_records``, restricted to the groups that
-    stand on a shelf (the quant table never held any other), so it reads the
-    way the quant it replaces did: the same columns, the group's reservation
-    rows as ``reserved_quantity``, and ``available_quantity`` beside them.
-    Nothing can be written through it; stock is put on a shelf through the
-    records (``tests/integration/_shelf.py``).
-
-    Every select of it is read fresh: the numbers are sums over other tables,
-    and a row the session kept from an earlier read would still say what the
-    records said then (:func:`_read_shelf_rows_fresh`).
+    Mapped onto ``stock_quants_from_records``, only the groups that stand on a
+    shelf. ``reserved_quantity`` is the group's reservation rows. Read only:
+    stock is put on a shelf through the records
+    (``tests/integration/_shelf.py``). Every select is read fresh
+    (:func:`_read_shelf_rows_fresh`).
     """
 
     __table__ = (
@@ -308,7 +281,7 @@ class ShelfRow(_ShelfRowBase):
 
 @event.listens_for(Session, 'do_orm_execute')
 def _read_shelf_rows_fresh(state: ORMExecuteState) -> None:
-    """Overwrite a kept :class:`ShelfRow` with what the view says now."""
+    """Refresh a kept :class:`ShelfRow`: its numbers are sums over other tables."""
     if state.is_select and any(
         mapper.class_ is ShelfRow for mapper in state.all_mappers
     ):

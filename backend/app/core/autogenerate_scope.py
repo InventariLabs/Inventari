@@ -1,10 +1,8 @@
 """What ``alembic revision --autogenerate`` compares the database against.
 
-``migrations/env.py`` and the schema gates read it from here, so the
-revision ``make db-migrate`` writes and the test that checks it ask the same
-question. Without it, autogenerate on a freshly migrated database proposed
-dropping every module's version table and every index a migration builds by
-hand, and the contributor guide said to apply what it wrote.
+``migrations/env.py`` and the schema gates share it, so ``make db-migrate``
+and its test ask the same question. It keeps autogenerate from proposing to
+drop module version tables and hand-built indexes.
 """
 
 from __future__ import annotations
@@ -16,13 +14,9 @@ from sqlalchemy import MetaData
 from sqlalchemy.engine import Connection
 from sqlalchemy.schema import SchemaItem
 
-#: Indexes a named migration builds by hand - trigram searches and partial
-#: lookups - as expression or partial constructs the models deliberately do
-#: not carry. Autogenerate reads each as an index to drop; each name is owned
-#: by the migration that builds it, and a new hand-built index is added here.
-#: A unique index is never one of them: it is a rule the data obeys, so the
-#: models declare it and the test databases, built from the models, enforce
-#: it too.
+#: Indexes a migration builds by hand (trigram, partial) that the models do not
+#: carry; add a new one here. Never a unique index: it is a rule the models
+#: must declare, so test databases built from them enforce it.
 MIGRATION_OWNED_INDEXES = frozenset(
     {
         'ix_document_lines_brand_trgm',
@@ -50,8 +44,7 @@ MIGRATION_OWNED_INDEXES = frozenset(
     }
 )
 
-#: Each module records its own chain in ``alembic_version_<module>``; the
-#: models never declare those tables.
+#: Per-module version tables, which the models never declare.
 _MODULE_VERSION_TABLE_PREFIX = 'alembic_version_'
 
 
@@ -96,12 +89,9 @@ def include_object(
 def schema_gaps(connection: Connection, metadata: MetaData) -> list[Any]:
     """How the live schema differs from the models, ignoring what migrations own.
 
-    The one comparison both the schema gate and ``db stamp-baseline`` ask:
-    ``compare_metadata`` with the type comparison on, then the noise removed —
-    the module tables this database does not have (a module not installed is
-    not a gap), the foreign keys anchored on them, and the indexes migrations
-    build by hand. Anything left is a table, column, index or rule the database
-    has and the models do not, or the other way round.
+    Shared by the schema gate and ``db stamp-baseline``. Ignored: tables of
+    modules not installed here, foreign keys anchored on them, and hand-built
+    indexes.
     """
     from alembic.autogenerate import compare_metadata
     from alembic.runtime.migration import MigrationContext

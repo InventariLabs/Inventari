@@ -15,22 +15,20 @@ _BASE_HEADERS: list[tuple[bytes, bytes]] = [
         b"img-src 'self' data: blob:; font-src 'self'; frame-ancestors 'none'",
     ),
 ]
-# What a login-free endpoint (``/public/…``) answers belongs to whoever holds its
-# link: nothing on the way keeps a copy, and no search engine lists it.
+# ``/public/…`` answers belong to whoever holds the link: not cached, not
+# indexed.
 _PUBLIC_HEADERS: list[tuple[bytes, bytes]] = [
     (b'cache-control', b'no-store'),
     (b'x-robots-tag', b'noindex'),
 ]
-# HSTS deliberately absent: TLS terminates at Caddy, and that is where the
-# policy rides — on every response the site serves, not just the API's. A
-# second source here would be a second place the same commitment can drift.
+# No HSTS here: Caddy terminates TLS and sets it on every response.
 
 
 class SecurityHeadersMiddleware:
     """Pure ASGI middleware that injects security headers.
 
-    Does NOT use BaseHTTPMiddleware to avoid event-loop issues with
-    SQLAlchemy async engine connections.
+    Not ``BaseHTTPMiddleware``, which causes event-loop issues with the async
+    SQLAlchemy engine.
     """
 
     def __init__(self, app: ASGIApp) -> None:

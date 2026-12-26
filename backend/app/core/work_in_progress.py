@@ -1,13 +1,9 @@
-"""What the goods a feature is still making are worth, between start and finish.
+"""The value of goods a feature is still making.
 
-A production run that is started takes its ingredients off the records and
-their cost layers at once, and puts nothing back until it finishes. Between
-the two the organization still owns what those ingredients cost, and a stock
-value that dropped by it on the day the run started — and returned on the
-day it ended — would misstate the warehouse for exactly as long as the batch
-matures. The feature that holds such work registers a reader here; Core adds
-what it answers to the value of the stock, on the dashboard and on a past
-date, without knowing which feature it came from.
+A started production run takes its ingredients and their cost at once and
+returns nothing until it finishes, yet the organization still owns that value.
+The feature registers a reader here, and Core adds its answer to stock value,
+on the dashboard and for a past date.
 """
 
 from __future__ import annotations

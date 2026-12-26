@@ -1,19 +1,13 @@
 """Reading Grocy's own database file.
 
-Grocy (grocy.info) keeps everything it knows in one SQLite file,
-``data/grocy.db``, and writes no export of its own — no CSV, no spreadsheet —
-so a move from Grocy reads that file. This module turns its bytes into plain
-rows: the tables a move needs, by id, and the count of each kind of record a
-move leaves behind. Where the rows go is the importers' business — the
-product import here in the core, the shopping lists in their module.
+Grocy (grocy.info) writes no export, so a move reads its SQLite file,
+``data/grocy.db``. This module turns the bytes into plain rows and counts what
+a move leaves behind; importers decide where the rows go.
 
-The file comes from outside, so it is opened in memory and read in SQLite's
-defensive mode with ``trusted_schema`` off and ``query_only`` on: no view or
-trigger in it runs a function, nothing is written, and only tables — never
-views of the same name — are read, by a plain ``SELECT`` of named columns.
-Columns are read where they exist: a Grocy of a few years ago lacks
-``active`` and the later columns, and its rows read as active, with nothing
-in what is missing.
+The file is untrusted: it is opened in memory, in SQLite's defensive mode with
+``trusted_schema`` off and ``query_only`` on, and only tables, never views,
+are read. An older Grocy lacks ``active`` and later columns: its rows read as
+active, the rest as empty.
 """
 
 from __future__ import annotations
@@ -29,7 +23,7 @@ from app.core.exceptions import ServiceRejectionError
 from app.core.shelf_life import SHELF_LIFE_MAX_DAYS
 from app.core.upload_validation import MAX_IMPORT_ROWS
 
-#: The first sixteen bytes of every SQLite database file.
+#: The first 16 bytes of every SQLite database file.
 _SQLITE_HEADER = b'SQLite format 3\x00'
 
 #: Grocy's spelling of "this never goes off".
@@ -38,9 +32,7 @@ _NEVER = date(2999, 12, 31)
 #: The tables without which a file is not a Grocy database.
 _REQUIRED = ('products', 'stock', 'locations', 'quantity_units')
 
-#: Every table read, with the one statement that reads it. The statements are
-#: written out rather than built from names, so nothing the file says ever
-#: becomes part of one.
+#: One statement per table, written out so nothing from the file enters SQL.
 _SELECT: dict[str, str] = {
     'locations': 'SELECT * FROM "locations" ORDER BY "id"',
     'product_groups': 'SELECT * FROM "product_groups" ORDER BY "id"',
@@ -53,11 +45,9 @@ _SELECT: dict[str, str] = {
     'shopping_list': 'SELECT * FROM "shopping_list" ORDER BY "id"',
 }
 
-#: What a move leaves behind, by kind: the table that holds it and the
-#: statement that counts it. A conversion Grocy keeps for one product (a pack
-#: of six) counts, not the general ones every unit table knows; a recipe a
-#: person wrote counts, not the shadow recipes Grocy keeps for its meal plan
-#: (a Grocy older than the ``type`` column has none, and counts every row).
+#: What a move leaves behind, by kind: the table and its counting statements.
+#: Only per-product unit conversions count, and only hand-written recipes, not
+#: the meal plan's shadow ones (a Grocy without ``type`` counts every row).
 _LEFT_BEHIND: dict[str, tuple[str, tuple[str, ...]]] = {
     'unit_conversions': (
         'quantity_unit_conversions',
@@ -110,20 +100,19 @@ class GrocyProduct:
     group_id: int | None
     location_id: int | None
     store_id: int | None
-    #: The unit Grocy counts the product's stock in; every stock amount is in it.
+    #: The unit every stock amount of the product is in.
     unit_id: int | None
     min_stock: Decimal
-    #: In the order they were added; the first is the one a scan finds first.
+    #: In the order added; a scan finds the first one first.
     barcodes: tuple[str, ...]
     has_picture: bool
     has_parent: bool
-    #: How many days the product keeps sealed, once opened and frozen —
-    #: Grocy's default best-before days. None where Grocy names none, or
-    #: says "never expires" (-1).
+    #: Grocy's default best-before days: sealed, opened, frozen. None where it
+    #: names none or says "never expires" (-1).
     sealed_days: int | None
     opened_days: int | None
     frozen_days: int | None
-    #: Grocy's days after thawing: a number nothing here stands for.
+    #: Days after thawing, which nothing here stands for.
     has_thawing_days: bool
 
 
@@ -434,10 +423,10 @@ def _decimal(value: object) -> Decimal | None:
 
 
 def _days(value: object) -> int | None:
-    """A number of days a product keeps, or None for none.
+    """A number of days a product keeps, or None.
 
-    Grocy writes 0 for no number and -1 for "never expires"; neither is a
-    number of days, and nor is anything past a hundred years.
+    Grocy writes 0 for none and -1 for "never expires"; past a hundred years is
+    also None.
     """
     number = _decimal(value)
     if number is None or number != number.to_integral_value():

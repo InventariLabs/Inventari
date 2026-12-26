@@ -34,14 +34,11 @@ class QuotaProvider(BaseContribution):
 
 
 class UploadPathResolver(BaseContribution):
-    """Resolves ownership metadata for a stored file served under /uploads/.
+    """Resolves ownership of a stored file served under ``/uploads/``.
 
-    Core serves every uploaded file through a single route (``/uploads/{path}``),
-    but the bookkeeping that records a file's existence and owning organization
-    differs per upload family (item covers, recipe covers, item attachments,
-    module attachments, …). Each resolver owns one path family: it inspects the
-    path, verifies the caller's organization owns it, and returns enough
-    metadata to serve the file — or ``None`` when the path is not for it.
+    Upload families record ownership differently, so each resolver owns one
+    path family: it checks that the caller's organization owns the path and
+    returns what is needed to serve it, or ``None`` when the path is not its own.
     """
 
     @abstractmethod
@@ -73,15 +70,10 @@ class OwnedFileMeta(BaseContribution):
 class ContributionRegistry:
     """Registry for various extension points (contribution points)."""
 
-    # All known extension points with documentation on expected contribution type.
-    # Register unknown points will emit a warning — most likely a typo.
-    #
-    # A stable point is one backend code reads (tests/unit/
-    # test_contribution_registry.py holds every one to a reader). Scan
-    # providers register through ``scan_registry`` and a dashboard widget is
-    # a frontend slot, so ``scan_providers`` and ``dashboard_widgets`` are
-    # not points: listed here, a registration to them was accepted in
-    # silence and reached nothing; unlisted, it warns.
+    # Registering to a point not listed warns, most likely a typo. A stable
+    # point is one backend code reads (``tests/unit/test_contribution_registry.py``).
+    # ``scan_providers`` (``scan_registry``) and ``dashboard_widgets`` (a
+    # frontend slot) are deliberately not points, so registering to them warns.
     KNOWN_POINTS: frozenset[str] = frozenset(
         {
             'enrichment_providers',  # BaseContribution — item data enrichment (@experimental, no consumer)

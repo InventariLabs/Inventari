@@ -1,18 +1,15 @@
 """What a module brings in a move from another program.
 
-A move reads a file that holds more than the core's records: Grocy's holds
-shopping lists, recipes and chores beside its products and stock. The core
-files its own part, then hands the same rows — with the products and units it
-matched — to every module that registered for the source and is switched on
-for the organization. A module answers with one sentence for the summary, in
-the reader's language, and names the kind of record it takes over, so the
-summary stops listing that kind among what stays behind — once its part has
-run; a kind whose part failed stays listed, marked as failed.
+A source file holds more than core records (Grocy's: shopping lists, recipes,
+chores). The core files its part, then hands the rows and its matches to every
+module registered for the source and switched on for the organization. A
+module answers one summary sentence in the reader's language and names the
+kind it takes over, which then leaves the stays-behind list; a failed part
+keeps it there, marked failed.
 
-A contributor runs in the move's transaction, in a savepoint of its own: one
-that fails is logged, its writes roll back, and the move goes on without it.
-The core never imports a module (architecture lint); a module registers here
-when it is imported, as export enrichers do.
+Each contributor runs in the move's transaction in its own savepoint: a
+failure is logged, its writes roll back, the move goes on. The core never
+imports a module (architecture lint); modules register on import.
 """
 
 from __future__ import annotations
@@ -43,10 +40,9 @@ class MoveMatches:
     units: dict[int, UUID]
 
 
-#: Brings a module's part of a move: given the session, the mover, the
-#: source's rows as the core read them and the core's matches, writes what
-#: the module keeps and answers the summary's sentence, or ``None`` when the
-#: file held nothing for it.
+#: A module's part of a move: given the session, the mover, the source's rows
+#: and the core's matches, writes what it keeps and returns the summary
+#: sentence, or ``None`` when the file held nothing for it.
 BringFn = Callable[
     ['AsyncSession', 'UserContextDTO', Any, MoveMatches], Awaitable[str | None]
 ]
@@ -55,8 +51,8 @@ BringFn = Callable[
 @dataclass(frozen=True)
 class MoveContributor:
     module: str
-    #: The kind of record the summary would otherwise list as staying behind
-    #: (``shopping_list_entries``); while the module is on, it comes across.
+    #: The kind the summary would otherwise list as staying behind
+    #: (``shopping_list_entries``); it comes across while the module is on.
     takes: str
     bring: BringFn
 
@@ -65,10 +61,9 @@ _contributors: dict[str, list[MoveContributor]] = {}
 
 
 def register_move_contributor(source: str, contributor: MoveContributor) -> None:
-    """Register a module's part of moves from *source* (called at import time).
+    """Register a module's part of moves from *source*, at import time.
 
-    A second registration of the same module for the same source replaces the
-    first, so a module imported twice is not asked twice.
+    The same module registering again for a source replaces the first.
     """
     others = [
         c for c in _contributors.get(source, []) if c.module != contributor.module

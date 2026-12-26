@@ -1,18 +1,11 @@
-"""Which currency a new organization starts in.
-
-The first price has to be in the place's own money: a Polish organization
-starts in złoty even when nobody has opened Settings yet. The country the
-founder names is the strongest answer; without one, the interface language
-points to the currency its speakers use. USD remains the fallback when
-neither gives an answer.
-"""
+"""Which currency a new organization starts in: the founder's country, else
+the interface language, else USD."""
 
 from __future__ import annotations
 
 FALLBACK_CURRENCY = 'USD'
 
-#: The currency each offered country pays in — mirrored in
-#: ``frontend/src/lib/currencies.ts`` (the onboarding picker reads that one).
+#: Mirrored in ``frontend/src/lib/currencies.ts`` (onboarding reads that one).
 CURRENCY_BY_COUNTRY: dict[str, str] = {
     'PL': 'PLN',
     'DE': 'EUR',
@@ -56,8 +49,7 @@ CURRENCY_BY_COUNTRY: dict[str, str] = {
     'IL': 'ILS',
 }
 
-#: The currency each interface language points to; a regional tag such as
-#: ``en-GB`` or ``pt-PT`` is read against the country table first.
+#: A regional tag (``en-GB``) is read against the country table first.
 CURRENCY_BY_LANGUAGE: dict[str, str] = {
     'pl': 'PLN',
     'de': 'EUR',

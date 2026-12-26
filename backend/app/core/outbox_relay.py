@@ -1,13 +1,9 @@
 """Transactional outbox relay.
 
-Publishes rows written by ``event_bus.emit_transactional`` to the Redis
-event stream once their surrounding transaction has committed. Registered
-as a frequent local scheduled task in the app lifespan; the scheduler's tick
-lock keeps relaying single-node per tick.
-
-Delivery is at-least-once by design: a crash between XADD and the batch
-commit re-publishes the row on the next tick. Consumers must tolerate a
-rare duplicate (the stream has no exactly-once semantics).
+Publishes committed rows written by ``event_bus.emit_transactional`` to the
+Redis event stream, as a scheduled task whose tick lock keeps one node
+relaying. Delivery is at-least-once: a crash between XADD and the commit
+re-publishes, so consumers must tolerate a duplicate.
 """
 
 import json
@@ -30,9 +26,8 @@ RELAY_BATCH_LIMIT = 100
 def unpublished_batch(batch_limit: int) -> Select[tuple[EventOutbox]]:
     """The oldest rows still to publish, past those another node holds.
 
-    Runs every two seconds and usually finds nothing, so it has to cost nothing
-    however many published rows the table holds: the partial index
-    ``ix_event_outbox_unpublished`` contains exactly these rows, in this order.
+    It runs every two seconds, so it relies on the partial index
+    ``ix_event_outbox_unpublished`` to cost nothing.
     """
     return (
         select(EventOutbox)
@@ -46,12 +41,10 @@ def unpublished_batch(batch_limit: int) -> Select[tuple[EventOutbox]]:
 async def relay_outbox_batch(
     db: AsyncSession, batch_limit: int = RELAY_BATCH_LIMIT
 ) -> int:
-    """Publish one batch of unpublished outbox rows to the event stream.
+    """Publish one batch of outbox rows and commit once; return how many.
 
-    Claims the batch with ``FOR UPDATE SKIP LOCKED``, XADDs each row, marks
-    it published, and commits once. XADD is fast (local Redis), so holding
-    the row locks across it is safe — unlike an outbound HTTP delivery. Returns the
-    number of rows published.
+    Rows are claimed with ``FOR UPDATE SKIP LOCKED``. XADD to local Redis is
+    fast enough to hold the locks across it.
     """
     redis_client = event_bus.redis
     if redis_client is None:
@@ -67,8 +60,7 @@ async def relay_outbox_batch(
                 event_bus.stream_name,
                 {
                     'event': row.event,
-                    # The row's id, so a re-published row (see the module
-                    # docstring) is the same event to the delivery log.
+                    # A re-published row is the same event to the delivery log.
                     'event_id': str(row.id),
                     'sender_id': 'outbox-relay',
                     'module': row.emitter_module or '',

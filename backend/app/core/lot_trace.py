@@ -1,22 +1,14 @@
-"""Lot-trace sources — how a module names the movements it writes.
+"""Lot-trace sources: how a module names the movements it writes.
 
-A recall asks one step back and one step forward: who supplied the batch,
-and who it went to (EU 178/2002 Art. 18). Core holds the ledger, and the
-ledger knows every movement of a batch, its date and quantity — but the
-movement only says *what kind* of thing it came from (``reference_type``)
-and which one (``reference_id``). The supplier on a receipt, the customer on
-a delivery and the number printed on either live in the module that wrote
-the movement, which Core must never import.
+A recall asks who supplied a batch and who it went to (EU 178/2002 Art. 18).
+The ledger knows each movement's ``reference_type`` and ``reference_id``; the
+partner and document number live in the module that wrote it, which Core must
+never import. So a module registers a source for each type it writes, which
+the trace and the movement ledger's list ask. A source that turns batches into
+new ones (a production run) sets ``transforms``.
 
-So a module registers a source here for each ``reference_type`` it writes,
-and the trace asks it to describe the references it found; the movement
-ledger's list asks the same source for the number each row shows. A source that
-turns what it consumes into new batches — a production run — says so with
-``transforms``, and the trace follows it to the batch it made.
-
-Graceful degradation: a reference nobody describes still appears, with its
-kind, date and quantity and no partner — the movement happened whether or
-not the module that wrote it is installed today.
+A reference nobody describes still appears, with kind, date and quantity but no
+partner.
 """
 
 from __future__ import annotations
@@ -38,9 +30,8 @@ class LotTraceSource(ABC):
 
     #: The ``StockMove.reference_type`` this source answers for.
     reference_type: str
-    #: True when a reference of this type consumes batches and produces
-    #: others under the same reference: the trace then follows each batch
-    #: that came in under it to its own trace.
+    #: True when a reference consumes batches and produces others: the trace
+    #: then follows each batch that came in under it.
     transforms: bool = False
 
     @abstractmethod
@@ -52,8 +43,8 @@ class LotTraceSource(ABC):
     ) -> dict[UUID, LotTraceReferenceDTO]:
         """What each of *reference_ids* is, within *organization_id*.
 
-        A reference the source cannot find (another organization's, deleted)
-        is left out of the answer rather than raising.
+        One it cannot find (another organization's, deleted) is left out rather
+        than raising.
         """
 
 
@@ -61,11 +52,8 @@ _sources: dict[str, LotTraceSource] = {}
 
 
 def register_lot_trace_source(source: LotTraceSource) -> None:
-    """Register *source* for its ``reference_type`` (called by the owning module).
-
-    Keyed by the type, so registering again — a module imported twice —
-    replaces rather than duplicates.
-    """
+    """Register *source* for its ``reference_type``; registering again replaces
+    it."""
     _sources[source.reference_type] = source
 
 

@@ -1,14 +1,10 @@
 """The icon names a module manifest may use.
 
-The catalogue draws a module's ``icon`` through ``DynamicIcon``, which holds a
-closed list of Lucide icons rather than the whole Lucide set (the whole set
-would ship every icon to every browser). A name outside that list is drawn as a
-generic package icon, and the only trace is a console warning in development.
-``module validate`` and ``module install`` use this list to tell the author
-before that happens.
-
-Mirrors ``ICON_MAP`` in ``frontend/src/components/ui/DynamicIcon.tsx`` —
-``DynamicIcon.manifestIcons.test.ts`` fails when the two drift.
+``DynamicIcon`` holds a closed list of Lucide icons; any other name is drawn
+as a generic package, so ``module validate`` and ``module install`` warn with
+this list. It mirrors ``ICON_MAP`` in
+``frontend/src/components/ui/DynamicIcon.tsx``;
+``DynamicIcon.manifestIcons.test.ts`` fails when they drift.
 """
 
 MANIFEST_ICONS = frozenset(

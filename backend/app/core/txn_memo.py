@@ -1,10 +1,8 @@
 """What a transaction has already done, remembered until it ends.
 
-A row lock, once granted, lasts to the end of the transaction, and asking for
-it again changes nothing. A caller that must not lock the same thing twice
-keeps its answer here: the memo is dropped when the outermost transaction ends
-and whenever any part of it is rolled back (a rolled-back savepoint gives its
-locks up), so it never claims a lock the database has released.
+A row lock lasts to the transaction's end, so a caller that must not lock
+twice notes it here. The memo is dropped when the outermost transaction ends
+and on any rollback, since a rolled-back savepoint releases its locks.
 """
 
 from __future__ import annotations

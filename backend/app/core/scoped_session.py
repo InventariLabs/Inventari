@@ -16,15 +16,9 @@ logger = get_logger(__name__)
 class TenantIsolationError(RuntimeError):
     """A statement the scoped session refused because it would cross tenants.
 
-    Raised where a module's code reaches past its organization: a row of
-    another organization added, deleted or fetched, a table with no
-    ``organization_id`` queried, a subquery the filter cannot scope. That is a
-    defect in the calling code, not a refusal a person caused, so it is
-    deliberately not a ``PermissionError``: the routes and
-    :func:`~app.core.exceptions.map_service_errors` answer a
-    ``PermissionError`` with a 403 carrying its message, and this message
-    names tables, rows and organizations. Nothing maps it; the global handler
-    answers 500 and the log keeps the detail.
+    A defect in the calling code, so deliberately not a ``PermissionError``,
+    which routes answer 403 with its message; this one names tables, rows and
+    organizations. Nothing maps it: a 500, with the detail in the log.
     """
 
 
@@ -40,28 +34,16 @@ def _inject_org_filter(
 ) -> Select[tuple[Any]]:
     """Inject organization_id WHERE clause into a SELECT statement.
 
-    Adds an org filter for every selected ORM entity that has an
-    ``organization_id`` column. ``column_descriptions`` is the SQLAlchemy
-    2.0 API for resolving the mapped class behind each raw column (the
-    old ``froms[].entity`` walk silently matched nothing for plain
-    ``select(Model)`` statements). Aliases resolve through the same
-    API, so ``select(aliased(Item))`` is covered here.
-
-    ``column_descriptions`` carries no entity for
-    ``select(func.count()).select_from(Item)`` — the only column is a bare
-    function — so that shape would slip through unfiltered and count
-    every organization's rows. When nothing matched, fall back to the FROM
-    clause:
+    Filters every selected ORM entity (aliases too) that has
+    ``organization_id``. A bare function such as
+    ``select(func.count()).select_from(Item)`` carries no entity, so when
+    nothing matched the FROM clause is used:
 
     * plain tables are filtered directly;
-    * a subquery or CTE is filtered on its own ``organization_id`` column
-      when it exposes one, and **rejected** when it does not — a narrowed
-      subquery like ``select(Item.id).subquery()`` gives this function
-      nothing to filter on, and answering with every tenant's rows is the
-      one outcome that must not happen quietly;
-    * a join is left alone, which is deliberate: its ``organization_id`` is
-      ambiguous and guessing which side to filter would be worse. Joins
-      normally select an entity, so they are already handled above.
+    * a subquery or CTE is filtered on its ``organization_id`` column, and
+      **rejected** when it exposes none, never answered with every tenant's rows;
+    * a join is left alone on purpose: which side to filter is ambiguous, and
+      joins normally select an entity, handled above.
     """
     injected = False
     for description in statement.column_descriptions:
@@ -92,26 +74,18 @@ def _inject_org_filter(
 
 
 class AsyncModuleScopedSession:
-    """
-    A secure proxy around SQLAlchemy AsyncSession for use inside modules.
+    """A proxy around SQLAlchemy ``AsyncSession`` for use inside modules, which
+    filters reads by ``organization_id`` to prevent cross-tenant leaks.
 
-    Wraps ``AsyncSession``.  All data-access methods are ``async`` and
-    automatically filter by ``organization_id`` to prevent cross-tenant
-    data leaks.
-
-    Typical usage in background workers or async seeders::
+    For background workers or async seeders::
 
         async with AsyncSessionLocal() as raw:
             scoped = AsyncModuleScopedSession(raw, org_id)
             items = await scoped.scalars(scoped.query(Item))
 
-    Where the automatic filter reaches — and where it stops — is spelled out
-    in :func:`_inject_org_filter`. The short version: entities, aliases,
-    plain tables and org-exposing subqueries/CTEs are filtered; a subquery
-    without an ``organization_id`` column raises rather than returning
-    every tenant's rows; in an explicit join every *selected* entity is
-    filtered and a joined table the statement does not select is not, so
-    write that table's org filter yourself.
+    The filter's reach is described in :func:`_inject_org_filter`. In an
+    explicit join only *selected* entities are filtered: write the org filter of
+    a joined table that is not selected yourself.
     """
 
     def __init__(self, db: AsyncSession, organization_id: UUID) -> None:
@@ -126,14 +100,10 @@ class AsyncModuleScopedSession:
         """
         Return a SQLAlchemy ``select()`` for *model*.
 
-        The tenant filter is applied exactly once, by :meth:`execute`
-        — the statement itself carries no WHERE clause, so
-        ``scoped.query(Model)`` executed through this session is filtered
-        a single time.
+        It carries no WHERE clause; :meth:`execute` applies the tenant filter.
 
-        Raises ``TenantIsolationError`` if the model does not have an
-        ``organization_id`` column (i.e. it's a system-wide table that
-        modules should not access directly).
+        Raises ``TenantIsolationError`` for a model without ``organization_id``
+        (a system-wide table modules should not access directly).
         """
         if not hasattr(model, 'organization_id'):
             table_name = getattr(model, '__tablename__', model.__name__)
@@ -146,11 +116,10 @@ class AsyncModuleScopedSession:
 
     async def get(self, model: type[T], pk: UUID | int | str) -> T | None:
         """
-        Fetch a single record by primary key and verify it belongs to
-        the current organization.
+        Fetch a record by primary key within the current organization.
 
-        Raises ``TenantIsolationError`` on ownership mismatch (instead of
-        leaking the record), and falls back to ``None`` when not found.
+        ``None`` when not found; ``TenantIsolationError`` when it belongs to
+        another organization.
         """
         if not hasattr(model, 'organization_id'):
             table_name = getattr(model, '__tablename__', model.__name__)
@@ -182,9 +151,8 @@ class AsyncModuleScopedSession:
     def add(self, instance: object) -> None:
         """Add an ORM object to the session, validating tenant ownership.
 
-        If the instance has an ``organization_id`` attribute, it must match
-        the session's scoped organization.  Objects without the attribute
-        (module-local models) are allowed through.
+        An ``organization_id``, if the object has one and it is set, must match the
+        scope; module-local models without it are allowed.
         """
         if hasattr(instance, 'organization_id'):
             instance_org = instance.organization_id
@@ -200,9 +168,8 @@ class AsyncModuleScopedSession:
     async def delete(self, instance: object) -> None:
         """Mark an ORM object for deletion, validating tenant ownership.
 
-        If the instance has an ``organization_id`` attribute, it must match
-        the session's scoped organization.  Objects without the attribute
-        (module-local models) are allowed through.
+        An ``organization_id``, if the object has one and it is set, must match the
+        scope; module-local models without it are allowed.
         """
         if hasattr(instance, 'organization_id'):
             instance_org = instance.organization_id
@@ -241,11 +208,8 @@ class AsyncModuleScopedSession:
         """
         Execute a SQLAlchemy 2.0 statement with automatic tenant filtering.
 
-        For ``SELECT`` statements on models that have an ``organization_id``
-        column, this method automatically injects a
-        ``WHERE organization_id = :org_id`` clause.  Non-SELECT statements
-        and statements on models without ``organization_id`` are passed
-        through unchanged.
+        Only a ``SELECT`` is filtered (see :func:`_inject_org_filter`); other
+        statements pass through unchanged.
         """
         if isinstance(statement, Select):
             statement = _inject_org_filter(statement, self._organization_id)
@@ -255,9 +219,7 @@ class AsyncModuleScopedSession:
         self, statement: Executable, *multiparams: Any, **params: Any
     ) -> Any:
         """
-        Execute and return a ScalarResult (passthrough).
-
-        Convenience shortcut for ``(await self.execute(statement)).scalars()``.
+        ``(await self.execute(statement)).scalars()``, tenant filter included.
         """
         result = await self.execute(statement, *multiparams, **params)
         return result.scalars()
@@ -266,9 +228,7 @@ class AsyncModuleScopedSession:
         self, statement: Executable, *multiparams: Any, **params: Any
     ) -> Any:
         """
-        Execute and return the first column of the first row, or None.
-
-        Convenience shortcut for ``(await self.execute(statement)).scalar()``.
+        ``(await self.execute(statement)).scalar()``, tenant filter included.
         """
         result = await self.execute(statement, *multiparams, **params)
         return result.scalar()
@@ -286,8 +246,7 @@ class AsyncModuleScopedSession:
     def raw_session(self) -> AsyncSession:
         """The underlying AsyncSession (unscoped).
 
-        Use only when passing to CoreAPI methods that require a raw
-        ``AsyncSession`` (e.g. ``core_api.locations.find_by_context_tag_async()``).
-        Prefer the scoped methods (:meth:`query`, :meth:`execute`) whenever possible.
+        Only for CoreAPI methods that require a raw ``AsyncSession``; prefer
+        :meth:`query` and :meth:`execute`.
         """
         return self._db

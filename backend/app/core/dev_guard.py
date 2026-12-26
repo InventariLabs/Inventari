@@ -1,12 +1,9 @@
-"""Dev-only import guard — fast feedback on forbidden imports in module routers.
+"""Dev-only guard: module routers must not import ``app.models`` or
+``app.database``.
 
-Runs ONLY when ``INVENTARI_ENV`` (or its ``ENVIRONMENT`` alias, as the CLI
-guard reads it) says ``development``.  Scans ``app/modules/*/router.py``
-at startup and raises a clear RuntimeError if any file imports directly from
-``app.models`` or ``app.database`` instead of using the public CoreAPI.
-
-This does NOT replace the CI architecture-lint (AST-based, catches more patterns).
-It only provides faster local feedback for the most common violation.
+Runs at startup only when ``INVENTARI_ENV`` (or its alias ``ENVIRONMENT``) says
+``development``. It is faster local feedback, not a replacement for the CI
+architecture lint.
 """
 
 from __future__ import annotations
@@ -58,9 +55,8 @@ def check_module_router_imports() -> list[str]:
 
 
 def run_dev_guard() -> None:
-    # Settings ignores unknown keys, so the switch is read from the process
-    # environment the way app.cli's disposable-install guard reads it:
-    # INVENTARI_ENV is the name, ENVIRONMENT an alias, the name wins.
+    # Read from the process environment, as app.cli does, since Settings
+    # ignores unknown keys. INVENTARI_ENV wins over ENVIRONMENT.
     declared = os.environ.get('INVENTARI_ENV')
     if declared is None:
         declared = os.environ.get('ENVIRONMENT', '')

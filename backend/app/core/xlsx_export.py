@@ -1,10 +1,5 @@
-"""Turn a table into a downloadable sheet, once.
-
-Two exports now write XLSX — the item list and the movement ledger — and
-both need the same three things: the openpyxl writer, the formula-injection
-defusing that must never be forgotten (see :mod:`app.core.export_hygiene`),
-and a filename with a date in it. Copying that into the second export is how
-the second export ends up without the defusing.
+"""Turn a table into a downloadable sheet, once, so no export can forget the
+formula-injection defusing (:mod:`app.core.export_hygiene`).
 """
 
 from __future__ import annotations
@@ -31,33 +26,27 @@ from app.core.export_hygiene import defuse_worksheet, is_formula_like
 
 XLSX_MEDIA_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
-#: Rows a sheet takes before the next one starts. A sheet holds at most
-#: 1 048 576 rows (``This sheet is too large!``), the header is one of them,
-#: and the margin keeps a reader's own header or total row from overflowing it.
+#: Rows before the next sheet starts: the format caps at 1 048 576, header
+#: included, and the margin leaves room for a reader's own rows.
 MAX_ROWS_PER_SHEET = 1_000_000
 
-#: How much of the finished workbook one read of the response takes.
+#: Bytes one read of the response takes from the finished workbook.
 _STREAM_CHUNK = 64 * 1024
 
-#: What a workbook's XML has no place for: the control characters other than
-#: tab, line feed and carriage return, and U+FFFE and U+FFFF. openpyxl raises
-#: on the former and writes the latter into a file nothing can open.
+#: What a workbook's XML cannot hold: control characters except tab, LF and
+#: CR (openpyxl raises), and U+FFFE/U+FFFF (the file will not open).
 _UNWRITABLE = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]')
 
-#: A fresh interpreter for a workbook long enough to go to a process: writing
-#: a sheet is Python from the first row to the last, and on a thread it still
-#: holds the interpreter the event loop needs. A fork would copy the worker's
-#: loop, its connections and its threads.
+#: Spawned, not forked: a fork would copy the worker's loop, connections and
+#: threads. A process because a long workbook on a thread still holds the
+#: interpreter the event loop needs.
 _PROCESSES = multiprocessing.get_context('spawn')
 
-#: How often a request checks whether its workbook process has ended. Short,
-#: because the request waits for the file; the process reports no progress.
+#: How often a request checks whether its workbook process has ended.
 _PROCESS_POLL_SECONDS = 0.05
 
-#: Rows a workbook may hold and still be written on a thread of the worker.
-#: A process takes about as long to start as a sheet this size takes to
-#: write; a longer sheet keeps the interpreter for seconds, which a thread
-#: still shares with the event loop.
+#: Rows still written on a thread of the worker: a process takes about as long
+#: to start as such a sheet takes to write.
 THREAD_ROW_LIMIT = 5_000
 
 
@@ -76,22 +65,17 @@ def _writable_table(table: pd.DataFrame) -> pd.DataFrame:
 def _as_written(number: float) -> str:
     """*number* as the text a cell stores: what the screen showed for it.
 
-    openpyxl writes a float with sixteen significant digits, and sixteen
-    spell the double nearest to 95.35 as 95.34999999999999 — the text a CSV
-    conversion, a script or the file itself then shows beside a screen and a
-    printout that said 95.35. Fifteen is what a spreadsheet keeps, and
-    fifteen read the same double back for every figure typed with up to
-    fifteen digits; a double they cannot carry is written in full instead.
+    openpyxl writes 16 significant digits, which spells 95.35 as
+    95.34999999999999. 15 is what a spreadsheet keeps; a double it cannot carry
+    is written in full.
     """
     text = f'{number:.15g}'
     return text if float(text) == number else repr(float(number))
 
 
 def _write_numbers_as_written(worksheet: Any) -> None:
-    """Store every finite float of *worksheet* as :func:`_as_written` spells it.
-
-    The cell stays a number — the text is what the file stores for it, and
-    a spreadsheet reads the same double back.
+    """Store every finite float of *worksheet* as :func:`_as_written` spells it;
+    the cell stays a number.
     """
     for row in worksheet.iter_rows():
         for cell in row:
@@ -132,11 +116,8 @@ def to_xlsx_response(
 ) -> StreamingResponse:
     """One data sheet, defused, as an attachment named after today.
 
-    A route on the event loop calls :func:`xlsx_response_async` instead: this
-    function writes the whole workbook before it answers.
-
-    ``readme`` is an optional second sheet for what the data sheet cannot
-    say about itself — which of its columns come back on import, say.
+    It writes the whole workbook before answering: a route on the event loop
+    calls :func:`xlsx_response_async`. ``readme`` is an optional second sheet.
     """
     output = io.BytesIO()
     _write_table(
@@ -190,16 +171,10 @@ async def xlsx_response_async(
 ) -> StreamingResponse:
     """Like :func:`to_xlsx_response`, written off the event loop.
 
-    ``to_excel`` holds the interpreter from the first row to the last, so on
-    the event loop it stops every other request of the worker until the
-    workbook is ready. A sheet within :data:`THREAD_ROW_LIMIT` is written on
-    a thread; a longer one goes to a process of its own, where the sheet does
-    not share the interpreter with the loop at all. Either way the request
-    waits for the file, not for the interpreter. The frame reaches that
-    process on a thread as well: starting it pickles the frame into the
-    child's pipe, and a long frame takes about a second to write there. A
-    workbook from a process is streamed from a temporary file that disappears
-    once the response has it open.
+    ``to_excel`` holds the interpreter throughout, so a sheet within
+    :data:`THREAD_ROW_LIMIT` is written on a thread and a longer one in its own
+    process. The latter is streamed from a temporary file that is unlinked once
+    the response has it open.
     """
     if len(df) <= THREAD_ROW_LIMIT:
         return await run_sync_in_thread(
@@ -219,9 +194,8 @@ async def xlsx_response_async(
         daemon=True,
     )
     try:
-        # start() pickles the frame and writes it into the child's pipe; for a
-        # long frame that is about a second, and on the loop every request of
-        # the worker would wait for the child to read it.
+        # start() pickles the frame into the child's pipe, about a second for
+        # a long one, so it too runs off the loop.
         await run_sync_in_thread(writer.start)
         while writer.is_alive():
             await asyncio.sleep(_PROCESS_POLL_SECONDS)
@@ -238,10 +212,8 @@ async def xlsx_response_async(
 
 
 def _defused(sheet: Any, value: Any) -> Any:
-    """The cell for *value*, typed as text when a spreadsheet would run it.
-
-    Text loses what no cell can hold (:func:`_writable`), and a float is
-    written as :func:`_as_written` spells it, as the table export writes both.
+    """The cell for *value*, cleaned, and typed as text when a spreadsheet would
+    run it; floats as :func:`_as_written` spells them.
     """
     value = _writable(value)
     if isinstance(value, float) and math.isfinite(value):
@@ -269,7 +241,7 @@ def xlsx_file_response(
 ) -> StreamingResponse:
     """A finished workbook in *file* as an attachment, closed once it is sent.
 
-    The name carries when the workbook was made, now unless *made_at* says.
+    The filename is stamped *made_at*, by default now.
     """
     filename = (
         f'{filename_stem}_{(made_at or datetime.now()).strftime("%Y%m%d_%H%M")}.xlsx'
@@ -311,17 +283,12 @@ def write_rows_xlsx(
     readme: pd.DataFrame | None = None,
     readme_sheet: str = 'Read me',
 ) -> IO[bytes]:
-    """A sheet written row by row, so its size does not decide the memory taken.
+    """A sheet written row by row to a temporary file, so memory does not grow
+    with its size (:func:`to_xlsx_response` holds it all).
 
-    :func:`to_xlsx_response` takes a table that is whole in memory and builds
-    the workbook in memory too: at 100 000 products the worker grew until its
-    container killed it. Here each row goes to a temporary file as it comes
-    from *rows*, and the finished workbook is that file, returned at its
-    start, so only one row at a time is held. A sheet that reaches
-    :data:`MAX_ROWS_PER_SHEET` continues on the next, named
-    ``<sheet_name> 2``, ``<sheet_name> 3`` and so on, each with the header.
-
-    Cells are cleaned and defused the way :func:`to_xlsx_response` does it.
+    The file is returned rewound. Past :data:`MAX_ROWS_PER_SHEET` it continues on
+    ``<sheet_name> 2``, ``3``, …, each with the header. Cells are cleaned and
+    defused as :func:`to_xlsx_response` does.
     """
     workbook = Workbook(write_only=True)
     sheets = 0

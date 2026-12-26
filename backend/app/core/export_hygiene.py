@@ -1,16 +1,9 @@
 """Keep user-supplied text from becoming a formula in an exported sheet.
 
-Excel, LibreOffice and Google Sheets treat a cell whose text starts with ``=``,
-``+``, ``-`` or ``@`` as a formula. An item named ``=cmd|'/c calc'!A1`` is
-harmless in the app and hostile the moment somebody opens the export — the
-attacker writes the payload as ordinary data and the victim's spreadsheet runs
-it. Neutralising belongs in the export, not in the input: the value is valid
-data everywhere else.
-
-CSV has no notion of a literal cell, so a risky value is prefixed with a tab —
-the spreadsheet then reads it as text and shows it unchanged. XLSX does have
-one, so :func:`defuse_worksheet` marks the cell as a string instead, leaving
-the value byte-identical.
+Spreadsheets run a cell starting with ``=``, ``+``, ``-`` or ``@``. It is
+neutralised on export, not on input: the value is valid data everywhere else.
+CSV has no literal cell, so a risky value gets a leading tab; in XLSX
+:func:`defuse_worksheet` types the cell as a string, value unchanged.
 """
 
 from typing import Any
@@ -43,12 +36,10 @@ def defuse(value: Any) -> Any:
 
 
 def defuse_worksheet(worksheet: Any) -> None:
-    """Force every formula-like cell of an openpyxl worksheet to be text.
+    """Type every formula-like cell of an openpyxl worksheet as text.
 
-    Writing through pandas hands openpyxl bare strings, and openpyxl types a
-    string starting with ``=`` as a formula. Retyping the cell keeps the text
-    exactly as the user entered it while stopping the spreadsheet from
-    evaluating it.
+    openpyxl types a string starting with ``=`` as a formula, and pandas writes
+    bare strings.
     """
     for row in worksheet.iter_rows():
         for cell in row:

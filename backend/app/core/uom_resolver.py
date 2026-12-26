@@ -9,9 +9,8 @@ from app.core.public_api import core_api
 from app.i18n._types import Language
 from app.i18n.service import get_unit_label
 
-# Unit aliases normalized during import. Maps common spellings / plural
-# forms / localized seeds onto canonical system symbols. Keys are already
-# lowercase; lookup normalizes with ``.lower().strip()`` before matching.
+# Common spellings, plurals and localized forms onto system symbols. Keys are
+# lowercase.
 UOM_ALIASES: dict[str, str] = {
     # Weight
     'kilogram': 'kg',
@@ -128,31 +127,24 @@ UOM_ALIASES: dict[str, str] = {
 
 
 def canonical_unit_symbol(unit: str) -> str:
-    """The catalogue symbol a conversion row's unit names.
+    """The catalogue symbol a hand-typed conversion row's unit names.
 
-    A conversion row is typed by hand, so its source unit may be a word
-    ("tablespoon", "łyżka"), a plural or a symbol already. This folds every
-    spelling the alias map knows onto the symbol the unit catalogue carries,
-    which is what a recipe line's picker stores and what the row is matched
-    against. A word nobody mapped — an organization's own measure — keeps its
-    spelling: the row still reads and lists, it simply has no catalogue unit
-    to be picked through.
+    Matched against what a recipe line's picker stores. An unmapped word (an
+    organization's own measure) keeps its spelling.
     """
     normalized = unit.strip().lower().rstrip('.')
     return UOM_ALIASES.get(normalized, normalized)
 
 
 class UomResolverAsync:
-    """Async UOM resolver with caching for use with AsyncSession.
+    """Async UOM resolver with caching.
 
-    Org-scoped: resolves against UOMs owned by *organization_id* plus
-    system UOMs (``organization_id IS NULL``).
-
-    Resolution order:
+    Resolves against the units of *organization_id* and system ones
+    (``organization_id IS NULL``), in this order:
       1. exact symbol (case-insensitive, trimmed),
       2. alias map (``UOM_ALIASES``) → canonical symbol,
       3. the label the app shows the unit under, in any maintained language,
-      4. ``None`` (unknown unit — caller decides how to surface it).
+      4. ``None``; the caller decides how to surface it.
     """
 
     def __init__(self, db: AsyncSession, organization_id: UUID):
@@ -182,11 +174,8 @@ class UomResolverAsync:
         return found
 
     async def _by_label(self) -> dict[str, UUID]:
-        """Unit id by each label the app shows for it, whatever the language.
-
-        A sheet is written in its author's language, not necessarily the
-        importer's. An organization's own unit wins over a system one that
-        shares a label.
+        """Unit id by each label the app shows, in any language, since a sheet is
+        in its author's. An organization's own unit wins a shared label.
         """
         if self._labels is None:
             uoms = await core_api.uoms.list_for_org_async(self.db, self.organization_id)

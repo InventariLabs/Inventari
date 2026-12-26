@@ -1,17 +1,10 @@
 """Rate-limit middleware that sees through ``include_router``.
 
-slowapi resolves the handler for an incoming request by walking ``app.routes``
-and reading ``route.endpoint``. FastAPI does not splice included routes into
-``app.routes``: every ``include_router()`` call stays a single
-``_IncludedRouter`` node, which carries no ``endpoint``. The stock lookup
-therefore finds nothing for any path under a router, ``_should_exempt`` reads
-that as "unknown route, skip", and the limiter's default limits guard nothing —
-only the explicit ``@limiter.limit`` decorators keep working.
-
-``iter_route_contexts()`` is FastAPI's public flattening of those nodes, so the
-lookup below resolves handlers the same way the router itself will. It costs a
-regex match per candidate route on every request; the walk stops at the first
-full match, which is also the route Starlette would pick.
+slowapi finds the handler through ``route.endpoint`` in ``app.routes``, where
+FastAPI keeps each included router as one node without an endpoint. Every
+routed path then counts as unknown and is exempt from the default limits.
+``iter_route_contexts()`` flattens those nodes, at a regex match per candidate
+route on each request.
 """
 
 import asyncio
@@ -43,15 +36,13 @@ from app.core.limiter import (
 def find_route_handler(
     routes: Iterable[BaseRoute], scope: Scope
 ) -> Callable[..., Any] | None:
-    """Return the endpoint that will serve ``scope``, or None if none matches."""
+    """The endpoint that will serve ``scope``, or None if none matches."""
     for route_context in iter_route_contexts(list(routes)):
         match, _ = route_context.matches(scope)
         if match != RouteMatch.FULL:
             continue
-        # FastAPI stores a plain Starlette Route as an effective context whose
-        # own ``endpoint`` is unset; the built route carries it. Asking only the
-        # context skipped that shape, and the default limits guarded nothing
-        # behind the plain Route the MCP endpoint serves through.
+        # A plain Starlette Route (the MCP endpoint's) leaves the context's
+        # ``endpoint`` unset; the built route carries it.
         effective = getattr(route_context, 'starlette_route', None)
         endpoint = route_context.endpoint or getattr(effective, 'endpoint', None)
         if endpoint is not None:
@@ -60,20 +51,14 @@ def find_route_handler(
 
 
 # A sender out of lookups (``app.core.limiter``) may still carry an issued key
-# — a client behind the same address as a forger — and counting that key
-# under the address would refuse it before authentication could accept it.
-# Such a key is told from a forged one by the list of the issued keys, loaded
-# in one query. A key the list does not name waits for a list whose load began
-# after the key arrived, so neither a load still in flight nor a key issued
-# since the last one turns an issued key away; a load starts at most once a
-# refresh interval, however many requests wait on it, so a forger past its
-# budget buys a wait and a share of one query an interval. A key the list
-# names is looked up once per load, every request presenting it meanwhile
-# sharing that answer, so a key once real and since refused (expired, its
-# module switched off) cannot become the unbounded work a forged one no
-# longer can; a request that comes after the refusal waits for the next load
-# and asks again, so a key valid again is not refused for what an older list
-# said.
+# (a client behind a forger's address), so its keys are checked against the list
+# of issued keys, loaded in one query. An unlisted key waits for a list whose
+# load began after it arrived, so a load in flight or a key issued since does not
+# refuse it; loads start at most once per refresh interval, so a forger buys a
+# wait and a share of one query. A listed key is looked up once per load and the
+# answer shared, so one since refused (expired, module off) stays bounded; a
+# later request waits for the next load and asks again, so a key valid again is
+# not refused.
 _ISSUED_LIST_REFRESH_SECONDS = 1.0
 
 
@@ -82,8 +67,7 @@ def _nothing_issued(raw_key: str) -> bool:
 
 
 _issued_list: Callable[[str], bool] = _nothing_issued
-# When the query behind ``_issued_list`` started: a key committed before that
-# moment is on it.
+# When that list's query started: a key committed before then is on it.
 _issued_list_loaded_at = float('-inf')
 _issued_list_load: asyncio.Future[None] | None = None
 _listed_lookups: dict[str, asyncio.Future[None]] = {}
@@ -104,7 +88,7 @@ async def _load_issued_list(session_factory: Callable[[], AsyncSession]) -> None
 async def _issued_list_loaded_since(
     moment: float, session_factory: Callable[[], AsyncSession]
 ) -> None:
-    """Wait until the issued-key list in use was loaded at or after ``moment``."""
+    """Wait until the issued-key list was loaded at or after ``moment``."""
     global _issued_list_load
     while _issued_list_loaded_at < moment:
         if _issued_list_load is None or _issued_list_load.done():
@@ -119,7 +103,7 @@ async def _look_up_listed(
 ) -> None:
     async with session_factory() as db:
         if await resolve_api_key(db, raw_key) is not None:
-            # Accepted keys are asked about again once their verdict lapses.
+            # An accepted key is asked about again once its verdict lapses.
             _listed_lookups.pop(raw_key, None)
 
 
@@ -131,8 +115,8 @@ async def _look_up_if_issued(
     while True:
         lookup = _listed_lookups.get(raw_key)
         if lookup is not None and lookup.done():
-            # A refusal answers only the requests that waited on it; a later
-            # one waits for a list loaded since it arrived, which forgets it.
+            # A refusal answers only those who waited on it; a later request
+            # waits for a newer list, which forgets it.
             await _issued_list_loaded_since(arrived, session_factory)
             continue
         if lookup is None and _issued_list(raw_key):
@@ -150,9 +134,8 @@ async def _look_up_if_issued(
 class RouterAwareSlowAPIMiddleware(SlowAPIMiddleware):
     """``SlowAPIMiddleware`` with a handler lookup that understands routers.
 
-    The dispatch body mirrors the parent class; the handler lookup differs
-    (the parent calls a module-level function, so it cannot be overridden),
-    and an API key is checked before the limits are counted.
+    ``dispatch`` mirrors the parent's, which calls a module-level lookup that
+    cannot be overridden, and checks an API key before limits are counted.
     """
 
     async def dispatch(
@@ -168,13 +151,10 @@ class RouterAwareSlowAPIMiddleware(SlowAPIMiddleware):
         if _should_exempt(limiter, handler):
             return await call_next(request)
 
-        # The key function cannot ask the database, so a key-shaped credential
-        # this process has no verdict on is checked here first: an issued key
-        # counts under a bucket of its own from its first request, a made-up
-        # one under whoever sent it (``app.core.limiter``). A sender who has
-        # had its share of refused lookups has its keys looked up only when
-        # the issued-key list names them, so forged keys cannot be turned into
-        # database work and an issued one still gets its own count.
+        # The key function cannot ask the database, so a key with no verdict yet
+        # is checked here: an issued key counts in its own bucket from its first
+        # request, a made-up one against its sender. A sender past its share of
+        # refused lookups is looked up only for keys the issued list names.
         raw_key = unverified_api_key(request)
         session_factory = db_facade.AsyncSessionLocal
         if raw_key is not None and session_factory is not None:

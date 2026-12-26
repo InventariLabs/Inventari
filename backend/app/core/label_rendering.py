@@ -1,18 +1,8 @@
-"""Label-rendering registry — inversion of the Core → printing dependency.
+"""Label-rendering registry, so Core never imports the printing module.
 
-Rendering a label to PNG is owned by the ``printing`` module: it holds the
-layout rules, the QR generation and the Pillow dependency. Core endpoints
-(`/labels`, storage label download) still need to produce those images, but
-Core must never import a feature module — the isolation lint exists to keep
-that direction one-way.
-
-So printing *registers* its renderers here at startup and Core calls them
-through this registry, the same shape as :mod:`app.core.period_guard`.
-
-Unlike the period guard, absence is not a no-op: a request that asks for a
-label image cannot be answered without a renderer, so the callers raise
-:class:`LabelRendererUnavailableError` and map it to a 503. Silently returning
-nothing would look like a corrupt image to the client.
+The printing module renders labels and registers its renderers here at
+startup. Unlike :mod:`app.core.period_guard`, absence is not a no-op: callers
+get :class:`LabelRendererUnavailableError` and map it to a 503.
 """
 
 from __future__ import annotations

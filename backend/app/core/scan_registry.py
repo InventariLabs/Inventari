@@ -38,9 +38,8 @@ class ScanRegistry:
         self._providers.sort(key=lambda x: x[1])
 
     _MAX_CODE_LENGTH = 500
-    #: Shared with the product save (`app.core.barcode`), so a code one door
-    #: accepts the other reads back — spaces included, as an internal code
-    #: like "LOT 2026 A" carries and a printed EAN is often typed with.
+    #: Shared with the product save (``app.core.barcode``), so a code one accepts
+    #: the other reads, spaces included.
     _ALLOWED_CODE_PATTERN = SCAN_CODE_PATTERN
 
     async def scan(self, code: str, user: UserContextDTO, db: AsyncSession) -> Any:
@@ -89,14 +88,9 @@ scan_registry = ScanRegistry()
 
 
 def extract_scan_code(raw_code: str) -> str:
-    """The code a scan actually resolves, as the registry sees it.
+    """The code a scan resolves, unwrapped from a scan address or a GS1 code.
 
-    A QR wraps the real code in a scan address (see
-    :mod:`app.core.scan_links`, which owns both shapes it has printed), and a
-    supplier's GS1 code wraps the product's GTIN (:mod:`app.core.gs1`); the
-    registry and the labels router's 404 messaging must agree on the value
-    that was looked up, so the extraction lives here instead of being
-    re-implemented at the call site.
+    The registry and the labels router's 404 message must agree on it.
     """
     code = scanned_code(raw_code)
     gs1 = parse_gs1(code)

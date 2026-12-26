@@ -1,11 +1,4 @@
-"""Who a printout is issued by, and the header every family shares.
-
-The identity block lives here rather than in the warehouse module, so every
-family of documents tells the same fact once, the same way. It is neutral by nature:
-an organization has a name, a tax id, an address and a logo whatever it keeps
-in stock, so it belongs here rather than in whichever module needed it
-first.
-"""
+"""Who a printout is issued by, and the header every print family shares."""
 
 from __future__ import annotations
 
@@ -20,8 +13,8 @@ from app.core.logging import get_logger
 
 logger = get_logger(__name__)
 
-# The partials shared by every print family. A module's own templates
-# directory is searched first, so a family can still override one.
+# Partials shared by every print family; a module's own templates directory is
+# searched first, so it can override one.
 PRINT_TEMPLATES_DIR = Path(__file__).parent / 'print_templates'
 
 _LOGO_EXT_TO_MIME = {
@@ -37,19 +30,16 @@ _LOGO_EXT_TO_MIME = {
 class IssuerContext:
     """Issuer identity passed to the template.
 
-    Built from the ``Organization`` — the same identity labels, order PDFs,
-    equipment protocols and e-mails need — never from a per-module profile,
-    which would force every print family to keep its own copy of the company
-    address. Missing data renders an empty block, not a crash.
+    Built from the ``Organization``, never from a per-module profile. Missing
+    data renders an empty block.
     """
 
     name: str | None = None
     tax_id: str | None = None
     address: str | None = None
     logo: str | None = None  # data URI, read server-side from org storage
-    # What the block was worded from, kept so it can be worded again when the
-    # layout that ends up printing declares another language than the one the
-    # block was built in. Not a placeholder: the catalogue skips the underscore.
+    # The snapshot, kept to word the block again if the layout that prints it
+    # declares another language. The placeholder catalogue skips the underscore.
     _snapshot: dict[str, Any] | None = field(default=None, repr=False, compare=False)
 
     @classmethod
@@ -64,9 +54,8 @@ class IssuerContext:
     ) -> IssuerContext:
         """The block as ``issuer_snapshot`` froze it, worded in ``lang``.
 
-        The logo is not part of the snapshot: an image changed later is
-        presentation, not a statement of the transaction, so it stays the
-        one the organization has now.
+        The logo is not in the snapshot: it is presentation, so the current one
+        prints.
         """
         from app.services.pdf_utils import format_partner_address
 
@@ -91,11 +80,8 @@ class IssuerContext:
 def issuer_snapshot(organization: Any) -> dict[str, Any]:
     """The organization's own identity as a document states it on the day.
 
-    Stored raw (the address as its parts, the country as its ISO code) so the
-    block can still be worded in whichever language the document is printed
-    in later. The country lives in the organization's ISO column, not inside
-    the address JSONB — it is folded in so the printed address ends with the
-    localised country name.
+    Stored raw, so it can be worded in any language later. The country, an ISO
+    code in its own column, is folded into the address so it prints last.
     """
     address = dict(getattr(organization, 'address', None) or {})
     country = getattr(organization, 'country', None)
@@ -111,10 +97,8 @@ def issuer_snapshot(organization: Any) -> dict[str, Any]:
 async def build_issuer_context(organization: Any, lang: str = 'en') -> IssuerContext:
     """Issuer context with the logo embedded as a data URI.
 
-    WeasyPrint renders with a data-only URL fetcher, so an external or
-    proxied logo URL would never load — the bytes are read server-side and
-    embedded. A missing or unreadable logo degrades to None, never to a
-    failed PDF.
+    WeasyPrint's URL fetcher only loads data URIs. A missing or unreadable
+    logo gives None, never a failed PDF.
     """
     from app.core.file_storage.service import FileStorageService
 
@@ -122,10 +106,8 @@ async def build_issuer_context(organization: Any, lang: str = 'en') -> IssuerCon
     logo_path = getattr(organization, 'logo_url', None) if organization else None
     if logo_path:
         try:
-            # The column carries the absolute storage path, so the bytes are
-            # read through the storage service directly — the facade is the
-            # module-facing surface that adds the org prefix, and there is
-            # nothing left to prefix here.
+            # The column holds the absolute storage path, so no org prefix is added:
+            # read the service directly, not the module-facing facade.
             content = (await FileStorageService().get(logo_path)).read()
             ext = logo_path.rsplit('.', 1)[-1].lower() if '.' in logo_path else ''
             mime = _LOGO_EXT_TO_MIME.get(ext, 'image/png')
@@ -140,14 +122,9 @@ async def build_issuer_context(organization: Any, lang: str = 'en') -> IssuerCon
 def _printed_date(
     lang: str, value: datetime | date | str, country: str | None = None
 ) -> str:
-    """A stamp as the document's own language writes it.
+    """A stamp as the document's language writes it (``format_date_for``).
 
-    The header prints the stamp in the document's language, so an English screen
-    never shows ``26.09.2026`` beside interface dates spelled ``Sep 26, 2026``
-    — one day in two spellings. The stamp is part of
-    the document a person reads, so it follows the language that document is
-    printed in (``format_date_for``). A bare string is passed through: it is
-    already the writer's text and there is no date here to re-spell.
+    A bare string is already text and passes through, cut to ten characters.
     """
     if isinstance(value, str):
         return value[:10]
@@ -161,10 +138,7 @@ def print_date_rows(
 ) -> list[dict[str, str]]:
     """Date rows worth printing, in order.
 
-    A document confirmed and completed on the day it was issued printed the
-    same date three times, one under the other, in the smallest type on the
-    page — noise exactly where the header should carry information. A stamp
-    survives only when it says something the one above it did not.
+    An empty value is skipped, and so is a date equal to the row above.
     """
     rows: list[dict[str, str]] = []
     for label, value in entries:

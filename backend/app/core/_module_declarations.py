@@ -54,16 +54,9 @@ class StorageTypeDeclaration(BaseModel):
 
     code: str
     name: str
-    #: The declared name per language, keyed by language code.
-    #:
-    #: A type's name is data, the same way a location's is: it stands in the
-    #: storage picker, on the storage's card and in every exported row. Seeded
-    #: in English and left there, it answered a Polish reader in a language
-    #: the rest of the wizard did not speak — and no screen could repair it,
-    #: because a name the organization owns is not something a later release
-    #: may rewrite. The seeder writes the entry for the language it is
-    #: enabling in, and falls back to ``name`` for a language that declares
-    #: none (see ``translations`` on ``StorageLocationDeclaration``).
+    #: Name and description per language. A type's name is stored data that a
+    #: later release may not rewrite, so it is seeded in the language of the
+    #: enabling; a language that declares none gets ``name``.
     translations: dict[str, LocalizedText] = {}
     context_schema: list[str]
     behavior_mode: str = 'STOCK'
@@ -73,33 +66,21 @@ class StorageTypeDeclaration(BaseModel):
 class StorageLocationDeclaration(BaseModel):
     """Default storage location declared in module metadata.
 
-    Seeded per organization by ``BaseModule.system_on_enable``, which runs
-    on every enable path (onboarding, profile switch, App Store toggle)
-    before the module's own ``on_enable``. Declared here, the start data is
-    seeded the same way everywhere and needs no code of the module's.
+    ``BaseModule.system_on_enable`` seeds it per organization on every enable
+    path (onboarding, profile switch, App Store toggle), before ``on_enable``.
     """
 
     name: str
     description: str | None = None
     behavior_mode: str = 'NONE'
     context_tag: str | None = None
-    #: Stable handle for the row this declaration seeds, e.g. ``SERVER_ROOM``.
-    #:
-    #: Marks the row as seeded and records, under ``settings['seed']``, the
-    #: name that was written — which is how a later pass tells a row nobody
-    #: has touched from one the user has renamed.
-    #:
-    #: The name is data, not a translation key: the path under a picker, the
-    #: search box, the label printed on the door and every exported document all
-    #: show the same stored name, so a room answers to one name wherever you look.
-    #: A location's name is editable, printed and exported.
-    #: Its language is chosen once, when it is written (see ``translations``).
+    #: Stable handle for the seeded row, e.g. ``SERVER_ROOM``. ``settings['seed']``
+    #: records the written name, which tells an untouched row from a renamed one.
+    #: The name is stored data, not a translation key, its language chosen once at
+    #: seeding.
     code: str | None = None
-    #: The declared name and description per language, keyed by language code.
-    #:
-    #: The seeder writes the entry for the language the module is being
-    #: enabled in, and falls back to ``name``/``description`` above for a
-    #: language that declares none.
+    #: Name and description per language; the seeder writes the enabling
+    #: language's, else ``name``/``description`` above.
     translations: dict[str, LocalizedText] = {}
 
 
@@ -114,17 +95,13 @@ class ModuleMetadata(BaseModel):
     module_type: Literal['core', 'official', 'cloud', 'community'] = 'community'
     category: ModuleCategory = 'other'
     requires: list[str] = []
-    #: Soft integration, not a dependency: never gates enabling — the store
-    #: surfaces a disabled companion as a hint on the module's card instead.
+    #: Never gates enabling: the store hints at a disabled companion on the card.
     optional_requires: list[str] = []
-    #: Declared resources the module touches (network, filesystem, process,
-    #: database). This is not a security boundary — it is
-    #: information for the operator, shown on the store card.
+    #: Declared resources (network, filesystem, process, database): information
+    #: for the operator, not a security boundary.
     capabilities: list[str] = []
-    #: None means nobody signed the module. A community module must not present
-    #: itself under the core team's name, the one place a user decides whether to
-    #: trust installed code. Core modules are labelled by the registry, not by this
-    #: default (see module_registry's is_core handling).
+    #: None means unsigned: a community module must not pass for the core team's.
+    #: Core modules are labelled by the registry, not by this default.
     author: str | None = None
     license: str | None = None
     homepage: str | None = None
@@ -139,7 +116,6 @@ class ModuleMetadata(BaseModel):
     storage_types: list[StorageTypeDeclaration] = []
     default_storage_locations: list[StorageLocationDeclaration] = []
     consumes_stock_quant: bool = False
-    # Permissions the module owns, carried over from manifest.json. Core keys a
-    # module merely depends on are filtered out upstream — this list is what the
-    # RBAC catalog publishes under the module's own section.
+    # Permissions the module owns, as the RBAC catalog lists them under it; core
+    # keys it merely depends on are filtered out upstream.
     permissions: list[PermissionDef] = []

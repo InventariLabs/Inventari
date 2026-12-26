@@ -1,10 +1,5 @@
-"""Base class for PDF generation services.
-
-Consolidates shared boilerplate: Jinja2 environment setup, label dictionaries
-with i18n-lite resolution, DB template lookup, filesystem template rendering,
-and PDF conversion.  Subclasses compose these building blocks in their own
-``generate_*()`` function.
-"""
+"""Base class for PDF generation services; subclasses compose its blocks in
+their own ``generate_*()``."""
 
 from __future__ import annotations
 
@@ -27,11 +22,9 @@ logger = get_logger(__name__)
 
 
 def print_template_loader(templates_dir: Path | None) -> ChoiceLoader:
-    """Templates of one print family, then the partials every family shares.
+    """One print family's templates, then the shared partials.
 
-    The family's own directory is searched first, so a family can override a
-    shared partial; what it cannot do is quietly grow a fourth copy of the
-    header.
+    The family's directory is searched first, so it can override a partial.
     """
     loaders = []
     if templates_dir is not None:
@@ -89,11 +82,6 @@ class PdfServiceBase:
         """Render an organization's own template, or None to fall back to disk.
 
         None also when the stored template does not render.
-
-               Async because its only caller already had an AsyncSession and reached
-               this sync code through ``db.run_sync``, which parks a greenlet for the
-               duration — connection budget spent to call a sync twin of a query that
-        already existed in async form.
         """
         from app.services import template_crud
 
@@ -114,9 +102,8 @@ class PdfServiceBase:
         try:
             return engine.render(tpl.body_html, context)
         except Exception:
-            # A body stored before saves were checked can still fail to
-            # parse or render; the built-in layout prints the document
-            # instead of the whole request failing.
+            # A body stored before saves were checked may not render; print the
+            # built-in layout instead of failing.
             logger.warning(
                 'DB template %s for %s does not render; using the built-in layout',
                 tpl.id,
