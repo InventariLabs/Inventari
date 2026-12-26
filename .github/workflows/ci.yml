@@ -524,6 +524,27 @@ jobs:
         working-directory: ./backend
         run: uv run python manage.py db seed
 
+      # Modules fill their own system tables when the server starts (the
+      # ingredient dictionary, the unit conversions), and TESTING=true skips
+      # those hooks. So the server starts once the way an installation does,
+      # and the specs meet the data they meet under `make test-e2e`, where the
+      # stack is up before the backend restarts with TESTING=true.
+      - name: Start the backend once outside test mode (module data)
+        working-directory: ./backend
+        env:
+          TESTING: "false"
+        run: |
+          uv run uvicorn app.main:app --port 8000 --log-config log_config.yaml \
+            > /tmp/backend-first-start.log 2>&1 &
+          server=$!
+          if ! curl -fsS --retry 90 --retry-delay 1 --retry-connrefused \
+            http://localhost:8000/health; then
+            tail -n 100 /tmp/backend-first-start.log
+            exit 1
+          fi
+          kill "$server"
+          wait "$server" || true
+
       - name: Create admin user
         working-directory: ./backend
         run: |
