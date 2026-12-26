@@ -1412,6 +1412,8 @@
     "noResults": "Aucun module trouvé",
     "noScreens": "En arrière-plan",
     "noScreensHint": "Fonctionne en arrière-plan — ce module n'apporte aucune page, rien n'apparaîtra donc dans le menu.",
+    "open": "Ouvrir",
+    "openNamed": "Ouvrir {{name}}",
     "offConsequencesApiKeys": "Toutes les clés d'API émises dans cette organisation cessent de fonctionner immédiatement. Tout ce qui en utilise une — un script, une automatisation, un autre système — sera refusé, et vous ne pourrez ni voir ni révoquer les clés tant que le module n'est pas réactivé.",
     "offConsequencesGeneral": "Ses écrans disparaissent partout, mais ses données restent — réactiver le module restaure tout.",
     "offConsequencesMcpServer": "Chaque assistant connecté avec une clé API perd immédiatement l'accès. Les clés elles-mêmes ne sont pas révoquées : réactiver le module redonne l'accès aux mêmes assistants. Pour en couper un définitivement, révoquez sa clé.",

@@ -1412,6 +1412,8 @@
     "noResults": "Keine Module gefunden",
     "noScreens": "Nur im Hintergrund",
     "noScreensHint": "Arbeitet im Hintergrund — das Modul bringt keine eigenen Seiten mit, im Menü erscheint also nichts.",
+    "open": "Öffnen",
+    "openNamed": "{{name}} öffnen",
     "offConsequencesApiKeys": "Jeder in dieser Organisation ausgestellte API-Schlüssel wird sofort ungültig. Alles, was einen davon nutzt — ein Skript, eine Automatisierung, ein anderes System — wird abgewiesen, und die Schlüssel sind weder einsehbar noch widerrufbar, bis das Modul wieder eingeschaltet ist.",
     "offConsequencesGeneral": "Seine Ansichten verschwinden überall, aber die Daten bleiben — das erneute Einschalten des Moduls stellt alles wieder her.",
     "offConsequencesMcpServer": "Jeder über einen API-Schlüssel verbundene Assistent verliert sofort den Zugriff. Die Schlüssel selbst werden nicht widerrufen; beim Wiedereinschalten haben dieselben Assistenten wieder Zugriff. Um einen dauerhaft auszusperren, widerrufen Sie seinen Schlüssel.",

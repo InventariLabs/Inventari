@@ -317,7 +317,7 @@ describe("ModuleSettingsPage — a switched-off module without a settings form",
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Modules" })).toHaveAttribute(
       "href",
-      "/apps",
+      `/apps?module=${name}`,
     );
     expect(
       screen.queryByText("This module has no settings"),

@@ -44,7 +44,7 @@ export function DocumentApprovalModuleOffNotice({
           <Button
             size="sm"
             className="shrink-0"
-            onClick={() => navigate("/apps")}
+            onClick={() => navigate("/apps?module=approvals")}
           >
             {t("profile.workflowMissing.moduleAction")}
           </Button>

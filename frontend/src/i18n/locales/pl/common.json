@@ -1490,6 +1490,8 @@
     "noResults": "Nie znaleziono modułów",
     "noScreens": "Tylko w tle",
     "noScreensHint": "Działa w tle — nie wnosi własnych stron, więc nic nie pojawi się w menu.",
+    "open": "Otwórz",
+    "openNamed": "Otwórz {{name}}",
     "offConsequencesApiKeys": "Każdy klucz API wydany w tej organizacji natychmiast przestanie działać. Wszystko, co z niego korzysta — skrypt, automatyka, inny system — zacznie dostawać odmowy, a kluczy nie zobaczysz ani nie odbierzesz, dopóki nie włączysz modułu z powrotem.",
     "offConsequencesGeneral": "Jego ekrany znikają wszędzie, ale dane zostają — ponowne włączenie modułu przywraca wszystko.",
     "offConsequencesMcpServer": "Każdy asystent połączony kluczem API natychmiast straci dostęp. Same klucze nie zostaną odwołane, więc ponowne włączenie modułu wpuści tych samych asystentów. Aby odciąć któregoś na stałe, odwołaj jego klucz.",

@@ -1416,6 +1416,8 @@
     "noResults": "Nenhum módulo encontrado",
     "noScreens": "Só em segundo plano",
     "noScreensHint": "Funciona em segundo plano — não traz páginas próprias, então nada aparecerá no menu de aplicativos.",
+    "open": "Abrir",
+    "openNamed": "Abrir {{name}}",
     "offConsequencesApiKeys": "Todas as chaves de API emitidas nesta organização param de funcionar imediatamente. Tudo o que usa uma — um script, uma automação, outro sistema — passa a ser recusado, e você não poderá ver nem revogar as chaves até este módulo ser ativado novamente.",
     "offConsequencesGeneral": "As telas dele desaparecem em todos os lugares, mas os dados ficam — ativar o módulo novamente traz tudo de volta.",
     "offConsequencesMcpServer": "Cada assistente conectado com uma chave de API perde o acesso imediatamente. As chaves em si não são revogadas, então ativar o módulo novamente devolve o acesso aos mesmos assistentes. Para cortar um deles de vez, revogue a chave dele.",

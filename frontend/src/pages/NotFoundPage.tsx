@@ -80,7 +80,7 @@ export default function NotFoundPage() {
  screen that refuses them. */}
           {isAdmin && (
             <Link
-              to="/apps"
+              to={`/apps?module=${encodeURIComponent(isDisabledModule)}`}
               className="px-6 py-3 bg-primary-700 dark:bg-primary-800 text-white rounded-xl font-semibold hover:bg-primary-800 dark:hover:bg-primary-900 transition"
             >
               {t("notFound.openAppStore")}

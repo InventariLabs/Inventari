@@ -2663,7 +2663,8 @@ lacks and whom to ask.
   and turning it off again shows all of them.
 - **Modules** — every module with **Activate** and **Deactivate**, except
   Statistics and Label Printing, which are always on. Activating a module that
-  needs others offers to switch them all on together. Switching a module off
+  needs others offers to switch them all on together, and **Open** on the card
+  of a module that is on leads to its first screen. Switching a module off
   hides its screens; its data stays.
 - **Email** — the SMTP server for invitations, purchase orders and
   notifications, with **Send Test Email** and a list of mail that never
