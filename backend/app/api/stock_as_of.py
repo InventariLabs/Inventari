@@ -1,11 +1,7 @@
 """GET /api/v1/stock-as-of — what the warehouse held on a given day.
 
-An auditor, an accountant closing a quarter and an insurer after a fire all
-ask this, and the application could only answer "what is on the shelf now".
-
-It refuses rather than guesses. Before the oldest movement the ledger holds,
-nothing is known — not zero — and a report that shows calm numbers for a year
-nothing was recorded in is more dangerous than one that names the boundary.
+It refuses rather than guesses: before the oldest movement the ledger holds nothing is
+known, and calm zeros for a year nothing was recorded in would mislead an auditor.
 """
 
 from __future__ import annotations
@@ -50,23 +46,18 @@ from app.services.stock_as_of_service import (
 
 router = APIRouter()
 
-#: Rows one printed report carries. WeasyPrint lays out about a hundred pages
-#: (≈ 50 rows each) in seconds, but the time grows with every row and the
-#: request waits for all of it: 94 000 rows took ten minutes, twice the
-#: production worker's timeout. Past this the spreadsheet carries the report.
+#: Rows one printed report carries. WeasyPrint's time grows with every row and the
+#: request waits for all of it: 94 000 rows took ten minutes, twice the production
+#: worker's timeout. Past this the spreadsheet carries the report.
 PDF_ROW_LIMIT = 5_000
 
 
 def _resolve_instant(as_of: date | datetime, zone: tzinfo = UTC) -> datetime:
     """The instant a caller meant by what they typed.
 
-    A bare date is the whole day on the organization's calendar (*zone*), so
-    it resolves to the end of it there: the shelf on the 23rd is the shelf
-    once the 23rd is over where the organization lives, not the one at
-    midnight before the day's movements, and not the one at midnight UTC. A
-    timestamp without an offset is read as UTC — the ledger is stored in UTC,
-    and a naive value compared against it would end the request in a 500
-    rather than an answer.
+    A bare date is the whole day on the organization's calendar (*zone*), so it resolves
+    to the end of that day there. A timestamp without an offset is read as UTC, as the
+    ledger is stored; a naive value compared against it would end in a 500.
     """
     if isinstance(as_of, datetime):
         return as_of if as_of.tzinfo else as_of.replace(tzinfo=UTC)
@@ -85,8 +76,7 @@ async def _build_report(
 ) -> tuple[StockAsOfReportDTO, Any]:
     """The report, or the refusal — shared by the screen, the sheet and the PDF.
 
-    The screen asks for a page; the files ask for no ``limit`` and carry
-    every row.
+    The screen asks for a page; without ``limit`` the report carries every row.
     """
     zone = await core_api.organizations.timezone_async(db, org_id)
     as_of = _resolve_instant(as_of, zone)
@@ -94,12 +84,9 @@ async def _build_report(
     if starts_at is None:
         raise catalogue_refusal('stock_as_of_no_history')
     if as_of < starts_at:
-        # The refusal is prose the reader reads, not a record to compare:
-        # the screen prints its own footnote about the same boundary two
-        # rows below, names the ledger the same way and formats the day
-        # the reader's language way — so the dates go through
-        # format_date_for, not isoformat (the wire field complete_from
-        # below is the record, and stays canonical).
+        # The refusal is prose for a reader, so its dates go through format_date_for,
+        # like the footnote about the same boundary on the screen. The wire field
+        # complete_from below stays canonical.
         lang = get_current_lang()
         organization = await core_api.organizations.get_async(db, org_id)
         country = organization.country if organization else None
@@ -126,9 +113,9 @@ async def _build_report(
         zone=zone,
     )
     organization = await core_api.organizations.get_async(db, org_id)
-    # What a started production run still holds is the organization's on that
-    # date, though its ingredients already left the layers. It has no shelf, so
-    # a report narrowed to one location does not include it.
+    # What a started production run still holds is the organization's on that date,
+    # though its ingredients already left the layers. It has no shelf, so a report
+    # narrowed to one location does not include it.
     in_production = (
         await work_in_progress_value_async(db, org_id, as_of)
         if page.total_value is not None and location_id is None and not search
@@ -162,12 +149,10 @@ async def _build_report(
 async def _shows_inventory_value_async(db: AsyncSession, org_id: UUID) -> bool:
     """Whether this organization states what its stock is worth, in a file too.
 
-    The switch is the stats module's ``show_inventory_value`` — the same one
-    the inventory screens read — because a printout or an export is the
-    screen in the reader's hands: where the profile withholds the figure,
-    the file withholds it too. Core runs with no module identity, so naming
-    a module's namespace is allowed, and an organization that never touched
-    the switch keeps the value (the schema default).
+    The switch is the stats module's ``show_inventory_value``, which the inventory
+    screens read. Core runs with no module identity, so it may name a module's
+    namespace. An organization that never touched the switch keeps the value (the schema
+    default).
     """
     return bool(
         await core_api.settings.get_async(
@@ -181,8 +166,8 @@ async def _place_named_async(
 ) -> str | None:
     """The place a report is narrowed to, as the way to it — None for the whole.
 
-    The way, not the bare name: two shelves called "Top" in two aisles are
-    two places, and a filed sheet has only its words to say which it was.
+    The way, not the bare name: two shelves called "Top" in two aisles are two places,
+    and a filed sheet has only its words to tell them apart.
     """
     if location_id is None:
         return None
@@ -284,12 +269,10 @@ async def stock_as_of_pdf(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     current_user: UserContextDTO = Depends(get_current_user_context),
 ) -> Any:
-    """The sheet that goes into a binder.
+    """The report as a printable PDF, up to ``PDF_ROW_LIMIT`` rows; more is refused.
 
-    It carries the date it is about and the date it was made, because the
-    confusion between those two is the whole reason an audit rejects a
-    printout — and the place it was asked about, or a sheet for one shelf
-    reads as the whole warehouse.
+    It carries both the date it is about and the date it was made, and the place it was
+    asked about, so a sheet for one shelf does not read as the whole warehouse.
     """
     from fastapi.responses import Response
 
@@ -300,8 +283,8 @@ async def stock_as_of_pdf(
         db, org_id, as_of, location_id, limit=PDF_ROW_LIMIT, search=search
     )
     if report.has_more:
-        # A printout that silently stops at row five thousand would be read
-        # as the whole shelf; refusing names the count and the way out.
+        # A printout that silently stops at the limit would be read as the whole shelf;
+        # the refusal names the count and the way out.
         raise catalogue_refusal(
             'stock_as_of_pdf_too_many', total=report.total, limit=PDF_ROW_LIMIT
         )
@@ -334,10 +317,10 @@ async def _ledger_start_on_calendar(db: AsyncSession, org_id: UUID) -> datetime 
 async def _first_day_refusal(
     db: AsyncSession, org_id: UUID, started_on: datetime
 ) -> ValidationException:
-    """The ledger's first day, and the day after it, when a statement can open.
+    """The refusal naming the ledger's first day and the first day a statement can open.
 
-    While that day is still ahead there is no date to pick instead, so the
-    reader is told when to come back.
+    While that day is still ahead there is no date to pick instead, so the reader is
+    told when to come back.
     """
     lang = get_current_lang()
     organization = await core_api.organizations.get_async(db, org_id)
@@ -355,14 +338,10 @@ async def _first_day_refusal(
 async def _default_period_start(db: AsyncSession, org_id: UUID, date_to: date) -> date:
     """The first day a statement ending on *date_to* can honestly open on.
 
-    The month *date_to* is in — unless the ledger began inside it, when the
-    first day with a known evening before it: the day after the ledger's
-    first movement, on the organization's calendar. An organization in its
-    first month is shown a statement at once instead of a refusal to be
-    argued with by hand. A ledger that begins on *date_to* itself, or later,
-    leaves no such day; the refusal then names the ledger's first day and
-    the day the first statement can open on, not an evening nobody asked
-    about.
+    The first of *date_to*'s month or, when the ledger began inside it, the day after
+    the ledger's first movement on the organization's calendar: a statement needs a
+    known evening before it. A ledger that begins on *date_to* or later leaves no such
+    day and is refused.
     """
     first = date_to.replace(day=1)
     started_on = await _ledger_start_on_calendar(db, org_id)
@@ -376,20 +355,15 @@ async def _default_period_start(db: AsyncSession, org_id: UUID, date_to: date) -
 async def _build_value_movement(
     db: AsyncSession, org_id: UUID, date_from: date | None, date_to: date
 ) -> StockValueMovementDTO:
-    """The statement of a period: the value it opened with, what moved it,
-    the value it closed with.
+    """The statement of a period: opening value, what moved it, closing value.
 
-    The two ends are the stock-on-a-date report itself, asked for the evening
-    before the first day and for the last — one source of truth, so the
-    closing here is the figure that report gives for the same day. The
-    movements are what the cost layers say between them; whatever the two
-    ends differ by that the layers do not account for is said, not hidden,
-    as ``other_changes``.
+    The two ends are the stock-on-a-date report itself, asked for the evening before the
+    first day and for the last, so the closing here is the figure that report gives. The
+    movements are what the cost layers say between them; what the ends differ by and the
+    layers do not account for is stated as ``other_changes``.
 
-    A first day the reader picks is held to the boundary the default one
-    keeps: its evening before has to be inside the ledger, or the answer
-    names the day a statement can open on — not a report for an evening
-    the reader never chose.
+    A first day the reader picks must also have its evening before inside the ledger;
+    otherwise the refusal names the day a statement can open on.
     """
     if date_from is None:
         date_from = await _default_period_start(db, org_id, date_to)
@@ -421,9 +395,8 @@ async def _build_value_movement(
     )
     excluded_currencies = set(moved.excluded_currencies)
     if closing.excluded_currency_products:
-        # A quiet period has no movement to name, but the stock it holds is
-        # still priced somewhere: the shelf is the reason there is no figure
-        # in this money, and its currencies belong in the answer too.
+        # A quiet period has no movement to name, but the stock it holds may be priced
+        # in another currency, which is why there is no figure in this money.
         excluded_currencies.update(closing.excluded_currencies)
     excluded = {
         'excluded_currency_receipts': moved.excluded_receipts,
@@ -432,9 +405,8 @@ async def _build_value_movement(
         'excluded_currencies': sorted(excluded_currencies),
     }
     if opening.total_value is None or closing.total_value is None:
-        # No cost history in this money: the two ends are quantities only,
-        # and a statement of value over them would be a page of zeros nobody
-        # computed. The movements in another currency are still named, so a
+        # No cost history in this money, so a statement of value would be a page of
+        # zeros nobody computed. Movements in another currency are still named, so a
         # reader can tell "no cost" from "the cost is kept elsewhere".
         return StockValueMovementDTO(**base, **excluded)
 
@@ -482,12 +454,11 @@ async def stock_value_movement(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     current_user: UserContextDTO = Depends(get_current_user_context),
 ) -> Any:
-    """What the stock was worth at the start of a period, what moved it, and
-    what it was worth at the end.
+    """What the stock was worth at the start of a period, what moved it, and what it was
+    worth at the end.
 
-    Not a ledger: no chart of accounts, no double entry, no closing of
-    periods. A statement over the cost layers, for a person or a bookkeeper
-    to take from.
+    A statement over the cost layers, not a ledger: no chart of accounts, no double
+    entry, no closing of periods.
     """
     return await _build_value_movement(
         db, require_org(current_user), date_from, date_to
@@ -521,8 +492,8 @@ async def stock_value_movement_xlsx(
     import pandas as pd
 
     org_id = require_org(current_user)
-    # The statement is nothing but value: where the profile withholds the
-    # figure, a file of it would say what the screen does not.
+    # The statement is nothing but value: where the profile withholds the figure, a file
+    # must not say it either.
     if not await _shows_inventory_value_async(db, org_id):
         raise catalogue_refusal('stock_value_hidden')
     statement = await _build_value_movement(db, org_id, date_from, date_to)

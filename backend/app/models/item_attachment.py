@@ -12,9 +12,7 @@ if TYPE_CHECKING:
 
 
 class ItemAttachment(Base):
-    """
-    File attached to an item (e.g., manual, receipt, photo).
-    """
+    """File attached to an item (e.g., manual, receipt, photo)."""
 
     __tablename__ = 'item_attachments'
 

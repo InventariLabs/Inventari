@@ -1,38 +1,12 @@
 """Router for /api/v1/ai-connections.
 
-Thin endpoint handlers — all data access flows through
-:mod:`app.core.public_api.core_api.ai_connections`. Per AGENTS.md
-§Backend.2 (canonical pattern):
+Data access goes through :mod:`app.core.public_api.core_api.ai_connections`. The writes
+carry ``require_permission(ORG_SETTINGS_WRITE)``: whose key pays for the organization's
+AI, and which provider answers, is administration.
 
-- ``require_org`` (``app.core.deps``) raises 403 if no organisation on
-  the user context. Every endpoint that touches per-org data injects it
-  via ``org_id: UUID = Depends(require_org)``.
-- The five writes carry ``require_permission(ORG_SETTINGS_WRITE)``:
-  whose key pays for the org's AI and which provider answers its
-  purposes is administration, not ordinary work — tenancy alone left a
-  read-only account free to spend it.
-- A service's refusal answers itself (``docs/api/ERRORS.md``);
-  ``ConnectionStillBoundError`` -> 409 here, with the purposes still bound.
-
-Endpoints:
-
-- ``GET    /``                              List connections.
-- ``POST   /``                              Create.
-- ``GET    /purposes``                      List purposes with binding.
-- ``PUT    /bindings``                      Set a purpose->connection binding.
-- ``GET    /{id}``                          Read one (404 cross-tenant).
-- ``PUT    /{id}``                          Update (PATCH semantics).
-- ``DELETE /{id}``                          Delete (409 if bound).
-
-Note: ``/purposes`` and ``/bindings`` are declared BEFORE the
-``/{conn_id}`` routes. FastAPI matches in declaration order, so the
-parameterised ``PUT /{conn_id}`` would otherwise swallow
-``PUT /bindings`` and the ``GET /{conn_id}`` route would shadow
-``GET /purposes``. The type hint (``UUID``) does not gate matching —
-string parsing happens after the path is matched.
-
-The router is registered in app/main.py with prefix
-``/api/v1/ai-connections``.
+The literal paths (``/purposes``, ``/bindings``, ``/test``) must be declared BEFORE
+``/{conn_id}``: FastAPI matches in declaration order and parses the UUID only after the
+path has matched, so the parameterised routes would swallow them.
 """
 
 from __future__ import annotations
@@ -93,9 +67,9 @@ from app.services.crypto_service import MASKED_VALUE
 router = APIRouter()
 logger = get_logger(__name__)
 
-#: The connection fields an edit can move that are worth naming in the
-#: journal. The key is left out on purpose: whether it was replaced is told
-#: by ``_changes`` without ever carrying either value.
+#: The connection fields an edit can move that are worth naming in the journal. The key
+#: is left out on purpose: ``_connection_change_snapshot`` tells whether it was replaced
+#: and carries neither value.
 _JOURNALLED_FIELDS = (
     'name',
     'api_base_url',
@@ -135,9 +109,7 @@ def _connection_change_snapshot(
     }
 
 
-# ---------------------------------------------------------------------------
-# Static paths (must come BEFORE /{conn_id} — see module docstring)
-# ---------------------------------------------------------------------------
+# Static paths, before /{conn_id} (see the module docstring).
 
 
 @router.get('', response_model=PaginatedResponse[AiConnectionDTO])
@@ -162,16 +134,13 @@ async def create_connection(
 ) -> Any:
     """Create a new connection.
 
-    Returns 409 on the unique-constraint violation
-    (uq_ai_connections_org_name). The error wraps the violation
-    raised by :class:`AiConnectionService.create` so that callers
-    see a domain-shape error, not a raw SQLAlchemy message.
+    Returns 409 when the organization already has a connection of that name.
     """
     try:
         created = await core_api.ai_connections.create_async(db, org_id, data)
     except IntegrityError as exc:
-        # No rollback here: the refusal leaves ``get_async_db`` without a
-        # commit, and closing the session discards the failed transaction.
+        # No rollback here: the refusal leaves ``get_async_db`` without a commit, and
+        # closing the session discards the failed transaction.
         raise ConflictException(
             'AI_CONNECTION_NAME_TAKEN',
             get_error_message(
@@ -180,9 +149,8 @@ async def create_connection(
                 name=data.name,
             ),
         ) from exc
-    # A connection is the provider and the key an organization's data is
-    # sent to, so adding one is an access act. The key never enters the
-    # entry.
+    # A connection is the provider and the key an organization's data is sent to, so
+    # adding one is journalled as an access act. The key never enters the entry.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -235,19 +203,14 @@ async def test_connection_endpoint(
 ) -> dict[str, Any]:
     """Test a connection: credentials first, then the output contract.
 
-    Accepts either an existing ``connection_id`` (uses the stored cipher)
-    OR an inline draft (``provider`` + ``api_key`` + ``api_base_url`` +
-    ``model_name`` + ``capabilities``) so the UI can test BEFORE saving.
+    Accepts either an existing ``connection_id`` (uses the stored key) or an inline
+    draft (``provider`` + ``api_key`` + ``api_base_url`` + ``model_name`` +
+    ``capabilities``), so it can be tested before saving.
 
-    400 means the provider never answered — wrong key, wrong URL, unreachable
-    host. 200 with ``contract.ok == false`` means it answered and the model
-    could not deliver the agreed shape; the two are different problems with
-    different fixes, so they get different outcomes. 429 means the
-    organization has spent the AI budget this test would draw on — it is a
-    billed call, so the ceiling gates it before anything is sent.
-
-    Declared BEFORE ``/{conn_id}`` so the parameterised routes don't
-    swallow the literal ``/test`` path.
+    400 means the provider never answered or refused: wrong key, wrong URL, unreachable
+    host. 200 with ``contract.ok == false`` means it answered and the model could not
+    deliver the agreed shape. 429 means the organization has spent its AI budget: the
+    test is a billed call, so nothing is sent.
     """
 
     if data.connection_id is None and data.provider is None:
@@ -265,24 +228,20 @@ async def test_connection_endpoint(
             capabilities=[c.value for c in data.capabilities],
         )
     except (HTTPException, LimitReachedError):
-        # Already an answer: the quota gate refuses with its own status and
-        # body (429 with the numbers the counter measured). Wrapping it in the
-        # 400 below would report a spent budget as a broken connection.
+        # Already an answer: the quota gate refuses with its own 429 and the numbers it
+        # measured. The 400 below would report a spent budget as a broken connection.
         raise
     except ServiceRejectionError:
-        # A keyed refusal (the URL guard's) already names its cause; let it
-        # reach the global ValueError handler, which speaks the key in the
-        # request language. The technical catch below would prefix it in
-        # English and bury the key inside the sentence.
+        # A keyed refusal (the URL guard's) names its cause; the global ValueError
+        # handler speaks it in the request language.
         raise
     except LlmProviderRefusalError as exc:
-        # A key, budget, or model name the provider refuses is the most
-        # common first-setup state, and this button is where it is found.
-        # The named sentence replaces the provider's body, which has no
-        # place in the form and nothing the administrator can act on.
+        # A key, budget or model name the provider refuses is the most common
+        # first-setup state. The named sentence replaces the provider's body, which an
+        # administrator cannot act on.
         key = classify_provider_refusal(exc.status_code) or 'llm_provider_unreachable'
-        # ^ provider_refusal builds this type only for codes the classifier
-        # names; the fallback is unreachable, kept so the contract is total.
+        # ^ provider_refusal builds this type only for codes the classifier names, so
+        # the fallback is unreachable.
         lang = get_current_lang()
         if exc.connection_name and exc.model_name:
             detail = get_error_message(
@@ -290,20 +249,16 @@ async def test_connection_endpoint(
             )
         else:
             detail = get_error_message(f'{key}_generic', lang)
-        # The code is the 503's elsewhere (``app.main``), with or without
-        # the connection's name in the sentence.
+        # The code is the 503's elsewhere (``app.main``), with or without the
+        # connection's name in the sentence.
         raise ValidationException(
             detail, extra={'lang': lang}, code=rejection_code(key)
         ) from exc
     except LlmTransportError as exc:
-        # The probe never got through, or got through and the model was still
-        # thinking. The two are different errands — an address to check versus
-        # a limit to raise — and collapsing them into "check the address and
-        # try again" read a local model loading its weights on the first call
-        # after a switch as an unreachable provider. Same keys ``app.main``
-        # names everywhere else, but a 400: this endpoint's verdict is "the
-        # connection did not pass", and the form reads the sentence out of a
-        # 4xx (``extractApiError`` keeps 5xx details out of the screen).
+        # Unreachable and out of time are different errands, an address to check or a
+        # limit to raise: a local model loading its weights is not an unreachable one.
+        # Same keys as ``app.main`` names elsewhere, but a 400: the form reads the
+        # sentence out of a 4xx (``extractApiError`` keeps 5xx details off the screen).
         timed_out = isinstance(exc, LlmTimeoutError)
         logger.warning(
             'Connection test: %s: %s',
@@ -322,23 +277,19 @@ async def test_connection_endpoint(
             detail, extra={'lang': lang}, code=rejection_code(key)
         ) from exc
     except Exception as exc:
-        # An unexpected failure (a bug, not a named refusal) still answers in
-        # the reader's language; the exception that caused it goes to the log,
-        # where a raw sentence would be actionable and on screen would not.
+        # An unexpected failure (a bug, not a named refusal) still answers in the
+        # reader's language; the exception goes to the log.
         logger.warning('Connection test failed: %s', exc, exc_info=True)
         raise catalogue_refusal('llm_connection_test_failed') from exc
 
     if result.get('error') == 'not_found':
         raise NotFoundException(resource='ai_connection')
-    # A model that answered off-contract is a verdict, not an error: the
-    # caller needs the detail (what it returned, how many tries) to decide
-    # whether to change the model, so it travels as a 200 payload.
+    # An off-contract answer is a verdict, not an error: the caller needs its detail to
+    # decide whether to change the model.
     return result
 
 
-# ---------------------------------------------------------------------------
-# Parameterised paths (declared LAST so they don't shadow /bindings etc.)
-# ---------------------------------------------------------------------------
+# Parameterised paths, declared last so they do not shadow the literal ones.
 
 
 @router.get('/{conn_id}', response_model=AiConnectionDTO)
@@ -347,9 +298,11 @@ async def get_connection(
     org_id: UUID = Depends(require_org),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
-    """Read one — 404 on missing OR cross-tenant. The public API
-    refuses to leak existence across orgs, returning None which we
-    map to 404."""
+    """Read one connection.
+
+    404 when it is missing or belongs to another organization: the two are not told
+    apart.
+    """
     result = await core_api.ai_connections.get_async(db, org_id, conn_id)
     if result is None:
         raise NotFoundException(resource='ai_connection')
@@ -365,12 +318,11 @@ async def update_connection(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ORG_SETTINGS_WRITE),
 ) -> Any:
-    """PATCH-style update. ``api_key='**********'`` means leave the
-    existing cipher alone.
+    """Update the fields sent; the others stay as they are.
 
-    Returns 409 when the rename collides with another connection in
-    the same org (uq_ai_connections_org_name) — same contract as
-    create, so the UI gets a domain error instead of a 500."""
+    ``api_key='**********'`` leaves the stored key alone. Returns 409 when the new name
+    belongs to another connection of the same organization.
+    """
     before = await core_api.ai_connections.get_async(db, org_id, conn_id)
     try:
         result = await core_api.ai_connections.update_async(db, org_id, conn_id, data)
@@ -412,14 +364,15 @@ async def delete_connection(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ORG_SETTINGS_WRITE),
 ) -> dict[str, bool]:
-    """Delete a connection. 409 when the row is still bound to any
-    declared purpose (caller must detach the binding first)."""
+    """Delete a connection.
+
+    409 while it is still bound to a purpose: detach the binding first.
+    """
     before = await core_api.ai_connections.get_async(db, org_id, conn_id)
     try:
         deleted = await core_api.ai_connections.delete_async(db, org_id, conn_id)
     except ConnectionStillBoundError as exc:
-        # The core API translated the refusal; the router gives it the
-        # stable code a client can branch on.
+        # A stable code a client can branch on.
         raise ConflictException('CONNECTION_STILL_BOUND', str(exc)) from exc
     if not deleted or before is None:
         raise NotFoundException(resource='ai_connection')

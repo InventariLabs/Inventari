@@ -1,9 +1,8 @@
 """The public demo's one-click sign-in: an organization of your own.
 
-Exists only where the instance says it is a demo (``INVENTARI_DEMO``);
-anywhere else the route answers 404, as if it were not there. See
-``app/services/demo_sandbox_service.py`` for the pool behind it and
-``docs/DEMO.md`` for the limits.
+Anywhere but on a demo (``INVENTARI_DEMO``) the route answers 404. See
+``app/services/demo_sandbox_service.py`` for the pool behind it and ``docs/DEMO.md`` for
+the limits.
 """
 
 from fastapi import APIRouter, Cookie, Depends, Request, Response, status

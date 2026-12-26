@@ -27,10 +27,7 @@ if TYPE_CHECKING:
 
 
 class ProductTemplate(Base):
-    """
-    Defines the product/item catalog entry (SKU).
-    Items are instances of a ProductTemplate stored in a specific location.
-    """
+    """The product catalog entry (SKU); Items are its instances in a specific location."""
 
     __tablename__ = 'product_templates'
     __table_args__ = (
@@ -78,22 +75,19 @@ class ProductTemplate(Base):
 
     uom_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('uoms.id'))
 
-    # Conversion helpers (Logistics 2.0)
-    # Allows linking discrete units (Pieces) to physical measures (Weight/Volume)
-    # e.g. 1 Piece = 500g
-    # Exact, like the unit factors they are multiplied by: ``numeric * double``
-    # is ``double`` in SQL, so one approximate column here would have pulled
-    # every weight total computed in the database into floating point.
+    # What one discrete unit weighs or holds, e.g. 1 Piece = 500g. Exact, like the unit
+    # factors they are multiplied by: ``numeric * double`` is ``double`` in SQL, so one
+    # approximate column would pull every weight total computed in the database into
+    # floating point.
     weight_value: Mapped[Decimal | None] = mapped_column(Numeric(14, 6))
     weight_uom_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('uoms.id'))
 
     volume_value: Mapped[Decimal | None] = mapped_column(Numeric(14, 6))
     volume_uom_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('uoms.id'))
 
-    #: The catalogue picture's reference, never its address: the org-scoped
-    #: storage key the upload wrote or a foreign ``http(s)`` address for a
-    #: picture kept from somebody else's catalogue. ``image_url`` below builds
-    #: the address a reader is given; the column keeps its historical name.
+    #: The catalogue picture's reference, never its address: an org-scoped storage key
+    #: or a foreign ``http(s)`` address, as in ``Item.image_key``. ``image_url`` below
+    #: builds the address.
     image_key: Mapped[str | None] = mapped_column('image_url', String(500))
     description: Mapped[str | None] = mapped_column(String(500))
 
@@ -102,27 +96,18 @@ class ProductTemplate(Base):
         postgresql.DOUBLE_PRECISION, default=0.0
     )
 
-    # A valuation rate is never cached on this row, not even as `current_valuation_rate`. It
-    # cannot live on this row: valuation layers belong to an organization, and
-    # a global template — the whole default catalogue — is one row shared by
-    # every organization, so the cached number belonged to whichever one had
-    # last taken a delivery. One organization read another's purchase cost off
-    # a catalogue product, and valued its own stock with it.
-    #
-    # The rate is computed per organization from its own layers instead;
-    # `core_api.valuation.get_current_rate_async` and its batch counterpart are
-    # the readers. There is no cache to keep in step with anything.
+    # No valuation rate is cached on this row: a global template is shared by every
+    # organization, so a cached rate would show one organization another's purchase
+    # cost. ``core_api.valuation.get_current_rate_async`` and its batch counterpart
+    # compute it from the organization's own layers.
 
-    # Removal strategy: FIFO (default) or FEFO.
-    # Resolved at decrement time via app.services.stock_service.resolve_removal_strategy.
-    # Set per product: FEFO where the earliest expiry has to leave first,
-    # FIFO where age alone decides.
+    # Removal strategy: FIFO (default) or FEFO, set per product. Resolved at decrement
+    # time via app.services.stock_service.resolve_removal_strategy.
     removal_strategy: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
-    # How long the goods keep, in days: sealed, once opened, and frozen. Each
-    # is optional, and each proposes a date where a record of the product is
-    # added, opened or frozen (``app.core.shelf_life``); the date stays the
-    # record's own, so a person may change it. A made product's batch is
+    # How long the goods keep, in days: sealed, once opened, and frozen. Each is
+    # optional and proposes a date where a record is added, opened or frozen
+    # (``app.core.shelf_life``), which a person may change. A made product's batch is
     # dated from the sealed days too.
     shelf_life_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     opened_shelf_life_days: Mapped[int | None] = mapped_column(Integer, nullable=True)

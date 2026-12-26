@@ -11,25 +11,20 @@ from app.database import Base
 class EmailJob(Base):
     """Durable outbound email queue.
 
-    ``EmailService`` async entry points enqueue a row instead of doing
-    fire-and-forget SMTP from a thread pool. The email-jobs worker claims
-    rows (FOR UPDATE SKIP LOCKED), sends outside the lock, and retries with
-    backoff up to ``max_attempts`` before marking the job ``failed``.
+    ``EmailService`` writes a row; the email-jobs worker claims it (FOR UPDATE SKIP
+    LOCKED), sends outside the lock and retries with backoff up to ``max_attempts``
+    before marking it ``failed``.
 
-    ``smtp_config_enc`` holds the per-call SMTP override as a Fernet-
-    encrypted JSON blob (it can contain credentials — never store it plain).
+    ``smtp_config_enc`` holds the per-call SMTP override as Fernet-encrypted JSON: it
+    can contain credentials, so never store it plain.
     """
 
     __tablename__ = 'email_jobs'
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    # The tenant whose administrator answers for this message. Every account
-    # here belongs to an organization — registration mints one when no
-    # invitation names it — so every mail this tree queues carries one too,
-    # password resets and registration links included. It is what makes a job
-    # that exhausted its retries reachable from a screen instead of only from
-    # the container log. Nullable for rows queued before that was true and for
-    # an out-of-tree module calling the facade without it.
+    # The tenant whose administrator answers for this message, so a job that ran out of
+    # retries can be shown on a screen and not only in the container log. Nullable for
+    # older rows and for an out-of-tree module calling the facade without it.
     organization_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
     to_email: Mapped[str] = mapped_column(String(320))
     subject: Mapped[str] = mapped_column(String(500))
@@ -37,11 +32,10 @@ class EmailJob(Base):
     attachment_bytes: Mapped[bytes | None] = mapped_column(LargeBinary)
     attachment_filename: Mapped[str | None] = mapped_column(String(255))
     smtp_config_enc: Mapped[str | None] = mapped_column(Text)
-    # What to tell one user if this mail gives up: a Fernet-encrypted JSON
-    # ``{user_id, title, content, link}``, encrypted because the content may
-    # carry the very link the mail was meant to deliver. Set by the caller that
-    # needs the message to be answered for (an approved registration link),
-    # read once, when the row is marked ``failed``.
+    # What to tell one user if this mail gives up: ``{user_id, title, content, link}``
+    # as Fernet-encrypted JSON, because the content may carry the link the mail was to
+    # deliver. Set by a caller that needs the message answered for; read once, when the
+    # row is marked ``failed``.
     failure_notice_enc: Mapped[str | None] = mapped_column(Text)
 
     # "pending" | "sending" | "sent" | "failed"

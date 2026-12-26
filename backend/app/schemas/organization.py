@@ -11,11 +11,10 @@ from app.core.print_page_size import PAGE_SIZES
 
 
 def _validated_timezone(v: object) -> str:
-    """Coerce and check a timezone string: IANA name or empty → UTC.
+    """Coerce and check a timezone string: IANA name, or empty for UTC.
 
-    A zone the backend cannot read degrades every org-clock read to UTC
-    (with a warning log) — refusing it at the door is cheaper than the
-    silent shift it would cause in expiry buckets and period guards.
+    A zone the backend cannot read turns every org-clock read into UTC with only a log
+    warning, shifting expiry buckets and period guards, so it is refused here.
     """
     name = str(v).strip() if v is not None else ''
     if not name:
@@ -28,10 +27,9 @@ def _validated_timezone(v: object) -> str:
 
 
 def _validated_name(v: object) -> object:
-    """Strip an organization name; a blank one is refused, never stored.
+    """Strip an organization name; a blank one is refused.
 
-    The name is what invitations, emails and printed documents call the
-    organization, so an empty one has no reader it could mean anything to.
+    Invitations, emails and printed documents call the organization by it.
     """
     if not isinstance(v, str):
         return v
@@ -82,9 +80,7 @@ class OrganizationCreate(OrganizationBase):
 class OrganizationAddress(BaseModel):
     """Structured issuer address.
 
-    ``country`` is deliberately absent: the organization already has its own
-    ISO column — duplicating it here would recreate the free-text drift the
-    partner address migration removed.
+    No ``country`` here: the organization has its own ISO column.
     """
 
     model_config = ConfigDict(extra='forbid')
@@ -99,8 +95,7 @@ class OrganizationUpdate(BaseModel):
     currency: str | None = Field(None, max_length=3)
     timezone: str | None = None
     settings: dict[str, Any] | None = None
-    # Issuer identity: the fields already existed on the model but
-    # were never exposed — a document profile cannot be completed without them.
+    # Issuer identity, which a document profile needs.
     tax_id: str | None = Field(None, max_length=50)
     country: str | None = Field(None, max_length=2)
     address: OrganizationAddress | None = None
@@ -147,18 +142,15 @@ class Organization(OrganizationBase):
     member_count: int | None = None
     active_profile_id: str | None = None
     onboarding_completed: bool | None = None
-    # Issuer identity: surfaced so the settings UI can edit and the
-    # PDF service can print them.
+    # Issuer identity, edited in settings and printed on PDFs.
     tax_id: str | None = None
     country: str | None = None
     address: dict[str, Any] | None = None
     logo_url: str | None = None
     # The paper the office prints on, or None where the country answers.
     print_page_size: str | None = None
-    # Whether anything this organization sends can actually leave. Resolved
-    # the way the send path resolves it — the organization's own SMTP if it
-    # has one, the installation's otherwise — so a screen offering to email
-    # somebody is offering what the server will really do.
+    # Whether anything this organization sends can leave, resolved as the send path
+    # does: its own SMTP if it has one, the installation's otherwise.
     can_send_email: bool = False
 
     model_config = ConfigDict(from_attributes=True)
@@ -177,29 +169,22 @@ class InvitationSummary(BaseModel):
     expires_at: datetime
     created_at: datetime
     invited_email: str | None = None
-    #: Who walked through and when. The address is not repeated here: a code
-    #: opens only for the address it was issued for, so `invited_email`
-    #: already names the account — the id is for linking to the member.
+    #: Who used the code and when. The id links to the member; a code opens only for the
+    #: address it was issued for, so `invited_email` already names the account.
     used_by_user_id: UUID | None = None
     used_at: datetime | None = None
-    #: How the mail carrying this code ended: 'sent', 'failed', or still in
-    #: flight ('pending'/'sending'). NULL when there was no mail to send — a
-    #: bearer code, or an installation without SMTP where the administrator
-    #: hands the link over themselves. The queue's own vocabulary, passed
-    #: through rather than re-spelled: a second spelling of it here would be
-    #: a vocabulary to keep in step, and the cost of drift is a 500 on this
-    #: list.
+    #: How the mail carrying this code ended: 'sent', 'failed', or still in flight
+    #: ('pending'/'sending'). NULL when there was no mail to send: a bearer code, or an
+    #: installation without SMTP. The queue's own words, passed through as a plain
+    #: string, so a new one is not a 500 on this list.
     email_status: str | None = None
 
 
 class FailedEmailSummary(BaseModel):
-    """One message the queue gave up on, as the email screen lists them.
+    """One message the queue gave up on, as the email screen lists it.
 
-    Deliberately not the body: an administrator answering for a message
-    that never arrived needs the address, the subject, when it was written
-    and what the relay said — not the rendered invitation itself, which on
-    this screen would only be a link anyone reading over their shoulder
-    could redeem.
+    Without the body on purpose: a rendered invitation holds a link that anyone reading
+    over the administrator's shoulder could redeem.
     """
 
     model_config = ConfigDict(from_attributes=True)

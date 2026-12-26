@@ -1,13 +1,10 @@
-"""SQLAlchemy model for the AI Connections pool.
+"""The pool of AI connections: named provider configurations, each owned by one
+organization.
 
-Each row is a named, reusable LLM/provider configuration owned by one
-organization. Modules bind their declared *purposes* (e.g. ``vision.extract``,
-``recipes.text_parse``) to one of these rows via
-``organization.settings.ai.defaults[<purpose>]`` — one slot per purpose key,
-whatever the owner module. The module-scoped
-``settings.modules.<module>.ai_default_connection_id`` is the legacy home of
-choices made before per-purpose slots: it still reads as a fallback, and the
-first re-bind carries it across.
+Modules bind their declared *purposes* (e.g. ``vision.extract``) to one of these rows
+through ``organization.settings.ai.defaults[<purpose>]``. The module-scoped
+``settings.modules.<module>.ai_default_connection_id`` is still read as a fallback for
+older choices; the first re-bind carries it across.
 """
 
 from __future__ import annotations
@@ -33,20 +30,11 @@ from app.database import Base
 class AiConnection(Base):
     """A pooled set of provider credentials and model parameters.
 
-    Notable column choices:
-
-    - ``provider`` is stored as a plain varchar (``String(50)``) rather than
-      a Postgres ENUM type. New providers can be added by extending
-      :class:`app.core.llm.enums.LlmProvider` without an Alembic migration.
-    - ``api_key_enc`` is always non-null; the empty string means "no key"
-      (e.g. a local LM Studio install without authentication). This matches
-      :func:`app.services.crypto_service.encrypt_value` semantics.
-    - ``temperature``/``max_tokens``/``top_p`` are nullable so that
-      ``NULL`` means "use provider SDK default" — never encode a sentinel
-      like ``-1`` or ``0``.
-    - ``capabilities`` is ``list[str]`` JSONB; runtime resolution checks
-      ``purpose.capability in connection.capabilities`` so adding new
-      tags (embedding, TTS) is a no-op at the schema layer.
+    ``provider`` is a plain varchar and ``capabilities`` a JSON list, so a new
+    :class:`app.core.llm.enums.LlmProvider` or capability tag needs no migration. An
+    empty ``api_key_enc`` means "no key" (e.g. a local server without authentication).
+    NULL in ``temperature``/``max_tokens``/``top_p`` means "use the provider's default";
+    never store a sentinel like ``-1`` or ``0``.
     """
 
     __tablename__ = 'ai_connections'
@@ -75,15 +63,10 @@ class AiConnection(Base):
 
     capabilities: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
 
-    #: What the connection test found out, per capability:
+    #: What the connection test found, per capability:
     #: ``{"vision": {"ok": false, "at": "2026-08-27T…", "purpose": "vision.extract"}}``.
-    #:
-    #: ``capabilities`` is a claim — somebody ticked a box, or the form ticked
-    #: it for them off the provider's name. This is the answer to whether the
-    #: model actually did the job when asked, which is a different question and
-    #: was being thrown away: the probe ran, judged the answer, and told nobody
-    #: but the toast. A capability absent here has never been tested; present
-    #: with ``ok: false`` failed the last time it was.
+    #: ``capabilities`` is only a claim; this says whether the model did the job when
+    #: last asked. A capability absent here has never been tested.
     capability_checks: Mapped[dict[str, dict[str, Any]]] = mapped_column(
         JSONB, nullable=False, default=dict, server_default='{}'
     )

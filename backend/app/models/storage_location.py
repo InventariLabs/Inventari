@@ -37,15 +37,11 @@ class LocationUsage(StrEnum):
     - INVENTORY: where losses and stock corrections go.
     - PRODUCTION: where the ingredients of a production run go.
 
-    Only INTERNAL counts towards stock; the other three are the virtual
-    counterparts seeded per organization (``services/storage/_defaults.py``)
-    and used as move targets (``services/items/move_service.py``). They are
-    not a property of a shelf, which is why the field is not editable: a
-    person setting one on their own basement rack removed its contents from
-    stock, reports, purchase suggestions and scan lookup without a word.
-
-    The Odoo-style ``supplier``/``transit``/``scrap`` roles are gone — no
-    code ever assigned or read them, and nothing can set them any more.
+    Only INTERNAL counts towards stock; the other three are virtual, seeded per
+    organization (``services/storage/_defaults.py``) and used as move targets
+    (``services/items/move_service.py``). The field is not editable: a virtual usage on
+    a real shelf would silently take its contents out of stock, reports, purchase
+    suggestions and scan lookup.
     """
 
     INTERNAL = 'internal'
@@ -55,34 +51,25 @@ class LocationUsage(StrEnum):
 
 
 class StorageLocation(Base):
-    """
-    Specific storage location, e.g.:
-    - "Cold Storage A"
-    - "Rack 4 / Shelf 2"
-    - "Receiving Dock"
-    """
+    """A storage location, e.g. "Cold Storage A", "Rack 4 / Shelf 2", "Receiving Dock"."""
 
     __tablename__ = 'storage_locations'
-    # short_code is unique within an organization, not globally — same rule as
-    # LabelPool. A global unique let one tenant occupy a code and thereby deny
-    # it to every other tenant (codes are client-supplied on create/update),
-    # and the collision it produced was reported as "already in use by another
-    # location", confirming the existence of a row in a foreign organization.
+    # short_code is unique within an organization, as in LabelPool. Globally unique, one
+    # tenant could deny a code to every other, and the refusal would confirm that a row
+    # exists in a foreign organization.
     __table_args__ = (
         UniqueConstraint(
             'organization_id',
             'short_code',
             name='uq_storage_locations_org_short_code',
         ),
-        # An organization's places are read by name, as the stock page does
-        # before ordering them by path (archived ``stockpage01``).
+        # An organization's places are read by name, as the stock page does before
+        # ordering them by path.
         Index('ix_storage_locations_org_name', 'organization_id', 'name'),
-        # A name is taken once per level. The service checks it first so the
-        # caller can be told which name, but two requests that both read
-        # before either wrote each found it free; the index is what settles
-        # them. Two partial indexes rather than one over ``parent_id``: a
-        # unique index treats NULLs as distinct, and every top-level place
-        # has no parent.
+        # A name is taken once per level. The service checks it first, to say which
+        # name; the index settles two requests that both found it free. Two partial
+        # indexes rather than one over ``parent_id``: a unique index treats NULLs as
+        # distinct, and every top-level place has no parent.
         Index(
             'uq_storage_locations_org_parent_name',
             'organization_id',
@@ -140,10 +127,8 @@ class StorageLocation(Base):
     # No standalone index: every lookup is org-scoped, and the composite unique
     # constraint above indexes (organization_id, short_code) for exactly that.
     short_code: Mapped[str | None] = mapped_column(String(100))
-    # A plain ordering number among the locations of one parent: lists and
-    # walks that visit locations one after another follow it, lowest first.
-    # Codes rarely say how a place is walked, so the order is a number of
-    # its own; a location without one comes after the numbered ones.
+    # An ordering number among the locations of one parent: lists and walks follow it,
+    # lowest first, and a location without one comes after the numbered ones.
     sequence: Mapped[int | None] = mapped_column(Integer)
     usage: Mapped[str] = mapped_column(
         String(50),
@@ -153,11 +138,10 @@ class StorageLocation(Base):
     context_tag: Mapped[str | None] = mapped_column(
         String(50), index=True
     )  # e.g. 'cold_storage', 'equipment', 'media' — NULL means universal
-    #: The partner this place stands at — a shop, a gallery, a client's site.
-    #: Its goods, and those of every place below it, stay the organization's
-    #: stock and value, but no draw that names no place takes them
-    #: (``services/storage/_partners.py``). NULL is an ordinary place of the
-    #: organization's own.
+    #: The partner this place stands at (a shop, a gallery, a client's site). Its goods,
+    #: and those of every place below it, stay the organization's stock and value, but
+    #: no draw that names no place takes them (``services/storage/_partners.py``). NULL
+    #: is an ordinary place of the organization's own.
     partner_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey(
             'partners.id',

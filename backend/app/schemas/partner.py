@@ -26,11 +26,9 @@ ALLOWED_PARTNER_TYPES = frozenset(
     {'SUPPLIER', 'CUSTOMER', 'BOTH', 'SERVICE_PROVIDER', 'MANUFACTURER', 'EMPLOYEE'}
 )
 
-# Canonical role sets: the contract owns them, so every consumer — document
-# validation, the purchase-order workflow, the pricelist and both partner
-# dropdowns — answers "who is a supplier?" the same way, including modules
-# kept out of the core schemas by the import lint. Re-exported here for the
-# core callers that already import this module.
+# Re-exported for the core callers that import this module. The contract owns the role
+# sets, so documents, purchase orders, pricelists and modules all answer "who is a
+# supplier?" the same way.
 
 
 #: A name as it is written: every path that saves one drops the spaces
@@ -41,10 +39,8 @@ PartnerName = Annotated[str, StringConstraints(strip_whitespace=True, max_length
 class PartnerAddress(BaseModel):
     """Structured partner address accepted on create/update.
 
-    ``extra='forbid'`` rejects unknown keys so dead data never reaches the
-    JSONB column. ``country`` is an ISO 3166-1 alpha-2 code (two uppercase
-    letters); :class:`PartnerAddressOut` is the lenient read shape that
-    tolerates legacy free-text country values already stored in the DB.
+    Unknown keys are refused, so dead data never reaches the JSONB column. ``country``
+    is an ISO 3166-1 alpha-2 code. :class:`PartnerAddressOut` is the lenient read shape.
     """
 
     model_config = ConfigDict(extra='forbid')
@@ -68,9 +64,8 @@ class PartnerAddress(BaseModel):
 class PartnerAddressOut(BaseModel):
     """Lenient read shape for a partner address.
 
-    ``extra='allow'`` preserves unknown legacy keys instead of rejecting them,
-    and ``country`` may be a free-text value (e.g. "Polska") written before the
-    ISO alpha-2 migration. The frontend renders such values as "other: <value>".
+    A stored row may hold unknown keys or a free-text ``country`` (e.g. "Polska"), which
+    the frontend renders as "other: <value>".
     """
 
     model_config = ConfigDict(extra='allow')
@@ -163,23 +158,16 @@ class PartnerSchema(PartnerBase):
 
 
 class PartnerListItem(PartnerSchema):
-    """List item with document collaboration stats.
-
-    Aggregated in ``partner_service.list_partners_async`` from the
-    ``documents`` table; zero-valued when no documents reference the partner.
-    """
+    """List item with document statistics, zero when no document names the partner."""
 
     document_count: int = 0
     total_amount: Decimal | None = None
-    # Currency of ``total_amount`` — set only when the partner's completed
-    # documents fall under exactly one currency; None means no completed
-    # turnover or multiple currencies, and the UI says so instead of guessing.
+    # Currency of ``total_amount``. None means no completed turnover or several
+    # currencies, and the UI says so instead of guessing.
     turnover_currency: str | None = None
     last_activity_at: datetime | None = None
-    # Every status counts (DRAFT and CANCELLED included): the sheet link this
-    # number backs opens the purchase-order list, whose status filter defaults
-    # to ALL. ``document_count`` beside it deliberately excludes DRAFT and
-    # CANCELLED — the two semantics are both intentional, not an oversight.
+    # Counts every status, DRAFT and CANCELLED included, like the purchase-order list it
+    # links to. ``document_count`` leaves those two out on purpose.
     purchase_order_count: int = 0
 
 

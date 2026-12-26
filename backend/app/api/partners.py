@@ -33,11 +33,9 @@ from app.schemas.partner import (
 from app.services import partner_service
 from app.services.partner_import import import_partners
 
-# Mounted on the router, not per handler: every GET here is a read and every
-# other method a write, so the HTTP verb tells the truth about the effect, and
-# a route added later lands inside the guard instead of outside it. Before
-# this, a `viewer` could rename or delete the supplier whose name and tax id
-# are copied onto every document naming them.
+# Mounted on the router, so a route added later is guarded too: every GET here is a read
+# and every other method a write. A partner's name and tax id are copied onto the
+# documents naming it, so a viewer must not change them.
 router = APIRouter(
     dependencies=[
         require_read_write(
@@ -65,9 +63,7 @@ async def analyze_partner_import_file(
 ) -> Any:
     """Headers, the first rows and the row count, for the mapping step.
 
-    The preview travels with the headers because the mapping step shows it:
-    a mapping chosen against column names alone cannot be checked by the
-    person choosing it.
+    The preview lets the person choosing the mapping check it.
     """
     require_org(current_user)
     content = await read_import_file(file)

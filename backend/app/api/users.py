@@ -43,8 +43,7 @@ async def list_org_members(
 ) -> Any:
     """List members of the current user's organization.
 
-    People only, unless ``include_assistants`` asks for the assistant accounts
-    too — for a picker that names whose submissions a rule holds.
+    People only, unless ``include_assistants`` asks for the assistant accounts too.
     """
     org_id = require_org(current_user)
     members = await core_api.users.list_org_members_async(
@@ -60,8 +59,8 @@ async def activate_user(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
     """Activate or deactivate a user (superuser only)."""
-    # Superuser tooling is cross-org by design — the None is the explicit
-    # opt-out the signature introduced, not an omitted argument.
+    # Superuser tooling is cross-org by design: None opts out of the organization scope
+    # explicitly.
     result = await core_api.users.activate_or_deactivate_async(
         db, None, user_id, actor_user_id=current_user.id
     )

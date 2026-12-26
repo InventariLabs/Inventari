@@ -1,16 +1,12 @@
 """GET /api/v1/stock-quants — what lies where, and how much of it is spoken for.
 
-The item list shows ``Item.quantity``: one row per record, and the right
-answer for a household. A warehouse works from the sum — how much of a
-product is at one place, out of which batch, and how much of it is already
-promised. That is a quant, the records of a group summed with their
-reservation rows beside them (``stock_quants_from_records``), and the way in
-is a route Core serves itself, so an organization that runs purchase orders
-and stock takes without documents can open its own shelves.
+The item list shows one row per record; a warehouse works from the sum of one product,
+batch and place, with its reservations beside it (``stock_quants_from_records``). Served
+from Core, so an organization without the warehouse module can open its own shelves.
 
-Reservations are never subtracted from the quantity: "six on the shelf, four
-promised" and "two on the shelf" are different sentences, and only the first
-one lets a picker plan. Both numbers and their difference are columns.
+Reservations are never subtracted from the quantity: "six on the shelf, four promised"
+and "two on the shelf" are different sentences, and only the first lets a picker plan.
+Both numbers and their difference are columns.
 """
 
 from __future__ import annotations

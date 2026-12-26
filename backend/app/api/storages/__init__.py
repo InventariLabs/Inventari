@@ -44,10 +44,8 @@ from ._writes import (
 
 router = APIRouter()
 
-# Declared next to the route table rather than in each handler's signature:
-# the writes live in their own module, and a route added later lands in this
-# list, where an unguarded neighbour is visible. A storage name travels onto
-# printed labels, so a read-only account writing here is not a cosmetic bug.
+# Kept next to the route table, where an unguarded neighbour is visible: a write added
+# here must carry it. A storage name travels onto printed labels.
 _WRITE = [require_permission(SystemPermission.STORAGES_WRITE)]
 
 router.add_api_route(
@@ -63,8 +61,7 @@ router.add_api_route(
     # list-envelope-exception: one nested tree, a page boundary would cut a branch
     response_model=list[StorageLocationNode],
 )
-# Registered before '/{location_id}': a literal segment must win over the
-# path parameter, or "archived" is read as an id.
+# Registered before '/{location_id}', or "archived" is read as an id.
 router.add_api_route(
     '/archived',
     list_archived_storages,

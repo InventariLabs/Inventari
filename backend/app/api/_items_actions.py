@@ -60,10 +60,8 @@ async def _refuse_a_part_the_unit_cannot_hold(
 ) -> None:
     """Refuse an amount to take off that the unit's smallest step cannot count.
 
-    All the record holds can always be taken: an opened package holds a
-    fraction of a piece, and finishing it takes exactly that. A part of that
-    remainder goes through too, because the record itself is the opened
-    package — a sealed number somebody typed keeps the whole-number rule.
+    All the record holds can always be taken, and so can a part of an opened package's
+    fraction. A sealed package keeps the whole-number rule.
     """
     if item.uom_id is not None and quantity != item.quantity:
         await core_api.uoms.validate_quantity_precision_async(
@@ -88,8 +86,8 @@ async def update_item_quantity(
 ) -> Any:
     """Change product quantity.
 
-    ``Idempotency-Key`` names the change: sent again, it is answered with the
-    first answer instead of changing the stock a second time.
+    ``Idempotency-Key`` names the change: sent again, it is answered with the first
+    answer instead of changing the stock a second time.
     """
     return await once.run(
         lambda: _update_item_quantity(
@@ -112,12 +110,9 @@ async def _update_item_quantity(
     db: AsyncSession,
 ) -> Any:
     item = await get_item_or_404_async(db, item_id, user_storage_ids)
-    # The unit says the smallest step it is counted in, and a piece says one.
-    # Asked here rather than in the service, for the same reason the stock
-    # take asks who somebody is at its own door: this is a rule about a
-    # number a person typed. Inside, a conversion may legitimately produce a
-    # fraction of a piece — the recipes bridge takes half a packet when half
-    # a packet's weight is what the scan says left the shelf.
+    # The unit's smallest step is a rule about a number a person typed, so it is checked
+    # here and not in the service: a conversion inside may legitimately produce a
+    # fraction of a piece, as when a recipe takes half a packet by weight.
     if item.uom_id is not None:
         await core_api.uoms.validate_quantity_precision_async(
             db,
@@ -148,12 +143,11 @@ async def add_to_item_quantity(
 ) -> Any:
     """Add to a product's quantity: the step, as consume takes one off.
 
-    "+1 unit" sends the one it adds, and the number it is added to is read
-    under the record's lock, so two devices adding one each leave the record
-    two higher.
+    The quantity it is added to is read under the record's lock, so two devices adding
+    one each leave the record two higher.
 
-    ``Idempotency-Key`` names the step: sent again, it is answered with the
-    first answer instead of adding a second time.
+    ``Idempotency-Key`` names the step: sent again, it is answered with the first answer
+    instead of adding a second time.
     """
     return await once.run(
         lambda: _add_to_item_quantity(
@@ -235,10 +229,8 @@ async def consume_item(
 
     async def consume() -> Any:
         item = await get_item_or_404_async(db, item_id, user_storage_ids)
-        # The same door the quantity endpoint keeps: a number a person typed
-        # is asked against the unit's smallest step here, while the service
-        # stays open to the conversions inside that may legitimately produce
-        # a fraction.
+        # A number a person typed is checked here, as in the quantity endpoint; the
+        # service stays open to conversions that produce a fraction.
         await _refuse_a_part_the_unit_cannot_hold(db, item, consume_data.quantity)
         return await consume_item_service(
             db=db,
@@ -264,10 +256,10 @@ async def use_item_partially(
 ) -> Any:
     """Open a package, or say how much of an open one is left.
 
-    Answers with the record that is now the open package: the same one when
-    it held a single unit, a new one split off when it held several.
-    Sent again under the same ``Idempotency-Key``, it is answered with the
-    record the first request opened rather than opening another unit.
+    Answers with the record that is now the open package: the same one when it held a
+    single unit, a new one split off when it held several. Sent again under the same
+    ``Idempotency-Key``, it is answered with that record rather than opening another
+    unit.
     """
 
     async def use() -> Any:

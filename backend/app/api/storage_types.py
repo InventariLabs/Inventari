@@ -27,25 +27,20 @@ from app.schemas.pagination import PaginatedResponse
 
 router = APIRouter()
 
-# Everything a profile seeds or a module declares is offered to the user; only
-# these are held back. An allow-list would have to grow with every new vertical,
-# and did not: four types seeded by the equipment profile and two declared by the
-# equipment module never reached the client.
+# Everything a profile seeds or a module declares is offered; only these are held back.
+# An allow-list would have to grow with every new vertical.
 _HIDDEN_CODES = {
-    # Type of the virtual locations (consumption, loss, production). Internal
-    # bookkeeping, never a place the user picks.
+    # Type of the virtual locations (consumption, loss, production), never a place the
+    # user picks.
     'SYSTEM',
-    # Retired set — kept in the database for organizations that still have
-    # locations on them, deliberately absent from the picker.
+    # Retired: kept for organizations that still have locations on them.
     'WINE_CELLAR',
     'DRY_STORAGE',
     'TOOLBOX',
     'BOOKSHELF',
-    # The profile's retired duplicates of the equipment module's own types:
-    # "IT Rack / Server Room" stood beside the module's "Server Room", and
-    # "Asset Storage" beside its "IT Storage / Warehouse" — same place, and
-    # the pair chose its field set at random. The module's types carry the
-    # equipment fields; these stopped being seeded and left the picker.
+    # Retired too: the equipment module declares its own types for the same places
+    # ("Server Room", "IT Storage / Warehouse"), and only those carry the equipment
+    # fields.
     'IT_RACK',
     'ASSET_STORAGE',
 }
@@ -56,13 +51,10 @@ def _filter_and_dedupe(
 ) -> list[StorageTypeDTO]:
     """Group by type_code, hide internal/retired types, keep one row per code.
 
-    Creation refuses a duplicate code within an organization, so live data
-    holds at most one row per code to begin with — the dedupe is the last
-    line of defense for shapes that predate that refusal. The FIRST row in
-    the incoming order wins: the service sorts deterministically, which
-    makes the response a function of the data instead of the table's
-    physical layout. (Picking the last row left the winner to heap order,
-    and a full parallel test run once flipped it.)"""
+    Creation refuses a duplicate code within an organization, but older rows may still
+    share one. The first row wins, and the service sorts deterministically, so the
+    answer does not depend on the table's physical order.
+    """
     hidden = _HIDDEN_CODES | (extra_hidden or set())
     type_map: dict[str, StorageTypeDTO] = {}
     for st in types_:
@@ -76,17 +68,12 @@ def _filter_and_dedupe(
 async def _codes_declared_by_disabled_modules(
     db: AsyncSession, org_id: UUID
 ) -> set[str]:
-    """Storage-type codes every module offers that this installation turned off.
+    """Storage-type codes declared by the modules this organization turned off.
 
-    A module's declared types are its vocabulary: the equipment module
-    carries "Server Room" and its field set, and an organization without the
-    module has nothing that explains those fields. The rows stay in the
-    database — locations stand on them, and a disable is not a demolition —
-    so the list is the one place that notices: it offers what the
-    installation's enabled modules can stand behind, and holds the rest
-    back until the module comes back. Matching goes by declared code, which
-    is the identity the seeder upserts by, so rows seeded before this rule
-    are covered with no backfill.
+    Without the equipment module nothing explains the fields of its "Server Room", so
+    the list holds such types back until the module returns. The rows stay in the
+    database, because locations stand on them. Matching goes by declared code, the
+    identity the seeder upserts by.
     """
     from app.core.module_registry import module_registry
     from app.core.modules import is_module_enabled_async
@@ -110,11 +97,10 @@ async def get_storage_types(
     _: object = require_permission(SystemPermission.STORAGES_READ),
 ) -> Any:
     """
-    List of available storage location types, owned by the caller's
-    organization (types have had an owner since — the global, shared
-    namespace is gone). One row per type_code, in a stable order. Types
-    declared by a module the organization does not have enabled are left
-    out — see ``_codes_declared_by_disabled_modules``.
+    List the storage location types of the caller's organization.
+
+    One row per type_code, in a stable order. Types declared by a module the
+    organization does not have enabled are left out.
     """
     org_id = require_org(current_user)
     types_ = await core_api.location_types.list_for_org_async(db, org_id)
@@ -148,8 +134,7 @@ async def get_storage_type(
     """Storage location type details."""
     lang = get_current_lang()
     org_id = require_org(current_user)
-    # Org-scoped: returns the type only if owned by the caller's org or a
-    # system type — the API can never surface another org's custom type.
+    # Org-scoped: only a type of the caller's organization or a system type.
     storage_type = await core_api.location_types.get_by_id_async(
         db, location_type_id, org_id
     )

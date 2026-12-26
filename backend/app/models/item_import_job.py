@@ -10,20 +10,16 @@ from app.database import Base
 
 
 class ItemImportJob(Base):
-    """A spreadsheet import that outgrew one request, and what it has done so far.
+    """A spreadsheet import too long for one request, and what it has done so far.
 
-    A sheet of thousands of rows takes minutes — each row goes through the
-    same door as the form — and no browser or proxy waits that long on one
-    request. The endpoint answers with this row instead, the import runs on
-    in the background, and the screen reads ``processed`` of ``total`` until
-    ``status`` leaves ``running``. The finished import's answer is stored
-    whole in ``result``.
+    The endpoint answers with this row, the import runs in the background, and the
+    screen reads ``processed`` of ``total`` until ``status`` leaves ``running``. The
+    finished import's answer is stored whole in ``result``.
 
-    ``updated_at`` moves with every committed batch. A job that is still
-    ``running`` long after it last moved belongs to a worker that is gone;
-    the status read says so (:func:`app.services.items._import_job.read_job_async`).
-    A job is deleted a week after it last moved, by the daily table retention
-    (:mod:`app.services.table_retention`).
+    ``updated_at`` moves with every committed batch, so a job still ``running`` long
+    after it last moved belongs to a worker that is gone
+    (:func:`app.services.items._import_job.read_job_async`). The daily table retention
+    (:mod:`app.services.table_retention`) deletes a job a week after it last moved.
     """
 
     __tablename__ = 'item_import_jobs'
