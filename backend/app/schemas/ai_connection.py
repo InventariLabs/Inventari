@@ -1,16 +1,8 @@
-"""Pydantic schemas for the AI Connections REST API.
+"""Wire shapes of the AI connections API (``/api/v1/ai-connections``).
 
-Wire format for the router at ``/api/v1/ai-connections``: three CRUD
-shapes plus two auxiliary shapes (purposes, binding request).
-
-The api_key field is a SPECIAL case on this surface:
-
-- AiConnectionCreate: plaintext (newly supplied by the user).
-- AiConnectionUpdate: either plaintext or ``MASKED_VALUE`` (\"****\")
-  meaning \"keep the existing cipher\" — the latter is the way the
-  form sends \"I didn't change this field\" without re-typing the key.
-- AiConnectionSchema: ALWAYS masked (``MASKED_VALUE`` when set,
-  empty string when unset). The plaintext never leaves the backend.
+``api_key`` is plaintext on create. On update ``MASKED_VALUE`` ("****") keeps the stored
+key, so a form can send back a field nobody changed. On read it is always masked, or
+empty when unset: the plaintext never leaves the backend.
 """
 
 from __future__ import annotations
@@ -45,12 +37,9 @@ class AiConnectionCreate(BaseModel):
     @field_validator('api_base_url', 'model_name', mode='before')
     @classmethod
     def _empty_means_unset(cls, value: object) -> object:
-        """Read a form's null as "left empty", not as a type error.
+        """Read a form's null (a blank input) as "left empty".
 
-        The create form drafts these fields as null (a blank input carries
-        no value), and a strict `str` turned that draft into a raw 422 —
-        "Input should be a valid string" with no field named and no way
-        for the reader to know the same request with `''` passes.
+        A strict ``str`` would answer with a raw 422 that names no field.
         """
         return '' if value is None else value
 
@@ -64,21 +53,16 @@ class AiConnectionCreate(BaseModel):
     def _base_url_required_where_the_client_builds_the_url(
         cls, value: str, info: ValidationInfo
     ) -> str:
-        """An OpenAI-compatible client glues its request URL out of this
-        field; saved empty, the connection looks ready and the first call
-        dies on a relative path with a transport error that never names
-        the real cause. Providers reached through an SDK (anthropic,
-        google) keep their fixed endpoints and may leave it blank.
+        """Refuse a blank URL where the client builds its request URL from it.
 
-        A field validator, not a model validator, so the 422's ``loc``
-        names ``api_base_url`` and the create form can land the refusal
-        under the input it belongs to instead of parsing the message.
-        ``provider`` sits earlier in the model, so ``info.data`` has it
-        by the time this runs; a bogus provider fails its own check and
-        simply never reaches this one. Raised keyed, so pydantic's
-        envelope carries the catalog's sentence in the session's
-        language (the eager ``ServiceRejectionError`` translates before
-        pydantic wraps it, and the 422 handler strips the wrapper).
+        An OpenAI-compatible client would look ready and fail its first call with a
+        transport error that never names the cause. Providers reached through an SDK
+        (anthropic, google) have fixed endpoints and may leave it blank.
+
+        A field validator, so the 422's ``loc`` names ``api_base_url`` and the form
+        shows the refusal under that input. A bogus ``provider`` fails its own check and
+        is absent from ``info.data``. ``ServiceRejectionError`` translates eagerly, so
+        the sentence survives pydantic's wrapper, which the 422 handler strips.
         """
         provider = info.data.get('provider')
         if provider is None:
@@ -93,11 +77,9 @@ class AiConnectionCreate(BaseModel):
 
 
 class AiConnectionUpdate(BaseModel):
-    """Request body for ``PUT /ai-connections/{id}`` (PATCH semantics).
+    """Request body for ``PUT /ai-connections/{id}``: a field left out is unchanged.
 
-    Every field is optional. The ``api_key`` string additionally accepts
-    ``MASKED_VALUE`` to mean \"do not change\" — see the round-trip
-    contract documented in the test module.
+    ``MASKED_VALUE`` as ``api_key`` also means "do not change".
     """
 
     model_config = ConfigDict(extra='forbid')
@@ -121,11 +103,10 @@ class CapabilityCheck(BaseModel):
 
 
 class AiConnectionSchema(BaseModel):
-    """Response shape for read paths.
+    """An AI connection as read.
 
-    ``api_key\" is always ``MASKED_VALUE``-or-empty by the time it
-    reaches this model — see ``mask_connection_secret`` in
-    ``app.core.llm.secrets``.
+    ``api_key`` is ``MASKED_VALUE``, or empty when unset: ``mask_connection_secret``
+    runs before the row reaches this model.
     """
 
     id: UUID
@@ -138,23 +119,19 @@ class AiConnectionSchema(BaseModel):
     max_tokens: int | None
     top_p: float | None
     capabilities: list[LlmCapability]
-    #: What the connection test found, per capability — see
-    #: ``AiConnection.capability_checks``. A capability missing here has never
-    #: been tested; the screens tell that apart from one that was tested and
-    #: failed, which they could not do while only the claim was readable.
+    #: What the connection test found, per capability. One missing here was never
+    #: tested, which the screens tell apart from one that was tested and failed.
     capability_checks: dict[str, CapabilityCheck] = Field(default_factory=dict)
     created_at: datetime
     updated_at: datetime
 
 
 class AiPurposeSchema(BaseModel):
-    """Response shape for ``GET /ai-connections/purposes``.
+    """A purpose AI serves, and the connection chosen for it.
 
-    ``bound_connection_id`` is the raw choice from settings; ``usable``
-    is the verdict from the same rules the client builder applies — the
-    screens promise the purpose exactly when this is true.
-    ``server_default`` is whether the server's default model would serve
-    the purpose with nothing chosen.
+    ``bound_connection_id`` is the raw choice from settings; ``usable`` is the verdict
+    of the rules the client builder applies. ``server_default`` says whether the
+    server's default model would serve the purpose with nothing chosen.
     """
 
     key: str
@@ -170,8 +147,7 @@ class AiPurposeSchema(BaseModel):
 class SetBindingRequest(BaseModel):
     """Request body for ``PUT /ai-connections/bindings``.
 
-    ``connection_id=None`` clears the binding — the UI offers an explicit
-    \"not configured\" option in the purpose dropdown.
+    A null ``connection_id`` clears the binding.
     """
 
     purpose_key: str = Field(min_length=1)
@@ -181,10 +157,9 @@ class SetBindingRequest(BaseModel):
 class TestConnectionRequest(BaseModel):
     """Request body for ``POST /ai-connections/test``.
 
-    Either pass ``connection_id`` (test an existing row, in which case the
-    stored cipher is used) OR the inline fields (test a draft before saving,
-    in which case ``api_key`` is plaintext). The router validates that one
-    of the two modes is present.
+    Either ``connection_id`` (an existing connection, tested with its stored key) or the
+    inline fields (a draft, with ``api_key`` in plaintext); the router checks that one
+    of the two is present.
     """
 
     model_config = ConfigDict(extra='forbid')

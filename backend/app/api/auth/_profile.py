@@ -30,13 +30,9 @@ async def get_me(
 ) -> Any:
     """Fetches currently logged in user's profile, with their permissions.
 
-    The permission set is what makes frontend gating possible at all: without
-    it ``useHasPermission`` had nothing to check and fell back to "admin or
-    nothing", so every non-admin saw a UI gated purely by role.
-
-    Admins are sent the full catalog rather than their (usually empty) grants,
-    matching the backend bypass in ``UserContextDTO.has_permission`` — a UI
-    that hid actions the API would happily perform would be lying.
+    Admins get the full catalogue rather than their (usually empty) grants, matching the
+    backend bypass in ``UserContextDTO.has_permission``: the UI gates its actions by
+    this list.
     """
     profile = await AuthService.get_profile_async(db, current_user.id)
 

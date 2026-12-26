@@ -33,23 +33,16 @@ from app.schemas.validators import (
     quantize_quantity,
 )
 
-#: Item responses carry the shared embedded UoM plus its category name.
-#: Named here as ``UomInfo`` because that is what this module's readers call
-#: it; the definition lives in ``app.schemas.uom`` with the copy documents and
-#: shopping lists embed, so the step a unit is counted in cannot drift
-#: between them.
+#: Shared with documents and shopping lists, so the step a unit is counted in cannot
+#: drift between them.
 UomInfo = UomInfoWithCategory
 
 
 class _QuantityAsNamed(BaseModel):
     """Keeps the quantity the client named beside the store's rounded one.
 
-    The schema cuts ``quantity`` to the store's three places, and the unit's
-    precision gate has to measure what the client actually said: a kilogram
-    keeps three places too, so 1.1234 reached its gate as 1.123 — a number
-    the kilogram can hold — and was written without a word. The gate reads
-    ``quantity_as_named``; the store keeps ``quantity``, which is only ever
-    written once the unit has let the named number through.
+    The schema cuts ``quantity`` to three places, so the unit's precision gate must read
+    ``quantity_as_named``: 1.1234 kg would reach it as 1.123 and pass.
     """
 
     _quantity_as_named: Decimal | None = PrivateAttr(default=None)
@@ -78,9 +71,8 @@ class ItemBase(BaseModel):
     brand: str | None = None
     description: str | None = None
     uom_id: UUID | None = None  # Logistics 2.0
-    #: ``le`` mirrors the quantity column's shape (numeric(12, 3)) so the
-    #: door answers an over-ceiling value with the bound named, not with
-    #: the driver's overflow.
+    #: ``le`` mirrors the column (numeric(12, 3)), so an over-large value is refused
+    #: with the bound named, not by the driver's overflow.
     quantity: Decimal = Field(default=Decimal('1.0'), ge=0, le=QUANTITY_MAX)
     barcode: str | None = None
     serial_number: str | None = None
@@ -133,45 +125,27 @@ class ItemBase(BaseModel):
         return quantize_quantity(v)
 
 
-#: The unit a record lands with is its matched product template's, and that
-#: column is the reference every other reader of the unit works from — the
-#: BoM convertibility guard, the stock screen, the documents executor, which
-#: converts a delivery into it rather than beside it. A caller that wants the
-#: record kept in a different unit is making a deliberate choice: it has to
-#: say so, and the choice is written into the record's history. The two
-#: schemas below take the request; ``model_dump`` then carries a field the
-#: ``items`` table has no column for, so each create/update turn pops it.
+#: A record's unit is its product template's, the reference every other reader works
+#: from. Keeping a record in another unit is a deliberate choice: the caller says so
+#: here, and the record's history keeps it. The ``items`` table has no such column, so
+#: create and update pop it from the payload.
 _UNIT_CONFIRMATION_FIELD = 'unit_confirmed_over_template'
 
 
 def _take_unit_confirmation(update_data: dict[str, Any]) -> bool:
-    """Pop the confirmation flag off the payload a caller is about to apply.
-
-    Returns what the caller said, so the guard can tell a confirmed choice
-    from a field nobody filled.
-    """
+    """Pop the confirmation flag off the payload; ``False`` when nobody sent it."""
     return bool(update_data.pop(_UNIT_CONFIRMATION_FIELD, False))
 
 
 def _fold_meta_data_spelling(data: Any) -> Any:
-    """Take ``meta_data`` on the way in, under the name the domain gave it.
+    """Accept ``meta_data``, the column's own name, for this schema's ``metadata``.
 
-    The request-side twin of :meth:`Item.map_meta_data_to_metadata`: one
-    column, two spellings in the wild. The column, the module namespace
-    convention and the core DTOs all say ``meta_data``; this schema's field
-    has long been spelled ``metadata``. Pydantic drops an unknown key before
-    any validator sees it, so the caller who followed the documented name got
-    201 and a row without the payload — a quiet half-write at the API edge.
+    Pydantic drops an unknown key silently, so the documented name would answer 201 and
+    lose the payload. Both spellings at once are refused, not settled for one of them.
 
-    A module namespace arriving here is a value, not a request to filter:
-    ``meta_data`` is saved as sent and validated the same way a module's own
-    write validates it (see ``core_api.items.update_meta_data_async``), which
-    is what ``Item.module_name = resolve_module_owner(...)`` at create already
-    presumes. It is not a whitelist of allowed namespaces — that gate exists
-    for ``ProductTemplate.meta_data`` only.
-
-    Both spellings at once is refused rather than won by one of them: the
-    silent winner is the very loss being closed here.
+    The value is saved as sent, validated like a module's own write
+    (``core_api.items.update_meta_data_async``). No whitelist of namespaces applies
+    here: that gate is for ``ProductTemplate.meta_data`` only.
     """
     if isinstance(data, BaseModel):
         return data
@@ -192,31 +166,21 @@ class ItemCreate(_QuantityAsNamed, ItemBase):
     category_id: UUID | None = None
     template_id: UUID | None = None
     image_url: str | None = None
-    #: The receipt date of the goods, for a writer that knows it — a bulk
-    #: import, or a split carrying stock off an older record. Left unset it
-    #: is the organization's own day, the day the product is added where the
-    #: organization is; an explicit ``None`` means the same.
+    #: The receipt date of the goods, for a writer that knows it (a bulk import, a split
+    #: off an older record). Unset or null, it is today where the organization is.
     added_date: date | None = None
-    #: ``True`` says the caller knows the unit it names differs from the
-    #: matched product template's, and wants it anyway (AGENTS.md §4 —
-    #: the template's unit is the reference; a different one is an explicit,
-    #: recorded exception). Ignored when the two agree.
+    #: ``True`` says the caller knows the unit differs from the matched product
+    #: template's and wants it anyway (AGENTS.md §4). Ignored when the two agree.
     unit_confirmed_over_template: bool = False
-    #: A product-level field written to the card the record joins, exactly
-    #: like ``weight_value`` above (ADR-015): the threshold is the product's,
-    #: not the record's, so the card carries it for every record of it. It
-    #: was read off the payload without ever being declared here, and
-    #: Pydantic drops an unknown key before any validator sees it — a value
-    #: the client named came back 201 and changed nothing (the same quiet
-    #: half-write ``_fold_meta_data_spelling`` exists for).
+    #: Written to the product card the record joins, like ``weight_value`` above
+    #: (ADR-015): the threshold is the product's, not the record's.
     min_quantity: float | None = None
     #: The order the product's stock leaves in, written to the card like
     #: ``min_quantity``. Left unset, a card minted by this call takes its
     #: category's default; a card that already exists keeps its own.
     removal_strategy: RemovalStrategy | None = None
-    #: The product's SKU, written to the card like ``min_quantity``. Left
-    #: unset, a card minted by this call takes the next one of the
-    #: organization's numbering, as before.
+    #: The product's SKU, written to the card like ``min_quantity``. Left unset, a card
+    #: minted by this call takes the organization's next number.
     sku: str | None = None
     #: How long the product keeps sealed, opened and frozen, in days, written
     #: to the card like ``min_quantity``. Left unset, the card keeps its own.
@@ -315,13 +279,9 @@ class ItemMove(BaseModel):
 
 
 class ItemQuantityUpdate(_QuantityAsNamed):
-    #: No ``le`` here on purpose: this schema is the body of the quantity
-    #: PATCH *and* the bridge a stock take's counted quantity travels —
-    #: both carry client-named raw values, but bridges construct it from
-    #: values their own doors have already parsed, where a pydantic
-    #: refusal would be a defect's answer, not a sentence. The ceiling for
-    #: every door through it stands on the writer,
-    #: ``apply_quantity_change_async``.
+    #: No ``le`` on purpose: a stock take also builds this from values its own endpoint
+    #: has parsed, where a pydantic refusal would surface as a defect. The ceiling
+    #: stands on the writer, ``apply_quantity_change_async``.
     quantity: Decimal = Field(ge=0)
 
     @field_validator('quantity', mode='before')
@@ -338,9 +298,8 @@ class ItemQuantityUpdate(_QuantityAsNamed):
 class ItemQuantityAdd(ItemQuantityUpdate):
     """A step added to a record's quantity, not the figure it ends at.
 
-    The door adds it to the number read under the record's lock, so two
-    hands adding one each to the same record leave it two higher — the
-    counterpart of ``ItemConsumeRequest``, which takes a step off.
+    It is added to the number read under the record's lock, so two people adding one
+    each leave it two higher.
     """
 
     quantity: Decimal = Field(gt=0)
@@ -428,34 +387,23 @@ class ImportRowOutcome(BaseModel):
 
 
 class ItemImportResponse(BaseModel):
-    """What one import did — including the org data it founded on the way.
+    """What one import did, including the locations and categories it created.
 
-    A sheet may name locations and categories the organization does not
-    have yet; with auto-create on, the importer founds them. Their names
-    travel back so the reader learns what the file added beside the
-    products, instead of finding new tiles in the storage tree later.
-
-    ``updated`` and ``skipped`` count the rows that named stock the
-    organization already had, under the mode the reader chose; a product
-    without stock that is already here counts as skipped in every mode.
-    ``rows`` says of every row that was not refused what became of it and
-    which product it was matched to; the refused ones are in ``errors``.
-
-    A row of a sheet with a quantity column per location counts once for every
+    ``updated`` and ``skipped`` count rows that named stock already here, under the mode
+    chosen; a product without stock that is already here counts as skipped in every
+    mode. ``rows`` says what became of each row that was not refused; ``errors`` holds
+    the refused ones. A row with a quantity column per location counts once for every
     location it puts stock into, in ``total`` as in ``imported``.
 
-    ``joined_existing`` counts the imported rows filed under a product that
-    already existed — by its barcode, or by its name and brand — and so added
-    stock to it rather than making a new product. A product two rows of one
-    sheet make together counts its second row here, and ``joined_earlier``
-    says how many of these joined a product the file itself made, not one the
-    organization had before it.
+    ``joined_existing`` counts the imported rows filed under a product that already
+    existed, by its barcode or by its name and brand. When two rows of one sheet make a
+    product together, the second counts here, and ``joined_earlier`` says how many
+    joined a product the file itself made.
 
-    A Grocy database file answers in the same shape, its products and
-    batches standing for rows: ``skipped`` then counts what an earlier run of
-    the file already brought, ``created_suppliers`` the stores it founded,
-    and ``left_behind`` what the file holds that the move did not bring. A
-    sheet leaves both empty, and a move leaves ``rows`` empty.
+    A Grocy database file answers in the same shape, its products and batches standing
+    for rows: ``skipped`` counts what an earlier run brought, ``created_suppliers`` the
+    stores it created, ``left_behind`` what the move did not bring, and ``rows`` stays
+    empty. A sheet leaves ``created_suppliers`` and ``left_behind`` empty.
     """
 
     total: int
@@ -507,12 +455,10 @@ class ItemImportCheckResponse(BaseModel):
 class GrocyFileAnalysis(BaseModel):
     """What a Grocy database file holds, read before anything is written.
 
-    The step before the move shows it: how much comes across, which
-    locations, categories and suppliers the move would found, what an earlier
-    run already brought, and what stays behind. ``currency`` is the
-    organization's: Grocy keeps its own outside the file, so prices are read
-    in this one. ``steps`` is what the move's progress counts — every batch,
-    and every product without stock.
+    ``already_imported`` is what an earlier run brought; the ``new_`` lists name what
+    the move would create. ``currency`` is the organization's: Grocy keeps its own
+    outside the file, so prices are read in this one. ``steps`` is what the move's
+    progress counts: every batch, and every product without stock.
     """
 
     products: int
@@ -531,12 +477,11 @@ class GrocyFileAnalysis(BaseModel):
 
 
 class ItemImportJobResponse(BaseModel):
-    """An import that runs on in the background, and how far it has got.
+    """An import running in the background, and how far it has got.
 
-    A sheet too long for one request is answered with this (HTTP 202) and
-    read again at ``GET /items/import/jobs/{id}`` until ``status`` is
-    ``done`` — ``result`` then holds what the synchronous answer would have —
-    or ``failed``, with ``error`` saying why.
+    A sheet too long for one request is answered with this (HTTP 202). Read it again at
+    ``GET /items/import/jobs/{id}`` until ``status`` is ``done`` (``result`` holds the
+    synchronous answer) or ``failed`` (``error`` says why).
     """
 
     id: UUID
@@ -548,13 +493,12 @@ class ItemImportJobResponse(BaseModel):
 
 
 class ItemExportJobResponse(BaseModel):
-    """An export that runs on in the background, and how far it has got.
+    """An export running in the background, and how far it has got.
 
-    A sheet too long for one request is answered with this (HTTP 202) and
-    read again at ``GET /items/export/jobs/{id}`` until ``status`` is
-    ``done`` — the workbook is then at ``GET /items/export/jobs/{id}/file``
-    for a day — or ``failed``, with ``error`` saying why. ``processed``
-    counts towards ``total``, the records the sheet holds.
+    A sheet too long for one request is answered with this (HTTP 202). Read it again at
+    ``GET /items/export/jobs/{id}`` until ``status`` is ``done`` (the workbook is at
+    ``GET /items/export/jobs/{id}/file`` for a day) or ``failed`` (``error`` says why).
+    ``total`` counts the records the sheet holds.
     """
 
     id: UUID
@@ -581,25 +525,22 @@ class Item(ItemBase):
     category: Category | None = None
     template: ProductTemplate | None = None
     min_quantity: float | None = None  # from ProductTemplate via property
-    # Total weight of the line, computed from the template's unit weight
-    # (app.services.items.weight) — read-only, never stored on the item.
+    # Weight of the line, computed from the template's unit weight
+    # (app.services.items.weight): read-only, never stored on the item.
     weight: Decimal | None = None
-    # Which unit `weight` is in: 'kg', or 'l' for items counted by volume.
-    # Travels with the value so no reader has to assume kilograms.
+    # The unit of ``weight``: 'kg', or 'l' for items counted by volume.
     weight_unit: str | None = None
     uom: UomInfo | None = None  # Logistics 2.0 – embedded for frontend display
     source_document_id: UUID | None = None  # PZ/WZ/MM that created this item
-    #: The use-by given when the package was opened, and the day the record is
-    #: judged by — the earlier of that and the batch's ``expiry_date``. Both are
-    #: read off the record, never sent in.
+    #: The use-by given when the package was opened, and the day the record is judged
+    #: by: the earlier of that and the batch's ``expiry_date``. Both are read-only.
     use_by_date: date | None = None
     effective_expiry_date: date | None = None
     #: The name of the batch the record holds, which tells two records of one
     #: product apart. Read by the items list and the record page.
     lot_name: str | None = None
-    #: How much of this record other documents hold, and how much of it can
-    #: still be taken. Set where the caller asked for availability (the shelf's
-    #: own product list); None elsewhere.
+    #: How much of this record other documents hold, and how much can still be taken.
+    #: Set only where the caller asked for availability.
     reserved_quantity: Decimal | None = None
     available_quantity: Decimal | None = None
     #: The production run that made this record, when its birth says a run
@@ -617,18 +558,14 @@ class Item(ItemBase):
     @model_validator(mode='before')
     @classmethod
     def map_meta_data_to_metadata(cls, data: Any) -> Any:
-        # Pydantic model instances (e.g. ItemDTO returned by the CoreAPI):
-        # dump to a dict and normalize the embedded uom — UomDTO carries no
-        # `category` relation, so build UomInfo from the flat fields instead
-        # of calling from_orm_with_category, which needs a relation the DTO does
-        # not carry, so the location item list would fail with AttributeError.
+        # A Pydantic instance, such as the CoreAPI's ItemDTO. Its UomDTO has no
+        # ``category`` relation, so ``from_orm_with_category`` would raise
+        # AttributeError: build UomInfo from the flat fields.
         if isinstance(data, BaseModel):
             data_dict = data.model_dump()
             uom = data_dict.get('uom')
             if isinstance(uom, dict) and uom.get('id') is not None:
-                # rounding comes across when the DTO carries it; the
-                # schema default stands in when it does not, rather than
-                # a precision invented here.
+                # Without a rounding in the DTO the schema default stands in.
                 step = uom.get('rounding')
                 data_dict['uom'] = UomInfo(
                     id=uom['id'],
@@ -645,8 +582,7 @@ class Item(ItemBase):
         # Handle SQLAlchemy model instances
         if hasattr(data, '__dict__') and 'meta_data' in data.__dict__:
             data_dict = data.__dict__.copy()
-            # Surface freeze_date from meta_data['food'] (the Core column was
-            # removed; the API field is preserved via a meta_data-backed shim).
+            # ``freeze_date`` is kept in meta_data['food']; the API shows it flat.
             _food = (data_dict.get('meta_data') or {}).get('food') or {}
             if _food.get('freeze_date') is not None:
                 data_dict['freeze_date'] = _food['freeze_date']
@@ -657,12 +593,10 @@ class Item(ItemBase):
             # Populate uom from the relationship if available
             if hasattr(data, 'uom') and data.uom is not None:
                 data_dict['uom'] = UomInfo.from_orm_with_category(data.uom)
-            # Neither are synonyms: the column the API calls location_id
-            # sits in __dict__ under its own name.
+            # The column sits in ``__dict__`` under its own name, not the API's.
             data_dict['location_id'] = data.location_id
-            # Python properties are not in __dict__, add them explicitly
-            # (``image_url`` is built from the stored key the column keeps,
-            # see app/core/file_reference.py, so the dict copy lacks it)
+            # Properties are not in ``__dict__``. ``image_url`` is built from the stored
+            # key (app/core/file_reference.py).
             data_dict['image_url'] = data.image_url
             if hasattr(data, 'min_quantity'):
                 data_dict['min_quantity'] = data.min_quantity
@@ -689,7 +623,6 @@ class Item(ItemBase):
         return self
 
 
-# New schemas for consume/discard actions
 class ItemConsumeRequest(BaseModel):
     quantity: Decimal = Field(default=Decimal('1.0'), gt=0)
     reason: str | None = 'USED'
@@ -739,19 +672,14 @@ class ItemDiscardRequest(BaseModel):
 
 
 class ItemDeleteRequest(BaseModel):
-    #: The reason the delete carried, when one was given. A delete that
-    #: named none keeps none: the archive reads a missing reason as a lack
-    #: (``ArchivedItemSheet`` says "Status: Unknown"), and defaulting this
-    #: to ``OTHER`` had it claim an answer nobody gave — the two doors that
-    #: never ask, the bulk confirmation and the swipe on the mobile card,
-    #: both arrive without a body at all.
+    #: The reason the delete carried, or None. Never default it: the bulk confirmation
+    #: and the mobile swipe do not ask, and the archive reads a missing reason as
+    #: unknown.
     reason: str | None = None
     notes: str | None = None
 
 
 class ItemBulkUpdate(BaseModel):
-    """Schema for bulk update operations."""
-
     item_ids: list[UUID]
 
     update_data: ItemUpdate
@@ -776,11 +704,9 @@ class ItemListRow(Item):
 
 
 class ItemListResponse(PaginatedResponse[ItemListRow]):
-    """Paginated response for the items list endpoint.
+    """A page of the items list.
 
-    Concrete specialisation of PaginatedResponse[ItemListRow] — provides a stable
-    named type for OpenAPI schema generation and frontend TypeScript codegen.
-    Defaults maintained for backward compatibility.
+    A named type, so the OpenAPI schema and the generated client stay stable.
     """
 
     limit: int = 100
@@ -798,25 +724,16 @@ class UnitQuantity(BaseModel):
 class ItemAggregates(BaseModel):
     """Totals over the whole filtered set, for the list footer.
 
-    The list paginates server-side, so its sums cannot come from the rows on
-    screen. ``weight`` is the ADR-015 derived line weight summed.
-    ``total_volume`` is the same derivation's volume, in litres, summed
-    apart from the kilograms — a litre is not a kilogram, and one figure
-    labelled kilograms read 2 l of milk as 2 kg. A line counted in a volume
-    unit lands in ``total_volume``, by the rule ``Item.total_weight_unit``
-    applies per row. ``value`` is read where the statistics read it: from
-    the cost ledger, each record at its product's layer-average rate, where
-    the organization keeps one; from the price on each record where it does
-    not. ``value_source`` says which, and ``unpriced_count`` how many of
-    the counted rows the sum had nothing to price with. Rows without a
-    weight count toward ``count`` only.
+    ``total_weight`` is in kilograms. A line counted in a volume unit adds litres to
+    ``total_volume`` instead, by the rule of ``Item.total_weight_unit``. A row without a
+    weight adds to neither.
 
-    The ledger answer exists only for the whole organization: its layers
-    know products, not shelves, so a filtered request gets ``total_value``
-    None and ``value_source`` ``not_available_under_filter`` — no figure,
-    rather than one priced at rates the other shelves earned. A filter on
-    a records-valued organization still gets its number, because there the
-    price sits on the very rows the filter keeps.
+    ``value_source`` says where ``total_value`` comes from: the cost ledger, each record
+    at its product's layer-average rate, where the organization keeps one; otherwise the
+    price on each record. ``unpriced_count`` is how many rows had nothing to price them
+    with. The ledger knows products, not locations, so for a filtered request it answers
+    ``total_value`` null and ``value_source`` ``not_available_under_filter``; a value
+    read from record prices is given under a filter too.
     """
 
     count: int
@@ -833,17 +750,14 @@ class ItemAggregates(BaseModel):
     work_in_progress_value: float = 0.0
     value_source: str
     unpriced_count: int
-    #: Records whose product has a priced cost history only in a currency
-    #: other than the organization's. They are left out of the figure for
-    #: that reason, not because the history is missing; the footer says so
-    #: instead of counting them as having no cost history.
+    #: Records whose product has a priced cost history only in a currency other than the
+    #: organization's: left out of the figure for that, not for a missing history.
     excluded_currency_count: int = 0
     #: The currencies that history is in, named for the reader.
     excluded_currencies: list[str] = []
-    #: True when the summed set leaves out the items a vertical module owns:
-    #: the list's default view excludes them while the statistics tile sums
-    #: the whole ledger, so the two figures differ by exactly those items —
-    #: the footer says so instead of letting the reader find a discrepancy.
+    #: True when the summed set leaves out the items a vertical module owns, as the
+    #: default view does. The statistics tile sums the whole ledger, so the figures
+    #: differ by those items and the footer says so.
     excludes_module_items: bool = False
     #: True when the ledger holds open layers for products this list has no
     #: record of — the other reason the footer is below the statistics tile.
@@ -851,18 +765,12 @@ class ItemAggregates(BaseModel):
 
 
 class AttentionCounts(BaseModel):
-    """How much of the stock needs a hand — one number per rule.
+    """How much of the stock needs a hand, one number per rule.
 
-    ``expired`` and ``expiring_soon`` count records on internal shelves;
-    ``low_stock`` counts short products, because the threshold belongs to
-    the product (see ``app.services.items.low_stock``). The dashboard
-    heading and the statistics health card both read these three numbers
-    from the same service, so the two screens cannot disagree about what
-    needs attention.
-
-    ``records`` is the number a reader follows: the rows the "needs
-    attention" list opens with. It is not the sum of the three, whose units
-    differ.
+    ``expired`` and ``expiring_soon`` count records in internal locations; ``low_stock``
+    counts products, because the threshold belongs to the product. ``records`` is the
+    number of rows the "needs attention" list opens with, not the sum of the three,
+    whose units differ.
     """
 
     expired: int

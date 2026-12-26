@@ -1,20 +1,9 @@
 """GET /api/v1/stock-lots/{lot_id} — one batch, and what is left of it.
 
-A recall gives a warehouse hours to answer three questions: what came in
-under that batch number, where the rest of it is now, and where the part
-that left went to. All three facts were already recorded — the receipt, the
-records, the dispatches — and nothing put them together, so answering meant
-opening a database session.
-
-This endpoint answers the first two. The third is the trace
-(``GET /api/v1/stock-lots/{lot_id}/trace``): the ledger read by source rather
-than by row — who supplied the batch and who it went to, with dates and
-quantities, and the same for each batch a production run made of it. The raw
-rows stay in the movement ledger, which already narrows by batch
-(``GET /api/v1/stock-moves?lot_id=``).
-
-Read-only. A batch changes state through the quarantine and release
-operations the stock service owns, never through this route.
+Answers a recall: what came in under the batch number and where the rest of it is now.
+Where the part that left went to is the trace (``GET
+/api/v1/stock-lots/{lot_id}/trace``); the raw rows are in the movement ledger (``GET
+/api/v1/stock-moves?lot_id=``).
 """
 
 from __future__ import annotations
@@ -56,15 +45,12 @@ router = APIRouter()
 class LotStatusUpdate(BaseModel):
     """Where the batch stands, and what the person was told.
 
-    The reason is required, for releases as much as for holds. Both halves
-    of that were argued: releasing a batch is a decision somebody will be
-    asked about, and one rule is easier to keep than a table of which
-    transitions need explaining. The friction is a sentence of typing, and
-    it buys the one thing a status alone cannot say — why.
+    The reason is required for releases as well as for holds: releasing a batch is a
+    decision somebody will be asked about.
 
     Enforced here rather than in the service, because the module paths
-    (``quarantine_lot_async`` / ``release_lot_async``) are code acting on a
-    rule, not a person making a call, and have nobody to ask.
+    (``quarantine_lot_async`` / ``release_lot_async``) are code acting on a rule and
+    have nobody to ask.
     """
 
     status: LotStatus
@@ -119,9 +105,8 @@ async def set_stock_lot_status(
 ) -> Any:
     """Hold a batch back, or let it go again.
 
-    Every picking path obeys the status, and this endpoint is the only place
-    it is set. The reason is kept with the batch, because "quarantined" without
-    "supplier notice 41/26" is a decision nobody can review.
+    Every picking path obeys the status. The reason is kept with the batch, because
+    "quarantined" without "supplier notice 41/26" is a decision nobody can review.
     """
     org_id = require_org(current_user)
     lot = await core_api.stock.set_lot_status_async(
@@ -148,8 +133,7 @@ async def get_stock_lot(
     org_id = require_org(current_user)
     lot = await core_api.stock.get_lot_detail_async(db, org_id, lot_id)
     if lot is None:
-        # Another organization's batch is not a permission problem to
-        # explain — it is a batch this organization does not have.
+        # Another organization's batch is answered like a missing one.
         raise NotFoundException('stock_lot', get_current_lang())
     return lot
 
@@ -179,10 +163,9 @@ async def trace_stock_lot(
 ) -> Any:
     """Who supplied the batch and who it went to — and the same for what was made of it.
 
-    One step back and one step forward, the way a recall asks: each document
-    or run that brought the batch in or sent it out, with its partner, date
-    and quantity. A production run that consumed the batch leads to the batch
-    it made, whose own trace follows.
+    One step back and one step forward: each document or run that brought the batch in
+    or sent it out, with its partner, date and quantity. A production run that consumed
+    the batch leads to the batch it made, whose own trace follows.
     """
     return await _trace_or_404(db, current_user, lot_id)
 
@@ -208,9 +191,8 @@ async def export_stock_lot_trace_xlsx(
 ) -> Any:
     """The trace as a spreadsheet to hand to an inspector.
 
-    The data sheet is a row per crossing; the second sheet says which batch
-    the file is about and when it was made, because a file forwarded twice
-    loses the screen it came from.
+    The data sheet is a row per crossing; the second sheet says which batch the file is
+    about and when it was made.
     """
     import pandas as pd
 

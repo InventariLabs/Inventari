@@ -11,9 +11,8 @@ logger = logging.getLogger(__name__)
 def parse_template_ids(raw: str) -> list[UUID]:
     """Split a comma-separated ``template_ids`` value into UUIDs.
 
-    Blank entries are skipped, so an empty value means "no filter". A badly
-    formed id is refused with the translated ``invalid_uuid`` sentence; the
-    parser's own text goes to the log, not to the reader.
+    Blank entries are skipped, so an empty value means "no filter". A badly formed id is
+    refused with the translated ``invalid_uuid`` sentence.
     """
     try:
         return [UUID(value.strip()) for value in raw.split(',') if value.strip()]

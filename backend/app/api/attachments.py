@@ -35,13 +35,9 @@ async def upload_attachment(
     item_id: UUID,
     file: UploadFile = File(...),
     current_user: UserContextDTO = Depends(get_current_user_context),
-    # On the route, not the router: the ``APIRouter()`` above carries no
-    # ``dependencies=``, so nothing is inherited — the delete route below
-    # repeats this parameter, and a write route added here tomorrow must
-    # too. It cannot move up to the router either: the list route between
-    # them is a read every viewer may make. Attaching or removing a file on
-    # a product is a write to the product register (``items:write``), and
-    # the service below only ever sees an already-authorized request.
+    # On each write route, not the router: the list route between them is a read every
+    # viewer may make. A write route added here must repeat it; the service only sees an
+    # already-authorized request.
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
@@ -66,8 +62,8 @@ async def upload_attachment(
             status_code=413, code='FILE_TOO_LARGE', message=str(e)
         ) from e
     except FileSignatureMismatchError as e:
-        # Subclass first: the bytes contradict the declared type (400), which
-        # is not the same as a type we refuse outright (415 below).
+        # Subclass first: bytes that contradict the declared type are a 400, a type
+        # refused outright is the 415 below.
         raise AppException(
             status_code=400, code='FILE_SIGNATURE_MISMATCH', message=str(e)
         ) from e

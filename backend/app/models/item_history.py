@@ -24,12 +24,9 @@ __all__ = [
 ]
 
 
-#: Canonical action groupings for queries: what the reports count as a use and
-#: what they count as a disposal. The names outlive any one query so a report
-#: cannot drift into counting half the story. ``DAMAGED`` is a disposal
-#: reason a layer may carry besides the generic ``DISPOSED``: the totals
-#: count both, while advice that asks what planning could avoid leaves
-#: accidental damage out by reading the generic one alone.
+#: What the reports count as a use and what they count as a disposal. ``DAMAGED`` is a
+#: disposal reason a layer may carry besides the generic ``DISPOSED``: the totals count
+#: both, while advice on what planning could avoid reads the generic one alone.
 DAMAGE_REASON = 'DAMAGED'
 CONSUMPTION_ACTIONS: tuple[str, ...] = (ItemAction.USED.value,)
 DISPOSAL_ACTIONS: tuple[str, ...] = (ItemAction.DISPOSED.value, DAMAGE_REASON)
@@ -54,12 +51,8 @@ CARD_UNITS_PER_PREVIOUS_UNIT = 'card_units_per_previous_unit'
 
 
 class ItemHistory(Base):
-    """
-    Item change history:
-    - Created
-    - Updated
-    - Moved
-    - Used/Disposed/Deleted
+    """One event in a record's history: created, updated, moved, used, disposed of or
+    deleted.
     """
 
     __tablename__ = 'item_history'

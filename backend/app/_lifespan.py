@@ -16,9 +16,9 @@ import redis.asyncio as aioredis
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-# What is rebound while the app runs (the engine, the session factory) or
-# stands in for a whole subsystem (the registry, the reaper, the dev guard) is
-# reached through its module, so the current object is the one used.
+# Reached through its module, so the current object is used: the engine and the session
+# factory are rebound while the app runs, and tests replace the registry, the reaper and
+# the dev guard.
 from app import database
 from app.api.websocket import hub as notification_hub
 from app.config import settings, warn_if_frontend_url_is_local
@@ -104,9 +104,8 @@ async def _connect_redis_services(
 async def _connect_critical_redis(logger: Logger, settings, token_blacklist) -> bool:
     """Point the token blacklist at the dedicated noeviction instance.
 
-    Returns ``False`` when that instance is unavailable, so the caller can fall
-    back to the main one — an allkeys-lru eviction there could drop revoked
-    tokens, which fails open.
+    Returns ``False`` when it is unavailable, so the caller can fall back to the main
+    one, where an allkeys-lru eviction could drop revoked tokens (which fails open).
     """
     try:
         critical_redis = aioredis.from_url(
@@ -150,10 +149,9 @@ async def _wire_token_blacklist_and_cache(logger: Logger, settings, event_bus) -
 async def _wire_token_blacklist_under_testing(logger: Logger, settings) -> None:
     """Give the blacklist its Redis in TESTING, without the listeners and seeding.
 
-    Without it the blacklist fails open (TESTING is not production), so a spent
-    reset link, a signed-out session and a replayed refresh token all stay
-    valid and no browser spec can tell single-use from reusable. A Redis that
-    does not answer leaves the blacklist as it was, with a warning.
+    Without it the blacklist fails open, and no browser spec can tell a spent reset
+    link, a signed-out session or a replayed refresh token from a valid one. A Redis
+    that does not answer leaves it that way, with a warning.
     """
     try:
         redis = aioredis.from_url(settings.REDIS_URL, decode_responses=True)
@@ -171,9 +169,9 @@ async def _wire_token_blacklist_under_testing(logger: Logger, settings) -> None:
 async def _seed_and_bootstrap(logger: Logger, settings) -> None:
     """Seed system data, then backfill org short_ids and promote the superuser.
 
-    The bootstrap runs BEFORE module init so the superuser exists before any
-    module startup hook fires. It lives here rather than in the cloud module so
-    self-hosted instances get it too.
+    The bootstrap runs BEFORE module init, so the superuser exists before any module
+    startup hook fires, and outside the cloud module, so self-hosted instances get it
+    too.
     """
     logger.info('[Startup] Seeding data...')
     try:
@@ -201,9 +199,8 @@ async def _initialize_modules(logger: Logger, event_bus) -> list[str]:
         try:
             for module in module_registry.get_all():
                 try:
-                    # Hooks are the module's own code with no request around
-                    # it; the identity they run under is what lets their
-                    # settings/secret/event calls speak for the module.
+                    # Hooks run with no request around them; this identity is what lets
+                    # their settings/secret/event calls speak for the module.
                     with module_scope(module.metadata.name):
                         await module_registry.check_module_version_async(module, db)
                         module.run_startup(context)
@@ -220,11 +217,9 @@ async def _initialize_modules(logger: Logger, event_bus) -> list[str]:
             await db.rollback()
             raise
 
-        # Phase two: every module has started, so a catalogue built along the
-        # way is complete. Hooks that consume one belong here and not in
-        # on_startup, which runs in the middle of an alphabetical walk and
-        # cannot see what later-named modules contribute — the webhook
-        # subscription sat there and silently missed them.
+        # Phase two: every module has started, so a catalogue they fill on startup is
+        # complete. A hook that reads one belongs here: ``on_startup`` runs in
+        # alphabetical order and cannot see what later-named modules contribute.
         for module in module_registry.get_all():
             if module.metadata.name in failed_modules:
                 continue
@@ -243,9 +238,9 @@ async def _initialize_modules(logger: Logger, event_bus) -> list[str]:
 def _register_background_jobs(task_scheduler, event_bus) -> None:
     """Register the recurring jobs and start ticking.
 
-    The queue is DB-backed — no Redis required; SKIP LOCKED claiming keeps
-    processing safe even when every node ticks. The two relay jobs are the
-    exception: they only make sense with Redis present.
+    The mail queue is DB-backed and claimed with SKIP LOCKED, so it is safe on every
+    node and needs no Redis. The relay, reaper and retry jobs are registered only when
+    Redis is present.
     """
     task_scheduler.register(
         name='email_jobs',
@@ -253,23 +248,22 @@ def _register_background_jobs(task_scheduler, event_bus) -> None:
         handler=run_email_jobs_once,
         module_name='core',
     )
-    # archive retention — daily, org-opt-in via settings.
+    # Archive retention: daily, opted into per organization in its settings.
     task_scheduler.register(
         name='archive_retention',
         interval=timedelta(hours=24),
         handler=run_archive_retention_once,
         module_name='core',
     )
-    # finished rows of the tables that would otherwise only grow.
+    # Finished rows of the tables that would otherwise only grow.
     task_scheduler.register(
         name='table_retention',
         interval=timedelta(hours=24),
         handler=run_table_retention_once,
         module_name='core',
     )
-    # stock reconciliation — the two-pair drift check, measured on a
-    # cycle so a silent divergence is a number in the log, and a growing
-    # one is a warning to the org's admins.
+    # The stock drift check: a divergence is logged, and a growing one warns the
+    # organization's admins.
     task_scheduler.register(
         name='stock_reconciliation',
         interval=RECONCILIATION_INTERVAL,
@@ -289,8 +283,8 @@ def _register_background_jobs(task_scheduler, event_bus) -> None:
             handler=relay_outbox_once,
             module_name='core',
         )
-        # Handlers that failed on a stream delivery, run again with backoff
-        # until they succeed or are parked as dead.
+        # Runs failed stream handlers again with backoff until they succeed or are
+        # parked as dead.
         task_scheduler.register(
             name='event_delivery_retry',
             interval=timedelta(seconds=15),
@@ -303,9 +297,8 @@ def _register_background_jobs(task_scheduler, event_bus) -> None:
 async def _reclaim_after_restart(logger: Logger, event_bus, task_scheduler) -> None:
     """Run the stream reaper once now instead of waiting for its first tick.
 
-    What a previous process read and never acknowledged is redelivered here,
-    after the modules have subscribed their handlers, rather than up to a
-    reaper interval later. Entries not yet idle for ``STREAM_CLAIM_IDLE_MS``
+    Redelivers what a previous process read and never acknowledged; the modules have
+    subscribed their handlers by now. Entries not yet idle for ``STREAM_CLAIM_IDLE_MS``
     stay for the tick.
     """
     if event_bus.redis is None and task_scheduler._redis is None:
@@ -323,9 +316,9 @@ async def _start_services(
 ) -> tuple[asyncio.Task | None, list[str]]:
     """Everything that has to happen before the app serves a request.
 
-    Returns the NotificationHub listener task (shutdown cancels it) and the
-    modules that failed to initialize — the caller decides whether that is
-    fatal (STRICT_STARTUP).
+    Returns the NotificationHub listener task, which shutdown cancels, and the modules
+    that failed to initialize: the caller decides whether that is fatal
+    (STRICT_STARTUP).
     """
     if settings.TESTING:
         logger.info('[Startup] Skipping Redis listeners and seeding in TESTING mode')
@@ -347,14 +340,10 @@ async def _start_services(
     await _reclaim_after_restart(logger, event_bus, task_scheduler)
 
     dev_guard.run_dev_guard()
-    # What startup built — modules, routes, mappers, schemas, close to nine
-    # hundred thousand objects — lives as long as the worker, and a full
-    # collection walked all of it: two to three hundred milliseconds, set off
-    # most often by the requests that allocate most, which put the tail of
-    # the location tree over its budget with no count in it at all. Frozen,
-    # the collector does not walk it. Not under TESTING (returned
-    # above): each test enters the lifespan again, and every earlier test's
-    # leftovers would be frozen.
+    # What startup built lives as long as the worker, and a full collection walking its
+    # hundreds of thousands of objects adds 200-300 ms to the request that sets it off.
+    # Frozen objects are not walked. Not under TESTING (returned above): each test
+    # enters the lifespan again and would freeze the leftovers of the one before.
     gc.collect()
     gc.freeze()
     logger.info('[Startup] All startup tasks complete.')
@@ -365,10 +354,8 @@ async def _shutdown_modules(logger: Logger) -> None:
     """Close what the modules opened, in the reverse of the startup order.
 
     ``on_shutdown_async`` is called even when startup skipped the module hooks
-    (TESTING): a module that starts a long-lived resource lazily, on first use,
-    has no startup hook to close it, and a resource left running past the
-    application is the leak that hook exists for. One module's failure must not
-    strand the rest.
+    (TESTING): a module may start a long-lived resource on first use, and this is the
+    only hook that closes it. One module's failure must not strand the rest.
     """
     context = ModuleContext(event_bus=event_bus)
     for module in reversed(registry_module.module_registry.get_all()):
@@ -382,9 +369,9 @@ async def _shutdown_modules(logger: Logger) -> None:
 async def _run_shutdown(hub_task: asyncio.Task | None, async_engine) -> None:
     """Tear down in the reverse order of startup.
 
-    The WS hub listener is cancelled BEFORE its Redis connection closes and
-    then awaited — otherwise the blocked ``pubsub.listen()`` dies with a
-    ConnectionError as an unretrieved task exception.
+    The WS hub listener is cancelled and awaited BEFORE its Redis connection closes;
+    otherwise the blocked ``pubsub.listen()`` dies with a ConnectionError as an
+    unretrieved task exception.
     """
     if hub_task is not None:
         hub_task.cancel()
@@ -399,8 +386,8 @@ async def _run_shutdown(hub_task: asyncio.Task | None, async_engine) -> None:
 
     if async_engine is not None:
         await async_engine.dispose()
-    # Leave the process as startup found it: a disposed engine and the session
-    # factory bound to it must not stay reachable as if the app still ran.
+    # A disposed engine and its session factory must not stay reachable as if the app
+    # still ran.
     if database.async_engine is async_engine:
         database.async_engine = None
         database.AsyncSessionLocal = None
@@ -411,8 +398,8 @@ async def lifespan(app: 'FastAPI'):
     """Initialize and tear down async services around the FastAPI app."""
     logger = _get_logger()
     logger.info('[Startup] Lifespan entered.')
-    # Initialize async engine INSIDE the lifespan to bind to the correct event loop.
-    # Module-level creation would attach pool connections to the import-time loop.
+    # Inside the lifespan, so the pool binds to the running event loop and not to the
+    # import-time one.
     logger.info('[Startup] Initializing async DB engine...')
     database.init_async_engine()
     logger.info('[Startup] Async DB engine initialized.')
@@ -427,8 +414,8 @@ async def lifespan(app: 'FastAPI'):
     except Exception as e:  # startup must never crash past failed background services
         logger.error(f'Startup failed: {e}', exc_info=True)
 
-    # STRICT_STARTUP gate. It sits after the blanket catch, outside the try
-    # block, so the raise is not swallowed by the handler above.
+    # STRICT_STARTUP gate: outside the try block, so the handler above does not swallow
+    # the raise.
     if not settings.TESTING and settings.STRICT_STARTUP and failed_modules:
         raise RuntimeError(
             f'STRICT_STARTUP enabled — modules failed to initialize: '

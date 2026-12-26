@@ -18,12 +18,9 @@ class AnnouncementType(StrEnum):
 class Announcement(Base):
     """Installation-wide announcements (maintenance, updates, etc.).
 
-    Deliberately tenant-less: one row is read by every organisation on the
-    installation, which is why writing one is a superuser act (see
-    ``app/api/announcements.py``). An organisation that wants to talk to its
-    own members needs a different, tenant-scoped surface — do not reach for
-    this table by adding an ``organization_id`` to it without also filtering
-    both read paths in ``AnnouncementService``.
+    Tenant-less on purpose: every organization reads the same row, so only a superuser
+    writes one (``app/api/announcements.py``). Do not add an ``organization_id`` without
+    also filtering both read paths in ``AnnouncementService``.
     """
 
     __tablename__ = 'announcements'

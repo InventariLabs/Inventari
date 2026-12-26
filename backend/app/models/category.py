@@ -13,18 +13,8 @@ if TYPE_CHECKING:
 
 
 class Category(Base):
-    """
-    Classification groups for inventory items.
-
-    Grouping roles (see field comments for details): ``context_tag`` says WHO
-    owns the category (a module, feeding module_scope), ``group_label`` says
-    HOW the organisation groups categories for itself (user-editable).
-
-    Examples by vertical:
-    - Food: Pork, Dairy, Dry goods
-    - Equipment: Power Tools, Safety Gear, Vehicles
-    - Library: Fiction, Non-fiction, Periodicals
-    - HoReCa: Beverages, Linens, Cooking Equipment
+    """Classification groups for inventory items, in any vertical: "Dairy", "Power
+    Tools", "Fiction".
     """
 
     __tablename__ = 'categories'
@@ -36,25 +26,18 @@ class Category(Base):
     )
     name: Mapped[str] = mapped_column(String(100))
     code: Mapped[str | None] = mapped_column(String(100), index=True)
-    # Two neighbouring fields, two different roles — do not conflate:
-    # - context_tag: WHO owns this category (a module / vertical, set in the
-    #   module's declarations; feeds module_scope). Never user-editable.
-    # - group_label: HOW the organisation groups categories for itself —
-    #   a free-form label the user types in the category form and the
-    #   categories filter groups by. A label, not a code: kept verbatim,
-    #   no enum, no upper().
+    # ``context_tag`` says who owns the category (a module or vertical, set in the
+    # module's declarations; it feeds module_scope) and is never user-editable.
+    # ``group_label`` is the organization's own grouping, typed by the user: a label,
+    # not a code, kept verbatim.
     context_tag: Mapped[str | None] = mapped_column(
         String(100), index=True
     )  # Neutral context label for vertical-agnostic routing (e.g. 'cold_storage', 'equipment', 'media').
     group_label: Mapped[str | None] = mapped_column(String(50))
     icon: Mapped[str | None] = mapped_column(String(100))
-    # Category Visual Identity v2 (2026-07-04).
-    # ``emoji``: user-overridable single-glyph (e.g. "🥚"). NULL = "let the
-    #   frontend cascade resolve via keyword guess / vertical default".
-    # ``color``: a Tailwind palette KEY (e.g. "indigo"), not a hex value,
-    #   because Tailwind's JIT purge strips dynamic ``bg-[#...]`` classes.
-    # Both nullable so the migration is zero-downtime and existing rows get
-    # cascade resolution on day 1 with no backfill required.
+    # Both optional: NULL leaves the frontend to resolve them by cascade. ``emoji`` is a
+    # single glyph; ``color`` is a Tailwind palette KEY (e.g. "indigo"), not a hex
+    # value, because Tailwind's JIT purge strips dynamic ``bg-[#...]`` classes.
     emoji: Mapped[str | None] = mapped_column(String(32))
     color: Mapped[str | None] = mapped_column(String(16))
     sort_order: Mapped[int] = mapped_column(Integer, default=0)

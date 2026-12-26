@@ -12,17 +12,14 @@ from app.database import Base
 class StockAnchor(Base):
     """The row a change to one group of stock locks: a product on a shelf.
 
-    It carries no quantity. Stock is counted on the records, and a record
-    exists per batch and owner, so none is a row a writer can lock for the
-    whole group — and a group nobody has stocked yet has no row at all. Two
-    first receipts to an empty shelf therefore had nothing to wait on. The
-    anchor is that row: ``core_api.stock.lock_async`` creates the anchors of
-    the keys it is given and locks them, so every write to a group, the first
-    one included, waits for the one before it.
+    Stock is counted on the records, one per batch and owner, so no record can be locked
+    for the whole group, and a group nobody has stocked yet has none.
+    ``core_api.stock.lock_async`` creates the anchors of the keys it is given and locks
+    them, so every write to a group, the first one included, waits for the one before
+    it.
 
-    Anchors are never deleted by the code; a group that once had stock keeps
-    its row, and only a cascade from the product, the shelf or the
-    organization removes it.
+    An anchor carries no quantity. The code never deletes one; only a cascade from the
+    product, the shelf or the organization does.
     """
 
     __tablename__ = 'stock_anchors'

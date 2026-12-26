@@ -101,9 +101,8 @@ from app.services._org_writes import (
 from app.services.crypto_service import mask_settings
 from app.services.user_service import UserService
 
-#: Hand-synced with the frontend gate (see the unit test that pins the
-#: number) and with the other interface-image limits: ten megabytes,
-#: because phones take bigger photos than five.
+#: Ten megabytes, for phone photos. Hand-synced with the frontend gate (a unit test pins
+#: the number) and with the other interface-image limits.
 _MAX_LOGO_BYTES = 10 * 1024 * 1024
 
 logger = get_logger(__name__)
@@ -117,23 +116,19 @@ class InvitationCodeResponse(BaseModel):
     role: str = 'user'
     role_id: str | None = None
     invited_email: str | None = None
-    # Whether the mail queue accepted the invitation — not whether it was
-    # delivered. False when the organization has no SMTP at all or the queue
-    # refused the row, and the screen then hands the administrator the link to
-    # pass on themselves.
+    # Whether the mail queue accepted the invitation, not whether it was delivered. When
+    # False (no SMTP, or the queue refused the row) the screen hands the administrator
+    # the link to pass on.
     email_sent: bool = False
 
 
 class InvitationCodeRequest(BaseModel):
     """Who the code is for, and what the account redeeming it becomes.
 
-    ``role`` is the built-in base level; ``role_id`` optionally names an
-    org-scoped custom role the join assigns on top of it. ``email`` is the
-    address the code is bound to — only an account with that address can
-    redeem it. It is required: the join holds a code to one address only when
-    the code carries one, so a code minted without it opened for whoever held
-    the link, while the screen and the user guide promised a personal
-    invitation.
+    ``role`` is the built-in base level; ``role_id`` optionally names an org-scoped
+    custom role the join assigns on top of it. ``email`` is the address the code is
+    bound to: only an account with that address can redeem it. It is required, because a
+    code without an address opens for whoever holds the link.
     """
 
     role: str = 'user'
@@ -144,9 +139,8 @@ class InvitationCodeRequest(BaseModel):
 class MemberRoleUpdate(BaseModel):
     """A built-in level (``role``) or an org-scoped custom role (``role_id``).
 
-    Exactly one of the two: a member carries either a level from
-    ``VALID_MEMBER_ROLES`` or one custom role — picking the enum clears the
-    custom links, picking a custom role replaces the previous one.
+    Exactly one of the two: a level from ``VALID_MEMBER_ROLES`` clears the custom role
+    links, a custom role replaces the previous one.
     """
 
     role: str | None = None
@@ -242,9 +236,8 @@ async def send_test_email(
     )
 
     if not result.ok:
-        # The reason travels with the refusal: "it failed" leaves an
-        # administrator guessing between a wrong password, a closed port and a
-        # host that never answered.
+        # The reason travels with the refusal: a wrong password, a closed port and a
+        # host that never answered are different errands.
         message = get_error_message('email_test_failed', get_current_lang())
         if result.error:
             message = f'{message}: {result.error}'
@@ -264,13 +257,9 @@ async def _mail_the_invitation(
 ) -> bool:
     """Hand the invitation to the mail queue, if there is one to hand it to.
 
-    Returns whether the queue took the row, not whether anything arrived:
-    delivery belongs to the worker, which retries a failed send on its own.
-    An installation without SMTP is a supported installation: the invitation
-    is created either way and the administrator passes the link on themselves.
-    Nor does a refusal undo the invitation — the code exists, it works, and
-    telling the administrator that nothing was created would be a lie they
-    would act on by issuing a second one.
+    Returns whether the queue took the row, not whether anything arrived: the worker
+    delivers and retries on its own. Without SMTP, or when the queue refuses, the
+    invitation still stands and works, and the administrator passes the link on.
     """
     if not invitation.get('invited_email'):
         return False
@@ -337,9 +326,7 @@ async def create_invitation_code(
         invited_email=str(body.email),
     )
 
-    # Handing out a way into the organization is an administrative act, and
-    # the log held nothing about it. The code itself never goes in —
-    # an audit entry a reader can use to join is not an audit entry.
+    # The code never enters the entry: a reader of the audit log could join with it.
     issued = {
         'expires_at': invitation['expires_at'],
         'role': invitation['role_label'],
@@ -358,8 +345,8 @@ async def create_invitation_code(
             **({'before': before, 'after': issued} if before else {}),
         },
     )
-    # Last: the mail queue commits on its own, and nothing after it may fail
-    # and take back the invitation the mail already carries.
+    # Last: the mail queue commits on its own, and nothing after it may fail and take
+    # back the invitation the mail already carries.
     invitation['email_sent'] = await _mail_the_invitation(db, current_user, invitation)
     return invitation
 
@@ -371,12 +358,7 @@ async def list_invitations(
     current_user: UserContextDTO = Depends(get_current_admin_user),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
-    """Invitations issued for this organization, newest first.
-
-    The screen showed a freshly generated link and nothing else: whether an
-    earlier one had been used, or was still live, could only be inferred from
-    who turned up in the member list.
-    """
+    """Invitations issued for this organization, newest first."""
     if not current_user.organization_id:
         raise NotFoundException('organization', get_current_lang())
     invitations = await list_invitations_service(db, current_user.organization_id)
@@ -392,11 +374,8 @@ async def list_failed_emails(
 ) -> Any:
     """Mail this organization sent that never arrived, newest first.
 
-    The queue retries for about seven and a half minutes and then marks the
-    row failed. Until this read existed that was the end of the message for
-    everyone outside the container log: an invitation nobody received, a
-    password-reset link that locked its user out, and an administrator with
-    no way to learn either had happened.
+    Such as an invitation or a password-reset link. The queue retries for about seven
+    and a half minutes and then marks the row failed.
     """
     if not current_user.organization_id:
         raise NotFoundException('organization', get_current_lang())
@@ -420,8 +399,8 @@ async def resend_invitation(
 ) -> Any:
     """Send a pending invitation again and give it another seven days.
 
-    Rate-limited like issuing one: the endpoint puts mail in somebody else's
-    inbox on request, and an uncapped one is a way to fill it.
+    Rate-limited like issuing one, because it puts mail in somebody else's inbox on
+    request.
     """
     lang = get_current_lang()
     if not current_user.organization_id:
@@ -433,8 +412,8 @@ async def resend_invitation(
     smtp_config = await AuthService.get_org_smtp_config_async(
         db, current_user.organization_id
     )
-    # Checked before the invitation is touched: extending an invitation that
-    # cannot be sent would report success for a message nobody will receive.
+    # Checked before the invitation is touched: one that cannot be sent must not be
+    # extended and reported as success.
     if not email_service.is_configured(smtp_config):
         raise catalogue_refusal('smtp_not_configured')
 
@@ -457,8 +436,7 @@ async def revoke_invitation(
 ) -> None:
     """Withdraw an invitation that nobody has redeemed yet.
 
-    A code lives for a week, so it needs a way out before then: an address typed
-    wrong, a person who left before arriving, a role chosen by mistake.
+    Its code stops working at once instead of at the end of its week.
     """
     lang = get_current_lang()
     if not current_user.organization_id:
@@ -468,9 +446,8 @@ async def revoke_invitation(
         db, current_user.organization_id, invitation_id
     )
 
-    # The row leaves the list on revocation, so "who took this invitation
-    # back" has nowhere else to live. The code stays out of the snapshot for
-    # the same reason it stays out of the creation entry.
+    # The row leaves the list on revocation, so the journal is the only place that says
+    # who took it back. The code stays out of the snapshot, as in the creation entry.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=current_user.organization_id,
@@ -495,32 +472,26 @@ async def join_organization(
 ) -> Any:
     """Join an organization with an invitation code.
 
-    Rate-limited like code creation: a failed attempt costs the caller nothing
-    and does not consume the code, so without a cap the validity window is a
-    free guessing budget. The caller is authenticated here, so the limiter
-    buckets by user id rather than by IP — a proxy pool buys no extra guesses,
-    only more accounts does, and those now need a bootstrap, an invite or an
-    operator's approval.
+    Rate-limited like code creation: a failed attempt does not consume the code, so
+    without a cap the code could be guessed for as long as it is valid. The limiter
+    buckets by user id, not by IP, so a proxy pool buys no extra guesses.
 
-    Deliberately no per-code failed-attempt counter: 10 guesses/hour/account
-    against a 32^8 space is 1680 attempts over the code's whole week, which is
-    not a threat, and burning an invitation after N misses would hand anyone
-    who can guess *near* a code a way to cancel someone else's.
+    There is no per-code counter of failed attempts, on purpose: 10 guesses an hour per
+    account against a 32^8 space is no threat, and burning an invitation after N misses
+    would let a stranger cancel someone else's.
     """
     try:
         organization = await join_organization_service(db, code, current_user.id)
     except ServiceRejectionError as exc:
-        # A conflict keeps its own answer: a live link opened by a different
-        # account is not a dead link, and the last administrator is told why
-        # they cannot leave. Every dead code gets one answer.
+        # A conflict keeps its own answer: a live link opened by a different account is
+        # not a dead link, and the last administrator is told why they cannot leave.
+        # Every dead code gets one answer.
         if exc.status_code != 400:
             raise
         raise NotFoundException('organization', get_current_lang()) from exc
 
-    # Deferred columns; the response model reads them, and a lazy load at
-    # serialisation time is outside the greenlet, so it fails the whole 200
-    # the join just earned. The list lives on the model, next to the
-    # columns it names.
+    # The response model reads the deferred columns (the model lists them), and a lazy
+    # load during serialisation happens outside the greenlet and fails the request.
     await db.refresh(organization, list(core_api.organizations.deferred_dto_columns))
     return organization
 
@@ -539,8 +510,8 @@ async def get_my_organization(
         raise NotFoundException('organization', lang)
     response = OrganizationSchema.model_validate(organization)
     response.settings = mask_settings(organization.settings or {})
-    # Masked settings cannot answer this: the password comes back starred, and
-    # an installation-wide mail server does not appear in them at all.
+    # Masked settings cannot answer this: the password comes back starred, and an
+    # installation-wide mail server does not appear in them at all.
     from app.services.auth_service import AuthService
     from app.services.email_service import email_service
 
@@ -561,9 +532,7 @@ async def create_default_locations_for_current_organization(
 ) -> Any:
     """Seed the starting locations declared by the organization's profile.
 
-    Took a module list until, when the set moved to the product
-       profile: the modules an organization enables seed their own locations
-       through ``system_on_enable``, so the list said nothing here.
+    Enabled modules seed their own locations through ``system_on_enable``.
     """
     lang = get_current_lang()
     if not current_user.organization_id:
@@ -626,18 +595,16 @@ async def update_organization(
     current_user: UserContextDTO = Depends(get_current_admin_user),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
-    # The organization's general settings, which are administration — and
-    # not the AI purpose bindings, although the settings block carries them:
-    # those have their own door, `PUT /ai-connections/bindings`, under the
-    # narrower `org:settings:write`, and this write keeps them as stored
-    # (`_keep_the_ai_bindings` in app.services._org_writes). Two doors to one
-    # choice under two keys let each key's holder do the other's work.
+    # The settings block carries the AI purpose bindings too, but this write keeps them
+    # as stored (`_keep_the_ai_bindings` in app.services._org_writes): they are changed
+    # only through `PUT /ai-connections/bindings`, under the narrower
+    # `org:settings:write`.
     if not current_user.organization_id:
         raise NotFoundException('organization', get_current_lang())
 
-    # backend/AGENTS.md §2b: these columns cannot be NULL, so a named null is
-    # refused here by name. `settings` is a JSON column: SQL NOT NULL does not
-    # see a JSON null, which would silently replace the whole block.
+    # backend/AGENTS.md §2b: these columns cannot be NULL, so a named null is refused by
+    # name. `settings` is a JSON column: SQL NOT NULL does not see a JSON null, which
+    # would silently replace the whole block.
     sent = organization_in.model_fields_set
     nulled = [
         f
@@ -662,8 +629,8 @@ async def update_organization(
     return response
 
 
-#: Logo upload: extension derived from the validated MIME, never from the
-#: client-supplied filename (same rule as item covers).
+#: The extension comes from the validated MIME type, never from the client-supplied
+#: filename (same rule as item covers).
 _LOGO_MIME_TO_EXT = {
     'image/jpeg': 'jpg',
     'image/png': 'png',
@@ -680,10 +647,9 @@ async def upload_organization_logo(
 ) -> Any:
     """Upload the logo printed on documents and other outbound material.
 
-    the issuer block on document printouts needs the organization's
-       logo; the file lands in the org-scoped storage and ``logo_url`` keeps the
-       path. The PDF service reads the bytes server-side (WeasyPrint cannot load
-       external URLs), so the stored value is the storage path, not a URL.
+    The file lands in the org-scoped storage and ``logo_url`` keeps its storage path,
+    not a URL: the PDF service reads the bytes server-side, because WeasyPrint cannot
+    load external URLs.
     """
     lang = get_current_lang()
     if not current_user.organization_id:
@@ -692,9 +658,8 @@ async def upload_organization_logo(
     if not image.content_type or image.content_type not in _LOGO_MIME_TO_EXT:
         raise catalogue_refusal('only_image_files_allowed')
 
-    # Capped while reading, not measured afterwards: `await image.read()`
-    # buffers the whole body first, so a body far over the limit is already
-    # in memory by the time the limit refuses it.
+    # Capped while reading: `await image.read()` would buffer a body far over the limit
+    # before refusing it.
     try:
         content = await read_capped_upload(image, lang, _MAX_LOGO_BYTES)
     except ValueError as exc:
@@ -710,8 +675,7 @@ async def upload_organization_logo(
     try:
         validate_signature(content, image.content_type)
     except ValidationException as exc:
-        # A file renamed to pass for a picture is refused like any other one
-        # that is not a picture: by naming what is accepted.
+        # A file renamed to pass for a picture is refused by naming what is accepted.
         raise catalogue_refusal('only_image_files_allowed') from exc
 
     ext = _LOGO_MIME_TO_EXT[image.content_type]
@@ -766,8 +730,8 @@ async def change_member_role(
 ) -> Any:
     """Change what a member of this organization is allowed to do. Admin only.
 
-    Accepts either a built-in level (``role``) or an org-scoped custom role
-    (``role_id``) — the schema enforces exactly one.
+    Accepts exactly one of a built-in level (``role``) and an org-scoped custom role
+    (``role_id``).
     """
     if not current_user.organization_id:
         raise NotFoundException('member', get_current_lang())
@@ -807,11 +771,8 @@ async def remove_member(
     if not user_to_remove:
         raise NotFoundException('member', get_current_lang())
 
-    # Access changes are a first-order audit category, and this was the one
-    # that wrote nothing: the invitation was logged, the role change was
-    # logged, and the removal — the act somebody covering their tracks would
-    # reach for — went unrecorded. Written in the removal's own transaction,
-    # so the entry and the removal land together or not at all.
+    # Written in the removal's own transaction, so the entry and the removal land
+    # together or not at all.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=current_user.organization_id,
