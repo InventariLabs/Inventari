@@ -911,7 +911,11 @@ describe("IssueGoodsPage", () => {
       reads += 1;
       pauseBeforeScan(reads * 400);
       const target = document.activeElement;
-      if (target instanceof HTMLInputElement) scanIntoField(code, target);
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement
+      )
+        scanIntoField(code, target);
       else scanWithHardwareScanner(code);
     };
     const quantities = () =>
@@ -991,6 +995,16 @@ describe("IssueGoodsPage", () => {
       read(OATS);
       await waitFor(() => expect(oats).toHaveValue(3));
       expect(screen.getByRole("combobox", { name: /Item/ })).toHaveValue("");
+
+      // The line's own note, a box of several rows.
+      await user.click(
+        screen.getAllByRole("button", { name: "More fields" })[0],
+      );
+      const lineNote = screen.getByRole("textbox", { name: "Notes" });
+      await user.type(lineNote, "Torn");
+      read(OATS);
+      await waitFor(() => expect(oats).toHaveValue(4));
+      expect(lineNote).toHaveValue("Torn");
     });
 
     it("leaves a code read while a dialog lies over the page", async () => {

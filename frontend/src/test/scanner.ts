@@ -97,7 +97,7 @@ export function scanWithHardwareScanner(
  */
 export function scanIntoField(
   code: string,
-  field: HTMLInputElement,
+  field: HTMLInputElement | HTMLTextAreaElement,
   terminator = "Enter",
 ) {
   return atScannerPace((tick) => {

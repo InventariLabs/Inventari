@@ -321,6 +321,18 @@ describe("MoveGoodsPage", () => {
     scanIntoField("5901234123457", counted);
 
     await waitFor(() => expect(counted).toHaveValue(2));
+
+    // The line's note takes several rows, and the reader's code is not one.
+    await user.click(screen.getAllByRole("button", { name: "More fields" })[0]);
+    const note = screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: "Notes",
+    });
+    await user.type(note, "Torn");
+    pauseBeforeScan(800);
+    scanIntoField("5901234123457", note);
+
+    await waitFor(() => expect(counted).toHaveValue(3));
+    expect(note).toHaveValue("Torn");
   });
 
   it("loads only what is free of reservations and carries each record's batch and date", async () => {

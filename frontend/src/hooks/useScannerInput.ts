@@ -23,7 +23,7 @@ export const SCANNER_WHOLE_ATTRIBUTE = "data-scanner-whole";
  * have the scanner's keys land in it because it has the focus. The hook takes
  * the scan there too and then puts the field back as it was before the burst,
  * so what the person typed first is still in it. On a block around several
- * fields it says the same of every input and select inside it.
+ * fields it says the same of every input, textarea and select inside it.
  */
 export const SCANNER_KEEP_ATTRIBUTE = "data-scanner-keep";
 
@@ -67,8 +67,14 @@ function optedIn(target: EventTarget | null): boolean {
   );
 }
 
-function keepsValue(target: EventTarget | null): target is HTMLInputElement {
-  return target instanceof HTMLInputElement && inKeptBlock(target);
+type TextField = HTMLInputElement | HTMLTextAreaElement;
+
+function keepsValue(target: EventTarget | null): target is TextField {
+  return (
+    (target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement) &&
+    inKeptBlock(target)
+  );
 }
 
 function inKeptBlock(target: HTMLElement): boolean {
@@ -99,12 +105,13 @@ function burstCharacter(event: KeyboardEvent): string | null {
 }
 
 /** Put `value` back the way a person's edit would: React hears it too. */
-function restoreValue(field: HTMLInputElement, value: string) {
+function restoreValue(field: TextField, value: string) {
   if (field.value === value) return;
-  const setter = Object.getOwnPropertyDescriptor(
-    HTMLInputElement.prototype,
-    "value",
-  )?.set;
+  const prototype =
+    field instanceof HTMLTextAreaElement
+      ? HTMLTextAreaElement.prototype
+      : HTMLInputElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
   setter?.call(field, value);
   // Sync, so a handler that reads the field's state next sees it restored.
   flushSync(() => {

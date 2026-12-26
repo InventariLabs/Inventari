@@ -479,6 +479,32 @@ describe("useScannerInput", () => {
       expect(field.value).toBe("20");
     });
 
+    it("takes a burst in a note inside a marked block and keeps the note", () => {
+      const onScan = vi.fn();
+      const { getByLabelText } = render(
+        <div {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}>
+          <textarea aria-label="note" defaultValue="Wet" />
+        </div>,
+      );
+      const note = getByLabelText("note") as HTMLTextAreaElement;
+      renderHook(() => useScannerInput(onScan));
+
+      note.focus();
+      for (const char of "5901234123457") {
+        press(char, note);
+        note.value += char;
+        vi.advanceTimersByTime(10);
+      }
+      let enter!: KeyboardEvent;
+      act(() => {
+        enter = press("Enter", note);
+      });
+
+      expect(onScan).toHaveBeenCalledExactlyOnceWith("5901234123457");
+      expect(enter.defaultPrevented).toBe(true);
+      expect(note.value).toBe("Wet");
+    });
+
     it("takes a single text insertion the same way", () => {
       const onScan = vi.fn();
       const { getByLabelText } = render(<QuantityField />);
