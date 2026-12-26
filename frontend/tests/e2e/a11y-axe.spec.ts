@@ -230,8 +230,8 @@ test.describe("Accessibility — axe scan of the first screens", () => {
       authenticatedPage,
       request,
     }) => {
-      // The pool draws its select-all checkbox only once it holds a label,
-      // and the E2E seed creates none: seed a few so the scan reads it.
+      // A phone draws the ticks only while selecting, and only over labels,
+      // and the E2E seed creates none: seed a few so the scan reads them.
       const api = new ApiHelper(request);
       const { access_token: token } = await api.login(
         ADMIN_EMAIL,
@@ -241,6 +241,8 @@ test.describe("Accessibility — axe scan of the first screens", () => {
       try {
         await page.goto("/inventory/labels");
         await settle(page);
+        await page.getByRole("button", { name: "More actions" }).click();
+        await page.getByRole("button", { name: "Select labels" }).click();
         await expect(
           page.getByRole("checkbox", { name: "Select all" }),
         ).toBeVisible({ timeout: 15000 });
