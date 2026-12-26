@@ -94,6 +94,9 @@ export default function AuditCampaignsPage() {
   const { callOff, deleteDraft, isCancelPending, isDeletePending } =
     useCampaignEnding(confirm);
   const isPhone = useMediaQuery(PHONE_QUERY);
+  const createLabel = isPhone
+    ? t("common:actions.add")
+    : t("attestation.newCampaign", "New attestation");
   const [showCreate, setShowCreate] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -117,9 +120,7 @@ export default function AuditCampaignsPage() {
           actions={[
             {
               id: "new",
-              label: isPhone
-                ? t("common:actions.add")
-                : t("attestation.newCampaign", "New attestation"),
+              label: createLabel,
               icon: <Plus size={16} aria-hidden="true" />,
               role: "create",
               variant: "primary",
@@ -129,7 +130,7 @@ export default function AuditCampaignsPage() {
         />
       ) : undefined,
     });
-  }, [t, setHeader, canWrite, isPhone]);
+  }, [setHeader, canWrite, createLabel]);
 
   // Completing closes the campaign — confirm first.
   const handleComplete = async (campaignId: string) => {
@@ -192,7 +193,7 @@ export default function AuditCampaignsPage() {
             // The how-to names an action only a writer can see; a viewer
             // pointed at a missing button is the action-without-path shape.
             canWrite
-              ? t("attestation.emptyDescription")
+              ? t("attestation.emptyDescription", { action: createLabel })
               : t("attestation.emptyDescriptionViewer")
           }
         />

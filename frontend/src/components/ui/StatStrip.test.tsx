@@ -36,6 +36,26 @@ describe("StatStrip", () => {
     expect(screen.getByText("Overdue")).toHaveClass("text-on-muted");
   });
 
+  it.each(["info", "warning", "danger", "success"] as const)(
+    "draws a count of zero without the %s colour",
+    (tone) => {
+      renderStrip(
+        <StatStrip items={[{ key: "a", label: "Overdue", value: 0, tone }]} />,
+      );
+      expect(screen.getByText("0")).toHaveClass("text-on");
+      expect(screen.getByText("0")).not.toHaveClass(`text-on-${tone}`);
+    },
+  );
+
+  it("keeps a muted zero muted", () => {
+    renderStrip(
+      <StatStrip
+        items={[{ key: "a", label: "Retired", value: 0, tone: "muted" }]}
+      />,
+    );
+    expect(screen.getByText("0")).toHaveClass("text-on-muted");
+  });
+
   it("renders a note under the value", () => {
     renderStrip(
       <StatStrip

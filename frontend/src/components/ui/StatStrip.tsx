@@ -17,10 +17,17 @@ const TONE: Record<StatTone, string> = {
   muted: "text-on-muted",
 };
 
+// A count of zero reports nothing, so no meaning colours it: a red nought
+// reads as trouble. "muted" is no signal and stays.
+function toneOf({ tone = "default", value }: StatItem): StatTone {
+  return value === 0 && tone !== "muted" ? "default" : tone;
+}
+
 export interface StatItem {
   key: string;
   label: string;
   value: ReactNode;
+  /** What a figure means; a count of zero (the number) is drawn without it. */
   tone?: StatTone;
   /** One line (or a few) under the figure: what it counts, what it leaves out. */
   note?: ReactNode;
@@ -62,7 +69,7 @@ function Cell({ item, tight }: { item: StatItem; tight: boolean }) {
       <span
         className={cn(
           "break-words text-xl font-semibold tabular-nums leading-tight",
-          TONE[item.tone ?? "default"],
+          TONE[toneOf(item)],
         )}
       >
         {item.value}

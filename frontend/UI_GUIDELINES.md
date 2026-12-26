@@ -1758,8 +1758,9 @@ card per figure or per line spend the screen on frames.
 
 Below `md` the start screens of the modules read the same way:
 
-- **Counters are one `StatStrip`**, not a card each. A `tone` (late, warning) is set only while the
-  count is above zero: a red nought reads as trouble. `phoneRow` keeps three short counts side by
+- **Counters are one `StatStrip`**, not a card each. A `tone` (late, warning) colours a
+  count only above zero, as a red nought reads as trouble: the strip sees to it where `value` is
+  the number, and a value formatted as text needs the caller's own check. `phoneRow` keeps three short counts side by
   side; leave it off where a figure carries a currency.
 - **Work to do is one list of rows in one frame**, not a card with a button for each task: what it
   is, then one small line with what tells it apart, then one outline button that says the step, or an
