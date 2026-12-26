@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
-import { hasOverlaySheetOpen } from "./overlayStack";
+import { isSheetOnTop } from "./overlayStack";
 
 const Dialog = DialogPrimitive.Root;
 
@@ -76,7 +76,7 @@ const DialogContent = React.forwardRef<
             // A sheet opened from inside this dialog closes itself on Escape.
             // Radix would dismiss the dialog under it in the same keystroke,
             // so the form the reader was filling in would go with the picker.
-            if (hasOverlaySheetOpen()) event.preventDefault();
+            if (isSheetOnTop()) event.preventDefault();
             onEscapeKeyDown?.(event);
           }}
           className={cn(

@@ -6,10 +6,12 @@ import { signInWith, signOut } from "@/test/auth";
 import { withModules } from "@/test/moduleList";
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
-import { render, screen, waitFor, within } from "@/test/utils";
+import { render, screen, waitFor, within, act, renderHook } from "@/test/utils";
 import { useFormGuardStore } from "@/store/formGuardStore";
 
 import { PriceLists } from "../components/PriceLists";
+import { mockResizableViewport } from "@/test/viewport";
+import { useRecordOnPhone } from "@/hooks/useRecordOnPhone";
 
 const LIST = {
   id: "99999999-9999-4999-8999-999999999999",
@@ -310,5 +312,27 @@ describe("the price lists panel", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("Not below −100");
     expect(screen.getByRole("button", { name: "Add a list" })).toBeDisabled();
+  });
+});
+
+describe("a price list being typed when the phone is turned", () => {
+  it.each([
+    { form: "new list", field: "Name" },
+    { form: "new price", field: "Price before tax" },
+  ])("keeps the screen's shape under the $form form", async ({ field }) => {
+    server.use(
+      http.get("/api/v1/sales/price-lists", () =>
+        HttpResponse.json(onePage([LIST])),
+      ),
+    );
+    const resize = mockResizableViewport();
+    render(<PriceLists canManage />);
+    const layout = renderHook(() => useRecordOnPhone());
+    await userEvent.type(await screen.findByLabelText(field), "12");
+    act(() => (document.activeElement as HTMLElement).blur());
+
+    resize(true);
+
+    expect(layout.result.current).toBe(false);
   });
 });

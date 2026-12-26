@@ -1,5 +1,5 @@
 /**
- * The open sheets, in the order they were opened.
+ * The open sheets and full-screen forms, in the order they were opened.
  *
  * Two problems meet here, and both are about who owns an Escape press.
  *
@@ -9,8 +9,8 @@
  * first, so one press dismissed the dialog underneath in the same keystroke
  * and took the half-filled form with it. Radix asks its `onEscapeKeyDown`
  * handler first and stands down when the event comes back prevented, so the
- * dialog only needs to know that something is stacked above it —
- * {@link hasOverlaySheetOpen}.
+ * dialog only needs to know that a sheet is stacked above it —
+ * {@link isSheetOnTop}.
  *
  * Facing the other way: two sheets, one over the other — the storage wizard
  * and the location list its first step opens. Both listen on `document`, and
@@ -18,17 +18,36 @@
  * raise its "discard this draft?" question over a list that no longer exists. One
  * press belongs to one layer, the highest one, so every sheet registers here
  * and asks {@link OverlaySheetHandle.isTopmost} before it acts.
+ *
+ * A form standing in a `ModalShell` is a layer of the same stack
+ * ({@link registerFormLayer}): a sheet it was opened over stands idle, and the
+ * form answers the press itself.
  */
 
-interface OpenSheet {
-  /** The panel this sheet renders, for focus fallbacks. */
+interface OpenLayer {
+  kind: "sheet" | "form";
+  /** The panel this layer renders, for focus fallbacks. */
   panel: HTMLElement | null;
 }
 
-const openSheets: OpenSheet[] = [];
+const openLayers: OpenLayer[] = [];
+
+function push(layer: OpenLayer): OverlaySheetHandle {
+  openLayers.push(layer);
+  let released = false;
+  return {
+    isTopmost: () => openLayers[openLayers.length - 1] === layer,
+    release: () => {
+      if (released) return;
+      released = true;
+      const index = openLayers.indexOf(layer);
+      if (index !== -1) openLayers.splice(index, 1);
+    },
+  };
+}
 
 export interface OverlaySheetHandle {
-  /** Whether this sheet is the highest one open — the one Escape is for. */
+  /** Whether this sheet is the highest layer open — the one Escape is for. */
   isTopmost: () => boolean;
   /** Call when the sheet closes. */
   release: () => void;
@@ -45,22 +64,20 @@ export interface OverlaySheetHandle {
 export function registerOverlaySheet(
   panel: HTMLElement | null = null,
 ): OverlaySheetHandle {
-  const sheet: OpenSheet = { panel };
-  openSheets.push(sheet);
-  let released = false;
-  return {
-    isTopmost: () => openSheets[openSheets.length - 1] === sheet,
-    release: () => {
-      if (released) return;
-      released = true;
-      const index = openSheets.indexOf(sheet);
-      if (index !== -1) openSheets.splice(index, 1);
-    },
-  };
+  return push({ kind: "sheet", panel });
 }
 
-export function hasOverlaySheetOpen(): boolean {
-  return openSheets.length > 0;
+/** Call when a full-screen form opens; call the result when it closes. */
+export function registerFormLayer(): () => void {
+  return push({ kind: "form", panel: null }).release;
+}
+
+/**
+ * Whether the highest layer is a sheet. A dialog opened over a form keeps its
+ * own Escape, also when that form was opened from a sheet.
+ */
+export function isSheetOnTop(): boolean {
+  return openLayers[openLayers.length - 1]?.kind === "sheet";
 }
 
 /**
@@ -72,8 +89,8 @@ export function hasOverlaySheetOpen(): boolean {
  * The panel carries `tabIndex={-1}` so it can take the focus at all.
  */
 export function getTopmostOverlaySheetPanel(): HTMLElement | null {
-  for (let i = openSheets.length - 1; i >= 0; i -= 1) {
-    const { panel } = openSheets[i];
+  for (let i = openLayers.length - 1; i >= 0; i -= 1) {
+    const { panel } = openLayers[i];
     if (panel?.isConnected) return panel;
   }
   return null;
@@ -144,7 +161,7 @@ export function hasListboxOpen(): boolean {
  *
  * `alertdialog` and never `dialog`: a sheet opened from *inside* a Radix
  * dialog — the date picker in a form — must still close on the key, and the
- * dialog underneath defers to it through {@link hasOverlaySheetOpen} instead.
+ * dialog underneath defers to it through {@link isSheetOnTop} instead.
  */
 export function hasAlertDialogOpen(): boolean {
   return document.querySelector('[role="alertdialog"]') !== null;

@@ -89,13 +89,12 @@ function NewListForm() {
   const create = useCreatePriceList();
   const [name, setName] = useState("");
   const [percent, setPercent] = useState("");
-  useFormGuard(
-    name.trim() !== "" || percent.trim() !== "",
-    t("prices.guardName"),
-  );
+  const holdsInput = name.trim() !== "" || percent.trim() !== "";
+  useFormGuard(holdsInput, t("prices.guardName"));
   return (
     <form
       className="flex max-w-4xl flex-col gap-2 border-t border-border pt-3"
+      data-holds-input={holdsInput || undefined}
       onSubmit={(event) => {
         event.preventDefault();
         create.mutate(
@@ -356,10 +355,9 @@ function RowForm({
   const [productId, setProductId] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [price, setPrice] = useState("");
-  useFormGuard(
-    productId !== "" || price.trim() !== "" || quantity !== "1",
-    t("prices.guardName"),
-  );
+  const holdsInput =
+    productId !== "" || price.trim() !== "" || quantity !== "1";
+  useFormGuard(holdsInput, t("prices.guardName"));
   const hits = useProductSearch(query);
   const known = useRef(new Map<string, SalesProductHit>());
   for (const hit of hits.data?.items ?? []) known.current.set(hit.id, hit);
@@ -380,6 +378,7 @@ function RowForm({
   return (
     <form
       className="field-row grid max-w-4xl grid-cols-2 gap-2 md:grid-cols-[minmax(0,1fr)_8rem_11rem_auto]"
+      data-holds-input={holdsInput || undefined}
       onSubmit={(event) => {
         event.preventDefault();
         add.mutate(

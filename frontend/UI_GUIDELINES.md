@@ -1120,9 +1120,10 @@ listener, while Radix listens for the same key in the capture phase and register
 first, so one press would take down both layers. `Sheet` therefore announces itself through `components/ui/overlayStack.ts` while
 open, and **only the highest sheet acts on the key**: one standing under another
 stands idle, and `DialogContent` prevents the Escape it is handed while a sheet is
-stacked above. Any new overlay shell that can be opened from inside a dialog must
-register the same way — and one opened from inside a sheet closes under the same
-rule.
+the highest layer. `ModalShell` holds a layer of its own there, so a sheet it was
+opened over stands idle too, while a dialog opened from its form still closes. Any
+new overlay shell that can be opened from inside a dialog or over a sheet must
+register the same way.
 
 **A question hands the focus back where it came from.** `ConfirmDialog` is Radix's
 alertdialog, whose default returns focus to whatever had it when the question
@@ -1748,6 +1749,8 @@ card per figure or per line spend the screen on frames.
 - From `md` up the screen keeps its cards and tables.
 - **Which of the two to draw** comes from `useRecordOnPhone`, not from the media query: a phone turned
   on its side crosses `md`, and a rebuilt screen would close an open dialog and drop what was typed.
+  The hook sees an open dialog and a focused field by itself. A form or an inline editor that is part
+  of the page marks its root `data-holds-input` while it holds input, as the focus may have left it.
 
 ---
 

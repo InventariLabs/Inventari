@@ -1,9 +1,18 @@
-import { act, fireEvent, render, screen, waitFor } from "@/test/utils";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  renderHook,
+} from "@/test/utils";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { RecipeIngredientForm } from "./RecipeIngredientForm";
 import { recipeApi } from "@/modules/maker/api/recipes";
 import { makerProductsApi } from "@/modules/maker/api/products";
 import { bomLine } from "@/test/factories/maker";
+import { mockResizableViewport } from "@/test/viewport";
+import { useRecordOnPhone } from "@/hooks/useRecordOnPhone";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -127,5 +136,21 @@ describe("RecipeIngredientForm — a product created from the line", () => {
     // The line's unit is still the person's to choose.
     await screen.findByTestId("maker-composition-child-selected");
     expect(screen.getByTestId("form-unit")).toHaveAttribute("data-value", "");
+  });
+});
+
+describe("RecipeIngredientForm — a name typed into the search", () => {
+  it("holds the screen's shape before anything is picked", () => {
+    const resize = mockResizableViewport();
+    render(<RecipeIngredientForm recipeId="r1" outputTemplateId="tpl-out" />);
+    const layout = renderHook(() => useRecordOnPhone());
+
+    fireEvent.change(
+      screen.getByTestId("maker-composition-child-search-input"),
+      { target: { value: "saf" } },
+    );
+    resize(true);
+
+    expect(layout.result.current).toBe(false);
   });
 });
