@@ -18,7 +18,7 @@ import { settle } from "@/test/time";
 describe("a module list that changes under the reader", () => {
   let queryClient: QueryClient;
   let modules: string[];
-  let moduleListReads: number;
+  let aboutReads: number;
 
   beforeEach(() => {
     tokenStore.set("test-token");
@@ -45,15 +45,13 @@ describe("a module list that changes under the reader", () => {
       },
     });
     modules = ["core", "inventory"];
-    moduleListReads = 0;
+    aboutReads = 0;
     server.use(
-      http.get("*/api/v1/modules/my", () => {
-        moduleListReads += 1;
-        return HttpResponse.json(modules);
+      http.get("*/api/v1/modules/my", () => HttpResponse.json(modules)),
+      http.get("*/api/v1/about", () => {
+        aboutReads += 1;
+        return HttpResponse.json({ version: "1.0.0", source_code_url: null });
       }),
-      http.get("*/api/v1/about", () =>
-        HttpResponse.json({ version: "1.0.0", source_code_url: null }),
-      ),
     );
   });
 
@@ -68,12 +66,16 @@ describe("a module list that changes under the reader", () => {
     );
     const copyright = /Copyright ©/;
     await screen.findByText(copyright);
+    await settle();
+    const readsBefore = aboutReads;
 
     modules = ["core", "inventory"];
     await act(async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.modules.my });
     });
-    await waitFor(() => expect(moduleListReads).toBeGreaterThan(1));
+    // The page mounted by the rebuilt router reads again. Ending before that
+    // read is answered would leave it to the next test.
+    await waitFor(() => expect(aboutReads).toBeGreaterThan(readsBefore));
     // Give the rebuilt router the turns it needs to redirect, if it will.
     await settle();
 
