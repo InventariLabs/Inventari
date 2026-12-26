@@ -20,7 +20,7 @@ import {
   type Discrepancy,
 } from "@/modules/stock_takes/countField";
 import { countedAmount } from "@/modules/stock_takes/countingQuantity";
-import { recordMarks } from "@/modules/stock_takes/recordMarks";
+import { recordMarks, rowPlace } from "@/modules/stock_takes/recordMarks";
 import {
   CountMessages,
   CountPasses,
@@ -160,6 +160,7 @@ export default function StockTakePhoneRow(props: Props) {
     itemId,
     item,
     stockTakeItem,
+    countedPlace,
     counted,
     savedCount,
     discrepancy,
@@ -178,6 +179,9 @@ export default function StockTakePhoneRow(props: Props) {
   const { t } = useTranslation(["stock_takes"]);
   const name = item?.name ?? stockTakeItem?.item_name ?? itemId;
   const marks = recordMarks(t, item, stockTakeItem, twin);
+  const details = [rowPlace(stockTakeItem, countedPlace), ...marks].filter(
+    Boolean,
+  );
   const figures = rowFigures(t, stockTakeItem, savedCount, blindMode);
 
   const badges: ReactNode[] = [];
@@ -259,9 +263,11 @@ export default function StockTakePhoneRow(props: Props) {
       }
       panel={<OpenRow {...props} productName={[name, ...marks].join(", ")} />}
     >
-      <p className="break-words text-xs text-on-secondary">
-        {[stockTakeItem?.shelf_location, ...marks].filter(Boolean).join(" · ")}
-      </p>
+      {details.length > 0 && (
+        <p className="break-words text-xs text-on-secondary">
+          {details.join(" · ")}
+        </p>
+      )}
     </PhoneListRow>
   );
 }

@@ -160,7 +160,7 @@
     "differs": "Si la réponse diffère selon les produits, annulez et répondez sur chaque ligne."
   },
   "actions": {
-    "cancel": "Annuler",
+    "cancel": "Annuler l'inventaire",
     "complete": "Terminer l'inventaire",
     "completing": "Finalisation…"
   },
@@ -225,8 +225,8 @@
     "unitDecimals_other": "{{unit}} se compte à {{count}} décimales près — pas plus fin.",
     "unexplainedDifferences_one": "Une quantité comptée s'écarte au-delà de la tolérance sans indiquer pourquoi. Donnez-lui un motif, puis terminez l'inventaire.",
     "unexplainedDifferences_other": "{{count}} quantités comptées s'écartent au-delà de la tolérance sans indiquer pourquoi. Donnez un motif à chacune, puis terminez l'inventaire.",
-    "uncountedRemaining_one": "Un produit n'est pas encore compté. Comptez-le, puis terminez l'inventaire.",
-    "uncountedRemaining_other": "{{count}} produits ne sont pas encore comptés. Comptez-les, puis terminez l'inventaire.",
+    "uncountedRemaining_one": "Une ligne n'est pas encore comptée. Comptez-la, puis terminez l'inventaire.",
+    "uncountedRemaining_other": "{{count}} lignes ne sont pas encore comptées. Comptez-les, puis terminez l'inventaire.",
     "loadFailed": "L'inventaire n'a pas pu être chargé",
     "loadFailedHint": "Le serveur n'a pas répondu à la demande pour cet inventaire."
   },

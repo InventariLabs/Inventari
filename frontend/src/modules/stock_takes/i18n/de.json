@@ -160,7 +160,7 @@
     "differs": "Wenn die Antwort je Produkt verschieden ist, brechen Sie ab und antworten Sie in jeder Zeile einzeln."
   },
   "actions": {
-    "cancel": "Abbrechen",
+    "cancel": "Inventur abbrechen",
     "complete": "Inventur abschließen",
     "completing": "Wird abgeschlossen…"
   },
@@ -225,8 +225,8 @@
     "unitDecimals_other": "{{unit}} wird auf {{count}} Nachkommastellen gezählt — nicht genauer.",
     "unexplainedDifferences_one": "Eine gezählte Menge weicht stärker ab als die Toleranz und nennt keinen Grund. Geben Sie einen Grund an und schließen Sie die Inventur dann ab.",
     "unexplainedDifferences_other": "{{count}} gezählte Mengen weichen stärker ab als die Toleranz und nennen keinen Grund. Geben Sie für jede einen Grund an und schließen Sie die Inventur dann ab.",
-    "uncountedRemaining_one": "Ein Produkt ist noch nicht gezählt. Zählen Sie es und schließen Sie die Inventur dann ab.",
-    "uncountedRemaining_other": "{{count}} Produkte sind noch nicht gezählt. Zählen Sie sie und schließen Sie die Inventur dann ab.",
+    "uncountedRemaining_one": "Eine Zeile ist noch nicht gezählt. Zählen Sie sie und schließen Sie die Inventur dann ab.",
+    "uncountedRemaining_other": "{{count}} Zeilen sind noch nicht gezählt. Zählen Sie sie und schließen Sie die Inventur dann ab.",
     "loadFailed": "Die Bestandsaufnahme konnte nicht geladen werden",
     "loadFailedHint": "Der Server hat die Anfrage für diese Bestandsaufnahme nicht beantwortet."
   },

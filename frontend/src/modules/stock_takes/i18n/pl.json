@@ -166,7 +166,7 @@
     "differs": "Jeśli odpowiedź jest różna dla różnych produktów, anuluj i odpowiedz przy każdym wierszu."
   },
   "actions": {
-    "cancel": "Anuluj",
+    "cancel": "Anuluj inwentaryzację",
     "complete": "Zakończ inwentaryzację",
     "completing": "Kończenie…"
   },
@@ -247,10 +247,10 @@
     "unexplainedDifferences_few": "{{count}} policzone ilości różnią się bardziej niż tolerancja i nie mówią dlaczego. Podaj powód przy każdej, a potem zakończ inwentaryzację.",
     "unexplainedDifferences_many": "{{count}} policzonych ilości różni się bardziej niż tolerancja i nie mówi dlaczego. Podaj powód przy każdej, a potem zakończ inwentaryzację.",
     "unexplainedDifferences_other": "{{count}} policzonej ilości różni się bardziej niż tolerancja i nie mówi dlaczego. Podaj powód przy każdej, a potem zakończ inwentaryzację.",
-    "uncountedRemaining_one": "Jeden produkt nie jest jeszcze policzony. Policz go, a potem zakończ inwentaryzację.",
-    "uncountedRemaining_few": "{{count}} produkty nie są jeszcze policzone. Policz je, a potem zakończ inwentaryzację.",
-    "uncountedRemaining_many": "{{count}} produktów nie jest jeszcze policzonych. Policz je, a potem zakończ inwentaryzację.",
-    "uncountedRemaining_other": "{{count}} produktu nie jest jeszcze policzonego. Policz je, a potem zakończ inwentaryzację.",
+    "uncountedRemaining_one": "Jedna pozycja nie jest jeszcze policzona. Policz ją, a potem zakończ inwentaryzację.",
+    "uncountedRemaining_few": "{{count}} pozycje nie są jeszcze policzone. Policz je, a potem zakończ inwentaryzację.",
+    "uncountedRemaining_many": "{{count}} pozycji nie jest jeszcze policzonych. Policz je, a potem zakończ inwentaryzację.",
+    "uncountedRemaining_other": "{{count}} pozycji nie jest jeszcze policzone. Policz je, a potem zakończ inwentaryzację.",
     "loadFailed": "Nie udało się wczytać inwentaryzacji",
     "loadFailedHint": "Serwer nie odpowiedział na pytanie o tę inwentaryzację."
   },

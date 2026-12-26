@@ -160,7 +160,7 @@
     "differs": "Se a resposta for diferente para cada produto, cancele e responda em cada linha."
   },
   "actions": {
-    "cancel": "Cancelar",
+    "cancel": "Cancelar contagem de estoque",
     "complete": "Concluir contagem de estoque",
     "completing": "Concluindo…"
   },
@@ -224,8 +224,8 @@
     "unitDecimals_other": "{{unit}} é contado com {{count}} casas decimais — não mais que isso.",
     "unexplainedDifferences_one": "Uma quantidade contada difere além da tolerância e não informa o motivo. Informe um motivo e conclua a contagem.",
     "unexplainedDifferences_other": "{{count}} quantidades contadas diferem além da tolerância e não informam o motivo. Informe um motivo para cada uma e conclua a contagem.",
-    "uncountedRemaining_one": "Falta contar um produto. Conte-o e conclua a contagem.",
-    "uncountedRemaining_other": "Faltam contar {{count}} produtos. Conte-os e conclua a contagem.",
+    "uncountedRemaining_one": "Falta contar uma linha. Conte-a e conclua a contagem.",
+    "uncountedRemaining_other": "Faltam contar {{count}} linhas. Conte-as e conclua a contagem.",
     "saveFailedFor": "Falha ao salvar a contagem de {{name}}",
     "loadFailed": "Não foi possível carregar a contagem",
     "loadFailedHint": "O servidor não respondeu ao pedido para esta contagem."

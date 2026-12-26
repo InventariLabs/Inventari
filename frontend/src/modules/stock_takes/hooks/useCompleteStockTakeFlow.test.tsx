@@ -107,13 +107,13 @@ describe("useCompleteStockTakeFlow", () => {
 
     expect(confirm).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledWith(
-      expect.stringContaining("2 products are still uncounted"),
+      expect.stringContaining("2 lines are still uncounted"),
     );
   });
 
-  it("counts products, not records, and says when numbers are only unsaved", async () => {
-    // Two records of one product are one product to the reader; and a number
-    // still in its box is a Save away, which the refusal has to say.
+  it("counts lines, as the progress does, and says when numbers are only unsaved", async () => {
+    // Two records of one product are two rows to count; and a number still in
+    // its box is a Save away, which the refusal has to say.
     const open = [
       ...lines,
       { ...lines[0], id: "sti-2", item_id: "item-2", counted_quantity: null },
@@ -131,7 +131,7 @@ describe("useCompleteStockTakeFlow", () => {
     expect(confirm).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledWith(
       expect.stringMatching(
-        /One product is still uncounted.*2 lines have a number, reason or note that has not been saved/,
+        /2 lines are still uncounted.*2 lines have a number, reason or note that has not been saved/,
       ),
     );
   });
