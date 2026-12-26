@@ -219,6 +219,8 @@ class AuditAction(StrEnum):
     HARD_DELETE = 'HARD_DELETE'
     #: A file was imported; the records it wrote have entries of their own.
     IMPORT = 'IMPORT'
+    #: A prepared file holding the organization's data was fetched.
+    DOWNLOAD = 'DOWNLOAD'
 
 
 class AuditTargetType(StrEnum):
@@ -321,6 +323,8 @@ class AuditTargetType(StrEnum):
     SALES_SETTINGS = 'sales_settings'
 
     # Administration
+    #: The copy of all the organization's data: asked for and downloaded.
+    DATA_EXPORT = 'data_export'
     API_KEY = 'api_key'
     #: A channel organization data leaves by. The endpoint's delivery history is deleted
     #: with it, so the journal is the only lasting trace of who opened one and where it

@@ -3,6 +3,8 @@ Local filesystem storage provider.
 """
 
 import asyncio
+import shutil
+from collections.abc import AsyncGenerator
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
@@ -10,7 +12,7 @@ from pathlib import Path
 from app.core.logging import get_logger
 
 from ..errors import StoredFileNotFoundError
-from .base import FileInfo, StorageProvider
+from .base import CHUNK_SIZE, FileInfo, StorageProvider
 
 logger = get_logger(__name__)
 
@@ -99,6 +101,40 @@ class LocalStorageProvider(StorageProvider):
         except RuntimeError:
             return False
         return full_path.exists()
+
+    async def list_files(self, prefix: str) -> list[str]:
+        """The files under the folder *prefix*; none when there is no folder."""
+        folder = self._get_full_path(prefix)
+
+        def _list() -> list[str]:
+            base = self.base_path.resolve()
+            return sorted(
+                path.relative_to(base).as_posix()
+                for path in folder.rglob('*')
+                if path.is_file() and not path.is_symlink()
+            )
+
+        return await asyncio.to_thread(_list)
+
+    async def iter_chunks(self, file_path: str) -> AsyncGenerator[bytes]:
+        full_path = self._get_full_path(file_path)
+        try:
+            handle = await asyncio.to_thread(open, full_path, 'rb')
+        except FileNotFoundError:
+            raise StoredFileNotFoundError(f'File not found: {file_path}') from None
+        with handle:
+            while chunk := await asyncio.to_thread(handle.read, CHUNK_SIZE):
+                yield chunk
+
+    async def save_path(
+        self,
+        file_path: str,
+        source: Path,
+        content_type: str = 'application/octet-stream',
+    ) -> None:
+        full_path = self._get_full_path(file_path)
+        full_path.parent.mkdir(parents=True, exist_ok=True)
+        await asyncio.to_thread(shutil.copyfile, source, full_path)
 
     async def get_url(
         self,

@@ -1,6 +1,8 @@
 """File storage service - main facade."""
 
+from collections.abc import AsyncGenerator
 from io import BytesIO
+from pathlib import Path
 
 from app.core.db_retry import mark_external_effect
 from app.core.file_storage.providers import (
@@ -135,6 +137,25 @@ class FileStorageService:
         """Check if file exists in configured storage backend."""
         provider = self._ensure_initialized()
         return await provider.exists(file_path)
+
+    async def list_files(self, prefix: str) -> list[str]:
+        """The paths of every file under the folder *prefix*."""
+        return await self._ensure_initialized().list_files(prefix)
+
+    def iter_chunks(self, file_path: str) -> AsyncGenerator[bytes]:
+        """A file's content piece by piece, for one too large to hold."""
+        return self._ensure_initialized().iter_chunks(file_path)
+
+    async def save_path(
+        self,
+        file_path: str,
+        source: Path,
+        content_type: str = 'application/octet-stream',
+    ) -> None:
+        """Store the local file *source* without reading it into memory."""
+        # A storage write survives rollback: no request retry (db_retry).
+        mark_external_effect(f'file-storage:save:{file_path}')
+        await self._ensure_initialized().save_path(file_path, source, content_type)
 
     async def get_url(
         self,

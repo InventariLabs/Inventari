@@ -57,22 +57,18 @@ async def _resolve(
     return None
 
 
-async def get_media_organization_id(
+async def get_media_user(
     request: Request,
     refresh_token: str | None = Cookie(None),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> UUID:
-    """Auth for media serving: Bearer header first, refresh cookie fallback.
+) -> Any:
+    """Auth for a request the browser makes itself: Bearer header first, refresh
+    cookie fallback.
 
     Authenticates exactly like ``get_current_user`` for XHR/fetch calls (which
     carry the Bearer token), and additionally accepts the HttpOnly
     ``refresh_token`` cookie for browser-native requests (``<img src>``,
-    attachment download) that cannot set the header.
-
-    It answers with the user's organization id and stops there: ownership
-    is the only question this route asks, so neither the organization record
-    nor the permissions are loaded for every picture on a page. A user with no
-    organization is refused with 403, as ``require_org`` refuses one.
+    a download) that cannot set the header.
     """
     # 1. Bearer or API-key header — resolve through the standard dependency.
     api_key = request.headers.get(API_KEY_HEADER)
@@ -83,24 +79,35 @@ async def get_media_organization_id(
         else None
     )
     if api_key or token:
-        user = await get_current_user(
+        return await get_current_user(
             request=request, token=token, api_key=api_key, db=db
         )
-    else:
-        # 2. Refresh-token cookie fallback.
-        cookie_user = await user_from_refresh_cookie(db, refresh_token)
-        if cookie_user is None:
-            raise catalogue_status_refusal(
-                'not_authenticated',
-                status.HTTP_401_UNAUTHORIZED,
-                headers={'WWW-Authenticate': 'Bearer'},
-            )
-        user = cookie_user
-    if not user.organization_id:
+    # 2. Refresh-token cookie fallback.
+    cookie_user = await user_from_refresh_cookie(db, refresh_token)
+    if cookie_user is None:
+        raise catalogue_status_refusal(
+            'not_authenticated',
+            status.HTTP_401_UNAUTHORIZED,
+            headers={'WWW-Authenticate': 'Bearer'},
+        )
+    return cookie_user
+
+
+async def get_media_organization_id(
+    user: Any = Depends(get_media_user),
+) -> UUID:
+    """The organization of :func:`get_media_user`, for serving media.
+
+    Ownership is the only question that route asks, so neither the organization
+    record nor the permissions are loaded for every picture on a page. A user
+    with no organization is refused with 403, as ``require_org`` refuses one.
+    """
+    organization_id: UUID | None = user.organization_id
+    if not organization_id:
         raise ForbiddenException(
             get_error_message('organization_required', get_current_lang())
         )
-    return user.organization_id
+    return organization_id
 
 
 #: A digest-named file never holds other bytes: the browser keeps it a year

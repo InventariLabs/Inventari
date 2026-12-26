@@ -36,6 +36,9 @@ items/_retention.py::run_archive_retention_once
 module_test_plugin.py::module_org
 module_test_plugin.py::module_user
 nutrition/import_parquet.py::import_off_parquet
+organization_export/_job.py::_discard_older_async
+organization_export/_job.py::_record_async
+organization_export/_job.py::run_job_async
 outbox_relay.py::relay_outbox_batch
 outbox_relay.py::relay_outbox_once
 ai_usage_service.py::log_llm_usage_async
