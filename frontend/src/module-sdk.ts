@@ -295,6 +295,12 @@ export { DockedPanel } from "@/components/ui/DockedPanel";
 export { useFocusTrap } from "@/hooks/useFocusTrap";
 export { registerOverlaySheet } from "@/components/ui/overlayStack";
 export { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
+// A barcode reader that types like a keyboard: the page listens for it, and a
+// field carrying the attribute keeps its own value when a code is read into it.
+export {
+  SCANNER_KEEP_ATTRIBUTE,
+  useScannerInput,
+} from "@/hooks/useScannerInput";
 // Whether an opened `ScanCameraPanel` covers the page, for a screen that says
 // what a code came to in one place: over the camera, or beside the panel.
 export { useCameraFillsScreen } from "@/hooks/useCameraTurn";

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
 import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
+import { SCANNER_KEEP_ATTRIBUTE, useScannerInput } from "@/module-sdk";
 import { DocumentLinesEditor } from "@/modules/warehouse/components/DocumentLinesEditor";
 import {
   lineFieldErrors,
@@ -24,10 +25,11 @@ interface DesktopActionLinesProps {
 }
 
 /**
- * The desktop's lines: the document form's line editor — scan or search, the
- * quantity typed on the row. Prices stay out of the way behind one button
- * unless the profile requires them; a move never carries any. A phone never
- * shows this editor, so it loads on its own when the screen is wide.
+ * The desktop's lines: the document form's line editor — scan (camera or
+ * barcode reader) or search, the quantity typed on the row. Prices stay out
+ * of the way behind one button unless the profile requires them; a move never
+ * carries any. A phone never shows this editor, so it loads on its own when
+ * the screen is wide.
  */
 export default function DesktopActionLines({
   draft,
@@ -55,6 +57,19 @@ export default function DesktopActionLines({
     },
     onLocationScanned,
   });
+  useScannerInput((code) => {
+    // A number field shows its own typed text until it is left: entered
+    // again, it shows the piece this scan adds to its line.
+    const field = document.activeElement;
+    if (
+      field instanceof HTMLInputElement &&
+      field.hasAttribute(SCANNER_KEEP_ATTRIBUTE)
+    ) {
+      field.blur();
+      field.focus();
+    }
+    scanner.handleCodeScanned(code);
+  });
 
   return (
     <div className="space-y-3">
@@ -73,6 +88,7 @@ export default function DesktopActionLines({
       <DocumentLinesEditor
         lines={workspace.lines}
         {...quickAdd.editorProps}
+        hardwareScan
         scanOpen={scanner.scanOpen}
         scanLoading={scanner.scanLoading}
         scannerError={scanner.scannerError}

@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/Input";
 import { UnitPriceInput } from "@/modules/shared/components/UnitPrice";
+import { SCANNER_KEEP_ATTRIBUTE } from "@/module-sdk";
 import type {
   LineItem,
   LineItemErrors,
@@ -21,6 +22,9 @@ interface LineItemValueFieldsProps {
   error?: LineItemErrors;
   onUpdate: (updates: Partial<LineItem>) => void;
 }
+
+const readerProps = (features: LineItemsEditorFeatures) =>
+  features.hardwareScan && { [SCANNER_KEEP_ATTRIBUTE]: "" };
 
 export function LineItemValueFieldsDesktop({
   line,
@@ -46,6 +50,7 @@ export function LineItemValueFieldsDesktop({
         value={line.unit_price ?? ""}
         onChange={(unit_price) => onUpdate({ unit_price })}
         error={error?.unit_price}
+        {...readerProps(features)}
         className="px-2 text-right"
         wrapperClassName="hidden xl:block xl:space-y-0"
         labelClassName="xl:sr-only"
@@ -60,6 +65,7 @@ export function LineItemValueFieldsDesktop({
           label={labels.taxRate}
           placeholder={labels.taxRatePlaceholder}
           value={line.tax_rate ?? ""}
+          {...readerProps(features)}
           onChange={(e) => onUpdate({ tax_rate: e.target.value })}
           className="px-2 text-right"
           wrapperClassName="hidden xl:block xl:space-y-0"
@@ -95,6 +101,7 @@ export function LineItemValueFieldsMobile({
         value={line.unit_price ?? ""}
         onChange={(unit_price) => onUpdate({ unit_price })}
         error={error?.unit_price}
+        {...readerProps(features)}
         className="px-2"
         // The whole row on a phone: beside a second field, "4200.00" and its
         // "PLN / kg" do not both fit.
@@ -110,6 +117,7 @@ export function LineItemValueFieldsMobile({
           label={labels.taxRate}
           placeholder={labels.taxRatePlaceholder}
           value={line.tax_rate ?? ""}
+          {...readerProps(features)}
           onChange={(e) => onUpdate({ tax_rate: e.target.value })}
           className="px-2"
         />

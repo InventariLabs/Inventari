@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
 import { formatDate } from "@/utils/formatters";
+import { SCANNER_KEEP_ATTRIBUTE } from "@/module-sdk";
 import { OnHandNote } from "@/modules/shared/components/OnHandNote";
 import { LineItemSearchDropdown } from "./LineItemSearchDropdown";
 import { LineItemOptionalPanel } from "./LineItemOptionalPanel";
@@ -337,6 +338,9 @@ export const LineItemRow = memo(function LineItemRow({
   }, [line.expiry_date]);
 
   const ids = rowFieldIds(index);
+  const readerProps = features.hardwareScan && {
+    [SCANNER_KEEP_ATTRIBUTE]: "",
+  };
   // The list existed and the arrow keys moved through it, but nothing said
   // so: no role, no aria-expanded, no way to know which entry is current.
   const optionId = (optionIndex: number) =>
@@ -457,6 +461,7 @@ export const LineItemRow = memo(function LineItemRow({
                     placeholder={labels.item}
                     className="px-2 font-medium"
                     error={error?.name}
+                    {...readerProps}
                   />
 
                   {picker.panelOpen && (
@@ -515,6 +520,7 @@ export const LineItemRow = memo(function LineItemRow({
             labelClassName="xl:sr-only"
             error={error?.quantity}
             allowOpenRemainder={allowOpenRemainder}
+            {...readerProps}
           />
           <div className="space-y-1.5 xl:space-y-0 xl:self-center">
             {/* A `<span>` and not a `<label>`, because the control beside it

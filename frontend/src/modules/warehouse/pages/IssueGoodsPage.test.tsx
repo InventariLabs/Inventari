@@ -15,6 +15,11 @@ import { labelsApi } from "@/lib/api/labels";
 import { moduleRegistry, slotComponent } from "@/lib/moduleRegistry";
 import type { SlotDataMap } from "@/lib/moduleRegistry";
 import { ReadableError } from "@/lib/errors";
+import {
+  pauseBeforeScan,
+  scanIntoField,
+  scanWithHardwareScanner,
+} from "@/test/scanner";
 import IssueGoodsPage from "./IssueGoodsPage";
 
 vi.mock("sonner", () => ({
@@ -891,6 +896,40 @@ describe("IssueGoodsPage", () => {
     expect(
       screen.getByText("More than the 20 pcs. in stock at Shelf A"),
     ).toBeInTheDocument();
+  });
+
+  it("counts a code a barcode reader sends with the focus on the page", async () => {
+    scanSweetcorn();
+    const user = userEvent.setup();
+    renderPage();
+    await chooseShelf(user);
+    await screen.findByRole("combobox", { name: /Item/ });
+    (document.activeElement as HTMLElement).blur();
+
+    scanWithHardwareScanner("5901234123457");
+
+    expect(await screen.findByText("Sweetcorn")).toBeInTheDocument();
+  });
+
+  it("leaves a typed price in place when a code is read into its field", async () => {
+    profile.valueTracking = true;
+    scanSweetcorn();
+    const user = userEvent.setup();
+    renderPage();
+    await chooseShelf(user);
+    await pickRice(user);
+    await user.click(
+      screen.getByRole("button", { name: "Add prices for accounting" }),
+    );
+    const price = screen.getAllByLabelText<HTMLInputElement>("Unit price")[0];
+    await user.type(price, "3");
+
+    pauseBeforeScan();
+    scanIntoField("5901234123457", price);
+
+    expect(await screen.findByText("Sweetcorn")).toBeInTheDocument();
+    // Entered again, the field writes the price with its currency's places.
+    expect(price).toHaveValue("3.00");
   });
 
   it("on a phone says what the shelf holds of a scanned product", async () => {
