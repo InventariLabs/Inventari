@@ -1,13 +1,13 @@
 """GDPR data-subject erasure: in-place user anonymization.
 
 The user row is kept, so audit FKs stay intact, but email, name, password and
-linked outside identities are destroyed. The account is deactivated, which rejects JWT and API-key auth
-at once (``identity_service`` checks ``is_active`` on every request), and the
-token family is blacklisted as defense in depth. RegistrationRequest rows and
-the invitations for that address are anonymized too. What the organization
-writes about a person (an asset's holder, an attestation answer, a partner
-card) is left on purpose: it is the organization's custody record, and the
-person may still hold the asset.
+linked outside identities are destroyed. The account is deactivated, which
+rejects JWT and API-key auth at once (``identity_service`` checks ``is_active``
+on every request), and the token family is blacklisted as defense in depth.
+RegistrationRequest rows and the invitations for that address are anonymized
+too. What the organization writes about a person (an asset's holder, an
+attestation answer, a partner card) is left on purpose: it is the
+organization's custody record, and the person may still hold the asset.
 
 Rows with audit value (ItemHistory, AuditLog, StockMove.created_by, ...) keep
 pointing at the user's UUID. That is pseudonymised, not anonymous: it stays

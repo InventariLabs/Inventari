@@ -33,7 +33,11 @@ from app.services.outside_identity_service import OutsideIdentity
 from app.services.token_service import create_password_reset_token, verify_token_async
 from tests.integration._fake_token_store import FakeTokenStore
 
-pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.asyncio,
+    pytest.mark.usefixtures('frozen_clock'),
+]
 
 ISSUER = 'https://login.example.test'
 
@@ -95,6 +99,7 @@ async def _refused(db, identity: OutsideIdentity, key: str) -> None:
         await start_session_for_outside_identity(Response(), db, identity)
     assert refusal.value.key == key
     assert str(refusal.value) != key
+    assert '{' not in str(refusal.value)  # every placeholder is filled
     await db.rollback()
     assert (await _links(db), await _accounts(db)) == before
 

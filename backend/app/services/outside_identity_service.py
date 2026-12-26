@@ -7,7 +7,6 @@ way in (``docs/subsystems/CONTRACTS_STABILITY.md``, account identity).
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -49,10 +48,12 @@ class OutsideIdentity:
 
 
 def _refusal(
-    identity: OutsideIdentity, key: str, **params: Any
+    identity: OutsideIdentity, key: str, *, reason: str | None = None
 ) -> ForbiddenRejectionError:
     logger.warning('Sign-in through %s refused: %s', identity.issuer, key)
-    return ForbiddenRejectionError(key, **params)
+    if reason is None:
+        return ForbiddenRejectionError(key)
+    return ForbiddenRejectionError(key, reason=reason)
 
 
 def _refuse_closed_account(identity: OutsideIdentity, user: User) -> None:
