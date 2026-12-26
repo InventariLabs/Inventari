@@ -6,16 +6,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.core.exceptions import ServiceRejectionError
 from app.schemas.validators import RemovalStrategy
 
-# Closed set of supported field types.
-# Mirrored in frontend/src/types/.../FieldDefinition.ts (keep in sync).
-#
-# - text / number / date: scalar primitives
-# - select:              one-of-N from a fixed options list
-# - boolean:             true/false toggle
-# - textarea:            long-form text (was implicit via extra='allow')
-# - file:                file reference (same as textarea)
-# - money:               structured {amount, currency} (deposit, price, insurance)
-# - multi-select:        string[] from a fixed options list (allergens, hazard classes)
+# Closed set, mirrored in the frontend's ``FieldDefinition`` type: keep in sync.
+# ``file`` is a file reference, ``money`` is ``{amount, currency}``, ``multi-select`` is
+# a list of strings.
 FieldType = Literal[
     'text',
     'number',
@@ -29,38 +22,20 @@ FieldType = Literal[
 ]
 
 
-# Types that REQUIRE a non-empty ``options`` list. Stored explicitly so the
-# validator runs once at construction time and never silently accepts a
-# malformed definition.
+# Types that require a non-empty ``options`` list.
 _OPTIONS_REQUIRED_TYPES: frozenset[str] = frozenset({'select', 'multi-select'})
 
 
 class CategoryFieldDefinition(BaseModel):
-    """A single custom field definition on a category — read shape.
+    """A custom field definition on a category, as read.
 
-    A raw ``list[dict[str, Any]]`` would accept malformed entries and fail later
-    with KeyError, so this typed model enforces a non-empty key and a closed type
-    set on NEW definitions. ``type`` defaults to 'text' so legacy/system definitions
-    that predate the type field (e.g. {'key':'category_id','is_system':True})
-    are not rejected at response-serialization time.
-
-    the type Literal is extended to include ``textarea``, ``file``,
-    ``money`` and ``multi-select``. See the ``FieldType`` alias above.
-
-    **Lenient on read paths.** This model does NOT enforce "select/multi-select
-    must have a non-empty options list" because legacy data in
-    ``categories.field_definitions`` JSONB was written before the rule existed
-    (e.g. system categories with ``equipment_status`` and ``options=[]``).
-    Strict validation lives in :class:`FieldDefinitionCreate` and is invoked at
-    API write boundaries; the read model here accepts whatever the DB stored
-    so /items and /categories endpoints keep serializing legacy rows.
+    Lenient on purpose: stored rows may predate the write rules, such as a ``select``
+    with empty ``options`` or a definition without ``type`` (hence its default).
+    :class:`FieldDefinitionCreate` enforces them on write.
     """
 
-    # Expose the closed set as a class attribute for callers that want to
-    # iterate (frontend FieldBuilder type selector, registry endpoint, etc.).
-    # ClassVar tells Pydantic not to treat this as a model field.
-    # Named FIELD_TYPES (not FieldType) to avoid shadowing the module-level
-    # Literal alias, which Pydantic uses for the type annotation below.
+    # The closed set, for callers that iterate it. Not named ``FieldType``: that would
+    # shadow the alias Pydantic reads for the annotation below.
     FIELD_TYPES: ClassVar[tuple[str, ...]] = (
         'text',
         'number',
@@ -77,32 +52,25 @@ class CategoryFieldDefinition(BaseModel):
     type: FieldType = 'text'
     label: str | None = None
     options: list[str] | None = None
-    # A fully-qualified i18n key per option, for ``select``/``multi-select``.
-    # The words belong to whoever declares the field — the same convention
-    # ``label_key`` uses for permissions and AI purposes — so the equipment
-    # module points its statuses at its own ``equipment:status.*`` instead of
-    # the core form keeping a second dictionary of the same four words. An
-    # option absent from this map is the user's own word and is rendered
-    # verbatim; a user-defined field simply omits the map.
+    # A fully-qualified i18n key per option, for ``select``/``multi-select``, so a
+    # module points at its own words (``equipment:status.*``). An option missing here is
+    # the user's own word, rendered verbatim.
     options_i18n: dict[str, str] | None = None
     required: bool = False
     default: str | int | float | bool | None = None
     is_system: bool = False
     visible: bool = True
-    # only meaningful for ``money``. Org-level currency is the
-    # fallback when the field does not declare one. Kept as a plain field
-    # (not a Literal of currencies) so new ISO 4217 codes don't need a
-    # schema change; ``validate_field_value`` enforces the 3-letter shape.
+    # Only for ``money``; the organization's currency is the fallback. A plain string,
+    # so a new ISO 4217 code needs no schema change: ``validate_field_value`` checks the
+    # 3-letter shape.
     default_currency: str | None = None
     model_config = ConfigDict(extra='allow')
 
 
 class FieldDefinitionCreate(CategoryFieldDefinition):
-    """Strict write shape — enforces per-type structural rules.
+    """The write shape, which enforces the per-type rules.
 
-    Used by CategoryCreate / CategoryUpdate so that NEW field_definitions
-    pushed via the API are validated at the boundary, while legacy rows
-    already in the DB still serialize fine through the lenient
+    Stored rows that predate them still read through the lenient
     :class:`CategoryFieldDefinition`.
     """
 
@@ -123,24 +91,19 @@ class CategoryBase(BaseModel):
     context_tag: str | None = (
         None  # Neutral context label (e.g. 'cold_storage', 'equipment', 'media')
     )
-    # Free-form group label chosen by the organisation (filter grouping on
-    # CategoriesPage). A label, not a code: stored verbatim, no enum, no
-    # upper(). max_length mirrors the String(50) column so an over-long
-    # label is a 422, not a DB error.
+    # The organization's own label for filter grouping, not a code: stored verbatim.
+    # ``max_length`` mirrors the String(50) column, so a longer one is a 422, not a DB
+    # error.
     group_label: str | None = Field(default=None, max_length=50)
     icon: str | None = None
-    # Category Visual Identity v2 (2026-07-04). Both optional —
-    # NULL means "use cascade resolution" on the frontend.
+    # Both optional: NULL leaves the frontend to resolve them by cascade.
     emoji: str | None = None
     color: str | None = None
     sort_order: int | None = 0
     #: The removal strategy a product minted under this category starts with.
     default_removal_strategy: RemovalStrategy | None = None
     meta_data: dict[str, Any] | None = None
-    # Hardening: the API write boundary uses the strict
-    # FieldDefinitionCreate so malformed ``select``/``multi-select`` entries
-    # are rejected at POST/PATCH. The read path (``Category``) inherits the
-    # lenient ``CategoryFieldDefinition`` from BaseModel so legacy rows serialize.
+    # Strict on write; ``Category`` narrows this to the lenient read shape.
     field_definitions: list[FieldDefinitionCreate] | None = []
     organization_id: UUID | None = None
     is_active: bool = True
@@ -167,8 +130,7 @@ class CategoryUpdate(BaseModel):
 class CategoryGroupRename(BaseModel):
     """Rename the group every category in it carries, or take it away.
 
-    ``new_name`` of ``None`` (or blank) leaves those categories ungrouped —
-    which is a state the group filter already has a name for.
+    A null or blank ``new_name`` leaves those categories ungrouped.
     """
 
     current_name: str = Field(min_length=1, max_length=50)
@@ -189,13 +151,7 @@ class CategoryGroupRenameResult(BaseModel):
 class Category(CategoryBase):
     id: UUID
 
-    # Read path: explicitly narrow ``field_definitions`` to the lenient
-    # :class:`CategoryFieldDefinition` so legacy rows with empty ``options`` still
-    # serialize. The write path (CategoryCreate / CategoryUpdate) keeps
-    # the strict FieldDefinitionCreate. mypy flags this as a covariance
-    # issue (a Liskov-substitution-style concern); in practice Pydantic
-    # treats both as a list of objects and the asymmetry is intentional
-    # — see ``TestFieldDefinitionLenientRead`` in
-    # tests/unit/test_field_definition_schema.py.
+    # The lenient read shape, so stored rows with empty ``options`` still serialize.
+    # mypy reports the covariance; the difference from the write schemas is intended.
     field_definitions: list[CategoryFieldDefinition] | None = []  # type: ignore[assignment]
     model_config = ConfigDict(from_attributes=True)

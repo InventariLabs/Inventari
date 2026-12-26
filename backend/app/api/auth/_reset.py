@@ -50,18 +50,18 @@ async def request_password_reset(
     data: PasswordResetRequestIn,
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> PasswordResetRequestOut:
-    """Accept a password-reset request. Always returns 202 to avoid leaking
-    whether the email matches an existing user.
+    """Accept a password-reset request.
+
+    Always returns 202, so the answer does not say whether the email matches an existing
+    user.
     """
     refuse_credential_change_in_demo()
     result = await AuthService.request_password_reset_async(db, data.email)
     if result is not None:
         token, lang, organization_id = result
         reset_link = f'/reset-password/{token}'
-        # The mail server the user's organization set up in Settings. Without
-        # it the queued job fell back to the installation's own settings, found
-        # them empty and failed "SMTP is not configured" on an install that
-        # sends every other mail.
+        # The mail server the user's organization set up in Settings; without it the
+        # queued job uses the installation's own settings, which may be empty.
         smtp_config = await AuthService.get_org_smtp_config_async(db, organization_id)
         await EmailService.send_password_reset_email_async(
             data.email,
@@ -87,8 +87,7 @@ async def check_password_reset_token(
 ) -> None:
     """Say whether a reset link can still be used, without using it.
 
-    The reset page asks this on arrival; a link from an old e-mail is the
-    usual way to land there with a token that is spent or expired.
+    The reset page asks this on arrival, to catch a link that is spent or expired.
     """
     await AuthService.check_password_reset_token_async(db, data.token)
 
@@ -105,11 +104,9 @@ async def confirm_password_reset(
     return {'status': 'success'}
 
 
-# ── TESTING-only helper ───────────────────────────────────────────────────
-# Exposes a fresh reset token for a given email so that Playwright tests
-# (which cannot read the dev SMTP transport) can drive the
-# ``/reset-password/:token`` UI flow end-to-end. Guarded by TESTING so it
-# can never be reached in a production deployment.
+# TESTING-only helper: hands out a fresh reset token for an email, so Playwright, which
+# cannot read the mail, can drive the ``/reset-password/:token`` flow. Never remove the
+# TESTING guard: the token opens the account.
 if settings.TESTING:
 
     class DevTokenIn(BaseModel):

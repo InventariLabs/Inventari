@@ -277,7 +277,7 @@
           "AI Connections"
         ],
         "summary": "Create Connection",
-        "description": "Create a new connection.\n\nReturns 409 on the unique-constraint violation\n(uq_ai_connections_org_name). The error wraps the violation\nraised by :class:`AiConnectionService.create` so that callers\nsee a domain-shape error, not a raw SQLAlchemy message.",
+        "description": "Create a new connection.\n\nReturns 409 when the organization already has a connection of that name.",
         "operationId": "create_connection_api_v1_ai_connections_post",
         "security": [
           {
@@ -440,7 +440,7 @@
           "AI Connections"
         ],
         "summary": "Test Connection Endpoint",
-        "description": "Test a connection: credentials first, then the output contract.\n\nAccepts either an existing ``connection_id`` (uses the stored cipher)\nOR an inline draft (``provider`` + ``api_key`` + ``api_base_url`` +\n``model_name`` + ``capabilities``) so the UI can test BEFORE saving.\n\n400 means the provider never answered \u2014 wrong key, wrong URL, unreachable\nhost. 200 with ``contract.ok == false`` means it answered and the model\ncould not deliver the agreed shape; the two are different problems with\ndifferent fixes, so they get different outcomes. 429 means the\norganization has spent the AI budget this test would draw on \u2014 it is a\nbilled call, so the ceiling gates it before anything is sent.\n\nDeclared BEFORE ``/{conn_id}`` so the parameterised routes don't\nswallow the literal ``/test`` path.",
+        "description": "Test a connection: credentials first, then the output contract.\n\nAccepts either an existing ``connection_id`` (uses the stored key) or an inline\ndraft (``provider`` + ``api_key`` + ``api_base_url`` + ``model_name`` +\n``capabilities``), so it can be tested before saving.\n\n400 means the provider never answered or refused: wrong key, wrong URL, unreachable\nhost. 200 with ``contract.ok == false`` means it answered and the model could not\ndeliver the agreed shape. 429 means the organization has spent its AI budget: the\ntest is a billed call, so nothing is sent.",
         "operationId": "test_connection_endpoint_api_v1_ai_connections_test_post",
         "requestBody": {
           "content": {
@@ -488,7 +488,7 @@
           "AI Connections"
         ],
         "summary": "Get Connection",
-        "description": "Read one \u2014 404 on missing OR cross-tenant. The public API\nrefuses to leak existence across orgs, returning None which we\nmap to 404.",
+        "description": "Read one connection.\n\n404 when it is missing or belongs to another organization: the two are not told\napart.",
         "operationId": "get_connection_api_v1_ai_connections__conn_id__get",
         "security": [
           {
@@ -538,7 +538,7 @@
           "AI Connections"
         ],
         "summary": "Update Connection",
-        "description": "PATCH-style update. ``api_key='**********'`` means leave the\nexisting cipher alone.\n\nReturns 409 when the rename collides with another connection in\nthe same org (uq_ai_connections_org_name) \u2014 same contract as\ncreate, so the UI gets a domain error instead of a 500.",
+        "description": "Update the fields sent; the others stay as they are.\n\n``api_key='**********'`` leaves the stored key alone. Returns 409 when the new name\nbelongs to another connection of the same organization.",
         "operationId": "update_connection_api_v1_ai_connections__conn_id__put",
         "security": [
           {
@@ -598,7 +598,7 @@
           "AI Connections"
         ],
         "summary": "Delete Connection",
-        "description": "Delete a connection. 409 when the row is still bound to any\ndeclared purpose (caller must detach the binding first).",
+        "description": "Delete a connection.\n\n409 while it is still bound to a purpose: detach the binding first.",
         "operationId": "delete_connection_api_v1_ai_connections__conn_id__delete",
         "security": [
           {
@@ -711,7 +711,7 @@
           "Announcements"
         ],
         "summary": "Create Announcement",
-        "description": "Superuser-only: Create a new installation-wide announcement.\n\nAnnouncements carry no ``organization_id`` \u2014 one row is read by every\norganisation on the installation. An organisation admin writing one would\nbe writing into their neighbours' shell, so the write belongs to whoever\nowns the installation, not to whoever owns a tenant.",
+        "description": "Superuser-only: Create a new installation-wide announcement.\n\nEvery organization on the installation reads it, so an organization's own admin may\nnot write one.",
         "operationId": "create_announcement_api_v1_announcements_post",
         "security": [
           {
@@ -2710,7 +2710,7 @@
           "Audit Log"
         ],
         "summary": "List Audit Log Members",
-        "description": "The people a journal row can name.\n\nThe filter is part of the journal's screen, so it asks the journal's own\nauthority rather than the organization read a team list needs: a custom\nadministration role opens the log, and its member filter answers.",
+        "description": "The people a journal row can name.\n\nAsks for the journal's own authority, not the organization read a team list needs,\nso a custom administration role that opens the log can use its member filter.",
         "operationId": "list_audit_log_members_api_v1_audit_log_members_get",
         "responses": {
           "200": {
@@ -2744,7 +2744,7 @@
           "Audit Log"
         ],
         "summary": "List Audit Target Types",
-        "description": "The kinds of thing this organization's log actually records.\n\nThe screen's filter listed three values typed by hand, two of them from\nmodules the profile does not install; the things that really changed had\nno entry on it. Reading the log is the only way the filter cannot offer a\nchoice that matches nothing.",
+        "description": "The kinds of record this organization's log holds, so that a filter built on them\noffers no choice that matches nothing.",
         "operationId": "list_audit_target_types_api_v1_audit_log_target_types_get",
         "responses": {
           "200": {
@@ -2860,7 +2860,7 @@
           "Authentication"
         ],
         "summary": "Logout",
-        "description": "User logout.\n\n- Clears the ``refresh_token`` HttpOnly cookie.\n- If a Bearer access token is present in the Authorization header, adds it\n  to the Redis blacklist so ``get_current_user`` rejects it immediately\n  (before JWT expiry).\n- Revokes the whole session family, so everything else minted under the\n  same ``sid`` dies with it.\n\nThat last one is what makes the button mean what it says. Blacklisting the\ntwo tokens in the request left every sibling of the session answering: the\naccess token an earlier rotation handed out is still inside its half-hour,\nand the revoked refresh cookie was even forgiven by the rotation grace\nwindow, which cannot tell a deliberate logout from a double-mount race.\nThe family marker can, and every path now reads it.",
+        "description": "User logout.\n\n- Clears the ``refresh_token`` HttpOnly cookie.\n- Adds the Bearer access token, when one is sent, to the Redis blacklist, so\n  it is refused before it expires.\n- Revokes the whole session family: everything else minted under the same\n  ``sid`` dies with it, which blacklisting the two tokens of this request\n  does not do.",
         "operationId": "logout_api_v1_auth_logout_post",
         "responses": {
           "200": {
@@ -2882,7 +2882,7 @@
           "Authentication"
         ],
         "summary": "Get Me",
-        "description": "Fetches currently logged in user's profile, with their permissions.\n\nThe permission set is what makes frontend gating possible at all: without\nit ``useHasPermission`` had nothing to check and fell back to \"admin or\nnothing\", so every non-admin saw a UI gated purely by role.\n\nAdmins are sent the full catalog rather than their (usually empty) grants,\nmatching the backend bypass in ``UserContextDTO.has_permission`` \u2014 a UI\nthat hid actions the API would happily perform would be lying.",
+        "description": "Fetches currently logged in user's profile, with their permissions.\n\nAdmins get the full catalogue rather than their (usually empty) grants, matching the\nbackend bypass in ``UserContextDTO.has_permission``: the UI gates its actions by\nthis list.",
         "operationId": "get_me_api_v1_auth_me_get",
         "responses": {
           "200": {
@@ -3010,7 +3010,7 @@
           "Authentication"
         ],
         "summary": "Check Password Reset Token",
-        "description": "Say whether a reset link can still be used, without using it.\n\nThe reset page asks this on arrival; a link from an old e-mail is the\nusual way to land there with a token that is spent or expired.",
+        "description": "Say whether a reset link can still be used, without using it.\n\nThe reset page asks this on arrival, to catch a link that is spent or expired.",
         "operationId": "check_password_reset_token_api_v1_auth_password_reset_check_post",
         "requestBody": {
           "content": {
@@ -3085,7 +3085,7 @@
           "Authentication"
         ],
         "summary": "Request Password Reset",
-        "description": "Accept a password-reset request. Always returns 202 to avoid leaking\nwhether the email matches an existing user.",
+        "description": "Accept a password-reset request.\n\nAlways returns 202, so the answer does not say whether the email matches an existing\nuser.",
         "operationId": "request_password_reset_api_v1_auth_password_reset_request_post",
         "requestBody": {
           "content": {
@@ -3127,7 +3127,7 @@
           "Authentication"
         ],
         "summary": "Refresh Token",
-        "description": "Refresh JWT token using HttpOnly cookie.\n\nImplements refresh token rotation: the old refresh token is blacklisted\nand a new one is issued. Reuse of a blacklisted refresh token triggers\nrevocation of the entire token family for that user, unless the reuse\noccurs within a short grace window (concurrent requests from React\nStrictMode double-mount, mobile reloads, or multi-tab scenarios).\n\nA caller with no cookie at all is not refused: the boot probe asks this\non every load before a session exists and \"no session\" is its ordinary\nanswer, not an error. The refusal cases (unreadable, revoked, expired)\nstay 401 \u2014 those are answers about a session that existed.",
+        "description": "Refresh JWT token using HttpOnly cookie.\n\nImplements refresh token rotation: the old refresh token is blacklisted and a new\none is issued. Reuse of a blacklisted one revokes the entire token family for that\nuser, unless it occurs within a short grace window (concurrent requests from a React\nStrictMode double-mount, mobile reloads or several tabs).\n\nA caller with no cookie gets 204: the app asks on every load, before a session\nexists. An unreadable, revoked or expired token is a 401.",
         "operationId": "refresh_token_api_v1_auth_refresh_post",
         "parameters": [
           {
@@ -3180,7 +3180,7 @@
           "Authentication"
         ],
         "summary": "Register",
-        "description": "Register a user directly \u2014 bootstrap or invite only.\n\nTwo callers are legitimate here, and the UI only ever produces those two:\nthe very first account on an empty installation, and someone holding a\nvalid invite code. Everyone else goes through ``/registration-request``,\nwhich an operator approves.\n\nThe gate runs before the address is looked up, so a caller without an\ninvite gets the same answer whether or not the address has an account \u2014\notherwise this endpoint doubles as an oracle listing who is here. The 409\nbelow is reachable only once the caller has proved they hold a valid\ninvite, which is not a position an anonymous prober is in.",
+        "description": "Register a user directly \u2014 bootstrap or invite only.\n\nTwo callers are legitimate: the very first account on an empty installation, and\nsomeone holding a valid invite code. Everyone else goes through\n``/registration-request``, which an operator approves.\n\nThe invite is checked before the address is looked up, so a caller without one gets\nthe same answer whether or not the address has an account. The 409 for a taken\naddress is reachable only with a valid invite.",
         "operationId": "register_api_v1_auth_register_post",
         "requestBody": {
           "content": {
@@ -3264,7 +3264,7 @@
           "Authentication"
         ],
         "summary": "Registration Link Info",
-        "description": "Whose account an approval link finishes, so the form can show it.\n\nThe caller holds the link the administrator handed them: the address and\nname they gave in the request go back to them. An unknown or spent token\nis the same bare 404 the invitation check gives.",
+        "description": "Whose account an approval link finishes, so the form can show it.\n\nReturns the address and name given in the request. An unknown or spent token is a\nbare 404, as in the invitation check.",
         "operationId": "registration_link_info_api_v1_auth_registration_link__token__get",
         "parameters": [
           {
@@ -3307,7 +3307,7 @@
           "Authentication"
         ],
         "summary": "Create Registration Request",
-        "description": "Create a new registration request.\n\nAnswers the same way whichever branch runs: this endpoint is\n   public and anonymous, so a 409 for a taken address \u2014 or a distinct message\n   for one that already has a request on file \u2014 would turn it into an oracle\n   telling an attacker which addresses hold accounts here. Password reset\n   follows the same rule.",
+        "description": "Create a new registration request.\n\nAnswers the same way whether or not the address already has an account or a request\non file: the endpoint is public, and a distinct answer would tell anyone which\naddresses hold accounts here.",
         "operationId": "create_registration_request_api_v1_auth_registration_request_post",
         "requestBody": {
           "content": {
@@ -3677,7 +3677,7 @@
           "Categories"
         ],
         "summary": "Rename Category Group Endpoint",
-        "description": "Rename a category group in one go, or take it off its categories.\n\nDeclared before ``/{category_id}`` so \"groups\" is read as this route and\nnot as a category id.",
+        "description": "Rename a category group in one go, or take it off its categories.\n\nDeclared before ``/{category_id}`` so \"groups\" is read as this route and not as a\ncategory id.",
         "operationId": "rename_category_group_endpoint_api_v1_categories_groups_patch",
         "requestBody": {
           "content": {
@@ -8523,7 +8523,7 @@
           "Items"
         ],
         "summary": "Create Item",
-        "description": "Add product manually.\n\n``unit_confirmed_over_template`` travels on the body (see ``ItemCreate``):\na unit that differs from the matched product template's is a deliberate\nchoice, and the request has to say so before the record is written.\n\nRefusals are answered by the canonical mapping: the item limit\n(``QuotaExceededError``) in the same envelope the scan door gives it, and\nnothing else that travels this chain as a ``PermissionError`` borrows the\nlimit's words.\n\n``Idempotency-Key`` names the save: sent again, it is answered with the\nrecord the first save made instead of a second one.",
+        "description": "Add product manually.\n\n``unit_confirmed_over_template`` travels on the body (see ``ItemCreate``): a unit\nthat differs from the matched product template's is refused unless the request says\nit was chosen on purpose.\n\nThe item limit is refused in the same envelope the scan endpoint gives it.\n\n``Idempotency-Key`` names the save: sent again, it is answered with the record the\nfirst save made instead of a second one.",
         "operationId": "create_item_api_v1_items_post",
         "security": [
           {
@@ -8593,7 +8593,7 @@
           "Items"
         ],
         "summary": "Get Items Aggregates Endpoint",
-        "description": "Totals over the whole filtered set, for the list footer.\n\nTakes the same filters as ``GET /items`` minus pagination and sorting, and\nruns them through the same query builder \u2014 the sums cannot drift from the\nrows the list shows. Registered on this router because ``/aggregates``\nmust resolve before the CRUD router's ``/{item_id}``.",
+        "description": "Totals over the whole filtered set, for the list footer.\n\nTakes the same filters as ``GET /items`` minus pagination and sorting, and runs them\nthrough the same query builder, so the sums match the rows the list shows.\nRegistered on this router because ``/aggregates`` must resolve before the CRUD\nrouter's ``/{item_id}``.",
         "operationId": "get_items_aggregates_endpoint_api_v1_items_aggregates_get",
         "security": [
           {
@@ -8988,7 +8988,7 @@
           "Items"
         ],
         "summary": "Get Attention Counts Endpoint",
-        "description": "What needs attention, from one rule shared with the statistics screen.\n\nExpired and expiring-soon records plus short products \u2014 the numbers\nthe statistics overview reports, from the same service function. The\ndashboard heading and the statistics health card read this one place,\nso the two cannot disagree. ``exclude_module_contexts`` takes the same\nrecords out of the count that it takes out of the item list, so the\nheading matches the rows the list behind it can open.",
+        "description": "What needs attention, from one rule shared with the statistics screen.\n\nExpired and expiring-soon records plus short products, from the function the\nstatistics overview uses. ``exclude_module_contexts`` leaves out the records the\nitem list leaves out with the same flag.",
         "operationId": "get_attention_counts_endpoint_api_v1_items_attention_counts_get",
         "security": [
           {
@@ -9299,7 +9299,7 @@
           "Items"
         ],
         "summary": "Export Items Xlsx",
-        "description": "Export the rows the list shows for the same filters, as a workbook.\n\nTakes the filters of ``GET /items`` minus pagination and sorting and runs\nthem through the same query builder, so the sheet downloaded from under\n\"Showing 1\u201350 of 102\" holds those 102 rows. Feature-module columns (e.g.\nequipment's \"Assigned To\") come from the export-enricher registry \u2014 Core\nnever imports a module directly.\n\nA sheet of more than ``INLINE_ROW_LIMIT`` records takes longer than a\nphone or a proxy waits, so it is answered at once with ``202`` and a job\n(:class:`ItemExportJobResponse`) read at ``GET /items/export/jobs/{id}``;\nits workbook is fetched from ``GET /items/export/jobs/{id}/file`` once\nthe job is done; a process of its own writes it, so the worker's other\nrequests do not wait for it. A shorter one is answered with the\nworkbook, written on a thread.",
+        "description": "Export the rows the list shows for the same filters, as a workbook.\n\nTakes the filters of ``GET /items`` minus pagination and sorting and runs them\nthrough the same query builder. Feature-module columns (e.g. equipment's \"Assigned\nTo\") come from the export-enricher registry.\n\nA sheet of more than ``INLINE_ROW_LIMIT`` records is answered at once with ``202``\nand a job (:class:`ItemExportJobResponse`), read at ``GET /items/export/jobs/{id}``;\nits workbook is fetched from ``GET /items/export/jobs/{id}/file`` once the job is\ndone. A shorter one is answered with the workbook.",
         "operationId": "export_items_xlsx_api_v1_items_export_xlsx_get",
         "security": [
           {
@@ -9624,7 +9624,7 @@
           "Items"
         ],
         "summary": "Import Items",
-        "description": "Imports items based on mapping.\n\n``on_label_match`` says what a row does when its Position ID, Label Code,\nSKU or barcode \u2014 or, without one, its name and brand \u2014 names stock the\norganization already has: overwrite that record (the default), skip the\nrow, or add it anyway. Overwrite also sets the quantity column through a\nstock correction movement.\n\nA sheet whose mapping names no quantity column (nor a ``stock_at:<place>``\ncolumn per location) adds products without stock; ``count_as_one`` asks\nfor a record of one per row instead. ``location_slash`` says whether a\n\"/\" in a location cell divides the levels of a path or belongs to the name.\n\nA sheet of more than ``INLINE_ROW_LIMIT`` rows takes minutes, longer than\na browser or a proxy waits, so it is answered at once with ``202`` and a\njob (:class:`ItemImportJobResponse`) that is read at\n``GET /items/import/jobs/{id}``. A shorter one is imported inside the\nrequest and answered with its result.",
+        "description": "Imports items based on mapping.\n\n``on_label_match`` says what a row does when its Position ID, Label Code, SKU or\nbarcode \u2014 or, without one, its name and brand \u2014 names stock the organization already\nhas: overwrite that record (the default), skip the row, or add it anyway. Overwrite\nalso sets the quantity column through a stock correction movement.\n\nA sheet whose mapping names no quantity column (nor a ``stock_at:<place>`` column\nper location) adds products without stock; ``count_as_one`` asks for a record of one\nper row instead. ``location_slash`` says whether a \"/\" in a location cell divides\nthe levels of a path or belongs to the name.\n\nA sheet of more than ``INLINE_ROW_LIMIT`` rows is answered at once with ``202`` and\na job (:class:`ItemImportJobResponse`), read at ``GET /items/import/jobs/{id}``. A\nshorter one is imported inside the request and answered with its result.",
         "operationId": "import_items_api_v1_items_import_post",
         "requestBody": {
           "content": {
@@ -9684,7 +9684,7 @@
           "Items"
         ],
         "summary": "Analyze Import File",
-        "description": "Headers, the first rows and the row count of an XLSX/CSV upload.\n\nThe preview travels with the headers because the mapping step shows it:\na mapping chosen against column names alone cannot be checked by the\nperson choosing it.",
+        "description": "Headers, the first rows and the row count of an XLSX/CSV upload.\n\nThe preview is what lets the person choosing a column mapping check it.",
         "operationId": "analyze_import_file_api_v1_items_import_analyze_post",
         "requestBody": {
           "content": {
@@ -9734,7 +9734,7 @@
           "Items"
         ],
         "summary": "Check Import",
-        "description": "What this import would do to stock that is already here.\n\nNothing is written. The mapping step asks before the import runs: the rows\nan 'add' import would count a second time, and, when ``on_label_match`` is\n'overwrite', the quantities the import would replace.",
+        "description": "What this import would do to stock that is already here.\n\nNothing is written. Counts the rows an 'add' import would count a second time and,\nwhen ``on_label_match`` is 'overwrite', lists the quantities the import would\nreplace.",
         "operationId": "check_import_api_v1_items_import_check_post",
         "requestBody": {
           "content": {
@@ -9784,7 +9784,7 @@
           "Items"
         ],
         "summary": "Import Grocy File",
-        "description": "Move in from Grocy: its locations, groups, stores, products and stock.\n\nThe founding the file asks for \u2014 a location, a category, a supplier the\norganization does not have \u2014 is the work the front doors gate by\npermission, so an account short of one is refused before anything is\nwritten, with every missing key named. A file of more than\n``INLINE_ROW_LIMIT`` steps (batches, and products without stock) is\nanswered with ``202`` and a job, as a long sheet is.\n\n``category_matches_json`` maps a Grocy group's name to a category the\nreader's screen recognised by the name it shows \u2014 a seeded category is\nstored in English and shown in the reader's language.",
+        "description": "Move in from Grocy: its locations, groups, stores, products and stock.\n\nFounding a location, a category or a supplier the organization does not have needs\nthe permission its own endpoint asks for: an account short of one is refused before\nanything is written, with every missing key named. A file of more than\n``INLINE_ROW_LIMIT`` steps (batches, and products without stock) is answered with\n``202`` and a job, as a long sheet is.\n\n``category_matches_json`` maps a Grocy group's name to the id of an existing\ncategory. The client matches them, because a seeded category is stored in English\nand shown in the reader's language.",
         "operationId": "import_grocy_file_api_v1_items_import_grocy_post",
         "requestBody": {
           "content": {
@@ -9844,7 +9844,7 @@
           "Items"
         ],
         "summary": "Analyze Grocy File",
-        "description": "What Grocy's database file (``data/grocy.db``) holds, before the move.\n\nGrocy writes no export, so a move reads its file. Nothing is written\nhere: the step before the move shows what comes across, what would be\nfounded, what an earlier run already brought, and what stays behind.",
+        "description": "What Grocy's database file (``data/grocy.db``) holds, before the move.\n\nNothing is written. Says what comes across, what would be founded, what an earlier\nrun already brought, and what stays behind.",
         "operationId": "analyze_grocy_file_api_v1_items_import_grocy_analyze_post",
         "requestBody": {
           "content": {
@@ -9946,7 +9946,7 @@
           "Items"
         ],
         "summary": "Search Product Templates",
-        "description": "Search product templates by name (fuzzy ILIKE, org + global).\n\nUsed by the recipe ingredient autocomplete \u2014 returns templates\nranked by relevance, never raising for empty results.",
+        "description": "Search product templates by name (fuzzy ILIKE, org + global).\n\nRanked by relevance; no match is an empty list.",
         "operationId": "search_product_templates_api_v1_items_product_templates_get",
         "security": [
           {
@@ -10013,7 +10013,7 @@
           "Items"
         ],
         "summary": "Create Product Template",
-        "description": "Create a new ProductTemplate.\n\nUsed by seed/test paths that need a template row before items can be\nattached (an item without a template_id stands outside the stock\nregister \u2014 no group, no movement, no cost layer \u2014 until it gets one).",
+        "description": "Create a new ProductTemplate.\n\nFor seed/test paths that need a template before items are attached. An item without\na template stands outside the stock register (no group, no movement, no cost layer)\nuntil it gets one.",
         "operationId": "create_product_template_api_v1_items_product_templates_post",
         "security": [
           {
@@ -10063,7 +10063,7 @@
           "Items"
         ],
         "summary": "Count Product Templates",
-        "description": "Count templates the org can pick from (org-scoped + global).\n\n   Lets the frontend answer \"is the catalog empty\" before a form opens \u2014\n   the search endpoint needs a 2-char query, so an empty catalog was only\ndiscoverable inside the picker.",
+        "description": "Count templates the org can pick from (org-scoped + global).\n\nLets a form know the catalogue is empty before it opens: the search endpoint needs a\n2-character query.",
         "operationId": "count_product_templates_api_v1_items_product_templates_count_get",
         "responses": {
           "200": {
@@ -10093,7 +10093,7 @@
           "Items"
         ],
         "summary": "Generate Product Barcode",
-        "description": "A fresh internal code for the product form's barcode field.\n\nNothing is assigned here: the form fills the field and the product's save\nwrites it, so the same button serves a new product and an existing one.",
+        "description": "A fresh internal code for the product form's barcode field.\n\nNothing is assigned here: the product's save writes the code.",
         "operationId": "generate_product_barcode_api_v1_items_product_templates_generate_barcode_post",
         "responses": {
           "200": {
@@ -10123,7 +10123,7 @@
           "Items"
         ],
         "summary": "Lookup Product Template",
-        "description": "Look up a product template by barcode, SKU, or the name a form is typing.\n\nIf sku is provided \u2192 lookup by SKU (case-insensitive, UPPER).\nIf barcode is provided \u2192 searches local ProductTemplate, then OFF if enabled.\nIf name (and optionally brand) is provided \u2192 the same matching the item\ncreate path does, so a form can show the unit the record will land with\nbefore it is saved instead of guessing a second answer.\n\nA product the catalogue does not know answers ``null`` rather than 404:\nit is the normal case for every new product, asked while its name is\ntyped, so it is an answer and not an error.",
+        "description": "Look up a product template by barcode, SKU, or the name a form is typing.\n\n``sku`` is matched case-insensitively and wins over the others. ``barcode`` searches\nthe local templates, then Open Food Facts if enabled. ``name`` (and optionally\n``brand``) uses the matching of the item create path, so a form can show the unit\nthe record will land with before it is saved.\n\nA product the catalogue does not know answers ``null`` rather than 404: it is the\nnormal case for a new product.",
         "operationId": "lookup_product_template_api_v1_items_product_templates_lookup_get",
         "security": [
           {
@@ -10334,7 +10334,7 @@
           "Items"
         ],
         "summary": "Get Product Template",
-        "description": "Get a product template by ID including this organization's layer-average rate.\n\nStock value is FIFO; the rate is the average cost of the cost layers\nstill on hand (source fields keep the historical ``avco`` label).\n\nThe rate is computed here rather than read off the row. A global template,\nthe whole default catalogue, is one row shared by every organization, so a\nstored rate there would belong to whichever organization had last taken a\ndelivery; computing it per organization keeps one organization's purchase\ncost away from another.",
+        "description": "Get a product template by ID including this organization's layer-average rate.\n\nStock value is FIFO; the rate is the average cost of the cost layers still on hand\n(source fields keep the ``avco`` label). It is computed per organization and never\nread off the row: a global template is shared by every organization, and a stored\nrate would show one the purchase cost of another.",
         "operationId": "get_product_template_api_v1_items_product_templates__template_id__get",
         "security": [
           {
@@ -10384,7 +10384,7 @@
           "Items"
         ],
         "summary": "Edit Product Template",
-        "description": "Edit a product that has no records yet: name, unit, weight and volume.\n\nA product made from a recipe line has nothing on any shelf to open and\nedit. One with records answers ``PRODUCT_WITH_RECORDS``: it is edited\non them.",
+        "description": "Edit a product that has no records yet: name, unit, weight and volume.\n\nFor a product with nothing on any shelf, such as one made from a recipe line. One\nwith records answers ``PRODUCT_WITH_RECORDS``: it is edited on them.",
         "operationId": "edit_product_template_api_v1_items_product_templates__template_id__patch",
         "security": [
           {
@@ -10570,7 +10570,7 @@
           "Items"
         ],
         "summary": "Get Product Template Stock",
-        "description": "How much of this product the organization holds on its shelves.\n\nThe threshold on a product is one value for the product, so the screen\nthat sets it has to show the quantity it will be measured against.\nShowing the opened record's own quantity instead made the shortcut\n\"set the alert to what is here now\" set it to a fraction of what is\nthere now, on any product kept in more than one place.\n\nSummed the same way the dashboard tile and the purchasing engine sum \u2014\ninternal locations only. See ``app.services.items.low_stock``.",
+        "description": "How much of this product the organization holds on its shelves.\n\nA product's alert threshold is measured against this total, not against one record's\nquantity. Summed like the dashboard tile and the purchasing engine: internal\nlocations only (``app.services.items.low_stock``).",
         "operationId": "get_product_template_stock_api_v1_items_product_templates__template_id__stock_get",
         "security": [
           {
@@ -10824,7 +10824,7 @@
           "Items"
         ],
         "summary": "Add To Item Quantity",
-        "description": "Add to a product's quantity: the step, as consume takes one off.\n\n\"+1 unit\" sends the one it adds, and the number it is added to is read\nunder the record's lock, so two devices adding one each leave the record\ntwo higher.\n\n``Idempotency-Key`` names the step: sent again, it is answered with the\nfirst answer instead of adding a second time.",
+        "description": "Add to a product's quantity: the step, as consume takes one off.\n\nThe quantity it is added to is read under the record's lock, so two devices adding\none each leave the record two higher.\n\n``Idempotency-Key`` names the step: sent again, it is answered with the first answer\ninstead of adding a second time.",
         "operationId": "add_to_item_quantity_api_v1_items__item_id__add_patch",
         "security": [
           {
@@ -11598,7 +11598,7 @@
           "Items"
         ],
         "summary": "Update Item Quantity",
-        "description": "Change product quantity.\n\n``Idempotency-Key`` names the change: sent again, it is answered with the\nfirst answer instead of changing the stock a second time.",
+        "description": "Change product quantity.\n\n``Idempotency-Key`` names the change: sent again, it is answered with the first\nanswer instead of changing the stock a second time.",
         "operationId": "update_item_quantity_api_v1_items__item_id__quantity_patch",
         "security": [
           {
@@ -11809,7 +11809,7 @@
           "Items"
         ],
         "summary": "Use Item Partially",
-        "description": "Open a package, or say how much of an open one is left.\n\nAnswers with the record that is now the open package: the same one when\nit held a single unit, a new one split off when it held several.\nSent again under the same ``Idempotency-Key``, it is answered with the\nrecord the first request opened rather than opening another unit.",
+        "description": "Open a package, or say how much of an open one is left.\n\nAnswers with the record that is now the open package: the same one when it held a\nsingle unit, a new one split off when it held several. Sent again under the same\n``Idempotency-Key``, it is answered with that record rather than opening another\nunit.",
         "operationId": "use_item_partially_api_v1_items__item_id__use_partially_post",
         "security": [
           {
@@ -12630,7 +12630,7 @@
           "Labels"
         ],
         "summary": "Assign Label To Item",
-        "description": "Assigns a label to a newly created product OR creates a product with a barcode.\n\nThe canonical mapping answers its refusals, the item limit included, in\nthe shapes the form door (``POST /items``) answers them with.\n\n``Idempotency-Key`` names the save: sent again, it is answered with the\nrecord the first save made or added to instead of writing a second time.",
+        "description": "Assigns a label to a newly created product OR creates a product with a barcode.\n\nIts refusals, the item limit included, have the shapes of ``POST /items``.\n\n``Idempotency-Key`` names the save: sent again, it is answered with the record the\nfirst save made or added to instead of writing a second time.",
         "operationId": "assign_label_to_item_api_v1_labels_scan__short_code__assign_post",
         "security": [
           {
@@ -12709,7 +12709,7 @@
           "Location Types"
         ],
         "summary": "Get Storage Types",
-        "description": "List of available storage location types, owned by the caller's\norganization (types have had an owner since \u2014 the global, shared\nnamespace is gone). One row per type_code, in a stable order. Types\ndeclared by a module the organization does not have enabled are left\nout \u2014 see ``_codes_declared_by_disabled_modules``.",
+        "description": "List the storage location types of the caller's organization.\n\nOne row per type_code, in a stable order. Types declared by a module the\norganization does not have enabled are left out.",
         "operationId": "get_storage_types_api_v1_location_types_get",
         "security": [
           {
@@ -12977,7 +12977,7 @@
           "Locations"
         ],
         "summary": "Get Storages",
-        "description": "One page of the user's storage locations, with item counts.\n\nThe page is selected, ordered (walk order, then name) and counted from\nlight columns, so a request costs what its page holds however many\nlocations the organization has.",
+        "description": "One page of the user's storage locations, with item counts.\n\nOrdered by walk order, then name. The page is selected and counted from light\ncolumns, so a request costs what its page holds however many locations the\norganization has.",
         "operationId": "get_storages_api_v1_locations_get",
         "security": [
           {
@@ -13356,7 +13356,7 @@
           "Locations"
         ],
         "summary": "List Archived Storages",
-        "description": "Archived locations \u2014 the same module scope as the active tab next to it.\n\nThe pair of tabs describes one population: an archive that lists rows the\nactive tab filters out confirms restores that the active tab can never\nshow. Each row carries its path and archive date: the screen's choice is\nbetween locations that may share a name.",
+        "description": "Archived locations \u2014 the same module scope as the active tab next to it.\n\nAn archive listing rows the active tab filters out would confirm restores that tab\ncan never show. Each row carries its path and archive date, because locations may\nshare a name.",
         "operationId": "list_archived_storages_api_v1_locations_archived_get",
         "security": [
           {
@@ -13483,7 +13483,7 @@
           "Locations"
         ],
         "summary": "Reorg Storages",
-        "description": "Apply a batch of storage tree operations in one transaction.\n\nStructural or business violations reject the whole batch (applied=False)\nwith per-operation reasons; nothing is written. A refused batch answers\n207 Multi-Status so the wire itself distinguishes \"saved\" from \"none of\nit saved\" \u2014 a 200 over a rejected batch read as success. A dry run saves\nnothing by design and answers 200 with what each move would carry.",
+        "description": "Apply a batch of storage tree operations in one transaction.\n\nStructural or business violations reject the whole batch (applied=False) with\nper-operation reasons; nothing is written, and the answer is 207 Multi-Status, so a\nclient can tell it from a saved one. A dry run saves nothing by design and answers\n200 with what each move would carry.",
         "operationId": "reorg_storages_api_v1_locations_reorg_post",
         "requestBody": {
           "content": {
@@ -13533,7 +13533,7 @@
           "Locations"
         ],
         "summary": "Mark Storages Reprinted",
-        "description": "The new stickers of these locations are on the shelves.\n\nThe old codes keep scanning; the locations leave the list to reprint.",
+        "description": "Record that the new stickers of these locations are on the shelves.\n\nThe old codes keep scanning; the locations leave the list to reprint.",
         "operationId": "mark_storages_reprinted_api_v1_locations_reprinted_post",
         "requestBody": {
           "content": {
@@ -14272,7 +14272,7 @@
           "Locations"
         ],
         "summary": "Number Storage Branch",
-        "description": "Give a warehouse, or a branch of one, the codes its template makes.\n\nEvery code that changes stays behind as a pool label aimed at its\nlocation, so the sticker on the shelf keeps scanning; the answer lists\nthe changes, and ``codes.reprint`` the stickers to replace.",
+        "description": "Give a warehouse, or a branch of one, the codes its template makes.\n\nEvery code that changes stays behind as a pool label aimed at its location, so the\nsticker on the shelf keeps scanning. The answer lists the changes, and\n``codes.reprint`` the stickers to replace.",
         "operationId": "number_storage_branch_api_v1_locations__location_id__number_post",
         "security": [
           {
@@ -18690,7 +18690,7 @@
           "Modules"
         ],
         "summary": "Get Focus Mode Endpoint",
-        "description": "The current single-module focus state, or that there is none.\n\nAny member may read it \u2014 the shell needs it to draw navigation, and it\ncarries no more than which modules are on, which every member already sees.",
+        "description": "The current single-module focus state, or that there is none.\n\nAny member may read it: the shell needs it to draw navigation.",
         "operationId": "get_focus_mode_endpoint_api_v1_modules_focus_get",
         "responses": {
           "200": {
@@ -18930,7 +18930,7 @@
           "Modules"
         ],
         "summary": "Get Enable Preview",
-        "description": "What switching *module_name* on would resume \u2014 the question before the click.\n\nAdmin only, like the switch itself. The module answers; a module that holds\nnothing it could resume answers zero, and so does one the registry does not\nknow by an instance (a virtual or always-on name).",
+        "description": "What switching *module_name* on would resume \u2014 the question before the click.\n\nAdmin only, like the switch itself. A module that holds nothing it could resume\nanswers zero, and so does a virtual or always-on name.",
         "operationId": "get_enable_preview_api_v1_modules__module_name__enable_preview_get",
         "security": [
           {
@@ -19030,7 +19030,7 @@
           "Modules"
         ],
         "summary": "Update Module Settings",
-        "description": "Update module settings for the current organization. Admin only.\n\nPartial update: the body merges over the saved settings at the top\nlevel \u2014 a key absent from the body keeps its saved value, and only a\nkey that was never written takes the schema default. Sending the whole\nobject still works unchanged.",
+        "description": "Update module settings for the current organization. Admin only.\n\nPartial update: the body merges over the saved settings at the top level. A key\nabsent from the body keeps its saved value, and only a key that was never written\ntakes the schema default.",
         "operationId": "update_module_settings_api_v1_modules__module_name__settings_put",
         "security": [
           {
@@ -19361,7 +19361,7 @@
           "Onboarding"
         ],
         "summary": "Onboarding Setup",
-        "description": "Apply a product profile to the current organisation.\n\n1. Validates the profile exists.\n2. Applies the seed bundle (storage types, default data).\n3. Enables the profile's default modules (running system_on_enable callbacks).\n4. Marks onboarding_completed = True and saves active_profile_id.\n\nFirst run only: an organisation that already completed onboarding changes\nprofile through ``/switch-profile``, which plans the diff instead of\nre-seeding and re-enabling blind; the request is answered with 409\n``ONBOARDING_ALREADY_COMPLETED``, with no exception. A one-module choice\nis applied in the same transaction as the profile: when the module is\nrefused or its focus mode fails to start, the profile is rolled back with\nit, onboarding stays open and the request can simply be repeated.",
+        "description": "Apply a product profile to the current organisation.\n\n1. Validates the profile exists.\n2. Applies the seed bundle (storage types, default data).\n3. Enables the profile's default modules (running system_on_enable callbacks).\n4. Marks onboarding_completed = True and saves active_profile_id.\n\nFirst run only: an organisation that already completed onboarding is answered with\n409 ``ONBOARDING_ALREADY_COMPLETED`` and changes profile through\n``/switch-profile``. A one-module choice is applied in the same transaction as the\nprofile: when the module is refused or its focus mode fails to start, the profile is\nrolled back with it, onboarding stays open and the request can be repeated.",
         "operationId": "onboarding_setup_api_v1_onboarding_setup_post",
         "requestBody": {
           "content": {
@@ -20045,7 +20045,7 @@
           "Organizations"
         ],
         "summary": "Create Default Locations For Current Organization",
-        "description": "Seed the starting locations declared by the organization's profile.\n\nTook a module list until, when the set moved to the product\n   profile: the modules an organization enables seed their own locations\n   through ``system_on_enable``, so the list said nothing here.",
+        "description": "Seed the starting locations declared by the organization's profile.\n\nEnabled modules seed their own locations through ``system_on_enable``.",
         "operationId": "create_default_locations_for_current_organization_api_v1_organizations_current_defaults_post",
         "responses": {
           "200": {
@@ -20080,7 +20080,7 @@
           "Organizations"
         ],
         "summary": "Join Organization",
-        "description": "Join an organization with an invitation code.\n\nRate-limited like code creation: a failed attempt costs the caller nothing\nand does not consume the code, so without a cap the validity window is a\nfree guessing budget. The caller is authenticated here, so the limiter\nbuckets by user id rather than by IP \u2014 a proxy pool buys no extra guesses,\nonly more accounts does, and those now need a bootstrap, an invite or an\noperator's approval.\n\nDeliberately no per-code failed-attempt counter: 10 guesses/hour/account\nagainst a 32^8 space is 1680 attempts over the code's whole week, which is\nnot a threat, and burning an invitation after N misses would hand anyone\nwho can guess *near* a code a way to cancel someone else's.",
+        "description": "Join an organization with an invitation code.\n\nRate-limited like code creation: a failed attempt does not consume the code, so\nwithout a cap the code could be guessed for as long as it is valid. The limiter\nbuckets by user id, not by IP, so a proxy pool buys no extra guesses.\n\nThere is no per-code counter of failed attempts, on purpose: 10 guesses an hour per\naccount against a 32^8 space is no threat, and burning an invitation after N misses\nwould let a stranger cancel someone else's.",
         "operationId": "join_organization_api_v1_organizations_join_post",
         "requestBody": {
           "content": {
@@ -20130,7 +20130,7 @@
           "Organizations"
         ],
         "summary": "Upload Organization Logo",
-        "description": "Upload the logo printed on documents and other outbound material.\n\nthe issuer block on document printouts needs the organization's\n   logo; the file lands in the org-scoped storage and ``logo_url`` keeps the\n   path. The PDF service reads the bytes server-side (WeasyPrint cannot load\n   external URLs), so the stored value is the storage path, not a URL.",
+        "description": "Upload the logo printed on documents and other outbound material.\n\nThe file lands in the org-scoped storage and ``logo_url`` keeps its storage path,\nnot a URL: the PDF service reads the bytes server-side, because WeasyPrint cannot\nload external URLs.",
         "operationId": "upload_organization_logo_api_v1_organizations_logo_post",
         "requestBody": {
           "content": {
@@ -20230,7 +20230,7 @@
           "Organizations"
         ],
         "summary": "List Failed Emails",
-        "description": "Mail this organization sent that never arrived, newest first.\n\nThe queue retries for about seven and a half minutes and then marks the\nrow failed. Until this read existed that was the end of the message for\neveryone outside the container log: an invitation nobody received, a\npassword-reset link that locked its user out, and an administrator with\nno way to learn either had happened.",
+        "description": "Mail this organization sent that never arrived, newest first.\n\nSuch as an invitation or a password-reset link. The queue retries for about seven\nand a half minutes and then marks the row failed.",
         "operationId": "list_failed_emails_api_v1_organizations_my_failed_emails_get",
         "security": [
           {
@@ -20344,7 +20344,7 @@
           "Organizations"
         ],
         "summary": "List Invitations",
-        "description": "Invitations issued for this organization, newest first.\n\nThe screen showed a freshly generated link and nothing else: whether an\nearlier one had been used, or was still live, could only be inferred from\nwho turned up in the member list.",
+        "description": "Invitations issued for this organization, newest first.",
         "operationId": "list_invitations_api_v1_organizations_my_invitations_get",
         "security": [
           {
@@ -20409,7 +20409,7 @@
           "Organizations"
         ],
         "summary": "Revoke Invitation",
-        "description": "Withdraw an invitation that nobody has redeemed yet.\n\nA code lives for a week, so it needs a way out before then: an address typed\nwrong, a person who left before arriving, a role chosen by mistake.",
+        "description": "Withdraw an invitation that nobody has redeemed yet.\n\nIts code stops working at once instead of at the end of its week.",
         "operationId": "revoke_invitation_api_v1_organizations_my_invitations__invitation_id__delete",
         "security": [
           {
@@ -20454,7 +20454,7 @@
           "Organizations"
         ],
         "summary": "Resend Invitation",
-        "description": "Send a pending invitation again and give it another seven days.\n\nRate-limited like issuing one: the endpoint puts mail in somebody else's\ninbox on request, and an uncapped one is a way to fill it.",
+        "description": "Send a pending invitation again and give it another seven days.\n\nRate-limited like issuing one, because it puts mail in somebody else's inbox on\nrequest.",
         "operationId": "resend_invitation_api_v1_organizations_my_invitations__invitation_id__resend_post",
         "security": [
           {
@@ -20616,7 +20616,7 @@
           "Organizations"
         ],
         "summary": "Change Member Role",
-        "description": "Change what a member of this organization is allowed to do. Admin only.\n\nAccepts either a built-in level (``role``) or an org-scoped custom role\n(``role_id``) \u2014 the schema enforces exactly one.",
+        "description": "Change what a member of this organization is allowed to do. Admin only.\n\nAccepts exactly one of a built-in level (``role``) and an org-scoped custom role\n(``role_id``).",
         "operationId": "change_member_role_api_v1_organizations_my_members__user_id__role_patch",
         "security": [
           {
@@ -21037,7 +21037,7 @@
           "Partners"
         ],
         "summary": "Analyze Partner Import File",
-        "description": "Headers, the first rows and the row count, for the mapping step.\n\nThe preview travels with the headers because the mapping step shows it:\na mapping chosen against column names alone cannot be checked by the\nperson choosing it.",
+        "description": "Headers, the first rows and the row count, for the mapping step.\n\nThe preview lets the person choosing the mapping check it.",
         "operationId": "analyze_partner_import_file_api_v1_partners_import_analyze_post",
         "requestBody": {
           "content": {
@@ -31117,7 +31117,7 @@
           "Roles & Permissions"
         ],
         "summary": "Permission Catalog",
-        "description": "Every permission a role may be granted, grouped for the RBAC matrix.\n\nOpen to a holder of ``admin:access`` as well as of ``system:config:write``:\nthe audit log, which that grant admits, names a key's permissions from this\nlist, and a list of labels grants nothing.\n\nSystem permissions plus the ones declared by modules the caller's\norganization has enabled. The role editor needs this: a module permission\nthat is never offered here cannot be granted, so the guard on the endpoint\nwould reject everyone forever.\n\nScoping to enabled modules is deliberate \u2014 a matrix column for a module the\norg does not run is a grant that can never take effect.",
+        "description": "Every permission a role may be granted, grouped for the RBAC matrix.\n\nSystem permissions plus the ones declared by the modules the caller's organization\nhas enabled: a grant for a module it does not run would never take effect. A module\npermission missing here cannot be granted to anyone.\n\nOpen to a holder of ``admin:access`` as well as of ``system:config:write``: the\naudit log, which that grant admits, names a key's permissions from this list, and a\nlist of labels grants nothing.",
         "operationId": "permission_catalog_api_v1_roles_permission_catalog_get",
         "security": [
           {
@@ -31232,7 +31232,7 @@
           "Roles & Permissions"
         ],
         "summary": "Delete Role",
-        "description": "Delete a role nobody holds.\n\nRefuses while somebody still does, and says how many. The association rows\ncascade, so a permissive delete would succeed quietly and drop each holder\nback to the level their ``User.role`` names \u2014 a promotion, for a role that\nnarrowed access, that nothing afterwards would show.",
+        "description": "Delete a role nobody holds.\n\nAnswers 409 ``ROLE_IN_USE`` with ``member_count`` while somebody still holds it. The\nassociation rows cascade, so a permissive delete would silently drop each holder\nback to the level their ``User.role`` names, a promotion for a role that narrowed\naccess.",
         "operationId": "delete_role_api_v1_roles__role_id__delete",
         "security": [
           {
@@ -36856,7 +36856,7 @@
           "Stock Ledger"
         ],
         "summary": "Stock As Of Pdf",
-        "description": "The sheet that goes into a binder.\n\nIt carries the date it is about and the date it was made, because the\nconfusion between those two is the whole reason an audit rejects a\nprintout \u2014 and the place it was asked about, or a sheet for one shelf\nreads as the whole warehouse.",
+        "description": "The report as a printable PDF, up to ``PDF_ROW_LIMIT`` rows; more is refused.\n\nIt carries both the date it is about and the date it was made, and the place it was\nasked about, so a sheet for one shelf does not read as the whole warehouse.",
         "operationId": "stock_as_of_pdf_api_v1_stock_as_of_export_pdf_get",
         "security": [
           {
@@ -37142,7 +37142,7 @@
           "Stock Ledger"
         ],
         "summary": "Set Stock Lot Status",
-        "description": "Hold a batch back, or let it go again.\n\nEvery picking path obeys the status, and this endpoint is the only place\nit is set. The reason is kept with the batch, because \"quarantined\" without\n\"supplier notice 41/26\" is a decision nobody can review.",
+        "description": "Hold a batch back, or let it go again.\n\nEvery picking path obeys the status. The reason is kept with the batch, because\n\"quarantined\" without \"supplier notice 41/26\" is a decision nobody can review.",
         "operationId": "set_stock_lot_status_api_v1_stock_lots__lot_id__patch",
         "security": [
           {
@@ -37254,7 +37254,7 @@
           "Stock Ledger"
         ],
         "summary": "Trace Stock Lot",
-        "description": "Who supplied the batch and who it went to \u2014 and the same for what was made of it.\n\nOne step back and one step forward, the way a recall asks: each document\nor run that brought the batch in or sent it out, with its partner, date\nand quantity. A production run that consumed the batch leads to the batch\nit made, whose own trace follows.",
+        "description": "Who supplied the batch and who it went to \u2014 and the same for what was made of it.\n\nOne step back and one step forward: each document or run that brought the batch in\nor sent it out, with its partner, date and quantity. A production run that consumed\nthe batch leads to the batch it made, whose own trace follows.",
         "operationId": "trace_stock_lot_api_v1_stock_lots__lot_id__trace_get",
         "security": [
           {
@@ -37306,7 +37306,7 @@
           "Stock Ledger"
         ],
         "summary": "Export Stock Lot Trace Xlsx",
-        "description": "The trace as a spreadsheet to hand to an inspector.\n\nThe data sheet is a row per crossing; the second sheet says which batch\nthe file is about and when it was made, because a file forwarded twice\nloses the screen it came from.",
+        "description": "The trace as a spreadsheet to hand to an inspector.\n\nThe data sheet is a row per crossing; the second sheet says which batch the file is\nabout and when it was made.",
         "operationId": "export_stock_lot_trace_xlsx_api_v1_stock_lots__lot_id__trace_export_xlsx_get",
         "security": [
           {
@@ -37643,7 +37643,7 @@
           "Stock Ledger"
         ],
         "summary": "Export Stock Moves Xlsx",
-        "description": "The same question the list answers, as one spreadsheet.\n\nThe person who needs the ledger most \u2014 the accountant reconciling a\nquarter, the auditor sampling movements \u2014 will not page through a\nscreen. Every filter the screen offers is accepted here, and the file\ncarries every matching row or none at all.",
+        "description": "The movements the list shows for the same filters, as one spreadsheet.\n\nThe file carries every matching row or none at all: more than ``EXPORT_ROW_LIMIT``\nis refused with the count.",
         "operationId": "export_stock_moves_xlsx_api_v1_stock_moves_export_xlsx_get",
         "security": [
           {
@@ -39358,7 +39358,7 @@
           "Stock Ledger"
         ],
         "summary": "Stock Value Movement",
-        "description": "What the stock was worth at the start of a period, what moved it, and\nwhat it was worth at the end.\n\nNot a ledger: no chart of accounts, no double entry, no closing of\nperiods. A statement over the cost layers, for a person or a bookkeeper\nto take from.",
+        "description": "What the stock was worth at the start of a period, what moved it, and what it was\nworth at the end.\n\nA statement over the cost layers, not a ledger: no chart of accounts, no double\nentry, no closing of periods.",
         "operationId": "stock_value_movement_api_v1_stock_value_movement_get",
         "security": [
           {
@@ -39693,7 +39693,7 @@
           "Users"
         ],
         "summary": "List Org Members",
-        "description": "List members of the current user's organization.\n\nPeople only, unless ``include_assistants`` asks for the assistant accounts\ntoo \u2014 for a picker that names whose submissions a rule holds.",
+        "description": "List members of the current user's organization.\n\nPeople only, unless ``include_assistants`` asks for the assistant accounts too.",
         "operationId": "list_org_members_api_v1_users_org_members_get",
         "security": [
           {
@@ -50508,7 +50508,7 @@
           "Invitations (Public)"
         ],
         "summary": "Check Invitation",
-        "description": "Whether a join link still works for its code.\n\nThe refusal is a bare 404: it must not separate \"unknown code\" from\n\"expired yesterday\" \u2014 both tell the visitor the same thing, ask for a\nfresh link \u2014 and it must not say whether a code ever existed, which a\nprobe could otherwise use to sweep the code space.",
+        "description": "Whether a join link still works for its code.\n\nThe refusal is a bare 404 that does not separate an unknown code from an expired\none: saying whether a code ever existed would let a probe sweep the code space.",
         "operationId": "check_invitation_public_invitation__code__get",
         "parameters": [
           {
@@ -50944,7 +50944,7 @@
     "/uploads/{filepath}": {
       "get": {
         "summary": "Serve Upload",
-        "description": "Serve an uploaded file with organization ownership verification.\n\nOwnership is resolved by the upload path resolvers (core + module\ncontributions) \u2014 each covers one file family (item covers, attachments,\nrecipe covers, equipment attachments, \u2026). File bytes are read through the\nstorage abstraction so this works for any configured backend (local or S3).\n\nAuthentication is primarily the ``Authorization: Bearer`` header (XHR/fetch\ncalls). Browser-native requests (``<img>``, attachment download) that can't\nset that header fall back to the HttpOnly ``refresh_token`` cookie.\n\nEvery file carries an ETag of its bytes and may be kept by the browser\nonly (``private``): a cover named by its digest for a year without asking\nagain, any other file revalidated on each use, unchanged costing a 304.",
+        "description": "Serve an uploaded file with organization ownership verification.\n\nOwnership is resolved by the upload path resolvers (core + module contributions),\neach covering one file family (item covers, attachments, ...). The bytes are read\nthrough the storage abstraction, so any configured backend works (local or S3).\n\nAuthentication is the ``Authorization: Bearer`` header; browser-native requests\n(``<img>``, attachment download) that can't set it fall back to the HttpOnly\n``refresh_token`` cookie.\n\nEvery file carries an ETag of its bytes and may be cached by the browser only\n(``private``): a cover named by its digest for a year without asking again, any\nother file revalidated on each use.",
         "operationId": "serve_upload_uploads__filepath__get",
         "parameters": [
           {
@@ -53106,7 +53106,7 @@
           "created_at"
         ],
         "title": "ArchivedStorageLocation",
-        "description": "One row of ``GET /locations/archived`` \u2014 the identity a restore needs.\n\nA location's identity is its path, not its name: two locations may share\na name (\"Shelf 1\" under two different parents), and the archive is where\npicking wrong is costliest \u2014 the row is gone from every other screen\nuntil restored. ``full_path`` carries the shape\n``StorageLocationSummary`` gives it (\"Server Room \u203a Shelf 1\").\n\n``archived_at`` is the moment the location left the lists, read from the\norganization journal (``SOFT_DELETE`` / ``storage``): archiving writes no\ndate column of its own (the flag lives in ``settings``), so the journal\nis where that date lives. A row archived outside the API has no entry\nand answers ``None`` rather than a wrong date."
+        "description": "One archived location, with the identity a restore needs.\n\nTwo locations may share a name, so ``full_path`` tells them apart (\"Server Room \u203a\nShelf 1\"). ``archived_at`` is read from the organization journal (``SOFT_DELETE`` /\n``storage``), since archiving stores no date of its own; null for a row archived\noutside the API."
       },
       "AskForApproval": {
         "properties": {
@@ -54549,7 +54549,7 @@
           "records"
         ],
         "title": "AttentionCounts",
-        "description": "How much of the stock needs a hand \u2014 one number per rule.\n\n``expired`` and ``expiring_soon`` count records on internal shelves;\n``low_stock`` counts short products, because the threshold belongs to\nthe product (see ``app.services.items.low_stock``). The dashboard\nheading and the statistics health card both read these three numbers\nfrom the same service, so the two screens cannot disagree about what\nneeds attention.\n\n``records`` is the number a reader follows: the rows the \"needs\nattention\" list opens with. It is not the sum of the three, whose units\ndiffer."
+        "description": "How much of the stock needs a hand, one number per rule.\n\n``expired`` and ``expiring_soon`` count records in internal locations; ``low_stock``\ncounts products, because the threshold belongs to the product. ``records`` is the\nnumber of rows the \"needs attention\" list opens with, not the sum of the three,\nwhose units differ."
       },
       "AuditLogDTO": {
         "properties": {
@@ -60012,7 +60012,7 @@
           "key"
         ],
         "title": "CategoryFieldDefinition",
-        "description": "A single custom field definition on a category \u2014 read shape.\n\nA raw ``list[dict[str, Any]]`` would accept malformed entries and fail later\nwith KeyError, so this typed model enforces a non-empty key and a closed type\nset on NEW definitions. ``type`` defaults to 'text' so legacy/system definitions\nthat predate the type field (e.g. {'key':'category_id','is_system':True})\nare not rejected at response-serialization time.\n\nthe type Literal is extended to include ``textarea``, ``file``,\n``money`` and ``multi-select``. See the ``FieldType`` alias above.\n\n**Lenient on read paths.** This model does NOT enforce \"select/multi-select\nmust have a non-empty options list\" because legacy data in\n``categories.field_definitions`` JSONB was written before the rule existed\n(e.g. system categories with ``equipment_status`` and ``options=[]``).\nStrict validation lives in :class:`FieldDefinitionCreate` and is invoked at\nAPI write boundaries; the read model here accepts whatever the DB stored\nso /items and /categories endpoints keep serializing legacy rows."
+        "description": "A custom field definition on a category, as read.\n\nLenient on purpose: stored rows may predate the write rules, such as a ``select``\nwith empty ``options`` or a definition without ``type`` (hence its default).\n:class:`FieldDefinitionCreate` enforces them on write."
       },
       "CategoryGroupRename": {
         "properties": {
@@ -60057,7 +60057,7 @@
           "current_name"
         ],
         "title": "CategoryGroupRename",
-        "description": "Rename the group every category in it carries, or take it away.\n\n``new_name`` of ``None`` (or blank) leaves those categories ungrouped \u2014\nwhich is a state the group filter already has a name for."
+        "description": "Rename the group every category in it carries, or take it away.\n\nA null or blank ``new_name`` leaves those categories ungrouped."
       },
       "CategoryGroupRenameResult": {
         "properties": {
@@ -66815,7 +66815,7 @@
           "none"
         ],
         "title": "EmailDeliveryCoverage",
-        "description": "How much of an installation a mail server can reach.\n\nAn anonymous screen cannot name the organization an address belongs to,\nand a per-address answer would tell a prober which addresses hold\naccounts. ``ALL`` means a reset link can reach any account (the\ninstallation's own mail server, or one in Settings for every\norganization); ``NONE`` means nobody's can; ``SOME`` is the mixed\ninstallation, where the screen must not promise a letter to an account\nwhose organization has no server."
+        "description": "How much of an installation a mail server can reach.\n\n``ALL``: a reset link can reach any account, through the installation's own mail\nserver or one in Settings for every organization. ``NONE``: it can reach nobody.\n``SOME``: some organizations have no server, so the screen must not promise a\nletter. An answer per address would tell a prober which addresses hold accounts."
       },
       "EndRequest": {
         "properties": {
@@ -68572,7 +68572,7 @@
           "created_at"
         ],
         "title": "FailedEmailSummary",
-        "description": "One message the queue gave up on, as the email screen lists them.\n\nDeliberately not the body: an administrator answering for a message\nthat never arrived needs the address, the subject, when it was written\nand what the relay said \u2014 not the rendered invitation itself, which on\nthis screen would only be a link anyone reading over their shoulder\ncould redeem."
+        "description": "One message the queue gave up on, as the email screen lists it.\n\nWithout the body on purpose: a rendered invitation holds a link that anyone reading\nover the administrator's shoulder could redeem."
       },
       "FleetValuation": {
         "properties": {
@@ -68791,7 +68791,7 @@
           "final_enabled_modules"
         ],
         "title": "FocusModeDiff",
-        "description": "The planned enabled-set delta for entering single-module focus mode.\n\nMirrors the profile-switch diff: ``disable``/``cascade_disable`` are what\nswitches off, ``cascade_reasons`` maps each module of the cascade to the\nmodule it requires that goes away (``warnings`` says the same as English\ntext with technical names), and ``final_enabled_modules`` is the enabled\nset the mode settles on."
+        "description": "The planned change of the enabled set for entering single-module focus mode.\n\n``cascade_reasons`` maps each module of the cascade to the module it requires that\ngoes away (``warnings`` says the same as English text with technical names).\n``final_enabled_modules`` is the enabled set the mode settles on."
       },
       "FocusModeRequest": {
         "properties": {
@@ -68954,7 +68954,7 @@
           "left_behind"
         ],
         "title": "GrocyFileAnalysis",
-        "description": "What a Grocy database file holds, read before anything is written.\n\nThe step before the move shows it: how much comes across, which\nlocations, categories and suppliers the move would found, what an earlier\nrun already brought, and what stays behind. ``currency`` is the\norganization's: Grocy keeps its own outside the file, so prices are read\nin this one. ``steps`` is what the move's progress counts \u2014 every batch,\nand every product without stock."
+        "description": "What a Grocy database file holds, read before anything is written.\n\n``already_imported`` is what an earlier run brought; the ``new_`` lists name what\nthe move would create. ``currency`` is the organization's: Grocy keeps its own\noutside the file, so prices are read in this one. ``steps`` is what the move's\nprogress counts: every batch, and every product without stock."
       },
       "HTTPValidationError": {
         "properties": {
@@ -72034,7 +72034,7 @@
           "email"
         ],
         "title": "InvitationCodeRequest",
-        "description": "Who the code is for, and what the account redeeming it becomes.\n\n``role`` is the built-in base level; ``role_id`` optionally names an\norg-scoped custom role the join assigns on top of it. ``email`` is the\naddress the code is bound to \u2014 only an account with that address can\nredeem it. It is required: the join holds a code to one address only when\nthe code carries one, so a code minted without it opened for whoever held\nthe link, while the screen and the user guide promised a personal\ninvitation."
+        "description": "Who the code is for, and what the account redeeming it becomes.\n\n``role`` is the built-in base level; ``role_id`` optionally names an org-scoped\ncustom role the join assigns on top of it. ``email`` is the address the code is\nbound to: only an account with that address can redeem it. It is required, because a\ncode without an address opens for whoever holds the link."
       },
       "InvitationCodeResponse": {
         "properties": {
@@ -73281,7 +73281,7 @@
           "unpriced_count"
         ],
         "title": "ItemAggregates",
-        "description": "Totals over the whole filtered set, for the list footer.\n\nThe list paginates server-side, so its sums cannot come from the rows on\nscreen. ``weight`` is the ADR-015 derived line weight summed.\n``total_volume`` is the same derivation's volume, in litres, summed\napart from the kilograms \u2014 a litre is not a kilogram, and one figure\nlabelled kilograms read 2 l of milk as 2 kg. A line counted in a volume\nunit lands in ``total_volume``, by the rule ``Item.total_weight_unit``\napplies per row. ``value`` is read where the statistics read it: from\nthe cost ledger, each record at its product's layer-average rate, where\nthe organization keeps one; from the price on each record where it does\nnot. ``value_source`` says which, and ``unpriced_count`` how many of\nthe counted rows the sum had nothing to price with. Rows without a\nweight count toward ``count`` only.\n\nThe ledger answer exists only for the whole organization: its layers\nknow products, not shelves, so a filtered request gets ``total_value``\nNone and ``value_source`` ``not_available_under_filter`` \u2014 no figure,\nrather than one priced at rates the other shelves earned. A filter on\na records-valued organization still gets its number, because there the\nprice sits on the very rows the filter keeps."
+        "description": "Totals over the whole filtered set, for the list footer.\n\n``total_weight`` is in kilograms. A line counted in a volume unit adds litres to\n``total_volume`` instead, by the rule of ``Item.total_weight_unit``. A row without a\nweight adds to neither.\n\n``value_source`` says where ``total_value`` comes from: the cost ledger, each record\nat its product's layer-average rate, where the organization keeps one; otherwise the\nprice on each record. ``unpriced_count`` is how many rows had nothing to price them\nwith. The ledger knows products, not locations, so for a filtered request it answers\n``total_value`` null and ``value_source`` ``not_available_under_filter``; a value\nread from record prices is given under a filter too."
       },
       "ItemAttachmentSchema": {
         "properties": {
@@ -73348,8 +73348,7 @@
           "item_ids",
           "update_data"
         ],
-        "title": "ItemBulkUpdate",
-        "description": "Schema for bulk update operations."
+        "title": "ItemBulkUpdate"
       },
       "ItemConsumeRequest": {
         "properties": {
@@ -73843,7 +73842,7 @@
           "processed"
         ],
         "title": "ItemExportJobResponse",
-        "description": "An export that runs on in the background, and how far it has got.\n\nA sheet too long for one request is answered with this (HTTP 202) and\nread again at ``GET /items/export/jobs/{id}`` until ``status`` is\n``done`` \u2014 the workbook is then at ``GET /items/export/jobs/{id}/file``\nfor a day \u2014 or ``failed``, with ``error`` saying why. ``processed``\ncounts towards ``total``, the records the sheet holds."
+        "description": "An export running in the background, and how far it has got.\n\nA sheet too long for one request is answered with this (HTTP 202). Read it again at\n``GET /items/export/jobs/{id}`` until ``status`` is ``done`` (the workbook is at\n``GET /items/export/jobs/{id}/file`` for a day) or ``failed`` (``error`` says why).\n``total`` counts the records the sheet holds."
       },
       "ItemHistorySchema": {
         "properties": {
@@ -73947,8 +73946,7 @@
           "changes",
           "created_at"
         ],
-        "title": "ItemHistorySchema",
-        "description": "Schema for item history entry"
+        "title": "ItemHistorySchema"
       },
       "ItemImportCheckResponse": {
         "properties": {
@@ -74041,7 +74039,7 @@
           "processed"
         ],
         "title": "ItemImportJobResponse",
-        "description": "An import that runs on in the background, and how far it has got.\n\nA sheet too long for one request is answered with this (HTTP 202) and\nread again at ``GET /items/import/jobs/{id}`` until ``status`` is\n``done`` \u2014 ``result`` then holds what the synchronous answer would have \u2014\nor ``failed``, with ``error`` saying why."
+        "description": "An import running in the background, and how far it has got.\n\nA sheet too long for one request is answered with this (HTTP 202). Read it again at\n``GET /items/import/jobs/{id}`` until ``status`` is ``done`` (``result`` holds the\nsynchronous answer) or ``failed`` (``error`` says why)."
       },
       "ItemImportResponse": {
         "properties": {
@@ -74152,7 +74150,7 @@
           "failed"
         ],
         "title": "ItemImportResponse",
-        "description": "What one import did \u2014 including the org data it founded on the way.\n\nA sheet may name locations and categories the organization does not\nhave yet; with auto-create on, the importer founds them. Their names\ntravel back so the reader learns what the file added beside the\nproducts, instead of finding new tiles in the storage tree later.\n\n``updated`` and ``skipped`` count the rows that named stock the\norganization already had, under the mode the reader chose; a product\nwithout stock that is already here counts as skipped in every mode.\n``rows`` says of every row that was not refused what became of it and\nwhich product it was matched to; the refused ones are in ``errors``.\n\nA row of a sheet with a quantity column per location counts once for every\nlocation it puts stock into, in ``total`` as in ``imported``.\n\n``joined_existing`` counts the imported rows filed under a product that\nalready existed \u2014 by its barcode, or by its name and brand \u2014 and so added\nstock to it rather than making a new product. A product two rows of one\nsheet make together counts its second row here, and ``joined_earlier``\nsays how many of these joined a product the file itself made, not one the\norganization had before it.\n\nA Grocy database file answers in the same shape, its products and\nbatches standing for rows: ``skipped`` then counts what an earlier run of\nthe file already brought, ``created_suppliers`` the stores it founded,\nand ``left_behind`` what the file holds that the move did not bring. A\nsheet leaves both empty, and a move leaves ``rows`` empty."
+        "description": "What one import did, including the locations and categories it created.\n\n``updated`` and ``skipped`` count rows that named stock already here, under the mode\nchosen; a product without stock that is already here counts as skipped in every\nmode. ``rows`` says what became of each row that was not refused; ``errors`` holds\nthe refused ones. A row with a quantity column per location counts once for every\nlocation it puts stock into, in ``total`` as in ``imported``.\n\n``joined_existing`` counts the imported rows filed under a product that already\nexisted, by its barcode or by its name and brand. When two rows of one sheet make a\nproduct together, the second counts here, and ``joined_earlier`` says how many\njoined a product the file itself made.\n\nA Grocy database file answers in the same shape, its products and batches standing\nfor rows: ``skipped`` counts what an earlier run brought, ``created_suppliers`` the\nstores it created, ``left_behind`` what the move did not bring, and ``rows`` stays\nempty. A sheet leaves ``created_suppliers`` and ``left_behind`` empty."
       },
       "ItemListResponse": {
         "properties": {
@@ -74194,7 +74192,7 @@
           "total"
         ],
         "title": "ItemListResponse",
-        "description": "Paginated response for the items list endpoint.\n\nConcrete specialisation of PaginatedResponse[ItemListRow] \u2014 provides a stable\nnamed type for OpenAPI schema generation and frontend TypeScript codegen.\nDefaults maintained for backward compatibility."
+        "description": "A page of the items list.\n\nA named type, so the OpenAPI schema and the generated client stay stable."
       },
       "ItemListRow": {
         "properties": {
@@ -74721,7 +74719,7 @@
           "quantity"
         ],
         "title": "ItemQuantityAdd",
-        "description": "A step added to a record's quantity, not the figure it ends at.\n\nThe door adds it to the number read under the record's lock, so two\nhands adding one each to the same record leave it two higher \u2014 the\ncounterpart of ``ItemConsumeRequest``, which takes a step off."
+        "description": "A step added to a record's quantity, not the figure it ends at.\n\nIt is added to the number read under the record's lock, so two people adding one\neach leave it two higher."
       },
       "ItemQuantityUpdate": {
         "properties": {
@@ -76213,7 +76211,7 @@
           "codes"
         ],
         "title": "LabelFromCodesRequest",
-        "description": "Create labels with explicit short_codes (e.g. equipment serials).\n\nUniqueness is enforced per organization; a short_code already used in the\norg (or duplicated within this request) is rejected with 409."
+        "description": "Create labels with explicit short codes (such as equipment serials).\n\nA code already used in the organization, or repeated in the request, is refused with\n409."
       },
       "LabelIngredient": {
         "properties": {
@@ -76855,7 +76853,7 @@
           "action"
         ],
         "title": "LabelScanResponse",
-        "description": "The scan endpoint's published answer.\n\nSame fields as the contract the providers build (``LabelScanDTO``); the\nsubclass keeps the component name this API has always published."
+        "description": "The scan endpoint's published answer: ``LabelScanDTO`` under the component name\nthis API has always published."
       },
       "LabelUnassignResponse": {
         "properties": {
@@ -78236,7 +78234,7 @@
           "logo_url"
         ],
         "title": "LogoUploadResponse",
-        "description": "The stored org-scoped path of the uploaded logo.\n\nServed back to the browser as ``/uploads/{logo_url}``; read server-side\nby the PDF service for embedding."
+        "description": "The stored org-scoped path of the uploaded logo.\n\nThe browser reads it at ``/uploads/{logo_url}``, the PDF service from storage."
       },
       "LogoutResponse": {
         "properties": {
@@ -78416,7 +78414,7 @@
           "reason"
         ],
         "title": "LotStatusUpdate",
-        "description": "Where the batch stands, and what the person was told.\n\nThe reason is required, for releases as much as for holds. Both halves\nof that were argued: releasing a batch is a decision somebody will be\nasked about, and one rule is easier to keep than a table of which\ntransitions need explaining. The friction is a sentence of typing, and\nit buys the one thing a status alone cannot say \u2014 why.\n\nEnforced here rather than in the service, because the module paths\n(``quarantine_lot_async`` / ``release_lot_async``) are code acting on a\nrule, not a person making a call, and have nobody to ask."
+        "description": "Where the batch stands, and what the person was told.\n\nThe reason is required for releases as well as for holds: releasing a batch is a\ndecision somebody will be asked about.\n\nEnforced here rather than in the service, because the module paths\n(``quarantine_lot_async`` / ``release_lot_async``) are code acting on a rule and\nhave nobody to ask."
       },
       "LotTraceDTO": {
         "properties": {
@@ -79985,7 +79983,7 @@
         },
         "type": "object",
         "title": "MemberRoleUpdate",
-        "description": "A built-in level (``role``) or an org-scoped custom role (``role_id``).\n\nExactly one of the two: a member carries either a level from\n``VALID_MEMBER_ROLES`` or one custom role \u2014 picking the enum clears the\ncustom links, picking a custom role replaces the previous one."
+        "description": "A built-in level (``role``) or an org-scoped custom role (``role_id``).\n\nExactly one of the two: a level from ``VALID_MEMBER_ROLES`` clears the custom role\nlinks, a custom role replaces the previous one."
       },
       "MessageIn": {
         "properties": {
@@ -83457,7 +83455,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "OrganizationAddress",
-        "description": "Structured issuer address.\n\n``country`` is deliberately absent: the organization already has its own\nISO column \u2014 duplicating it here would recreate the free-text drift the\npartner address migration removed."
+        "description": "Structured issuer address.\n\nNo ``country`` here: the organization has its own ISO column."
       },
       "OrganizationCreate": {
         "properties": {
@@ -89235,7 +89233,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "PartnerAddress",
-        "description": "Structured partner address accepted on create/update.\n\n``extra='forbid'`` rejects unknown keys so dead data never reaches the\nJSONB column. ``country`` is an ISO 3166-1 alpha-2 code (two uppercase\nletters); :class:`PartnerAddressOut` is the lenient read shape that\ntolerates legacy free-text country values already stored in the DB."
+        "description": "Structured partner address accepted on create/update.\n\nUnknown keys are refused, so dead data never reaches the JSONB column. ``country``\nis an ISO 3166-1 alpha-2 code. :class:`PartnerAddressOut` is the lenient read shape."
       },
       "PartnerAddressOut": {
         "properties": {
@@ -89287,7 +89285,7 @@
         "additionalProperties": true,
         "type": "object",
         "title": "PartnerAddressOut",
-        "description": "Lenient read shape for a partner address.\n\n``extra='allow'`` preserves unknown legacy keys instead of rejecting them,\nand ``country`` may be a free-text value (e.g. \"Polska\") written before the\nISO alpha-2 migration. The frontend renders such values as \"other: <value>\"."
+        "description": "Lenient read shape for a partner address.\n\nA stored row may hold unknown keys or a free-text ``country`` (e.g. \"Polska\"), which\nthe frontend renders as \"other: <value>\"."
       },
       "PartnerCreate": {
         "properties": {
@@ -89720,7 +89718,7 @@
           "updated_at"
         ],
         "title": "PartnerListItem",
-        "description": "List item with document collaboration stats.\n\nAggregated in ``partner_service.list_partners_async`` from the\n``documents`` table; zero-valued when no documents reference the partner."
+        "description": "List item with document statistics, zero when no document names the partner."
       },
       "PartnerPlace": {
         "properties": {
@@ -90938,7 +90936,7 @@
           "email_delivery_coverage"
         ],
         "title": "PasswordResetRequestOut",
-        "description": "What the reset-request endpoint can say without naming the account.\n\n``email_delivery_configured`` describes the installation, not the address,\nso it leaks nothing about who has an account here \u2014 and it is the\ndifference between \"check your inbox\" and a screen that waits for a letter\nnobody will send. ``email_delivery_coverage`` says whether that promise\nholds for every organization or only for some of them."
+        "description": "The reset-request answer, which never says whether the account exists.\n\nBoth delivery fields describe the installation, not the address.\n``email_delivery_configured`` tells \"check your inbox\" from waiting for a letter\nnobody will send; ``email_delivery_coverage`` says whether that holds for every\norganization or only some."
       },
       "PatchCookingHistoryRequest": {
         "properties": {
@@ -94087,7 +94085,7 @@
           "name"
         ],
         "title": "ProductTemplateCreate",
-        "description": "Request body for POST /items/product-templates.\n\nExtends ProductTemplateBase (which carries name/brand/barcode/sku and\nthe descriptive fields) with the metadata payload the underlying model\nsupports. Kept on the schema (not just the service signature) so the\nOpenAPI surface advertises it to the E2E seeding client."
+        "description": "Request body for POST /items/product-templates."
       },
       "ProductTemplateDTO": {
         "properties": {
@@ -94608,7 +94606,7 @@
           "has_used_up_records"
         ],
         "title": "ProductTemplateStockResponse",
-        "description": "How much of one product the organization has on its shelves.\n\nThe number a threshold is measured against, so the screen that sets\none can name it. That screen shows the product's total across its shelves,\nnever the quantity of the single record the reader has opened, so the two\nare not confused with a field governing the product as a whole."
+        "description": "How much of one product the organization has on its shelves.\n\nThe number a threshold is measured against: the product's total, not the quantity of\none record."
       },
       "ProductionAttachmentRead": {
         "properties": {
@@ -106599,7 +106597,7 @@
           "purpose_key"
         ],
         "title": "SetBindingRequest",
-        "description": "Request body for ``PUT /ai-connections/bindings``.\n\n``connection_id=None`` clears the binding \u2014 the UI offers an explicit\n\"not configured\" option in the purpose dropdown."
+        "description": "Request body for ``PUT /ai-connections/bindings``.\n\nA null ``connection_id`` clears the binding."
       },
       "SettingsIn": {
         "properties": {
@@ -106740,7 +106738,7 @@
           "preview_not_numbers"
         ],
         "title": "SheetAnalysisResponse",
-        "description": "What the mapping step is told about an uploaded sheet.\n\nHeaders alone were not enough. The reader chose a mapping without seeing\na single value, so a sheet with a shifted header row \u2014 or one pandas split\non the wrong delimiter \u2014 looked correctly mapped, and the mismatch only\nshowed up after the rows had been written."
+        "description": "What the mapping step is told about an uploaded sheet.\n\nThe preview shows a shifted header row or a wrong delimiter before any row is\nwritten."
       },
       "ShelfClose": {
         "properties": {
@@ -111492,7 +111490,7 @@
         },
         "type": "object",
         "title": "StorageArchiveRequest",
-        "description": "\u00abMove content and close\u00bb payload.\n\n``move_items_to`` is required when the location itself still holds\nitems; the archive then relocates them in the same operation. The\nlocations inside stay active and keep their own stock."
+        "description": "Body of the request to move a location's content and close it.\n\n``move_items_to`` is required when the location itself holds items; they are\nrelocated in the same operation. The locations inside stay active and keep their own\nstock."
       },
       "StorageCodeChange": {
         "properties": {
@@ -111732,7 +111730,7 @@
           "steps"
         ],
         "title": "StorageHierarchyCreate",
-        "description": "Atomically create a chain of locations of any length (ADR-018).\n\n``steps`` walks downwards from ``parent_id``; every field below it\ndescribes the **last** step, which is the location the caller is really\ncreating. Finishing higher up is a shorter chain, not a null name."
+        "description": "Atomically create a chain of locations of any length (ADR-018).\n\n``steps`` walks downwards from ``parent_id``; every field below it describes the\nlast step. To finish higher up, send a shorter chain, not a null name."
       },
       "StorageHierarchyStep": {
         "properties": {
@@ -114219,7 +114217,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "TestConnectionRequest",
-        "description": "Request body for ``POST /ai-connections/test``.\n\nEither pass ``connection_id`` (test an existing row, in which case the\nstored cipher is used) OR the inline fields (test a draft before saving,\nin which case ``api_key`` is plaintext). The router validates that one\nof the two modes is present."
+        "description": "Request body for ``POST /ai-connections/test``.\n\nEither ``connection_id`` (an existing connection, tested with its stored key) or the\ninline fields (a draft, with ``api_key`` in plaintext); the router checks that one\nof the two is present."
       },
       "TestEmailResponse": {
         "properties": {
@@ -114446,7 +114444,7 @@
           "access_token"
         ],
         "title": "Token",
-        "description": "Login/refresh response.\n\nThe refresh token is deliberately absent: it lives in the HttpOnly\n``refresh_token`` cookie only, out of reach of page scripts."
+        "description": "Login/refresh response.\n\nThe refresh token is only in the HttpOnly ``refresh_token`` cookie, out of reach of\npage scripts."
       },
       "UndoPickRequest": {
         "properties": {
@@ -115163,7 +115161,7 @@
           "name"
         ],
         "title": "UomInfo",
-        "description": "Compact UoM representation for embedding in other schemas.\n\nSame fields as the contract ``UomInfoDTO``; the subclass keeps the\ncomponent name this API has always published."
+        "description": "Compact unit for embedding in other schemas.\n\n``UomInfoDTO`` under the component name this API has always published."
       },
       "UomInfoDTO": {
         "properties": {

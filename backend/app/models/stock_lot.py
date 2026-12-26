@@ -27,14 +27,9 @@ if TYPE_CHECKING:
 
 
 class StockLot(Base):
-    """
-    Production lot or serial number tracking.
+    """A batch of products sharing the same origin.
 
-    A lot represents a batch of products sharing the same origin.
-    When ``is_serial`` is True the lot represents a single unique item
-    (serial-number tracking).
-
-    ``organization_id`` is always set — every lot belongs to a tenant.
+    With ``is_serial`` it is a single unique item, tracked by its serial number.
     """
 
     __tablename__ = 'stock_lots'
@@ -68,34 +63,24 @@ class StockLot(Base):
 
     @property
     def effective_status(self) -> str:
-        """The state the batch is really in, read against the server's day.
+        """The state the batch is really in, read against the server's UTC day.
 
-        A caller that knows the organization's day uses
-        :meth:`effective_status_at` instead; this property is the fallback
-        for a row read outside a request, where there is no organization
-        clock to ask.
+        The fallback for a row read outside a request, where there is no organization
+        clock; a caller that knows the organization's day uses
+        :meth:`effective_status_at`.
 
-        ``status`` is what somebody decided; the expiry date is a fact that
-        needs no deciding, and nothing in the system ever turned it into
-        one — ``LotStatus.EXPIRED`` existed and no code path wrote it, so
-        the tab was empty and the picking gate, which reads the status, let
-        a month-old batch through.
-
-        A decision outranks the date: a batch withdrawn on a supplier's
-        notice stays recalled after its date passes, because "recalled"
-        answers a question "expired" does not. The SQL twin of this rule is
-        :func:`effective_status_expression` — change both or neither.
+        ``status`` is what somebody decided. Expiry is read off the dates, since no code
+        writes ``LotStatus.EXPIRED``. A decision outranks the date: a recalled batch
+        stays recalled after it. :func:`effective_status_expression` is the SQL twin of
+        this rule: change both or neither.
         """
         return self.effective_status_at(datetime.now(UTC).date())
 
     def effective_status_at(self, today: date) -> str:
         """The same state, with *today* being the organization's day.
 
-        A lot keeps until the end of its date, so it is expired only once
-        the organization's day has moved past it. Read against the server's
-        UTC day, a batch in New York expired at seven in the evening on the
-        day it was still good, and one in Auckland kept an hour into the day
-        it was not.
+        A lot keeps until the end of its date where the organization is; against the
+        server's UTC day it would expire hours early or late.
         """
         if self.status != LotStatus.ACTIVE:
             return self.status
@@ -108,12 +93,10 @@ class StockLot(Base):
     def status_reason(self) -> str | None:
         """Why the batch is in the state it is in, if anybody said.
 
-        Read off the last entry of ``meta_data['status_history']``, and only
-        when that entry is about the state the batch is actually in: the
-        module paths (``quarantine_lot_async`` / ``release_lot_async``)
-        change the status without appending, so the newest entry can describe
-        a state the batch has since left. A stale explanation beside a
-        current status is worse than none.
+        Read off the last entry of ``meta_data['status_history']``, and only when that
+        entry is about the current state: ``quarantine_lot_async`` and
+        ``release_lot_async`` change the status without appending, so it can describe a
+        state the batch has left.
         """
         meta = self.meta_data or {}
         history = meta.get('status_history') or []
@@ -140,15 +123,9 @@ class StockLot(Base):
 
 
 def effective_status_expression(today: date | None = None) -> ColumnElement[Any]:
-    """SQL twin of :meth:`StockLot.effective_status_at`.
+    """SQL twin of :meth:`StockLot.effective_status_at`, to filter and count on.
 
-    Written as an expression rather than computed per row so that the batch
-    list can both filter and count on it — a status the page can show but
-    not narrow to is the empty tab all over again.
-
-    *today* is the organization's day, for a caller that knows it. Left
-    unset, the expression reads the server's day, the same fallback the
-    property keeps for a row read outside a request.
+    *today* is the organization's day; left unset, the expression reads the server's.
     """
     earliest = func.least(
         func.coalesce(StockLot.use_by_date, StockLot.expiry_date),

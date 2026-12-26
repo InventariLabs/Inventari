@@ -1,12 +1,8 @@
-"""
-POST /onboarding/setup — applies a product profile to an organisation.
+"""POST /onboarding/setup — applies a product profile to an organisation during
+first-run onboarding.
 
-Triggered once during first-run onboarding. Sets active_profile_id and
-onboarding_completed on the organisation, seeds default data, and enables
-the modules defined in the profile.
-
-POST /onboarding/switch-profile — admin-only endpoint that switches an
-already-onboarded organisation to a different product profile.
+POST /onboarding/switch-profile — admin-only; switches an already-onboarded organisation
+to a different product profile.
 """
 
 from typing import TYPE_CHECKING
@@ -58,33 +54,28 @@ router = APIRouter()
 
 class OnboardingSetupRequest(BaseModel):
     profile_id: str
-    # Currency picked on the package-selection screen — stored on
-    # the organization so fleet valuation sums in the tenant's currency.
+    # Stored on the organization, so its values are summed in its currency.
     currency: str | None = Field(None, pattern=r'^[A-Z]{3}$')
-    # What the reader ticked on the second step. ``None`` means they
-    # skipped it, or the client predates it, and the profile's list stands.
+    # What the reader ticked on the second step. ``None`` means the step was skipped or
+    # the client does not send it: the profile's list stands.
     modules: list[str] | None = None
-    # The fourth choice beside the profiles: one module that is the whole
-    # application. ``profile_id`` then names the neutral base the mode sits on
-    # and is what Settings -> Workspace mode returns to when the mode is left.
+    # One module as the whole application. ``profile_id`` then names the neutral base
+    # the mode sits on, which Settings -> Workspace mode returns to when the mode is
+    # left.
     focus_module: str | None = Field(None, min_length=1, max_length=50)
-    # The zone the setup screen's browser reported, sent beside the currency
-    # so a fresh organization's day starts where its readers' does — expiry
-    # dates, inventory periods and reports all hang off it. ``None`` means the
-    # client predates the field, and the UTC column default stands.
+    # The zone the setup screen's browser reported. Expiry dates, inventory periods and
+    # reports hang off the organization's day. ``None`` keeps the UTC column default.
     timezone: str | None = Field(None, max_length=64)
-    # The name the founder gave the organization. ``None`` (or only spaces)
-    # keeps the name registration made from their own: invitations, outgoing
-    # mail and printed documents carry it, so it is asked for here rather than
-    # left to be found in Settings.
+    # The name the founder gave the organization, carried by invitations, outgoing mail
+    # and printed documents. ``None`` (or only spaces) keeps the name registration made
+    # from the founder's own.
     organization_name: str | None = Field(None, max_length=255)
-    # Where the organization sits. The country decides the standard tax rate
-    # and the partner tax-id rule its documents follow, so it is asked here
-    # rather than left to be found in Settings. ``None`` keeps it unset.
+    # The country decides the standard tax rate and the partner tax-id rule its
+    # documents follow. ``None`` keeps it unset.
     country: str | None = Field(None, max_length=2)
-    # The founder accepted the country's document preset (see
-    # ``GET /onboarding/country-preset``). It rides on top of the profile's
-    # own preset and never changes whether value tracking is on.
+    # The founder accepted the country's document preset (see ``GET
+    # /onboarding/country-preset``). It rides on top of the profile's own preset and
+    # never changes whether value tracking is on.
     use_country_preset: bool = False
 
     @field_validator('country', mode='before')
@@ -96,13 +87,10 @@ class OnboardingSetupRequest(BaseModel):
 def _setup_timezone(name: str | None) -> str | None:
     """The zone the setup screen's browser reported, if this server reads it.
 
-    The name is a hint, not an instruction: it comes from a browser whose
-    tzdb may be newer than the server's, and onboarding is the one step that
-    must not stop with a refusal the reader has no answer for — a 422 here
-    strands them on the wizard. An unreadable name is dropped and the
-    organization keeps its UTC default, the degradation
-    ``org_timezone_async`` would perform on every read anyway. The same
-    answer ``stock_moves.client_timezone`` gives the export's zone hint.
+    The name is a hint from a browser whose tzdb may be newer than the server's, and a
+    422 here would strand the reader on the wizard. An unreadable name is dropped and
+    the organization keeps its UTC default. ``stock_moves.client_timezone`` treats the
+    export's zone hint the same way.
     """
     if not name:
         return None
@@ -135,9 +123,9 @@ class ProfileSwitchDiffResponse(BaseModel):
     final_enabled_modules: list[str]
     module_config_overwrite: list[str]
     warnings: list[str] = Field(default_factory=list)
-    #: The new profile numbers locations like shelves (``A-02-01``) where the
-    #: old one drew random codes. Nothing is renumbered by the switch: the
-    #: screen offers it, and the warehouse's Locations tab does it.
+    #: The new profile numbers locations like shelves (``A-02-01``) where the old one
+    #: drew random codes. The switch renumbers nothing: the screen offers it, and the
+    #: warehouse's Locations tab does it.
     offer_location_renumbering: bool = False
 
 
@@ -179,13 +167,11 @@ async def onboarding_setup(
     3. Enables the profile's default modules (running system_on_enable callbacks).
     4. Marks onboarding_completed = True and saves active_profile_id.
 
-    First run only: an organisation that already completed onboarding changes
-    profile through ``/switch-profile``, which plans the diff instead of
-    re-seeding and re-enabling blind; the request is answered with 409
-    ``ONBOARDING_ALREADY_COMPLETED``, with no exception. A one-module choice
-    is applied in the same transaction as the profile: when the module is
-    refused or its focus mode fails to start, the profile is rolled back with
-    it, onboarding stays open and the request can simply be repeated.
+    First run only: an organisation that already completed onboarding is answered with
+    409 ``ONBOARDING_ALREADY_COMPLETED`` and changes profile through
+    ``/switch-profile``. A one-module choice is applied in the same transaction as the
+    profile: when the module is refused or its focus mode fails to start, the profile is
+    rolled back with it, onboarding stays open and the request can be repeated.
     """
     require_org(current_user)
 
@@ -219,8 +205,8 @@ async def onboarding_setup(
 
     before_modules = list(organization.enabled_modules or [])
 
-    # A refused module must leave onboarding open, so the choice is checked
-    # before the profile is applied rather than undone after it.
+    # A refused module must leave onboarding open, so the choice is checked before the
+    # profile is applied.
     if focus_org is not None and focus_module:
         preview_focus_mode(organization=focus_org, focus_module=focus_module)
 
@@ -245,10 +231,9 @@ async def onboarding_setup(
             message=get_error_message('internal_error', get_current_lang()),
         ) from None
 
-    # The wizard decides the module set the organization runs with, so it
-    # writes an audit row, as the switch route does, and the counter moves with
-    # the modules. Here the "before" side is the set the organization was
-    # created with, which onboarding replaces wholesale.
+    # The wizard decides the module set the organization runs with, so it writes an
+    # audit row, as the switch route does. The "before" side is the set the organization
+    # was created with, which onboarding replaces wholesale.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=applied.id,
@@ -266,15 +251,14 @@ async def onboarding_setup(
         },
     )
     if focus_org is not None and focus_module:
-        # One change: the profile and the chosen module are committed together
-        # once focus mode has written both, and a failure on the way rolls both
-        # back. Committing
-        # the profile first left the organization completed with no module
-        # chosen, and the normal entry then skipped onboarding for good.
+        # The profile and the chosen module are committed together once focus mode has
+        # written both. Committing the profile first could leave the organization
+        # completed with no module chosen, and the normal entry would then skip
+        # onboarding.
         return await _enter_chosen_module(db, focus_org, focus_module, current_user)
 
-    # Commit before clearing the module caches: cleared earlier, a concurrent
-    # read re-caches the old committed set for the full TTL.
+    # Commit before clearing the module caches: cleared earlier, a concurrent read
+    # re-caches the old committed set for the full TTL.
     await db.commit()
     await cache_delete(f'org:{applied.id}:modules')
     await invalidate_enabled_modules(applied.id)
@@ -289,10 +273,9 @@ async def _enter_chosen_module(
 ) -> OrganizationDTO:
     """Enter focus mode on top of the profile applied in this transaction.
 
-    The same service Settings -> Workspace mode calls, so leaving the mode
-    restores the snapshot taken here and ``active_profile_id`` is untouched.
-    Nothing is committed before this runs: any refusal or failure rolls the
-    profile back with it, so onboarding stays open for a retry.
+    The same service Settings -> Workspace mode calls, so leaving the mode restores the
+    snapshot taken here and ``active_profile_id`` is untouched. Nothing is committed
+    before this runs: any refusal or failure rolls the profile back with it.
     """
     try:
         await enter_focus_mode(
@@ -377,8 +360,7 @@ async def switch_profile(
             profile=profile,
             user=current_user,
         )
-        # A profile switch enables and disables modules across the whole
-        # organization, and the log recorded none of it.
+        # A profile switch enables and disables modules across the whole organization.
         await core_api.audit_log.log_action_async(
             db,
             organization_id=organization.id,
@@ -396,9 +378,8 @@ async def switch_profile(
                 },
             },
         )
-        # The apply mutates ``organization`` in place; the response DTO
-        # reads the deferred columns, so they are loaded here — the list
-        # lives on the model, next to the columns it names.
+        # The response DTO reads the deferred columns, so they are loaded here; the
+        # model lists them.
         await db.refresh(
             organization, list(core_api.organizations.deferred_dto_columns)
         )

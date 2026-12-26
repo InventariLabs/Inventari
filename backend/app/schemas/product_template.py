@@ -22,8 +22,8 @@ class ProductTemplateLookupResult(BaseModel):
     sku: str | None = None
     uom_id: UUID | None
     uom_symbol: str | None
-    #: The unit's own name (`kilogram`), so a form can show which unit the
-    #: record will land with without resolving a second catalogue itself.
+    #: The unit's own name (`kilogram`), so a form can show the unit without looking it
+    #: up.
     uom_name: str | None = None
     image_url: str | None
     description: str | None
@@ -38,16 +38,14 @@ class ProductTemplateLookupResult(BaseModel):
 class ProductTemplateStockResponse(BaseModel):
     """How much of one product the organization has on its shelves.
 
-    The number a threshold is measured against, so the screen that sets
-    one can name it. That screen shows the product's total across its shelves,
-    never the quantity of the single record the reader has opened, so the two
-    are not confused with a field governing the product as a whole.
+    The number a threshold is measured against: the product's total, not the quantity of
+    one record.
     """
 
     product_template_id: UUID
-    #: Summed over internal locations only — stock in a customer or
-    #: production location has left the shelf, which is the same rule the
-    #: dashboard tile and the purchasing engine read.
+    #: Summed over internal locations only, the rule the dashboard tile and the
+    #: purchasing engine read: stock in a customer or production location has left the
+    #: shelf.
     total_quantity: Decimal
     uom_symbol: str | None = None
     #: Whether the organization ever put the product anywhere. One that has no
@@ -71,10 +69,8 @@ class GeneratedProductCode(BaseModel):
 
 
 class ProductTemplateBase(BaseModel):
-    #: Every string bound here mirrors the column it lands in — the model's
-    #: ``String(n)``. Without one, a longer value sailed past validation and
-    #: the driver refused it at insert with a truncation error the caller
-    #: read as a 500; a bound turns the same request into a translated 422.
+    #: Every string bound here mirrors its column's ``String(n)``, so a longer value is
+    #: a translated 422 instead of the driver's truncation error (a 500).
     name: str = Field(max_length=255)
     brand: str | None = Field(None, max_length=255)
     barcode: str | None = Field(None, max_length=50)
@@ -112,13 +108,7 @@ class ProductTemplateBase(BaseModel):
 
 
 class ProductTemplateCreate(ProductTemplateBase):
-    """Request body for POST /items/product-templates.
-
-    Extends ProductTemplateBase (which carries name/brand/barcode/sku and
-    the descriptive fields) with the metadata payload the underlying model
-    supports. Kept on the schema (not just the service signature) so the
-    OpenAPI surface advertises it to the E2E seeding client.
-    """
+    """Request body for POST /items/product-templates."""
 
     meta_data: dict[str, Any] | None = None
     # Bounded here and not on the base, which the response inherits.
@@ -164,9 +154,8 @@ class ProductTemplate(ProductTemplateBase):
     organization_id: UUID | None = None
     # Module-owned enrichment data (namespaced per module, e.g. meta_data['nutrition']).
     meta_data: dict[str, Any] | None = None
-    # This organization's AVCO rate. Not a column: it is filled per request
-    # from the caller's own valuation layers: a global template row is shared with
-    # every organization, so the figure cannot live on it.
+    # This organization's AVCO rate, filled per request from the caller's own valuation
+    # layers. Not a column: a global template row is shared with every organization.
     current_valuation_rate: float | None = None
     #: The order this product's stock leaves in; None reads as FIFO. Written
     #: through the item payload, like the threshold (ADR-015).

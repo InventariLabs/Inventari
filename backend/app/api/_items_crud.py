@@ -56,13 +56,10 @@ from app.services.items._query_special import (
 
 router = APIRouter()
 
-#: The equipment register's asset card (linked from the list and from
-#: assignment history) opens a record by id through this Core read; the
-#: register's own read admits that card, archived or not. The same names bound
-#: the answer: a holder of the module's read opens the module's records only,
-#: and a product outside them is 404 — the card is one record, not a second
-#: door to the whole product list. Changing or deleting a record keeps the
-#: Core write keys.
+#: The equipment register's asset card opens a record, archived or not, by id through
+#: this Core read, so the register's read admits it. The same names bound the answer: a
+#: holder of the module's read opens that module's records only, and any other product
+#: is a 404. Changing or deleting a record keeps the Core write keys.
 _MODULE_READS = ('equipment:read',)
 _READS_ONE_ITEM = require_any_permission(SystemPermission.ITEMS_READ, *_MODULE_READS)
 
@@ -117,13 +114,11 @@ async def update_item(
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
 ) -> Any:
     """Update product; the answer's ETag is the version the next edit names."""
-    # A request carrying a quantity is a read-modify-write: the service
-    # computes ``delta = new - old`` from what is read here, so two edits in
-    # flight both measured against the same stale ``old`` and left the
-    # record's cache and the stock it stands for at two different numbers.
-    # An edit naming the copy it was made on is compared with the version
-    # read here, so it takes the same lock: nobody can move the record
-    # between that comparison and the write.
+    # An edit with a quantity is a read-modify-write (``delta = new - old``), so the
+    # record is locked: two edits measured against the same stale ``old`` would leave
+    # the record and the stock it stands for at different numbers. An edit naming its
+    # copy takes the same lock, so nobody moves the record between the version
+    # comparison and the write.
     item = await get_item_or_404_async(
         db,
         item_id,
@@ -160,9 +155,8 @@ async def delete_item(
     try:
         await delete_item_service(db, item, current_user, reason=reason, notes=notes)
     except InterceptorError as exc:
-        # an interceptor rejecting the delete is a state conflict
-        # (e.g. asset still checked out), not a request-validation error —
-        # 409 with the interceptor's code, same shape as the retire path.
+        # A veto is a state conflict (e.g. the asset is still checked out), so 409 with
+        # the interceptor's code, as on the retire path.
         raise AppException(
             status_code=status.HTTP_409_CONFLICT,
             code=exc.error_code or 'INTERCEPTOR_ERROR',
@@ -198,17 +192,16 @@ async def purge_item(
     try:
         await purge_item_service(db, item, current_user, reason=reason)
     except PermissionError as exc:
-        # the organization disabled permanent deletion — 403 with an
-        # explicit code, independent of the caller's permissions.
+        # The organization disabled permanent deletion: 403 with an explicit code,
+        # whatever the caller's permissions.
         raise AppException(
             status_code=status.HTTP_403_FORBIDDEN,
             code='PURGE_DISABLED',
             message=str(exc),
         ) from exc
     except InterceptorError as exc:
-        # a module vetoed the purge (posted document lines, stock-take
-        # evidence, ...). 409 with the structured blocker list from the
-        # interceptor's details — same envelope family as the delete path.
+        # A module vetoed the purge (posted document lines, stock-take evidence, ...):
+        # 409 with the blocker list from the interceptor's details.
         raise ConflictException(
             code=exc.error_code or 'PURGE_BLOCKED',
             message=exc.message,

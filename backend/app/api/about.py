@@ -1,9 +1,7 @@
 """The instance's legal notices, for the in-app About screen.
 
-AGPL-3.0 §5(d) asks an interactive interface to show them, §13 asks a
-modified version served over a network to offer its source. The version and
-the licence come from ``pyproject.toml``, the source link from the
-instance's configuration.
+AGPL-3.0 §5(d) asks an interactive interface to show them, §13 asks a modified version
+served over a network to offer its source.
 """
 
 from fastapi import APIRouter, Depends

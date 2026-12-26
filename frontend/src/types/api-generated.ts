@@ -135,10 +135,7 @@ export interface paths {
          * Create Connection
          * @description Create a new connection.
          *
-         *     Returns 409 on the unique-constraint violation
-         *     (uq_ai_connections_org_name). The error wraps the violation
-         *     raised by :class:`AiConnectionService.create` so that callers
-         *     see a domain-shape error, not a raw SQLAlchemy message.
+         *     Returns 409 when the organization already has a connection of that name.
          */
         post: operations["create_connection_api_v1_ai_connections_post"];
         delete?: never;
@@ -202,19 +199,14 @@ export interface paths {
          * Test Connection Endpoint
          * @description Test a connection: credentials first, then the output contract.
          *
-         *     Accepts either an existing ``connection_id`` (uses the stored cipher)
-         *     OR an inline draft (``provider`` + ``api_key`` + ``api_base_url`` +
-         *     ``model_name`` + ``capabilities``) so the UI can test BEFORE saving.
+         *     Accepts either an existing ``connection_id`` (uses the stored key) or an inline
+         *     draft (``provider`` + ``api_key`` + ``api_base_url`` + ``model_name`` +
+         *     ``capabilities``), so it can be tested before saving.
          *
-         *     400 means the provider never answered — wrong key, wrong URL, unreachable
-         *     host. 200 with ``contract.ok == false`` means it answered and the model
-         *     could not deliver the agreed shape; the two are different problems with
-         *     different fixes, so they get different outcomes. 429 means the
-         *     organization has spent the AI budget this test would draw on — it is a
-         *     billed call, so the ceiling gates it before anything is sent.
-         *
-         *     Declared BEFORE ``/{conn_id}`` so the parameterised routes don't
-         *     swallow the literal ``/test`` path.
+         *     400 means the provider never answered or refused: wrong key, wrong URL, unreachable
+         *     host. 200 with ``contract.ok == false`` means it answered and the model could not
+         *     deliver the agreed shape. 429 means the organization has spent its AI budget: the
+         *     test is a billed call, so nothing is sent.
          */
         post: operations["test_connection_endpoint_api_v1_ai_connections_test_post"];
         delete?: never;
@@ -232,26 +224,26 @@ export interface paths {
         };
         /**
          * Get Connection
-         * @description Read one — 404 on missing OR cross-tenant. The public API
-         *     refuses to leak existence across orgs, returning None which we
-         *     map to 404.
+         * @description Read one connection.
+         *
+         *     404 when it is missing or belongs to another organization: the two are not told
+         *     apart.
          */
         get: operations["get_connection_api_v1_ai_connections__conn_id__get"];
         /**
          * Update Connection
-         * @description PATCH-style update. ``api_key='**********'`` means leave the
-         *     existing cipher alone.
+         * @description Update the fields sent; the others stay as they are.
          *
-         *     Returns 409 when the rename collides with another connection in
-         *     the same org (uq_ai_connections_org_name) — same contract as
-         *     create, so the UI gets a domain error instead of a 500.
+         *     ``api_key='**********'`` leaves the stored key alone. Returns 409 when the new name
+         *     belongs to another connection of the same organization.
          */
         put: operations["update_connection_api_v1_ai_connections__conn_id__put"];
         post?: never;
         /**
          * Delete Connection
-         * @description Delete a connection. 409 when the row is still bound to any
-         *     declared purpose (caller must detach the binding first).
+         * @description Delete a connection.
+         *
+         *     409 while it is still bound to a purpose: detach the binding first.
          */
         delete: operations["delete_connection_api_v1_ai_connections__conn_id__delete"];
         options?: never;
@@ -276,10 +268,8 @@ export interface paths {
          * Create Announcement
          * @description Superuser-only: Create a new installation-wide announcement.
          *
-         *     Announcements carry no ``organization_id`` — one row is read by every
-         *     organisation on the installation. An organisation admin writing one would
-         *     be writing into their neighbours' shell, so the write belongs to whoever
-         *     owns the installation, not to whoever owns a tenant.
+         *     Every organization on the installation reads it, so an organization's own admin may
+         *     not write one.
          */
         post: operations["create_announcement_api_v1_announcements_post"];
         delete?: never;
@@ -846,9 +836,8 @@ export interface paths {
          * List Audit Log Members
          * @description The people a journal row can name.
          *
-         *     The filter is part of the journal's screen, so it asks the journal's own
-         *     authority rather than the organization read a team list needs: a custom
-         *     administration role opens the log, and its member filter answers.
+         *     Asks for the journal's own authority, not the organization read a team list needs,
+         *     so a custom administration role that opens the log can use its member filter.
          */
         get: operations["list_audit_log_members_api_v1_audit_log_members_get"];
         put?: never;
@@ -868,12 +857,8 @@ export interface paths {
         };
         /**
          * List Audit Target Types
-         * @description The kinds of thing this organization's log actually records.
-         *
-         *     The screen's filter listed three values typed by hand, two of them from
-         *     modules the profile does not install; the things that really changed had
-         *     no entry on it. Reading the log is the only way the filter cannot offer a
-         *     choice that matches nothing.
+         * @description The kinds of record this organization's log holds, so that a filter built on them
+         *     offers no choice that matches nothing.
          */
         get: operations["list_audit_target_types_api_v1_audit_log_target_types_get"];
         put?: never;
@@ -938,18 +923,11 @@ export interface paths {
          * @description User logout.
          *
          *     - Clears the ``refresh_token`` HttpOnly cookie.
-         *     - If a Bearer access token is present in the Authorization header, adds it
-         *       to the Redis blacklist so ``get_current_user`` rejects it immediately
-         *       (before JWT expiry).
-         *     - Revokes the whole session family, so everything else minted under the
-         *       same ``sid`` dies with it.
-         *
-         *     That last one is what makes the button mean what it says. Blacklisting the
-         *     two tokens in the request left every sibling of the session answering: the
-         *     access token an earlier rotation handed out is still inside its half-hour,
-         *     and the revoked refresh cookie was even forgiven by the rotation grace
-         *     window, which cannot tell a deliberate logout from a double-mount race.
-         *     The family marker can, and every path now reads it.
+         *     - Adds the Bearer access token, when one is sent, to the Redis blacklist, so
+         *       it is refused before it expires.
+         *     - Revokes the whole session family: everything else minted under the same
+         *       ``sid`` dies with it, which blacklisting the two tokens of this request
+         *       does not do.
          */
         post: operations["logout_api_v1_auth_logout_post"];
         delete?: never;
@@ -969,13 +947,9 @@ export interface paths {
          * Get Me
          * @description Fetches currently logged in user's profile, with their permissions.
          *
-         *     The permission set is what makes frontend gating possible at all: without
-         *     it ``useHasPermission`` had nothing to check and fell back to "admin or
-         *     nothing", so every non-admin saw a UI gated purely by role.
-         *
-         *     Admins are sent the full catalog rather than their (usually empty) grants,
-         *     matching the backend bypass in ``UserContextDTO.has_permission`` — a UI
-         *     that hid actions the API would happily perform would be lying.
+         *     Admins get the full catalogue rather than their (usually empty) grants, matching the
+         *     backend bypass in ``UserContextDTO.has_permission``: the UI gates its actions by
+         *     this list.
          */
         get: operations["get_me_api_v1_auth_me_get"];
         put?: never;
@@ -1023,8 +997,7 @@ export interface paths {
          * Check Password Reset Token
          * @description Say whether a reset link can still be used, without using it.
          *
-         *     The reset page asks this on arrival; a link from an old e-mail is the
-         *     usual way to land there with a token that is spent or expired.
+         *     The reset page asks this on arrival, to catch a link that is spent or expired.
          */
         post: operations["check_password_reset_token_api_v1_auth_password_reset_check_post"];
         delete?: never;
@@ -1064,8 +1037,10 @@ export interface paths {
         put?: never;
         /**
          * Request Password Reset
-         * @description Accept a password-reset request. Always returns 202 to avoid leaking
-         *     whether the email matches an existing user.
+         * @description Accept a password-reset request.
+         *
+         *     Always returns 202, so the answer does not say whether the email matches an existing
+         *     user.
          */
         post: operations["request_password_reset_api_v1_auth_password_reset_request_post"];
         delete?: never;
@@ -1087,16 +1062,13 @@ export interface paths {
          * Refresh Token
          * @description Refresh JWT token using HttpOnly cookie.
          *
-         *     Implements refresh token rotation: the old refresh token is blacklisted
-         *     and a new one is issued. Reuse of a blacklisted refresh token triggers
-         *     revocation of the entire token family for that user, unless the reuse
-         *     occurs within a short grace window (concurrent requests from React
-         *     StrictMode double-mount, mobile reloads, or multi-tab scenarios).
+         *     Implements refresh token rotation: the old refresh token is blacklisted and a new
+         *     one is issued. Reuse of a blacklisted one revokes the entire token family for that
+         *     user, unless it occurs within a short grace window (concurrent requests from a React
+         *     StrictMode double-mount, mobile reloads or several tabs).
          *
-         *     A caller with no cookie at all is not refused: the boot probe asks this
-         *     on every load before a session exists and "no session" is its ordinary
-         *     answer, not an error. The refusal cases (unreadable, revoked, expired)
-         *     stay 401 — those are answers about a session that existed.
+         *     A caller with no cookie gets 204: the app asks on every load, before a session
+         *     exists. An unreadable, revoked or expired token is a 401.
          */
         post: operations["refresh_token_api_v1_auth_refresh_post"];
         delete?: never;
@@ -1118,16 +1090,13 @@ export interface paths {
          * Register
          * @description Register a user directly — bootstrap or invite only.
          *
-         *     Two callers are legitimate here, and the UI only ever produces those two:
-         *     the very first account on an empty installation, and someone holding a
-         *     valid invite code. Everyone else goes through ``/registration-request``,
-         *     which an operator approves.
+         *     Two callers are legitimate: the very first account on an empty installation, and
+         *     someone holding a valid invite code. Everyone else goes through
+         *     ``/registration-request``, which an operator approves.
          *
-         *     The gate runs before the address is looked up, so a caller without an
-         *     invite gets the same answer whether or not the address has an account —
-         *     otherwise this endpoint doubles as an oracle listing who is here. The 409
-         *     below is reachable only once the caller has proved they hold a valid
-         *     invite, which is not a position an anonymous prober is in.
+         *     The invite is checked before the address is looked up, so a caller without one gets
+         *     the same answer whether or not the address has an account. The 409 for a taken
+         *     address is reachable only with a valid invite.
          */
         post: operations["register_api_v1_auth_register_post"];
         delete?: never;
@@ -1167,9 +1136,8 @@ export interface paths {
          * Registration Link Info
          * @description Whose account an approval link finishes, so the form can show it.
          *
-         *     The caller holds the link the administrator handed them: the address and
-         *     name they gave in the request go back to them. An unknown or spent token
-         *     is the same bare 404 the invitation check gives.
+         *     Returns the address and name given in the request. An unknown or spent token is a
+         *     bare 404, as in the invitation check.
          */
         get: operations["registration_link_info_api_v1_auth_registration_link__token__get"];
         put?: never;
@@ -1193,11 +1161,9 @@ export interface paths {
          * Create Registration Request
          * @description Create a new registration request.
          *
-         *     Answers the same way whichever branch runs: this endpoint is
-         *        public and anonymous, so a 409 for a taken address — or a distinct message
-         *        for one that already has a request on file — would turn it into an oracle
-         *        telling an attacker which addresses hold accounts here. Password reset
-         *        follows the same rule.
+         *     Answers the same way whether or not the address already has an account or a request
+         *     on file: the endpoint is public, and a distinct answer would tell anyone which
+         *     addresses hold accounts here.
          */
         post: operations["create_registration_request_api_v1_auth_registration_request_post"];
         delete?: never;
@@ -1307,8 +1273,8 @@ export interface paths {
          * Rename Category Group Endpoint
          * @description Rename a category group in one go, or take it off its categories.
          *
-         *     Declared before ``/{category_id}`` so "groups" is read as this route and
-         *     not as a category id.
+         *     Declared before ``/{category_id}`` so "groups" is read as this route and not as a
+         *     category id.
          */
         patch: operations["rename_category_group_endpoint_api_v1_categories_groups_patch"];
         trace?: never;
@@ -2448,17 +2414,14 @@ export interface paths {
          * Create Item
          * @description Add product manually.
          *
-         *     ``unit_confirmed_over_template`` travels on the body (see ``ItemCreate``):
-         *     a unit that differs from the matched product template's is a deliberate
-         *     choice, and the request has to say so before the record is written.
+         *     ``unit_confirmed_over_template`` travels on the body (see ``ItemCreate``): a unit
+         *     that differs from the matched product template's is refused unless the request says
+         *     it was chosen on purpose.
          *
-         *     Refusals are answered by the canonical mapping: the item limit
-         *     (``QuotaExceededError``) in the same envelope the scan door gives it, and
-         *     nothing else that travels this chain as a ``PermissionError`` borrows the
-         *     limit's words.
+         *     The item limit is refused in the same envelope the scan endpoint gives it.
          *
-         *     ``Idempotency-Key`` names the save: sent again, it is answered with the
-         *     record the first save made instead of a second one.
+         *     ``Idempotency-Key`` names the save: sent again, it is answered with the record the
+         *     first save made instead of a second one.
          */
         post: operations["create_item_api_v1_items_post"];
         delete?: never;
@@ -2478,10 +2441,10 @@ export interface paths {
          * Get Items Aggregates Endpoint
          * @description Totals over the whole filtered set, for the list footer.
          *
-         *     Takes the same filters as ``GET /items`` minus pagination and sorting, and
-         *     runs them through the same query builder — the sums cannot drift from the
-         *     rows the list shows. Registered on this router because ``/aggregates``
-         *     must resolve before the CRUD router's ``/{item_id}``.
+         *     Takes the same filters as ``GET /items`` minus pagination and sorting, and runs them
+         *     through the same query builder, so the sums match the rows the list shows.
+         *     Registered on this router because ``/aggregates`` must resolve before the CRUD
+         *     router's ``/{item_id}``.
          */
         get: operations["get_items_aggregates_endpoint_api_v1_items_aggregates_get"];
         put?: never;
@@ -2523,12 +2486,9 @@ export interface paths {
          * Get Attention Counts Endpoint
          * @description What needs attention, from one rule shared with the statistics screen.
          *
-         *     Expired and expiring-soon records plus short products — the numbers
-         *     the statistics overview reports, from the same service function. The
-         *     dashboard heading and the statistics health card read this one place,
-         *     so the two cannot disagree. ``exclude_module_contexts`` takes the same
-         *     records out of the count that it takes out of the item list, so the
-         *     heading matches the rows the list behind it can open.
+         *     Expired and expiring-soon records plus short products, from the function the
+         *     statistics overview uses. ``exclude_module_contexts`` leaves out the records the
+         *     item list leaves out with the same flag.
          */
         get: operations["get_attention_counts_endpoint_api_v1_items_attention_counts_get"];
         put?: never;
@@ -2630,19 +2590,14 @@ export interface paths {
          * Export Items Xlsx
          * @description Export the rows the list shows for the same filters, as a workbook.
          *
-         *     Takes the filters of ``GET /items`` minus pagination and sorting and runs
-         *     them through the same query builder, so the sheet downloaded from under
-         *     "Showing 1–50 of 102" holds those 102 rows. Feature-module columns (e.g.
-         *     equipment's "Assigned To") come from the export-enricher registry — Core
-         *     never imports a module directly.
+         *     Takes the filters of ``GET /items`` minus pagination and sorting and runs them
+         *     through the same query builder. Feature-module columns (e.g. equipment's "Assigned
+         *     To") come from the export-enricher registry.
          *
-         *     A sheet of more than ``INLINE_ROW_LIMIT`` records takes longer than a
-         *     phone or a proxy waits, so it is answered at once with ``202`` and a job
-         *     (:class:`ItemExportJobResponse`) read at ``GET /items/export/jobs/{id}``;
-         *     its workbook is fetched from ``GET /items/export/jobs/{id}/file`` once
-         *     the job is done; a process of its own writes it, so the worker's other
-         *     requests do not wait for it. A shorter one is answered with the
-         *     workbook, written on a thread.
+         *     A sheet of more than ``INLINE_ROW_LIMIT`` records is answered at once with ``202``
+         *     and a job (:class:`ItemExportJobResponse`), read at ``GET /items/export/jobs/{id}``;
+         *     its workbook is fetched from ``GET /items/export/jobs/{id}/file`` once the job is
+         *     done. A shorter one is answered with the workbook.
          */
         get: operations["export_items_xlsx_api_v1_items_export_xlsx_get"];
         put?: never;
@@ -2686,22 +2641,19 @@ export interface paths {
          * Import Items
          * @description Imports items based on mapping.
          *
-         *     ``on_label_match`` says what a row does when its Position ID, Label Code,
-         *     SKU or barcode — or, without one, its name and brand — names stock the
-         *     organization already has: overwrite that record (the default), skip the
-         *     row, or add it anyway. Overwrite also sets the quantity column through a
-         *     stock correction movement.
+         *     ``on_label_match`` says what a row does when its Position ID, Label Code, SKU or
+         *     barcode — or, without one, its name and brand — names stock the organization already
+         *     has: overwrite that record (the default), skip the row, or add it anyway. Overwrite
+         *     also sets the quantity column through a stock correction movement.
          *
-         *     A sheet whose mapping names no quantity column (nor a ``stock_at:<place>``
-         *     column per location) adds products without stock; ``count_as_one`` asks
-         *     for a record of one per row instead. ``location_slash`` says whether a
-         *     "/" in a location cell divides the levels of a path or belongs to the name.
+         *     A sheet whose mapping names no quantity column (nor a ``stock_at:<place>`` column
+         *     per location) adds products without stock; ``count_as_one`` asks for a record of one
+         *     per row instead. ``location_slash`` says whether a "/" in a location cell divides
+         *     the levels of a path or belongs to the name.
          *
-         *     A sheet of more than ``INLINE_ROW_LIMIT`` rows takes minutes, longer than
-         *     a browser or a proxy waits, so it is answered at once with ``202`` and a
-         *     job (:class:`ItemImportJobResponse`) that is read at
-         *     ``GET /items/import/jobs/{id}``. A shorter one is imported inside the
-         *     request and answered with its result.
+         *     A sheet of more than ``INLINE_ROW_LIMIT`` rows is answered at once with ``202`` and
+         *     a job (:class:`ItemImportJobResponse`), read at ``GET /items/import/jobs/{id}``. A
+         *     shorter one is imported inside the request and answered with its result.
          */
         post: operations["import_items_api_v1_items_import_post"];
         delete?: never;
@@ -2723,9 +2675,7 @@ export interface paths {
          * Analyze Import File
          * @description Headers, the first rows and the row count of an XLSX/CSV upload.
          *
-         *     The preview travels with the headers because the mapping step shows it:
-         *     a mapping chosen against column names alone cannot be checked by the
-         *     person choosing it.
+         *     The preview is what lets the person choosing a column mapping check it.
          */
         post: operations["analyze_import_file_api_v1_items_import_analyze_post"];
         delete?: never;
@@ -2747,9 +2697,9 @@ export interface paths {
          * Check Import
          * @description What this import would do to stock that is already here.
          *
-         *     Nothing is written. The mapping step asks before the import runs: the rows
-         *     an 'add' import would count a second time, and, when ``on_label_match`` is
-         *     'overwrite', the quantities the import would replace.
+         *     Nothing is written. Counts the rows an 'add' import would count a second time and,
+         *     when ``on_label_match`` is 'overwrite', lists the quantities the import would
+         *     replace.
          */
         post: operations["check_import_api_v1_items_import_check_post"];
         delete?: never;
@@ -2771,16 +2721,15 @@ export interface paths {
          * Import Grocy File
          * @description Move in from Grocy: its locations, groups, stores, products and stock.
          *
-         *     The founding the file asks for — a location, a category, a supplier the
-         *     organization does not have — is the work the front doors gate by
-         *     permission, so an account short of one is refused before anything is
-         *     written, with every missing key named. A file of more than
-         *     ``INLINE_ROW_LIMIT`` steps (batches, and products without stock) is
-         *     answered with ``202`` and a job, as a long sheet is.
+         *     Founding a location, a category or a supplier the organization does not have needs
+         *     the permission its own endpoint asks for: an account short of one is refused before
+         *     anything is written, with every missing key named. A file of more than
+         *     ``INLINE_ROW_LIMIT`` steps (batches, and products without stock) is answered with
+         *     ``202`` and a job, as a long sheet is.
          *
-         *     ``category_matches_json`` maps a Grocy group's name to a category the
-         *     reader's screen recognised by the name it shows — a seeded category is
-         *     stored in English and shown in the reader's language.
+         *     ``category_matches_json`` maps a Grocy group's name to the id of an existing
+         *     category. The client matches them, because a seeded category is stored in English
+         *     and shown in the reader's language.
          */
         post: operations["import_grocy_file_api_v1_items_import_grocy_post"];
         delete?: never;
@@ -2802,9 +2751,8 @@ export interface paths {
          * Analyze Grocy File
          * @description What Grocy's database file (``data/grocy.db``) holds, before the move.
          *
-         *     Grocy writes no export, so a move reads its file. Nothing is written
-         *     here: the step before the move shows what comes across, what would be
-         *     founded, what an earlier run already brought, and what stays behind.
+         *     Nothing is written. Says what comes across, what would be founded, what an earlier
+         *     run already brought, and what stays behind.
          */
         post: operations["analyze_grocy_file_api_v1_items_import_grocy_analyze_post"];
         delete?: never;
@@ -2844,8 +2792,7 @@ export interface paths {
          * Search Product Templates
          * @description Search product templates by name (fuzzy ILIKE, org + global).
          *
-         *     Used by the recipe ingredient autocomplete — returns templates
-         *     ranked by relevance, never raising for empty results.
+         *     Ranked by relevance; no match is an empty list.
          */
         get: operations["search_product_templates_api_v1_items_product_templates_get"];
         put?: never;
@@ -2853,9 +2800,9 @@ export interface paths {
          * Create Product Template
          * @description Create a new ProductTemplate.
          *
-         *     Used by seed/test paths that need a template row before items can be
-         *     attached (an item without a template_id stands outside the stock
-         *     register — no group, no movement, no cost layer — until it gets one).
+         *     For seed/test paths that need a template before items are attached. An item without
+         *     a template stands outside the stock register (no group, no movement, no cost layer)
+         *     until it gets one.
          */
         post: operations["create_product_template_api_v1_items_product_templates_post"];
         delete?: never;
@@ -2875,9 +2822,8 @@ export interface paths {
          * Count Product Templates
          * @description Count templates the org can pick from (org-scoped + global).
          *
-         *        Lets the frontend answer "is the catalog empty" before a form opens —
-         *        the search endpoint needs a 2-char query, so an empty catalog was only
-         *     discoverable inside the picker.
+         *     Lets a form know the catalogue is empty before it opens: the search endpoint needs a
+         *     2-character query.
          */
         get: operations["count_product_templates_api_v1_items_product_templates_count_get"];
         put?: never;
@@ -2901,8 +2847,7 @@ export interface paths {
          * Generate Product Barcode
          * @description A fresh internal code for the product form's barcode field.
          *
-         *     Nothing is assigned here: the form fills the field and the product's save
-         *     writes it, so the same button serves a new product and an existing one.
+         *     Nothing is assigned here: the product's save writes the code.
          */
         post: operations["generate_product_barcode_api_v1_items_product_templates_generate_barcode_post"];
         delete?: never;
@@ -2922,15 +2867,13 @@ export interface paths {
          * Lookup Product Template
          * @description Look up a product template by barcode, SKU, or the name a form is typing.
          *
-         *     If sku is provided → lookup by SKU (case-insensitive, UPPER).
-         *     If barcode is provided → searches local ProductTemplate, then OFF if enabled.
-         *     If name (and optionally brand) is provided → the same matching the item
-         *     create path does, so a form can show the unit the record will land with
-         *     before it is saved instead of guessing a second answer.
+         *     ``sku`` is matched case-insensitively and wins over the others. ``barcode`` searches
+         *     the local templates, then Open Food Facts if enabled. ``name`` (and optionally
+         *     ``brand``) uses the matching of the item create path, so a form can show the unit
+         *     the record will land with before it is saved.
          *
-         *     A product the catalogue does not know answers ``null`` rather than 404:
-         *     it is the normal case for every new product, asked while its name is
-         *     typed, so it is an answer and not an error.
+         *     A product the catalogue does not know answers ``null`` rather than 404: it is the
+         *     normal case for a new product.
          */
         get: operations["lookup_product_template_api_v1_items_product_templates_lookup_get"];
         put?: never;
@@ -2976,14 +2919,10 @@ export interface paths {
          * Get Product Template
          * @description Get a product template by ID including this organization's layer-average rate.
          *
-         *     Stock value is FIFO; the rate is the average cost of the cost layers
-         *     still on hand (source fields keep the historical ``avco`` label).
-         *
-         *     The rate is computed here rather than read off the row. A global template,
-         *     the whole default catalogue, is one row shared by every organization, so a
-         *     stored rate there would belong to whichever organization had last taken a
-         *     delivery; computing it per organization keeps one organization's purchase
-         *     cost away from another.
+         *     Stock value is FIFO; the rate is the average cost of the cost layers still on hand
+         *     (source fields keep the ``avco`` label). It is computed per organization and never
+         *     read off the row: a global template is shared by every organization, and a stored
+         *     rate would show one the purchase cost of another.
          */
         get: operations["get_product_template_api_v1_items_product_templates__template_id__get"];
         put?: never;
@@ -2995,9 +2934,8 @@ export interface paths {
          * Edit Product Template
          * @description Edit a product that has no records yet: name, unit, weight and volume.
          *
-         *     A product made from a recipe line has nothing on any shelf to open and
-         *     edit. One with records answers ``PRODUCT_WITH_RECORDS``: it is edited
-         *     on them.
+         *     For a product with nothing on any shelf, such as one made from a recipe line. One
+         *     with records answers ``PRODUCT_WITH_RECORDS``: it is edited on them.
          */
         patch: operations["edit_product_template_api_v1_items_product_templates__template_id__patch"];
         trace?: never;
@@ -3058,14 +2996,9 @@ export interface paths {
          * Get Product Template Stock
          * @description How much of this product the organization holds on its shelves.
          *
-         *     The threshold on a product is one value for the product, so the screen
-         *     that sets it has to show the quantity it will be measured against.
-         *     Showing the opened record's own quantity instead made the shortcut
-         *     "set the alert to what is here now" set it to a fraction of what is
-         *     there now, on any product kept in more than one place.
-         *
-         *     Summed the same way the dashboard tile and the purchasing engine sum —
-         *     internal locations only. See ``app.services.items.low_stock``.
+         *     A product's alert threshold is measured against this total, not against one record's
+         *     quantity. Summed like the dashboard tile and the purchasing engine: internal
+         *     locations only (``app.services.items.low_stock``).
          */
         get: operations["get_product_template_stock_api_v1_items_product_templates__template_id__stock_get"];
         put?: never;
@@ -3121,12 +3054,11 @@ export interface paths {
          * Add To Item Quantity
          * @description Add to a product's quantity: the step, as consume takes one off.
          *
-         *     "+1 unit" sends the one it adds, and the number it is added to is read
-         *     under the record's lock, so two devices adding one each leave the record
-         *     two higher.
+         *     The quantity it is added to is read under the record's lock, so two devices adding
+         *     one each leave the record two higher.
          *
-         *     ``Idempotency-Key`` names the step: sent again, it is answered with the
-         *     first answer instead of adding a second time.
+         *     ``Idempotency-Key`` names the step: sent again, it is answered with the first answer
+         *     instead of adding a second time.
          */
         patch: operations["add_to_item_quantity_api_v1_items__item_id__add_patch"];
         trace?: never;
@@ -3296,8 +3228,8 @@ export interface paths {
          * Update Item Quantity
          * @description Change product quantity.
          *
-         *     ``Idempotency-Key`` names the change: sent again, it is answered with the
-         *     first answer instead of changing the stock a second time.
+         *     ``Idempotency-Key`` names the change: sent again, it is answered with the first
+         *     answer instead of changing the stock a second time.
          */
         patch: operations["update_item_quantity_api_v1_items__item_id__quantity_patch"];
         trace?: never;
@@ -3355,10 +3287,10 @@ export interface paths {
          * Use Item Partially
          * @description Open a package, or say how much of an open one is left.
          *
-         *     Answers with the record that is now the open package: the same one when
-         *     it held a single unit, a new one split off when it held several.
-         *     Sent again under the same ``Idempotency-Key``, it is answered with the
-         *     record the first request opened rather than opening another unit.
+         *     Answers with the record that is now the open package: the same one when it held a
+         *     single unit, a new one split off when it held several. Sent again under the same
+         *     ``Idempotency-Key``, it is answered with that record rather than opening another
+         *     unit.
          */
         post: operations["use_item_partially_api_v1_items__item_id__use_partially_post"];
         delete?: never;
@@ -3563,11 +3495,10 @@ export interface paths {
          * Assign Label To Item
          * @description Assigns a label to a newly created product OR creates a product with a barcode.
          *
-         *     The canonical mapping answers its refusals, the item limit included, in
-         *     the shapes the form door (``POST /items``) answers them with.
+         *     Its refusals, the item limit included, have the shapes of ``POST /items``.
          *
-         *     ``Idempotency-Key`` names the save: sent again, it is answered with the
-         *     record the first save made or added to instead of writing a second time.
+         *     ``Idempotency-Key`` names the save: sent again, it is answered with the record the
+         *     first save made or added to instead of writing a second time.
          */
         post: operations["assign_label_to_item_api_v1_labels_scan__short_code__assign_post"];
         delete?: never;
@@ -3585,11 +3516,10 @@ export interface paths {
         };
         /**
          * Get Storage Types
-         * @description List of available storage location types, owned by the caller's
-         *     organization (types have had an owner since — the global, shared
-         *     namespace is gone). One row per type_code, in a stable order. Types
-         *     declared by a module the organization does not have enabled are left
-         *     out — see ``_codes_declared_by_disabled_modules``.
+         * @description List the storage location types of the caller's organization.
+         *
+         *     One row per type_code, in a stable order. Types declared by a module the
+         *     organization does not have enabled are left out.
          */
         get: operations["get_storage_types_api_v1_location_types_get"];
         put?: never;
@@ -3644,9 +3574,9 @@ export interface paths {
          * Get Storages
          * @description One page of the user's storage locations, with item counts.
          *
-         *     The page is selected, ordered (walk order, then name) and counted from
-         *     light columns, so a request costs what its page holds however many
-         *     locations the organization has.
+         *     Ordered by walk order, then name. The page is selected and counted from light
+         *     columns, so a request costs what its page holds however many locations the
+         *     organization has.
          */
         get: operations["get_storages_api_v1_locations_get"];
         put?: never;
@@ -3672,10 +3602,9 @@ export interface paths {
          * List Archived Storages
          * @description Archived locations — the same module scope as the active tab next to it.
          *
-         *     The pair of tabs describes one population: an archive that lists rows the
-         *     active tab filters out confirms restores that the active tab can never
-         *     show. Each row carries its path and archive date: the screen's choice is
-         *     between locations that may share a name.
+         *     An archive listing rows the active tab filters out would confirm restores that tab
+         *     can never show. Each row carries its path and archive date, because locations may
+         *     share a name.
          */
         get: operations["list_archived_storages_api_v1_locations_archived_get"];
         put?: never;
@@ -3719,11 +3648,10 @@ export interface paths {
          * Reorg Storages
          * @description Apply a batch of storage tree operations in one transaction.
          *
-         *     Structural or business violations reject the whole batch (applied=False)
-         *     with per-operation reasons; nothing is written. A refused batch answers
-         *     207 Multi-Status so the wire itself distinguishes "saved" from "none of
-         *     it saved" — a 200 over a rejected batch read as success. A dry run saves
-         *     nothing by design and answers 200 with what each move would carry.
+         *     Structural or business violations reject the whole batch (applied=False) with
+         *     per-operation reasons; nothing is written, and the answer is 207 Multi-Status, so a
+         *     client can tell it from a saved one. A dry run saves nothing by design and answers
+         *     200 with what each move would carry.
          */
         post: operations["reorg_storages_api_v1_locations_reorg_post"];
         delete?: never;
@@ -3743,7 +3671,7 @@ export interface paths {
         put?: never;
         /**
          * Mark Storages Reprinted
-         * @description The new stickers of these locations are on the shelves.
+         * @description Record that the new stickers of these locations are on the shelves.
          *
          *     The old codes keep scanning; the locations leave the list to reprint.
          */
@@ -3938,9 +3866,9 @@ export interface paths {
          * Number Storage Branch
          * @description Give a warehouse, or a branch of one, the codes its template makes.
          *
-         *     Every code that changes stays behind as a pool label aimed at its
-         *     location, so the sticker on the shelf keeps scanning; the answer lists
-         *     the changes, and ``codes.reprint`` the stickers to replace.
+         *     Every code that changes stays behind as a pool label aimed at its location, so the
+         *     sticker on the shelf keeps scanning. The answer lists the changes, and
+         *     ``codes.reprint`` the stickers to replace.
          */
         post: operations["number_storage_branch_api_v1_locations__location_id__number_post"];
         delete?: never;
@@ -5192,8 +5120,7 @@ export interface paths {
          * Get Focus Mode Endpoint
          * @description The current single-module focus state, or that there is none.
          *
-         *     Any member may read it — the shell needs it to draw navigation, and it
-         *     carries no more than which modules are on, which every member already sees.
+         *     Any member may read it: the shell needs it to draw navigation.
          */
         get: operations["get_focus_mode_endpoint_api_v1_modules_focus_get"];
         put?: never;
@@ -5283,9 +5210,8 @@ export interface paths {
          * Get Enable Preview
          * @description What switching *module_name* on would resume — the question before the click.
          *
-         *     Admin only, like the switch itself. The module answers; a module that holds
-         *     nothing it could resume answers zero, and so does one the registry does not
-         *     know by an instance (a virtual or always-on name).
+         *     Admin only, like the switch itself. A module that holds nothing it could resume
+         *     answers zero, and so does a virtual or always-on name.
          */
         get: operations["get_enable_preview_api_v1_modules__module_name__enable_preview_get"];
         put?: never;
@@ -5312,10 +5238,9 @@ export interface paths {
          * Update Module Settings
          * @description Update module settings for the current organization. Admin only.
          *
-         *     Partial update: the body merges over the saved settings at the top
-         *     level — a key absent from the body keeps its saved value, and only a
-         *     key that was never written takes the schema default. Sending the whole
-         *     object still works unchanged.
+         *     Partial update: the body merges over the saved settings at the top level. A key
+         *     absent from the body keeps its saved value, and only a key that was never written
+         *     takes the schema default.
          */
         put: operations["update_module_settings_api_v1_modules__module_name__settings_put"];
         post?: never;
@@ -5427,13 +5352,11 @@ export interface paths {
          *     3. Enables the profile's default modules (running system_on_enable callbacks).
          *     4. Marks onboarding_completed = True and saves active_profile_id.
          *
-         *     First run only: an organisation that already completed onboarding changes
-         *     profile through ``/switch-profile``, which plans the diff instead of
-         *     re-seeding and re-enabling blind; the request is answered with 409
-         *     ``ONBOARDING_ALREADY_COMPLETED``, with no exception. A one-module choice
-         *     is applied in the same transaction as the profile: when the module is
-         *     refused or its focus mode fails to start, the profile is rolled back with
-         *     it, onboarding stays open and the request can simply be repeated.
+         *     First run only: an organisation that already completed onboarding is answered with
+         *     409 ``ONBOARDING_ALREADY_COMPLETED`` and changes profile through
+         *     ``/switch-profile``. A one-module choice is applied in the same transaction as the
+         *     profile: when the module is refused or its focus mode fails to start, the profile is
+         *     rolled back with it, onboarding stays open and the request can be repeated.
          */
         post: operations["onboarding_setup_api_v1_onboarding_setup_post"];
         delete?: never;
@@ -5609,9 +5532,7 @@ export interface paths {
          * Create Default Locations For Current Organization
          * @description Seed the starting locations declared by the organization's profile.
          *
-         *     Took a module list until, when the set moved to the product
-         *        profile: the modules an organization enables seed their own locations
-         *        through ``system_on_enable``, so the list said nothing here.
+         *     Enabled modules seed their own locations through ``system_on_enable``.
          */
         post: operations["create_default_locations_for_current_organization_api_v1_organizations_current_defaults_post"];
         delete?: never;
@@ -5633,17 +5554,13 @@ export interface paths {
          * Join Organization
          * @description Join an organization with an invitation code.
          *
-         *     Rate-limited like code creation: a failed attempt costs the caller nothing
-         *     and does not consume the code, so without a cap the validity window is a
-         *     free guessing budget. The caller is authenticated here, so the limiter
-         *     buckets by user id rather than by IP — a proxy pool buys no extra guesses,
-         *     only more accounts does, and those now need a bootstrap, an invite or an
-         *     operator's approval.
+         *     Rate-limited like code creation: a failed attempt does not consume the code, so
+         *     without a cap the code could be guessed for as long as it is valid. The limiter
+         *     buckets by user id, not by IP, so a proxy pool buys no extra guesses.
          *
-         *     Deliberately no per-code failed-attempt counter: 10 guesses/hour/account
-         *     against a 32^8 space is 1680 attempts over the code's whole week, which is
-         *     not a threat, and burning an invitation after N misses would hand anyone
-         *     who can guess *near* a code a way to cancel someone else's.
+         *     There is no per-code counter of failed attempts, on purpose: 10 guesses an hour per
+         *     account against a 32^8 space is no threat, and burning an invitation after N misses
+         *     would let a stranger cancel someone else's.
          */
         post: operations["join_organization_api_v1_organizations_join_post"];
         delete?: never;
@@ -5665,10 +5582,9 @@ export interface paths {
          * Upload Organization Logo
          * @description Upload the logo printed on documents and other outbound material.
          *
-         *     the issuer block on document printouts needs the organization's
-         *        logo; the file lands in the org-scoped storage and ``logo_url`` keeps the
-         *        path. The PDF service reads the bytes server-side (WeasyPrint cannot load
-         *        external URLs), so the stored value is the storage path, not a URL.
+         *     The file lands in the org-scoped storage and ``logo_url`` keeps its storage path,
+         *     not a URL: the PDF service reads the bytes server-side, because WeasyPrint cannot
+         *     load external URLs.
          */
         post: operations["upload_organization_logo_api_v1_organizations_logo_post"];
         /**
@@ -5709,11 +5625,8 @@ export interface paths {
          * List Failed Emails
          * @description Mail this organization sent that never arrived, newest first.
          *
-         *     The queue retries for about seven and a half minutes and then marks the
-         *     row failed. Until this read existed that was the end of the message for
-         *     everyone outside the container log: an invitation nobody received, a
-         *     password-reset link that locked its user out, and an administrator with
-         *     no way to learn either had happened.
+         *     Such as an invitation or a password-reset link. The queue retries for about seven
+         *     and a half minutes and then marks the row failed.
          */
         get: operations["list_failed_emails_api_v1_organizations_my_failed_emails_get"];
         put?: never;
@@ -5751,10 +5664,6 @@ export interface paths {
         /**
          * List Invitations
          * @description Invitations issued for this organization, newest first.
-         *
-         *     The screen showed a freshly generated link and nothing else: whether an
-         *     earlier one had been used, or was still live, could only be inferred from
-         *     who turned up in the member list.
          */
         get: operations["list_invitations_api_v1_organizations_my_invitations_get"];
         put?: never;
@@ -5779,8 +5688,7 @@ export interface paths {
          * Revoke Invitation
          * @description Withdraw an invitation that nobody has redeemed yet.
          *
-         *     A code lives for a week, so it needs a way out before then: an address typed
-         *     wrong, a person who left before arriving, a role chosen by mistake.
+         *     Its code stops working at once instead of at the end of its week.
          */
         delete: operations["revoke_invitation_api_v1_organizations_my_invitations__invitation_id__delete"];
         options?: never;
@@ -5801,8 +5709,8 @@ export interface paths {
          * Resend Invitation
          * @description Send a pending invitation again and give it another seven days.
          *
-         *     Rate-limited like issuing one: the endpoint puts mail in somebody else's
-         *     inbox on request, and an uncapped one is a way to fill it.
+         *     Rate-limited like issuing one, because it puts mail in somebody else's inbox on
+         *     request.
          */
         post: operations["resend_invitation_api_v1_organizations_my_invitations__invitation_id__resend_post"];
         delete?: never;
@@ -5862,8 +5770,8 @@ export interface paths {
          * Change Member Role
          * @description Change what a member of this organization is allowed to do. Admin only.
          *
-         *     Accepts either a built-in level (``role``) or an org-scoped custom role
-         *     (``role_id``) — the schema enforces exactly one.
+         *     Accepts exactly one of a built-in level (``role``) and an org-scoped custom role
+         *     (``role_id``).
          */
         patch: operations["change_member_role_api_v1_organizations_my_members__user_id__role_patch"];
         trace?: never;
@@ -5953,9 +5861,7 @@ export interface paths {
          * Analyze Partner Import File
          * @description Headers, the first rows and the row count, for the mapping step.
          *
-         *     The preview travels with the headers because the mapping step shows it:
-         *     a mapping chosen against column names alone cannot be checked by the
-         *     person choosing it.
+         *     The preview lets the person choosing the mapping check it.
          */
         post: operations["analyze_partner_import_file_api_v1_partners_import_analyze_post"];
         delete?: never;
@@ -8360,17 +8266,13 @@ export interface paths {
          * Permission Catalog
          * @description Every permission a role may be granted, grouped for the RBAC matrix.
          *
-         *     Open to a holder of ``admin:access`` as well as of ``system:config:write``:
-         *     the audit log, which that grant admits, names a key's permissions from this
-         *     list, and a list of labels grants nothing.
+         *     System permissions plus the ones declared by the modules the caller's organization
+         *     has enabled: a grant for a module it does not run would never take effect. A module
+         *     permission missing here cannot be granted to anyone.
          *
-         *     System permissions plus the ones declared by modules the caller's
-         *     organization has enabled. The role editor needs this: a module permission
-         *     that is never offered here cannot be granted, so the guard on the endpoint
-         *     would reject everyone forever.
-         *
-         *     Scoping to enabled modules is deliberate — a matrix column for a module the
-         *     org does not run is a grant that can never take effect.
+         *     Open to a holder of ``admin:access`` as well as of ``system:config:write``: the
+         *     audit log, which that grant admits, names a key's permissions from this list, and a
+         *     list of labels grants nothing.
          */
         get: operations["permission_catalog_api_v1_roles_permission_catalog_get"];
         put?: never;
@@ -8395,10 +8297,10 @@ export interface paths {
          * Delete Role
          * @description Delete a role nobody holds.
          *
-         *     Refuses while somebody still does, and says how many. The association rows
-         *     cascade, so a permissive delete would succeed quietly and drop each holder
-         *     back to the level their ``User.role`` names — a promotion, for a role that
-         *     narrowed access, that nothing afterwards would show.
+         *     Answers 409 ``ROLE_IN_USE`` with ``member_count`` while somebody still holds it. The
+         *     association rows cascade, so a permissive delete would silently drop each holder
+         *     back to the level their ``User.role`` names, a promotion for a role that narrowed
+         *     access.
          */
         delete: operations["delete_role_api_v1_roles__role_id__delete"];
         options?: never;
@@ -9808,12 +9710,10 @@ export interface paths {
         };
         /**
          * Stock As Of Pdf
-         * @description The sheet that goes into a binder.
+         * @description The report as a printable PDF, up to ``PDF_ROW_LIMIT`` rows; more is refused.
          *
-         *     It carries the date it is about and the date it was made, because the
-         *     confusion between those two is the whole reason an audit rejects a
-         *     printout — and the place it was asked about, or a sheet for one shelf
-         *     reads as the whole warehouse.
+         *     It carries both the date it is about and the date it was made, and the place it was
+         *     asked about, so a sheet for one shelf does not read as the whole warehouse.
          */
         get: operations["stock_as_of_pdf_api_v1_stock_as_of_export_pdf_get"];
         put?: never;
@@ -9885,9 +9785,8 @@ export interface paths {
          * Set Stock Lot Status
          * @description Hold a batch back, or let it go again.
          *
-         *     Every picking path obeys the status, and this endpoint is the only place
-         *     it is set. The reason is kept with the batch, because "quarantined" without
-         *     "supplier notice 41/26" is a decision nobody can review.
+         *     Every picking path obeys the status. The reason is kept with the batch, because
+         *     "quarantined" without "supplier notice 41/26" is a decision nobody can review.
          */
         patch: operations["set_stock_lot_status_api_v1_stock_lots__lot_id__patch"];
         trace?: never;
@@ -9903,10 +9802,9 @@ export interface paths {
          * Trace Stock Lot
          * @description Who supplied the batch and who it went to — and the same for what was made of it.
          *
-         *     One step back and one step forward, the way a recall asks: each document
-         *     or run that brought the batch in or sent it out, with its partner, date
-         *     and quantity. A production run that consumed the batch leads to the batch
-         *     it made, whose own trace follows.
+         *     One step back and one step forward: each document or run that brought the batch in
+         *     or sent it out, with its partner, date and quantity. A production run that consumed
+         *     the batch leads to the batch it made, whose own trace follows.
          */
         get: operations["trace_stock_lot_api_v1_stock_lots__lot_id__trace_get"];
         put?: never;
@@ -9928,9 +9826,8 @@ export interface paths {
          * Export Stock Lot Trace Xlsx
          * @description The trace as a spreadsheet to hand to an inspector.
          *
-         *     The data sheet is a row per crossing; the second sheet says which batch
-         *     the file is about and when it was made, because a file forwarded twice
-         *     loses the screen it came from.
+         *     The data sheet is a row per crossing; the second sheet says which batch the file is
+         *     about and when it was made.
          */
         get: operations["export_stock_lot_trace_xlsx_api_v1_stock_lots__lot_id__trace_export_xlsx_get"];
         put?: never;
@@ -9970,12 +9867,10 @@ export interface paths {
         };
         /**
          * Export Stock Moves Xlsx
-         * @description The same question the list answers, as one spreadsheet.
+         * @description The movements the list shows for the same filters, as one spreadsheet.
          *
-         *     The person who needs the ledger most — the accountant reconciling a
-         *     quarter, the auditor sampling movements — will not page through a
-         *     screen. Every filter the screen offers is accepted here, and the file
-         *     carries every matching row or none at all.
+         *     The file carries every matching row or none at all: more than ``EXPORT_ROW_LIMIT``
+         *     is refused with the count.
          */
         get: operations["export_stock_moves_xlsx_api_v1_stock_moves_export_xlsx_get"];
         put?: never;
@@ -10321,12 +10216,11 @@ export interface paths {
         };
         /**
          * Stock Value Movement
-         * @description What the stock was worth at the start of a period, what moved it, and
-         *     what it was worth at the end.
+         * @description What the stock was worth at the start of a period, what moved it, and what it was
+         *     worth at the end.
          *
-         *     Not a ledger: no chart of accounts, no double entry, no closing of
-         *     periods. A statement over the cost layers, for a person or a bookkeeper
-         *     to take from.
+         *     A statement over the cost layers, not a ledger: no chart of accounts, no double
+         *     entry, no closing of periods.
          */
         get: operations["stock_value_movement_api_v1_stock_value_movement_get"];
         put?: never;
@@ -10428,8 +10322,7 @@ export interface paths {
          * List Org Members
          * @description List members of the current user's organization.
          *
-         *     People only, unless ``include_assistants`` asks for the assistant accounts
-         *     too — for a picker that names whose submissions a rule holds.
+         *     People only, unless ``include_assistants`` asks for the assistant accounts too.
          */
         get: operations["list_org_members_api_v1_users_org_members_get"];
         put?: never;
@@ -13404,10 +13297,8 @@ export interface paths {
          * Check Invitation
          * @description Whether a join link still works for its code.
          *
-         *     The refusal is a bare 404: it must not separate "unknown code" from
-         *     "expired yesterday" — both tell the visitor the same thing, ask for a
-         *     fresh link — and it must not say whether a code ever existed, which a
-         *     probe could otherwise use to sweep the code space.
+         *     The refusal is a bare 404 that does not separate an unknown code from an expired
+         *     one: saying whether a code ever existed would let a probe sweep the code space.
          */
         get: operations["check_invitation_public_invitation__code__get"];
         put?: never;
@@ -13548,18 +13439,17 @@ export interface paths {
          * Serve Upload
          * @description Serve an uploaded file with organization ownership verification.
          *
-         *     Ownership is resolved by the upload path resolvers (core + module
-         *     contributions) — each covers one file family (item covers, attachments,
-         *     recipe covers, equipment attachments, …). File bytes are read through the
-         *     storage abstraction so this works for any configured backend (local or S3).
+         *     Ownership is resolved by the upload path resolvers (core + module contributions),
+         *     each covering one file family (item covers, attachments, ...). The bytes are read
+         *     through the storage abstraction, so any configured backend works (local or S3).
          *
-         *     Authentication is primarily the ``Authorization: Bearer`` header (XHR/fetch
-         *     calls). Browser-native requests (``<img>``, attachment download) that can't
-         *     set that header fall back to the HttpOnly ``refresh_token`` cookie.
+         *     Authentication is the ``Authorization: Bearer`` header; browser-native requests
+         *     (``<img>``, attachment download) that can't set it fall back to the HttpOnly
+         *     ``refresh_token`` cookie.
          *
-         *     Every file carries an ETag of its bytes and may be kept by the browser
-         *     only (``private``): a cover named by its digest for a year without asking
-         *     again, any other file revalidated on each use, unchanged costing a 304.
+         *     Every file carries an ETag of its bytes and may be cached by the browser only
+         *     (``private``): a cover named by its digest for a year without asking again, any
+         *     other file revalidated on each use.
          */
         get: operations["serve_upload_uploads__filepath__get"];
         put?: never;
@@ -14264,19 +14154,12 @@ export interface components {
         };
         /**
          * ArchivedStorageLocation
-         * @description One row of ``GET /locations/archived`` — the identity a restore needs.
+         * @description One archived location, with the identity a restore needs.
          *
-         *     A location's identity is its path, not its name: two locations may share
-         *     a name ("Shelf 1" under two different parents), and the archive is where
-         *     picking wrong is costliest — the row is gone from every other screen
-         *     until restored. ``full_path`` carries the shape
-         *     ``StorageLocationSummary`` gives it ("Server Room › Shelf 1").
-         *
-         *     ``archived_at`` is the moment the location left the lists, read from the
-         *     organization journal (``SOFT_DELETE`` / ``storage``): archiving writes no
-         *     date column of its own (the flag lives in ``settings``), so the journal
-         *     is where that date lives. A row archived outside the API has no entry
-         *     and answers ``None`` rather than a wrong date.
+         *     Two locations may share a name, so ``full_path`` tells them apart ("Server Room ›
+         *     Shelf 1"). ``archived_at`` is read from the organization journal (``SOFT_DELETE`` /
+         *     ``storage``), since archiving stores no date of its own; null for a row archived
+         *     outside the API.
          */
         ArchivedStorageLocation: {
             /** Name */
@@ -14771,18 +14654,12 @@ export interface components {
         };
         /**
          * AttentionCounts
-         * @description How much of the stock needs a hand — one number per rule.
+         * @description How much of the stock needs a hand, one number per rule.
          *
-         *     ``expired`` and ``expiring_soon`` count records on internal shelves;
-         *     ``low_stock`` counts short products, because the threshold belongs to
-         *     the product (see ``app.services.items.low_stock``). The dashboard
-         *     heading and the statistics health card both read these three numbers
-         *     from the same service, so the two screens cannot disagree about what
-         *     needs attention.
-         *
-         *     ``records`` is the number a reader follows: the rows the "needs
-         *     attention" list opens with. It is not the sum of the three, whose units
-         *     differ.
+         *     ``expired`` and ``expiring_soon`` count records in internal locations; ``low_stock``
+         *     counts products, because the threshold belongs to the product. ``records`` is the
+         *     number of rows the "needs attention" list opens with, not the sum of the three,
+         *     whose units differ.
          */
         AttentionCounts: {
             /** Expired */
@@ -16740,24 +16617,11 @@ export interface components {
         };
         /**
          * CategoryFieldDefinition
-         * @description A single custom field definition on a category — read shape.
+         * @description A custom field definition on a category, as read.
          *
-         *     A raw ``list[dict[str, Any]]`` would accept malformed entries and fail later
-         *     with KeyError, so this typed model enforces a non-empty key and a closed type
-         *     set on NEW definitions. ``type`` defaults to 'text' so legacy/system definitions
-         *     that predate the type field (e.g. {'key':'category_id','is_system':True})
-         *     are not rejected at response-serialization time.
-         *
-         *     the type Literal is extended to include ``textarea``, ``file``,
-         *     ``money`` and ``multi-select``. See the ``FieldType`` alias above.
-         *
-         *     **Lenient on read paths.** This model does NOT enforce "select/multi-select
-         *     must have a non-empty options list" because legacy data in
-         *     ``categories.field_definitions`` JSONB was written before the rule existed
-         *     (e.g. system categories with ``equipment_status`` and ``options=[]``).
-         *     Strict validation lives in :class:`FieldDefinitionCreate` and is invoked at
-         *     API write boundaries; the read model here accepts whatever the DB stored
-         *     so /items and /categories endpoints keep serializing legacy rows.
+         *     Lenient on purpose: stored rows may predate the write rules, such as a ``select``
+         *     with empty ``options`` or a definition without ``type`` (hence its default).
+         *     :class:`FieldDefinitionCreate` enforces them on write.
          */
         CategoryFieldDefinition: {
             /** Key */
@@ -16802,8 +16666,7 @@ export interface components {
          * CategoryGroupRename
          * @description Rename the group every category in it carries, or take it away.
          *
-         *     ``new_name`` of ``None`` (or blank) leaves those categories ungrouped —
-         *     which is a state the group filter already has a name for.
+         *     A null or blank ``new_name`` leaves those categories ungrouped.
          */
         CategoryGroupRename: {
             /** Current Name */
@@ -18887,13 +18750,10 @@ export interface components {
          * EmailDeliveryCoverage
          * @description How much of an installation a mail server can reach.
          *
-         *     An anonymous screen cannot name the organization an address belongs to,
-         *     and a per-address answer would tell a prober which addresses hold
-         *     accounts. ``ALL`` means a reset link can reach any account (the
-         *     installation's own mail server, or one in Settings for every
-         *     organization); ``NONE`` means nobody's can; ``SOME`` is the mixed
-         *     installation, where the screen must not promise a letter to an account
-         *     whose organization has no server.
+         *     ``ALL``: a reset link can reach any account, through the installation's own mail
+         *     server or one in Settings for every organization. ``NONE``: it can reach nobody.
+         *     ``SOME``: some organizations have no server, so the screen must not promise a
+         *     letter. An answer per address would tell a prober which addresses hold accounts.
          * @enum {string}
          */
         EmailDeliveryCoverage: "all" | "some" | "none";
@@ -19461,13 +19321,10 @@ export interface components {
         };
         /**
          * FailedEmailSummary
-         * @description One message the queue gave up on, as the email screen lists them.
+         * @description One message the queue gave up on, as the email screen lists it.
          *
-         *     Deliberately not the body: an administrator answering for a message
-         *     that never arrived needs the address, the subject, when it was written
-         *     and what the relay said — not the rendered invitation itself, which on
-         *     this screen would only be a link anyone reading over their shoulder
-         *     could redeem.
+         *     Without the body on purpose: a rendered invitation holds a link that anyone reading
+         *     over the administrator's shoulder could redeem.
          */
         FailedEmailSummary: {
             /**
@@ -19563,13 +19420,11 @@ export interface components {
         };
         /**
          * FocusModeDiff
-         * @description The planned enabled-set delta for entering single-module focus mode.
+         * @description The planned change of the enabled set for entering single-module focus mode.
          *
-         *     Mirrors the profile-switch diff: ``disable``/``cascade_disable`` are what
-         *     switches off, ``cascade_reasons`` maps each module of the cascade to the
-         *     module it requires that goes away (``warnings`` says the same as English
-         *     text with technical names), and ``final_enabled_modules`` is the enabled
-         *     set the mode settles on.
+         *     ``cascade_reasons`` maps each module of the cascade to the module it requires that
+         *     goes away (``warnings`` says the same as English text with technical names).
+         *     ``final_enabled_modules`` is the enabled set the mode settles on.
          */
         FocusModeDiff: {
             /** Focus Module */
@@ -19622,12 +19477,10 @@ export interface components {
          * GrocyFileAnalysis
          * @description What a Grocy database file holds, read before anything is written.
          *
-         *     The step before the move shows it: how much comes across, which
-         *     locations, categories and suppliers the move would found, what an earlier
-         *     run already brought, and what stays behind. ``currency`` is the
-         *     organization's: Grocy keeps its own outside the file, so prices are read
-         *     in this one. ``steps`` is what the move's progress counts — every batch,
-         *     and every product without stock.
+         *     ``already_imported`` is what an earlier run brought; the ``new_`` lists name what
+         *     the move would create. ``currency`` is the organization's: Grocy keeps its own
+         *     outside the file, so prices are read in this one. ``steps`` is what the move's
+         *     progress counts: every batch, and every product without stock.
          */
         GrocyFileAnalysis: {
             /** Products */
@@ -20779,13 +20632,10 @@ export interface components {
          * InvitationCodeRequest
          * @description Who the code is for, and what the account redeeming it becomes.
          *
-         *     ``role`` is the built-in base level; ``role_id`` optionally names an
-         *     org-scoped custom role the join assigns on top of it. ``email`` is the
-         *     address the code is bound to — only an account with that address can
-         *     redeem it. It is required: the join holds a code to one address only when
-         *     the code carries one, so a code minted without it opened for whoever held
-         *     the link, while the screen and the user guide promised a personal
-         *     invitation.
+         *     ``role`` is the built-in base level; ``role_id`` optionally names an org-scoped
+         *     custom role the join assigns on top of it. ``email`` is the address the code is
+         *     bound to: only an account with that address can redeem it. It is required, because a
+         *     code without an address opens for whoever holds the link.
          */
         InvitationCodeRequest: {
             /** Role */
@@ -21138,25 +20988,16 @@ export interface components {
          * ItemAggregates
          * @description Totals over the whole filtered set, for the list footer.
          *
-         *     The list paginates server-side, so its sums cannot come from the rows on
-         *     screen. ``weight`` is the ADR-015 derived line weight summed.
-         *     ``total_volume`` is the same derivation's volume, in litres, summed
-         *     apart from the kilograms — a litre is not a kilogram, and one figure
-         *     labelled kilograms read 2 l of milk as 2 kg. A line counted in a volume
-         *     unit lands in ``total_volume``, by the rule ``Item.total_weight_unit``
-         *     applies per row. ``value`` is read where the statistics read it: from
-         *     the cost ledger, each record at its product's layer-average rate, where
-         *     the organization keeps one; from the price on each record where it does
-         *     not. ``value_source`` says which, and ``unpriced_count`` how many of
-         *     the counted rows the sum had nothing to price with. Rows without a
-         *     weight count toward ``count`` only.
+         *     ``total_weight`` is in kilograms. A line counted in a volume unit adds litres to
+         *     ``total_volume`` instead, by the rule of ``Item.total_weight_unit``. A row without a
+         *     weight adds to neither.
          *
-         *     The ledger answer exists only for the whole organization: its layers
-         *     know products, not shelves, so a filtered request gets ``total_value``
-         *     None and ``value_source`` ``not_available_under_filter`` — no figure,
-         *     rather than one priced at rates the other shelves earned. A filter on
-         *     a records-valued organization still gets its number, because there the
-         *     price sits on the very rows the filter keeps.
+         *     ``value_source`` says where ``total_value`` comes from: the cost ledger, each record
+         *     at its product's layer-average rate, where the organization keeps one; otherwise the
+         *     price on each record. ``unpriced_count`` is how many rows had nothing to price them
+         *     with. The ledger knows products, not locations, so for a filtered request it answers
+         *     ``total_value`` null and ``value_source`` ``not_available_under_filter``; a value
+         *     read from record prices is given under a filter too.
          */
         ItemAggregates: {
             /** Count */
@@ -21230,10 +21071,7 @@ export interface components {
              */
             created_at: string;
         };
-        /**
-         * ItemBulkUpdate
-         * @description Schema for bulk update operations.
-         */
+        /** ItemBulkUpdate */
         ItemBulkUpdate: {
             /** Item Ids */
             item_ids: string[];
@@ -21332,13 +21170,12 @@ export interface components {
         };
         /**
          * ItemExportJobResponse
-         * @description An export that runs on in the background, and how far it has got.
+         * @description An export running in the background, and how far it has got.
          *
-         *     A sheet too long for one request is answered with this (HTTP 202) and
-         *     read again at ``GET /items/export/jobs/{id}`` until ``status`` is
-         *     ``done`` — the workbook is then at ``GET /items/export/jobs/{id}/file``
-         *     for a day — or ``failed``, with ``error`` saying why. ``processed``
-         *     counts towards ``total``, the records the sheet holds.
+         *     A sheet too long for one request is answered with this (HTTP 202). Read it again at
+         *     ``GET /items/export/jobs/{id}`` until ``status`` is ``done`` (the workbook is at
+         *     ``GET /items/export/jobs/{id}/file`` for a day) or ``failed`` (``error`` says why).
+         *     ``total`` counts the records the sheet holds.
          */
         ItemExportJobResponse: {
             /**
@@ -21358,10 +21195,7 @@ export interface components {
             /** Error */
             error?: string | null;
         };
-        /**
-         * ItemHistorySchema
-         * @description Schema for item history entry
-         */
+        /** ItemHistorySchema */
         ItemHistorySchema: {
             /**
              * Id
@@ -21426,12 +21260,11 @@ export interface components {
         };
         /**
          * ItemImportJobResponse
-         * @description An import that runs on in the background, and how far it has got.
+         * @description An import running in the background, and how far it has got.
          *
-         *     A sheet too long for one request is answered with this (HTTP 202) and
-         *     read again at ``GET /items/import/jobs/{id}`` until ``status`` is
-         *     ``done`` — ``result`` then holds what the synchronous answer would have —
-         *     or ``failed``, with ``error`` saying why.
+         *     A sheet too long for one request is answered with this (HTTP 202). Read it again at
+         *     ``GET /items/import/jobs/{id}`` until ``status`` is ``done`` (``result`` holds the
+         *     synchronous answer) or ``failed`` (``error`` says why).
          */
         ItemImportJobResponse: {
             /**
@@ -21454,34 +21287,23 @@ export interface components {
         };
         /**
          * ItemImportResponse
-         * @description What one import did — including the org data it founded on the way.
+         * @description What one import did, including the locations and categories it created.
          *
-         *     A sheet may name locations and categories the organization does not
-         *     have yet; with auto-create on, the importer founds them. Their names
-         *     travel back so the reader learns what the file added beside the
-         *     products, instead of finding new tiles in the storage tree later.
-         *
-         *     ``updated`` and ``skipped`` count the rows that named stock the
-         *     organization already had, under the mode the reader chose; a product
-         *     without stock that is already here counts as skipped in every mode.
-         *     ``rows`` says of every row that was not refused what became of it and
-         *     which product it was matched to; the refused ones are in ``errors``.
-         *
-         *     A row of a sheet with a quantity column per location counts once for every
+         *     ``updated`` and ``skipped`` count rows that named stock already here, under the mode
+         *     chosen; a product without stock that is already here counts as skipped in every
+         *     mode. ``rows`` says what became of each row that was not refused; ``errors`` holds
+         *     the refused ones. A row with a quantity column per location counts once for every
          *     location it puts stock into, in ``total`` as in ``imported``.
          *
-         *     ``joined_existing`` counts the imported rows filed under a product that
-         *     already existed — by its barcode, or by its name and brand — and so added
-         *     stock to it rather than making a new product. A product two rows of one
-         *     sheet make together counts its second row here, and ``joined_earlier``
-         *     says how many of these joined a product the file itself made, not one the
-         *     organization had before it.
+         *     ``joined_existing`` counts the imported rows filed under a product that already
+         *     existed, by its barcode or by its name and brand. When two rows of one sheet make a
+         *     product together, the second counts here, and ``joined_earlier`` says how many
+         *     joined a product the file itself made.
          *
-         *     A Grocy database file answers in the same shape, its products and
-         *     batches standing for rows: ``skipped`` then counts what an earlier run of
-         *     the file already brought, ``created_suppliers`` the stores it founded,
-         *     and ``left_behind`` what the file holds that the move did not bring. A
-         *     sheet leaves both empty, and a move leaves ``rows`` empty.
+         *     A Grocy database file answers in the same shape, its products and batches standing
+         *     for rows: ``skipped`` counts what an earlier run brought, ``created_suppliers`` the
+         *     stores it created, ``left_behind`` what the move did not bring, and ``rows`` stays
+         *     empty. A sheet leaves ``created_suppliers`` and ``left_behind`` empty.
          */
         ItemImportResponse: {
             /** Total */
@@ -21551,11 +21373,9 @@ export interface components {
         };
         /**
          * ItemListResponse
-         * @description Paginated response for the items list endpoint.
+         * @description A page of the items list.
          *
-         *     Concrete specialisation of PaginatedResponse[ItemListRow] — provides a stable
-         *     named type for OpenAPI schema generation and frontend TypeScript codegen.
-         *     Defaults maintained for backward compatibility.
+         *     A named type, so the OpenAPI schema and the generated client stay stable.
          */
         ItemListResponse: {
             /** Items */
@@ -21714,9 +21534,8 @@ export interface components {
          * ItemQuantityAdd
          * @description A step added to a record's quantity, not the figure it ends at.
          *
-         *     The door adds it to the number read under the record's lock, so two
-         *     hands adding one each to the same record leave it two higher — the
-         *     counterpart of ``ItemConsumeRequest``, which takes a step off.
+         *     It is added to the number read under the record's lock, so two people adding one
+         *     each leave it two higher.
          */
         ItemQuantityAdd: {
             /** Quantity */
@@ -22134,10 +21953,10 @@ export interface components {
         };
         /**
          * LabelFromCodesRequest
-         * @description Create labels with explicit short_codes (e.g. equipment serials).
+         * @description Create labels with explicit short codes (such as equipment serials).
          *
-         *     Uniqueness is enforced per organization; a short_code already used in the
-         *     org (or duplicated within this request) is rejected with 409.
+         *     A code already used in the organization, or repeated in the request, is refused with
+         *     409.
          */
         LabelFromCodesRequest: {
             /** Codes */
@@ -22320,10 +22139,8 @@ export interface components {
         };
         /**
          * LabelScanResponse
-         * @description The scan endpoint's published answer.
-         *
-         *     Same fields as the contract the providers build (``LabelScanDTO``); the
-         *     subclass keeps the component name this API has always published.
+         * @description The scan endpoint's published answer: ``LabelScanDTO`` under the component name
+         *     this API has always published.
          */
         LabelScanResponse: {
             /** Status */
@@ -22820,8 +22637,7 @@ export interface components {
          * LogoUploadResponse
          * @description The stored org-scoped path of the uploaded logo.
          *
-         *     Served back to the browser as ``/uploads/{logo_url}``; read server-side
-         *     by the PDF service for embedding.
+         *     The browser reads it at ``/uploads/{logo_url}``, the PDF service from storage.
          */
         LogoUploadResponse: {
             /** Logo Url */
@@ -22908,15 +22724,12 @@ export interface components {
          * LotStatusUpdate
          * @description Where the batch stands, and what the person was told.
          *
-         *     The reason is required, for releases as much as for holds. Both halves
-         *     of that were argued: releasing a batch is a decision somebody will be
-         *     asked about, and one rule is easier to keep than a table of which
-         *     transitions need explaining. The friction is a sentence of typing, and
-         *     it buys the one thing a status alone cannot say — why.
+         *     The reason is required for releases as well as for holds: releasing a batch is a
+         *     decision somebody will be asked about.
          *
          *     Enforced here rather than in the service, because the module paths
-         *     (``quarantine_lot_async`` / ``release_lot_async``) are code acting on a
-         *     rule, not a person making a call, and have nobody to ask.
+         *     (``quarantine_lot_async`` / ``release_lot_async``) are code acting on a rule and
+         *     have nobody to ask.
          */
         LotStatusUpdate: {
             status: components["schemas"]["LotStatus"];
@@ -23489,9 +23302,8 @@ export interface components {
          * MemberRoleUpdate
          * @description A built-in level (``role``) or an org-scoped custom role (``role_id``).
          *
-         *     Exactly one of the two: a member carries either a level from
-         *     ``VALID_MEMBER_ROLES`` or one custom role — picking the enum clears the
-         *     custom links, picking a custom role replaces the previous one.
+         *     Exactly one of the two: a level from ``VALID_MEMBER_ROLES`` clears the custom role
+         *     links, a custom role replaces the previous one.
          */
         MemberRoleUpdate: {
             /** Role */
@@ -24608,9 +24420,7 @@ export interface components {
          * OrganizationAddress
          * @description Structured issuer address.
          *
-         *     ``country`` is deliberately absent: the organization already has its own
-         *     ISO column — duplicating it here would recreate the free-text drift the
-         *     partner address migration removed.
+         *     No ``country`` here: the organization has its own ISO column.
          */
         OrganizationAddress: {
             /** Street */
@@ -26956,10 +26766,8 @@ export interface components {
          * PartnerAddress
          * @description Structured partner address accepted on create/update.
          *
-         *     ``extra='forbid'`` rejects unknown keys so dead data never reaches the
-         *     JSONB column. ``country`` is an ISO 3166-1 alpha-2 code (two uppercase
-         *     letters); :class:`PartnerAddressOut` is the lenient read shape that
-         *     tolerates legacy free-text country values already stored in the DB.
+         *     Unknown keys are refused, so dead data never reaches the JSONB column. ``country``
+         *     is an ISO 3166-1 alpha-2 code. :class:`PartnerAddressOut` is the lenient read shape.
          */
         PartnerAddress: {
             /** Street */
@@ -26975,9 +26783,8 @@ export interface components {
          * PartnerAddressOut
          * @description Lenient read shape for a partner address.
          *
-         *     ``extra='allow'`` preserves unknown legacy keys instead of rejecting them,
-         *     and ``country`` may be a free-text value (e.g. "Polska") written before the
-         *     ISO alpha-2 migration. The frontend renders such values as "other: <value>".
+         *     A stored row may hold unknown keys or a free-text ``country`` (e.g. "Polska"), which
+         *     the frontend renders as "other: <value>".
          */
         PartnerAddressOut: {
             /** Street */
@@ -27059,10 +26866,7 @@ export interface components {
         };
         /**
          * PartnerListItem
-         * @description List item with document collaboration stats.
-         *
-         *     Aggregated in ``partner_service.list_partners_async`` from the
-         *     ``documents`` table; zero-valued when no documents reference the partner.
+         * @description List item with document statistics, zero when no document names the partner.
          */
         PartnerListItem: {
             /** Name */
@@ -27521,13 +27325,12 @@ export interface components {
         };
         /**
          * PasswordResetRequestOut
-         * @description What the reset-request endpoint can say without naming the account.
+         * @description The reset-request answer, which never says whether the account exists.
          *
-         *     ``email_delivery_configured`` describes the installation, not the address,
-         *     so it leaks nothing about who has an account here — and it is the
-         *     difference between "check your inbox" and a screen that waits for a letter
-         *     nobody will send. ``email_delivery_coverage`` says whether that promise
-         *     holds for every organization or only for some of them.
+         *     Both delivery fields describe the installation, not the address.
+         *     ``email_delivery_configured`` tells "check your inbox" from waiting for a letter
+         *     nobody will send; ``email_delivery_coverage`` says whether that holds for every
+         *     organization or only some.
          */
         PasswordResetRequestOut: {
             /** Status */
@@ -28515,11 +28318,6 @@ export interface components {
         /**
          * ProductTemplateCreate
          * @description Request body for POST /items/product-templates.
-         *
-         *     Extends ProductTemplateBase (which carries name/brand/barcode/sku and
-         *     the descriptive fields) with the metadata payload the underlying model
-         *     supports. Kept on the schema (not just the service signature) so the
-         *     OpenAPI surface advertises it to the E2E seeding client.
          */
         ProductTemplateCreate: {
             /** Name */
@@ -28703,10 +28501,8 @@ export interface components {
          * ProductTemplateStockResponse
          * @description How much of one product the organization has on its shelves.
          *
-         *     The number a threshold is measured against, so the screen that sets
-         *     one can name it. That screen shows the product's total across its shelves,
-         *     never the quantity of the single record the reader has opened, so the two
-         *     are not confused with a field governing the product as a whole.
+         *     The number a threshold is measured against: the product's total, not the quantity of
+         *     one record.
          */
         ProductTemplateStockResponse: {
             /**
@@ -32894,8 +32690,7 @@ export interface components {
          * SetBindingRequest
          * @description Request body for ``PUT /ai-connections/bindings``.
          *
-         *     ``connection_id=None`` clears the binding — the UI offers an explicit
-         *     "not configured" option in the purpose dropdown.
+         *     A null ``connection_id`` clears the binding.
          */
         SetBindingRequest: {
             /** Purpose Key */
@@ -32919,10 +32714,8 @@ export interface components {
          * SheetAnalysisResponse
          * @description What the mapping step is told about an uploaded sheet.
          *
-         *     Headers alone were not enough. The reader chose a mapping without seeing
-         *     a single value, so a sheet with a shifted header row — or one pandas split
-         *     on the wrong delimiter — looked correctly mapped, and the mismatch only
-         *     showed up after the rows had been written.
+         *     The preview shows a shifted header row or a wrong delimiter before any row is
+         *     written.
          */
         SheetAnalysisResponse: {
             /** Headers */
@@ -34765,11 +34558,11 @@ export interface components {
         };
         /**
          * StorageArchiveRequest
-         * @description «Move content and close» payload.
+         * @description Body of the request to move a location's content and close it.
          *
-         *     ``move_items_to`` is required when the location itself still holds
-         *     items; the archive then relocates them in the same operation. The
-         *     locations inside stay active and keep their own stock.
+         *     ``move_items_to`` is required when the location itself holds items; they are
+         *     relocated in the same operation. The locations inside stay active and keep their own
+         *     stock.
          */
         StorageArchiveRequest: {
             /** Move Items To */
@@ -34844,9 +34637,8 @@ export interface components {
          * StorageHierarchyCreate
          * @description Atomically create a chain of locations of any length (ADR-018).
          *
-         *     ``steps`` walks downwards from ``parent_id``; every field below it
-         *     describes the **last** step, which is the location the caller is really
-         *     creating. Finishing higher up is a shorter chain, not a null name.
+         *     ``steps`` walks downwards from ``parent_id``; every field below it describes the
+         *     last step. To finish higher up, send a shorter chain, not a null name.
          */
         StorageHierarchyCreate: {
             /** Parent Id */
@@ -35694,10 +35486,9 @@ export interface components {
          * TestConnectionRequest
          * @description Request body for ``POST /ai-connections/test``.
          *
-         *     Either pass ``connection_id`` (test an existing row, in which case the
-         *     stored cipher is used) OR the inline fields (test a draft before saving,
-         *     in which case ``api_key`` is plaintext). The router validates that one
-         *     of the two modes is present.
+         *     Either ``connection_id`` (an existing connection, tested with its stored key) or the
+         *     inline fields (a draft, with ``api_key`` in plaintext); the router checks that one
+         *     of the two is present.
          */
         TestConnectionRequest: {
             /** Connection Id */
@@ -35796,8 +35587,8 @@ export interface components {
          * Token
          * @description Login/refresh response.
          *
-         *     The refresh token is deliberately absent: it lives in the HttpOnly
-         *     ``refresh_token`` cookie only, out of reach of page scripts.
+         *     The refresh token is only in the HttpOnly ``refresh_token`` cookie, out of reach of
+         *     page scripts.
          */
         Token: {
             /** Access Token */
@@ -36087,10 +35878,9 @@ export interface components {
         };
         /**
          * UomInfo
-         * @description Compact UoM representation for embedding in other schemas.
+         * @description Compact unit for embedding in other schemas.
          *
-         *     Same fields as the contract ``UomInfoDTO``; the subclass keeps the
-         *     component name this API has always published.
+         *     ``UomInfoDTO`` under the component name this API has always published.
          */
         UomInfo: {
             /**
@@ -37911,24 +37701,11 @@ export interface components {
         };
         /**
          * CategoryFieldDefinition
-         * @description A single custom field definition on a category — read shape.
+         * @description A custom field definition on a category, as read.
          *
-         *     A raw ``list[dict[str, Any]]`` would accept malformed entries and fail later
-         *     with KeyError, so this typed model enforces a non-empty key and a closed type
-         *     set on NEW definitions. ``type`` defaults to 'text' so legacy/system definitions
-         *     that predate the type field (e.g. {'key':'category_id','is_system':True})
-         *     are not rejected at response-serialization time.
-         *
-         *     the type Literal is extended to include ``textarea``, ``file``,
-         *     ``money`` and ``multi-select``. See the ``FieldType`` alias above.
-         *
-         *     **Lenient on read paths.** This model does NOT enforce "select/multi-select
-         *     must have a non-empty options list" because legacy data in
-         *     ``categories.field_definitions`` JSONB was written before the rule existed
-         *     (e.g. system categories with ``equipment_status`` and ``options=[]``).
-         *     Strict validation lives in :class:`FieldDefinitionCreate` and is invoked at
-         *     API write boundaries; the read model here accepts whatever the DB stored
-         *     so /items and /categories endpoints keep serializing legacy rows.
+         *     Lenient on purpose: stored rows may predate the write rules, such as a ``select``
+         *     with empty ``options`` or a definition without ``type`` (hence its default).
+         *     :class:`FieldDefinitionCreate` enforces them on write.
          */
         CategoryFieldDefinitionInput: {
             /** Key */

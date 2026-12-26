@@ -19,20 +19,17 @@ router = APIRouter()
 
 USER_CHANNEL_PREFIX = 'notifications:user:'
 
-#: How often an open socket re-asks whether its credential is still good.
-#: The handler checks the credential again at this cadence, so a session revoked
-#: while the socket is open stops receiving notifications at the next check,
-#: not only when the client happens to disconnect.
+#: How often an open socket re-checks its credential, so a session revoked while the
+#: socket is open stops receiving notifications at the next check.
 REVALIDATE_EVERY_SECONDS = 30.0
 
-#: The subprotocol a client offers just ahead of its access token. The browser
-#: WebSocket API cannot set an ``Authorization`` header, but the subprotocols
-#: it offers travel in the ``Sec-WebSocket-Protocol`` header — a header, which
-#: access logs leave out, where the query string goes into every one of them.
+#: The subprotocol a client offers just ahead of its access token. The browser WebSocket
+#: API cannot set an ``Authorization`` header, but the subprotocols it offers travel in
+#: a header, which access logs leave out, unlike the query string.
 BEARER_SUBPROTOCOL = 'bearer'
 
-#: How long the notification listener rests between subscription attempts
-#: while Redis is unreachable, so an outage is waited out without a spin.
+#: How long the notification listener rests between subscription attempts while Redis is
+#: unreachable.
 LISTEN_RETRY_PAUSE_SECONDS = 1.0
 
 
@@ -128,10 +125,8 @@ hub = NotificationHub()
 async def _credential_is_live(token: str, payload: dict[str, Any]) -> bool:
     """Everything the HTTP paths ask of an access token, asked here too.
 
-    The socket checked the per-token blacklist and nothing else, so it missed
-    both markers the HTTP flow honours: the credential-change one (a token
-    minted before a password reset opened a socket the reset was supposed to
-    have ended) and the session family (reuse detection and logout).
+    The token's own blacklist entry, the credential-change marker (a password reset ends
+    every token minted before it) and the session family (reuse detection and logout).
     """
     if await token_blacklist.is_revoked(token):
         return False
@@ -155,9 +150,8 @@ async def _close_when_credential_dies(
 ) -> None:
     """Close the socket once its credential stops being good.
 
-    Closing from here makes the reader's ``receive_text()`` raise, which
-    unwinds the handler and deregisters the socket — no second copy of the
-    teardown, and no cancelling a receive that is mid-flight.
+    Closing from here makes the reader's ``receive_text()`` raise, which unwinds the
+    handler and deregisters the socket, without a second copy of the teardown.
     """
     while True:
         await asyncio.sleep(REVALIDATE_EVERY_SECONDS)
@@ -188,11 +182,8 @@ async def _refuse(
 ) -> None:
     """Finish the handshake, then close with a code the browser can read.
 
-    A close sent before ``accept`` is not a WebSocket close: the handshake is
-    answered with HTTP 403 and the browser reports 1006. A client that reads
-    1006 as a dropped connection then retries a dead credential forever, and
-    the close code never leaves the server. Accepting first turns the refusal
-    into a close frame whose code the client can act on.
+    A close sent before ``accept`` reaches the browser as HTTP 403 and code 1006, which
+    a client reads as a dropped connection and retries forever with a dead credential.
     """
     await websocket.accept(subprotocol=subprotocol)
     await websocket.close(code=code, reason=reason)
@@ -202,13 +193,10 @@ async def _refuse(
 async def notifications_ws(websocket: WebSocket) -> None:
     """WebSocket endpoint for real-time notifications.
 
-    The client offers two subprotocols, ``bearer`` and then its JWT access
-    token, and the socket answers with ``bearer``. The token is not read from
-    the query string, where uvicorn's own log and every proxy's access log
-    would write it down on each connect, and those logs outlive the token by far.
-    In a header it goes where every other API request already sends one.
-    A ``token`` query parameter is not read: a client still putting it there
-    is refused, so the address never becomes a way in again.
+    The client offers two subprotocols, ``bearer`` and then its JWT access token, and
+    the socket answers with ``bearer``. A ``token`` query parameter is not read and a
+    client that relies on it is refused: every access log would write it down, and those
+    logs outlive the token by far.
 
     Query params:
         org_id  — ignored; the WS room is always the authenticated user's id,
@@ -219,8 +207,8 @@ async def notifications_ws(websocket: WebSocket) -> None:
         4001 — missing/invalid token, token revoked, or user record invalid.
         4003 — user is blocked.
 
-    Every refusal completes the handshake before it closes, so the browser
-    receives the code; a close before ``accept`` would reach it as 1006.
+    Every refusal completes the handshake before it closes, so the browser receives the
+    code (see ``_refuse``).
     """
     token = _offered_token(websocket)
     if not token:
@@ -243,18 +231,15 @@ async def notifications_ws(websocket: WebSocket) -> None:
         await _refuse(websocket, 4001, 'Invalid token', BEARER_SUBPROTOCOL)
         return
 
-    # Enforce token revocation (logout) on the WebSocket too: the HTTP
-    # JWT path checks the blacklist, but the WS handler only decoded the JWT,
-    # so a logged-out user could keep an open notification socket otherwise.
+    # The blacklist is checked here too, or a logged-out user could open a notification
+    # socket.
     if not await _credential_is_live(token, payload):
         await _refuse(websocket, 4001, 'Token revoked', BEARER_SUBPROTOCOL)
         return
 
-    # Resolve the authoritative user from the user record instead of trusting
-    # the client-supplied org_id query param. Done via a service helper so the
-    # API layer never imports app.models / app.database directly, and the
-    # session is short-lived (not held for the WS connection lifetime). The
-    # helper also reports is_blocked so the WS can refuse blocked users.
+    # The user comes from the user record, not from the client-supplied org_id. The
+    # helper keeps app.models / app.database out of the API layer and its session short:
+    # it is not held for the connection's lifetime.
     resolved_user_id, organization_id, is_blocked = await resolve_notification_user(
         user_id_claim
     )
@@ -266,8 +251,8 @@ async def notifications_ws(websocket: WebSocket) -> None:
         await _refuse(websocket, 4001, 'User has no organization', BEARER_SUBPROTOCOL)
         return
 
-    # resolve_notification_user already rejects inactive users; also enforce
-    # is_blocked here so a blocked-but-still-active user cannot subscribe.
+    # resolve_notification_user rejects inactive users; a blocked user can still be
+    # active, so that is checked here.
     if is_blocked:
         await _refuse(websocket, 4003, 'User blocked', BEARER_SUBPROTOCOL)
         return

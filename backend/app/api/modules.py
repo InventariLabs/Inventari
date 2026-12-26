@@ -72,39 +72,35 @@ _ALWAYS_ON_FRONTEND_ONLY = [
 def _frontend_state_of(name: str, tracked: dict[str, Any]) -> str:
     """Say whether this installation has screens for *name*.
 
-    Every module in the tree does, by construction — the check that guarantees
-    it is that no backend module ships without a frontend sibling. Only a
-    community module can be missing one, and the tracking file is where the
-    installer already writes both what the package declared and what landed.
+    Every module in the tree does (a check guarantees it). Only a community module can
+    be missing one, and the tracking file records both what the package declared and
+    what landed.
     """
     entry = tracked.get(name)
     if entry is None:
         return 'present'
     if entry.get('has_frontend', True):
         return 'present'
-    # Entries written before the installer recorded the declaration cannot tell
-    # the two apart; call them headless rather than accuse an old install.
+    # An entry without the declaration cannot tell the two apart; call it headless
+    # rather than accuse an old install.
     return 'incomplete' if entry.get('declares_frontend', False) else 'headless'
 
 
 def _signature_of(name: str, tracked: dict[str, Any]) -> dict[str, Any]:
     """What the install verified about this package, for the store card.
 
-    The author and the licence the card shows come off the package's own
-    ``module.yaml``. The digest covers that file, so a verified signature
-    turns those fields from a claim into something a key stands behind —
-    and the card has to be able to tell the two apart. A module that was
-    never installed as a package (everything in the tree) reports nothing:
-    its code is in the repository, and a signature line would be theatre.
+    The author and the licence on the card come from the package's own ``module.yaml``,
+    which the digest covers: a verified signature turns them from a claim into something
+    a key stands behind, and the card has to tell the two apart. A module that was never
+    installed as a package (everything in the tree) reports nothing.
     """
     entry = tracked.get(name)
     if entry is None:
         return {}
     status = entry.get('signature_status')
     if status not in ('verified', 'unsigned'):
-        # An entry from before signatures existed (or written with signing
-        # off) verified nothing — and the one thing worse than showing an
-        # unsigned package is showing it as if nobody needed to check.
+        # An entry without a status (written with signing off, or by an old install)
+        # verified nothing, so it must not look as if nobody needed to check.
         status = 'unsigned'
     return {
         'signature_status': status,
@@ -117,9 +113,9 @@ def _signature_of(name: str, tracked: dict[str, Any]) -> dict[str, Any]:
 def _effective_always_on() -> list[str]:
     """The always-on names that still carry their grant.
 
-    ``ALWAYS_ON_MODULES`` is the policy; ``is_always_on`` is what takes a
-    name away from a dropped directory that borrowed it. Every place that
-    grants implicit enablement reads this, not the raw policy set.
+    ``ALWAYS_ON_MODULES`` is the policy; ``is_always_on`` takes a name away from a
+    dropped directory that borrowed it. Whatever grants implicit enablement reads this,
+    not the raw set.
     """
     return [name for name in ALWAYS_ON_MODULES if is_always_on(name)]
 
@@ -127,9 +123,7 @@ def _effective_always_on() -> list[str]:
 def get_available_modules_list(
     *, include_degraded_parts: bool = False
 ) -> list[ModuleInfo]:
-    # Imported inside the function on purpose: the tracking file is read at
-    # call time, and the tests that describe what the store shows replace
-    # this function at its source.
+    # Imported here on purpose: tests replace this function at its source.
     from app.core.module_tracking import load_module_tracking
 
     tracked = load_module_tracking()
@@ -146,9 +140,8 @@ def get_available_modules_list(
             author='Core Team',
             module_type='official',
             category='business',
-            # Partners have no BaseModule of their own: their data lives in
-            # the core partner tables, and an empty list next to cards that
-            # state what they touch reads as "touches nothing".
+            # Partners have no BaseModule of their own; an empty list would read as
+            # "touches nothing".
             capabilities=['database'],
             is_trusted=True,
         ),
@@ -159,23 +152,20 @@ def get_available_modules_list(
         if any(existing.name == m.metadata.name for existing in modules):
             continue
 
-        # A worked example is documentation, not a product. It stays
-        # registered so the scaffold and the tests can read it.
+        # A worked example is documentation, not a product. It stays registered so the
+        # scaffold and the tests can read it.
         if m.metadata.is_reference:
             continue
 
-        # A module that is not released yet is not offered either: it
-        # cannot be switched on, so a card for it could only refuse.
+        # A module that is not released yet cannot be switched on, so a card for it
+        # could only refuse.
         if is_withheld(m.metadata.name):
             continue
 
-        # Who stands behind a module is decided by where its CODE comes
-        # from, never by the manifest carrying its own claim: an installed
-        # package reads as community, and so does a directory discovered
-        # on disk that the repository did not ship (the registry walks the
-        # filesystem, so such a directory is a full runtime citizen with
-        # no tracking entry — the one shape where "tracked" and "in the
-        # repository" disagree). Only REPO_SHIPPED_MODULES keeps its type.
+        # Who stands behind a module is decided by where its CODE comes from, never by
+        # the manifest's own claim: an installed package reads as community, and so does
+        # a directory on disk that the repository did not ship, which has no tracking
+        # entry. Only REPO_SHIPPED_MODULES keeps its type.
         module_type = m.metadata.module_type
         if m.metadata.name in tracked or m.metadata.name not in REPO_SHIPPED_MODULES:
             module_type = 'community'
@@ -196,12 +186,9 @@ def get_available_modules_list(
                 license=m.metadata.license,
                 homepage=m.metadata.homepage,
                 is_trusted=m.metadata.is_trusted,
-                # One rule for the store card and the enablement API
-                # alike: a discovered module wears always-on only when
-                # the repository ships a directory with that name — a
-                # dropped directory named like the feature is a drop,
-                # not the feature, so the card may not offer what the
-                # API would refuse (or refuse what it offers).
+                # The same rule as the enablement API, so the card never offers what the
+                # API would refuse: a dropped directory named like an always-on feature
+                # is not that feature.
                 is_always_on=is_always_on(m.metadata.name),
                 safety_warnings=module_registry.get_safety_warnings(m.metadata.name),
                 requires_api_key=m.metadata.requires_api_key,
@@ -222,8 +209,8 @@ def get_available_modules_list(
 @router.get(
     '/available',
     response_model=PaginatedResponse[ModuleInfo],
-    # The docstring carries a note for maintainers; the API reference keeps
-    # the one sentence a client needs.
+    # The docstring carries a note for maintainers; the API reference keeps the one
+    # sentence a client needs.
     description='List modules available for the current organization based on entitlements.',
 )
 async def get_available_modules(
@@ -234,13 +221,9 @@ async def get_available_modules(
 ) -> Any:
     """List modules available for the current organization based on entitlements.
 
-    Transaction note: this is the one API function that rolls back by hand.
-    The ``allowed_modules`` read is best-effort — a failure is logged and
-    swallowed so the list still renders — but the failed statement may have
+    Transaction note: this is the one API function that rolls back by hand without
+    raising. The ``allowed_modules`` read is best-effort, but its failure may have
     poisoned the transaction, and the request goes on to use the same session.
-    Unlike every other rollback, it is not followed by a raise, so the
-    request-scoped session cannot undo it for us; the rollback is the recovery
-    that keeps the rest of the request usable.
     """
     allowed_list: list[str] = []
     if current_user.organization_id:
@@ -255,10 +238,8 @@ async def get_available_modules(
                 'Failed to read allowed_modules for org %s',
                 current_user.organization_id,
             )
-            # The failed read may have poisoned the transaction, and the
-            # request goes on to use the session: the one rollback that is
-            # not followed by a raise, so the request-scoped session cannot
-            # do it for us.
+            # Nothing is raised here, so the request-scoped session cannot roll back for
+            # us.
             await db.rollback()
             allowed_list = []
 
@@ -309,10 +290,9 @@ async def get_my_modules(
 
     cached = await cache_get_or_set(key, ttl=300, factory=_compute)
     if not isinstance(cached, dict) or cached['installed'] != installed:
-        # Written by a process that registered a different set of modules --
-        # before an install, upgrade or uninstall and its restart (or by a
-        # build that cached the bare list). The list
-        # depends on what is registered, so the old answer is not ours to serve.
+        # Written by a process that registered a different set of modules (before an
+        # install, upgrade or uninstall and its restart), or in another shape. The list
+        # depends on what is registered.
         await cache_delete(key)
         cached = await cache_get_or_set(key, ttl=300, factory=_compute)
     return cached['modules']
@@ -368,8 +348,7 @@ async def _resolve_modules(current_user: UserContextDTO, db: Any) -> list[str]:
 class _MissingDependencyError(ValueError):
     """A module this one needs is not enabled — carries the name, not a sentence.
 
-    The endpoint knows the request language; a literal raised down here would
-    reach a Polish interface in English (and did).
+    The endpoint knows the request language; this helper does not.
     """
 
     def __init__(self, module_name: str) -> None:
@@ -380,9 +359,8 @@ class _MissingDependencyError(ValueError):
 def _display_name(module_name: str) -> str:
     """The name the store card shows for *module_name*, for a refusal to use.
 
-    A refusal that names the slug ("Module 'warehouse' must be enabled
-    first.") asks the administrator to find a card the store titles
-    "Warehouse".
+    An administrator looking for the slug would not find it: the store titles the card
+    "Warehouse", not "warehouse".
     """
     if module_name == 'partners':
         return 'Partners'
@@ -397,11 +375,9 @@ def _check_module_dependencies(
 ) -> None:
     """Raise if required modules are not enabled or the requirements loop.
 
-    Skips prerequisites that are effectively always-on (``is_always_on``:
-    implicitly enabled). ``_visited`` holds the modules on the path being
-    walked — the ancestors — so a prerequisite shared by two branches is not
-    mistaken for a loop; only a module that requires itself, through any
-    chain, is.
+    Skips always-on prerequisites (``is_always_on``). ``_visited`` holds only the
+    ancestors on the path being walked, so a prerequisite shared by two branches is not
+    mistaken for a loop.
     """
     if _visited is None:
         _visited = set()
@@ -432,9 +408,8 @@ async def get_enable_preview(
 ) -> Any:
     """What switching *module_name* on would resume — the question before the click.
 
-    Admin only, like the switch itself. The module answers; a module that holds
-    nothing it could resume answers zero, and so does one the registry does not
-    know by an instance (a virtual or always-on name).
+    Admin only, like the switch itself. A module that holds nothing it could resume
+    answers zero, and so does a virtual or always-on name.
     """
     if not current_user.organization_id:
         raise ForbiddenException(
@@ -497,12 +472,9 @@ async def toggle_module(
             ),
         )
 
-    # The refusal and the store card read the same rule: what the card
-    # offers as Deactivate, the API accepts, and what the API refuses,
-    # the card does not offer. A rule read from the name alone would refuse
-    # a dropped directory named like an always-on feature while the card,
-    # told the module is not always-on, shows a button that can only
-    # answer 403.
+    # The same rule as the store card's: read from the name alone, it would refuse a
+    # dropped directory named like an always-on feature while the card offers to
+    # deactivate it.
     if is_always_on(module_toggle.module_name):
         raise ForbiddenException(
             message=get_error_message('module_always_on', lang).format(
@@ -539,14 +511,13 @@ async def toggle_module(
                     ),
                 )
 
-    # The journal entry for a real switch is written by the service that
-    # owns the write, so it rides the same commit.
+    # The service that owns the write also writes the journal entry, in the same commit.
     enabled_modules = await core_api.organizations.toggle_module_async(
         db, organization, module_toggle.module_name, module_toggle.enabled, current_user
     )
 
-    # Once the request has committed; cleared earlier, a concurrent read
-    # would re-cache the old set for the full TTL.
+    # Only once the request has committed: cleared earlier, a concurrent read would
+    # re-cache the old set for the full TTL.
     from app.core._require_module import invalidate_org_module_caches
 
     org_id = current_user.organization_id
@@ -574,9 +545,8 @@ async def _load_org_for_focus(db: Any, current_user: UserContextDTO) -> Any:
     lang = get_current_lang()
     if not current_user.organization_id:
         raise ForbiddenException(message=get_error_message('module_org_required', lang))
-    # The ORM row, not the DTO — focus mode rewrites enabled_modules and the
-    # focus columns on it, and a DTO cannot be persisted. The model read lives
-    # in the service layer, not here.
+    # The ORM row, not the DTO: focus mode rewrites enabled_modules and the focus
+    # columns on it. The model read lives in the service layer.
     organization = await load_org_for_focus_async(db, current_user.organization_id)
     if not organization:
         raise NotFoundException('organization', lang)
@@ -590,8 +560,7 @@ async def get_focus_mode_endpoint(
 ) -> Any:
     """The current single-module focus state, or that there is none.
 
-    Any member may read it — the shell needs it to draw navigation, and it
-    carries no more than which modules are on, which every member already sees.
+    Any member may read it: the shell needs it to draw navigation.
     """
     organization = await _load_org_for_focus(db, current_user)
     return FocusModeResponse(
@@ -715,12 +684,10 @@ async def get_module_settings(
 
     module_instance = module_registry.get(module_name)
     if not module_instance:
-        # A name this installation knows without a BaseModule behind it — an
-        # always-on feature (items, locations, categories), a frontend-only
-        # shell name, the virtual partners card — has no settings to read,
-        # but it is not unknown, so it must not answer 404: that would let the
-        # settings screen tell an admin the products module "does not exist"
-        # while it sits enabled in their own organization.
+        # A name this installation knows without a BaseModule behind it (an always-on
+        # feature, a frontend-only shell name, the virtual partners card) has no
+        # settings to read, but it is not unknown: a 404 would tell an admin that a
+        # module enabled in their organization does not exist.
         if module_name in (
             set(_effective_always_on())
             | set(_ALWAYS_ON_FRONTEND_ONLY)
@@ -745,10 +712,9 @@ async def update_module_settings(
 ) -> Any:
     """Update module settings for the current organization. Admin only.
 
-    Partial update: the body merges over the saved settings at the top
-    level — a key absent from the body keeps its saved value, and only a
-    key that was never written takes the schema default. Sending the whole
-    object still works unchanged.
+    Partial update: the body merges over the saved settings at the top level. A key
+    absent from the body keeps its saved value, and only a key that was never written
+    takes the schema default.
     """
     org_id = require_org(current_user)
 
@@ -759,12 +725,10 @@ async def update_module_settings(
         db, org_id, module_name, body
     )
     if change is not None:
-        # A module's settings decide what the module may do — up to whether
-        # an approval step can be closed by its own author — and the write
-        # is recorded in the audit log. Same shape as the module toggle: the
-        # module's name is the identity worth keeping, the organization id
-        # fills the target column, and the snapshot names the keys that
-        # moved with secret leaves masked.
+        # A module's settings decide what it may do, up to whether an approval step can
+        # be closed by its own author, so the write is audited. As in the module toggle:
+        # the name identifies the module, the organization id fills the target column,
+        # and the snapshot names the keys that moved with secret leaves masked.
         await core_api.audit_log.log_action_async(
             db,
             organization_id=org_id,

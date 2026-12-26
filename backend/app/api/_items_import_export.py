@@ -67,19 +67,14 @@ router = APIRouter()
 async def analyze_import_file(
     file: UploadFile = File(...),
     current_user: UserContextDTO = Depends(get_current_user_context),
-    # On the route, not in the service: the bulk door must ask for the same
-    # permission as the single-product door (POST /items). The guard is this
-    # route's parameter, not the router's — the ``APIRouter()`` above carries
-    # no ``dependencies=``, so a route added to this file inherits nothing
-    # and must name the permission itself. The export route below stays open
-    # on purpose: reading the catalogue out is not changing it.
+    # The bulk door asks for the same permission as the single-product one (POST
+    # /items). The router carries no ``dependencies=``, so a route added to this file
+    # must name the permission itself. The export below asks only for the read.
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
 ) -> Any:
     """Headers, the first rows and the row count of an XLSX/CSV upload.
 
-    The preview travels with the headers because the mapping step shows it:
-    a mapping chosen against column names alone cannot be checked by the
-    person choosing it.
+    The preview is what lets the person choosing a column mapping check it.
     """
     content = await read_import_file(file)
     try:
@@ -113,9 +108,9 @@ async def check_import(
 ) -> Any:
     """What this import would do to stock that is already here.
 
-    Nothing is written. The mapping step asks before the import runs: the rows
-    an 'add' import would count a second time, and, when ``on_label_match`` is
-    'overwrite', the quantities the import would replace.
+    Nothing is written. Counts the rows an 'add' import would count a second time and,
+    when ``on_label_match`` is 'overwrite', lists the quantities the import would
+    replace.
     """
     require_org(current_user)
     mapping = _sheet_mapping(mapping_json)
@@ -159,22 +154,19 @@ async def import_items(
 ) -> Any:
     """Imports items based on mapping.
 
-    ``on_label_match`` says what a row does when its Position ID, Label Code,
-    SKU or barcode — or, without one, its name and brand — names stock the
-    organization already has: overwrite that record (the default), skip the
-    row, or add it anyway. Overwrite also sets the quantity column through a
-    stock correction movement.
+    ``on_label_match`` says what a row does when its Position ID, Label Code, SKU or
+    barcode — or, without one, its name and brand — names stock the organization already
+    has: overwrite that record (the default), skip the row, or add it anyway. Overwrite
+    also sets the quantity column through a stock correction movement.
 
-    A sheet whose mapping names no quantity column (nor a ``stock_at:<place>``
-    column per location) adds products without stock; ``count_as_one`` asks
-    for a record of one per row instead. ``location_slash`` says whether a
-    "/" in a location cell divides the levels of a path or belongs to the name.
+    A sheet whose mapping names no quantity column (nor a ``stock_at:<place>`` column
+    per location) adds products without stock; ``count_as_one`` asks for a record of one
+    per row instead. ``location_slash`` says whether a "/" in a location cell divides
+    the levels of a path or belongs to the name.
 
-    A sheet of more than ``INLINE_ROW_LIMIT`` rows takes minutes, longer than
-    a browser or a proxy waits, so it is answered at once with ``202`` and a
-    job (:class:`ItemImportJobResponse`) that is read at
-    ``GET /items/import/jobs/{id}``. A shorter one is imported inside the
-    request and answered with its result.
+    A sheet of more than ``INLINE_ROW_LIMIT`` rows is answered at once with ``202`` and
+    a job (:class:`ItemImportJobResponse`), read at ``GET /items/import/jobs/{id}``. A
+    shorter one is imported inside the request and answered with its result.
     """
     mapping = _sheet_mapping(mapping_json)
     refuse_founding_without_permission(
@@ -228,8 +220,7 @@ async def import_items(
 async def _read_grocy_upload(file: UploadFile) -> GrocyFile:
     """The uploaded Grocy database, read; a refusal when it is not one.
 
-    No extension is asked for: a copy of ``grocy.db`` keeps its bytes under
-    any name, and the file's own header says what it is.
+    The file's own header says what it is, so its name and extension do not matter.
     """
     content = await read_capped_upload(file)
     return read_grocy_file(content)
@@ -255,9 +246,8 @@ async def analyze_grocy_file(
 ) -> Any:
     """What Grocy's database file (``data/grocy.db``) holds, before the move.
 
-    Grocy writes no export, so a move reads its file. Nothing is written
-    here: the step before the move shows what comes across, what would be
-    founded, what an earlier run already brought, and what stays behind.
+    Nothing is written. Says what comes across, what would be founded, what an earlier
+    run already brought, and what stays behind.
     """
     require_org(current_user)
     grocy = await _read_grocy_upload(file)
@@ -278,16 +268,15 @@ async def import_grocy_file(
 ) -> Any:
     """Move in from Grocy: its locations, groups, stores, products and stock.
 
-    The founding the file asks for — a location, a category, a supplier the
-    organization does not have — is the work the front doors gate by
-    permission, so an account short of one is refused before anything is
-    written, with every missing key named. A file of more than
-    ``INLINE_ROW_LIMIT`` steps (batches, and products without stock) is
-    answered with ``202`` and a job, as a long sheet is.
+    Founding a location, a category or a supplier the organization does not have needs
+    the permission its own endpoint asks for: an account short of one is refused before
+    anything is written, with every missing key named. A file of more than
+    ``INLINE_ROW_LIMIT`` steps (batches, and products without stock) is answered with
+    ``202`` and a job, as a long sheet is.
 
-    ``category_matches_json`` maps a Grocy group's name to a category the
-    reader's screen recognised by the name it shows — a seeded category is
-    stored in English and shown in the reader's language.
+    ``category_matches_json`` maps a Grocy group's name to the id of an existing
+    category. The client matches them, because a seeded category is stored in English
+    and shown in the reader's language.
     """
     require_org(current_user)
     category_matches = _category_matches(category_matches_json)
@@ -415,19 +404,14 @@ async def export_items_xlsx(
 ) -> Any:
     """Export the rows the list shows for the same filters, as a workbook.
 
-    Takes the filters of ``GET /items`` minus pagination and sorting and runs
-    them through the same query builder, so the sheet downloaded from under
-    "Showing 1–50 of 102" holds those 102 rows. Feature-module columns (e.g.
-    equipment's "Assigned To") come from the export-enricher registry — Core
-    never imports a module directly.
+    Takes the filters of ``GET /items`` minus pagination and sorting and runs them
+    through the same query builder. Feature-module columns (e.g. equipment's "Assigned
+    To") come from the export-enricher registry.
 
-    A sheet of more than ``INLINE_ROW_LIMIT`` records takes longer than a
-    phone or a proxy waits, so it is answered at once with ``202`` and a job
-    (:class:`ItemExportJobResponse`) read at ``GET /items/export/jobs/{id}``;
-    its workbook is fetched from ``GET /items/export/jobs/{id}/file`` once
-    the job is done; a process of its own writes it, so the worker's other
-    requests do not wait for it. A shorter one is answered with the
-    workbook, written on a thread.
+    A sheet of more than ``INLINE_ROW_LIMIT`` records is answered at once with ``202``
+    and a job (:class:`ItemExportJobResponse`), read at ``GET /items/export/jobs/{id}``;
+    its workbook is fetched from ``GET /items/export/jobs/{id}/file`` once the job is
+    done. A shorter one is answered with the workbook.
     """
     parsed_template_ids = parse_template_ids(template_ids)
 
@@ -437,8 +421,8 @@ async def export_items_xlsx(
 
         claimed_tags = get_claimed_context_tags()
 
-    # Same rule as the list: an explicit storage ask is more specific than
-    # the usage default. 'any' is the backup export asking for everything.
+    # As in the list: an explicit location is more specific than the usage default.
+    # 'any' is the backup export asking for everything.
     if location_usage == 'any' or (
         location_id is not None and location_usage == 'internal'
     ):
@@ -475,8 +459,8 @@ async def export_items_xlsx(
     rows = await export_service.count_rows_async(
         db, current_user.organization_id, user_storage_ids, filters
     )
-    # A browser spec follows a job without storing thousands of records: a
-    # ``TESTING`` stack lets a request ask for one, any other ignores the ask.
+    # A ``TESTING`` stack lets a request ask for a job, so a browser spec can follow one
+    # without storing thousands of records.
     inline_limit = (
         0 if asks_for_job and settings.TESTING else export_jobs.INLINE_ROW_LIMIT
     )

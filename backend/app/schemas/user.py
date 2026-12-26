@@ -12,9 +12,8 @@ _PASSWORD_DESCRIPTION = (
     'Password must be at least 8 characters with uppercase, lowercase, and digit'
 )
 
-#: bcrypt hashes at most 72 bytes of a password, and since bcrypt 5 it raises
-#: instead of truncating anything longer. The ceiling is counted in bytes, not
-#: characters: 37 letters with Polish diacritics are already past it.
+#: bcrypt hashes at most 72 bytes of a password, and since bcrypt 5 raises on more.
+#: Bytes, not characters: 37 letters with Polish diacritics are already past it.
 PASSWORD_MAX_BYTES = 72
 
 #: A person's name as a request gives it, bounded by the columns that keep it
@@ -25,11 +24,8 @@ PersonName = Annotated[str, Field(max_length=255)]
 def validate_password_byte_ceiling(value: str) -> str:
     """Refuse a password bcrypt cannot hash, in the reader's language.
 
-    The complexity rules below raise static English because pydantic wraps
-    them for a programmer; this one names a limit the reader just typed
-    against, so it comes from the error catalogue instead.
-    ``get_current_lang`` falls back to the default language outside a
-    request — the CLI reaches this through ``validate_password_policy``.
+    Outside a request (the CLI, through ``validate_password_policy``)
+    ``get_current_lang`` falls back to the default language.
     """
     if len(value.encode('utf-8')) > PASSWORD_MAX_BYTES:
         raise ServiceRejectionError('password_too_long', max_bytes=PASSWORD_MAX_BYTES)
@@ -39,9 +35,8 @@ def validate_password_byte_ceiling(value: str) -> str:
 def validate_password_policy(value: str) -> str:
     """Apply the account password policy outside a Pydantic model.
 
-    The CLI creates accounts without going through `UserCreate`, and an
-    account it can create but the API would reject is worse than useless —
-    it is a login that does not work.
+    The CLI creates accounts without `UserCreate`, and one the API would reject is a
+    login that does not work.
     """
     if len(value) < 8:
         raise ServiceRejectionError('password_too_short')
@@ -59,12 +54,10 @@ def _validate_password_complexity(value: str) -> str:
 
 
 def _validate_email_loose(value: str) -> str:
-    """Minimal email validation that permits intranet/local domains.
+    """Check only the basic shape of an email, so intranet domains pass.
 
-    pydantic ``EmailStr`` (email-validator) rejects special-use TLDs such as
-    ``.local``, which broke on-prem/intranet logins with a 500 on GET /auth/me.
-    We only enforce the basic shape (one ``@``, non-empty local and domain
-    parts) so legitimate intranet addresses pass while garbage is rejected.
+    ``EmailStr`` rejects special-use TLDs such as ``.local``, which on-prem
+    installations sign in with; in a response model that is a 500 on GET /auth/me.
     """
     if not isinstance(value, str) or value.count('@') != 1:
         raise ServiceRejectionError('invalid_email')
@@ -93,10 +86,8 @@ class UserCreate(UserBase):
         description=_PASSWORD_DESCRIPTION,
     )
     invite_code: str | None = None
-    # Overrides the base default so the endpoint can tell "the caller chose
-    # English" from "the caller said nothing". A hard 'en' default meant a
-    # browser in Polish got a Polish sign-in screen and an English onboarding
-    # the moment the account was created.
+    # None when the caller said nothing, so the endpoint can tell that from a chosen
+    # English and follow the browser's language.
     preferred_language: Language | None = None  # type: ignore[assignment]
 
     @field_validator('password')
@@ -154,10 +145,8 @@ class User(UserBase):
     is_assistant: bool = Field(default_factory=bool)
     #: None: nobody has chosen one yet, and the client keeps the browser's.
     preferred_language: Language | None = None  # type: ignore[assignment]
-    # Filled in by GET /auth/me only — the computed permission set for the
-    # caller, so the frontend can gate on something other than role == admin.
-    # Other endpoints returning a User leave it empty rather than paying for
-    # the role join on every user row they list.
+    # The caller's computed permissions, filled by GET /auth/me only: other endpoints
+    # leave it empty rather than pay for the role join on every user row.
     permissions: list[str] = []
     model_config = ConfigDict(from_attributes=True)
 
@@ -169,8 +158,8 @@ class UserInDB(User):
 class Token(BaseModel):
     """Login/refresh response.
 
-    The refresh token is deliberately absent: it lives in the HttpOnly
-    ``refresh_token`` cookie only, out of reach of page scripts.
+    The refresh token is only in the HttpOnly ``refresh_token`` cookie, out of reach of
+    page scripts.
     """
 
     access_token: str
@@ -214,9 +203,8 @@ class RegistrationComplete(BaseModel):
         description=_PASSWORD_DESCRIPTION,
     )
     full_name: PersonName | None = None
-    # None = "the form did not say" — register_complete then falls back to the
-    # language captured on the registration request. A literal 'en'
-    # default would silently overwrite it.
+    # None = "the form did not say": register_complete then uses the language captured
+    # on the registration request, which an 'en' default would overwrite.
     preferred_language: Language | None = None
 
     @field_validator('password')

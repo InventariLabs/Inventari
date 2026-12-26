@@ -15,10 +15,7 @@ from app.services.identity_service import get_current_user, get_current_user_con
 def _check_admin(current_user: UserContextDTO) -> None:
     """Allow the built-in admin level or any custom role holding admin:access.
 
-    A role name is not an authority — an organization that carved a
-       custom administration role expects its holder to reach the same org-admin
-       endpoints the ``admin`` enum level reaches. API-key contexts keep being
-       refused: their permission set does not contain admin:access.
+    API-key contexts are refused: their permission set never contains it.
     """
     if current_user.role == 'admin':
         return
@@ -32,12 +29,8 @@ def _check_admin(current_user: UserContextDTO) -> None:
 async def get_current_admin_user(
     current_user: UserContextDTO = Depends(get_current_user_context),
 ) -> UserContextDTO:
-    """Ensures the current user may act as an organization administrator.
-
-    Delegates the check to ``_check_admin`` — which accepts the built-in
-    ``admin`` level and any custom role holding ``admin:access`` —
-    but keeps returning the user, so call sites that depend on this for the
-    ``UserContextDTO`` keep working.
+    """Return the current user if they may act as an organization administrator (see
+    ``_check_admin``).
     """
     _check_admin(current_user)
     return current_user

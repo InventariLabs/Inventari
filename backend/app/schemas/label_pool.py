@@ -27,9 +27,8 @@ class LabelPoolBase(BaseModel):
 
 class LabelPoolCreate(BaseModel):
     count: int = Field(50, ge=1, le=500, description='Number of labels to generate')
-    # The character class and the cap come from the same module the
-    # scanner reads its pattern out of: this field's own example ('B12')
-    # must produce codes the scanner accepts, so the two stay in one module.
+    # The character class and the cap come from the module that holds the scanner's
+    # pattern, so every prefix accepted here gives codes the scanner reads.
     prefix: str = Field(
         'STM',
         min_length=1,
@@ -59,10 +58,10 @@ class LabelCodeItem(BaseModel):
 
 
 class LabelFromCodesRequest(BaseModel):
-    """Create labels with explicit short_codes (e.g. equipment serials).
+    """Create labels with explicit short codes (such as equipment serials).
 
-    Uniqueness is enforced per organization; a short_code already used in the
-    org (or duplicated within this request) is rejected with 409.
+    A code already used in the organization, or repeated in the request, is refused with
+    409.
     """
 
     codes: list[LabelCodeItem] = Field(min_length=1, max_length=500)
@@ -97,10 +96,8 @@ class LabelPoolListResponse(PaginatedResponse[LabelPoolResponse]):
 
 
 class LabelScanResponse(LabelScanDTO):
-    """The scan endpoint's published answer.
-
-    Same fields as the contract the providers build (``LabelScanDTO``); the
-    subclass keeps the component name this API has always published.
+    """The scan endpoint's published answer: ``LabelScanDTO`` under the component name
+    this API has always published.
     """
 
 
@@ -135,20 +132,14 @@ class LabelAssignRequest(BaseModel):
     rejected_expiry_date: date | None = None
     image_url: str | None = None
     metadata: dict[str, Any] | None = None
-    # The form after a scan is the product form, so it renders these four
-    # as well — and a request that cannot carry them made the reader type
-    # into fields whose content was dropped on the way, under a 200. Every
-    # one of them is a column on the record; what the form asks for, the
-    # request carries.
+    # The form after a scan is the product form, so the request carries every field it
+    # shows.
     serial_number: str | None = None
     purchase_price: UnitPrice | None = None
     shelf_location: str | None = None
     #: The product's code, when the scanned code is a pool label and not one.
     #: A scanned barcode is the product's code itself and wins over this.
     barcode: str | None = None
-    #: The form after a scan is the product form, so it asks this too — a
-    #: unit that differs from the matched template's is a deliberate choice
-    #: and has to be confirmed (``app.services.items._unit_choice``). The
-    #: field lives here as well as on ``ItemCreate``: the form settles it on the
-    #: payload, and the scan door follows the same rule.
+    #: Confirms a unit that differs from the matched template's
+    #: (``app.services.items._unit_choice``), as on ``ItemCreate``.
     unit_confirmed_over_template: bool = False
