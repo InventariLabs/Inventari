@@ -1,22 +1,11 @@
-"""OpenAI-compatible LLM client — the workhorse adapter for every provider
-that is neither Anthropic nor Google: OpenAI itself, OpenRouter, the
-specialist and regional clouds (Groq, DeepSeek, Mistral, Together, xAI,
-MiniMax, GLM, MiMo), the local runtimes (Ollama, LM Studio, vLLM) and
-``custom`` (``protocol_for`` in ``enums.py`` decides).
+"""Client for every provider that is neither Anthropic nor Google
+(``protocol_for`` in ``enums.py`` decides).
 
-The OpenAI chat/completions protocol is the common denominator across all
-\"OpenAI-compatible\" providers. The
-single behavioural divergence is the ``response_format={type:json_schema}``
-toggle: OpenRouter accepts it for structured output, but local endpoints
-(Ollama / LM Studio) reject it as unknown. The factory routes by provider
-string, but this client decides on its own whether to send
-``response_format`` — keyed on the provider id (openrouter = send full
-``json_schema``, every other OpenAI-compatible provider = don't send).
+``response_format`` is sent to OpenRouter only; other endpoints, local ones
+among them, reject it as unknown.
 
-Adapts ``LlmRequest`` ↔ provider JSON; raises ``RuntimeError`` on
-provider HTTP errors. Never silently falls back to a different model
-or empty content — the legacy ``vision/_openai_client.py`` ``default_models``
-list pattern that masked upstream errors is gone.
+Raises ``RuntimeError`` on provider HTTP errors. Never silently falls back to
+another model or to empty content.
 """
 
 from __future__ import annotations
@@ -43,26 +32,20 @@ from app.core.logging import get_logger
 
 logger = get_logger(__name__)
 
-# Endpoints that ignore ``response_format``. Anything in the OpenAI-compatible
-# tier other than ``openrouter`` (LM Studio, Ollama, vLLM, OpenAI itself)
-# treats ``response_format`` as an unknown key and returns 400.
+# The only providers ``response_format`` is sent to; others answer 400 to it.
 _REQUIRES_JSON_FORMAT = {LlmProvider.OPENROUTER.value}
 
-# Reasoning models (MiniMax-M3, DeepSeek-R1, QwQ, …) emit chain-of-thought
-# wrapped in <think>…</think> *inside* ``content``; the usable answer follows
-# the closing tag. Strip it so downstream JSON parsers see only the answer.
-# (Anthropic / OpenAI o-series keep CoT in a separate field, so ``content`` is
-# already clean — this is a no-op for them.)
+# Some reasoning models (MiniMax-M3, DeepSeek-R1, QwQ) put chain-of-thought in
+# <think>…</think> inside ``content``; strip it so JSON parsers see the answer.
 _THINK_BLOCK = re.compile(r'<think>.*?</think>', re.DOTALL)
 _UNCLOSED_THINK = re.compile(r'<think>.*$', re.DOTALL)
 
 
 def _strip_reasoning(content: Any) -> str:
-    """Remove ``<think>…</think>`` reasoning wrappers from model ``content``.
+    """Remove ``<think>…</think>`` wrappers from model ``content``.
 
-    Returns ``''`` for non-string content (some providers send ``null``).
-    A trailing unclosed ``<think>`` (model cut off mid-thought, no answer
-    produced) is dropped so callers see an empty result rather than raw CoT.
+    Non-string content (some providers send ``null``) gives ``''``, as does an
+    answer cut off inside an unclosed ``<think>``.
     """
     if not isinstance(content, str):
         return ''
@@ -72,11 +55,9 @@ def _strip_reasoning(content: Any) -> str:
 
 
 class OpenAiCompatibleClient:
-    """A pooled OpenAI-compatible LLM client.
+    """OpenAI-compatible client for one :class:`AiConnection`.
 
-    The constructor takes an :class:`AiConnection` (whose ``api_key_enc``
-    is Fernet ciphertext, decrypted on first call) plus an optional
-    transport override used in tests to inject :class:`httpx.MockTransport`.
+    ``_transport`` lets tests inject :class:`httpx.MockTransport`.
     """
 
     def __init__(
@@ -90,17 +71,13 @@ class OpenAiCompatibleClient:
 
     @property
     def connection_name(self) -> str | None:
-        # ``getattr``: the diagnostics on the answer path read this, and a
-        # log line must not be able to take down the request that produced
-        # it. A transient connection built from environment variables has
-        # never been named.
+        # ``getattr``: a log line must not be able to fail the request. A
+        # transient connection built from env vars has no name.
         return cast(str | None, getattr(self._conn, 'name', None))
 
     @property
     def connection_provider(self) -> str | None:
-        # ``getattr`` for the same reason as connection_name: the usage
-        # ledger reads this after every call, and bookkeeping must not be
-        # able to take down the request it bills.
+        # ``getattr``: the usage ledger must not fail the request it bills.
         return cast(str | None, getattr(self._conn, 'provider', None))
 
     @property
@@ -108,19 +85,16 @@ class OpenAiCompatibleClient:
         return cast(str | None, self._conn.model_name)
 
     async def complete(self, request: LlmRequest) -> LlmResponse:
-        # A provider call is billed and answered once; a request whose
-        # transaction later deadlocks must not repeat it (db_retry).
+        # Billed once: a later deadlock must not repeat the call (db_retry).
         mark_external_effect('llm:complete')
         payload = self._build_payload(request)
-        # A refusal this connection's route already voiced is not paid for
-        # again: the key comes off the payload before the first attempt.
+        # Drop keys this route already refused, before the first attempt.
         for refused_key in remembered_rejections(self._conn):
             payload.pop(refused_key, None)
         url = route_base_url(self._conn) + '/chat/completions'
         target = pin_llm_url(url)
 
-        # Decrypt at request time. Plaintext values (legacy migracji)
-        # pass through unchanged via the crypto_service pass-through.
+        # Legacy plaintext keys pass through unchanged.
         from app.core.llm.secrets import decrypt_connection_secret
 
         api_key = decrypt_connection_secret(self._conn.api_key_enc)
@@ -135,10 +109,8 @@ class OpenAiCompatibleClient:
         if transport is None:
             transport = httpx.AsyncHTTPTransport()
 
-        # A provider that was never reached is not a provider that answered
-        # badly: `httpx` transport failures inherit from none of the types a
-        # router catches, so an unreachable endpoint would leave image
-        # recognition as a bare HTTP 500 (see `LlmTransportError`).
+        # `httpx` transport failures inherit from nothing a router catches, so
+        # an unreachable endpoint would be a bare 500 (see `LlmTransportError`).
         try:
             async with httpx.AsyncClient(
                 transport=transport,
@@ -151,10 +123,8 @@ class OpenAiCompatibleClient:
                     extensions=target.extensions,
                 )
 
-                # Graceful degrade: a provider that does not know one of the
-                # optional keys answers 400 rather than ignoring it. Drop the
-                # key it named and ask again — the whole request is worth more
-                # than the key.
+                # A provider may answer 400 to an optional key it does not know:
+                # drop the key it named and ask again.
                 rejected = rejected_optional_key(response, payload)
                 if rejected is not None:
                     remember_rejected_key(self._conn, rejected)
@@ -214,19 +184,9 @@ class OpenAiCompatibleClient:
     def _build_payload(self, request: LlmRequest) -> dict[str, Any]:
         """Compose the chat/completions request body.
 
-        Conventions:
-        - ``model`` always comes from the connection row, never from
-          the request — the model is part of the pool entry, not a
-          per-call choice.
-        - ``messages`` is always ``[system?, user(text or parts)]``.
-        - ``temperature``/``max_tokens``: per-call overrides win over
-          connection defaults (caller's right to opt into model-
-          specific sampling without defining a new connection row).
-        - ``top_p`` is forwarded for completeness — provider-specific
-          meaning (some treat it as exclusive of temperature, others
-          as a default), so the connection row controls it.
-        - ``response_format`` is added only for providers that honour
-          it (see module docstring).
+        ``model`` always comes from the connection row. Per-call
+        ``temperature``/``max_tokens`` win over the row's; ``top_p`` is the
+        row's. ``response_format`` only for providers that honour it.
         """
         messages: list[dict[str, Any]] = []
         if request.system_prompt:
@@ -237,9 +197,7 @@ class OpenAiCompatibleClient:
             parts: list[dict[str, Any]] = [{'type': 'text', 'text': request.prompt}]
             for image_bytes in request.images:
                 b64 = base64.b64encode(image_bytes).decode()
-                # Default to PNG; the byte-prefix sniffing that
-                # legacy vision used is dropped here — callers pass
-                # PNG/JPEG already. Generic MIME unknown -> octet-stream.
+                # Always labelled PNG, without sniffing; callers pass PNG/JPEG.
                 mime = 'image/png'
                 parts.append(
                     {
@@ -251,7 +209,6 @@ class OpenAiCompatibleClient:
                 )
             messages.append({'role': 'user', 'content': parts})
         else:
-            # Text-only: content is the plain string.
             messages.append({'role': 'user', 'content': request.prompt})
 
         payload: dict[str, Any] = {
@@ -259,7 +216,6 @@ class OpenAiCompatibleClient:
             'messages': messages,
         }
 
-        # Per-call overrides win over connection defaults.
         if request.temperature is not None:
             payload['temperature'] = request.temperature
         elif self._conn.temperature is not None:
@@ -284,10 +240,9 @@ class OpenAiCompatibleClient:
             }
 
         if request.disable_reasoning:
-            # No universal off-switch exists: OpenRouter honors ``reasoning``,
-            # MiniMax/Anthropic-style endpoints honor ``thinking``. Providers
-            # without a documented toggle (OpenAI strict, local servers)
-            # either ignore the extra key or were never reasoning models.
+            # No universal off-switch: OpenRouter honours ``reasoning``,
+            # MiniMax/Anthropic-style endpoints ``thinking``; others ignore it
+            # or never reason.
             if self._conn.provider == LlmProvider.OPENROUTER.value:
                 payload['reasoning'] = {'enabled': False}
             else:
@@ -296,11 +251,10 @@ class OpenAiCompatibleClient:
         return payload
 
     async def list_models(self) -> list[str]:
-        """Lightweight GET /models — backs the Test-connection endpoint.
+        """GET /models, for the Test-connection endpoint.
 
-        OpenAI shape: ``{data: [{id: ...}]}``. Some local servers (LM
-        Studio, llama.cpp) return ``{models: [{id|name: ...}]}`` — be
-        permissive so the same code path serves both.
+        Accepts ``{data: [{id}]}`` and the ``{models: [{id|name}]}`` some local
+        servers (LM Studio, llama.cpp) return.
         """
         mark_external_effect('llm:list-models')
         url = route_base_url(self._conn) + '/models'

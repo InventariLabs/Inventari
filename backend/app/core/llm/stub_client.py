@@ -1,11 +1,8 @@
-"""An in-process stub client for the QA fixture.
+"""An in-process stub client for the QA fixture, which has no provider key.
 
-A QA pass has no provider key and must not depend on the network; binding a
-real provider would make the screen pass fail on credentials rather than on
-the screen. A connection whose ``api_base_url`` starts with ``stub://``
-resolves here instead of to an HTTP adapter: it answers every request with a
-small, schema-valid reading and lists one model. Only the QA fixture writes
-such a row; every real provider connection keeps its own adapter.
+A connection whose ``api_base_url`` starts with ``stub://`` resolves here: it
+answers every request with one small, schema-valid reading and lists one model.
+Only the QA fixture writes such a row.
 """
 
 from __future__ import annotations

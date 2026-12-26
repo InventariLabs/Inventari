@@ -1,22 +1,9 @@
 """Reading a declared shape out of a model's answer.
 
-The capability, with no idea what it is reading. A caller hands over images
-and a Pydantic model; what comes back is an instance of that model or an
-:class:`LlmContractError` naming what the model got wrong. Nothing here knows
-about expiry dates, serial numbers or ISBNs — which is the point: the same
-code serves a food label, an equipment nameplate and a book's copyright page,
-and none of those words appear in this file.
-
-Three parts, kept apart because they fail differently:
-
-* :func:`unwrap_object` — models wrap their answer in a list, or under a key
-  of their own invention. That is untidiness, not error, and is normalised.
-* :func:`describe_validation_error` — an answer of the right shape carrying
-  the wrong values. Every field on an extraction schema is optional, so what
-  fails is a weaker model writing ``"weight_value": "about 500 g"``; the only
-  way to see that is to quote it back.
-* :func:`parse_into` — the two above plus JSON reading, as the single
-  ``validate`` callable :func:`app.core.llm.json_retry.complete_json` expects.
+The caller hands a Pydantic model and gets an instance of it, or an
+:class:`LlmContractError` naming what the model got wrong. Domain-neutral.
+:func:`parse_into` is the ``validate`` callable
+:func:`app.core.llm.json_retry.complete_json` expects.
 """
 
 from __future__ import annotations
@@ -38,20 +25,13 @@ __all__ = [
     'unwrap_object',
 ]
 
-# How much of a value the model sent survives into the error message. Enough
-# to recognise what went wrong, short enough that a rambling answer does not
-# become the error.
+# Characters of a model's value quoted in an error message.
 _VALUE_PREVIEW = 60
 
 
 def read_json(content: str) -> Any:
-    """Core's parser, with "not JSON at all" folded into the contract error.
-
-    :func:`extract_json` reports an unparseable answer as
-    ``json.JSONDecodeError`` because at that layer it is a fact about a
-    string. Here it is one of several ways the model can fail its side of the
-    deal, and callers — the retry loop, the router — should only have to know
-    about one of them.
+    """:func:`extract_json`, raising ``LlmContractError`` for a non-JSON answer,
+    so callers handle one kind of model failure.
     """
     try:
         return extract_json(content)
@@ -71,14 +51,10 @@ def unwrap_object(data: Any, known_fields: Container[str] = ()) -> dict[str, Any
       {"data": [{"name": ...}]}      -> dict with list value
       {"product": {"name": ...}}     -> single-key dict wrapper
 
-    A single-key dict is only unwrapped when its value is itself an object or
-    a list — a schema whose one field happens to be filled must survive.
-
-    *known_fields* is the last guard, and it is not optional in practice: once
-    a schema gained a nested field, an answer that filled only that field
-    (``{"nutrition": {...}}``) looked exactly like an envelope, and unwrapping
-    it threw the answer away and returned an object of nulls. A key the schema
-    declares is never an envelope.
+    A single-key dict is unwrapped only when its value is an object or a list.
+    A key in *known_fields* is never a wrapper: an answer filling only one
+    nested field (``{"nutrition": {...}}``) would otherwise be discarded, so
+    callers with a schema must pass its fields.
     """
     if isinstance(data, list):
         if len(data) == 0:
@@ -127,13 +103,9 @@ def parse_into[T: BaseModel](schema: type[T], content: str) -> T:
 
 
 def build_shape_prompt(schema: type[BaseModel]) -> str:
-    """Spell out the answer's shape from the schema itself.
+    """Spell out the answer's shape, for providers that ignore ``json_schema``.
 
-    Providers that enforce ``json_schema`` server-side make this redundant;
-    the ones that ignore it are exactly the ones that need telling. Rendering
-    from ``model_json_schema()`` rather than a hand-written block means a
-    field added to the model cannot be forgotten in the prompt — the two used
-    to be separate lists in vision, and drifted.
+    Rendered from ``model_json_schema()``, so a new field cannot be missed.
     """
     properties: dict[str, Any] = schema.model_json_schema().get('properties', {})
     lines = [f'  "{name}": {_render_field(spec)}' for name, spec in properties.items()]
@@ -145,7 +117,8 @@ def build_shape_prompt(schema: type[BaseModel]) -> str:
 
 
 def _render_field(spec: dict[str, Any]) -> str:
-    """One field as "<type> — <description>", both taken from the schema."""
+    """One field as "<type>  // <description>", both taken from the schema."""
+
     rendered = _render_type(spec)
     description = spec.get('description')
     return f'{rendered}  // {description}' if description else rendered

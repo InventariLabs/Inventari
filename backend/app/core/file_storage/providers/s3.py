@@ -19,13 +19,10 @@ from .base import FileInfo, StorageProvider
 
 logger = get_logger(__name__)
 
-#: The answers a store gives when it does not implement the versions listing —
-#: Cloudflare R2's S3 API implements no versioning operation at all, so there
-#: are no versions behind its keys for it to leave standing. Only these fall
-#: back to the current-object listing; every other answer to that listing is
-#: raised, because deleting the keys instead on a bucket that does keep
-#: versions writes a marker over each one and leaves every version beneath
-#: it readable, which is the defect the versions listing exists to close.
+#: What a store without the versions listing answers (Cloudflare R2 implements
+#: no versioning at all). Only these fall back to the current-object listing:
+#: deleting by key on a versioned bucket only adds delete markers and leaves
+#: every version readable.
 _NO_VERSION_LISTING = frozenset(
     {
         'NotImplemented',
@@ -40,11 +37,7 @@ _NO_VERSION_LISTING = frozenset(
 
 
 class S3StorageProvider(StorageProvider):
-    """
-    S3-compatible storage (AWS S3, Cloudflare R2, OVH Object Storage).
-
-    All providers use the same S3 API, only configuration differs.
-    """
+    """S3-compatible storage (AWS S3, Cloudflare R2, OVH Object Storage)."""
 
     def __init__(
         self,
@@ -55,13 +48,7 @@ class S3StorageProvider(StorageProvider):
         endpoint_url: str | None = None,
     ):
         """
-        Initialize S3-compatible storage.
-
         Args:
-            bucket_name: S3 bucket name
-            access_key: AWS Access Key ID (or equivalent)
-            secret_key: AWS Secret Key (or equivalent)
-            region: AWS region (e.g., 'us-east-1' or 'eu-west-1')
             endpoint_url: Custom endpoint URL for R2/OVH. None = AWS S3
 
         Examples:
@@ -91,7 +78,6 @@ class S3StorageProvider(StorageProvider):
         # An unset variable arrives from compose as "", which botocore rejects.
         self.endpoint_url = endpoint_url or None
 
-        # Session config
         self.session = aioboto3.Session(
             aws_access_key_id=access_key,
             aws_secret_access_key=secret_key,
@@ -168,33 +154,18 @@ class S3StorageProvider(StorageProvider):
                 raise
 
     async def empty(self) -> int:
-        """Delete everything the bucket holds — every version of it; how many went.
+        """Delete everything the bucket holds, every version included; returns
+        how many entries.
 
-        What the demo reset does to object storage: the rows that pointed at
-        the objects went with the schema, so from here on they are objects
-        nothing can reach, adding up every day. The listing that shows them
-        all is the versions listing, because on a bucket with versioning on
-        a key is not the file: a cover an earlier reset wrote and the delete
-        marker over a visitor's upload are both still readable through their
-        version id, and deleting the key they stand behind only lays another
-        marker over it. Each entry goes with the VersionId the listing named
-        — a bucket whose versioning was never turned on answers with ``null``
-        ones, which are its objects.
+        On a versioned bucket, deleting a key only adds a delete marker, so the
+        versions listing is used and each entry goes with its ``VersionId``
+        (``null`` where versioning was never on). A store without that listing
+        is emptied through the current-object one (``_first_page``).
 
-        A store that does not implement that listing at all has no versions
-        behind its keys, so its current-object listing empties it instead;
-        that refusal is the one the emptier answers with the other door
-        (``_first_page``), and every other failure of the listing is raised.
-
-        One listing answers with one page (a thousand entries at most), so a
-        page is deleted and the listing starts again from the top until it
-        comes back empty — the deleted entries are gone from the next page,
-        and a continuation token would keep pointing into a listing that has
-        already moved.
-
-        A deletion is reported per entry rather than per request: any entry
-        the store refused raises here, because listing it again would be the
-        only other answer and that loop never ends.
+        A page holds at most 1000 entries: delete it and list again from the top
+        until empty, since a continuation token would point into a listing that
+        has moved. Any entry the store refuses to delete raises, as listing it
+        again would loop forever.
         """
         removed = 0
         async with await self._get_s3_client() as client:
@@ -233,13 +204,9 @@ class S3StorageProvider(StorageProvider):
     async def _first_page(self, client: Any) -> tuple[bool, Any]:
         """The listing this store has, and its first page: ``(versions?, page)``.
 
-        Asked once, before the first page is used: the versions listing if the
-        store answers it, and otherwise — for the store that says it does not
-        have that operation, with nothing to lose because it keeps no versions
-        — the current-object listing it does answer. Any other answer is raised
-        to the caller: a refused permission or a broken store is a warning for
-        the reset to print, never a reason to delete by key, which on a
-        versioned bucket is how old versions survive a reset.
+        Falls back to the current-object listing only for
+        ``_NO_VERSION_LISTING``. Any other error is raised: it is never a reason
+        to delete by key.
         """
         try:
             return True, await client.list_object_versions(Bucket=self.bucket_name)
@@ -277,14 +244,8 @@ class S3StorageProvider(StorageProvider):
         expires_in_seconds: int | None = None,
     ) -> str:
         """
-        Generate URL to access file.
-
         Args:
-            file_path: S3 key
             expires_in_seconds: Expiration for signed URL. None = public URL
-
-        Returns:
-            HTTP URL
         """
         if not await self.exists(file_path):
             raise StoredFileNotFoundError(f'File not found: {file_path}')

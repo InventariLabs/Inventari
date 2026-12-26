@@ -1,19 +1,7 @@
-"""Anthropic Messages API LLM client — native adapter.
+"""Native Anthropic Messages API client.
 
-Anthropic's API differs from the OpenAI-compatible shape in three ways
-that matter for this adapter:
-
-1. Auth: ``x-api-key`` header, not ``Authorization: Bearer``.
-2. ``max_tokens`` is REQUIRED (no provider default) — this client falls
-   back to 4096 when the connection row has none, rather than letting
-   the API reject every call.
-3. ``system`` is a top-level param, not a message in the ``messages``
-   array. Multimodal images use ``{type:image, source:{type:base64,...}}``
-   content blocks rather than OpenAI's ``image_url`` data-URI shape.
-
-The connection row carries ``api_base_url`` defaulting to
-``https://api.anthropic.com`` (the frontend descriptor seeds this on
-connection creation).
+It differs from the OpenAI shape: ``x-api-key`` auth, ``max_tokens`` required
+(4096 when unset), ``system`` as a top-level param and base64 ``image`` blocks.
 """
 
 from __future__ import annotations
@@ -39,8 +27,7 @@ from app.core.logging import get_logger
 
 logger = get_logger(__name__)
 
-# Anthropic rejects requests without max_tokens; this fallback keeps
-# bare connections working. Callers can override per-call or per-connection.
+# Anthropic rejects a request without max_tokens.
 _DEFAULT_MAX_TOKENS = 4096
 _ANTHROPIC_API_VERSION = '2023-06-01'
 
@@ -59,10 +46,8 @@ class AnthropicClient:
 
     @property
     def connection_name(self) -> str | None:
-        # ``getattr``: the diagnostics on the answer path read this, and a
-        # log line must not be able to take down the request that produced
-        # it. A transient connection built from environment variables has
-        # never been named.
+        # ``getattr``: a log line must not be able to fail the request. A
+        # transient connection built from env vars has no name.
         return cast(str | None, getattr(self._conn, 'name', None))
 
     @property
@@ -74,12 +59,10 @@ class AnthropicClient:
         return cast(str | None, getattr(self._conn, 'provider', None))
 
     async def complete(self, request: LlmRequest) -> LlmResponse:
-        # A provider call is billed and answered once; a request whose
-        # transaction later deadlocks must not repeat it (db_retry).
+        # Billed once: a later deadlock must not repeat the call (db_retry).
         mark_external_effect('llm:complete')
         payload = self._build_payload(request)
-        # Same memory as the OpenAI-compatible client: a refusal already
-        # voiced by this connection is not paid for again.
+        # Drop keys this route already refused, before the first attempt.
         for refused_key in remembered_rejections(self._conn):
             payload.pop(refused_key, None)
         base_url = route_base_url(self._conn)
@@ -102,9 +85,8 @@ class AnthropicClient:
         if transport is None:
             transport = httpx.AsyncHTTPTransport()
 
-        # See `LlmTransportError`: a provider that was never reached is not a
-        # provider that answered badly, and `httpx` says so with exception
-        # types no router thinks to catch.
+        # `httpx` transport failures are types no router catches
+        # (see `LlmTransportError`).
         try:
             async with httpx.AsyncClient(
                 transport=transport,
@@ -117,11 +99,8 @@ class AnthropicClient:
                     extensions=target.extensions,
                 )
 
-                # A model with no extended thinking to switch off refuses the
-                # switch rather than ignoring it, and the request is worth
-                # more than the key: without it the model answers as it always
-                # did. Same reasoning as the OpenAI-compatible client, which
-                # carries the full note.
+                # A model without extended thinking refuses the switch instead
+                # of ignoring it: drop it and ask again.
                 rejected = rejected_optional_key(response, payload)
                 if rejected is not None:
                     remember_rejected_key(self._conn, rejected)
@@ -157,9 +136,8 @@ class AnthropicClient:
 
         data = response.json()
         content_blocks = data.get('content', [])
-        # When the request asked for structured output, the model answers
-        # through a forced ``tool_use`` block. Serialise its input back to
-        # JSON so ``LlmResponse.content`` looks like the other clients'.
+        # Structured output arrives as a forced ``tool_use`` block: serialise its
+        # input, so ``content`` looks like the other clients'.
         tool_use_block = next(
             (block for block in content_blocks if block.get('type') == 'tool_use'),
             None,
@@ -167,7 +145,6 @@ class AnthropicClient:
         if tool_use_block is not None:
             content = json.dumps(tool_use_block.get('input', {}))
         else:
-            # Otherwise concatenate text blocks (legacy path).
             content = ''.join(
                 block.get('text', '')
                 for block in content_blocks
@@ -184,7 +161,6 @@ class AnthropicClient:
             usage['total_tokens'] = (
                 usage_raw['input_tokens'] + usage_raw['output_tokens']
             )
-        # Anthropic's word for "the budget ran out" is ``max_tokens``.
         finish_reason = data.get('stop_reason') or None
         log_answer(
             logger,
@@ -203,7 +179,7 @@ class AnthropicClient:
         )
 
     async def list_models(self) -> list[str]:
-        """Lightweight GET /v1/models — backs the Test-connection endpoint."""
+        """GET /v1/models, for the Test-connection endpoint."""
         mark_external_effect('llm:list-models')
         base_url = route_base_url(self._conn)
         url = base_url + '/v1/models'
@@ -248,12 +224,7 @@ class AnthropicClient:
         return [m.get('id', '') for m in data.get('data', []) if m.get('id')]
 
     def _build_payload(self, request: LlmRequest) -> dict[str, Any]:
-        """Compose the Messages API request body.
-
-        - ``system`` is a top-level param (Anthropic convention).
-        - ``messages`` is always ``[{role:user, content: str | blocks}]``.
-        - ``max_tokens`` falls back to 4096 (API requires it).
-        """
+        """Compose the Messages API request body."""
         payload: dict[str, Any] = {
             'model': self._conn.model_name,
             'max_tokens': _DEFAULT_MAX_TOKENS,
@@ -296,7 +267,7 @@ class AnthropicClient:
         return payload
 
     def _build_user_message(self, request: LlmRequest) -> dict[str, Any]:
-        """Build the user message. Multimodal → list of content blocks."""
+        """A plain string, or content blocks when there are images."""
         if not request.images:
             return {'role': 'user', 'content': request.prompt}
 

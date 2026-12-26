@@ -1,26 +1,10 @@
-"""What the log has to say when a model's answer is not usable.
+"""What the log says when a model's answer is not usable.
 
-The line it writes is::
+``finish_reason``, ``usage`` and the raw length, taken before reasoning blocks
+are stripped, tell apart an exhausted budget, a refusal and an answer in prose.
 
-    LLM answer unusable after 2 attempt(s): LLM did not return JSON.
-    Answer began: ''
-
-Every word of which is about the answer *after* processing. The empty string
-is what ``_strip_reasoning`` left behind, so the log showed exactly what had
-been cut out and said nothing about what arrived. Three numbers separate the
-three ways this happens — the model thought until the budget ran out, the
-model declined, the model answered in prose — and all three were already in
-hand and thrown away: ``finish_reason``, ``usage``, and the length of the
-content before it was stripped.
-
-Lives here rather than at each adapter so that "what a failed answer leaves
-behind" is one decision. The recipes module had grown its own version of it;
-nothing else had any.
-
-On content: a model's answer can carry whatever was printed on the document
-it just read. The full text is therefore a ``debug`` line — off unless
-somebody turned it on to chase exactly this — while the three numbers, which
-carry nothing from the document, are always logged.
+An answer can carry whatever was printed on the document the model read, so its
+text is logged only at ``debug``; the three numbers are always logged.
 """
 
 from __future__ import annotations
@@ -30,12 +14,11 @@ from typing import Any
 
 __all__ = ['TRUNCATED_REASONS', 'log_answer']
 
-#: What the providers call "I stopped because the budget ran out". OpenAI-style
-#: endpoints say ``length``, Anthropic ``max_tokens``, Google ``MAX_TOKENS``.
+#: "The budget ran out": ``length`` (OpenAI-style), ``max_tokens`` (Anthropic),
+#: ``MAX_TOKENS`` (Google).
 TRUNCATED_REASONS = frozenset({'length', 'max_tokens', 'MAX_TOKENS'})
 
-#: How much of the raw answer a debug line carries. Long enough to see prose,
-#: a refusal or an unclosed reasoning block for what it is.
+#: How many characters of the raw answer a debug line carries.
 _RAW_PREVIEW = 4000
 
 
@@ -49,16 +32,12 @@ def log_answer(
     connection_name: str | None = None,
     model_name: str | None = None,
 ) -> None:
-    """Record what came back, in proportion to how wrong it is.
+    """Log the raw answer at debug, and warn when it is empty or cut off.
 
     Args:
-        content: What the caller will see — after reasoning blocks are cut.
-        raw_content: What the provider sent, before any of that.
+        content: What the caller will see, after reasoning blocks are cut.
+        raw_content: What the provider sent.
         finish_reason: The provider's own word for why it stopped.
-        usage: The provider's token counts.
-        connection_name: Which connection answered, for a log a reader can act
-            on without opening the database.
-        model_name: The model behind that connection.
     """
     raw_text = raw_content if isinstance(raw_content, str) else ''
     truncated = finish_reason in TRUNCATED_REASONS

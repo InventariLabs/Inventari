@@ -1,24 +1,7 @@
-"""Purpose registry — a flat module-level dict of named purposes.
+"""Registry of the named AI purposes modules register at import time.
 
-Every module that consumes an LLM registers one or
-more :class:`AiPurposeSpec` entries at module-load time. The
-:class:`app.core.llm.registry` resolver asks this registry for the
-spec matching a given purpose key (typically the consumer passes a
-hard-coded key like ``"vision.extract"``).
-
-The registry is intentionally a flat dict, not a SQL table:
-
-- It is read-mostly: registrations happen at import time, lookups are
-  per-request but cost O(1).
-- It is process-local: replications / multi-worker setups do not
-  need to sync purposes across processes.
-- Persistence isn't useful: a purpose is a feature contract, not a
-  user-facing entity.
-
-Cross-module governance: registering the same key twice raises
-``ValueError`` rather than silently overwriting. This makes conflicts
-between two feature modules ship-blockers instead of running with a
-shadowed registration.
+A process-local dict, not a table: a purpose is a feature contract, not user
+data. A conflicting registration of a key raises instead of overwriting.
 """
 
 from __future__ import annotations
@@ -41,16 +24,11 @@ __all__ = [
 
 @dataclass(frozen=True)
 class AiContractProbe:
-    """A self-test for one purpose: a real call, judged the way production judges it.
+    """A self-test for one purpose: a real call, judged the way production is.
 
-    Testing a connection by listing models proves the credentials work. It does
-    not prove the model can answer in the agreed shape — which is the thing
-    that actually breaks when someone switches provider, and it breaks in the
-    field rather than in Settings.
-
-    The probe closes that gap, and it deliberately reuses the module's own
-    request and parser. A simplified stand-in would be testing something other
-    than what later fails, which is worse than not testing at all.
+    Listing models proves only the credentials, not that the model can answer in
+    the agreed shape. The probe therefore reuses the module's own request and
+    parser; a simplified stand-in would test something else than what fails.
     """
 
     build_request: Callable[[], LlmRequest]
@@ -82,28 +60,18 @@ class AiPurposeSpec:
     """Description of a single AI purpose.
 
     Attributes:
-        key: globally unique identifier. Convention is
-            ``"<owner_module>.<feature>"`` (e.g. ``"vision.extract"``,
-            ``"recipes.text_parse"``). Namespaced so feature flags
-            remain stable across module renames.
-        capability: which :class:`LlmCapability` a connection must
-            declare in order to be eligible to bind to this purpose.
-            The runtime resolver refuses capability mismatches
-            (``registry.get_client_for_purpose``).
-        label_key: i18n key for the UI label. Convention: ``"<module>:ai.purposeLabel"``.
+        key: globally unique ``"<owner_module>.<feature>"`` (e.g.
+            ``"vision.extract"``).
+        capability: the :class:`LlmCapability` a connection must declare to be
+            bound to this purpose.
+        label_key: i18n key for the UI label, e.g. ``"<module>:ai.purposeLabel"``.
         description_key: i18n key for the help text.
-        owner_module: feature owner. Attribution for the settings screen
-            (the purpose is offered when the module is enabled). Bindings
-            live per purpose key in
-            ``Organization.settings.ai.defaults[<key>]``; the module-scoped
-            ``ai_default_connection_id`` is the legacy home of choices made
-            before per-purpose slots and still reads as a fallback. Keep
-            the value aligned with the module's ``metadata.name`` (the
-            registry doesn't enforce that today, but the data migration
-            does).
-        probe: optional :class:`AiContractProbe` used by the connection
-            test to check that a model can actually serve this purpose,
-            not merely that the key is accepted.
+        owner_module: the purpose is offered when this module is enabled; keep it
+            equal to the module's ``metadata.name`` (the data migration relies on
+            it, the registry does not check). Bindings live per key in
+            ``Organization.settings.ai.defaults[<key>]``, falling back to the
+            legacy module-scoped ``ai_default_connection_id``.
+        probe: optional check that a model can serve this purpose.
     """
 
     key: str
@@ -120,16 +88,13 @@ _PURPOSES: dict[str, AiPurposeSpec] = {}
 def register_ai_purpose(spec: AiPurposeSpec) -> None:
     """Register *spec* under ``spec.key``.
 
-    Idempotent for the same spec (the module re-imports triggered by
-    pytest workers / test reordering are common), loud on a real
-    conflict — different module registering the same key still raises
-    ``RuntimeError`` with both owners named (a mistake of the module's author,
-    found at import time; no request can cause it).
+    Re-registering an equal spec is a no-op (modules get re-imported under
+    pytest). A different spec under the same key raises ``RuntimeError`` naming
+    both owners.
     """
     existing = _PURPOSES.get(spec.key)
     if existing is not None:
-        # Same spec re-registered (e.g. module re-imported by pytest) —
-        # silently keep the first registration.
+        # Equal spec: keep the first registration.
         if existing == spec:
             return
         raise RuntimeError(
@@ -146,10 +111,6 @@ def get_purpose(key: str) -> AiPurposeSpec | None:
 
 
 def all_purposes() -> list[AiPurposeSpec]:
-    """Snapshot of all registered purposes.
+    """Return a copy of all registered purposes."""
 
-    The returned list is a fresh copy — mutating it does not affect
-    the registry's internal state. Pin-tested by
-    ``test_returns_list_not_view``.
-    """
     return list(_PURPOSES.values())

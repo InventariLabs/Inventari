@@ -1,47 +1,21 @@
-"""Google Gemini LLM client — full implementation.
+"""Google Gemini client on the native SDK (``google.genai``).
 
-Native Gemini SDK adapter (``google.genai``). Replaced the deprecated
-``google.generativeai`` package, which Google end-of-lifed: it stopped
-receiving fixes and its ``GenerationConfig`` never grew a
-``thinking_config`` field, so ``disable_reasoning`` was a silent no-op on
-this one provider while every other client honored it — and a reasoning
-model under a fixed token budget spent the budget on thought tokens and
-answered with an empty string.
+- A ``genai.Client`` is built per call from the connection's decrypted key.
+- OpenRouter-style ``google/<model>`` names lose the prefix the SDK rejects.
+- Images go as ``PIL.Image.Image`` objects, not base64 data URIs.
+- ``disable_reasoning`` is a zero ``thinking_config`` budget. Flash honours it;
+  Pro ignores it (its floor is 128), so ``max_tokens`` there still needs
+  reasoning headroom.
+- A completion waits ``request_timeout``, a model listing 30 s; left alone the
+  SDK waits without end.
+- The SDK gets ``httpx`` clients, sync and async, so an outage raises
+  ``LlmTransportError``/``LlmTimeoutError`` (the documented 503) like the other
+  clients: 3.x defaults to ``httpx2``, which the classifier does not read, and
+  ``httpx`` is not among the SDK's dependencies.
+- ``_GOOGLE_API_VERSION`` is named on every client.
 
-Notable differences from the OpenAI-compatible client:
-
-- SDK, not HTTP. A ``genai.Client`` is built per call from the
-  connection's decrypted key, so the key rotation that comes with
-  replacing an ``AiConnection`` row behaves as expected.
-- Model name: OpenRouter exposes Google models as ``google/<model>``.
-  The native SDK rejects the prefix, so it is stripped.
-- Multimodal: in-process ``PIL.Image.Image`` objects, NOT base64 data
-  URIs. Slightly different shape than ``OpenAiCompatibleClient``.
-- Generation config maps one-to-one onto ``GenerateContentConfig``;
-  structured output is ``response_mime_type='application/json'`` — the
-  SDK's analog of OpenAI's ``response_format``.
-- ``disable_reasoning`` becomes ``thinking_config`` with a zero budget.
-  The flash family honors it; Gemini Pro ignores a zero budget (its
-  floor is 128) and keeps thinking — callers sizing ``max_tokens``
-  still owe it reasoning headroom there.
-- The limits are the ones every client keeps: a completion waits
-  ``request_timeout`` (the SDK takes milliseconds), a model listing 30 s.
-  Left to itself the SDK waits without end.
-- A provider that cannot be reached raises what the other clients raise
-  (``LlmTransportError``, ``LlmTimeoutError`` when it did not answer in
-  time), so an outage is the documented 503. The SDK is handed ``httpx``
-  clients for both its async and its sync calls, so its network failures are
-  ``httpx``'s, as every other client's: 3.x defaults to ``httpx2``, whose
-  exceptions the shared classifier does not read, and ``httpx`` is not among
-  the SDK's dependencies.
-- The API version is named on every client (``v1beta``, see
-  ``_GOOGLE_API_VERSION``), because the SDK defaults to ``v1`` and the
-  aliases and experimental models the model picker lists are served on
-  ``v1beta``.
-
-Lazy import: the SDK is imported inside the call paths so that loading
-this module does not require ``google-genai`` to be installed. OpenRouter-only deployments don't need it; the import
-would cost cold-start time for no benefit.
+The SDK is imported inside the call paths, so a deployment without
+``google-genai`` can still load this module.
 """
 
 from __future__ import annotations
@@ -70,16 +44,12 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-#: The limit on a model listing — the 30 s the other clients' listings keep.
+#: Same 30 s as the other clients' listings.
 _LIST_MODELS_TIMEOUT_SECONDS = 30.0
 
-#: The Gemini Developer API version every call names.
-#:
-#: The SDK defaults to ``v1``. The ``-latest`` aliases and the experimental
-#: models the seeded pricing table names exist only on ``v1beta``; naming the
-#: version keeps the model catalogue and the structured-output and
-#: zero-thinking-budget switches as they are. Moving to ``v1`` is a separate
-#: change with its own model-list measurement.
+#: The SDK defaults to ``v1``, but the ``-latest`` aliases and experimental
+#: models in the seeded pricing table exist only on ``v1beta``. Moving to ``v1``
+#: needs its own model-list measurement.
 _GOOGLE_API_VERSION = 'v1beta'
 
 
@@ -91,11 +61,8 @@ def _http_options(
 ) -> Any:
     """The SDK's ``http_options`` for a call that may take *seconds*.
 
-    The SDK counts in milliseconds. Both HTTP clients are ours: 3.x defaults
-    to ``httpx2``, whose failures the shared classifier does not read, and
-    ``api_version`` is explicit because the SDK defaults to ``v1``. The
-    return type stays ``Any``: the SDK's ``HttpOptionsDict`` omits the two
-    client keys its own ``HttpOptions`` model accepts.
+    Both HTTP clients are ours (module docstring). Returns ``Any`` because the
+    SDK's ``HttpOptionsDict`` omits the two client keys ``HttpOptions`` accepts.
     """
     return {
         'timeout': int(seconds * 1000),
@@ -113,9 +80,7 @@ async def _sdk_client(
 ) -> AsyncIterator[Any]:
     """One ``genai.Client`` over ``httpx``, closed when the call ends.
 
-    The clients are injected rather than left to the SDK for the reasons in
-    ``_http_options``. Closing them belongs here because the SDK does not
-    close a client it did not create.
+    The SDK does not close a client it did not create, so this does.
     """
     from google import genai
 
@@ -136,12 +101,9 @@ async def _sdk_client(
 
 
 def _finish_reason_of(response: Any) -> str | None:
-    """The SDK's reason for stopping, as its own word.
+    """The first candidate's finish reason, as the provider's word.
 
-    Buried on the first candidate and typed as an enum, so it is read
-    defensively: a response without candidates is exactly the case this is
-    meant to explain, and must not turn into an ``IndexError`` on the way to
-    saying so.
+    Read defensively: a response without candidates is one this must explain.
     """
     candidates = getattr(response, 'candidates', None) or []
     if not candidates:
@@ -177,8 +139,7 @@ class GoogleClient(LlmClient):
         return getattr(self._conn, 'provider', None)
 
     async def complete(self, request: LlmRequest) -> LlmResponse:
-        # A provider call is billed and answered once; a request whose
-        # transaction later deadlocks must not repeat it (db_retry).
+        # Billed once: a later deadlock must not repeat the call (db_retry).
         mark_external_effect('llm:complete')
         # Lazy import — see module docstring.
         from google.genai import types
@@ -192,12 +153,10 @@ class GoogleClient(LlmClient):
                 'Google connection has no api_key_enc set; cannot call SDK'
             )
 
-        # Strip the 'google/' prefix that OpenRouter-style model names carry.
-        # The native SDK rejects 'google/google/gemini-...'.
+        # The native SDK rejects the OpenRouter-style 'google/' prefix.
         clean_model = self._conn.model_name.replace('google/', '', 1)
 
-        # Compose content parts. The SDK accepts a list of mixed
-        # ``str | PIL.Image.Image | ...`` and infers roles from order.
+        # The SDK infers roles from the order of the parts.
         parts: list[Any] = []
         images: list[Any] = []
         if request.system_prompt:
@@ -212,8 +171,7 @@ class GoogleClient(LlmClient):
 
             gen_config = self._build_gen_config(request, types)
 
-            # A client per call: the key rotation that comes with replacing
-            # an AiConnection row behaves as expected.
+            # A client per call, so a replaced key takes effect.
             async with _sdk_client(
                 api_key,
                 request_timeout(self.connection_provider),
@@ -223,13 +181,11 @@ class GoogleClient(LlmClient):
                     client, clean_model, parts, gen_config
                 )
         finally:
-            # The SDK reads a picture part's bytes when the call is made.
-            # Keep each image open until then, and close it after the call
-            # so a long-lived process doesn't hold decoded pictures.
+            # The SDK reads an image's bytes during the call: close it only
+            # after, so a long-lived process does not hold decoded pictures.
             for img in images:
                 img.close()
 
-        # Adapt the SDK response to LlmResponse.
         usage_metadata = getattr(response, 'usage_metadata', None)
         usage: dict[str, int] = {}
         if usage_metadata is not None:
@@ -243,8 +199,7 @@ class GoogleClient(LlmClient):
             if tt is not None:
                 usage['total_tokens'] = tt
 
-        # The SDK keeps it on the candidate, as an enum whose name is the
-        # provider's word (``MAX_TOKENS``, ``STOP``, ``SAFETY``).
+        # The enum's name is the provider's word (``MAX_TOKENS``, ``SAFETY``).
         finish_reason = _finish_reason_of(response)
         content = getattr(response, 'text', '') or ''
         log_answer(
@@ -264,8 +219,8 @@ class GoogleClient(LlmClient):
         )
 
     def _build_gen_config(self, request: LlmRequest, types: Any) -> dict[str, Any]:
-        """Generation config: per-call override wins, fall back to the
-        connection row. response_mime_type only when json_schema is set."""
+        """Per-call values win over the connection row's;
+        ``response_mime_type`` only when ``json_schema`` is set."""
         gen_config: dict[str, Any] = {}
         if request.temperature is not None:
             gen_config['temperature'] = request.temperature
@@ -285,9 +240,7 @@ class GoogleClient(LlmClient):
             gen_config['response_schema'] = request.json_schema
 
         if request.disable_reasoning:
-            # The flash family honors a zero thinking budget: the chain of
-            # thought is off and the token budget lands in content instead
-            # of thoughts.
+            # Zero budget: the token budget goes to content, not thoughts.
             gen_config['thinking_config'] = types.ThinkingConfig(thinking_budget=0)
 
         return gen_config
@@ -299,11 +252,10 @@ class GoogleClient(LlmClient):
         parts: list[Any],
         gen_config: dict[str, Any],
     ) -> Any:
-        """Call the SDK once, degrading ``response_schema`` on schema rejection.
+        """Call the SDK, degrading ``response_schema`` on schema rejection.
 
-        Gemini accepts only an OpenAPI subset of JSON Schema. When the SDK
-        rejects our schema, the retry keeps ``response_mime_type`` only, and
-        the caller's parser + retry (Slices 1/3) remains the safety net.
+        Gemini accepts only an OpenAPI subset of JSON Schema. The retry keeps
+        ``response_mime_type`` and relies on the caller's parser and retry.
         """
         try:
             return await client.aio.models.generate_content(
@@ -342,11 +294,9 @@ class GoogleClient(LlmClient):
     def _named_failure(self, exc: Exception, what: str) -> RuntimeError | None:
         """The failure the other clients raise for *exc*, or ``None``.
 
-        A transport failure first: left as the SDK raised it, an outage
-        reached the caller as an error no route names — a server error, or,
-        while the SDK spoke ``aiohttp``, an ``OSError`` the vision route reads
-        as an unreadable photograph — instead of the 503 every other
-        provider's outage is.
+        Transport failures first: raised as the SDK leaves them they become a
+        500 (or, as an ``OSError``, "unreadable photograph" in the vision
+        route) instead of the 503 of an outage.
         """
         if isinstance(exc, httpx.TransportError):
             return transport_failure(
@@ -355,12 +305,8 @@ class GoogleClient(LlmClient):
         return self._refusal(exc, what)
 
     def _refusal(self, exc: Exception, what: str) -> RuntimeError | None:
-        """Translate a classified SDK refusal into the named failure.
-
-        The SDK raises its own types; the classification only needs their
-        HTTP code, read defensively. Anything without a classified code
-        returns ``None`` so the caller re-raises the original exception
-        untouched.
+        """Translate an SDK refusal with a classified HTTP code into the named
+        failure; otherwise ``None``, so the caller re-raises the original.
         """
         code = getattr(exc, 'code', None)
         if isinstance(code, int) and classify_provider_refusal(code) is not None:
@@ -374,11 +320,7 @@ class GoogleClient(LlmClient):
         return None
 
     async def list_models(self) -> list[str]:
-        """List available Gemini models via the native SDK.
-
-        Strips the ``models/`` prefix the SDK prepends, returning bare
-        model names like ``gemini-2.0-flash``.
-        """
+        """Gemini model names, without the SDK's ``models/`` prefix."""
         mark_external_effect('llm:list-models')
 
         from app.core.llm.secrets import decrypt_connection_secret
@@ -393,8 +335,7 @@ class GoogleClient(LlmClient):
             _LIST_MODELS_TIMEOUT_SECONDS,
             self._transport,
         ) as client:
-            # client.models.list() returns a synchronous Iterable; wrap in
-            # to_thread so the async contract holds without blocking the loop.
+            # ``list()`` is synchronous: a thread keeps the event loop free.
             try:
                 listed = await asyncio.to_thread(lambda: list(client.models.list()))
             except Exception as exc:  # a named failure is translated, else re-raised
@@ -404,7 +345,6 @@ class GoogleClient(LlmClient):
                 raise
         for m in listed:
             name = getattr(m, 'name', '') or ''
-            # SDK returns 'models/gemini-1.5-flash' — strip the prefix.
             if name.startswith('models/'):
                 name = name[len('models/') :]
             if name:

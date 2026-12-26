@@ -1,28 +1,12 @@
-"""Public resolver — given a purpose key, return a working LLM client.
+"""Resolve a purpose key to a working LLM client: the entry point for feature
+code.
 
-This is the single entry point feature code calls::
+``get_client_for_purpose`` returns ``None`` when nothing usable is bound, so the
+caller reports a clear UI error.
 
-    client = await get_client_for_purpose(db, org_id, "vision.extract")
-    if client is None:
-        # either the org has no AI configured, or the binding points
-        # somewhere invalid; report a clear UI error.
-    response = await client.complete(request)
-
-Why a resolver, not a connection lookup? Three reasons:
-
-1. **Bindings live in *settings*, not in the AiConnection row.** Each
-   org has one or more connections in the pool; the org picks which
-   connection is bound to which purpose via settings. The resolver
-   reads settings, then loads the connection.
-
-2. **Different purposes can bind to different connections.** A VISION
-   connection (OpenRouter, multimodal model) and a TEXT connection
-   (cheaper, JSON-tuned) are independently selectable.
-
-3. **Core stays neutral.** The pool is Core-owned; each purpose is
-   declared by the feature module that consumes it. The resolver does
-   NOT hardcode "vision" or "recipes" — it uses ``spec.owner_module``
-   to decide where the binding lives.
+The binding lives in organization settings, not on the ``AiConnection`` row,
+and each purpose binds on its own. Core hardcodes no feature: the feature module
+declares the purpose, and ``spec.owner_module`` locates the legacy binding.
 """
 
 from __future__ import annotations
@@ -46,17 +30,11 @@ async def get_connection_for_purpose(
     org_id: UUID,
     purpose_key: str,
 ) -> Any | None:
-    """The bound connection **row** — for a consumer that reads a
-    credential instead of completing a request.
+    """The bound connection **row**, for a consumer that reads a credential
+    instead of completing a request (``url_fetch``).
 
-    Same two pieces ``get_client_for_purpose`` answers from — the choice
-    (:func:`binding_from_settings`) and the verdict
-    (:func:`connection_serves_async`) — so the two doors cannot disagree
-    about what serves. A reader purpose (``url_fetch``) stops here: the
-    consumer fetches with the key itself, and building an ``LlmClient``
-    for a provider with no LLM protocol is a category error the factory
-    refuses. The legacy env fallback does not apply either: it carries an
-    LLM key, not a reader key.
+    Uses the same choice and verdict as ``get_client_for_purpose``. The env
+    fallback does not apply: it carries an LLM key, not a reader key.
     """
     spec = get_purpose(purpose_key)
     if spec is None:
@@ -77,21 +55,15 @@ async def get_client_for_purpose(
 ) -> LlmClient | None:
     """Return the :class:`LlmClient` bound to *purpose_key* for *org_id*.
 
-    Returns ``None`` for any of:
-      - purpose_key not registered
+    Returns ``None`` when:
+      - the purpose is not registered
       - no binding in settings and no env-var fallback
-      - binding points to a row in another org (tenant guard)
-      - connection lacks the purpose's required capability
-      - db.get returned None for the bound UUID
-      - the connection's recorded test for the capability failed
+      - the bound row does not exist or belongs to another org
+      - the connection lacks the purpose's required capability
+      - its recorded test for the capability failed
 
-    The caller is expected to surface a clear UI error in any of these
-    cases — never a silent fallthrough to a default model.
-
-    Every answer here comes from the same two pieces the purposes list
-    answers from — :func:`binding_from_settings` for the choice and
-    :func:`connection_serves_async` for the verdict, plus the same env
-    rule — so the two places that speak for a purpose cannot disagree.
+    The caller surfaces a clear UI error, never a silent default model. The
+    purposes list answers from the same choice, verdict and env rule.
     """
     spec = get_purpose(purpose_key)
     if spec is None:
@@ -101,8 +73,8 @@ async def get_client_for_purpose(
     bound = binding_from_settings(settings_dict, purpose_key, spec.owner_module)
     if bound is None:
         # Nothing named in settings at all: the legacy env-var fallback
-        # applies. A binding the verdict refuses is a decision the org
-        # made, not an absence — it does not fall back to the environment.
+        # Env fallback only when settings name nothing: a binding the verdict
+        # refuses is the org's decision and does not fall back.
         return _legacy_env_fallback(spec)
 
     conn = await connection_serves_async(db, org_id, bound, purpose_key)
@@ -116,34 +88,27 @@ def binding_from_settings(
     purpose_key: str,
     owner_module: str,
 ) -> UUID | None:
-    """The raw answer to "what did this organization choose" — the UUID
-    the settings name for *purpose_key*, or None when nothing is named.
+    """The connection UUID the organization's settings name for *purpose_key*,
+    or ``None``.
 
-    This is the org's decision, kept separate from
-    :func:`connection_serves_async`'s verdict on purpose: the binding
-    select renders it, the deletion guard protects it, and neither may
-    re-interpret it by the rules the decision is itself measured against.
-    A verdict folded into this field is how the select forgot the choice
-    it was rendering and left the org no way to detach it.
+    The org's choice, deliberately apart from
+    :func:`connection_serves_async`'s verdict: the binding select renders it and
+    the deletion guard protects it, so a refused choice must not vanish.
 
-    Bindings are written per purpose key into
-    ``settings.ai.defaults[<key>]`` — a module with two purposes must not
-    share one slot. The module-owned
-    ``settings.modules.<owner_module>.ai_default_connection_id`` is the
-    legacy home of choices made before that split and still reads, so an
-    org that never re-binds keeps serving on its old choice; the first
-    write through the bindings endpoint carries the slot across (see
-    :meth:`app.core.public_api.ai_connections.CoreAIConnectionsAPI.set_binding_async`)
-    so a later detach cannot be answered by the slot it meant to release.
+    ``settings.ai.defaults[<key>]``, one slot per purpose, falling back to the
+    legacy ``settings.modules.<owner_module>.ai_default_connection_id``. The
+    first write through the bindings endpoint carries the legacy slot across
+    (:meth:`app.core.public_api.ai_connections.CoreAIConnectionsAPI.set_binding_async`),
+    so a later detach cannot be answered by it.
     """
     if not settings_dict:
         return None
 
-    # Core-owned: lives under settings.ai.defaults[<purpose>].
+    # Core-owned slot.
     ai_defaults = (settings_dict.get('ai') or {}).get('defaults') or {}
     raw = ai_defaults.get(purpose_key)
     if not raw:
-        # Module-owned: settings.modules.<owner>.ai_default_connection_id.
+        # Legacy module-owned slot.
         modules = settings_dict.get('modules') or {}
         raw = (modules.get(owner_module) or {}).get('ai_default_connection_id')
     if not raw:
@@ -161,19 +126,12 @@ async def connection_serves_async(
     conn_id: UUID,
     purpose_key: str,
 ) -> Any | None:
-    """The verdict on a named connection: will this purpose actually run?
+    """The verdict on a named connection: the row if this purpose can run on it,
+    else ``None``.
 
-    The row must exist in this organization, carry the purpose's
-    capability, and its recorded test for that capability must not have
-    failed. Returns the loaded row — the client builder needs no second
-    load — or None, and None is the whole sentence: a screen may promise
-    the purpose to the reader exactly when the purposes list, built from
-    this same chain, says ``usable``.
-
-    Only a recorded failure disqualifies. "Never tested" is what every
-    existing connection is, and refusing those would take image
-    recognition away from everyone who has not pressed Test since
-    upgrading.
+    The row must belong to the organization, carry the purpose's capability and
+    have no failed test for it. A never-tested connection passes: refusing those
+    would switch AI off for everyone who has not pressed Test.
     """
     spec = get_purpose(purpose_key)
     if spec is None:
@@ -181,17 +139,14 @@ async def connection_serves_async(
 
     conn = await _get_connection(db, conn_id)
     if conn is None or conn.organization_id != org_id:
-        # Cross-tenant OR stale binding — refuse silently so a malformed
-        # frontend payload can't enumerate neighbour orgs' UUIDs.
+        # Cross-tenant or stale: refuse silently, so UUIDs of other orgs cannot
+        # be enumerated.
         return None
 
     if spec.capability.value not in (conn.capabilities or []):
         return None
 
-    # The claim is not the last word. A connection whose test for this very
-    # capability came back failed is not a candidate for it, whatever the
-    # checkbox says — that is how a model which cannot read images stayed on
-    # the list of things to read images with.
+    # A failed test for this capability outweighs the checkbox.
     check = (conn.capability_checks or {}).get(spec.capability.value)
     if isinstance(check, dict) and check.get('ok') is False:
         logger.info(
@@ -206,13 +161,10 @@ async def connection_serves_async(
 
 
 def env_fallback_serves(purpose_key: str) -> bool:
-    """Would the legacy env-var fallback hand out a client for this
-    purpose?
+    """Would the env-var fallback hand out a client for this purpose?
 
-    Same rule :func:`get_client_for_purpose` applies when no binding is
-    named — so the purposes list can say ``usable`` for exactly the
-    organizations the builder would serve, and the two places that speak
-    for a purpose stay in agreement.
+    The rule :func:`get_client_for_purpose` applies when no binding is named,
+    so the purposes list says ``usable`` for the same organizations.
     """
     spec = get_purpose(purpose_key)
     return (
@@ -226,8 +178,7 @@ async def _get_connection(
     db: AsyncSession,
     conn_id: UUID,
 ) -> Any:
-    """Single seam for ``db.get(AiConnection, conn_id)`` so the unit
-    suite can patch it without fighting SQLAlchemy's session manager."""
+    """Seam the unit tests patch instead of ``db.get``."""
     return await db.get(_ai_connection_model(), conn_id)
 
 
@@ -235,13 +186,7 @@ async def _get_org_settings_decrypted(
     db: AsyncSession,
     org_id: UUID,
 ) -> dict[str, Any] | None:
-    """Convenience wrapper for the public org-settings API.
-
-    ``core_api.organizations.get_settings_async`` already decrypts the
-    JSONB blob via :func:`app.services.crypto_service.decrypt_settings`,
-    so the binding UUIDs come back as strings — we parse to UUID at
-    use-site.
-    """
+    """The organization's settings, already decrypted by the public API."""
     from app.core.public_api import core_api
 
     return await core_api.organizations.get_settings_async(db, org_id)
@@ -252,14 +197,11 @@ def _env_capabilities() -> frozenset[str]:
 
 
 def _legacy_env_fallback(spec: Any) -> LlmClient | None:
-    """Backward-compat: build a transient client for ``LLM_PROVIDER`` from
-    ``LLM_API_KEY`` when no DB binding exists.
+    """A transient client built from ``LLM_PROVIDER`` and ``LLM_API_KEY``.
 
-    Returns ``None`` (not raise) when the env var is unset — bare-env
-    installs without AI enabled must not block other features — and when
-    the purpose needs what ``LLM_CAPABILITIES`` does not declare: refused
-    here, the caller answers "not set up" instead of the provider failing
-    on an image its model cannot read.
+    Returns ``None``, never raises, when the key is unset (installs without AI
+    must not break other features) or ``LLM_CAPABILITIES`` lacks the purpose's
+    capability.
     """
     api_key = settings.LLM_API_KEY
     if not api_key:
@@ -275,8 +217,7 @@ def _legacy_env_fallback(spec: Any) -> LlmClient | None:
         )
         return None
 
-    # Lazy import to avoid SQLAlchemy model load when only the fallback
-    # path is exercised (the public db path imports it above).
+    # Lazy: loads the SQLAlchemy model only when this path runs.
     from app.models.ai_connection import AiConnection
 
     transient = AiConnection(
@@ -290,9 +231,8 @@ def _legacy_env_fallback(spec: Any) -> LlmClient | None:
 
 
 def _ai_connection_model() -> Any:
-    """Late-bound import to keep ``app.core.llm.registry`` importable
-    without the SQLAlchemy metadata (avoids circular import during
-    test collection)."""
+    """Late import: keeps this module importable without SQLAlchemy metadata
+    (circular import during test collection)."""
     from app.models.ai_connection import AiConnection
 
     return AiConnection

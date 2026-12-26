@@ -1,24 +1,15 @@
-"""Resilient JSON extraction for LLM responses.
+"""Tolerant JSON extraction for LLM responses, shared so one answer parses the
+same everywhere. Core and stdlib-only, so anything can import it.
 
-Models are asked for JSON and answer with something JSON-adjacent: wrapped in
-a markdown fence, prefixed with "Here is the JSON:", carrying a literal
-newline inside a string value, or cut in half by the token budget. Every call
-site would cope with that on its own and at a different level of paranoia,
-so the same model output could parse in recipes and raise a 500 in vision.
+Tries, in order of how much each assumes:
 
-This module is the one shared answer. It is Core and stdlib-only by design —
-it has to be importable from any module and from Core itself.
+1. the text as it came,
+2. control characters left raw inside string literals escaped,
+3. each balanced ``{...}`` / ``[...]`` block on its own,
+4. a block cut off mid-response, closed.
 
-The pipeline, ordered by how much it assumes:
-
-1. parse the text as it came,
-2. escape control characters the model left raw inside string literals,
-3. cut out each balanced ``{...}`` / ``[...]`` block and retry per block,
-4. for a block the response ended in the middle of, close what is still open.
-
-Domain concerns stay with the caller: unwrapping vision's ``{"product": …}``
-envelope, coercing decimals, validating UUIDs. This module returns whatever
-the model actually sent, or raises ``json.JSONDecodeError``.
+Domain concerns (envelopes, decimals, UUIDs) stay with the caller. Returns what
+the model sent, or raises ``json.JSONDecodeError``.
 """
 
 from __future__ import annotations
@@ -47,9 +38,8 @@ _CLOSERS = frozenset(_OPENERS.values())
 def strip_markdown_fence(text: str) -> str:
     """Return the payload of the first markdown code fence, or ``text`` itself.
 
-    Handles a fence sitting in the middle of prose ("Here is the JSON:
-    ```…```, hope that helps"). An unterminated fence — the shape a truncated
-    response takes — loses only its opener.
+    The fence may sit in prose; an unterminated one (truncated response) loses
+    only its opener.
     """
     match = _FENCED_BLOCK.search(text)
     if match:
@@ -60,9 +50,7 @@ def strip_markdown_fence(text: str) -> str:
 def repair_json_strings(s: str) -> str:
     """Escape control characters a model left raw inside string literals.
 
-    ``{"title": "line1<LF>line2"}`` is not valid JSON, but it is what models
-    produce for multi-line instructions. Characters outside string literals
-    are untouched, so ordinary pretty-printed JSON passes through unchanged.
+    Text outside string literals is untouched.
     """
     result: list[str] = []
     in_string = False
@@ -89,11 +77,9 @@ def repair_json_strings(s: str) -> str:
 
 
 def extract_json(text: str) -> Any:
-    """Pull the JSON value out of a model response.
+    """Pull the JSON value (object, list or scalar) out of a model response.
 
-    Returns whatever the model sent — an object, a list, or a scalar. Raises
-    ``json.JSONDecodeError`` when nothing in the text parses, which is the
-    signal that the model answered in prose rather than in the agreed format.
+    Raises ``json.JSONDecodeError`` when nothing parses.
     """
     unfenced = strip_markdown_fence(text)
     tried: set[str] = set()
@@ -110,11 +96,8 @@ def extract_json(text: str) -> Any:
 
 
 def extract_json_object(text: str) -> dict[str, Any]:
-    """:func:`extract_json` with a guarantee that the payload is an object.
-
-    Raises ``TypeError`` when the model returned a list or a scalar. That is a
-    different failure from "no JSON at all" and call sites usually want to
-    treat it differently — often by unwrapping the list themselves.
+    """:func:`extract_json`, but raises ``TypeError`` for a list or scalar, which
+    is a different failure from "no JSON at all".
     """
     value = extract_json(text)
     if not isinstance(value, dict):
@@ -143,11 +126,8 @@ class _Structure:
 
 
 def _scan(text: str, start: int = 0) -> _Structure:
-    """Walk ``text`` from ``start``, tracking string literals and escapes.
-
-    One loop answers every structural question the parser asks, so the rule
-    that actually matters — a brace inside a string is not a brace — lives in
-    exactly one place.
+    """Walk ``text`` from ``start``, tracking string literals and escapes, so a
+    brace inside a string never counts.
     """
     stack: list[str] = []
     in_string = False
@@ -179,12 +159,10 @@ def _scan(text: str, start: int = 0) -> _Structure:
 
 
 def _json_blocks(text: str) -> Iterator[str]:
-    """Yield each top-level ``{...}`` / ``[...]`` block, in order of appearance.
+    """Yield each top-level ``{...}`` / ``[...]`` block, in order.
 
-    Yielding more than the first block matters when the model prefixes its
-    answer with a pseudo-JSON aside — the real payload is the second block.
-    A block the text ends in the middle of is yielded unclosed; completing it
-    is :func:`_repairs`' job.
+    Not only the first: a pseudo-JSON aside may precede the payload. A block cut
+    off at the end is yielded unclosed, for :func:`_repairs`.
     """
     pos = 0
     while pos < len(text):
@@ -217,9 +195,8 @@ def _repairs(fragment: str) -> Iterator[str]:
     if repaired != fragment:
         yield repaired
 
-    # A response the token budget cut short. Close what is still open, in
-    # order of how much data the repair throws away: keep everything, then
-    # drop the member that got truncated, then salvage a half-written string.
+    # A response cut short by the token budget: close what is open, losing as
+    # little as possible first.
     body = repaired.rstrip()
     structure = _scan(body)
 
@@ -243,10 +220,10 @@ def _repairs(fragment: str) -> Iterator[str]:
 def _complete(prefix: str, structure: _Structure) -> str | None:
     """Close the brackets a truncated fragment still has open.
 
-    ``None`` means there is nothing to complete: either the fragment is
-    already balanced, or it ends inside a string literal — a case the caller
-    offers separately, with the closing quote already added.
+    ``None`` when balanced, or when it ends inside a string: the caller tries
+    that case with the closing quote added.
     """
+
     if structure.ends_in_string or not structure.open_stack:
         return None
     return prefix + ''.join(_OPENERS[b] for b in reversed(structure.open_stack))
