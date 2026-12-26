@@ -50,7 +50,7 @@ async def read_data_export(
     return None if job is None else export_jobs.describe(job)
 
 
-async def _downloading_admin(
+async def get_downloading_admin(
     user: Any = Depends(get_media_user),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> UserContextDTO:
@@ -64,7 +64,7 @@ async def _downloading_admin(
 @router.get('/{job_id}/file', response_model=None)
 async def download_data_export(
     job_id: UUID,
-    current_user: UserContextDTO = Depends(_downloading_admin),
+    current_user: UserContextDTO = Depends(get_downloading_admin),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> StreamingResponse:
     """The finished ZIP, streamed; each download is journalled."""
