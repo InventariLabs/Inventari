@@ -1,15 +1,14 @@
-"""What is free when — the one answer every screen and every check reads.
+"""What is free when: the one answer every screen and every check reads.
 
-Busy time of an asset is the window of every booking unit it is named in
-(starting earlier when it was handed out early, and widened by its buffer),
-plus its blocks and any hand-out the equipment module made outside a booking.
-Availability of a model is its units that are not retired, minus the busy
-ones, minus what other model bookings still hold as a count (a model line is a
-promise of *some* unit until pickup resolves it).
+An asset is busy for the window of every booking unit it is named in (from the hand-out
+when that came earlier, and widened by its buffer), for its blocks, and for any hand-out
+the equipment module made outside a booking. A model has its units that are not retired,
+minus the busy ones, minus what other model bookings still hold as a count (a model line
+promises *some* unit until pickup resolves it).
 
-Everything here is pure over one loaded ``World``: the write path loads it
-inside the transaction that holds the locks, checks, and writes; the check
-endpoint loads the same world and writes nothing.
+Everything here is pure over one loaded ``World``: the write path loads it inside the
+transaction that holds the locks, the check endpoint loads the same world and writes
+nothing.
 """
 
 from __future__ import annotations
@@ -48,7 +47,7 @@ from .schemas import (
 )
 
 ACTIVE_STATUSES = ('RESERVED', 'PICKED_UP')
-#: Holds the register's own status puts on a unit: nobody has said when they end.
+#: Holds the register's own status puts on a unit, with no known end.
 REGISTER_HOLDS = ('maintenance', 'out_of_use')
 #: How far the sheet may look for a free window of the same length.
 NEAREST_HORIZON_DAYS = 60
@@ -58,9 +57,9 @@ NEAREST_HORIZON_DAYS = 60
 class Slot:
     """One busy stretch on one asset, and what put it there.
 
-    ``open_ended`` marks a loan that should have come back and has not: it
-    holds the asset until the return is recorded, so no future window can
-    promise that unit, while the calendar draws the hold only up to now.
+    ``open_ended`` marks a loan that should have come back: it holds the asset until the
+    return is recorded, so no future window can promise that unit, while the calendar
+    draws the hold only up to now.
     """
 
     kind: str
@@ -70,13 +69,11 @@ class Slot:
     reason: str | None = None
     booking_id: UUID | None = None
     open_ended: bool = False
-    #: When the hold this stretch belongs to really began, if it began before
-    #: the stretch: a late loan's overdue part starts at the due date, while
-    #: the unit has been out since the hand-out.
+    #: When the hold really began, if before this stretch: a late loan's overdue part
+    #: starts at the due date, while the unit has been out since the hand-out.
     held_from: datetime | None = None
 
     def covers(self, starts_at: datetime, ends_at: datetime) -> bool:
-        """Whether this hold overlaps ``[starts_at, ends_at)``."""
         end = datetime.max.replace(tzinfo=UTC) if self.open_ended else self.ends_at
         return self.starts_at < ends_at and starts_at < end
 
@@ -93,10 +90,9 @@ class PoolResult:
 class StoredBooking:
     """The booking a request decides on, as it was stored before the request.
 
-    A hand-out, a return or an extension writes the booking's new holds into
-    the world before asking whether the promises still get their units. What
-    was true before is the world with this booking's own slots and promise
-    counts put back: every other booking's are the same in both pictures.
+    A hand-out, a return or an extension writes its new holds into the world before
+    asking whether the promises still get their units. The world before is this one with
+    that booking's own slots and promise counts put back.
     """
 
     booking_id: UUID
@@ -105,7 +101,6 @@ class StoredBooking:
 
 
 def keep_stored(world: World, booking: RentalBooking) -> None:
-    """Record the booking as stored, before the request writes into the world."""
     if world.stored is not None and world.stored.booking_id == booking.id:
         return
     world.stored = StoredBooking(
@@ -150,10 +145,8 @@ class World:
     def buffer_for_model(self, model: str) -> tuple[int, int]:
         """The buffer a model booking gets: its model's rule, else its units' categories.
 
-        A model line promises *some* unit of the model, so until pickup it can
-        land on any of them. Where no model rule names the model, the widest
-        category rule among its units answers for the whole promise; a rule
-        read only for model rows would let a category buffer go unapplied.
+        Until pickup a model line can land on any unit of the model, so without a model
+        rule the widest category rule among its units covers the whole promise.
         """
         for rule in self.buffers:
             if rule.model == model:
@@ -183,11 +176,11 @@ def _overlaps(
 class Fleet:
     """The organization's units, read once per request and indexed here only.
 
-    ``assets``, ``by_id`` and ``by_model`` are the bookable units: what a
-    booking may name, what a lock key is built from and what availability
-    counts. A unit that is retired or has no stock left is out of them unless
-    somebody still holds it, the register's own rule. ``named`` carries every
-    unit, those included, for the names a stored booking or block still shows.
+    ``assets``, ``by_id`` and ``by_model`` are the bookable units: what a booking may
+    name, a lock key is built from and availability counts. A unit that is retired or
+    has no stock left is out of them unless somebody still holds it, the register's own
+    rule. ``named`` carries every unit, for the names a stored booking or block still
+    shows.
     """
 
     assets: list[EquipmentAssetDTO]
@@ -216,7 +209,6 @@ class Fleet:
 
 
 async def load_fleet(db: AsyncSession, org_id: UUID) -> Fleet:
-    """Every unit of the organization, from one read of the register."""
     everything = await equipment_api.list_bookable_assets_async(
         db, org_id, include_retired=True
     )
@@ -230,7 +222,6 @@ async def load_fleet(db: AsyncSession, org_id: UUID) -> Fleet:
 
 
 def not_bookable(fleet: Fleet, item_id: UUID) -> ServiceRejectionError:
-    """The refusal of a unit a booking may not name, with why it may not."""
     asset = fleet.named.get(item_id)
     if asset is not None and not asset.in_stock:
         return ServiceRejectionError('rental_asset_gone')
@@ -249,13 +240,11 @@ async def load_world(
 ) -> World:
     """Load every busy interval that can touch ``[starts_at, ends_at)``.
 
-    ``fleet`` is the register as the caller already read it; a write reads it
-    once, before its locks, and judges with the same units it locked.
-    ``cover_bookings`` widens what is loaded to the whole window of every
-    active booking the asked window touches. A model line promises *some*
-    unit for its whole window, so a stretch on one day can take the unit that
-    booking needs on another; the pool must see the other busy stretches of
-    that booking's window to answer it.
+    ``fleet`` is the register as the caller already read it; a write reads it before
+    its locks, a single time, and judges with the same units it locked. ``cover_bookings``
+    widens the load to the whole window of every active booking the asked window
+    touches: a model line promises *some* unit for its whole window, so a stretch on one
+    day can take the unit that booking needs on another.
     """
     now = datetime.now(UTC)
     fleet = fleet if fleet is not None else await load_fleet(db, org_id)
@@ -331,8 +320,8 @@ async def load_world(
                             held_from < load_end + pad,
                             RentalBooking.ends_at > load_start - pad,
                         ),
-                        # A loan past its due date is still out, so it holds
-                        # its unit for a window that starts after that date.
+                        # A loan past its due date is still out and holds its unit for
+                        # later windows too.
                         and_(
                             RentalBooking.status == 'PICKED_UP',
                             RentalBooking.ends_at < now,
@@ -386,11 +375,9 @@ async def _span_of_linked_promises(
 ) -> tuple[datetime, datetime]:
     """Widen the span until no promise reaching into it reaches out of it.
 
-    Two promises of a model compete for its units whenever their windows
-    meet, and a promise that meets one of them is part of the same contest,
-    however far along the chain it sits. The schedule that answers a check
-    (``model_pool``) has to see the whole chain, so the span grows promise by
-    promise until it stops.
+    Promises of a model whose windows meet compete for its units, and so does any
+    promise further along that chain. The schedule that answers a check (``model_pool``)
+    has to see the whole chain, up to ``_PROMISE_CHAIN_STEPS`` steps.
     """
     promises = select(RentalBookingLine.id).where(
         RentalBookingLine.booking_id == RentalBooking.id,
@@ -457,16 +444,16 @@ def _add_booking_slots(
     for booking in bookings:
         active = booking.status in ACTIVE_STATUSES
         kind = _booking_kind(booking, now)
-        # A picked-up loan holds its unit until the return is recorded, and
-        # the late state is what says so. A reservation holds only its window.
+        # A picked-up loan holds its unit until the return is recorded; a reservation
+        # holds only its window.
         open_ended = booking.status == 'PICKED_UP' and booking.ends_at < now
         for unit in booking.units:
             held_asset = world.assets_by_id.get(unit.item_id)
             if held_asset is None:
                 continue
             if booking.status == 'PICKED_UP' and unit.returned_at is not None:
-                # A partly returned booking keeps its status while the rest
-                # is out; the unit that came back is free from that moment.
+                # A partly returned booking keeps its status, but the unit that came
+                # back is free from that moment.
                 world.slots_by_item.setdefault(unit.item_id, []).append(
                     Slot(
                         kind='returned',
@@ -478,8 +465,8 @@ def _add_booking_slots(
                 )
                 continue
             if open_ended:
-                # The loan up to its due date is drawn as handed out, and the
-                # late stretch from there to now as a hold of its own.
+                # The loan up to its due date is drawn as handed out, the late stretch
+                # from there to now as a hold of its own.
                 slots = [
                     Slot(
                         kind='out',
@@ -519,12 +506,11 @@ def add_picked_up_booking(
 ) -> None:
     """Put a booking being handed out into the world as it will be stored.
 
-    The world is read before the scans are pinned, so the booking still reads
-    as a promise waiting for its count while the unit it resolves reads free,
-    and an early hand-out still reads as starting with the window. Asking
-    another promise about such a world would count one resolution twice and
-    miss the time before the window. Here each scan resolves its line, and
-    every unit is held from the hand-out on.
+    The world is read before the scans are pinned: the booking still waits for its
+    count, the unit it resolves reads free, and an early hand-out starts with the
+    window. Here each scan resolves its line and every unit is held from the hand-out
+    on, so another promise does not count one resolution twice or miss the time before
+    the window.
     """
     keep_stored(world, booking)
     lines = {line.id: line for line in booking.lines}
@@ -545,15 +531,13 @@ def add_extended_booking(
 ) -> None:
     """Put a booking's longer stay into the world before its tail is judged.
 
-    The world was read with the window the booking is stored with, so its
-    units still read free on the days this extension wants. Judging the units
-    one at a time would let a pair of them take the units a model promise
-    needs for the whole of its own window.
+    Its units still read free on the days this extension wants. Judged one at a time,
+    two of them could take the units a model promise needs for its whole window.
     """
     keep_stored(world, booking)
     if ends_at > world.now:
-        # An overdue loan given a later due date is on time again: it holds
-        # its units up to that date, not until somebody records them back.
+        # An overdue loan given a later due date is on time again: it holds its units up
+        # to that date, not until the return.
         for item_id, slots in world.slots_by_item.items():
             world.slots_by_item[item_id] = [
                 replace(slot, open_ended=False)
@@ -595,10 +579,7 @@ def add_returned_units(
 ) -> None:
     """Put the units a return takes back into the world as free from now.
 
-    The world was read with the loan still out, and an overdue one holding
-    its units until the return is recorded. What the return then puts on
-    them (a service block, a repair) is judged on its own, as a booking
-    partly returned reads once it is stored.
+    What the return then puts on them (a service block, a repair) is judged on its own.
     """
     keep_stored(world, booking)
     for item_id in item_ids:
@@ -639,10 +620,8 @@ def _add_manual_handouts(
     ends_at: datetime,
     now: datetime,
 ) -> None:
-    """A hand-out the register made outside a booking still holds the asset."""
-    # Only the assignment a booking opened *is* that booking's hold. Any
-    # other open assignment on the asset — a hand-out made after an early
-    # return, or beside a reservation — is a hold of its own and is drawn.
+    # Only the assignment a booking opened *is* that booking's hold. Any other open one
+    # (made after an early return, or beside a reservation) is a hold of its own.
     rental_holds = {
         unit.assignment_id
         for booking in bookings
@@ -654,8 +633,8 @@ def _add_manual_handouts(
         if asset.assignment_id is None or asset.assignment_id in rental_holds:
             continue
         expected = asset.assignment_expected_return_at
-        # An open hand-out past its expected return is still out; it holds
-        # the asset until the register records the check-in.
+        # An open hand-out past its expected return holds the asset until the register
+        # records the check-in.
         open_ended = expected is None or expected < now
         ends = expected or ends_at
         world.slots_by_item.setdefault(asset.id, []).append(
@@ -673,12 +652,10 @@ def _add_manual_handouts(
 async def _add_maintenance_holds(db: AsyncSession, world: World, now: datetime) -> None:
     """A unit the register holds in maintenance is held from now until it leaves it.
 
-    The register refuses to hand such a unit out, so no window can promise it
-    until the repair is closed there. A service block running now is the
-    promise of when it is back, and is already a slot of its own; once that
-    block has run out with the repair still open, the hold has no end. It is
-    a kind of its own, so no screen reads the end of the loaded span as a
-    date the unit is back.
+    The register refuses to hand such a unit out until the repair is closed there. A
+    service block running now is the promise of when it is back, and is already a slot;
+    without one the hold has no end. It is a kind of its own, so no screen reads the end
+    of the loaded span as a date the unit is back.
     """
     in_repair = [asset.id for asset in world.assets if asset.status == 'MAINTENANCE']
     if not in_repair:
@@ -768,7 +745,6 @@ def item_busy_conflicts(
     )
 
 
-#: The end of a hold that lasts until somebody records it over.
 _NO_END = datetime.max.replace(tzinfo=UTC)
 _NO_START = datetime.min.replace(tzinfo=UTC)
 
@@ -778,7 +754,6 @@ Window = tuple[datetime, datetime, int]
 
 
 def _slot_holds(slots: list[Slot], left_out: set[UUID]) -> list[Interval]:
-    """The stretches these slots keep a unit from carrying a promise in."""
     return [
         (slot.starts_at, _NO_END if slot.open_ended else slot.ends_at)
         for slot in slots
@@ -787,9 +762,9 @@ def _slot_holds(slots: list[Slot], left_out: set[UUID]) -> list[Interval]:
 
 
 def _unit_holds(world: World, unit_id: UUID, *excluded: UUID | None) -> list[Interval]:
-    """Every stretch a unit cannot carry a promise in, open-ended ones to no end.
+    """Every stretch a unit cannot carry a promise in, less the ``excluded`` bookings'.
 
-    The holds of the ``excluded`` bookings are left out.
+    An open-ended hold runs to ``_NO_END``.
     """
     left_out = {booking_id for booking_id in excluded if booking_id is not None}
     return _slot_holds(world.slots_by_item.get(unit_id, []), left_out)
@@ -800,9 +775,8 @@ def _stored_unit_holds(
 ) -> list[Interval]:
     """A unit's holds with the decided booking's own slots as they were stored.
 
-    An overdue loan's own late stretch ends now here: the request decides
-    when its unit comes back, so a promise short only because that loan has
-    no end yet is not short for a decision on the same loan.
+    An overdue loan's own late stretch ends now here: the request decides when its unit
+    comes back, so a promise short only because of that loan is not short for it.
     """
     current = _unit_holds(world, unit_id, stored.booking_id, excluded)
     if excluded == stored.booking_id:
@@ -827,8 +801,8 @@ def _promised_windows(
 ) -> list[tuple[datetime, datetime, PromiseKey]]:
     """One window per unit the model's bookings still wait for, buffer included.
 
-    With ``stored``, the decided booking's lines wait for the count they
-    waited for before the request.
+    With ``stored``, the decided booking's lines wait for their count from before the
+    request.
     """
     before, after = world.buffer_for_model(model or '')
     windows: list[tuple[datetime, datetime, PromiseKey]] = []
@@ -869,7 +843,6 @@ class _Holds:
         return cls(starts, ends)
 
     def next_after(self, start: datetime) -> datetime:
-        """Where the first hold still running at ``start`` or after it begins."""
         index = bisect_right(self.ends, start)
         return self.starts[index] if index < len(self.starts) else _NO_END
 
@@ -879,11 +852,10 @@ def _short_windows(
 ) -> set[int]:
     """The ranks of the windows a schedule finds no unit for.
 
-    Windows are placed earliest first, each on the free unit whose next hold
-    comes soonest, so the units free for long stretches stay for the long
-    windows. A window with no free unit is skipped and leaves the schedule
-    as it was. A window always starts at or after the ones placed before it,
-    so a unit is free of them once the last of them has ended.
+    Windows are placed earliest first, each on the free unit whose next hold comes
+    soonest, which leaves the units free for long to the long windows. A window with no
+    free unit is skipped. A window never starts before the ones already placed, so a
+    unit is free of them once the last of them has ended.
     """
     busy_until = dict.fromkeys(unit_ids, _NO_START)
     short: set[int] = set()
@@ -908,10 +880,9 @@ def _short_windows(
 def _linked(promises: list[Window], seeds: list[Interval]) -> list[Window]:
     """The promises a chain of overlapping windows links to any of ``seeds``.
 
-    Promises that never meet the new stretches, directly or through one
-    another, keep whatever schedule they had: no unit they need is asked for
-    at the same time. Sorted by start, a window joins the chain before it
-    when it starts before the latest end seen so far.
+    The others keep whatever schedule they had: no unit they need is asked for at the
+    same time. Sorted by start, a window joins the chain before it when it starts before
+    the latest end seen so far.
     """
     entries: list[tuple[datetime, datetime, Window | None]] = [
         (promise[0], promise[1], promise) for promise in promises
@@ -944,11 +915,10 @@ def _owed_beyond_free_grows(
 ) -> bool:
     """Whether some moment owes more units than are free, and more than before.
 
-    A promise a schedule has no unit for still counts here for every moment
-    of its window: a repair or a late loan left it short on one day, and the
-    days it can still be served keep their unit for it. A moment already
-    owing too much before the request only refuses it if the request adds to
-    that moment. ``promised`` is what is owed with the request and without it.
+    A promise a schedule has no unit for still counts for every moment of its window: it
+    may be short on one day only, and the days it can be served keep their unit for it.
+    A moment already owing too much refuses the request only if the request adds to it.
+    ``promised`` is what is owed with the request and without it.
     """
     # (moment, change to the shortage with the request, change without it)
     events: list[tuple[datetime, int, int]] = []
@@ -981,19 +951,17 @@ def _owed_beyond_free_grows(
 class _Plan:
     """The model's promises scheduled once, to ask many requests against.
 
-    The schedule as it stood before the request decides which promises
-    already have a unit. A request is let through when every one of them
-    keeps a unit and the request gets one too; a promise already left short
-    (by a repair or a late loan) cannot be made shorter by it, and it still
-    holds a unit on the days it can be served.
+    The schedule before the request decides which promises have a unit. A request is let
+    through when each of those keeps one and the request gets one too; a promise already
+    left short (by a repair or a late loan) still holds a unit on the days it can be
+    served.
 
-    ``judged`` is the booking a hand-out, an extension or a return is
-    deciding on. Those write its new holds into the world before asking, and
-    keep the booking as it was stored (``keep_stored``): the schedule before
-    the request is read with that booking's stored holds and its promise
-    ranked by age, so a promise that was short only behind it stays short.
-    A check that names a booking without writing anything reads the schedule
-    without any of that booking's holds.
+    ``judged`` is the booking a hand-out, an extension or a return is deciding on. Those
+    write its new holds into the world before asking and keep the booking as it was
+    stored (``keep_stored``): the schedule before is read with its stored holds and its
+    promise ranked by age, so a promise that was short only behind it stays short. A
+    check that names a booking without writing anything reads the schedule without any
+    of its holds.
     """
 
     def __init__(
@@ -1088,8 +1056,8 @@ def promises_hold(
 ) -> bool:
     """Whether every promise of the model keeps its unit, with these added.
 
-    ``windows`` are new promises of some unit; ``unit_holds`` new stretches
-    on named units. See ``_Plan`` for what a promise already short keeps.
+    ``windows`` are new promises of some unit; ``unit_holds`` new stretches on named
+    units. See ``_Plan`` for a promise already short.
     """
     return _Plan(world, model, exclude_booking_id, judged).fits(windows, unit_holds)
 
@@ -1108,15 +1076,14 @@ def model_pool(
 ) -> PoolResult:
     """What a window of this model can promise, buffers included.
 
-    ``busy_before``/``busy_after`` widen the window for the caller's own
-    buffer when it differs from the model's (a specific unit's category).
-    ``taken`` counts units already promised by the caller's own request (a
-    sibling model line), and ``pinned_beside`` names the units its sibling
-    lines pin. No pool query can see either before the booking exists.
+    ``busy_before``/``busy_after`` replace the model's buffer with the caller's own (a
+    specific unit's category). ``taken`` counts units already promised by the caller's
+    own request (a sibling model line), and ``pinned_beside`` names the units its
+    sibling lines pin: no query can see either before the booking exists.
 
     ``free`` is how many more units a schedule can still give this window
-    (``promises_hold``); ``busy`` and ``waiting`` are what the screen names
-    as standing in the way.
+    (``promises_hold``); ``busy`` and ``waiting`` are what the screen names as standing
+    in the way.
     """
     model_before, model_after = world.buffer_for_model(model or '')
     before = model_before if busy_before is None else busy_before
@@ -1152,8 +1119,8 @@ def model_pool(
                 window_end,
             ):
                 waiting.append((booking, line))
-    # The units the request pins beside this line, and the ones the excluded
-    # booking pins on its other lines, are committed for the whole window.
+    # The units pinned beside this line, by the request or by the excluded booking's
+    # other lines, are committed for the whole window.
     committed = set(pinned_beside)
     if exclude_booking_id is not None:
         excluded = next(
@@ -1183,8 +1150,8 @@ def model_pool(
 class DisplacedBooking:
     """A booking a new busy stretch would take the asset from.
 
-    ``unit`` is the specific unit the booking pinned; ``None`` means the
-    booking is a model-line promise that would be left one unit short.
+    ``unit`` is the unit the booking pinned; ``None`` means a model-line promise that
+    would be left one unit short.
     """
 
     booking: RentalBooking
@@ -1269,9 +1236,8 @@ def _promises_survive(
 ) -> bool:
     """Whether the model's promises still get their units with ``stretch`` taken.
 
-    The world as it stands counts in full, the caller's own booking included:
-    an extension or a hand-out already put its new holds into it, and the
-    stretch is judged on top of them. ``judged`` is that booking (see
+    The world counts in full, the caller's own booking included: an extension or a
+    hand-out already put its new holds into it. ``judged`` is that booking (see
     ``_Plan``).
     """
     unit_holds = {asset.id: [stretch]}
@@ -1298,9 +1264,8 @@ def promise_conflicts(
 ) -> list[DisplacedBooking]:
     """Model-line promises this busy stretch on one asset would leave short.
 
-    A promise is judged over its own window, not over the stretch: taking a
-    unit for one day breaks a week's booking if it was the last unit free for
-    the whole week.
+    A promise is judged over its own window: taking a unit for one day breaks a week's
+    booking if it was the last unit free for the whole week.
     """
     return [
         displaced
@@ -1329,11 +1294,9 @@ def item_promise_conflicts(
 ) -> list[DisplacedBooking]:
     """Promises a booking of this unit for this window would leave short.
 
-    The unit is held for its buffer on both sides of the window as well as the
-    window itself, so a stretch that reaches a promised unit only through that
-    buffer still takes it. Blocks carry no buffer and the extension adds its
-    after-buffer itself, which is why the widening lives here rather than in
-    ``displaced_bookings``.
+    The unit is held for its buffer on both sides of the window too. The widening is
+    here, not in ``displaced_bookings``, because blocks carry no buffer and the
+    extension adds its after-buffer itself.
     """
     asset = world.assets_by_id.get(item_id)
     before, after = world.buffer_for(asset) if asset is not None else (0, 0)
@@ -1349,7 +1312,6 @@ def item_promise_conflicts(
 
 
 def slot_detail(slot: Slot, asset: EquipmentAssetDTO | None = None) -> ConflictDetail:
-    """A busy stretch as a conflict; a repair with no end carries no end."""
     return ConflictDetail(
         item_id=asset.id if asset is not None else None,
         item_name=asset.name if asset is not None else None,
@@ -1360,11 +1322,9 @@ def slot_detail(slot: Slot, asset: EquipmentAssetDTO | None = None) -> ConflictD
         ends_at=None if slot.kind in REGISTER_HOLDS else slot.ends_at,
         booking_id=slot.booking_id,
         reason=slot.reason,
-        # A slot starts when the unit really left: the booked window when
-        # nobody came early, the hand-out when they did. A late loan's
-        # overdue stretch starts at the due date, but the hold began at the
-        # hand-out. An open-ended loan has no end until the return is
-        # recorded.
+        # A slot starts when the unit really left: the window, or an earlier hand-out. A
+        # late loan's overdue stretch starts at the due date, but its hold began at the
+        # hand-out and has no end until the return.
         held_from=slot.held_from or slot.starts_at,
         held_until=None if slot.open_ended else slot.ends_at,
     )
@@ -1382,11 +1342,9 @@ def check_line(
 ) -> LineCheck:
     """Whether one line fits the window, what is in the way, and the way out.
 
-    ``taken`` and ``pinned_beside`` are what the request's sibling lines take
-    of the same model, which only the caller that sees all lines knows (see
-    ``model_pool``). A unit line needs them too: the unit it pins may be the
-    one a promise has no room left for once the siblings are pinned beside
-    it.
+    ``taken`` and ``pinned_beside`` are what the request's sibling lines take of the
+    same model (see ``model_pool``). A unit line needs them too: with the siblings
+    pinned beside it, its unit may be the one a promise has no room left for.
     """
     conflicts: list[ConflictDetail] = []
     if line.item_id is not None:
@@ -1412,8 +1370,8 @@ def check_line(
             exclude_booking_id=exclude_booking_id,
         )
         conflicts.extend(slot_detail(slot, asset) for slot in own)
-        # The unit may be idle and still be the one a model line is counting
-        # on for a window that reaches past this booking, buffer included.
+        # The unit may be idle and still be the one a model line counts on for a window
+        # that reaches past this booking, buffer included.
         for displaced in item_promise_conflicts(
             world,
             asset.id,
@@ -1529,10 +1487,9 @@ def nearest_window(
 ) -> WindowSuggestion | None:
     """The nearest window of the same length in which the line fits.
 
-    Windows start on the hour after the asked start. Sliding later, a window
-    can only start to fit where something it overlaps has ended, so only
-    those starts are tried, each first against the schedule alone and then
-    as the line check itself.
+    Windows start on the hour after the asked start. Sliding later, a window can only
+    start to fit where something it overlaps has ended, so only those starts are tried,
+    first against the schedule alone and then as the full line check.
     """
     duration = ends_at - starts_at
     horizon = min(
@@ -1580,8 +1537,8 @@ class _LineProbe:
         self.model = self.asset.model if self.asset is not None else line.model
         if self.asset is not None:
             self.before, self.after = world.buffer_for(self.asset)
-            # A unit line is judged against every promise, its own booking's
-            # too, as ``displaced_bookings`` judges it.
+            # A unit line is judged against every promise, its own booking's too, as in
+            # ``displaced_bookings``.
             self.plan = _Plan(world, self.model, None, exclude_booking_id)
         else:
             self.before, self.after = world.buffer_for_model(self.model or '')
@@ -1655,8 +1612,7 @@ def nearest_window_for_lines(
 ) -> WindowSuggestion | None:
     """The nearest window of the same length in which every line fits.
 
-    A kit is handed out as one set, so its way out is a window where all its
-    members are free together, not the first member's own nearest window.
+    A kit is handed out as one set, so its members must be free together.
     """
     duration = ends_at - starts_at
     horizon = min(
@@ -1693,13 +1649,12 @@ def checks_for_lines(
 ) -> list[LineCheck]:
     """One check per line, with the way out of each line that does not fit.
 
-    A line in ``without_way_out`` is only judged: searching for its nearest
-    window costs hundreds of checks, and nobody reads the answer.
+    A line in ``without_way_out`` is only judged: searching for its nearest window costs
+    hundreds of checks.
     """
-    # A request's own lines compete for the same units: an asset line pins
-    # one, a model line promises its count. Each line is judged against what
-    # its siblings leave, not against the whole fleet — a pinned unit line
-    # included, since two of them can take both units a promise counts on.
+    # A request's own lines compete for the same units, so each is judged against what
+    # its siblings leave. A pinned unit line too: two of them can take both units a
+    # promise counts on.
     promised: dict[str, int] = {}
     pinned: dict[str, set[UUID]] = {}
     for line in lines:
@@ -1782,9 +1737,9 @@ def _unit_rows(world: World, units: list[EquipmentAssetDTO]) -> list[CalendarUni
     for asset in units:
         bars: list[CalendarBar] = []
         for slot in world.slots_by_item.get(asset.id, []):
-            # A late loan holds the unit for every future window, but the
-            # timeline draws the stretch from its due date to now. A repair
-            # with no end in sight is drawn across the whole timeline ahead.
+            # A late loan holds the unit for every future window, but the timeline draws
+            # it from its due date to now. A repair with no end is drawn across the
+            # whole timeline ahead.
             displayed_end = (
                 world.now
                 if slot.open_ended and slot.kind not in REGISTER_HOLDS
@@ -1914,9 +1869,8 @@ async def organization_today(
 def late_minutes(ends_at: datetime, now: datetime) -> int:
     """How many whole minutes past the promised return the loan is.
 
-    A loan reads at least one minute late from the first second past its
-    window, so a short delay is never shown as nothing. The screens and the
-    reminder mail turn the count into minutes, hours or days by its size.
+    At least one from the first second past the window, so a short delay is never shown
+    as nothing.
     """
     if now <= ends_at:
         return 0

@@ -1,20 +1,14 @@
-"""Example Widgets — service layer.
+"""Example Widgets service layer: what a module service may touch.
 
-What a module service is allowed to touch, demonstrated rather than
-described. This file reaches its own table directly, which is what a module
-may do with the tables it owns. It reads nothing from Core — and that is the
-point worth copying: CoreAPI is the door to *other people's* data, not a
-wrapper to route your own reads through. The moment this module needed a
-product or a location, it would go through ``core_api`` and never through
-``app.models``.
+A module reaches the tables it owns directly. CoreAPI is the door to *other people's*
+data, not a wrapper for your own reads: a product or a location is read through
+``core_api``, never through ``app.models``.
 
-The one Core service it does call is the organization's journal: every
-write leaves an entry, in the same transaction, naming who made it. A module
-made by ``make new-module`` is a copy of this file, and the architecture gate
-refuses a module whose writes journal nothing.
+Every write leaves an entry in the organization's journal (a Core service), in the same
+transaction, naming who made it. A module made by ``make new-module`` is a copy of this
+file, and the architecture gate refuses a module whose writes journal nothing.
 
-Every query is scoped by ``organization_id``. A module-local table is still
-tenant data.
+Every query is scoped by ``organization_id``: a module-local table is still tenant data.
 """
 
 from __future__ import annotations
@@ -62,9 +56,8 @@ async def list_widgets(
 ) -> tuple[list[Widget], int]:
     """One page of an organization's active widgets, and how many there are.
 
-    The count is taken in the database, under the same filter as the page: a
-    list a module owns can grow, and reading it whole to count it is the cost
-    the pagination envelope exists to avoid.
+    The count is taken in the database, under the same filter as the page, so a long
+    list is not read whole to be counted.
     """
     stmt = (
         select(Widget)
@@ -128,9 +121,9 @@ async def update_widget(
         widget.quantity = data.quantity
 
     await db.flush()
-    # The flush expires ``updated_at``, which the database sets; read it back
-    # here, because the response schema reading it later would be lazy IO the
-    # async session refuses — every PATCH answered 400 until this line.
+    # The flush expires ``updated_at``, which the database sets. Read it back here: the
+    # response schema reading it later would be lazy IO, which the async session
+    # refuses.
     await db.refresh(widget)
     await _journal(db, widget, AuditAction.UPDATE, user_id)
     return widget

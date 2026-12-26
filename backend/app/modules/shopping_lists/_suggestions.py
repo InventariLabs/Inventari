@@ -1,7 +1,4 @@
-"""Shopping list suggestions.
-
-Generate and add suggested items based on consumption patterns.
-"""
+"""Shopping list suggestions from low stock, expiry dates and consumption patterns."""
 
 from typing import Any
 from uuid import UUID
@@ -97,19 +94,12 @@ async def get_suggestions_for_organization(
 ) -> tuple[list[ShoppingSuggestion], int]:
     """What the app would propose buying, without a list to propose it onto.
 
-    The list was never needed to answer this. It was used for one thing —
-    subtracting what is already on it — and the screen that asked created
-    an empty list to have an id, leaving the organization with a list
-    nobody had agreed to. A reader looking at a proposal has agreed to
-    nothing yet, so nothing is written.
+    Nothing is written: a reader looking at a proposal has agreed to nothing yet, so no
+    list is created to hold it. Where an active list exists, what is already on it is
+    subtracted.
 
-    Where an active list exists its rows are still subtracted: proposing
-    what somebody has already written down is noise. Where none exists
-    there is nothing to subtract, and still nothing to create.
-
-    The second half of the answer is how many proposals the active list
-    already holds: an empty list of proposals over a list that holds them
-    all needs that number to say so, rather than guess at another reason.
+    The second half of the answer is how many proposals the active list already holds,
+    so an empty answer can say that everything is on the list.
     """
     active = await db.scalars(
         select(ShoppingList)

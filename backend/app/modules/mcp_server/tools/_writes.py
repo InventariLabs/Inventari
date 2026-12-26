@@ -1,20 +1,15 @@
 """The two guarded write tools: create a record, correct a quantity.
 
-Both follow the Core's own doors rather than writing a table: a record is
-created through ``core_api.items.create_async``, which posts its opening
-movement, and a quantity is corrected through the stock posting rules of
-``backend/AGENTS.md`` — the group's anchor locked first, one
-``update_quantity_async`` that writes the record, the movement and the cost
-layer together, and the register's copy through the Warehouse module's public
-API. The register copy is absent, not refused, when Warehouse is off: the
-stock still moves and the correction says so.
+A record is created through ``core_api.items.create_async``, which posts its opening
+movement. A quantity is corrected by the stock posting rules of ``backend/AGENTS.md``:
+the group's anchor locked first, one ``update_quantity_async`` that writes the record,
+the movement and the cost layer together, and the register's copy through the Warehouse
+module's public API. With Warehouse off there is no copy, the stock still moves and the
+correction says so.
 
-The Core writes the one journal row each call makes. The reason
-(``mcp_create`` / ``mcp_correction``) travels with the caller's own words and
-the call id into that row, so the reader meets the source in their language
-and a call's ids stay beside the change they describe. The API key itself is
-never written; the journal's actor is the key's prefix, set by the
-authentication path.
+The Core writes one journal row per call, with the reason (``mcp_create`` /
+``mcp_correction``), the caller's own words and the call id. The API key itself is never
+written; the journal's actor is the key's prefix, set by the authentication path.
 """
 
 from __future__ import annotations
@@ -46,10 +41,8 @@ _CORRECT = ToolAnnotations(destructiveHint=True, idempotentHint=False)
 def _refuse_a_negative_quantity(quantity: Decimal) -> None:
     """Refuse a negative quantity with a code the model can act on.
 
-    Left to the create DTO — or to the quantity update's own schema — a
-    negative number raises a validation error inside the tool, and the
-    transport answers a bare "Error executing tool ..." that says neither what
-    was wrong nor what to send instead.
+    The DTO's own validation error would reach the agent as a bare "Error executing tool
+    ...", with nothing about what to send instead.
     """
     if quantity < 0:
         raise refusal('QUANTITY_INVALID', 'quantity_not_negative')
@@ -79,17 +72,16 @@ def register_write_tools(server: MCPServer) -> None:
     ) -> ItemView:
         """Create one stock record, with its opening movement and history."""
         identity = current_identity()
-        # Refused by name, not by the parameter check: a client that omits
-        # location_id has to learn which shelf the record needs and which
-        # tool lists one, not read the server library's validation text.
+        # Refused by name, not by the parameter check: the message says which shelf the
+        # record needs and which tool lists one.
         if location_id is None:
             raise refusal('LOCATION_REQUIRED', 'location_required')
         _refuse_a_negative_quantity(quantity)
         call_id = uuid4()
         unit = (unit or '').strip() or None
         async with request_session() as db:
-            # Refused here by the name the other tools use: the create below
-            # answers an id nobody has with an error the transport cannot word.
+            # The create below would answer an unknown id with an error the transport
+            # cannot word.
             shelf = await core_api.locations.get_async(
                 db, identity.organization_id, location_id
             )
@@ -101,9 +93,8 @@ def register_write_tools(server: MCPServer) -> None:
                 )
             uom = None
             if unit is not None:
-                # The catalogue the product screens offer, resolved by the
-                # symbol the agent typed; another organization's unit and a
-                # symbol nobody seeded both read as absent.
+                # Another organization's unit and a symbol nobody seeded both read as
+                # absent.
                 uom = await core_api.uoms.get_by_symbol_async(
                     db, unit, identity.organization_id
                 )
@@ -131,10 +122,9 @@ def register_write_tools(server: MCPServer) -> None:
                     'reason': 'mcp_create',
                     'mcp_request_id': str(call_id),
                 },
-                # A unit the agent named is its own choice, the same
-                # confirmation the import makes for a sheet column: a record
-                # that matches a card kept in another unit is restated in the
-                # card's unit instead of stopping at the unconfirmed-difference
+                # A unit the agent named is its own choice, as a sheet column is in the
+                # import: a record that matches a card kept in another unit is restated
+                # in the card's unit instead of stopping at the unconfirmed-difference
                 # gate.
                 unit_confirmed_over_template=uom is not None,
             )
@@ -163,12 +153,10 @@ def register_write_tools(server: MCPServer) -> None:
             if item is None:
                 raise refusal('ITEM_NOT_FOUND', 'item_not_found', item_id=str(item_id))
 
-            # Every group this call writes is locked first, in one order, so
-            # two corrections of the same product and shelf wait for each
-            # other instead of deadlocking (backend/AGENTS.md, Stock Posting
-            # Rules). A record with no product card joins no group. The keys
-            # come from this read because the lock is what serializes them;
-            # the numbers below do not, and are read again under it.
+            # Every group this call writes is locked first, in one order, so two
+            # corrections of the same product and shelf wait for each other instead of
+            # deadlocking (backend/AGENTS.md, Stock Posting Rules). A record with no
+            # product card joins no group. The numbers are read again under the lock.
             keys = (
                 [(item.template_id, item.location_id)]
                 if item.template_id is not None
@@ -176,19 +164,16 @@ def register_write_tools(server: MCPServer) -> None:
             )
             await core_api.stock.lock_async(db, identity.organization_id, keys=keys)
 
-            # What the answer and the register measure their difference
-            # against is the quantity that stands once this call holds the
-            # record, not the one it read before waiting for the lock. Two
-            # corrections racing for one record are both measured on this value, so
-            # the ledger and the register carry the same difference.
+            # The difference is measured on the quantity that stands once this call
+            # holds the record, not on the one read before the lock, so racing
+            # corrections give the ledger and the register the same difference.
             item = await core_api.items.get_for_update_async(
                 db, identity.organization_id, item_id
             )
             if item is None:
                 raise refusal('ITEM_NOT_FOUND', 'item_not_found', item_id=str(item_id))
-            # A record that moved to another product or shelf while this call
-            # waited now writes a group this call has not locked; that group
-            # is locked here too, before the first write.
+            # The record moved to another product or shelf while this call waited: lock
+            # that group too, before the first write.
             groups_now = (
                 [(item.template_id, item.location_id)]
                 if item.template_id is not None
@@ -202,9 +187,8 @@ def register_write_tools(server: MCPServer) -> None:
 
             previous = item.quantity if item.quantity is not None else Decimal('0')
             delta = quantity - previous
-            # The unit says the smallest step it is counted in, and the Core
-            # asks that of a number a person typed at the door it came through,
-            # not in the update below. An opened package holds a part of one
+            # The Core checks a typed number against the unit's smallest step where it
+            # came in, not in the update below. An opened package holds a part of one
             # piece; a number that changes nothing asks nothing of the unit.
             if delta != 0 and item.uom_id is not None:
                 await core_api.uoms.validate_quantity_precision_async(
@@ -217,12 +201,11 @@ def register_write_tools(server: MCPServer) -> None:
                         or is_open_remainder(item.quantity)
                     ),
                 )
-            # The register's copy is written in the same transaction as the
-            # stock, before it, so the movement can name the document as its
-            # reference the way a stock take's do and the document's page
-            # lists it. A module that is off answers None and the stock still
-            # moves, under the call's id. A correction that changes nothing
-            # leaves no document.
+            # The register's copy is written before the stock, in the same transaction,
+            # so the movement can name the document as its reference and the document's
+            # page lists it. A module that is off answers None and the stock still
+            # moves, under the call's id. A correction that changes nothing leaves no
+            # document.
             recorded = None
             if delta != 0:
                 batch_number = None
@@ -274,8 +257,7 @@ def register_write_tools(server: MCPServer) -> None:
         return CorrectStockResult(
             item=view,
             previous_quantity=previous,
-            # The stored value, not the argument: the record holds three
-            # decimals and the answer should read like the record.
+            # The stored value, not the argument: the record holds three decimals.
             quantity=updated.quantity if updated.quantity is not None else quantity,
             reference=call_id,
             register_document_id=recorded[0] if recorded is not None else None,

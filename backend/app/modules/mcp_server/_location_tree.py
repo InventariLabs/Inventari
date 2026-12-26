@@ -1,8 +1,6 @@
 """The location hierarchy shared by the tree tool and the tree resource.
 
-Both readers answer the same shape from the same CoreAPI listing, so the read
-and the nesting live here once: a page boundary must not make one of them a
-smaller tree than the other.
+The read and the nesting live here once, so the two cannot answer different trees.
 """
 
 from __future__ import annotations
@@ -15,8 +13,7 @@ from app.core.public_api import core_api
 
 from .schemas import LocationNode
 
-#: The CoreAPI page size. The tree is answered whole, so the reader pages until
-#: the source runs out; the number only bounds one request.
+#: The CoreAPI page size; the reader pages until the source runs out.
 _PAGE = 500
 
 
@@ -25,12 +22,9 @@ async def list_all_locations(
 ) -> list[LocationNode]:
     """Every place the places screen shows, past the CoreAPI's page cap.
 
-    Real places only, without the virtual counterparts, and without those
-    *hidden_tags* keeps off the general lists.
-
-    A tree built from one page is silently missing what sorted after it — the
-    reader asked for the workspace, and a partial answer with no marker reads as
-    the whole one.
+    Real places only, without the virtual counterparts, and without those *hidden_tags*
+    keeps off the general lists. A tree built from one page would miss what sorted after
+    it and still read as the whole one.
     """
     nodes: list[LocationNode] = []
     offset = 0
@@ -52,10 +46,8 @@ async def list_all_locations(
 def build_tree(nodes: list[LocationNode]) -> list[LocationNode]:
     """Turn a flat, name-ordered location list into roots with subtrees.
 
-    A location whose parent is not in the list (an archived ancestor, or a
-    subtree read that starts below it) is a root of what was read: the reader
-    asked for these locations, and dropping them would make the answer a
-    silently smaller tree.
+    A location whose parent is not in the list (an archived ancestor, or a subtree read
+    that starts below it) is a root: dropping it would silently make the tree smaller.
     """
     by_id = {node.id: node for node in nodes}
     roots: list[LocationNode] = []

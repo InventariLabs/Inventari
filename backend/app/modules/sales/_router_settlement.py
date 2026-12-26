@@ -1,7 +1,7 @@
 """What is at a partner's place and what of it sold, for the partner's Sales tab.
 
-Settling itself goes through the warehouse's own door (``POST
-/warehouse/partner-settlements``), which this module books as an order (``_settlement``).
+Settling itself goes through the warehouse's ``POST /warehouse/partner-settlements``,
+which this module books as an order (``_settlement``).
 """
 
 from __future__ import annotations

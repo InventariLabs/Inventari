@@ -1,17 +1,7 @@
 """The demo's label sheet: one A4 of the sandbox's own shelves and products.
 
-Every visitor of the demo is handed an organization of their own, seeded
-from the same rows in the same order, and the dressing numbers its shelves
-the way a warehouse names its racks (``A-01``, ``A-01-01``) and gives its
-products barcodes drawn from their own names — so the same sheet comes out
-of every sandbox and every code printed on it resolves in whichever sandbox
-the visitor was handed. That is what makes printing it worth a sheet of
-paper: a visitor prints this once, before setting up a warehouse of their
-own, and scans the printed codes with a phone — receive, put away, pick.
-
-Only the labels come from Core (locations, product templates, through
-``core_api``); the drawing is this module's own, at the size a phone camera
-and a USB 1D scanner both read.
+Every sandbox is seeded from the same rows, with the same shelf numbers and barcodes, so
+the sheet printed from one scans in all of them.
 """
 
 from __future__ import annotations
@@ -29,16 +19,13 @@ from app.modules.printing.services.product_label_service import (
     symbology,
 )
 
-#: The sheet's geometry: four 50 x 24 mm labels across, which is one A4
-#: (210 x 297 mm) of 48 labels with room to spare — the demo's shelves plus
-#: a handful of products fit on the one page, drawn at real size at
-#: ``LABEL_DPI`` so the printed bars keep the width a scanner reads.
+#: Four 50 x 24 mm labels across: an A4 page (210 x 297 mm) holds 48 of them at real
+#: size, so the printed bars keep the width a scanner reads.
 LABEL_WIDTH_MM = 50.0
 LABEL_HEIGHT_MM = 24.0
 LABEL_COLUMNS = 4
 
-#: How much of the sandbox the one sheet carries: the shelves down to the
-#: page, and a handful of products under them.
+#: How much of the sandbox the one page carries.
 MAX_SHELF_LABELS = 40
 PRODUCT_LABELS = 8
 
@@ -48,10 +35,8 @@ async def demo_label_sheet_async(
 ) -> tuple[list[ProductLabel], bytes]:
     """The sandbox's label sheet: the labels it prints, and the PNG of them.
 
-    Two sandboxes seeded from the same rows answer with the same labels and
-    the same bytes — no dates on the labels, no ids in the order they are
-    laid out in — which is how a printed sheet can be read as *the* demo's
-    sheet wherever it was printed.
+    Sandboxes seeded from the same rows answer with the same bytes: the labels carry no
+    dates, and their order uses no ids.
     """
     shelves = await _shelf_labels(db, organization_id)
     products = await _product_labels(db, organization_id)
@@ -63,14 +48,12 @@ async def demo_label_sheet_async(
 
 
 async def _shelf_labels(db: AsyncSession, organization_id: UUID) -> list[ProductLabel]:
-    """The sandbox's shelves: every leaf place under a warehouse, in walk
-    order, at most ``MAX_SHELF_LABELS`` of them.
+    """The sandbox's shelves: every leaf place under a warehouse, in walk order, at most
+    ``MAX_SHELF_LABELS`` of them.
 
-    The walk goes by names — ancestors' names from the warehouse down, never
-    ids — because two sandboxes hold the same names in the same tree and no
-    two of them share an id. A place whose parent is not one of these rows
-    (a non-internal parent, an archived one) was not numbered with the tree,
-    so it does not belong on a sheet meant to scan.
+    The walk goes by names from the warehouse down, because ids differ between
+    sandboxes. A place whose parent is not one of these rows (a non-internal or archived
+    parent) was not numbered with the tree and is left out.
     """
     storages = await core_api.locations.list_async(
         db, organization_id, usage='internal', limit=500
@@ -106,12 +89,10 @@ async def _shelf_labels(db: AsyncSession, organization_id: UUID) -> list[Product
 async def _product_labels(
     db: AsyncSession, organization_id: UUID
 ) -> list[ProductLabel]:
-    """A handful of the sandbox's own products: the first by name with a
-    code that draws, at most ``PRODUCT_LABELS`` of them.
+    """The first of the sandbox's own products by name with a code that draws, at most
+    ``PRODUCT_LABELS`` of them.
 
-    Name order and the org's own templates only — global ones aside, no ids
-    in the choice — so every sandbox prints the same handful, down to the
-    barcodes the seed drew from each product's name.
+    Name order and no global templates, so every sandbox prints the same ones.
     """
     templates = [
         template

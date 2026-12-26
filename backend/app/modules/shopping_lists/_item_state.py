@@ -1,7 +1,4 @@
-"""ShoppingListItem purchase-state operations.
-
-Mark items purchased/unpurchased, clear purchased batch.
-"""
+"""ShoppingListItem purchase-state operations."""
 
 from datetime import UTC, datetime
 from uuid import UUID
@@ -41,9 +38,8 @@ async def set_item_purchased(
     lang: Language | None,
 ) -> ShoppingListItem:
     now = datetime.now(UTC)
-    # idempotency guard — re-PATCHing an already-purchased item
-    # would silently overwrite the original `purchased_at` / `purchased_by`,
-    # destroying the only audit trail. Refuse with 409 instead.
+    # Marking an already purchased item again would overwrite its original
+    # `purchased_at` / `purchased_by`, the only audit trail. Refuse with 409 instead.
     existing = (
         await db.execute(
             select(ShoppingListItem).where(
@@ -133,8 +129,8 @@ async def clear_purchased_from_list(
     db: AsyncSession, list_id: UUID, organization_id: UUID, lang: Language | None
 ) -> None:
     await get_shopping_list_or_404(db, list_id, organization_id, lang)
-    # Clearing deletes the lines, and with them the only copy of what was
-    # bought, when and by whom: the history keeps it, as archiving does.
+    # Clearing deletes the lines, the only copy of what was bought, when and by whom, so
+    # the history keeps it, as archiving does.
     shopping_list = (
         await db.execute(
             select(ShoppingList)

@@ -1,10 +1,9 @@
 """A database session for one MCP request or tool call.
 
-The module serves an ASGI app rather than FastAPI routes, so the request-scoped
-session FastAPI injects is not there. This drives the same generator Core's
-`get_async_db` dependency drives: it commits once when the block returns and
-rolls back when it raises, which is the transaction boundary every CoreAPI
-call expects ("the caller commits, you flush" — backend/AGENTS.md §3).
+The module serves an ASGI app, so FastAPI injects no session. This drives the generator
+behind Core's `get_async_db`: it commits once when the block returns and rolls back when
+it raises, the transaction boundary every CoreAPI call expects ("the caller commits, you
+flush", backend/AGENTS.md §3).
 """
 
 from __future__ import annotations
@@ -21,9 +20,7 @@ from app.core.module_sdk import get_async_db
 async def request_session() -> AsyncIterator[AsyncSession]:
     """Yield the request's async session, committing on a clean exit.
 
-    The generator is closed by ``aclose`` in the ``finally``: on success the
-    commit already ran, on an exception the session rolls back as it closes,
-    and neither path leaves a connection checked out.
+    ``aclose`` rolls back after an exception, and returns the connection either way.
     """
     generator = get_async_db()
     session = await anext(generator)

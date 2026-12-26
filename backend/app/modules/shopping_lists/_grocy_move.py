@@ -1,15 +1,13 @@
 """The shopping lists' part of a move from Grocy.
 
-Grocy keeps its shopping lists in the same database file as its stock. The
-core files the products first (``app.services.items._grocy_import``), then
-hands this module the file's rows with the products and units it matched
-(:mod:`app.core.move_contributors`). Each Grocy list becomes a list of the
-same name; an entry for a product links to the product the move made of it,
-in the unit the move matched; an entry that is only a note keeps the note as
-its name; one Grocy had ticked off arrives ticked off.
+The core files the products first (``app.services.items._grocy_import``), then hands
+this module the file's rows with the products and units it matched
+(:mod:`app.core.move_contributors`). Each Grocy list becomes a list of the same name; an
+entry for a product links to the product the move made, in the unit it matched; an entry
+that is only a note keeps the note as its name; a ticked entry stays ticked.
 
-An entry keeps ``source='grocy'``. A list that already holds such entries
-came across in an earlier move of the same file, and is left as it is.
+An entry keeps ``source='grocy'``. A list that already holds such entries came across in
+an earlier move of the same file, and is left as it is.
 """
 
 from __future__ import annotations

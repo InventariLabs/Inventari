@@ -1,13 +1,11 @@
-"""
-One-time migration for webhook module settings.
+"""One-time migration for webhook module settings.
 
-Moves ``org.settings['webhooks']`` (legacy flat key) into the
-namespaced ``org.settings['module:webhooks']`` so the new
-``core_api.settings.get_async(db, org_id, 'webhooks')`` API path
-returns the values that operators configured before P1.4.
+Moves ``org.settings['webhooks']`` (legacy flat key) into the namespaced
+``org.settings['module:webhooks']``, where ``core_api.settings.get_async(db, org_id,
+'webhooks')`` reads.
 
-Idempotent — if the namespaced key already exists with values, the
-flat key is left alone (the operator's current settings win).
+Idempotent: if the namespaced key already holds values, the flat key is left alone and
+the operator's current settings win.
 """
 
 from __future__ import annotations
@@ -30,9 +28,8 @@ def migrate_webhooks_settings(
 ) -> dict[str, Any] | None:
     """Return settings with the legacy ``webhooks`` key merged into ``module:webhooks``.
 
-    Pure transform on the *stored* settings dict (sensitive leaves stay in
-    their stored/encrypted form — the copied values are never decrypted).
-    Returns ``None`` when nothing needs migrating (idempotent).
+    Works on the *stored* dict: sensitive leaves are copied encrypted, never decrypted.
+    Returns ``None`` when nothing needs migrating.
     """
     legacy = settings.get(_LEGACY_KEY)
     if not isinstance(legacy, dict) or not legacy:

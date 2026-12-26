@@ -1,9 +1,4 @@
-"""
-Smart alerts and recommendations service.
-
-Generates proactive alerts for forgotten items, missing staples,
-and items nearing expiry.
-"""
+"""Alerts for forgotten items, missing staples and items nearing expiry."""
 
 # architecture: allow_direct_db_access
 # reason: Complex multi-join alerts with history analysis cannot be expressed through CoreAPI
@@ -42,9 +37,7 @@ async def _lot_names_async(
 ) -> dict[UUID, str]:
     """The batch name of every record among *items* that has one.
 
-    The names of the batches those records carry, read by id in one
-    statement: the records an alert names are a week's worth of dates, and
-    each product's batch history is not what the alert is about.
+    Read by id in one statement, not from each product's batch history.
     """
     return {
         lot.id: lot.name
@@ -64,20 +57,18 @@ async def get_smart_alerts_async(  # noqa: C901 - existing complexity/size
     db: AsyncSession, organization_id: UUID
 ) -> dict[str, Any]:
     alerts: list[dict[str, Any]] = []
-    # ``shown``: a vertical module's records stay out unless the organization
-    # shows module data — an alert leads to a record in the products list,
-    # and the family laptop is not one of a household's forgotten groceries.
+    # ``shown`` keeps a vertical module's records out unless the organization shows
+    # module data: an alert leads to a record in the products list, and the family
+    # laptop is not a forgotten grocery.
     today, recent_purchases_since, shown = (
         await core_api.organizations.today_async(db, organization_id),
         await core_api.organizations.window_start_async(db, organization_id, 90),
         general_rows(await hidden_module_tags_async(db, organization_id)),
     )
 
-    # Last touched is max(updated_at, last ItemHistory action): a record
-    # somebody consumed from is not stale just because the row itself was
-    # not edited. Read in the same query as the records, grouped once.
-    # No action filter and no check, on purpose: whatever kind a row is,
-    # somebody handled the record, and that is all "touched" means here.
+    # Last touched is max(updated_at, last ItemHistory action): a record somebody
+    # consumed from is not stale because its row was not edited. No action filter, on
+    # purpose: whatever the kind of row, somebody handled the record.
     last_action = (
         select(
             ItemHistory.item_id.label('item_id'),
@@ -87,14 +78,10 @@ async def get_smart_alerts_async(  # noqa: C901 - existing complexity/size
         .group_by(ItemHistory.item_id)
         .subquery()
     )
-    # The candidates are cut at a ceiling, so the cut has to keep the ones
-    # the alert is about: the stalest first, by the same "last touched" the
-    # loop below measures (GREATEST skips a NULL). Unordered, past the
-    # ceiling the alerts came from whichever records the database returned.
-    # Only stock still held: a row at quantity 0 is what was eaten or thrown
-    # away, and "forgotten stock" for it would send somebody looking for
-    # nothing. Leaving the row out of the cut also keeps stale empty rows
-    # from crowding a forgotten jar out of the ceiling.
+    # The candidates are cut at a ceiling, so the stalest come first, by the same "last
+    # touched" the loop below measures (GREATEST skips a NULL). Only stock still held: a
+    # row at quantity 0 was eaten or thrown away, and would crowd a forgotten jar out of
+    # the cut.
     staleness = func.greatest(
         Item.updated_at,
         cast(Item.added_date, DateTime(timezone=True)),
@@ -147,9 +134,9 @@ async def get_smart_alerts_async(  # noqa: C901 - existing complexity/size
             }
         )
 
-    # No "stock still held" filter here, unlike the forgotten rows above:
-    # this alert asks for a product to be bought again, and the record of the
-    # one used up is the purchase that is overdue, not evidence against it.
+    # No "stock still held" filter here, unlike above: this alert asks for a product to
+    # be bought again, and the record of the used-up one is the purchase that is
+    # overdue.
     regular_products = (
         await db.execute(
             select(Item.name, func.count(Item.id).label('count'))
@@ -188,8 +175,8 @@ async def get_smart_alerts_async(  # noqa: C901 - existing complexity/size
             if item.name not in latest_by_name:
                 latest_by_name[item.name] = item
 
-        # Trusts the filter: it is a single equality on the one action that
-        # means "this record came in", and only the row's date is read.
+        # Trusts the filter: one equality on the one action that means "this record came
+        # in", and only the row's date is read.
         history_records = (
             await db.scalars(
                 select(ItemHistory)
@@ -259,12 +246,10 @@ async def _expiry_alerts_async(
     *shown* is the condition that keeps a vertical module's records out,
     as for the other alerts.
     """
-    # Expired and expiring together, worst first: the overview beside these
-    # alerts counts both among what needs attention, and stopping the query
-    # at today left the one record already spoiled as the one never named.
-    # Only stock still held, on the organization's own shelves: a record used
-    # up into a virtual place keeps its old date, so does one left at 0 where
-    # it stood, and neither is an alert for ever after.
+    # Expired and expiring together, worst first, as the overview counts both among what
+    # needs attention. Only stock still held, on the organization's own shelves: a
+    # record used up into a virtual place, or left at 0, keeps its old date and would be
+    # an alert for ever.
     dated_items = (
         await db.scalars(
             select(Item)
@@ -284,8 +269,8 @@ async def _expiry_alerts_async(
     ).all()
 
     dated: list[dict[str, Any]] = []
-    # Two records of one product going off on one day read the same sentence
-    # twice; where each one lies, and its batch, is what tells them apart.
+    # Two records of one product going off on one day read the same; the place and the
+    # batch tell them apart.
     lot_names = await _lot_names_async(db, organization_id, dated_items)
     for item in dated_items:
         if item.effective_expiry_date is None:

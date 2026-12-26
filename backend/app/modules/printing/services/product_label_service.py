@@ -1,25 +1,19 @@
 """Rendering a product label: the name, the product's code in bars, lot and expiry.
 
-A made product's label and its batch's may also carry the ingredient list
-and the allergens, as a block of text under the name. It is set as large as
-the label leaves room for and never smaller than the letter EU Regulation
-1169/2011 allows on a small package (Art. 13 and Annex IV: an x-height of
-0.9 mm); a list that does not fit at that size is refused, naming the label
-size, rather than printed too small to be lawful or cut short.
+A made product's label and its batch's may also carry the ingredient list and the
+allergens under the name, never smaller than the letter EU Regulation 1169/2011 allows
+on a small package (Art. 13 and Annex IV: an x-height of 0.9 mm). A list that does not
+fit at that size is refused, naming the label size, rather than cut short or printed too
+small to be lawful.
 
-A pool label carries a QR that opens a scan address; a product label carries
-the product's own code as a 1D barcode, the thing a receiving or picking scan
-looks the product up by. A code that is a valid EAN-13 (a manufacturer's, or
-one Inventari generated) is drawn as EAN-13, which every scanner reads; any
-other code — a SKU, a supplier's alphanumeric code — as Code 128.
+The code is the one a receiving or picking scan looks the product up by. A valid EAN-13
+is drawn as EAN-13, any other code (a SKU, a supplier's alphanumeric code) as Code 128.
 
-Bars are a grid along one axis, so they get the QR's rule: the module width
-is chosen first, in whole pixels, and every bar is a whole number of them.
-A code whose bars and quiet zones do not fit the label at one pixel a module
-is refused, naming the width that would hold it: a symbol clipped at its end
-loses the stop pattern and no scanner reads it. The same goes for a label too
-short to leave the bars a usable height once the name and the text under them
-have their lines.
+The module width is chosen first, in whole pixels, and every bar is a whole number of
+them. A code whose bars and quiet zones do not fit the label at one pixel a module is
+refused, naming the width that would hold it: a clipped symbol loses its stop pattern
+and no scanner reads it. So is a label too short to leave the bars a usable height under
+the name and text.
 """
 
 from __future__ import annotations
@@ -67,13 +61,12 @@ NAME_MAX_LINES = 2
 #: The code's digits and the lot line, as a fraction of the label's height.
 TEXT_RATIO = 0.1
 
-#: The least x-height of the ingredient list, in millimetres: the letter EU
-#: Regulation 1169/2011 allows on a package whose largest side is under
-#: 80 cm² (Annex IV); a larger package asks 1.2 mm, a larger label.
+#: The least x-height of the ingredient list, in millimetres: what EU Regulation
+#: 1169/2011 (Annex IV) allows on a package whose largest side is under 80 cm². A larger
+#: package needs 1.2 mm, a larger label.
 COMPOSITION_MIN_X_HEIGHT_MM = 0.9
 
-#: The least height the bars may have, in millimetres: shorter than this a
-#: handheld scanner's beam misses them.
+#: In millimetres; a handheld scanner's beam misses shorter bars.
 MIN_BAR_MM = 5.0
 
 #: The 24 mm tape cassette: 18 mm printed across, 128 dots at 180 dpi.
@@ -81,32 +74,30 @@ TAPE_HEIGHT_MM = 18.0
 TAPE_DPI = 180.0
 TAPE_MAX_HEIGHT_PX = 128
 
-#: Dots a bar module needs on that tape so a scanner can tell one bar from
-#: its neighbour.
+#: Dots a bar module needs on that tape for a scanner to tell the bars apart.
 TAPE_MIN_MODULE_PX = 2
 
-#: Modules of white a scanner needs on each side of the bars: GS1's 11 and 7
-#: for EAN-13, the 10 of Code 128.
+#: Modules of white a scanner needs on each side of the bars: GS1's 11 and 7 for EAN-13,
+#: 10 for Code 128.
 _QUIET_ZONES = {'ean13': (11, 7), 'code128': (10, 10)}
 
 
 class ProductLabel(NamedTuple):
     """What one label with bars says: a product's, or a shelf's.
 
-    A shelf label puts its code where a product's name goes, large, so a
-    person reads the place off the sticker without scanning; the code is not
-    printed a second time under the bars then, and the location's name goes
-    on the line beneath.
+    A shelf label puts its code large where a product's name goes, so a person reads the
+    place without scanning, and does not repeat it under the bars; the location's name
+    goes on the line beneath.
     """
 
     name: str
     code: str
-    #: The lot and expiry line, already in the reader's language; None
-    #: when the record has neither or the person left them off. A shelf
-    #: label's location name. A newline starts another line under it.
+    #: The lot and expiry line, in the reader's language, or a shelf's location name;
+    #: None when there is none or the person left it off. A newline starts another line
+    #: under it.
     details: str | None = None
-    #: What a QR square at the label's left end carries, when the label has
-    #: one: a phone camera reads it where a 1D scanner reads the bars.
+    #: What a QR square at the label's left end carries, for a phone camera; None draws
+    #: no square.
     qr: str | None = None
     #: A made product's ingredient list and allergens, under the name.
     composition: str | None = None
@@ -124,9 +115,8 @@ def symbology(code: str) -> str | None:
 def barcode_modules(code: str) -> str | None:
     """The bars of *code*, one ``1`` (bar) or ``0`` (space) per module.
 
-    An EAN-13 is handed over without its check digit: the library recomputes
-    the digit from the other twelve and would silently print a different
-    code than the one asked for if the two ever disagreed.
+    An EAN-13 goes to the library without its check digit, which the library computes
+    itself.
     """
     kind = symbology(code)
     if kind is None:
@@ -175,9 +165,8 @@ def require_fits(
 ) -> None:
     """Refuse *label* when it cannot be drawn whole, readable and scannable.
 
-    The layout decides how much height is left for the bars, so it is drawn
-    to find out; a queued job calls this at the click, the renderers reach
-    it through ``_draw``.
+    It is drawn to find out, since the layout decides the height left for the bars. A
+    queued job calls this at the click.
     """
     _draw(label, width_mm, height_mm, dpi, max_height_px)
 
@@ -197,15 +186,12 @@ def generate_product_label_png(
 def tape_width_mm(labels: Sequence[ProductLabel]) -> int:
     """The narrowest 18 mm tape label that holds every label, in whole mm.
 
-    A label on 24 mm tape is 18 mm high, printed at 180 dpi on a 128-dot
-    head. Its width leaves the bars two dots a module with their quiet zones,
-    the padding at both ends and a QR square beside them when a label has
-    one, and the name on one line at the size the label height gives it,
-    which is what leaves the bars their height. The preview and the print
-    job draw the label at the file's 300 dpi raster, where the name's font
-    rounds to a slightly larger size, so the width also holds the name on one
-    line there. The widest label sets the width: a print job carries one
-    label size.
+    A label on 24 mm tape is 18 mm high, printed at 180 dpi on a 128-dot head. Its width
+    holds the bars at two dots a module with their quiet zones, the padding, a QR square
+    when there is one, and the name on one line at the size the height gives it, which
+    leaves the bars their height. The preview and the print job are drawn at the file's
+    300 dpi raster, where the name's font rounds slightly larger, so the width holds it
+    there too. A print job carries one label size, so the widest label sets it.
     """
     tape = raster_for(
         50.0, TAPE_HEIGHT_MM, dpi=TAPE_DPI, max_height_px=TAPE_MAX_HEIGHT_PX
@@ -246,10 +232,8 @@ def _width_needed_mm(
     return needed_px / raster.px_per_mm
 
 
-#: Labels across the sheet a person downloads and previews. Three of the wide
-#: presets (50 and 62 mm) fit the width of an A4 page and stay readable in the
-#: preview at any number of labels. The print queue keeps its one strip: a roll
-#: printer takes them side by side.
+#: Labels across the sheet a person downloads and previews: three of the wide presets
+#: (50 and 62 mm) fit an A4 page. The print queue keeps one strip.
 DOWNLOAD_SHEET_COLUMNS = 3
 
 
@@ -264,8 +248,7 @@ def generate_product_label_batch_png(
 ) -> bytes:
     """Several product labels side by side, the sheet the pool download makes.
 
-    The callers refuse an empty choice before they get here, in words the
-    reader is given.
+    The callers refuse an empty choice.
     """
     tiles = [_draw(label, width_mm, height_mm, dpi, max_height_px) for label in labels]
     return sheet_png(tiles, columns, dpi)
@@ -326,9 +309,8 @@ def _draw(
 
     text_line = round(text_size * LINE_SPACING)
     if label.details:
-        # A line each, the last at the bottom: a batch label says the day it
-        # was made and its best-before on two lines, where one would clip the
-        # date a reader needs most.
+        # A line each, the last at the bottom: on one line the best-before date could be
+        # clipped.
         for line in reversed(label.details.split('\n')):
             bottom -= text_line
             _draw_fitted(draw, line, left, bottom, width, text_size)
@@ -372,11 +354,11 @@ def _draw_composition(
     ceiling: int,
     size_mm: tuple[float, float],
 ) -> int:
-    """The ingredient list under the name, left-aligned; returns its bottom.
+    """Draw the ingredient list under the name, left-aligned; returns its bottom.
 
-    As large as the room above the bars allows, up to the label's text size,
-    and never under the legal x-height; a list that does not fit even then
-    is refused in the reader's language, naming the label's size.
+    As large as the room above the bars allows, up to the label's text size and never
+    under the legal x-height; a list that does not fit even then is refused, naming the
+    label's size.
     """
     left, top, width, room = box
     floor = _x_height_size(COMPOSITION_MIN_X_HEIGHT_MM * raster.px_per_mm)
@@ -450,8 +432,7 @@ def _fit_name(
 
     size = _largest_fitting(fits, ceiling)
     if size is None:
-        # No size fits it whole: one line at the smallest size, cut short
-        # with an ellipsis rather than running off the label.
+        # No size fits it whole: one line at the smallest size, cut with an ellipsis.
         size = MIN_FONT_PX
         return size, [_clipped_to_width(draw, name, _font(size), width)]
     return size, _wrapped_lines(draw, name, _font(size), width)
@@ -468,11 +449,9 @@ def _fit_type(
 ) -> tuple[int, list[str], int]:
     """The name and text sizes that leave the bars their height.
 
-    At the label's full sizes a long name and the lines under it can take
-    more height than the label leaves above the bars' minimum. Both then
-    shrink by the same share, down to the smallest font, until the name and
-    the text fit; a label with no room even then is refused when the bars
-    are measured.
+    A long name and the lines under it can take more height than the bars' minimum
+    leaves. Both then shrink by the same share, down to the smallest font; a label with
+    no room even then is refused when the bars are measured.
     """
 
     def at(percent: int) -> tuple[int, list[str], int]:
@@ -550,10 +529,9 @@ def _draw_fitted(
 ) -> None:
     """A centred line at the largest size up to *ceiling* that holds it whole.
 
-    The text size follows the label's height, so on a tall, narrow-ish label
-    it is large enough that a lot and best-before line, or a long code, runs
-    past the width and would be cut. It shrinks to fit instead, and is cut with an
-    ellipsis only when even the smallest size cannot hold it.
+    The ceiling follows the label's height, so on a tall, narrow label a long line would
+    run past the width. It is cut with an ellipsis only when even the smallest size
+    cannot hold it.
     """
     size = _largest_fitting(
         lambda s: not _overflows(draw, [text], _font(s), width), ceiling
@@ -572,11 +550,10 @@ def _draw_bars(
 ) -> None:
     """The bars centred in the box, each module a whole number of pixels.
 
-    ``_require_width`` and ``_require_height`` have made sure the symbol with its zones fits the box.
+    ``_require_width`` and ``_require_height`` have made sure the symbol fits.
     """
     module_px = width // (len(modules) + quiet[0] + quiet[1])
-    # The quiet zones sit inside the box: centre the symbol with its zones
-    # and the bars land where the left zone ends.
+    # Centre the symbol with its quiet zones; the bars start where the left zone ends.
     x = left + (width - module_px * (len(modules) + sum(quiet))) // 2
     x += module_px * quiet[0]
     for i, bit in enumerate(modules):

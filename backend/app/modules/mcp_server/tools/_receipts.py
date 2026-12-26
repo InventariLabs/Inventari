@@ -1,8 +1,7 @@
 """A receipt an agent prepares and a person approves.
 
-The agent reads the supplier's paper; this writes what it read as one draft
-document through the Warehouse module's public API and moves no stock. The
-second tool reads what the person decided.
+The agent reads the supplier's paper; this writes it as one draft document through the
+Warehouse module's public API and moves no stock.
 """
 
 from __future__ import annotations
@@ -34,8 +33,8 @@ def _text(longest: int) -> StringConstraints:
 
 
 class ReceiptLine(BaseModel):
-    # A field spelled another way is refused: dropped in silence, a lot or a
-    # date would be missing from the receipt with nobody told.
+    # A misspelled field is refused: dropped in silence, a lot or a date would be
+    # missing from the receipt with nobody told.
     model_config = ConfigDict(extra='forbid')
 
     name: Annotated[str, _text(255)]

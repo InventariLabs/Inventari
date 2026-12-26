@@ -1,9 +1,8 @@
 """The MCP Server module.
 
-Serves the Model Context Protocol over Streamable HTTP at
-`/api/v1/mcp-server/mcp`, authenticated with an `api_keys` key that holds
-`mcp_server:use`. The tools read the workspace through CoreAPI; the module
-owns no data of its own.
+Serves the Model Context Protocol over Streamable HTTP at `/api/v1/mcp-server/mcp`,
+authenticated with an `api_keys` key that holds `mcp_server:use`. It owns no data of its
+own.
 """
 
 from __future__ import annotations

@@ -6,10 +6,9 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-# A closed set of values belongs in the schema, not only in the form that
-# happens to offer it today: `max_length=30` accepted 'grass green' and the
-# screen then had nothing to draw. The frontend mirrors this list in
-# `hooks/types.ts`.
+# A closed set of values belongs in the schema, not only in the form that offers it: a
+# plain `str` would accept a colour the screen cannot draw. The frontend mirrors this
+# list in `hooks/types.ts`.
 WidgetColor = Literal['blue', 'green', 'amber', 'red', 'violet', 'slate']
 
 

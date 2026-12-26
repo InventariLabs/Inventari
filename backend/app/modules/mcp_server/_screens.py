@@ -1,7 +1,7 @@
 """What the screens leave out and how they name a place, for the answers.
 
-A person checks an answer against the screens, so a read answers with the
-records and places the general lists show and names a shelf by its path.
+A person checks an answer against the screens, so a read answers with the records and
+places the general lists show.
 """
 
 from __future__ import annotations

@@ -38,12 +38,10 @@ class ShoppingSuggestion:
         notes: str | None = None,
     ):
         self.item_id = item_id
-        #: The product template this proposal is about, where the source has
-        #: one. The low-stock and consumption sources group by template and
-        #: leave ``item_id`` null, and a template's name is not unique in an
-        #: organization — without this, two products sharing a name are one
-        #: row to every reader downstream (the modal's selection by row, the
-        #: duplicate filter by name).
+        #: The product template this proposal is about, where the source has one. The
+        #: low-stock and consumption sources leave ``item_id`` null, and a template's
+        #: name is not unique in an organization, so this is what tells two products of
+        #: one name apart.
         self.template_id = template_id
         self.category_id = category_id
         self.name = name
@@ -83,10 +81,9 @@ async def generate_suggestions(
     suggestions: list[ShoppingSuggestion] = []
 
     if include_low_stock:
-        # The rule is one, and it is not written here: the tile, the list
-        # filter, the statistics screen and this engine all read
-        # `low_stock_template_ids`. This query only decorates its answer
-        # with the name and unit a suggestion needs.
+        # The low-stock rule is `low_stock_template_ids`, shared with the tile, the list
+        # filter and the statistics screen. This query only adds the name and unit a
+        # suggestion needs.
         low_stock_ids = low_stock_template_ids(organization_id).subquery()
         category_id = (
             select(func.max(func.cast(Item.category_id, String)))
@@ -157,9 +154,8 @@ async def generate_suggestions(
 
     if include_expiring:
         lang = get_current_lang()
-        # Which day it is where the organization is, not where the server is:
-        # "expires today" turned into "expired yesterday" at the server's
-        # midnight for anyone east of it.
+        # The organization's day, not the server's: "expires today" must not turn into
+        # "expired yesterday" at the server's midnight.
         today = await core_api.organizations.today_async(db, organization_id)
         expiring_threshold = today + timedelta(days=days_for_expiring)
 
@@ -181,9 +177,8 @@ async def generate_suggestions(
                 if item.effective_expiry_date
                 else 0
             )
-            # A thing already past its date is not "expiring in minus forty-nine
-            # days" — it has gone off, and the reason it is on a shopping list is
-            # a different one from "running out soon".
+            # Past its date it has a different reason to be on the list from "running
+            # out soon".
             if days_left < 0:
                 label = get_shopping_label('suggestion_expired_days_ago', lang).format(
                     days=abs(days_left)

@@ -41,8 +41,7 @@ async def _lock_asset_and_model(
 ) -> None:
     """Hold the unit and the model whose promise the unit can take a part of.
 
-    Acquired in the same order ``service._lock`` uses: the item first, then
-    the model.
+    In the order ``service._lock`` uses: the item first, then the model.
     """
     await acquire_advisory_lock(db, f'rentals:item:{org_id}:{asset.id}')
     if asset.model:
@@ -72,8 +71,8 @@ async def _blocking_bookings(
     fleet: Fleet,
 ) -> list[ServiceConflict]:
     """The active bookings a block of this window would take the asset from."""
-    # A block on one day can take the last unit a model line promised for the
-    # whole week, so the world covers every booking the block's window touches.
+    # A block on one day can take the last unit a model line promised for the whole
+    # week.
     world = await load_world(
         db, org_id, starts_at, ends_at, fleet=fleet, cover_bookings=True
     )
@@ -94,9 +93,8 @@ async def _blocking_bookings(
                 borrower_name=booking.borrower_name,
                 starts_at=booking.starts_at,
                 ends_at=booking.ends_at,
-                # The window is the promise; these are the times the unit is
-                # really held: from an early hand-out, and open past the due
-                # date when the loan is late.
+                # The times the unit is really held: from an early hand-out, and open
+                # past the due date when the loan is late.
                 held_from=booking.held_from,
                 held_until=(
                     None

@@ -1,10 +1,8 @@
 """Facade for stats query functions.
 
-Dashboard, consumption, cost, rotation, reconciliation, and forecast
-read-models now delegate to ``core_api.queries`` (Tier 1 neutral
-aggregates). The remaining module-local queries (smart alerts, purchase
-patterns) are home-domain business logic that does not pass the 3-Vertical
-Test and correctly stays in the module.
+The neutral aggregates delegate to ``core_api.queries``. Smart alerts and purchase
+patterns are home-domain logic that does not pass the 3-Vertical Test, so they stay in
+the module.
 """
 
 from typing import Any
@@ -68,7 +66,7 @@ async def get_low_stock_products(
 ) -> tuple[Any, int]:
     """A page of the short products behind the overview's low-stock number.
 
-    The total is the number itself, counted by the same rule.
+    The total is that number, counted by the same rule.
     """
     rows = await core_api.queries.get_low_stock_products_async(
         db,
@@ -116,12 +114,10 @@ async def get_recent_activity(
 async def get_reconciliation(
     db: AsyncSession, organization_id: UUID
 ) -> ReconciliationResponse:
-    """The stock reconciliation pairs (delegates to core_api.queries).
+    """The stock reconciliation pairs, with the previous scheduled pass beside them.
 
-    The screen reads the previous scheduled pass beside the fresh one — the
-    pair a reader watches is the one that either stands or grows, and the
-    fresh figures alone cannot say which. The core job stores one record
-    per pass; this seam hands it out with the report.
+    The fresh figures alone cannot say whether a drift stands or grows. The core job
+    stores one record per pass.
     """
     report = await core_api.queries.get_reconciliation_async(db, organization_id)
     previous = await core_api.queries.get_reconciliation_previous_async(

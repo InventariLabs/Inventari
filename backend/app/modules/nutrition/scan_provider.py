@@ -54,16 +54,11 @@ class OFFScanProvider(ScanProvider):
             )
             return None
 
-        # The organization already has the product, so the scan is answered
-        # from its own catalogue and stock — this provider exists to fill in
-        # a product form for a code nobody has, and one offered in front of
-        # stock already on the shelf invites a second product for it. The
-        # code lives on the catalogue row (a record created through the
-        # application stays bare whenever its card holds it), so the row is
-        # where "does this organization already have the product" is asked;
-        # the record check above is the other shape, a code worn by the
-        # record itself. The provider order this skip sits in is documented
-        # in ``docs/subsystems/SCAN.md``.
+        # The organization already has the product: a product form offered in front of
+        # stock on the shelf invites a second product for it. The code lives on the
+        # catalogue row; the record check above covers a code worn by the record itself.
+        # The provider order this skip sits in is documented in
+        # ``docs/subsystems/SCAN.md``.
         known = await core_api.product_templates.lookup_by_barcode_async(
             db,  # type: ignore[arg-type]
             user.organization_id,

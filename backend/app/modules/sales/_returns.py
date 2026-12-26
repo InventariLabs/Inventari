@@ -1,7 +1,7 @@
 """Goods a customer sends back, recorded from the order they were shipped on.
 
-The return is the warehouse's (``warehouse_api``): it waits there until the goods come in,
-and the order reads it back then, as it reads its WZs.
+The return is a warehouse document (``warehouse_api``) that waits until the goods come
+in; the order reads it back then, as it reads its WZs.
 """
 
 from __future__ import annotations

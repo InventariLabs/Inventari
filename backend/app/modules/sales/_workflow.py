@@ -71,13 +71,13 @@ async def _emit(
             ended_by=extra.get('ended_by', 'seller'),
         )
     )
-    # As Sales, whoever called: another module's request may withdraw an order.
+    # As Sales, whoever called: another module may withdraw an order.
     with acting_for('sales'):
         await core_api.events.emit_transactional_async(db, event, payload)
 
 
 async def emit_confirmed(db: AsyncSession, order: SalesOrder) -> None:
-    """Announce an order that became confirmed, in the transaction that confirmed it."""
+    """Announce a confirmed order, in the transaction that confirmed it."""
 
     await _emit(db, SalesEvent.ORDER_CONFIRMED, order)
 
@@ -94,7 +94,7 @@ async def confirm_order(
     """Check what the WZ would refuse, hold the goods through a WZ, then confirm.
 
     Idempotent under the lock: a second confirmation waits, finds the order confirmed
-    and changes nothing, so one WZ and one event result.
+    and changes nothing.
     """
 
     order = await load_order(db, org_id, order_id, for_update=True)
@@ -173,10 +173,9 @@ async def handover_order(
 ) -> SalesOrder:
     """Hand over what is on the shelf for the order, completing its WZs as held.
 
-    Goods not yet held are reserved first, so an order whose cakes arrived on
-    the shelf is handed over in one press; whatever is still missing stays
-    owed. A WZ back in draft or waiting for approval refuses first, the way
-    reserving does. Returns the order read back with what shipped.
+    Goods not yet held are reserved first, so one press hands over goods that just
+    arrived; whatever is still missing stays owed. A WZ back in draft or waiting for
+    approval refuses, the way reserving does.
     """
 
     order = await load_order(db, org_id, order_id, for_update=True)
@@ -227,12 +226,10 @@ async def end_order(
 ) -> SalesOrder:
     """Cancel the order's unshipped rest, or close it with what is left unshipped.
 
-    Closing is an explicit act (a partial shipment never closes an order); cancelling
-    ends everything not yet shipped. A refusal of an order waiting for confirmation
-    keeps its reason, and the order keeps who ended it. Ending a waiting order the
-    customer sent is a refusal whichever way it is asked, and the customer is told.
-    The state is checked before the version, so a person who lost to the customer's
-    withdrawal reads what happened.
+    A refusal of an order waiting for confirmation needs a reason. Cancelling a waiting
+    order the customer sent is a refusal too, and the customer is told; closing takes
+    only a confirmed order. The state is checked before the version, so a person who
+    lost to the customer's withdrawal reads what happened.
     """
 
     order = await load_order(db, org_id, order_id, for_update=True)
@@ -273,8 +270,7 @@ async def withdraw_order(
 ) -> SalesOrder:
     """The customer takes back an order the seller has not confirmed yet.
 
-    Nothing is held for such an order, so there is nothing to release; the order
-    keeps that it was the customer who ended it.
+    Nothing is held for such an order, so there is nothing to release.
     """
 
     order = await load_order(db, org_id, order_id, for_update=True)
@@ -398,8 +394,8 @@ async def update_line(
     before_hold = line.quantity_reserved
     if confirmed and line.is_stock:
         rows = await _hold_rows(db, org_id, order, line.id)
-        # The stored quantity is not current while the WZ is a draft or has
-        # just been resubmitted; the documents are what can still ship.
+        # The stored quantity is not current while the WZ is a draft or just
+        # resubmitted; the documents say what can still ship.
         before_hold = sum((row.expected_quantity for row in rows), ZERO)
     new_quantity = (
         data.quantity if 'quantity' in sent and data.quantity else line.quantity
@@ -495,7 +491,7 @@ async def _rewrite_price(
     user_id: UUID,
     rows: list[DocumentLineStateDTO],
 ) -> None:
-    """A changed price reaches the WZ by taking the line off and putting it back, in one change."""
+    """Put a changed price on the WZ by replacing the line, in one change."""
 
     list_price = (
         data.unit_price
@@ -641,7 +637,7 @@ async def on_document_returned(
 ) -> bool:
     """Put a return of one of an order's documents on that order, and read it back.
 
-    A return made in the warehouse is found the same way as one made from the order.
+    It finds returns made in the warehouse as well as from the order.
     """
 
     order_id = await _order_of_document(db, org_id, original_id)

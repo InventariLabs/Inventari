@@ -1,10 +1,9 @@
-"""Orders from a sheet: one order per customer and customer order number, waiting for the seller.
+"""Orders from a sheet: one per customer and customer order number, waiting for the seller.
 
-A row is a line. The rows of one order stand or fall together: when any of them cannot be
-read, the order is not made and every one of its rows is refused, the unreadable one with its
-reason and the rest naming it, so nothing arrives half an order. What is made is made in one
-go and answered once, in the person's own response; no mail goes out and nobody is notified
-per row.
+A row is a line. The rows of one order stand or fall together: when one cannot be read,
+no order is made and each of its rows is refused, that one with its reason and the rest
+naming it. The answer comes once, in the response; no mail goes out and nobody is
+notified per row.
 """
 
 from __future__ import annotations
@@ -31,7 +30,7 @@ from ._journal import journal_order
 from ._orders import create_order
 from .schemas import OrderCreate, OrderImportResult, OrderLineInput
 
-#: The field each column of the sheet may carry, and the header it is looked for under.
+#: The field each column may carry, and the header it is looked for under.
 FIELDS = (
     'customer',
     'customer_order_number',
@@ -72,7 +71,7 @@ def _name_key(text: str | None) -> str:
 async def _customer(
     db: AsyncSession, org_id: UUID, text: str, known: dict[str, UUID | None]
 ) -> UUID | None:
-    """The customer a cell names: the one partner whose name it is, read once per name."""
+    """The one partner with the name in the cell, read once per name."""
 
     key = _name_key(text)
     if key not in known:

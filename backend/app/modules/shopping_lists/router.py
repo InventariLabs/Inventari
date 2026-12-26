@@ -101,6 +101,8 @@ async def get_shopping_lists(
     return PaginatedResponse.from_slice(lists, offset=offset, limit=limit, total=total)
 
 
+# Declared above ``GET /{list_id}``: below it, "suggestions" would be parsed as a
+# malformed UUID and answered 422.
 @router.get('/suggestions', response_model=ShoppingSuggestionPreview)
 @map_service_errors
 async def preview_suggestions(
@@ -110,18 +112,10 @@ async def preview_suggestions(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> ShoppingSuggestionPreview:
-    """What the app would propose buying. It creates nothing.
+    """What the app would propose buying. It creates nothing, not even a list.
 
-    The dashboard reads this answer without creating a list it does not need,
-    so opening a preview leaves no empty active list the reader never asked for.
-
-    The three switches are here because the button that opens this hangs
-    on the tile counting shortages, and the engine returns every source it
-    knows unless it is asked otherwise: a low-stock button opened a
-    screenful of expired products.
-
-    Declared above ``GET /{list_id}`` on purpose — below it, "suggestions"
-    is parsed as a malformed UUID and answered 422.
+    Every source is included unless its switch turns it off, so a caller that shows only
+    shortages sets ``include_frequent`` and ``include_expiring`` to false.
     """
     suggestions, already_listed = await get_suggestions_for_organization(
         require_org(current_user),
@@ -183,11 +177,10 @@ async def _require_writable_list(
     org_id: UUID,
     lang: Language,
 ) -> ShoppingListModel:
-    """state-machine guard. Mutating endpoints must use this helper.
+    """Guard every endpoint that changes a list's content must use.
 
-    Lists in `completed` or `archived` state are frozen for content edits.
-    Only status transitions (completed→active) are allowed, and that path
-    goes through the dedicated update endpoint.
+    A `completed` or `archived` list is frozen (409); only its status can change,
+    through the update endpoint.
     """
     shopping_list = await get_shopping_list_or_404(db, list_id, org_id, lang)
     if getattr(shopping_list, 'status', 'active') in ('completed', 'archived'):
@@ -253,9 +246,7 @@ async def get_list_items(
     list_id: UUID,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
-    # tri-state filter — `purchased_only: bool` was ambiguous because
-    # `False` meant "only pending" (not "no filter"), and there was no way to
-    # fetch both purchased and pending in one call.
+    # Three states, because a boolean cannot tell "only pending" from "no filter".
     purchased_filter: str = Query(
         'pending',
         pattern='^(pending|purchased|all)$',

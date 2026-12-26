@@ -1,14 +1,13 @@
 """How an allowed host or origin is written down.
 
-The MCP transport compares a request's ``Host`` and ``Origin`` headers with
-the saved lists character for character, with a wildcard only for the port. A
-person copies an address from the browser's address bar, so a saved value is
-reduced to the part that will ever match — the host and its port for
-``allowed_hosts``, the scheme, host and port for ``allowed_origins`` — and a
-line that names neither is refused with the line in the message.
+The MCP transport compares a request's ``Host`` and ``Origin`` headers with the saved
+lists character for character, with a wildcard only for the port. A person pastes an
+address from the browser, so a saved value is reduced to the part that can match (host
+and port for ``allowed_hosts``, with the scheme for ``allowed_origins``), and a line
+that names neither is refused with the line in the message.
 
-The reduction runs when the settings are saved and again when they are read,
-so a stored list that still carries an address answers for the host it names.
+The reduction runs on save and again on read, so a stored list that still carries an
+address answers for the host it names.
 """
 
 from __future__ import annotations
@@ -34,15 +33,15 @@ _REFUSALS = {
     _ORIGINS_KEY: 'allowed_origin_invalid',
 }
 
-#: A DNS label as a Host header carries it. Underscores appear in container
-#: and service names and match what a reverse proxy forwards.
+#: A DNS label as a Host header carries it; underscores appear in container and service
+#: names.
 _LABEL = re.compile(r'^[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?$')
 
 #: The scheme of an address a person pastes, before it is reduced to its host.
 _SCHEME = re.compile(r'^[a-z][a-z0-9+.-]*$', re.IGNORECASE)
 
-#: The ports a browser leaves out of ``Host`` and ``Origin``; a saved address
-#: that spells one out is reduced to the form the header actually carries.
+#: The ports a browser leaves out of ``Host`` and ``Origin``, dropped from a saved
+#: address too.
 _DEFAULT_PORTS = {'http': 80, 'https': 443, 'ws': 80, 'wss': 443}
 
 _WHITESPACE = re.compile(r'\s')
@@ -58,10 +57,9 @@ class _SettingsRefusalError(ServiceRejectionError):
 def _split_address(line: str) -> tuple[str | None, str] | None:
     """The scheme and authority of *line*, with any path, query or fragment dropped.
 
-    ``None`` when the line names a scheme that is not one, and for a line that
-    runs straight into ``//`` with no scheme before it: ``https//host`` is a
-    scheme that lost its colon, and read as a host it would name the bare word
-    ``https`` while the address a person meant stayed refused.
+    ``None`` for a scheme that is not one, and for ``//`` with no scheme before it:
+    ``https//host`` lost its colon, and read as a host it would name the bare word
+    ``https``.
     """
     scheme: str | None = None
     if '://' in line:
@@ -80,9 +78,8 @@ def _split_address(line: str) -> tuple[str | None, str] | None:
 def _split_netloc(netloc: str) -> tuple[str, str | None, bool] | None:
     """Split *netloc* into host, port and whether the host is bracketed.
 
-    ``None`` for user information, an unbracketed IPv6 address or a bracket
-    the port does not follow cleanly. A wildcard port stays ``*`` for the
-    transport's own matching.
+    ``None`` for user information, an unbracketed IPv6 address or a bracket the port
+    does not follow cleanly. A wildcard port stays ``*``.
     """
     if '@' in netloc:
         return None
@@ -147,9 +144,8 @@ def _host_and_port(netloc: str, scheme: str | None) -> str | None:
 def normalize_host(value: str) -> str | None:
     """The ``host[:port]`` a saved line names, or ``None`` when it names none.
 
-    A pasted ``https://host/path`` keeps the host; whitespace inside the line,
-    a scheme with no host, a port outside the range and any other free text
-    are refused.
+    A pasted ``https://host/path`` keeps the host; whitespace inside the line, a scheme
+    with no host, a port outside the range and other free text are refused.
     """
     line = value.strip()
     if not line or _WHITESPACE.search(line):
@@ -164,10 +160,8 @@ def normalize_host(value: str) -> str | None:
 def normalize_origin(value: str) -> str | None:
     """The ``scheme://host[:port]`` a saved line names, or ``None``.
 
-    An origin is matched whole, so a path is dropped and the scheme is kept as
-    sent. Not every MCP client is a page on the web: a desktop app or a browser
-    extension calls with its own scheme (``app://obsidian.md``), and the
-    transport compares that origin like any other.
+    Any scheme is kept: a desktop app or a browser extension calls with its own
+    (``app://obsidian.md``), and the transport compares that origin like any other.
     """
     line = value.strip()
     if not line or _WHITESPACE.search(line):
@@ -211,8 +205,8 @@ def allowed_origins(value: object) -> list[str]:
 def check_settings(settings: dict[str, object]) -> None:
     """Reduce every saved line to what it names, refusing a line that names nothing.
 
-    Runs on the settings as they would stand after a write, so a list that
-    still carries an address is cleaned on the next save of any key.
+    Runs on the settings as they would stand after a write, so a save of any key cleans
+    the lists too.
     """
     rules: tuple[tuple[str, Callable[[str], str | None]], ...] = (
         (_HOSTS_KEY, normalize_host),

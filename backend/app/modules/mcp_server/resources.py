@@ -1,10 +1,8 @@
 """The two read-only resources the module offers.
 
-Resources answer context, not actions: the workspace overview and the location
-tree are what an agent reads before choosing a tool. Both obey the same
-permission a tool of theirs would: the overview is item data, the tree is
-location data (``_catalogue.RESOURCE_PERMISSIONS``, which the server checks
-before a read, and which also names their titles and descriptions).
+The workspace overview and the location tree are what an agent reads before choosing a
+tool. ``_catalogue`` holds their titles, their descriptions and the permission checked
+before a read: the overview is item data, the tree location data.
 """
 
 from __future__ import annotations

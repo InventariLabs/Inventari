@@ -1,10 +1,9 @@
 """Bookings: create, check, hand out, take back, extend, cancel.
 
-Every write that decides on free time takes an advisory lock first, loads the
-world inside that lock, checks, and writes in the same transaction — the
-booking, its lines and units, and the equipment hand-outs it opens. Two
-requests for one asset and one window cannot both pass a check made before
-the other's write (backend/AGENTS.md, and the test beside this file).
+Every write that decides on free time takes an advisory lock first, loads the world
+inside that lock, checks, and writes in the same transaction: the booking, its lines and
+units, and the equipment hand-outs it opens. So two requests for one asset and one
+window cannot both pass the check.
 """
 
 from __future__ import annotations
@@ -139,10 +138,9 @@ async def _require_booking(
 ) -> RentalBooking:
     """The booking, or a 404; ``for_update`` takes its row lock first.
 
-    A write that decides on the status asks for the lock, so a transition in
-    flight is waited for and the decision reads the status it left. The row
-    lock is taken before any advisory lock, in every write: a lock taken the
-    other way round could close a cycle with one of them.
+    A write that decides on the status asks for the lock, so it waits for a transition
+    in flight and reads the status it left. Every write takes the row lock before any
+    advisory lock: the other way round could deadlock.
     """
     booking = await _load_booking(db, org_id, booking_id, for_update=for_update)
     if booking is None:
@@ -253,9 +251,9 @@ async def booking_schema(
         lines=[_line_schema(line, assets) for line in booking.lines],
         created_at=booking.created_at,
         created_by_name=created_by_name,
-        # A window that has passed cannot be handed out: the loan would be
-        # late from its first minute. Extend it first, which asks whether the
-        # units are free for the time it will really be out.
+        # A window that has passed cannot be handed out: the loan would be late from its
+        # first minute. Extending it first asks whether the units are free for the time
+        # it will really be out.
         can_pickup=booking.status == 'RESERVED' and booking.ends_at > now,
         can_return=booking.status == 'PICKED_UP' and bool(outstanding),
         can_cancel=booking.status == 'RESERVED',
@@ -281,11 +279,9 @@ async def _journal(
 ) -> None:
     """Write one journal row with the booking readable on its own.
 
-    The target is named by the borrower and what went out, not by eight
-    characters of the row's id; the lines carry the equipment's name beside
-    its count, so the journal's detail says which units moved rather than
-    a column of bare "× 1". ``extra`` adds what the act itself recorded
-    (the units a return brought back, the end an extension moved from).
+    The target is named by the borrower and what went out, and the lines carry the
+    equipment's name beside its count. ``extra`` adds what the act itself recorded (the
+    units a return brought back, the end an extension moved from).
     """
     assets = (
         assets
@@ -335,7 +331,6 @@ async def _journal(
 
 
 def _instant(value: object) -> datetime | None:
-    """A timestamp from a snapshot, or None when the writer stored nothing."""
     if isinstance(value, datetime):
         return value
     if not isinstance(value, str) or not value:
@@ -354,9 +349,8 @@ def _returned_units(
 ) -> list[BookingReturnUnit]:
     """What a return brought back, from the shape its row carries.
 
-    Rows written before the journal named the units still hold the older
-    ``conditions`` map, keyed by unit id; those units are named from the
-    booking itself so an old return reads as well as a new one.
+    Some stored rows carry a ``conditions`` map keyed by unit id instead of ``units``;
+    those units are named from the booking itself.
     """
     units: list[BookingReturnUnit] = []
     recorded = snapshot.get('units')
@@ -409,10 +403,8 @@ async def _history_events(
 ) -> tuple[list[BookingReturn], list[BookingExtension]]:
     """The partial returns and extensions the journal holds for one booking.
 
-    The two facts are written into the audit row when they happen and not
-    derived from the booking's final state: a partial return leaves the
-    booking out with no field of its own, and an extension overwrites the end
-    that it moved from. Reading them back keeps both after a reload.
+    The booking's final state cannot tell them: a partial return leaves the booking out
+    with no field of its own, and an extension overwrites the end it moved from.
     """
     entries = await core_api.audit_log.list_for_target_async(
         db,
@@ -499,9 +491,9 @@ async def _borrower_profile(
 ) -> UUID | None:
     """The partner a name and an e-mail stand for, created when none carries it.
 
-    The address names the person, in any casing, so their next booking lands
-    on the same profile and its history. Adding a partner takes the right to
-    add partners; without it an unknown borrower stays on the booking alone.
+    The address names the person, in any casing, so their next booking lands on the same
+    profile. Without the right to add partners an unknown borrower stays on the booking
+    alone.
     """
     await acquire_advisory_lock(db, f'rentals:borrower:{org_id}:{email}')
     matches = await core_api.partners.list_by_email_async(db, org_id, email)
@@ -516,8 +508,7 @@ async def _borrower_profile(
     except ServiceRejectionError as exc:
         if exc.key != 'partner_name_exists':
             raise
-        # Somebody else of this name is in the book: the address tells the
-        # two apart.
+        # Somebody else of this name is in the book: the address tells the two apart.
         data.name = f'{name} ({email})'[:255]
         partner = await core_api.partners.create_async(db, org_id, data, user)
     return partner.id
@@ -534,9 +525,8 @@ class LockLine:
 def _line_lock_keys(org_id: UUID, lines: list[LockLine], fleet: Fleet) -> list[str]:
     """Lock every asset and model a line can decide about.
 
-    A unit line decides about its model too: taking the last unit free for a
-    model line's whole window breaks that promise, so the model is part of
-    what this write reads and must be held while it does.
+    A unit line decides about its model too: taking the last unit free for a model
+    line's whole window breaks that promise.
     """
     keys: set[str] = set()
     for line in lines:
@@ -579,10 +569,9 @@ async def _expand_lines(
 ) -> tuple[list[ResolvedLine], list[tuple[int, int]]]:
     """Turn kit lines into member lines, and say which checks belong to which.
 
-    The sheet submits a kit as one line; availability and the write work on
-    units, so the line becomes one ordinary line per member. ``spans`` gives
-    each submitted line the slice of expanded lines it owns, so a refusal
-    still answers the line the user can see.
+    Availability and the write work on units, so a kit becomes one ordinary line per
+    member. ``spans`` gives each submitted line the slice of expanded lines it owns, so
+    a refusal answers the line the user can see.
     """
     kit_ids = {line.kit_id for line in lines if line.kit_id is not None}
     kits = await kits_by_ids(db, org_id, kit_ids)
@@ -673,8 +662,7 @@ async def create_booking(
         if line.item_id is not None and line.item_id not in fleet.by_id:
             raise not_bookable(fleet, line.item_id)
 
-    # The request's own lines, before any row exists: the lock keys come from
-    # what is asked for, not from what was stored.
+    # The lock keys come from the request's own lines, before any row exists.
     await _lock(
         db,
         org_id,
@@ -759,9 +747,8 @@ async def check_booking(
     for line in expanded_lines:
         if line.item_id is not None and line.item_id not in fleet.by_id:
             raise not_bookable(fleet, line.item_id)
-    # The way-out search looks further than the window it was asked about,
-    # and a unit line is judged against the whole window of every promise it
-    # could take a unit from.
+    # The way-out search looks further than the window asked about, and a unit line is
+    # judged against the whole window of every promise it could take a unit from.
     world = await load_world(
         db,
         org_id,
@@ -806,10 +793,8 @@ async def list_bookings(
 ) -> tuple[list[RentalBooking], int]:
     """Bookings newest first; ``when='upcoming'`` the active ones, soonest first.
 
-    The upcoming ones are read in the order they come, so the next pickup is
-    on the first page however many later bookings there are. A reservation
-    whose window ended unhanded cannot be handed out: it is past, so it
-    never stands before the next pickup.
+    A reservation whose window ended unhanded cannot be handed out: it counts as past,
+    so it never stands before the next pickup.
     """
     missed = and_(RentalBooking.status == 'RESERVED', RentalBooking.ends_at <= _now())
     stmt = (
@@ -833,9 +818,8 @@ async def list_bookings(
     if partner_id is not None:
         stmt = stmt.where(RentalBooking.borrower_partner_id == partner_id)
     if item_id is not None:
-        # The asset's history: lines that name it, and promises already
-        # resolved to it. A model line that never pinned this unit is not its
-        # history, even if the pool once could have promised it.
+        # Lines that name the asset, and promises resolved to it. A model line that
+        # never pinned this unit is not its history.
         stmt = stmt.where(
             or_(
                 RentalBooking.lines.any(RentalBookingLine.item_id == item_id),
@@ -906,9 +890,8 @@ async def pickup_booking(
     if booking.status != 'RESERVED':
         raise ServiceRejectionError('rental_pickup_not_reserved')
     now = _now()
-    # A loan handed out past its own end is overdue from the first minute and
-    # holds its units against every later booking. Extending it first asks
-    # whether they are free for the time it will really be out.
+    # A loan handed out past its own end is overdue from the first minute and holds its
+    # units against every later booking. Extending it first asks whether they are free.
     if booking.ends_at <= now:
         raise ServiceRejectionError('rental_pickup_window_passed')
 
@@ -928,11 +911,10 @@ async def pickup_booking(
         if item_id not in by_id:
             raise not_bookable(fleet, item_id)
 
-    # The world is read before the scans are pinned: a unit this pickup
-    # resolves must be free for the booking's hold *and* must not be the
-    # last unit another model line is counting on. Reading it after the
-    # write would count this pickup's own units as already busy elsewhere.
-    # The hold starts now when the hand-out comes before the window.
+    # Read before the scans are pinned: after the write this pickup's own units would
+    # count as busy elsewhere. A unit it resolves must be free for the booking's hold
+    # *and* not be the last one another model line counts on. The hold starts now when
+    # the hand-out comes before the window.
     world = await load_world(
         db,
         org_id,
@@ -956,8 +938,8 @@ async def pickup_booking(
 
     booking.picked_up_at = now
     await db.flush()
-    # The scans are rows now: put the booking into the world the checks read as
-    # it will be stored, its units resolved and held from this moment.
+    # The scans are rows now: put the booking into the world as it will be stored, its
+    # units resolved and held from this moment.
     add_picked_up_booking(world, booking, new_units)
     units_by_id = {unit.id: unit for line in booking.lines for unit in line.units}
     for unit in new_units:
@@ -1070,9 +1052,9 @@ def _blocked_units(
             exclude_booking_id=booking.id,
         )
         reasons = [slot_detail(slot) for slot in conflicts]
-        # A scanned unit is new to this booking for the whole hold. A booked
-        # unit's window was judged when it was booked, so only the time an
-        # early hand-out adds before it is asked about.
+        # A scanned unit is new to this booking for the whole hold. A booked unit's
+        # window was judged when it was booked, so only the time an early hand-out adds
+        # is asked about.
         judged_to = booking.ends_at if unit.id in resolved else booking.starts_at
         if booking.held_from < judged_to:
             # Taking it must leave every model line enough units for its own
@@ -1112,9 +1094,8 @@ def _free_units_for_booking(
 ) -> list[EquipmentAssetDTO]:
     """Units the booking could move to without starving another promise.
 
-    ``leaving`` is the unit it moves off. Its hold there ends with the move, so
-    it is taken out of the world first: the booking is judged where it goes,
-    buffer included, and not on both units at once. Units with no model are
+    ``leaving`` is the unit it moves off; its hold there is taken out of the world
+    first, so the booking is not judged on both units at once. Units with no model are
     unrelated things, so none stands in for another.
     """
     if model is None:
@@ -1203,14 +1184,13 @@ async def return_booking(
         fleet=fleet,
     )
 
-    # A unit that goes to service blocks its own time; a block that reaches a
-    # later booking must either move that booking or end before it. The
-    # blocks are part of the world before the moves are planned: a move must
-    # not land on the unit this same return sends to service.
+    # A block that reaches a later booking must either move that booking or end before
+    # it. The blocks join the world before the moves are planned, so a move cannot land
+    # on the unit this same return sends to service.
     planned_blocks = _planned_service_blocks(planning, units_by_id, now)
-    # A unit returned damaged is held by the register for repair from now,
-    # with no date it is back: its later bookings are moved, or left on it
-    # only when the operator says so. Never stored as a block.
+    # The register holds a unit returned damaged for repair from now, with no date it is
+    # back: its later bookings are moved, or left on it only when the operator says so.
+    # Never stored as a block.
     planned_repairs = [
         (units_by_id[unit_id], now, world.ends_at, '')
         for unit_id, plan in planning.items()
@@ -1312,9 +1292,8 @@ async def _record_return(
 ) -> RentalBooking:
     """Journal and announce units taken back; close the booking with its last.
 
-    A partial return keeps the booking out with the units still in the
-    borrower's hands, so it stays on the late list and still holds them; the
-    units that came back are free from the moment they did.
+    After a partial return the booking stays out, and on the late list, with the units
+    still in the borrower's hands; the others are free from the moment they came back.
     """
     back = [unit.returned_at for unit in booking.units if unit.returned_at is not None]
     still_out = len(back) < len(booking.units)
@@ -1329,9 +1308,8 @@ async def _record_return(
         user_id,
         extra={
             'action': 'RETURN',
-            # What came back and how it came back: a partial return leaves no
-            # field on the booking to say it, and the units' condition is part
-            # of the return, not of the booking's final state.
+            # A partial return leaves no field on the booking to say what came back and
+            # in what condition.
             'units': [
                 {
                     'item_id': str(unit.item_id),
@@ -1361,10 +1339,9 @@ async def _lock_moved_bookings(
 ) -> None:
     """Take the row locks of the later bookings a return moves to another unit.
 
-    The move rewrites their units, so a hand-out of one of them waits for the
-    return and checks out the unit it was moved to, not the one it read
-    before. Taken in id order and before any advisory lock, like the
-    returned booking's own.
+    A hand-out of one of them then waits for the return and checks out the unit it was
+    moved to. Taken in id order and before any advisory lock, like the returned
+    booking's own.
     """
     line_ids = {move.line_id for move in moves}
     if not line_ids:
@@ -1410,10 +1387,9 @@ def _add_planned_service_blocks(
 ) -> None:
     """Put the holds this return would open into the world before moving.
 
-    Without them the same request offers the unit it is about to take out of
-    service as the free unit to move a later booking onto. Each is the
-    returned booking's, as the stored block will be. A ``maintenance`` hold
-    is the register's repair: it has no end.
+    Without them the request could move a later booking onto the unit it is about to
+    take out of service. Each is the returned booking's, as the stored block will be. A
+    ``maintenance`` hold is the register's repair: it has no end.
     """
     for unit, block_start, block_end, reason in planned_blocks:
         world.slots_by_item.setdefault(unit.item_id, []).append(
@@ -1453,8 +1429,8 @@ def _plan_service_moves(
         ):
             later_booking = displaced.booking
             if displaced.unit is None:
-                # The booking is a model-line promise: the block leaves it one
-                # unit short, and no move can change which unit it takes.
+                # A model-line promise: the block leaves it one unit short, and no move
+                # can change which unit it takes.
                 conflicts.append(
                     _service_pool_conflict(
                         world, later_booking, displaced, unit, by_id, block_start
@@ -1477,9 +1453,9 @@ def _plan_service_moves(
                 continue
             moved = _apply_move(world, by_id, later_booking, later_unit, line, move)
             if moved is None:
-                # The chosen unit is not free for the later booking once this
-                # return's own blocks are in the world; the sheet is offered
-                # the same conflict again, with no free unit to pick.
+                # The chosen unit is not free once this return's own blocks are in the
+                # world; the sheet is offered the same conflict again, with no free unit
+                # to pick.
                 conflicts.append(
                     _service_conflict(
                         world, later_booking, line, unit, by_id, busy_start
@@ -1549,7 +1525,7 @@ def _apply_move(
     line: RentalBookingLine,
     move: MoveIn,
 ) -> tuple[RentalBooking, RentalBookingUnit, EquipmentAssetDTO] | None:
-    """Move one pinned unit, or answer ``None`` when the target is not free."""
+    """Move one pinned unit; ``None`` when the target is not free."""
     target = by_id.get(move.to_item_id)
     model = by_id[later_unit.item_id].model
     if target is None or model is None or target.model != model:
@@ -1578,9 +1554,7 @@ def _move_booking_slots(
 ) -> None:
     """Carry a moved booking's holds across in the planner's world.
 
-    A later block is planned against the world the earlier move changed; a
-    slot left on the old unit would answer for a booking that has moved
-    away.
+    A later block is planned against the world the earlier move changed.
     """
     moving = [
         slot
@@ -1624,9 +1598,8 @@ async def _close_hand_out(
 ) -> None:
     """Close the unit's assignment, or keep the return the register recorded.
 
-    An assignment the register closed while the booking still counts its unit
-    as out is not closed a second time: the unit takes the time it came back,
-    and any damage or note recorded with it.
+    An assignment the register already closed is not closed a second time: the unit
+    takes the time it came back, and any damage or note recorded with it.
     """
     if unit.assignment_id is None:
         return
@@ -1680,9 +1653,8 @@ def _extension_unit_conflicts(
                     item_name=_asset_name(assets_by_id, unit.item_id),
                 )
             )
-        # An unresolved model booking promised the unit this extension keeps,
-        # so the tail can leave it short; the pinned bookings above are already
-        # named by their own slots.
+        # The tail can leave an unresolved model booking short; the pinned bookings are
+        # already named by their own slots.
         for displaced in displaced_bookings(
             world,
             unit.item_id,
@@ -1717,9 +1689,8 @@ def _extension_model_conflicts(
 ) -> list[ConflictDetail]:
     """What a model line's longer promise runs into.
 
-    The line promises a unit for the whole enlarged window, not only for the
-    tail: a unit free next week is no use if it is taken next month, and the
-    old window's own holds are part of the answer.
+    The line promises a unit for the whole enlarged window, not only for the tail: a
+    unit free next week is no use if it is taken next month.
     """
     conflicts: list[ConflictDetail] = []
     for line in booking.lines:
@@ -1784,9 +1755,8 @@ async def extend_booking(
     world = await load_world(
         db, org_id, booking.starts_at, data.ends_at, fleet=fleet, cover_bookings=True
     )
-    # The longer stay is part of the world the checks read: an extension of a
-    # booking that holds several units must be judged as the whole stay, or
-    # each unit reads free on the days its siblings are taking.
+    # Put the longer stay into the world first: judged one by one, each unit of the
+    # booking reads free on the days its siblings are taking.
     add_extended_booking(world, booking, data.ends_at)
     conflicts = _extension_unit_conflicts(
         world, booking, data.ends_at, fleet.by_id
@@ -1819,8 +1789,8 @@ async def extend_booking(
         user_id,
         extra={
             'action': 'EXTEND',
-            # The journal shows both ends; the flat ends_at above is then the
-            # same fact and the reader drops it in favour of the arrow.
+            # With both ends here the reader drops the flat ends_at above, the same
+            # fact.
             'before': {'ends_at': previous_ends_at.isoformat()},
             'after': {'ends_at': data.ends_at.isoformat()},
         },
@@ -1911,9 +1881,8 @@ async def today_view(db: AsyncSession, org_id: UUID) -> TodayResponse:
         ],
         key=lambda b: b.starts_at,
     )
-    # A loan whose due moment has passed is late, and is listed only there:
-    # it is not still "to take back today", or the same row would show twice
-    # and the counters would count it twice.
+    # A loan whose due moment has passed is listed only as late, or the same row would
+    # show and count twice.
     returns = sorted(
         [
             b
@@ -1924,8 +1893,8 @@ async def today_view(db: AsyncSession, org_id: UUID) -> TodayResponse:
         ],
         key=lambda b: b.ends_at,
     )
-    # A reservation whose window has closed cannot be handed out any more:
-    # the module offers to extend it instead, here and on its page.
+    # A reservation whose window has closed cannot be handed out any more; the module
+    # offers to extend it instead.
     expired = sorted(
         [b for b in bookings if b.status == 'RESERVED' and b.ends_at <= now],
         key=lambda b: b.ends_at,
@@ -1945,11 +1914,9 @@ async def today_view(db: AsyncSession, org_id: UUID) -> TodayResponse:
         .scalars()
         .all()
     )
-    # A repair the register opened is in service too, and a damaged return
-    # leaves one with no block and no date it is back. The calendar draws it
-    # and the register lists the unit in maintenance; Today must not be the
-    # one screen that hides it. A unit already covered by a running block is
-    # listed by that block, with the date it promises.
+    # A repair the register opened is in service too, with no block and no date it is
+    # back. A unit already covered by a running block is listed by that block, with the
+    # date it promises.
     blocked_items = {block.item_id for block in blocks}
     in_repair = sorted(
         (

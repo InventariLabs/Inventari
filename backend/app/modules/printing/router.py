@@ -1,15 +1,10 @@
-"""The print queue's endpoints.
+"""The print queue's endpoints, and the labels this module draws itself.
 
-Pool and storage labels render elsewhere: Core serves them through
-``/api/v1/labels/pool/export/png`` and ``/api/v1/locations/{id}/label`` with the
-renderers this module registers. A product's barcode label is this module's
-own and renders here, ``/product-labels/png``. The rest is the queue — the app sends
-labels to a printer, and the print agent next to that printer, under
-``/agent/``, claims them, fetches the image and reports. Those endpoints guard
-``printing:agent``, which is also the whole reach of a key issued with the
-``printing`` scope. On a demo instance the visitor's own label sheet — the
-sandbox's shelves and a few products, one A4 — renders here,
-``/demo-label-sheet``.
+Pool and storage labels are served by Core (``/api/v1/labels/pool/export/png``,
+``/api/v1/locations/{id}/label``) with the renderers this module registers. The app
+sends labels to a printer's queue; the print agent next to that printer claims them
+under ``/agent/``, fetches the image and reports. Those endpoints guard
+``printing:agent``, the whole reach of a key issued with the ``printing`` scope.
 """
 
 import io
@@ -44,18 +39,13 @@ router = APIRouter(dependencies=[Depends(require_module('printing'))])
 
 AGENT_PATH = '/agent'
 
-#: A kind of label answers to the reads of the screens that send it, each
-#: screen's own: the core read of its records and the read of a module whose
-#: screen prints that kind. A shelf is sent from a location card
-#: (``locations:read``) and from the warehouse's scan sheet and location codes
-#: (``warehouse:read``); a pool label from the Labels screen (``items:read``)
-#: and from the equipment register's asset list and its batch of new assets
-#: (``equipment:read``); a product's barcode label from the product screens
-#: alone. Printing changes no stock, so a viewer prints too. A label a module
-#: draws itself is queued through ``printing_api`` under that module's read.
-#: A module's read is also the reach of a pool job, as it is of the label
-#: sheet download: the labels assigned to the module's own records, never a
-#: product's label or one nobody has assigned (``_POOL_MODULE_READS``).
+#: A kind of label answers to the reads of the screens that send it: a shelf's to the
+#: location card and the warehouse's scan sheet and location codes, a pool label's to
+#: the Labels screen and the equipment register, a product's to the product screens
+#: alone. Printing changes no stock, so a viewer prints too. A label a module draws
+#: itself is queued through ``printing_api`` under that module's read. With only a
+#: module's read (``_POOL_MODULE_READS``) a caller reaches the pool labels assigned to
+#: that module's records, never a product's label or an unassigned one.
 _SHELF_READS = (SystemPermission.STORAGES_READ.value, 'warehouse:read')
 _POOL_MODULE_READS = ('equipment:read',)
 _POOL_READS = (SystemPermission.ITEMS_READ.value, *_POOL_MODULE_READS)
@@ -64,10 +54,9 @@ _PRODUCT_READS = (SystemPermission.ITEMS_READ.value,)
 _READS_PRODUCTS = require_permission(SystemPermission.ITEMS_READ)
 _READS_SHELVES = require_any_permission(*_SHELF_READS)
 
-#: The printers and the queue serve every one of those screens, and a package
-#: card of a dispatch, so any of their reads opens them. A job keeps the reads
-#: of its kind: a new one asks for one of them (``_target_reads``), and the
-#: list and a retry show and resend a job only to a holder of one.
+#: The printers and the queue serve every one of those screens, so any of their reads
+#: opens them. A job keeps the reads of its kind (``_target_reads``): sending, listing
+#: or retrying it needs one of them.
 _READS_A_TARGET = require_any_permission(*dict.fromkeys(_POOL_READS + _SHELF_READS))
 
 
@@ -80,8 +69,8 @@ def _target_reads(payload: schemas.PrintJobCreate) -> tuple[str, ...]:
     return _POOL_READS
 
 
-#: A response header holds only so much: the first names, each cut short and
-#: marked as cut. The count beside them says how many there are in all.
+#: A response header holds only so much: the first names, each cut short and marked as
+#: cut. The count beside them covers all.
 _NAMED_AT_MOST = 5
 _NAME_LENGTH = 60
 
@@ -137,9 +126,6 @@ def _job_out(job: PrintJob) -> schemas.PrintJobResponse:
             'finished_at': job.finished_at,
         }
     )
-
-
-# ── the app ─────────────────────────────────────────────────────────
 
 
 @router.get(
@@ -216,9 +202,8 @@ async def product_labels_png(
 ) -> StreamingResponse:
     """The products' barcode labels as one PNG, side by side.
 
-    A product with no code to print is left out; ``X-Labels-Without-Code``
-    says how many were and ``X-Labels-Without-Code-Names`` which, so the
-    screen can say so.
+    Products with no code to print are left out; ``X-Labels-Without-Code`` counts them
+    and ``X-Labels-Without-Code-Names`` names them.
     """
     from app.modules.printing.services.product_label_service import (
         DOWNLOAD_SHEET_COLUMNS,
@@ -227,10 +212,9 @@ async def product_labels_png(
         tape_width_mm,
     )
 
-    # X-Labels-With-Details counts the labels that carry a lot or an expiry
-    # date whether or not they print it, X-Labels-With-Composition those of a
-    # made product with an ingredient list: the screen offers each option
-    # only when some do.
+    # X-Labels-With-Details counts the labels that have a lot or an expiry date, printed
+    # or not, and X-Labels-With-Composition those of a made product with an ingredient
+    # list: the screen offers each option only when some do.
     (
         labels,
         left_out,
@@ -323,9 +307,9 @@ async def location_labels_png(
 ) -> StreamingResponse:
     """Shelf labels as one PNG: the code large, in Code 128, a QR if asked.
 
-    A location with no code to print is left out; ``X-Labels-Without-Code``
-    says how many were. When none of the chosen locations has a code, the
-    refusal says so and how to give one.
+    Locations with no code to print are left out and counted in
+    ``X-Labels-Without-Code``; when none of the chosen has a code, the request is
+    refused, saying how to give one.
     """
     from app.modules.printing.services.product_label_service import (
         DOWNLOAD_SHEET_COLUMNS,
@@ -371,10 +355,9 @@ async def demo_label_sheet(
 ) -> StreamingResponse:
     """The demo's own label sheet as one A4 PNG: its shelves, a few products.
 
-    Only a demo instance answers; anywhere else the route is not there.
-    Every code printed on it is the sandbox's own — the demo's seed gives
-    the same shelves the same codes in every sandbox — so one printed sheet
-    scans anywhere in the demo, with a phone camera or a 1D scanner.
+    Only a demo instance answers; elsewhere it is a 404. Every sandbox has the same
+    codes, so one printed sheet scans anywhere in the demo, with a phone camera or a 1D
+    scanner.
     """
     if not settings.INVENTARI_DEMO:
         raise AppException(
@@ -434,9 +417,6 @@ async def retry_job(
     _require_read(current_user, job.read_permissions)
     job = await queue.retry_job_async(db, org_id, job_id)
     return _job_out(job)
-
-
-# ── the print agent ─────────────────────────────────────────────────
 
 
 @router.post(
@@ -538,9 +518,8 @@ async def job_image(
 ) -> StreamingResponse:
     """The job's labels as one PNG, at the job's label size. Marks nothing.
 
-    The agent may name its printer's raster, and gets the same layout in
-    millimetres drawn at it, so a 180 dpi head prints QR modules on whole
-    dots rather than a 300 dpi file resampled to uneven ones.
+    The agent may name its printer's raster and gets the same layout in millimetres
+    drawn at it, so QR modules land on whole dots.
     """
     png = await queue.job_image_async(
         db,

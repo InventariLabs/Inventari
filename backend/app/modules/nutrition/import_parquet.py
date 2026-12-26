@@ -34,10 +34,8 @@ def clean_string(val: object) -> str | None:
 def catalogue_barcode(val: object) -> str | None:
     """The key a catalogue row is filed under, or None if it has none.
 
-    Normalization goes through ``core.barcode`` rather than padding UPC-A
-    here: what a scan, an import sheet and this catalogue produce has to
-    collide, or the one product they all mean is three products. The 199
-    characters are the column's width.
+    Normalized by ``core.barcode``, as a scan and an import sheet are, so that one
+    product gets one key. The 199 characters are the column's width.
     """
     barcode = clean_string(val)
     if not barcode:
@@ -52,11 +50,10 @@ IMAGE_PREFERRED_LANGS = ('pl', 'en')
 def front_image_url(code: object, images: object) -> str | None:
     """The address of a product's front picture, from the ``images`` column.
 
-    The 2026 file has no ``image_url``: ``images`` lists every picture of the
-    product, and the front ones are the entries keyed ``front_<lang>`` that
-    carry an image id and a revision. Open Food Facts keeps a picture under
-    the barcode split into 3-3-3-rest (padded to 13 digits; a code of 8
-    digits or fewer is its own folder) as ``<key>.<revision>.400.jpg``.
+    The front pictures are the entries keyed ``front_<lang>`` that carry an image id and
+    a revision. Open Food Facts keeps a picture under the barcode split into 3-3-3-rest
+    (padded to 13 digits; a code of 8 digits or fewer is its own folder) as
+    ``<key>.<revision>.400.jpg``.
     """
     digits = clean_string(code)
     if not digits or not digits.isdigit() or not isinstance(images, list):
@@ -164,8 +161,7 @@ def extract_nutrient_levels(levels_tags: object) -> dict[str, str]:
 def single_insert(db: Session, data: dict[str, Any]) -> bool:
     """Write one product on its own, for a batch the database refused.
 
-    In a savepoint, so a row that fails takes back only itself; the import
-    commits what the rest of the batch wrote.
+    In a savepoint, so a row that fails takes back only itself.
     """
     try:
         stmt = insert(OFFProductLocal).values(data)
@@ -189,9 +185,8 @@ def single_insert(db: Session, data: dict[str, Any]) -> bool:
         return False
 
 
-# The columns the loop below reads; the file has 145. A snapshot that drops
-# one leaves its field empty; the 2026 ones have no ``image_url`` and carry the
-# pictures in ``images`` instead.
+# The columns the loop below reads; the file has 145. One a snapshot lacks leaves its
+# field empty; a file without ``image_url`` carries the pictures in ``images``.
 COLUMNS_READ = (
     'code',
     'product_name',
@@ -255,10 +250,9 @@ def import_off_parquet(file_path: str, batch_size: int = 2000) -> bool:
 
     db: Session | None = None
     try:
-        # Pre-buffering keeps every column chunk it has read until the file
-        # is closed, and iter_batches reads all of them: on the 7.9 GB Open
-        # Food Facts file that is the whole file in memory by the end. Read
-        # unbuffered, each row group is released once its batches are out.
+        # Pre-buffering keeps every column chunk it has read until the file is closed,
+        # which on the 7.9 GB Open Food Facts file is the whole file in memory.
+        # Unbuffered, each row group is released once its batches are out.
         parquet_file = pq.ParquetFile(file_path, pre_buffer=False)
         total_rows = parquet_file.metadata.num_rows
         columns = [c for c in COLUMNS_READ if c in parquet_file.schema_arrow.names]

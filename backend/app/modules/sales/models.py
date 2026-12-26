@@ -1,7 +1,7 @@
 """Sales module models: orders and their lines, payments, invoice records and prices.
 
-Money on an order is written from its inputs on every save (``_totals``): a line's net,
-tax and gross are never read back as input. Quantities and amounts are ``Numeric``.
+A line's net, tax and gross are written from its inputs on every save, never read back
+as input. Quantities and amounts are ``Numeric``.
 """
 
 import uuid
@@ -26,21 +26,17 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.module_sdk import PRICE_MAX_DIGITS, PRICE_SCALE, CoreModelBase, utc_now
 
-#: What an order is. ``OFFER`` reserves nothing; ``AWAITING`` is an order a
-#: customer sent that the seller has not confirmed; ``CONFIRMED`` holds stock
-#: through its WZs; ``CLOSED`` and ``CANCELLED`` are ends. Shipping progress is
-#: derived from the lines, never stored here.
+#: ``OFFER`` reserves nothing; ``AWAITING`` is an order a customer sent that the seller
+#: has not confirmed; ``CONFIRMED`` holds stock through its WZs; ``CLOSED`` and
+#: ``CANCELLED`` are ends. Shipping progress is derived from the lines, never stored
+#: here.
 ORDER_STATUSES = ('OFFER', 'AWAITING', 'CONFIRMED', 'CLOSED', 'CANCELLED')
-#: Where an order came from.
 ORDER_ORIGINS = ('typed', 'imported', 'message', 'link', 'standing')
-#: How the ordered goods reach the customer: delivered or collected in person.
 ORDER_FULFILLMENTS = ('delivery', 'pickup')
-#: Who ended an order.
 ENDED_BY = ('seller', 'customer')
-#: Where an invoice record stands. ``READY`` waits for an invoice, ``SENT`` was
-#: taken by a program that has not answered yet, ``INVOICED`` carries what the
-#: program answered, ``FAILED`` why it could not, and ``SETTLED`` the number a
-#: person typed.
+#: ``READY`` waits for an invoice, ``SENT`` was taken by a program that has not answered
+#: yet, ``INVOICED`` carries what the program answered, ``FAILED`` why it could not, and
+#: ``SETTLED`` the number a person typed.
 INVOICE_STATES = ('ready', 'sent', 'invoiced', 'failed', 'settled')
 
 
@@ -72,9 +68,8 @@ class SalesOrder(CoreModelBase):
     #: Served before the others when awaited goods arrive.
     urgent: Mapped[bool] = mapped_column(Boolean, default=False)
     origin: Mapped[str] = mapped_column(String(10), default='typed')
-    #: What the customer sent (``_customer.Asked``), written once with an order
-    #: the customer submitted and never rewritten: what the seller changes and
-    #: confirms stands on the order and its lines beside it.
+    #: What the customer sent (``_customer.Asked``), written once and never rewritten:
+    #: the seller's changes stand on the order and its lines.
     asked: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     #: The submitting page's key: one key of one customer writes one order.
     submit_key: Mapped[str | None] = mapped_column(String(64))
@@ -191,8 +186,8 @@ class SalesOrderLine(CoreModelBase):
     line_net: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     line_tax: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     line_gross: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
-    #: Recomputed from every WZ and return of the order, from scratch, under its
-    #: lock. Shipped is what the customer keeps: the returns are taken off it.
+    #: Recomputed from all the order's WZs and returns, under its lock. Shipped is what
+    #: the customer keeps: returns are taken off it.
     quantity_shipped: Mapped[Decimal] = mapped_column(
         Numeric(12, 3), default=Decimal('0.000')
     )
@@ -208,9 +203,8 @@ class SalesOrderLine(CoreModelBase):
 
     @property
     def quantity_delivered(self) -> Decimal:
-        """What has left for this line, whether or not it came back.
-
-        The order does not owe returned goods a second time.
+        """What has left for this line, whether or not it came back: returned goods are
+        not owed a second time.
         """
 
         return self.quantity_shipped + self.quantity_returned
@@ -240,10 +234,10 @@ class SalesOrderDocument(CoreModelBase):
 class SalesPromise(CoreModelBase):
     """Goods an order line waits for from one source: a planned run or a purchase line.
 
-    ``quantity`` is what is still awaited. An ``open`` promise gets its WZ when
-    the source's goods arrive; a ``filled`` one has it; a ``lost`` one will get
-    nothing more from this source. ``change`` says what last happened to the
-    source, for the order and Start to show.
+    ``quantity`` is what is still awaited. An ``open`` promise gets its WZ when the
+    source's goods arrive; a ``filled`` one has it; a ``lost`` one gets nothing more
+    from this source. ``change`` says what last happened to the source, for the order
+    and Start to show.
     """
 
     __tablename__ = 'sales_promises'
@@ -311,9 +305,9 @@ class SalesPayment(CoreModelBase):
 class SalesInvoiceRecord(CoreModelBase):
     """What one shipment makes ready to invoice, and what became of it.
 
-    ``data`` is written once, from the order, and never rewritten: its shape is
-    ``InvoiceRecordData`` and carries its own version. Only the state and what
-    the invoicing program or the person answered change afterwards.
+    ``data`` (``InvoiceRecordData``, with its own version) is written once from the
+    order and never rewritten; only the state and what the invoicing program or the
+    person answered change.
     """
 
     __tablename__ = 'sales_invoice_records'
@@ -378,8 +372,8 @@ class SalesPriceList(CoreModelBase):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     organization_id: Mapped[uuid.UUID] = _org_fk()
     name: Mapped[str] = mapped_column(String(120))
-    #: Percent added to the base price: -20 is "20% below the base"; empty means
-    #: the list has no rule and only its rows apply.
+    #: Percent added to the base price: -20 is "20% below the base". Empty means no
+    #: rule: only the list's rows apply.
     rule_percent: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
     currency: Mapped[str | None] = mapped_column(String(3))
     version: Mapped[int] = mapped_column(Integer, default=1)
@@ -525,8 +519,6 @@ class SalesCustomerPrice(CoreModelBase):
 
 
 class SalesSettings(CoreModelBase):
-    """The organization's module settings."""
-
     __tablename__ = 'sales_settings'
     __table_args__ = (
         UniqueConstraint('organization_id', name='uq_sales_settings_org'),

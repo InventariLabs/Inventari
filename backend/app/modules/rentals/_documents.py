@@ -1,9 +1,7 @@
 """The two papers a hand-over needs: what to prepare, and what went out.
 
-Both print through the shared template engine and PDF service, so paper size,
-issuer block and the sandbox are the ones every other printout uses. An
-organization may store its own layout as a ``PICK_LIST`` or ``HANDOVER``
-document template for this module; the built-in one prints when it has none.
+An organization may store its own layout as a ``PICK_LIST`` or ``HANDOVER`` document
+template for this module; the built-in one prints when it has none.
 """
 
 from __future__ import annotations

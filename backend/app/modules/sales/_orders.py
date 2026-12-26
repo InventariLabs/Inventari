@@ -1,8 +1,8 @@
 """Writing an order: its number, header, lines and the order's own row lock.
 
-Every state change of an order takes the order's row first (``load_order(..., for_update=True)``),
-the way the warehouse locks a document, and bumps ``version`` under that lock, so a save made
-on an older copy is refused with 409 and two changes at once are taken one after the other.
+Every state change takes the order's row first (``load_order(..., for_update=True)``)
+and bumps ``version`` under that lock: a save made on an older copy is refused with 409,
+and two changes at once are taken one after the other.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ PLAN_STATUSES = {'OFFER', 'AWAITING'}
 async def load_order(
     db: AsyncSession, org_id: UUID, order_id: UUID, *, for_update: bool = False
 ) -> SalesOrder:
-    """The order of this organization; ``for_update`` takes its row for the change to come."""
+    """The order of this organization; ``for_update`` locks its row."""
 
     statement = (
         select(SalesOrder)
@@ -54,7 +54,7 @@ async def load_order(
 
 
 def check_version(order: SalesOrder, version: int | None) -> None:
-    """A save made on an older copy of the order is refused."""
+    """Refuse a save made on an older copy of the order."""
 
     if version is not None and version != order.version:
         raise ConflictRejectionError('sales_order_stale')
@@ -78,8 +78,8 @@ async def next_number(
 ) -> str:
     """The order's number from the warehouse's register, with the profile's label.
 
-    ``ZK`` in the Polish preset, ``SO`` where the profile names no label. Drawn once,
-    when the record is first saved, and kept when an offer is confirmed.
+    ``ZK`` in the Polish preset, ``SO`` where the profile names none. Drawn once, on the
+    first save, and kept when an offer is confirmed.
     """
 
     async def highest(prefix: str) -> int:
@@ -245,10 +245,10 @@ async def create_order(
     origin: str = 'typed',
     awaiting: bool = False,
 ) -> SalesOrder:
-    """Save an order as an offer (or as waiting for the seller's confirmation).
+    """Save an order as an offer, or as waiting for the seller's confirmation.
 
-    Confirming is a step of its own (``_workflow.confirm_order``): an offer holds
-    nothing, and so does an order a customer sent until the seller confirms it.
+    Neither holds any stock; confirming is a step of its own
+    (``_workflow.confirm_order``).
     """
 
     partner = await core_api.partners.get_async(db, org_id, data.partner_id)
@@ -286,7 +286,7 @@ async def create_order(
         note=data.note,
         currency=currency,
         exchange_rate=rate,
-        # A waiting order is not an offer: it has no valid-until date and never expires.
+        # A waiting order is not an offer: it never expires.
         valid_until=None if awaiting else data.valid_until,
         dispatch_location_id=data.dispatch_location_id,
         created_by=user_id,
@@ -313,8 +313,8 @@ async def update_header(
 ) -> SalesOrder:
     """Change what the save names and nothing else.
 
-    A save naming the order's own customer copies nothing again; a different customer
-    brings that customer's address and terms unless ``keep_terms`` says the order's own stand.
+    Naming the order's own customer copies nothing again; a different customer brings
+    their address and terms unless ``keep_terms`` keeps the order's own.
     """
 
     order = await load_order(db, org_id, order_id, for_update=True)

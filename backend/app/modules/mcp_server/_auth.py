@@ -1,21 +1,16 @@
 """API-key authentication for the mounted MCP endpoint.
 
-The MCP transport is an ASGI app, not a FastAPI route, so neither the app's
-dependencies nor `require_module` run for it. This middleware is that gate:
-it resolves the key through the same identity path every other API-key request
-takes (`identity_service.get_current_user`, which includes the
-owner-membership check and the credential-change marker), asks for
-`mcp_server:use`, refuses a module the organization has switched off, and only
-then lets the SDK transport see the request.
+The MCP transport is an ASGI app, not a FastAPI route, so neither the app's dependencies
+nor `require_module` run for it. This middleware is that gate: it resolves the key
+through the identity path of every API-key request (`identity_service.get_current_user`,
+with the owner-membership check and the credential-change marker), asks for
+`mcp_server:use`, and refuses a module the organization has switched off.
 
-The key travels in its own `X-API-Key` header, which Core accepts and the MCP
-endpoint therefore does too. `Authorization: Bearer` is still honoured for an
-MCP client that can send no other header; Core marks such a request
-`Deprecation`, so a client that can send the key's own header is steered to it.
+The key travels in its own `X-API-Key` header. `Authorization: Bearer` is honoured for a
+client that can send no other header; Core marks such a request `Deprecation`.
 
-The key's own permission list, the key's organization and the key's actor are
-put on an `McpIdentity` for the tool handlers. Nothing about them comes from
-the request body.
+The key's permissions, organization and actor reach the tool handlers as an
+`McpIdentity`; nothing about them comes from the request body.
 """
 
 from __future__ import annotations
@@ -57,9 +52,9 @@ from ._settings import allowed_hosts, allowed_origins
 
 _WWW_AUTHENTICATE = {'WWW-Authenticate': 'Bearer realm="inventari-mcp"'}
 
-#: Hosts an installation answers on without asking its organization first.
-#: The SDK enables this same local list when it serves a loopback address;
-#: the module serves through the host app, so it states the list itself.
+#: Hosts an installation answers on without asking its organization first: the SDK's own
+#: list for a loopback address, stated here because the module is served through the
+#: host app.
 _DEFAULT_HOSTS = (
     'localhost',
     'localhost:*',
@@ -83,9 +78,8 @@ def _auth_refusal(
 ) -> AppException:
     """A refusal answered at *status_code*.
 
-    Only a 401 carries the Bearer challenge: a key that authenticated but does
-    not hold a permission is refused with 403, so a client stops retrying its
-    credentials and reads what the message asks for.
+    Only a 401 carries the Bearer challenge: a key that lacks a permission gets a 403
+    without it, so a client stops retrying its credentials and reads the message.
     """
     return AppException(
         status_code=status_code,
@@ -98,7 +92,6 @@ def _auth_refusal(
 
 
 def _request_key(request: Request) -> str | None:
-    """The key from its own header, or the Bearer form MCP clients default to."""
     own = request.headers.get(API_KEY_HEADER, '').strip()
     if own:
         return own
@@ -115,11 +108,9 @@ async def _transport_security_refusal(
 ) -> Response | None:
     """Validate Host/Origin with the SDK's transport security and the org's list.
 
-    The SDK app is built before any organization is known, so its own
-    transport_security cannot carry a per-organization allow-list. It is built
-    with the check disabled and this function runs the SDK's middleware per
-    request, after the key has named the organization: the loopback defaults,
-    plus whatever the organization saved under `allowed_hosts` /
+    The SDK app is built before any organization is known, so its own check is disabled
+    and this runs the SDK's middleware per request, once the key has named the
+    organization: the loopback defaults plus the saved `allowed_hosts` /
     `allowed_origins`.
     """
     async with request_session() as db:
@@ -142,7 +133,6 @@ async def _transport_security_refusal(
 async def authenticate_api_key(
     db: AsyncSession, request: Request, raw_key: str
 ) -> McpIdentity:
-    """Turn a bearer key into the workspace identity of this MCP request."""
     user = await get_current_user(request, token=None, api_key=raw_key, db=db)
     context = await get_current_user_context(current_user=user, db=db)
     if context.organization_id is None:

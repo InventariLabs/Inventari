@@ -1,8 +1,8 @@
 """An order from the customer's side: what they may order, send and read back.
 
-Everything here answers for one customer of one organization and returns shapes made
-for that customer to read. Prices come from the same book and the same line builder as
-any order's, so a basket, the order made of it and its confirmation agree to the cent.
+Everything here answers for one customer of one organization, in shapes that customer
+may read. Prices come from the same book and line builder as any order's, so a basket,
+its order and the confirmation agree to the cent.
 """
 
 from __future__ import annotations
@@ -68,7 +68,7 @@ from .schemas import (
 
 ZERO = Decimal('0')
 ONE = Decimal('1')
-#: How many earlier orders are compared when looking for the same order sent twice.
+#: How many earlier orders are searched for the same order sent twice.
 _SAME_ORDER_READ = 20
 
 
@@ -99,8 +99,7 @@ async def _free_stock(
 ) -> dict[UUID, Decimal]:
     """Own stock no document holds, on the shelves a confirmation reserves from.
 
-    With no dispatch place set, it reads every shelf the way a supply read does
-    rather than reporting nothing.
+    With no dispatch place set, every shelf is read.
     """
 
     place = await dispatch_place(db, org_id, None)
@@ -673,8 +672,7 @@ async def add_history(
 ) -> None:
     """Append to the order's history, under the order's lock.
 
-    The order's version stays: what is told about an order does not make the
-    seller's open copy of it stale.
+    The version stays, so the seller's open copy does not go stale.
     """
 
     order = await load_order(db, org_id, order_id, for_update=True)

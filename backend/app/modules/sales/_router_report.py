@@ -1,4 +1,4 @@
-"""The sales and margin report, on screen and as CSV: for a reader with the margin permission."""
+"""The sales and margin report, on screen and as CSV; needs the margin permission."""
 
 from __future__ import annotations
 

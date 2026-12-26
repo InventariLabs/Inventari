@@ -1,9 +1,7 @@
 """Request and response shapes of the rentals module.
 
-A booking is created from a window and lines; the sheet checks the lines
-before it writes (`BookingCheckRequest` answers the same conflicts a create
-would), and every refusal that names what is in the way does so as data
-(`ConflictDetail`), not only as a sentence.
+`BookingCheckRequest` answers the same conflicts a create would, and a refusal that
+names what is in the way does so as data (`ConflictDetail`), not only as a sentence.
 """
 
 from __future__ import annotations
@@ -87,8 +85,7 @@ class BookingCreate(BaseModel):
             raise ServiceRejectionError('rental_borrower_needs_name')
         if self.ends_at <= self.starts_at:
             raise ServiceRejectionError('rental_window_order')
-        # A unit named twice reads as free to both lines, and no hand-out can
-        # scan it twice.
+        # A unit named twice reads as free to both lines, but cannot be scanned twice.
         units = [line.item_id for line in self.lines if line.item_id is not None]
         if len(set(units)) != len(units):
             raise ServiceRejectionError('rental_unit_on_two_lines')
@@ -107,9 +104,8 @@ class ConflictDetail(BaseModel):
     ends_at: datetime | None = None
     booking_id: UUID | None = None
     reason: str | None = None
-    # When the thing really holds the unit: a hand-out made before the
-    # window, or a loan left open past its due date (held_until is empty
-    # then, because the return is what ends the hold).
+    # When the unit is really held: from an early hand-out, and with no end while a loan
+    # is late, because the return ends the hold.
     held_from: datetime | None = None
     held_until: datetime | None = None
 
@@ -132,10 +128,10 @@ class FreeUnit(BaseModel):
 class ServiceConflict(BaseModel):
     """A later booking a block would take its unit from, and the ways out.
 
-    ``suggested_until`` is where the block would have to end to leave the
-    booking alone, and ``None`` for a unit returned damaged, whose repair has
-    no end; ``free_units`` are the units the booking could move to. A
-    model-line booking has no unit to move, so no line and no free units.
+    ``suggested_until`` is where the block would have to end to leave the booking alone,
+    ``None`` for a unit returned damaged, whose repair has no end; ``free_units`` are
+    the units the booking could move to. A model-line booking has no unit to move, so no
+    line and no free units.
     """
 
     booking_id: UUID
@@ -143,8 +139,8 @@ class ServiceConflict(BaseModel):
     borrower_name: str
     starts_at: datetime
     ends_at: datetime
-    # When the unit is really held: from an early hand-out, and with no end
-    # while a late loan is still out.
+    # When the unit is really held: from an early hand-out, with no end while a loan is
+    # late.
     held_from: datetime | None = None
     held_until: datetime | None = None
     item_id: UUID
@@ -165,8 +161,7 @@ class LineCheck(BaseModel):
     requested: int
     available: int
     conflicts: list[ConflictDetail] = Field(default_factory=list)
-    # The two ways out the sheet offers: fewer units, or the nearest window
-    # of the same length that fits.
+    # The two ways out: fewer units, or the nearest window of the same length that fits.
     max_quantity: int = 0
     nearest_window: WindowSuggestion | None = None
 
@@ -213,7 +208,6 @@ class LineSchema(BaseModel):
 class BookingReturnUnit(BaseModel):
     """One unit a return brought back, with the condition it came in."""
 
-    #: Absent where the journal row of the return names the unit only.
     item_id: UUID | None = None
     item_name: str
     condition: Condition | None = None
@@ -242,8 +236,7 @@ class BookingSchema(BaseModel):
     status: BookingStatus
     # Derived, never stored: the window is past and the booking is out.
     is_late: bool
-    # Whole minutes past the promised return; the reader shows minutes,
-    # hours or days by the size.
+    # Whole minutes past the promised return.
     late_minutes: int
     borrower_kind: BorrowerKind
     borrower_partner_id: UUID | None = None
@@ -260,12 +253,11 @@ class BookingSchema(BaseModel):
     can_return: bool
     can_cancel: bool
     can_extend: bool
-    # A partly returned booking keeps its status and its late flag while any
-    # unit is still out; these counts make the state legible.
+    # A partly returned booking keeps its status and its late flag while any unit is
+    # still out.
     returned_count: int = 0
     outstanding_count: int = 0
-    # History for the detail screen: reserved, handed out, returned, and the
-    # partial returns and extensions the journal records beside those.
+    # The journal holds the partial returns and the extensions.
     handed_out_at: datetime | None = None
     returned_at: datetime | None = None
     partial_returns: list[BookingReturn] = Field(default_factory=list)
@@ -287,8 +279,8 @@ class BookingListRow(BaseModel):
 
 
 class PickupRequest(BaseModel):
-    # Each scanned or chosen asset, in scan order. A model line takes the
-    # units that match its model until its count is met.
+    # In scan order. A model line takes the units that match its model until its count
+    # is met.
     item_ids: list[UUID] = Field(default_factory=list)
 
 
@@ -326,9 +318,9 @@ class MoveIn(BaseModel):
 class ReturnRequest(BaseModel):
     units: list[ReturnUnitIn] = Field(..., min_length=1)
     moves: list[MoveIn] = Field(default_factory=list)
-    # Return a damaged unit although later bookings stay on it; they cannot
-    # be handed out until its repair is closed. A service block is not
-    # passed this way: it can end before the booking instead.
+    # Return a damaged unit although later bookings stay on it; they cannot be handed
+    # out until its repair is closed. It does not pass a service block, which can end
+    # before the booking instead.
     leave_later_bookings: bool = False
 
 
@@ -397,8 +389,7 @@ class BufferRuleIn(BaseModel):
 
 class CategoryOption(BaseModel):
     id: UUID
-    #: The catalogue code: the display name lives in the shared `categories`
-    #: catalogue under it, and `name` is the seed's fallback.
+    #: The catalogue code the display name is looked up by; `name` is the fallback.
     code: str | None = None
     name: str
 
@@ -468,8 +459,8 @@ class TodayItem(BaseModel):
 class InRepairItem(BaseModel):
     """A unit the register holds in repair, with no date it is back.
 
-    A repair is not a service block: it lives in the equipment register and
-    ends when the register closes it, so it carries no end and no block id.
+    It ends when the register closes it, so unlike a service block it has no end and no
+    block id.
     """
 
     item_id: UUID
