@@ -71,7 +71,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
               to="/settings/profile"
               onClick={() => setOpen(false)}
               role="menuitem"
-              className="flex items-center gap-2.5 px-4 py-2 text-sm text-on-secondary hover:bg-surface-raised transition-colors"
+              className="flex items-center gap-2.5 px-4 py-2 touch:min-h-11 text-sm text-on-secondary hover:bg-surface-raised transition-colors"
             >
               <UserRound size={15} />
               {t("settings.tabs.profile")}
@@ -83,7 +83,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
               to="/settings"
               onClick={() => setOpen(false)}
               role="menuitem"
-              className="flex items-center gap-2.5 px-4 py-2 text-sm text-on-secondary hover:bg-surface-raised transition-colors"
+              className="flex items-center gap-2.5 px-4 py-2 touch:min-h-11 text-sm text-on-secondary hover:bg-surface-raised transition-colors"
             >
               <Settings size={15} />
               {t("navigation.settings", "Settings")}
@@ -109,7 +109,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
               to="/settings/about"
               onClick={() => setOpen(false)}
               role="menuitem"
-              className="flex items-center gap-2.5 px-4 py-2 text-sm text-on-secondary hover:bg-surface-raised transition-colors"
+              className="flex items-center gap-2.5 px-4 py-2 touch:min-h-11 text-sm text-on-secondary hover:bg-surface-raised transition-colors"
             >
               <Info size={15} />
               {t("settings.tabs.about")}
@@ -120,7 +120,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
               rel="noopener noreferrer"
               onClick={() => setOpen(false)}
               role="menuitem"
-              className="flex items-center gap-2.5 px-4 py-2 text-sm text-on-secondary hover:bg-surface-raised transition-colors"
+              className="flex items-center gap-2.5 px-4 py-2 touch:min-h-11 text-sm text-on-secondary hover:bg-surface-raised transition-colors"
             >
               <BookOpen size={15} />
               {t("navigation.userGuide")}
@@ -133,7 +133,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
             onClick={onLogout}
             variant="ghost"
             size="contentSm"
-            className="flex w-full px-4 py-2 justify-start text-left gap-2.5 text-sm text-red-600 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+            className="flex w-full px-4 py-2 touch:min-h-11 justify-start text-left gap-2.5 text-sm text-red-600 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
           >
             <LogOut size={15} />
             {t("actions.logout", "Log out")}

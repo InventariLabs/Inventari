@@ -133,7 +133,7 @@ function useLocationValue(
     <>
       <Link
         to={`/equipment/assets?location=${placeId ?? item.location_id}`}
-        className="-my-2 inline-flex min-h-11 items-center text-on-primary underline-offset-2 hover:underline md:my-0 md:min-h-6"
+        className="-my-2 inline-flex min-h-11 items-center text-on-primary underline-offset-2 hover:underline md:my-0 md:min-h-6 touch:-my-2"
       >
         {whereName}
       </Link>

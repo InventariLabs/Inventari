@@ -45,7 +45,9 @@ export function CardHeader({
         aria-label={t("common:a11y.close")}
         className={cn(
           "shrink-0",
-          phone && !docked && "sr-only focus-visible:not-sr-only",
+          phone && !docked
+            ? "sr-only focus-visible:not-sr-only"
+            : "touch:-m-1.5 touch:min-h-11 touch:min-w-11",
         )}
       >
         <X size={18} />

@@ -167,7 +167,7 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
     };
 
     return (
-      <div ref={fieldRef} className="min-w-0 flex-1">
+      <div ref={fieldRef} className="min-w-48 flex-1">
         <Input
           ref={ref}
           type="text"

@@ -422,6 +422,7 @@ function ItemTableRowBase({
       {canWrite && (
         <td className={cell} data-row-skip="">
           <Checkbox
+            touchTarget
             checked={isSelected}
             onChange={() => onToggleSelect(item.id)}
             className="w-4 h-4 text-accent-600 focus:ring-accent-500"

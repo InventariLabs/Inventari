@@ -49,7 +49,7 @@ const buttonVariants = cva(
         link: "text-on-primary underline-offset-4 hover:underline",
       },
       size: {
-        // 44px touch targets below `md:`; desktop keeps its density. Font size
+        // 44px for a finger; the `md:` step is a mouse's density. Font size
         // and padding still separate the sizes — only the touch height is
         // shared, because a thumb is the same size whichever button it lands on.
         default: "h-11 px-4 text-sm gap-2 rounded-lg md:h-10",

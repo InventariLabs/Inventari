@@ -972,7 +972,7 @@ function GroupTableBody({
             type="button"
             data-testid={`register-group-${group.key}`}
             onClick={toggleOpen}
-            className="flex items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex items-center gap-3 rounded touch:-my-2 touch:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-expanded={open}
           >
             {open ? (
@@ -1380,7 +1380,7 @@ export default function DocumentRegisterPage() {
                   className={cn(
                     // One control height with the date fields beside them on
                     // a desktop, where `sm` alone is a 32 px chip.
-                    "shrink-0 px-2.5 md:h-10 rounded-md font-medium transition-colors",
+                    "shrink-0 px-2.5 md:h-10 touch:min-w-11 rounded-md font-medium transition-colors",
                     typeFilter === t_opt && "border border-primary-600",
                   )}
                 >

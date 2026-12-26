@@ -20,7 +20,7 @@ beforeAll(async () => {
       ...loadConfig(resolve(process.cwd(), "tailwind.config.js")),
       content: [
         {
-          raw: '<p class="hover:underline group-hover:opacity-100 hoverable:md:opacity-0">',
+          raw: '<p class="hover:underline group-hover:opacity-100 hoverable:md:opacity-0 touch:py-0">',
         },
       ],
     }),
@@ -86,6 +86,42 @@ describe("styles on a touch screen", () => {
     const [rule] = rules((r) => r.selector.includes(".hoverable\\:md"));
 
     expect(mediaOf(rule)).toContain(HOVER);
+  });
+
+  it("keeps a 44px control at 44px under a finger, whatever the width", () => {
+    const height = rules((r) => r.selector.includes(':is([class~="h-11"]'));
+    const width = rules((r) => r.selector.includes('[class~="w-11"]'));
+
+    expect(height.map(mediaOf)).toEqual([["(pointer: coarse)"]]);
+    expect(width.map(mediaOf)).toEqual([["(pointer: coarse)"]]);
+    expect(height[0].toString()).toContain("min-height: 2.75rem");
+    expect(width[0].toString()).toContain("min-width: 2.75rem");
+    // A button takes the width only as an icon alone. With a label it would
+    // lose the automatic minimum, and a tight row would cut the label.
+    expect(width[0].selector.match(/button\S*/g)).toEqual([
+      'button[class~="h-11"][aria-label]:has(>',
+    ]);
+    // `:root` in front outranks the `md:` step for a mouse.
+    for (const floor of [...height, ...width])
+      expect(floor.selector).toMatch(/^:root\s/);
+  });
+
+  it("holds a table row at the height of the square around its box", () => {
+    const [rule, ...others] = rules((r) =>
+      r.selector.includes('> label > input[type="checkbox"]'),
+    );
+
+    expect(others).toEqual([]);
+    expect(mediaOf(rule)).toEqual(["(pointer: coarse)"]);
+    expect(rule.selector).toContain(":is(td, th):has(");
+    expect(rule.toString()).toContain("height: 2.75rem");
+  });
+
+  it("adjusts the room around such a control for a finger alone", () => {
+    const [rule] = rules((r) => r.selector.includes(".touch\\:py-0"));
+
+    expect(mediaOf(rule)).toEqual(["(pointer: coarse)"]);
+    expect(rule.selector).toMatch(/^:root /);
   });
 
   it("leaves zooming the page to the reader", () => {

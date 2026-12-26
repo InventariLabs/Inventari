@@ -30,7 +30,7 @@ export function CardLink({
     <Link
       to={to}
       className={cn(
-        // min-h-11 below `md`: a 16px-high text link is a miss on a phone.
+        // min-h-11 for a finger: a 16px-high text link is a miss.
         "inline-flex min-h-11 shrink-0 items-center gap-1 font-medium text-on-primary hover:underline md:min-h-0",
         className,
       )}

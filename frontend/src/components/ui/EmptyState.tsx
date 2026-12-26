@@ -176,7 +176,7 @@ export function EmptyStateAction({
 }) {
   const classes = cn(
     "inline-flex items-center justify-center gap-2 font-medium transition-all duration-200 active:scale-[0.98] select-none",
-    "h-9 px-4 text-sm rounded-lg",
+    "h-9 px-4 text-sm rounded-lg touch:min-h-11",
     variant === "outline"
       ? "border border-border bg-surface-card hover:bg-surface-raised text-on-secondary"
       : "bg-primary-700 dark:bg-primary-800 text-white hover:bg-primary-800 dark:hover:bg-primary-900 shadow-sm",

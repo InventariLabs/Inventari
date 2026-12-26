@@ -172,14 +172,17 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
         <nav
           aria-label={t("navigation.moduleNavigation")}
           onClickCapture={guardClick}
-          className="hidden md:block px-3 lg:px-4 2xl:px-6 3xl:px-8 -mx-3 lg:-mx-4 2xl:-mx-6 3xl:-mx-8 -mt-3 lg:-mt-4 2xl:-mt-6 3xl:-mt-8 mb-4 md:mb-6 border-t border-b border-border bg-surface-card sticky top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))] z-[var(--z-module-nav)] h-11"
+          className="hidden md:block px-3 lg:px-4 2xl:px-6 3xl:px-8 -mx-3 lg:-mx-4 2xl:-mx-6 3xl:-mx-8 -mt-3 lg:-mt-4 2xl:-mt-6 3xl:-mt-8 mb-4 md:mb-6 border-t border-b border-border touch:border-y-0 touch:shadow-[inset_0_1px_rgb(var(--border-default)),inset_0_-1px_rgb(var(--border-default))] bg-surface-card sticky top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))] z-[var(--z-module-nav)] h-11"
         >
           {/* The scroller is the inner row, not the bar: the bar's own borders
               run the full width of the page and a mask would fade them at the
-              edges. Six tabs already overflow a 768px viewport. */}
+              edges. Six tabs already overflow a 768px viewport.
+              Under a finger the links take the bar's whole 44px, so its two
+              lines are drawn as a shadow and the row is taller than the bar by
+              the padding of its own track. */}
           <ScrollRow
-            containerClassName="h-full"
-            className="flex items-center gap-0.5 h-full"
+            containerClassName="h-full touch:flow-root"
+            className="flex items-center gap-0.5 h-full touch:h-[calc(100%+0.5rem)]"
           >
             {desktopItems.map((item) => {
               const active = isActive(item.path);
@@ -190,7 +193,7 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
                   key={item.path}
                   to={item.path}
                   className={cn(
-                    "flex shrink-0 items-center gap-2 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px",
+                    "flex shrink-0 items-center gap-2 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px touch:mb-0 touch:min-h-11",
                     // The underline and the weight carry "active"; the label
                     // stays on the neutral text token, because `primary-*` is
                     // repainted per product profile and a brand-on-surface pair

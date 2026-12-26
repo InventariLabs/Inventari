@@ -90,7 +90,7 @@ export function CategoryField({
           type="button"
           variant="ghost"
           onClick={() => onConfigureCategoryFields(selectedCategory.id)}
-          className="w-full h-9 rounded-lg border border-border text-on-muted hover:text-primary-600 hover:border-primary-200 gap-2 text-xs"
+          className="w-full h-9 touch:min-h-11 rounded-lg border border-border text-on-muted hover:text-primary-600 hover:border-primary-200 gap-2 text-xs"
           data-testid="configure-category-fields"
         >
           <Settings2 size={14} />
@@ -103,7 +103,7 @@ export function CategoryField({
           type="button"
           variant="ghost"
           onClick={onAddCategory}
-          className="w-full h-9 rounded-lg border border-dashed border-border text-on-muted hover:text-primary-600 hover:border-primary-200 gap-2 text-xs"
+          className="w-full h-9 touch:min-h-11 rounded-lg border border-dashed border-border text-on-muted hover:text-primary-600 hover:border-primary-200 gap-2 text-xs"
         >
           <Plus size={14} />
           {t("categories:addCategory", {

@@ -28,7 +28,7 @@ export default function FieldBuilderHeader({
       // stated minus 2px because the border belongs to the wrapper around this
       // button, not to the button: the box the eye compares is the outer one.
       // It stays a min-height — a subtitle makes the row genuinely two lines.
-      className="flex w-full items-center justify-between gap-3 min-h-[calc(2.75rem-2px)] md:min-h-[calc(2.5rem-2px)] px-3 py-1.5 text-left hover:bg-surface-raised/50 transition-colors rounded-lg"
+      className="flex w-full items-center justify-between gap-3 min-h-[calc(2.75rem-2px)] md:min-h-[calc(2.5rem-2px)] touch:min-h-[calc(2.75rem-2px)] px-3 py-1.5 text-left hover:bg-surface-raised/50 transition-colors rounded-lg"
     >
       <div className="flex items-center gap-2">
         <div

@@ -79,7 +79,7 @@ export function useCountingHeader({
                 variant: "outline",
                 destructive: true,
                 className:
-                  "px-4 py-2 border-red-200 text-red-600 hover:bg-red-50",
+                  "min-h-11 px-4 py-2 md:min-h-0 border-red-200 text-red-600 hover:bg-red-50",
                 testId: "stock-take-cancel-btn",
                 onSelect: onCancel,
               },
@@ -91,7 +91,7 @@ export function useCountingHeader({
                 icon: <CheckCircle size={18} aria-hidden="true" />,
                 role: "next",
                 variant: "primary",
-                className: "px-4 py-2",
+                className: "min-h-11 px-4 py-2 md:min-h-0",
                 // Held back while finishing runs and while a saved count
                 // is still on its way.
                 disabled: isCompleting || hasSaveErrors,

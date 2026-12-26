@@ -96,7 +96,7 @@ export function GettingStarted({
                   key={step.ctaLabel}
                   href={step.ctaTo}
                   data-testid={testId}
-                  className="inline-flex items-center justify-center h-10 px-4 rounded-lg border border-border text-sm font-medium text-on hover:bg-surface-muted"
+                  className="inline-flex items-center justify-center h-10 touch:min-h-11 px-4 rounded-lg border border-border text-sm font-medium text-on hover:bg-surface-muted"
                 >
                   {step.ctaLabel}
                 </a>

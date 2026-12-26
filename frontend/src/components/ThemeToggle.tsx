@@ -95,7 +95,7 @@ export function ThemeToggle() {
                   onClick={() => handleSelect(option)}
                   variant="ghost"
                   size="contentSm"
-                  className={`w-full px-4 py-2.5 justify-between text-sm ${
+                  className={`w-full px-4 py-2.5 touch:min-h-11 justify-between text-sm ${
                     isActive
                       ? "bg-primary-50 hover:bg-primary-50 text-primary-700 font-semibold"
                       : "text-on-secondary hover:bg-surface"

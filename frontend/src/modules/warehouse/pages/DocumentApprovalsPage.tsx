@@ -334,7 +334,7 @@ function ApprovalRequestCard({
             <div className="flex flex-wrap items-center gap-2">
               {/* The label is the 44 px target on a phone; the box inside
                   stays 16 px. */}
-              <label className="-m-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center sm:m-0 sm:h-auto sm:w-auto">
+              <label className="-m-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center sm:m-0 sm:h-auto sm:w-auto touch:-m-3">
                 <input
                   type="checkbox"
                   checked={selected}

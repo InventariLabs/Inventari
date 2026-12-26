@@ -539,7 +539,7 @@ function RelatedScreens({
     >
       <Link
         to="/warehouse/scan"
-        className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-card px-3 py-2 text-sm font-medium text-on-secondary hover:bg-surface-raised"
+        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface-card px-3 py-2 text-sm font-medium text-on-secondary hover:bg-surface-raised md:min-h-0"
       >
         <Camera size={16} aria-hidden="true" />
         {t("todo.elsewhere.scan")}
@@ -547,7 +547,7 @@ function RelatedScreens({
       <Link
         to="/inventory/stock"
         state={{ backTo: "/warehouse/todo" }}
-        className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-card px-3 py-2 text-sm font-medium text-on-secondary hover:bg-surface-raised"
+        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface-card px-3 py-2 text-sm font-medium text-on-secondary hover:bg-surface-raised md:min-h-0"
       >
         <Boxes size={16} aria-hidden="true" />
         {t("todo.elsewhere.stock")}
@@ -556,7 +556,7 @@ function RelatedScreens({
         <Link
           to="/inventory/stock-takes"
           state={{ backTo: "/warehouse/todo" }}
-          className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-card px-3 py-2 text-sm font-medium text-on-secondary hover:bg-surface-raised"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface-card px-3 py-2 text-sm font-medium text-on-secondary hover:bg-surface-raised md:min-h-0"
         >
           <ClipboardCheck size={16} aria-hidden="true" />
           {t("todo.elsewhere.stockTakes")}

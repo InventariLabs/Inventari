@@ -110,6 +110,35 @@ under each release's tag:
 - In Sales, goods made to order are recorded as made and handed over in one step.
 - A product import says which quantities it will overwrite before it writes them,
   and the history names the file they came from.
+- On a tablet and on a phone held sideways, buttons, fields, tabs, filters, the
+  module's navigation and the boxes to tick are at least 44 px to press, as on
+  a phone held upright. They used to shrink to the size made for a mouse as
+  soon as the screen was wide enough. The layout stays that of the wider
+  screen, the two bars at the top are no taller, and with a mouse nothing
+  changes; a table row with a box to tick is a few pixels taller under a
+  finger where it was shorter than 44 px. On a narrow tablet the scan field
+  of the receiving screen moves to a line of its own instead of being
+  squeezed under the buttons beside it. For a module: `h-11 md:h-10` gives this without anything else, and
+  the `touch:` variant sets what such a control needs around it under a finger.
+- **Mark as paid** on a sales order records everything still missing in one
+  press, as a payment dated today, whether or not the goods have left. **Record
+  a payment** stays for an advance or a part and no longer asks for the method;
+  payments recorded with one still show it.
+- The customer's page behind an Order link says **Paid** once your records have
+  the order as paid in full, and otherwise says nothing about money beyond the
+  order's value and its lines: no amount owed, due day, amount paid or balance
+  to return.
+- A product import says which stock it will overwrite. In **Overwrite** mode,
+  still the default, a file that would change the quantity of anything already
+  here lists the changes before it is imported: product, place, the number now
+  and after. A row that leaves the quantity as it is is not listed.
+- The logs name an import and its file. What an import added or changed reads
+  **Import from** the file in the history, an overwritten quantity is a
+  movement with the source **Import** instead of **Correction** alone, and the
+  audit log gets one entry per import with its mode and counts. This covers
+  product sheets, Grocy databases and equipment sheets. Earlier entries stay as
+  they were. For a script reading the movements: such a row now carries
+  `reference_type` `import` with `reason` `correction`.
 - From a tablet up, the warehouse list **To do** lines up. Its rows stand in one
   frame with thin lines between them, everyone's name starts at the same place,
   and the step buttons share one width and are outlined. The person is chosen

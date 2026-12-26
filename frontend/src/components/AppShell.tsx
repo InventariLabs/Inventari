@@ -429,7 +429,7 @@ export default function AppShell() {
             onClick={() => setCmdOpen(true)}
             variant="outline"
             size="sm"
-            className="hidden sm:flex bg-transparent text-sm text-on-muted"
+            className="hidden sm:flex touch:min-w-11 bg-transparent text-sm text-on-muted"
             aria-keyshortcuts="Control+K Meta+K"
           >
             <Search size={15} />
@@ -468,7 +468,7 @@ export default function AppShell() {
           <Link
             to="/settings"
             className={cn(
-              "hidden sm:flex p-2 rounded-lg transition-colors",
+              "hidden sm:flex min-h-11 min-w-11 items-center justify-center p-2 rounded-lg transition-colors md:min-h-0 md:min-w-0",
               // `primary-50` is already a dark tint under `.dark`; the icon
               // keeps `primary-600`, which clears the 3:1 graphics threshold in
               // both themes, unlike the `primary-400` step the override used

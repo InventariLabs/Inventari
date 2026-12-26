@@ -269,7 +269,7 @@ export function CollectionsSidebar({
           variant="ghost"
           onClick={() => onSelect(null)}
           className={cn(
-            "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm w-full justify-start font-normal",
+            "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm w-full justify-start font-normal touch:min-h-11",
             activeCollectionId === null
               ? "bg-surface-raised text-on font-medium"
               : "text-on-secondary hover:bg-surface-raised hover:text-on",
@@ -298,7 +298,7 @@ export function CollectionsSidebar({
             type="button"
             variant="ghost"
             onClick={manager.openCreate}
-            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm w-full justify-start font-normal text-on-secondary hover:bg-surface-raised hover:text-on"
+            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm w-full justify-start font-normal touch:min-h-11 text-on-secondary hover:bg-surface-raised hover:text-on"
           >
             <Plus size={16} className="text-on-muted" />
             <span>{t("recipes:collections.new_collection")}</span>
@@ -489,7 +489,7 @@ function CollectionNode({
       <div
         ref={setNodeRef}
         className={cn(
-          "group flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition-colors cursor-pointer",
+          "group flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm touch:min-h-11 transition-colors cursor-pointer",
           highlighted && "bg-primary-50 ring-1 ring-primary-400",
           activeCollectionId === collection.id
             ? "bg-surface-raised text-on font-medium"

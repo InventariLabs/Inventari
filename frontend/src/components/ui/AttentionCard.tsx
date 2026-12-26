@@ -527,7 +527,7 @@ function AttentionRow({ item }: { item: AttentionItem }) {
           to={item.href}
           // A unit's title is its name and its serial, the part that tells two
           // of a kind apart: it wraps inside its column and is never cut.
-          className="block min-w-0 break-words text-sm font-semibold text-on hover:underline py-3 md:py-1"
+          className="block min-w-0 break-words text-sm font-semibold text-on hover:underline py-3 md:py-1 touch:py-3"
         >
           {item.title}
         </Link>

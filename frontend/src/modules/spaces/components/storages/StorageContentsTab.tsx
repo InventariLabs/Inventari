@@ -183,6 +183,7 @@ export function StorageContentsTab({
                           onClick={(event) => event.stopPropagation()}
                         >
                           <Checkbox
+                            touchTarget
                             aria-label={t("locations:contents.selectRow", {
                               name: row.name,
                             })}

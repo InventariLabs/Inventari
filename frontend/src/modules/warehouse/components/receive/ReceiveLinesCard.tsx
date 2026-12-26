@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ClipboardPaste } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { cn } from "@/lib/utils";
 import type { RegisterBeforeSubmit } from "@/lib/moduleRegistry";
 import type { PutawayPreviewLine } from "@/modules/warehouse/api/putaway";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
@@ -116,7 +117,14 @@ export function ReceiveLinesCard({
       )}
 
       <div className="relative overflow-x-auto">
-        <table className="w-full min-w-[64rem] border-collapse">
+        {/* An empty list needs no columns' width, which would cut its
+            sentence off on a tablet. */}
+        <table
+          className={cn(
+            "w-full border-collapse",
+            lines.length > 0 && "min-w-[64rem]",
+          )}
+        >
           <thead>
             <tr className="whitespace-nowrap text-left text-xs text-on-secondary">
               <th scope="col" className="w-full px-4 py-2 font-medium">

@@ -219,6 +219,7 @@ export default memo(function ItemTable({
             {canWrite && (
               <Th className={headerCellClass}>
                 <Checkbox
+                  touchTarget
                   checked={allSelected}
                   onChange={() =>
                     onSelectAll(allSelected ? [] : items.map((i) => i.id))

@@ -123,7 +123,7 @@ export function ModuleSwitcher({
                 onClick={() => setOpen(false)}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-2.5 px-4 py-2 text-sm transition-colors",
+                  "flex items-center gap-2.5 px-4 py-2 touch:min-h-11 text-sm transition-colors",
                   isActive
                     ? "bg-primary-50 text-on font-semibold"
                     : "text-on-secondary hover:bg-surface-raised",
@@ -143,7 +143,7 @@ export function ModuleSwitcher({
               to={isAdmin ? "/settings/my-modules" : "/launcher"}
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2 text-sm text-on-secondary hover:bg-surface-raised transition-colors"
+              className="flex items-center gap-2.5 px-4 py-2 touch:min-h-11 text-sm text-on-secondary hover:bg-surface-raised transition-colors"
             >
               <LayoutGrid size={15} className="shrink-0" />
               {isAdmin

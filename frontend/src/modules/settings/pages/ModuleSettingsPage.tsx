@@ -88,7 +88,7 @@ export default function ModuleSettingsPage({
   const storeLink = (
     <Link
       to="/apps"
-      className="inline-flex items-center justify-center h-10 px-4 rounded-lg bg-primary-700 dark:bg-primary-800 text-white text-sm font-medium hover:bg-primary-800 dark:hover:bg-primary-900"
+      className="inline-flex items-center justify-center h-10 touch:min-h-11 px-4 rounded-lg bg-primary-700 dark:bg-primary-800 text-white text-sm font-medium hover:bg-primary-800 dark:hover:bg-primary-900"
     >
       {t("settings.modules.openAppStore", "Open Modules")}
     </Link>
