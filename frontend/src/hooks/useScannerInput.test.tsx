@@ -571,6 +571,34 @@ describe("useScannerInput", () => {
     });
   });
 
+  it("times a burst by when its keys were pressed, however late the page takes them", () => {
+    // A slow render between two queued keys holds the second one back.
+    const onScan = vi.fn();
+    const { getByLabelText } = render(<QuantityField />);
+    const field = getByLabelText("quantity") as HTMLInputElement;
+    renderHook(() => useScannerInput(onScan));
+    insert(field, "1");
+    const keys = [..."5901234123457", "Enter"].map((key) => {
+      vi.advanceTimersByTime(5);
+      return new KeyboardEvent("keydown", {
+        key,
+        bubbles: true,
+        cancelable: true,
+      });
+    });
+
+    for (const down of keys) {
+      vi.advanceTimersByTime(80);
+      act(() => {
+        field.dispatchEvent(down);
+      });
+      if (down.key !== "Enter") insert(field, down.key);
+    }
+
+    expect(onScan).toHaveBeenCalledExactlyOnceWith("5901234123457");
+    expect(field.value).toBe("1");
+  });
+
   it("keeps the separator a scanner types as Ctrl+] inside its code", () => {
     const onScan = vi.fn();
     renderHook(() => useScannerInput(onScan));
