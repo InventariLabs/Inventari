@@ -9,6 +9,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { withModules } from "@/test/moduleList";
+import { mockPhoneViewport } from "@/test/viewport";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import {
   PageHeaderContext,
@@ -159,4 +160,25 @@ describe("AuditCampaignsPage", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
   });
+
+  it.each([
+    ["a wide screen", false, "New attestation"],
+    ["a phone", true, "Add"],
+  ])(
+    "names the header's button in the empty list on %s",
+    async (_screen, phone, button) => {
+      if (phone) mockPhoneViewport();
+      server.use(
+        http.get("/api/v1/equipment/campaigns", () =>
+          HttpResponse.json(onePage([])),
+        ),
+      );
+      renderPage();
+
+      expect(
+        await screen.findByText(new RegExp(`Start with “${button}” above`)),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: button })).toBeInTheDocument();
+    },
+  );
 });

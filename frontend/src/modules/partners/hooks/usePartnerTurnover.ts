@@ -9,7 +9,7 @@ import type { Partner } from "@/types";
  * `turnover_currency`), documents that carry no value (a total of zero with
  * no currency — nothing to show, and `formatMoney` would print a zero with a
  * "?" meaning "currency unknown"), and a mix of currencies (no total at all).
- * Null stands for nothing to show: a column prints a dash, a row leaves it out.
+ * Null stands for nothing to show: a column or a tile prints a dash, a row leaves it out.
  */
 export function usePartnerTurnover() {
   const { t, i18n } = useTranslation("partners");

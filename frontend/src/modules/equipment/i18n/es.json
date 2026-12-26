@@ -831,7 +831,7 @@
     "load_failed_desc": "El servidor no respondió a la solicitud de esta atestación.",
     "cancel": "Anular",
     "noEmailWarning": "Esta organización no envía correos, así que nadie recibirá la solicitud. Tras lanzarla, copia el enlace de cada persona desde la página de la atestación y entrégaselo.",
-    "emptyDescription": "Una certificación pide al titular de un activo que confirme en una página compartida que todavía lo tiene — con un plazo y un recordatorio antes de que venza. Empiece con «Nueva certificación» arriba: crea un borrador y, al lanzarla, el titular recibe un enlace para confirmar o informar de un problema; donde no hay correo electrónico, el enlace se entrega en mano.",
+    "emptyDescription": "Una certificación pide al titular de un activo que confirme en una página compartida que todavía lo tiene — con un plazo y un recordatorio antes de que venza. Empiece con «{{action}}» arriba: crea un borrador y, al lanzarla, el titular recibe un enlace para confirmar o informar de un problema; donde no hay correo electrónico, el enlace se entrega en mano.",
     "emptyDescriptionViewer": "Una certificación pide al titular de un activo que confirme en una página compartida que todavía lo tiene — con un plazo y un recordatorio antes de que venza. Iniciarla queda reservado a cuentas con permiso de escritura en esta página; el titular recibirá después un enlace para confirmar o informar de un problema.",
     "reminders": {
       "sent_one": "{{count}} recordatorio enviado",
