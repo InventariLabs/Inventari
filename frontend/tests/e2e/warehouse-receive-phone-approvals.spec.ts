@@ -638,6 +638,10 @@ test.describe("Receiving on a phone", () => {
 
     // The beans were planned for the delivery's shelf, which nobody has
     // confirmed yet: the card asks for it, and the rice's shelf is no answer.
+    // The rice's card can ask too, until its count lands: name the card.
+    await expect(
+      dialog.getByRole("region", { name: d.beans.name }),
+    ).toBeVisible();
     await expect(
       dialog.getByText("Scan the location to confirm"),
     ).toBeVisible();

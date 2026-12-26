@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -492,6 +492,25 @@ function putAway(
   };
 }
 
+/** A gate the screen holds shut itself: `opened` resolves at once unless
+ *  `hold` was called and `release` not yet. */
+function useHold() {
+  const [held, setHeld] = useState(false);
+  const gate = useRef({ opened: Promise.resolve(), open: () => {} });
+  const hold = useCallback(() => {
+    gate.current.opened = new Promise<void>((resolve) => {
+      gate.current.open = resolve;
+    });
+    setHeld(true);
+  }, []);
+  const release = useCallback(() => {
+    gate.current.open();
+    setHeld(false);
+  }, []);
+  const opened = useCallback(() => gate.current.opened, []);
+  return { held, hold, release, opened };
+}
+
 export default function WmsReceivingView({
   documentId,
   documentStatus,
@@ -731,10 +750,19 @@ export default function WmsReceivingView({
   const pendingShelfAsked = useRef<string | null>(null);
   const pendingActions = useRef({ handleScan, handleShortReceiveConfirm });
   pendingActions.current = { handleScan, handleShortReceiveConfirm };
+  // The label and the count go in two requests, and a label the worker reads
+  // between them gets the count refused: the phone waits until it has landed.
+  const {
+    held: firstCountHeld,
+    hold: holdForFirstCount,
+    release: releaseFirstCount,
+    opened: firstCountLanded,
+  } = useHold();
   useEffect(() => {
     if (state.phase !== "active" || !state.session) return;
     if (pendingFirstCount.current === undefined) {
       pendingFirstCount.current = takePendingFirstCount(documentId);
+      if (pendingFirstCount.current) holdForFirstCount();
     }
     const action = pendingFirstCount.current;
     if (!action) return;
@@ -746,23 +774,42 @@ export default function WmsReceivingView({
       const askedKey = `${action.lineIndex}:${action.shelfCode}`;
       if (pendingShelfAsked.current !== askedKey) {
         pendingShelfAsked.current = askedKey;
-        void pendingActions.current.handleScan(action.shelfCode, 1);
+        void pendingActions.current
+          .handleScan(action.shelfCode, 1)
+          .then((answer) => {
+            // Refused or unsent: only the worker's own scan can confirm it.
+            if (
+              answer?.status !== "shelf_confirmed" ||
+              answer.shelf_id !== action.shelfId
+            ) {
+              releaseFirstCount();
+            }
+          });
       }
       return;
     }
     const line = state.lines[action.lineIndex];
-    if (!line) return;
+    if (!line) return releaseFirstCount();
     pendingFirstCount.current = null;
-    void pendingActions.current.handleShortReceiveConfirm(
-      line.id,
-      action.quantity,
-      action.code,
-      action.reason,
-      action.replaceScans,
-      action.heldQuantity,
-      action.tracking,
-    );
-  }, [state.phase, state.session, state.lines, documentId]);
+    void pendingActions.current
+      .handleShortReceiveConfirm(
+        line.id,
+        action.quantity,
+        action.code,
+        action.reason,
+        action.replaceScans,
+        action.heldQuantity,
+        action.tracking,
+      )
+      .finally(releaseFirstCount);
+  }, [
+    state.phase,
+    state.session,
+    state.lines,
+    documentId,
+    holdForFirstCount,
+    releaseFirstCount,
+  ]);
 
   // The whole line in one tap: the number is the document's own expectation,
   // and no discrepancy code travels with it — a full receive carries none.
@@ -904,12 +951,15 @@ export default function WmsReceivingView({
           documentId={documentId}
           session={state.session!}
           lines={state.lines}
-          isLoading={isLoading}
+          isLoading={isLoading || firstCountHeld}
           error={sessionError}
           locations={shelves.choices}
           targetChangePending={shelves.pending}
           onTargetChange={shelves.aim}
-          onScan={(barcode) => handleScan(barcode, 1)}
+          onScan={async (barcode) => {
+            await firstCountLanded();
+            return pendingActions.current.handleScan(barcode, 1);
+          }}
           // The count on the card is the line's total, so a number below
           // what was scanned of it replaces the scans: the worker set it.
           onConfirm={(line, qty, tracking, answer) =>
