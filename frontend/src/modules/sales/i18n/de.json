@@ -79,6 +79,8 @@
     "nothingYet": "Noch keine Aufträge",
     "nothingYetHint": "Schreiben Sie den ersten Auftrag oder das erste Angebot oder lesen Sie Aufträge aus einer Tabelle ein.",
     "nothingYetHintReadOnly": "Aufträge und Angebote erscheinen hier, sobald Ihr Team sie schreibt.",
+    "nothingWaits": "Gerade ist nichts zu erledigen",
+    "nothingWaitsHint": "Alle Aufträge und Angebote finden Sie unter Aufträge.",
     "todo": "Zu erledigen",
     "todoHint": "Was auf eine Person wartet, das Dringendste zuerst.",
     "filter": "Anzeigen",

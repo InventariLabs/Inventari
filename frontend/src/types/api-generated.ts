@@ -33589,6 +33589,8 @@ export interface components {
         /** StartOut */
         StartOut: {
             counts: components["schemas"]["StartCounts"];
+            /** Has Orders */
+            has_orders: boolean;
             /** Todo */
             todo: components["schemas"]["StartTodo"][];
             /** Owed */

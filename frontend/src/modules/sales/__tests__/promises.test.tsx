@@ -524,6 +524,52 @@ describe("a line with nothing on its way and no run to plan", () => {
   });
 });
 
+describe("a line whose goods are on the shelf", () => {
+  const renderLine = (goods_available: string) => {
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          can_order_from_supplier: true,
+          lines: [
+            {
+              ...line,
+              quantity_reserved: "0.000",
+              reserve_state: "none",
+              goods_available,
+            },
+          ],
+        }),
+      ),
+    );
+    withModules("sales", "warehouse", "purchase_orders");
+    signInWith(["sales:read", "sales:write", "purchase_orders:write"]);
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+  };
+
+  it("asks for no source and no supplier when all of them are there", async () => {
+    renderLine("30.000");
+
+    expect(await screen.findByText("In stock")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Find a source|supplier/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("asks only for the part the shelf lacks", async () => {
+    renderLine("12.000");
+
+    expect(
+      await screen.findByRole("button", { name: "Find a source for 18" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Order 18 from a supplier")).toBeInTheDocument();
+  });
+});
+
 describe("a line whose goods issue was sent back", () => {
   it("keeps its promise but shows no waiting badge or source button", async () => {
     server.use(

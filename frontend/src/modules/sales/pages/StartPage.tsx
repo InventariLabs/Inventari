@@ -178,11 +178,15 @@ function StartBody({
       {nothingAtAll ? (
         <EmptyState
           icon={ClipboardList}
-          title={t("start.nothingYet")}
+          title={
+            data.has_orders ? t("start.nothingWaits") : t("start.nothingYet")
+          }
           description={
-            canWrite
-              ? t("start.nothingYetHint")
-              : t("start.nothingYetHintReadOnly")
+            data.has_orders
+              ? t("start.nothingWaitsHint")
+              : canWrite
+                ? t("start.nothingYetHint")
+                : t("start.nothingYetHintReadOnly")
           }
         />
       ) : null}

@@ -60,8 +60,8 @@ export function KeepPrice({
     <div className="col-span-full md:py-2">
       <Button
         variant="outline"
-        size="sm"
-        className="max-w-full"
+        size="contentSm"
+        className="min-h-11 max-w-full py-1.5 text-left whitespace-normal [overflow-wrap:anywhere] md:min-h-8"
         disabled={save.isPending}
         onClick={() =>
           save.mutate(
@@ -70,9 +70,7 @@ export function KeepPrice({
           )
         }
       >
-        <span className="truncate">
-          {t("lines.keepPrice", { price: money(price), name: product.name })}
-        </span>
+        {t("lines.keepPrice", { price: money(price), name: product.name })}
       </Button>
     </div>
   );

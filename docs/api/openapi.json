@@ -108463,6 +108463,10 @@
           "counts": {
             "$ref": "#/components/schemas/StartCounts"
           },
+          "has_orders": {
+            "type": "boolean",
+            "title": "Has Orders"
+          },
           "todo": {
             "items": {
               "$ref": "#/components/schemas/StartTodo"
@@ -108488,6 +108492,7 @@
         "type": "object",
         "required": [
           "counts",
+          "has_orders",
           "todo",
           "owed"
         ],

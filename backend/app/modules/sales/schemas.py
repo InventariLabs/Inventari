@@ -925,6 +925,8 @@ class StartOwed(BaseModel):
 
 class StartOut(BaseModel):
     counts: StartCounts
+    #: Any order or offer was ever written, whatever its state now.
+    has_orders: bool
     todo: list[StartTodo]
     owed: list[StartOwed]
     #: Standing orders whose last due order needs a person.

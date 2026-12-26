@@ -477,6 +477,29 @@ describe("the start screen", () => {
   });
 });
 
+describe("the start screen with every order done", () => {
+  it.each([
+    ["a writer", ["sales:read", "sales:write"]],
+    ["a reader", ["sales:read"]],
+  ])("does not tell %s that there are no orders", async (_who, permissions) => {
+    signInWith(permissions);
+    server.use(
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json({ ...start, todo: [], owed: [], has_orders: true }),
+      ),
+    );
+    renderPage(<StartPage />);
+
+    expect(
+      await screen.findByText("Nothing to do right now"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("All your orders and offers are under Orders."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No orders yet")).not.toBeInTheDocument();
+  });
+});
+
 describe("the start screen on a phone", () => {
   function serve(data: object) {
     mockPhoneViewport();

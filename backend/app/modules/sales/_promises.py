@@ -35,10 +35,12 @@ from app.core.public_api import core_api
 from ._journal import journal_order
 from ._orders import MODULE, load_order, touch
 from ._reserve import (
+    available_for,
     dispatch_location,
     dispatch_place,
     dispatch_shelves,
     line_document_quantities,
+    read_documents,
     reserve,
 )
 from ._shelf_life import expires_from
@@ -252,6 +254,30 @@ async def unpromised(
     return max(unreserved_now - awaited, ZERO)
 
 
+async def _short_of_shelf(
+    db: AsyncSession, org_id: UUID, order: SalesOrder, line: SalesOrderLine
+) -> Decimal:
+    """What the line waits for that the shelf cannot give it now either.
+
+    While a sent-back draft blocks reserving, the shelf gives nothing.
+    """
+
+    wanted = await unpromised(db, org_id, order, line)
+    documents = await read_documents(db, org_id, order)
+    if any(doc.blocks_reserving for doc in documents):
+        return wanted
+    reserved, _ = await line_document_quantities(db, org_id, order)
+    on_shelf = await available_for(
+        db,
+        org_id,
+        order,
+        line,
+        await dispatch_location(db, org_id, order),
+        reserved=reserved.get(line.id, ZERO),
+    )
+    return max(wanted - on_shelf, ZERO)
+
+
 async def add_promise(
     db: AsyncSession,
     org_id: UUID,
@@ -387,7 +413,7 @@ async def order_from_supplier(
 
     if order.status != 'CONFIRMED':
         raise ServiceRejectionError('sales_promise_needs_confirmed')
-    quantity = await unpromised(db, org_id, order, line)
+    quantity = await _short_of_shelf(db, org_id, order, line)
     template_id = line.product_template_id
     if not line.is_stock or template_id is None or quantity <= ZERO:
         raise ServiceRejectionError('sales_nothing_short', line=line.name)

@@ -79,6 +79,8 @@
     "nothingYet": "Nie ma jeszcze zamówień",
     "nothingYetHint": "Wpisz pierwsze zamówienie lub ofertę albo wczytaj zamówienia z arkusza.",
     "nothingYetHintReadOnly": "Zamówienia i oferty zapisane przez twój zespół pojawią się tutaj.",
+    "nothingWaits": "Teraz nie ma nic do zrobienia",
+    "nothingWaitsHint": "Wszystkie zamówienia i oferty znajdziesz w zakładce Zamówienia.",
     "todo": "Do zrobienia",
     "todoHint": "To, co czeka na człowieka, najpilniejsze pierwsze.",
     "filter": "Pokaż",
