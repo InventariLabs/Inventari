@@ -80,7 +80,8 @@ export function PhoneListTop({
     );
   }
   return (
-    <div className="space-y-2">
+    // The arrow at the end of the chips reaches 6px above them.
+    <div className="space-y-2.5">
       {search && (
         <div className="flex">
           <SearchField
@@ -119,7 +120,8 @@ function FilterSheetButton({
         aria-expanded={open}
         data-testid="list-filters"
         className={cn(
-          "hit-y flex h-control w-control shrink-0 items-center justify-center border transition-colors",
+          // The target runs on into the page margin, which holds nothing else.
+          "hit-y after:-right-2.5 flex h-control w-control shrink-0 items-center justify-center border transition-colors",
           joined ? "rounded-r-lg border-l-0" : "rounded-lg",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
           activeCount > 0

@@ -248,7 +248,7 @@
   }
 
   /* A finger's room around a control drawn smaller than 44px: 4px above and
-     below it, which nobody sees. Two controls 8px apart each take half of the
+     below it, a border's width less where it has one, which nobody sees. Two controls 8px apart each take half of the
      gap, so their targets meet and never overlap; a pair that stands closer
      drops it with `max-md:after:hidden`. */
   @media (max-width: 767.98px) {

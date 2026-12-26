@@ -430,7 +430,7 @@ export function ListControlBar({
   ].some(Boolean);
 
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className={cn("space-y-2 max-md:space-y-2.5", className)}>
       {hasRow1 && (
         // Bottoms, not centres: a control with a visible label above it is
         // taller than the rest, and centred it would push its field down.

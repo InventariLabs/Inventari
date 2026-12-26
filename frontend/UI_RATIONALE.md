@@ -29,10 +29,25 @@ read by, Polish diacritics losing definition at 10px, and truncation eating whol
 
 ## §2.0 Who owns which class
 
-`h-auto` on `<Button size="sm">` (`h-11 … md:h-8`) beats `h-11` and leaves `md:h-8` standing: the
+`h-auto` on `<Button size="sm">` (`h-control-sm … md:h-8`) beats the first and leaves `md:h-8` standing: the
 button obeys below `md` and ignores the call site on every desktop. Nothing errors, nothing looks
 wrong in the diff, and a unit test asserting the className passes — which is why this exact shape
 shipped three times before a rule caught it.
+
+## §2.2 The drawn size and the target
+
+On a phone every control was drawn 44px high, because 44px is what a finger needs. That number is
+about the press, not the picture. A 12px word stood in a 44px block, the text beside it stayed at
+12 to 16px, and the controls looked too large and out of step with what they named. The products
+list showed six whole rows where nine fit.
+
+Making only the boxes smaller looks wrong the other way: large text in small frames.
+Text, icons and gaps move with the box, which is why the scale is one table and not a height.
+
+The target stays apart from it. WCAG 2.2 asks for 24px at level AA and 44px at level AAA, and the
+invisible area around a control brings a 36px one to 42–44px. A small one reaches 38–40px, because the
+next row of controls stands 8px away and a press between two overlapping targets goes to whichever
+is drawn last. An icon with no frame has nothing to draw smaller, so it keeps the whole 44px.
 
 ## §2.10 Form control geometry
 
