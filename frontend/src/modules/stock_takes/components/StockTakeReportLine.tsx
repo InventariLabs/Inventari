@@ -1,0 +1,182 @@
+import { useTranslation } from "react-i18next";
+import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
+import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { PhoneListRow } from "@/module-sdk";
+import { isOut } from "@/modules/stock_takes/countField";
+import type { StockTakeItem } from "@/modules/stock_takes/types/stock-takes";
+import type { TranslateFn } from "@/types/i18n";
+import { toAmount } from "@/utils/formatters";
+import StockTakeAway from "./StockTakeAway";
+
+interface Props {
+  item: StockTakeItem;
+  /** What tells this line from another of the same product. */
+  marks: string[];
+  /** The reason chosen for the difference, in words; empty without one. */
+  reason: string;
+}
+
+/** Every quantity on this page is an amount *of something* — the same unit
+ * the counting card showed when the number was typed, written the way the
+ * reader's language writes numbers. */
+function withUnit(
+  t: TranslateFn,
+  quantity: number | string | null | undefined,
+  unit: string | null,
+  rounding?: string | null,
+): string {
+  if (quantity == null) return "—";
+  return formatQuantityLocalized(t, quantity, unit, rounding) || "—";
+}
+
+/** Why the line's figures are what they are. */
+function ReportLineReasons({ item, reason }: Pick<Props, "item" | "reason">) {
+  const { t } = useTranslation(["stock_takes"]);
+  return (
+    <>
+      {/* Why the records and the count may part without a difference. */}
+      <StockTakeAway line={item} productName={item.item_name ?? ""} />
+      {/* Which rows were looked at twice, and whether the two looks agreed. A
+          recount that confirms the first number is the strongest thing a stock
+          take can say; one that does not is worth knowing before anybody
+          trusts the figure. */}
+      {(item.counts ?? []).length > 1 && (
+        <p className="text-xs text-on-secondary">
+          {(() => {
+            const passes = item.counts ?? [];
+            const first = passes[passes.length - 2].quantity;
+            const second = passes[passes.length - 1].quantity;
+            return t(
+              first === second
+                ? "report.countedTwiceAgreed"
+                : "report.countedTwiceDisagreed",
+              { first, second },
+            );
+          })()}
+        </p>
+      )}
+      {/* The count found the difference; this is the only place that says what
+          made it. */}
+      {(item.discrepancy_reason_code || item.notes) && (
+        <p className="text-xs text-on-secondary whitespace-pre-wrap">
+          {reason}
+          {item.discrepancy_reason ? ` — ${item.discrepancy_reason}` : ""}
+          {item.notes && (
+            <>
+              {item.discrepancy_reason_code || item.discrepancy_reason
+                ? " — "
+                : ""}
+              {item.notes}
+            </>
+          )}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** The size of the difference, or that nobody counted the line. */
+function ReportLineBadges({ item }: { item: StockTakeItem }) {
+  const { t } = useTranslation(["stock_takes"]);
+  const difference = toAmount(item.difference);
+  const tolerated = item.is_discrepancy === 0;
+  return (
+    <>
+      {difference != null && difference !== 0 && (
+        <Badge
+          // A difference the tolerance accepted is not a discrepancy: it asked
+          // for no explanation and got none, and the words say so. A surplus
+          // is not an error either: it reads as the Overstock figure does, a
+          // shortfall as Understock.
+          variant={tolerated || difference > 0 ? "info" : "warning"}
+          className="text-[10px] whitespace-nowrap"
+        >
+          {tolerated && `${t("report.withinTolerance")} `}
+          {difference > 0 ? "+" : ""}
+          {withUnit(
+            t,
+            difference,
+            item.uom_symbol?.trim() || null,
+            item.uom_rounding,
+          )}
+        </Badge>
+      )}
+      {/* Counted: — is easy to read past; this says what the dash is, in the
+          same words as the figure over the list. */}
+      {item.counted_quantity == null && !isOut(item) && (
+        <Badge variant="outline" className="text-[10px]">
+          {t("report.itemNotCounted")}
+        </Badge>
+      )}
+    </>
+  );
+}
+
+/** One line of the report on a wide screen. */
+export function ReportLineCard({ item, marks, reason }: Props) {
+  const { t } = useTranslation(["stock_takes"]);
+  return (
+    <Card className="p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+      <div className="flex-1 min-w-0">
+        <p className="font-medium text-on break-words">{item.item_name}</p>
+        {item.shelf_location && (
+          <p className="text-xs text-on-muted">
+            {t("report.location")}: {item.shelf_location}
+          </p>
+        )}
+        {marks.length > 0 && (
+          <p className="text-xs text-on-muted">{marks.join(" • ")}</p>
+        )}
+        <ReportLineReasons item={item} reason={reason} />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:shrink-0">
+        <span className="text-on-secondary whitespace-nowrap">
+          {t("item.expected")}:{" "}
+          <strong>
+            {withUnit(
+              t,
+              item.system_quantity,
+              item.uom_symbol?.trim() || null,
+              item.uom_rounding,
+            )}
+          </strong>
+        </span>
+        <span className="text-on-secondary whitespace-nowrap">
+          {t("item.counted")}:{" "}
+          <strong>
+            {withUnit(
+              t,
+              item.counted_quantity,
+              item.uom_symbol?.trim() || null,
+              item.uom_rounding,
+            )}
+          </strong>
+        </span>
+        <ReportLineBadges item={item} />
+      </div>
+    </Card>
+  );
+}
+
+/** The same line on a phone: what was counted, over what was expected. */
+export function ReportLineRow({ item, marks, reason }: Props) {
+  const { t } = useTranslation(["stock_takes"]);
+  const amount = (quantity: number | string | null | undefined) =>
+    withUnit(t, quantity, item.uom_symbol?.trim() || null, item.uom_rounding);
+  return (
+    <PhoneListRow
+      title={item.item_name}
+      badges={<ReportLineBadges item={item} />}
+      value={amount(item.counted_quantity)}
+      subValue={t("item.expectedAmount", {
+        amount: amount(item.system_quantity),
+      })}
+    >
+      <p className="mt-0.5 break-words text-xs text-on-muted">
+        {[item.shelf_location, ...marks].filter(Boolean).join(" · ")}
+      </p>
+      <ReportLineReasons item={item} reason={reason} />
+    </PhoneListRow>
+  );
+}

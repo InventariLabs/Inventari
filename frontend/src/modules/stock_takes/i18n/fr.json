@@ -56,7 +56,8 @@
     "closedEmpty": "Vide",
     "closedCounted": "Clôturé",
     "closedByAt": "{{name}}, {{at}}",
-    "away": "Hors de l’emplacement"
+    "away": "Hors de l’emplacement",
+    "differencesChip": "Écarts et non comptés"
   },
   "empty": {
     "title": "Aucun inventaire",
@@ -354,5 +355,7 @@
     "countEveryDays": "Compter chaque emplacement tous les (jours)",
     "countEveryDaysDescription": "Chaque emplacement contenant du stock apparaît dans « À faire » ce nombre de jours après son dernier comptage. 0 le désactive."
   },
-  "backToList": "Retour aux inventaires"
+  "backToList": "Retour aux inventaires",
+  "total_one": "{{count}} inventaire",
+  "total_other": "{{count}} inventaires"
 }

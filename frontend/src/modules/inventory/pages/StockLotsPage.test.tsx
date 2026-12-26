@@ -200,27 +200,43 @@ describe("StockLotsPage", () => {
     );
   });
 
-  it("shows a phone one card per batch, with every column and its actions", () => {
-    const realMatchMedia = window.matchMedia;
+  it("shows a phone one row per batch, with every column and its actions", () => {
     mockPhoneViewport();
-    try {
-      renderPage();
+    renderPage();
 
-      const card = screen.getByTestId("lot-card");
-      expect(within(card).getByRole("link", { name: "L-BAD" })).toHaveClass(
-        "whitespace-nowrap",
-      );
-      expect(within(card).getByText("Rye flour")).toBeInTheDocument();
-      expect(within(card).getByText("Jan 31, 2027")).toBeInTheDocument();
-      expect(within(card).getByText("4 kg")).toBeInTheDocument();
-      expect(
-        within(card).getByRole("button", {
-          name: /Actions for batch L-BAD/,
-        }),
-      ).toBeInTheDocument();
-    } finally {
-      window.matchMedia = realMatchMedia;
-    }
+    const row = within(screen.getByTestId("lot-card"));
+    expect(row.getByRole("link", { name: "L-BAD" })).toHaveAttribute(
+      "href",
+      "/inventory/lots/lot-1",
+    );
+    expect(row.getByText("Recalled")).toBeInTheDocument();
+    expect(row.getByText("Rye flour")).toBeInTheDocument();
+    expect(row.getByText(/Jan 31, 2027/)).toBeInTheDocument();
+    expect(row.getByText("Glass found in jar 12")).toBeInTheDocument();
+    expect(row.getByText("4 kg")).toBeInTheDocument();
+    expect(
+      row.getByRole("button", { name: /Actions for batch L-BAD/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the states in the phone's one sheet, and clears them there", async () => {
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    renderPage();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId("list-filters"));
+    const sheet = within(await screen.findByRole("dialog"));
+    await user.click(sheet.getByRole("tab", { name: "Expired" }));
+    expect(listSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: "expired" }),
+    );
+    expect(screen.getByTestId("list-filters")).toHaveTextContent("1");
+
+    await user.click(sheet.getByRole("button", { name: "Clear" }));
+    expect(listSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: undefined }),
+    );
   });
 });
 

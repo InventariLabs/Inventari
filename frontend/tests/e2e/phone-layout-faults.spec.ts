@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures/camera";
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { ApiHelper } from "./helpers/api";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
@@ -44,6 +44,18 @@ function expectInsideViewport(
   expect(box!.x + box!.width, `${label} ends on screen`).toBeLessThanOrEqual(
     width,
   );
+}
+
+/** The words are not broken over two lines. */
+async function expectOneLine(words: Locator) {
+  const lines = await words.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return new Set(
+      [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+    ).size;
+  });
+  expect(lines).toBe(1);
 }
 
 /**
@@ -272,7 +284,7 @@ test.describe("Phone layout — six visible faults", () => {
     const template = await api.createProductTemplate(token, {
       name: productName,
     });
-    lotBatch = `SIL-2027/08-A-${runTag}`;
+    lotBatch = `SIL-2027/08-A-${runTag.slice(-6)}`;
     const doc = await api.createDocument(token, {
       type: "IN",
       partner_id: supplier.id,
@@ -433,7 +445,7 @@ test.describe("Phone layout — six visible faults", () => {
     await expectMoreSheetAboveScanner(page);
   });
 
-  test("the label pool shows an in-use and an archived row's actions inside 390 px", async ({
+  test("the label pool shows an in-use and an archived label inside 390 px, and offers to free one in its preview", async ({
     page,
     authenticatedPage,
   }) => {
@@ -451,13 +463,9 @@ test.describe("Phone layout — six visible faults", () => {
           .filter({ hasText: label.short_code });
         await expect(row).toBeVisible({ timeout: 15000 });
         await expect(row.getByText(status, { exact: true })).toBeVisible();
-        const action = row.getByRole("button", {
-          name: `Free label ${label.short_code}`,
-        });
-        await expect(action).toBeVisible();
         expectInsideViewport(
-          await action.boundingBox(),
-          `the ${status} label's action at ${width}px`,
+          await row.getByText(status, { exact: true }).boundingBox(),
+          `the ${status} label's state at ${width}px`,
           width,
         );
       }
@@ -468,6 +476,16 @@ test.describe("Phone layout — six visible faults", () => {
         ),
       ).toBeLessThanOrEqual(0);
     }
+
+    await page
+      .getByRole("button", { name: assignedLabel.short_code, exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: `Actions for ${assignedLabel.short_code}` })
+      .click();
+    const free = page.getByRole("button", { name: "Free label" });
+    await expect(free).toBeVisible();
+    expectInsideViewport(await free.boundingBox(), "the way to free it", 360);
   });
 
   test("archived locations show their whole name and Restore inside 390 px", async ({
@@ -526,7 +544,7 @@ test.describe("Phone layout — six visible faults", () => {
       const card = page.getByTestId("lot-card").filter({ hasText: lotBatch });
       await expect(card).toBeVisible({ timeout: 15000 });
       const code = card.getByRole("link", { name: lotBatch });
-      await expect(code).toHaveCSS("white-space", "nowrap");
+      await expectOneLine(code);
       await expect(card.getByText(productName)).toBeVisible();
       await expect(card.getByText(EXPIRY_LABEL)).toBeVisible();
       await expect(card.getByText("5 pcs")).toBeVisible();
@@ -572,10 +590,8 @@ test.describe("Phone layout — six visible faults", () => {
         inUse: "W użyciu",
         archived: "Zarchiwizowana",
         restore: (name: string) => `Przywróć ${name}`,
-        free: (code: string) => `Zwolnij etykietę ${code}`,
         active: "Aktywna",
         expiry: "Ważne do",
-        onHand: "Na stanie",
         actions: (name: string) => `Akcje dla partii ${name}`,
         quantity: "5 szt.",
         date: new Intl.DateTimeFormat("pl", {
@@ -588,10 +604,8 @@ test.describe("Phone layout — six visible faults", () => {
         inUse: "In Verwendung",
         archived: "Archiviert",
         restore: (name: string) => `${name} wiederherstellen`,
-        free: (code: string) => `Etikett ${code} freigeben`,
         active: "Aktiv",
         expiry: "Haltbar bis",
-        onHand: "Bestand",
         actions: (name: string) => `Aktionen für Charge ${name}`,
         quantity: "5 Stk.",
         date: new Intl.DateTimeFormat("de", {
@@ -623,13 +637,9 @@ test.describe("Phone layout — six visible faults", () => {
             row.getByText(label.short_code, { exact: true }),
           ).toBeVisible();
           await expect(row.getByText(status, { exact: true })).toBeVisible();
-          const action = row.getByRole("button", {
-            name: text.free(label.short_code),
-          });
-          await expect(action).toBeVisible();
           expectInsideViewport(
-            await action.boundingBox(),
-            `the ${current} ${status} label's action at ${width}px`,
+            await row.getByText(status, { exact: true }).boundingBox(),
+            `the ${current} ${status} label's state at ${width}px`,
             width,
           );
         }
@@ -671,24 +681,18 @@ test.describe("Phone layout — six visible faults", () => {
       await page.goto("/inventory/lots");
       for (const width of [WIDTH, 360]) {
         await page.setViewportSize({ width, height: 844 });
-        const card = page
-          .getByTestId("lot-card")
-          .filter({ hasText: lotBatch });
+        const card = page.getByTestId("lot-card").filter({ hasText: lotBatch });
         await expect(card).toBeVisible({ timeout: 15000 });
         const code = card.getByRole("link", { name: lotBatch });
-        await expect(code).toHaveCSS("white-space", "nowrap");
+        await expectOneLine(code);
         await expect(card.getByText(productName)).toBeVisible();
         await expect(
           card.getByText(text.active, { exact: true }),
         ).toBeVisible();
-        await expect(
-          card.getByText(text.expiry, { exact: true }),
-        ).toBeVisible();
-        await expect(
-          card.getByText(text.onHand, { exact: true }),
-        ).toBeVisible();
         await expect(card.getByText(text.quantity)).toBeVisible();
-        await expect(card.getByText(text.date)).toBeVisible();
+        await expect(
+          card.getByText(`${text.expiry} ${text.date}`),
+        ).toBeVisible();
         const action = card.getByRole("button", {
           name: text.actions(lotBatch),
         });

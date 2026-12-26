@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import StockTakeReportPage from "./StockTakeReportPage";
 import { formatDate, formatDateTime } from "@/utils/formatters";
+import { mockPhoneViewport } from "@/test/viewport";
 import { withLanguage } from "@/test/mocks/i18n";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
@@ -174,6 +175,43 @@ describe("StockTakeReportPage", () => {
         </Routes>
       </MemoryRouter>,
     );
+
+  it("gives a phone rows with what was counted over what was expected", async () => {
+    mockPhoneViewport();
+    renderPage();
+
+    const rows = () =>
+      within(screen.getByTestId("report-phone-list")).getAllByRole("listitem");
+    await screen.findByTestId("report-phone-list");
+    // The widest difference leads.
+    expect(rows()[0]).toHaveTextContent("Milk");
+    expect(rows()[0]).toHaveTextContent("+3");
+    expect(rows()[0]).toHaveTextContent(/7.*expected 4/i);
+    expect(rows()[0]).toHaveTextContent("A-1-01");
+    expect(rows()).toHaveLength(3);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("filter-all"));
+    expect(rows()).toHaveLength(5);
+    await user.click(screen.getByTestId("filter-differences"));
+    expect(rows()).toHaveLength(3);
+  });
+
+  it("keeps the CSV in the header's menu on a phone", async () => {
+    mockPhoneViewport();
+    renderPage();
+    await screen.findByTestId("report-phone-list");
+    expect(
+      screen.queryByRole("button", { name: "Export CSV" }),
+    ).not.toBeInTheDocument();
+
+    const header = mockSetHeader.mock.calls.at(-1)?.[0] as {
+      actions: ReactNode;
+    };
+    render(<MemoryRouter>{header.actions}</MemoryRouter>);
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(await screen.findByText("Export CSV")).toBeInTheDocument();
+  });
 
   it("says when the count was made, and where on a phone", async () => {
     renderPage();

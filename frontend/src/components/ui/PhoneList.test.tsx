@@ -57,6 +57,24 @@ describe("PhoneListTop with nothing to filter", () => {
   });
 });
 
+describe("PhoneListTop with nothing to search", () => {
+  it("keeps the filter button and the count, and draws no search field", async () => {
+    const user = userEvent.setup();
+    render(
+      <PhoneListTop
+        sheet={{ activeCount: 1, onClear: () => {}, children: <p>Dates</p> }}
+        chips={[{ key: "all", label: "All", active: true, onToggle: () => {} }]}
+        summary="3 movements"
+      />,
+    );
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByTestId("filter-all")).toBeInTheDocument();
+    expect(screen.getByText("3 movements")).toBeInTheDocument();
+    await user.click(screen.getByTestId("list-filters"));
+    expect(await screen.findByText("Dates")).toBeInTheDocument();
+  });
+});
+
 describe("PhoneListRow", () => {
   it("names the row in a heading that opens it, beside its checkbox and action", async () => {
     const onOpen = vi.fn();

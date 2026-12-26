@@ -93,6 +93,14 @@
       "reason": "The button is the category's name in the phone list, not a label: a long name wraps whole, so that similar names stay apart. Which names need two lines depends on how much room the count beside each leaves."
     },
     {
+      "match": "/inventory/categories @320: wrapped: button \"Getreideerzeugnisse und Backzutaten\"",
+      "reason": "The button is the category's name in the phone list, not a label: a long name wraps whole, so that similar names stay apart."
+    },
+    {
+      "match": "/inventory/categories @390: wrapped: button \"Getreideerzeugnisse und Backzutaten\"",
+      "reason": "The button is the category's name in the phone list, not a label: a long name wraps whole, so that similar names stay apart."
+    },
+    {
       "match": "/inventory/stock-takes/count @390: wrapped: button \"Kühlhaus Nord",
       "reason": "The button is the place's name on its row, not a label: a long name wraps whole, so that similar names stay apart."
     },

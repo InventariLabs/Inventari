@@ -10,6 +10,7 @@ import {
   useAddStockTakeItem,
   useCountStockTakeItem,
   useCancelStockTake,
+  useDeleteStockTake,
   useRequestRecount,
 } from "@/modules/stock_takes/hooks/useStockTakes";
 import { useCompleteStockTakeFlow } from "@/modules/stock_takes/hooks/useCompleteStockTakeFlow";
@@ -740,6 +741,22 @@ export function useStockTakeCounting(id: string | undefined) {
     }
   }, [confirm, cancelMutate, navigate, id, t]);
 
+  const { mutate: deleteMutate } = useDeleteStockTake();
+  const handleDelete = useCallback(async () => {
+    if (
+      await confirm({
+        title: t("common:actions.delete"),
+        message: t("confirmDelete"),
+        variant: "danger",
+        confirmLabel: t("common:actions.delete"),
+      })
+    ) {
+      deleteMutate(id!, {
+        onSuccess: () => navigate("/inventory/stock-takes"),
+      });
+    }
+  }, [confirm, deleteMutate, navigate, id, t]);
+
   /**
    * Choosing a reason is an answer of its own: on a row whose number is
    * already saved it goes to the server at once. "Other" waits for its note,
@@ -909,6 +926,7 @@ export function useStockTakeCounting(id: string | undefined) {
     handleRequestRecount,
     handleComplete,
     handleCancel,
+    handleDelete,
     getItemById,
     getStockTakeItem,
     hasDiscrepancy,

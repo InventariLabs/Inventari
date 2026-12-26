@@ -175,5 +175,10 @@
     "FREEZER": "Zamrażarka",
     "FRIDGE": "Lodówka",
     "PANTRY": "Spiżarnia"
-  }
+  },
+  "count_one": "{{count}} kategoria",
+  "count_few": "{{count}} kategorie",
+  "count_many": "{{count}} kategorii",
+  "count_other": "{{count}} kategorii",
+  "archived": "Zarchiwizowana"
 }

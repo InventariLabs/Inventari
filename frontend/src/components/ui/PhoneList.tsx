@@ -28,7 +28,9 @@ import {
  */
 
 export interface PhoneListTopProps {
-  search: ListControlBarSearchProps;
+  /** Left out where the list cannot be searched: the filter button then ends
+   *  the first line under it. */
+  search?: ListControlBarSearchProps;
   /** The one sheet holding every filter and the sorting; a list with neither
    *  has a search field alone. */
   sheet?: {
@@ -56,33 +58,54 @@ export function PhoneListTop({
   hidden,
   sortLabel,
 }: PhoneListTopProps) {
+  const chipRow = chips && chips.length > 0 && (
+    <ScrollRow className="flex items-center gap-2">
+      {chips.map((chip) => (
+        <FilterChip key={chip.key} filter={chip} />
+      ))}
+    </ScrollRow>
+  );
+  const countLine = (
+    <CountLine summary={summary} hidden={hidden} sortLabel={sortLabel} />
+  );
+  if (!search && sheet) {
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">{chipRow || countLine}</div>
+          <FilterSheetButton {...sheet} />
+        </div>
+        {chipRow && countLine}
+      </div>
+    );
+  }
   return (
     <div className="space-y-2">
-      <div className="flex">
-        <SearchField
-          search={search}
-          className={sheet ? "rounded-r-none" : undefined}
-        />
-        {sheet && <FilterSheetButton {...sheet} />}
-      </div>
-      {chips && chips.length > 0 && (
-        <ScrollRow className="flex items-center gap-2">
-          {chips.map((chip) => (
-            <FilterChip key={chip.key} filter={chip} />
-          ))}
-        </ScrollRow>
+      {search && (
+        <div className="flex">
+          <SearchField
+            search={search}
+            className={sheet ? "rounded-r-none" : undefined}
+          />
+          {sheet && <FilterSheetButton {...sheet} joined />}
+        </div>
       )}
-      <CountLine summary={summary} hidden={hidden} sortLabel={sortLabel} />
+      {chipRow}
+      {countLine}
     </div>
   );
 }
 
-/** The button joined to the search field's end, and the sheet it opens. */
+/** The button that opens the filters, and the sheet it opens. */
 function FilterSheetButton({
   activeCount,
   onClear,
   children,
-}: NonNullable<PhoneListTopProps["sheet"]>) {
+  joined = false,
+}: NonNullable<PhoneListTopProps["sheet"]> & {
+  /** Drawn as the end of the search field. */
+  joined?: boolean;
+}) {
   const { t } = useTranslation("common");
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -96,7 +119,8 @@ function FilterSheetButton({
         aria-expanded={open}
         data-testid="list-filters"
         className={cn(
-          "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-r-lg border border-l-0 transition-colors",
+          "relative flex h-11 w-11 shrink-0 items-center justify-center border transition-colors",
+          joined ? "rounded-r-lg border-l-0" : "rounded-lg",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
           activeCount > 0
             ? "border-primary-500 bg-primary-50 text-on"

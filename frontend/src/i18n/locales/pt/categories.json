@@ -165,5 +165,8 @@
     "FREEZER": "Freezer",
     "FRIDGE": "Geladeira",
     "PANTRY": "Despensa"
-  }
+  },
+  "count_one": "{{count}} categoria",
+  "count_other": "{{count}} categorias",
+  "archived": "Arquivada"
 }

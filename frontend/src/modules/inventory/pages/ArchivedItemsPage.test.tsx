@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderRouted as renderWithProviders } from "@/test/utils";
 import { useAuthStore } from "@/store/authStore";
@@ -21,6 +21,7 @@ import de from "@/i18n/locales/de/items.json";
 import es from "@/i18n/locales/es/items.json";
 import fr from "@/i18n/locales/fr/items.json";
 import { archivedReasonBadgeKey } from "@/modules/shared/lib/archiveReasons";
+import { mockPhoneViewport } from "@/test/viewport";
 import { serveLocations } from "@/test/serveLocations";
 import ArchivedItemsPage from "./ArchivedItemsPage";
 
@@ -183,20 +184,51 @@ describe("ArchivedItemsPage", () => {
     renderPage();
 
     // 'other' (lowercase) must resolve to the UPPERCASE key items:deletionReasons.OTHER.
-    // Twice: in its column, and under the name for a phone.
-    expect(screen.getAllByText("Other")).toHaveLength(2);
+    expect(screen.getByText("Other")).toBeInTheDocument();
     // already-UPPERCASE reasons keep working
-    expect(screen.getAllByText("Expired")).toHaveLength(2);
+    expect(screen.getByText("Expired")).toBeInTheDocument();
     // no raw keys leak to the UI
     expect(screen.queryByText(/deletionReasons/i)).toBeNull();
   });
 
-  it("carries the reason under the name, where a phone has no column for it", () => {
+  it("gives a phone a row with the reason, the day, the note and the way back", () => {
+    mockPhoneViewport();
     renderPage();
 
-    const row = screen.getAllByText("Expired")[0].closest("tr");
-    const [nameCell] = row!.querySelectorAll("td");
-    expect(nameCell).toHaveTextContent("Expired");
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    const [bread, milk] = within(
+      screen.getByTestId("archived-phone-list"),
+    ).getAllByRole("listitem");
+    expect(bread).toHaveTextContent("Other");
+    expect(bread).toHaveTextContent(/Bakery · .*Jul 1, 2026/);
+    expect(bread).toHaveTextContent("Note: wrong product, entered by mistake");
+    expect(milk).not.toHaveTextContent("Note:");
+    expect(
+      within(milk).getByRole("button", { name: "Restore Milk" }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves a phone's row without a control for an account that only reads", () => {
+    signIn(["items:read"]);
+    mockPhoneViewport();
+    renderPage();
+
+    const list = within(screen.getByTestId("archived-phone-list"));
+    expect(list.getByText("Milk")).toBeInTheDocument();
+    expect(list.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("leads a phone back to the active list by clearing its sheet", async () => {
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    renderPage();
+
+    // The archive is itself one filter of the products list.
+    expect(screen.getByTestId("list-filters")).toHaveTextContent("1");
+    await user.click(screen.getByTestId("list-filters"));
+    const sheet = within(await screen.findByRole("dialog"));
+    await user.click(sheet.getByRole("button", { name: "Clear" }));
+    expect(mockNavigate).toHaveBeenCalledWith("/inventory/items");
   });
 
   it("shows the note given in the delete dialog next to the product, and none where there was none", () => {

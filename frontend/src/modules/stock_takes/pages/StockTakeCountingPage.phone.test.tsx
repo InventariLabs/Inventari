@@ -363,6 +363,28 @@ describe("counting on a phone", () => {
     ).toBeInTheDocument();
   });
 
+  it("deletes the count from the header's menu, after asking", async () => {
+    serve(1);
+    const deleted: string[] = [];
+    server.use(
+      http.delete("/api/v1/stock-takes/:id", ({ params }) => {
+        deleted.push(String(params.id));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Delete stock take" }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(deleted).toEqual([]);
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(deleted).toEqual(["1"]));
+  });
+
   it("keeps finishing at the bottom, and adding a product and cancelling in the menu", async () => {
     serve(2);
     const user = userEvent.setup();

@@ -120,6 +120,7 @@ export default function StockTakeCountingPage() {
     handleRequestRecount,
     handleComplete,
     handleCancel,
+    handleDelete,
     getItemById,
     getStockTakeItem,
     hasDiscrepancy,
@@ -271,6 +272,7 @@ export default function StockTakeCountingPage() {
     onOpenLevels: setLevelSheetOpen,
     onCancel: handleCancel,
     onComplete: handleComplete,
+    onDelete: handleDelete,
   });
 
   if (isLoading) return <LoadingSpinner />;

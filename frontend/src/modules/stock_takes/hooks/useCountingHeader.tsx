@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckCircle, MapPin, Plus, XCircle } from "lucide-react";
+import { CheckCircle, MapPin, Plus, Trash2, XCircle } from "lucide-react";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
-import { PageActions } from "@/module-sdk";
+import { PageActions, type PageAction } from "@/module-sdk";
 import type { StockTake } from "@/modules/stock_takes/types/stock-takes";
 
 interface Options {
@@ -16,6 +16,7 @@ interface Options {
   onOpenLevels: (open: boolean) => void;
   onCancel: () => void;
   onComplete: () => void;
+  onDelete: () => void;
 }
 
 /** The counting screen's title and what it offers beside it. */
@@ -30,6 +31,7 @@ export function useCountingHeader({
   onOpenLevels,
   onCancel,
   onComplete,
+  onDelete,
 }: Options) {
   const { t } = useTranslation(["stock_takes"]);
   const { setHeader } = useModulePageHeader();
@@ -42,6 +44,16 @@ export function useCountingHeader({
       });
       return;
     }
+
+    // The list deletes a count from its card; its phone row has no buttons.
+    const remove: PageAction = {
+      id: "delete",
+      label: t("stock_takes:deleteAriaLabel"),
+      icon: <Trash2 size={18} aria-hidden="true" />,
+      only: "phone",
+      destructive: true,
+      onSelect: onDelete,
+    };
 
     setHeader({
       title: stockTake.name,
@@ -83,6 +95,7 @@ export function useCountingHeader({
                 testId: "stock-take-cancel-btn",
                 onSelect: onCancel,
               },
+              remove,
               {
                 id: "complete",
                 label: isCompleting
@@ -100,6 +113,8 @@ export function useCountingHeader({
               },
             ]}
           />
+        ) : stockTake.status === "draft" && canWrite ? (
+          <PageActions size="content" actions={[remove]} />
         ) : undefined,
     });
   }, [
@@ -108,6 +123,7 @@ export function useCountingHeader({
     setHeader,
     onCancel,
     onComplete,
+    onDelete,
     isCompleting,
     hasSaveErrors,
     hasLocationLevels,
