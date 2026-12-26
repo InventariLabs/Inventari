@@ -2863,6 +2863,38 @@ describe("the prices screen", () => {
     expect(price).not.toHaveAccessibleDescription();
   });
 
+  it("offers the customer on a phone's page when the filter sheet closed without one", async () => {
+    signInWith(["sales:read"]);
+    server.use(
+      http.get("/api/v1/partners", () =>
+        HttpResponse.json(onePage([CUSTOMER])),
+      ),
+      http.get("/api/v1/partners/:id", () => HttpResponse.json(CUSTOMER)),
+      http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
+    );
+    mockPhoneViewport();
+    const user = renderPage(<PricesPage />, "/sales/prices");
+    await screen.findByTestId("price-card");
+
+    await user.click(screen.getByTestId("list-filters"));
+    await user.selectOptions(screen.getByLabelText("Show"), "customer");
+    await user.click(screen.getByRole("button", { name: "Show" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByTestId("price-card")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("combobox", { name: "Customer" }));
+    await user.click(
+      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+    );
+
+    expect(await screen.findByTestId("price-card")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: "Customer" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("chooses a price list in a phone's filter sheet and names it over the rows", async () => {
     signInWith(["sales:read", "sales:write", "sales:manage"]);
     const asked: string[] = [];
@@ -2892,10 +2924,11 @@ describe("the prices screen", () => {
     await screen.findByTestId("price-card");
 
     await user.click(screen.getByTestId("list-filters"));
-    await user.selectOptions(screen.getByLabelText("Show"), "list");
+    const sheet = within(await screen.findByRole("dialog"));
+    await user.selectOptions(sheet.getByLabelText("Show"), "list");
     await user.selectOptions(
-      await screen.findByLabelText("Price list"),
-      await screen.findByRole("option", { name: "Cafés" }),
+      await sheet.findByLabelText("Price list"),
+      await sheet.findByRole("option", { name: "Cafés" }),
     );
     await user.click(screen.getByRole("button", { name: "Show" }));
 

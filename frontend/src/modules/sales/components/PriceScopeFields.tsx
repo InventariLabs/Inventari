@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import { InlineQueryError, NativeSelect, useModules } from "@/module-sdk";
@@ -7,38 +8,54 @@ import { usePriceLists } from "../hooks/useSales";
 import type { PriceScope } from "../lib/priceLines";
 import { PartnersOffNotice } from "./PartnersOffNotice";
 
-interface PriceScopeFieldsProps {
+export interface PriceOwnerFieldProps {
   scope: PriceScope;
-  onScopeChange: (scope: PriceScope) => void;
   listId: string;
   onListChange: (listId: string) => void;
   partnerId: string;
   onPartnerChange: (partnerId: string) => void;
 }
 
+interface PriceScopeFieldsProps extends PriceOwnerFieldProps {
+  onScopeChange: (scope: PriceScope) => void;
+}
+
 /** Whose prices to show, and which list or customer when it is theirs. */
 export function PriceScopeFields({
-  scope,
   onScopeChange,
-  listId,
-  onListChange,
-  partnerId,
-  onPartnerChange,
+  ...owner
 }: PriceScopeFieldsProps) {
   const { t } = useTranslation("sales");
-  const partnersEnabled = useModules().isModuleEnabled("partners");
-  const lists = usePriceLists();
   return (
     <>
       <NativeSelect
         label={t("prices.scope")}
-        value={scope}
+        value={owner.scope}
         onChange={(event) => onScopeChange(event.target.value as PriceScope)}
       >
         <option value="base">{t("prices.scopes.base")}</option>
         <option value="list">{t("prices.scopes.list")}</option>
         <option value="customer">{t("prices.scopes.customer")}</option>
       </NativeSelect>
+      <PriceOwnerField {...owner} />
+    </>
+  );
+}
+
+/** The list or the customer whose prices are shown; nothing for base prices. */
+export function PriceOwnerField({
+  scope,
+  listId,
+  onListChange,
+  partnerId,
+  onPartnerChange,
+}: PriceOwnerFieldProps) {
+  const { t } = useTranslation("sales");
+  const customerFieldId = useId();
+  const partnersEnabled = useModules().isModuleEnabled("partners");
+  const lists = usePriceLists();
+  return (
+    <>
       {scope === "list" ? (
         <NativeSelect
           label={t("prices.list")}
@@ -62,7 +79,7 @@ export function PriceScopeFields({
       {scope === "customer" ? (
         partnersEnabled ? (
           <CustomerPicker
-            id="sales-prices-customer"
+            id={customerFieldId}
             label={t("new.customerLabel")}
             value={partnerId}
             onChange={onPartnerChange}
