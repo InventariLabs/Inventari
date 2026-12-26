@@ -237,6 +237,8 @@ export const API_ROUTES = [
   "/api/v1/maker/recipes/{recipe_id}/bom-lines/{line_id}",
   "/api/v1/maker/recipes/{recipe_id}/cost-lines",
   "/api/v1/maker/recipes/{recipe_id}/cost-lines/{line_id}",
+  "/api/v1/maker/recipes/{recipe_id}/missing-ingredients/{missing_id}",
+  "/api/v1/maker/recipes/{recipe_id}/missing-ingredients/{missing_id}/link",
   "/api/v1/maker/recipes/{recipe_id}/shortages/purchase-order",
   "/api/v1/maker/recipes/{recipe_id}/yields",
   "/api/v1/maker/settings",

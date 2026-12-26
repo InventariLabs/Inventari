@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   scanPicking: vi.fn(),
   completePicking: vi.fn(),
   cancelPicking: vi.fn().mockResolvedValue(undefined),
+  readPicking: vi.fn(),
 }));
 
 vi.mock("@/modules/recipes/hooks/useRecipes", () => ({
@@ -32,6 +33,7 @@ vi.mock("../api/recipes", () => ({
     scanPicking: mocks.scanPicking,
     completePicking: mocks.completePicking,
     cancelPicking: mocks.cancelPicking,
+    readPicking: mocks.readPicking,
   },
 }));
 
@@ -410,12 +412,49 @@ describe("FinishedScreen — the shelf learns about the dinner", () => {
     expect(screen.getByText("1 ingredient taken")).toBeVisible();
     expect(
       screen.getByText(
-        "Milk — units do not match (the recipe asks for 0.5 l while the stock holds 2 pcs)",
+        "Milk — units do not match (the recipe asks for 0.5 l while the stock holds 2 pcs.)",
       ),
     ).toBeVisible();
     // The session still completes — one dinner, partly off the shelf — and
     // the entry still names it.
     expect(mocks.completePicking).toHaveBeenCalledWith("r-1", "sess-9");
+    expect(onDeducted).toHaveBeenCalledWith("sess-9");
+  });
+
+  it("says at the end how much of a row is missing, and keeps the run", async () => {
+    const user = userEvent.setup();
+    const onDeducted = vi.fn();
+    const milk = row({ name: "Milk", quantity_to_pick: 500, uom_symbol: "ml" });
+    mocks.startPicking.mockResolvedValue({
+      picking_session_id: "sess-9",
+      recipe_name: "Jam",
+      servings: 4,
+      items_to_pick: [milk],
+    } as PickingStartResponse);
+    mocks.scanPicking.mockResolvedValue(
+      pickedResult({ ingredient_remaining_quantity: "200.000" }),
+    );
+    mocks.readPicking.mockResolvedValue({
+      picking_session_id: "sess-9",
+      recipe_name: "Jam",
+      servings: 4,
+      items_to_pick: [{ ...milk, recommended_item_id: null }],
+    } as PickingStartResponse);
+    mocks.completePicking.mockResolvedValue({ status: "completed" });
+    renderScreen(vi.fn(), undefined, {
+      canDeduct: true,
+      servings: 4,
+      onDeducted,
+    });
+
+    await user.click(screen.getByTestId("deduct-confirm"));
+
+    await screen.findByTestId("deduct-result");
+    expect(
+      screen.getByText("Milk — took 300 ml, 200 ml missing"),
+    ).toBeVisible();
+    // Nothing was taken in full, so no line claims a count.
+    expect(screen.queryByText(/ingredients? taken/)).not.toBeInTheDocument();
     expect(onDeducted).toHaveBeenCalledWith("sess-9");
   });
 

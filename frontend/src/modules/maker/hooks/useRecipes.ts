@@ -105,6 +105,29 @@ export function useAddBomLineToRecipe() {
   );
 }
 
+export function useLinkMissingIngredient() {
+  return useAppMutation(
+    ({
+      recipeId,
+      missingId,
+      data,
+    }: {
+      recipeId: string;
+      missingId: string;
+      data: BomLineCreate;
+    }) => recipeApi.linkMissingIngredient(recipeId, missingId, data),
+    (queryClient) => invalidation.maker(queryClient),
+  );
+}
+
+export function useRemoveMissingIngredient() {
+  return useAppMutation(
+    ({ recipeId, missingId }: { recipeId: string; missingId: string }) =>
+      recipeApi.removeMissingIngredient(recipeId, missingId),
+    (queryClient) => invalidation.maker(queryClient),
+  );
+}
+
 export function useDeleteBomLine() {
   return useAppMutation(
     ({ recipeId, lineId }: { recipeId: string; lineId: string }) =>

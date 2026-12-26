@@ -56,6 +56,8 @@ function Doubts({
   const { t } = useTranslation("maker");
   const name = useAllergenName();
   if (unchecked.length === 0 && unweighed.length === 0) return null;
+  // With no product behind them they are not in the list at all.
+  const leftOut = unchecked.filter((each) => each.template_id === null);
   return (
     <div
       className="text-sm text-on-warning bg-amber-100 rounded-lg px-3 py-2 space-y-1"
@@ -74,6 +76,13 @@ function Doubts({
                 : each.name,
             )
             .join("; ")}
+        </p>
+      )}
+      {leftOut.length > 0 && (
+        <p data-testid="maker-label-left-out">
+          {t("labelling.tab.leftOut", {
+            names: leftOut.map((each) => each.name).join(", "),
+          })}
         </p>
       )}
       {unweighed.length > 0 && (
@@ -316,7 +325,10 @@ export function LabelTab({ recipe }: { recipe: MakerRecipe }) {
     );
   }
 
-  const asked = label.unchecked.filter((each) => isAsked(subjectOf(each)));
+  // An ingredient with no product has no card to say it is not food.
+  const asked = label.unchecked.filter(
+    (each) => each.template_id === null || isAsked(subjectOf(each)),
+  );
   const allAsked = asked.length === label.unchecked.length;
 
   return (

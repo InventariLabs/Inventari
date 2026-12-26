@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import axios from "axios";
 import { ChevronDown, ChevronRight, Plus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -11,10 +12,14 @@ import { cn } from "@/lib/utils";
 import { FIELD_LABEL_CLASS, useFormGuard } from "@/module-sdk";
 import { UomSelect } from "@/modules/shared/components/UomSelect";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
-import { useAddBomLineToRecipe } from "@/modules/maker/hooks/useRecipes";
+import {
+  useAddBomLineToRecipe,
+  useLinkMissingIngredient,
+} from "@/modules/maker/hooks/useRecipes";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
-import { typedDecimal } from "@/utils/formatters";
+import { decimalForInput, typedDecimal } from "@/utils/formatters";
 import type { ProductOption } from "@/modules/maker/api/products";
+import type { MissingIngredient } from "@/modules/maker/types/maker";
 
 interface RecipeIngredientFormProps {
   recipeId: string;
@@ -26,6 +31,72 @@ interface RecipeIngredientFormProps {
   outputTemplateId: string;
   /** Replaces the rule above the form where its surroundings already draw one. */
   className?: string;
+  /**
+   * Keep one column at every width, for a sheet: breakpoints follow the
+   * window, and the sheet stays narrow in a wide one.
+   */
+  stacked?: boolean;
+  /**
+   * The missing ingredient this line answers: the form opens on its amount
+   * and unit, and saving links it to the picked product.
+   */
+  missing?: MissingIngredient;
+  onDone?: () => void;
+}
+
+/** Where the fields stand: one row where there is room, or one column. */
+function fieldLayout(stacked: boolean | undefined) {
+  if (stacked) return {};
+  return {
+    grid: "sm:grid-cols-[minmax(0,1fr)_6rem_8rem_auto]",
+    unitHint: "sm:col-span-2 sm:col-start-3 sm:row-start-2",
+    submit: "sm:col-start-4 sm:row-start-1 sm:self-end",
+    more: "sm:flex-row sm:items-end",
+    yieldLoss: "sm:w-28 sm:shrink-0",
+  };
+}
+
+/** What the form says and opens with: a new line, or a missing one's answer. */
+function formStart(
+  t: TFunction<"maker">,
+  missing: MissingIngredient | undefined,
+) {
+  if (!missing) {
+    return {
+      // Two of these forms can be on one screen.
+      testId: "maker-composition",
+      title: t("composition.addIngredient"),
+      submit: t("bom.add"),
+      qty: "1",
+      uomId: "",
+    };
+  }
+  return {
+    testId: "maker-link",
+    title: t("composition.missing.linkTitle", { name: missing.name }),
+    submit: t("composition.missing.submit"),
+    qty: decimalForInput(missing.quantity, 4),
+    uomId: missing.uom_id ?? "",
+  };
+}
+
+/** Saving a line: it is added, or it answers a missing ingredient. */
+function useSaveLine(recipeId: string, missing: MissingIngredient | undefined) {
+  const add = useAddBomLineToRecipe();
+  const link = useLinkMissingIngredient();
+  return {
+    saving: add.isPending || link.isPending,
+    save(
+      data: Parameters<typeof add.mutate>[0]["data"],
+      outcome: { onSuccess: () => void; onError: (err: unknown) => void },
+    ) {
+      if (missing) {
+        link.mutate({ recipeId, missingId: missing.id, data }, outcome);
+      } else {
+        add.mutate({ recipeId, data }, outcome);
+      }
+    },
+  };
 }
 
 /**
@@ -39,14 +110,24 @@ export function RecipeIngredientForm({
   recipeId,
   outputTemplateId,
   className,
+  stacked,
+  missing,
+  onDone,
 }: RecipeIngredientFormProps) {
   const { t } = useTranslation("maker");
   const { data: uoms = [], isError: unitsFailed } = useFlatUoms();
-  const addLine = useAddBomLineToRecipe();
+  const { saving, save } = useSaveLine(recipeId, missing);
+  const start = formStart(t, missing);
+  const layout = fieldLayout(stacked);
+  const { testId, uomId: presetUomId } = start;
+  // A form answering one row of a list says which row in each control's name.
+  const named = (label: string) =>
+    missing ? `${label}: ${missing.name}` : label;
+  const submitLabel = saving ? t("bom.adding") : start.submit;
 
   const [child, setChild] = useState<ProductOption | null>(null);
-  const [qty, setQty] = useState("1");
-  const [uomId, setUomId] = useState("");
+  const [qty, setQty] = useState(start.qty);
+  const [uomId, setUomId] = useState(presetUomId);
   // Yield loss and notes were only reachable from the legacy /maker/bom form,
   // so the main path could not set them at all. They stay folded away — most
   // lines need neither.
@@ -69,10 +150,11 @@ export function RecipeIngredientForm({
   );
 
   // The unit is the person's to name, for every product: preset to the stock
-  // unit, a "400" meant as grams is saved as 400 packs or kilograms.
+  // unit, a "400" meant as grams is saved as 400 packs or kilograms. A missing
+  // ingredient already names its own.
   useEffect(() => {
-    setUomId("");
-  }, [child]);
+    setUomId(presetUomId);
+  }, [child, presetUomId]);
 
   const selectedUom = uoms.find((u) => u.id === uomId);
   // The maker converts this quantity into the ingredient's stock unit, and
@@ -89,61 +171,58 @@ export function RecipeIngredientForm({
     !Number.isNaN(parsedQty) &&
     parsedQty > 0 &&
     !!selectedUom &&
-    !addLine.isPending;
+    !saving;
 
   function handleAdd() {
     if (!child || !selectedUom) return;
     setError(null);
-    addLine.mutate(
-      {
-        recipeId,
-        data: {
-          child_template_id: child.product_template_id,
-          qty_per_batch: String(parsedQty),
-          unit: selectedUom.symbol,
-          uom_id: selectedUom.id,
-          yield_loss_pct: typedDecimal(yieldLoss) || "0",
-          notes: notes.trim() || null,
-          group_name: group.trim() || null,
-        },
+    const data = {
+      child_template_id: child.product_template_id,
+      qty_per_batch: String(parsedQty),
+      unit: selectedUom.symbol,
+      uom_id: selectedUom.id,
+      yield_loss_pct: typedDecimal(yieldLoss) || "0",
+      notes: notes.trim() || null,
+      group_name: group.trim() || null,
+    };
+    const outcome = {
+      onSuccess: () => {
+        setChild(null);
+        setQty("1");
+        setYieldLoss("0");
+        setNotes("");
+        setGroup("");
+        setShowMore(false);
+        setError(null);
+        toast.success(t("composition.ingredientAdded"));
+        onDone?.();
       },
-      {
-        onSuccess: () => {
-          setChild(null);
-          setQty("1");
-          setYieldLoss("0");
-          setNotes("");
-          setGroup("");
-          setShowMore(false);
-          setError(null);
-          toast.success(t("composition.ingredientAdded"));
-        },
-        onError: (err) => {
-          const duplicate =
-            axios.isAxiosError(err) && err.response?.status === 409;
-          setError(
-            duplicate
-              ? t("composition.errors.duplicateIngredient")
-              : extractApiError(err, t("composition.errors.addIngredient")),
-          );
-        },
+      onError: (err: unknown) => {
+        const duplicate =
+          axios.isAxiosError(err) && err.response?.status === 409;
+        setError(
+          duplicate
+            ? t("composition.errors.duplicateIngredient")
+            : extractApiError(err, t("composition.errors.addIngredient")),
+        );
       },
-    );
+    };
+    save(data, outcome);
   }
 
   return (
     <div className={cn("border-t border-border pt-3 space-y-3", className)}>
       <h4 className="text-xs uppercase tracking-widest text-on-muted font-medium">
-        {t("composition.addIngredient")}
+        {start.title}
       </h4>
-      <div className="grid grid-cols-1 gap-x-2 gap-y-1.5 sm:grid-cols-[minmax(0,1fr)_6rem_8rem_auto]">
+      <div className={cn("grid grid-cols-1 gap-x-2 gap-y-1.5", layout.grid)}>
         <div className="min-w-0">
           {child ? (
             <div className="min-w-0 space-y-1.5">
               <span className={FIELD_LABEL_CLASS}>{t("bom.childLabel")}</span>
               <div
                 className="flex h-11 min-w-0 items-center gap-2 rounded-lg border border-border bg-surface-card px-3 text-sm md:h-10"
-                data-testid="maker-composition-child-selected"
+                data-testid={`${testId}-child-selected`}
               >
                 <span className="flex-1 min-w-0 truncate font-medium text-on">
                   {child.name}
@@ -157,8 +236,8 @@ export function RecipeIngredientForm({
                     setError(null);
                   }}
                   className="p-0 text-on-muted hover:text-on"
-                  aria-label={t("bom.childClear")}
-                  data-testid="maker-composition-child-clear"
+                  aria-label={named(t("bom.childClear"))}
+                  data-testid={`${testId}-child-clear`}
                 >
                   <X size={14} />
                 </Button>
@@ -168,7 +247,7 @@ export function RecipeIngredientForm({
             <ProductSearchInput
               label={t("bom.childLabel")}
               placeholder={t("bom.childPlaceholder")}
-              testId="maker-composition-child-search"
+              testId={`${testId}-child-search`}
               excludeTemplateId={outputTemplateId}
               onSelect={(picked) => {
                 setChild(picked);
@@ -183,7 +262,7 @@ export function RecipeIngredientForm({
           value={qty}
           onChange={(e) => setQty(e.target.value)}
           wrapperClassName="min-w-0"
-          data-testid="maker-composition-qty-input"
+          data-testid={`${testId}-qty-input`}
         />
         <div className="min-w-0 space-y-1.5">
           {/* No htmlFor: the picker is a button, not a field —
@@ -206,7 +285,7 @@ export function RecipeIngredientForm({
             sits under the unit column instead of the ingredient column. */}
         {stockUomId && !unitsFailed && (
           <p
-            className="text-xs text-on-muted sm:col-span-2 sm:col-start-3 sm:row-start-2"
+            className={cn("text-xs text-on-muted", layout.unitHint)}
             data-testid="uom-convertible-hint"
           >
             {t("bom.unitMustBeConvertible", {
@@ -218,10 +297,11 @@ export function RecipeIngredientForm({
           onClick={handleAdd}
           disabled={!canSubmit}
           leftIcon={<Plus size={16} />}
-          className="shrink-0 whitespace-nowrap sm:col-start-4 sm:row-start-1 sm:self-end"
-          data-testid="maker-composition-add-line"
+          className={cn("shrink-0 whitespace-nowrap", layout.submit)}
+          aria-label={named(submitLabel)}
+          data-testid={`${testId}-add-line`}
         >
-          {addLine.isPending ? t("bom.adding") : t("bom.add")}
+          {submitLabel}
         </Button>
       </div>
 
@@ -229,7 +309,7 @@ export function RecipeIngredientForm({
         <p
           role="alert"
           className="text-xs font-medium text-red-600"
-          data-testid="maker-composition-error"
+          data-testid={`${testId}-error`}
         >
           {error}
         </p>
@@ -244,22 +324,23 @@ export function RecipeIngredientForm({
           onClick={() => setShowMore((v) => !v)}
           className="px-1 min-h-11 md:min-h-0 min-w-11 md:min-w-0 gap-1 text-xs uppercase tracking-widest text-on-muted font-medium hover:text-on hover:bg-transparent active:bg-transparent"
           aria-expanded={showMore}
-          data-testid="maker-composition-more-toggle"
+          aria-label={named(t("composition.moreFields"))}
+          data-testid={`${testId}-more-toggle`}
         >
           {showMore ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           {t("composition.moreFields")}
         </Button>
         {showMore && (
           <div className="mt-2 space-y-2">
-            <div className="flex flex-col sm:flex-row sm:items-end gap-2">
+            <div className={cn("flex flex-col gap-2", layout.more)}>
               <Input
                 inputMode="decimal"
                 label={t("bom.yieldLabel")}
                 value={yieldLoss}
                 onChange={(e) => setYieldLoss(e.target.value)}
-                wrapperClassName="sm:w-28 sm:shrink-0"
-                aria-describedby="maker-composition-yield-hint"
-                data-testid="maker-composition-yield-input"
+                wrapperClassName={layout.yieldLoss}
+                aria-describedby={`${testId}-yield-hint`}
+                data-testid={`${testId}-yield-input`}
               />
               <Input
                 label={t("bom.notesLabel")}
@@ -267,7 +348,7 @@ export function RecipeIngredientForm({
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t("bom.notesPlaceholder")}
                 wrapperClassName="flex-1 min-w-0"
-                data-testid="maker-composition-notes-input"
+                data-testid={`${testId}-notes-input`}
               />
             </div>
             <Input
@@ -276,13 +357,10 @@ export function RecipeIngredientForm({
               maxLength={60}
               onChange={(e) => setGroup(e.target.value)}
               placeholder={t("composition.classPlaceholder")}
-              aria-describedby="maker-composition-class-hint"
-              data-testid="maker-composition-class-input"
+              aria-describedby={`${testId}-class-hint`}
+              data-testid={`${testId}-class-input`}
             />
-            <p
-              id="maker-composition-class-hint"
-              className="text-xs text-on-muted"
-            >
+            <p id={`${testId}-class-hint`} className="text-xs text-on-muted">
               {t("composition.classHint")}
             </p>
             {/* The question this field does not answer is the one people bring
@@ -292,9 +370,9 @@ export function RecipeIngredientForm({
                 the plan adds up. Saying so is the whole fix; zero is a normal
                 answer and nothing said it before. */}
             <p
-              id="maker-composition-yield-hint"
+              id={`${testId}-yield-hint`}
               className="text-xs text-on-muted"
-              data-testid="maker-composition-yield-hint"
+              data-testid={`${testId}-yield-hint`}
             >
               {t("bom.yieldHint")}
             </p>

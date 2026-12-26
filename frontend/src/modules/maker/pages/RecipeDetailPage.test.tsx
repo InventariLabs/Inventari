@@ -54,6 +54,7 @@ vi.mock("@/modules/maker/hooks/useRecipes", () => ({
     isPending: false,
   }),
   useAddIngredientStock: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRemoveMissingIngredient: () => ({ mutate: vi.fn() }),
 }));
 
 // Purchasing is off in these tests: the shortage notice's order button is

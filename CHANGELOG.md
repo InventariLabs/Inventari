@@ -441,6 +441,19 @@ under each release's tag:
 - An organization that shows just one module can leave that view in **Settings →
   Workspace mode** also when the module is no longer offered there, such as
   Stock Takes. The screen named other modules to switch on and had no way out.
+- **Cook step by step** takes the whole amount of each ingredient when you say
+  yes to taking them off the stock. It took only what the first pack held and
+  counted the ingredient as done. One message at the end names what was not
+  taken in full, and how much is missing.
+- A production recipe made from a kitchen recipe no longer drops an ingredient
+  that names no product. It is listed before a batch is planned and stays on the
+  recipe as missing until you link it to a product or remove it; until then the
+  label counts it as unchecked for allergens and prints no ingredient list. In
+  the API, `missing_ingredients` on a maker recipe holds them, and an entry of a
+  recipe label's `unchecked` has no `template_id` for one. A production recipe
+  made before this update does not list what it left out: compare it with its
+  kitchen recipe.
+
 
 ### Removed
 

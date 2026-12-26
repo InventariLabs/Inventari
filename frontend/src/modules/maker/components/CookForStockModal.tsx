@@ -21,6 +21,7 @@ import type { SlotDataMap } from "@/lib/moduleRegistry";
 import type { UomCategory } from "@/types";
 import { ProductSearchInput } from "./ProductSearchInput";
 import { ShortageModal } from "./ShortageModal";
+import { CookForStockReview } from "./CookForStockReview";
 import { parseShortageError } from "../lib/shortageError";
 import { OUTPUT_LOCATION_SCOPE } from "../lib/outputLocationScope";
 import { extractApiError } from "@/lib/errors";
@@ -245,6 +246,9 @@ export function CookForStockModal({
   // formula in the production catalogue that nobody asked for and no screen
   // mentions. Remember what this attempt created so leaving takes it along.
   const strandedRecipeId = useRef<string | null>(null);
+  // A recipe that could not carry every ingredient is shown before a batch is
+  // planned from it; this is the one already shown.
+  const [reviewedRecipeId, setReviewedRecipeId] = useState<string | null>(null);
 
   // The location the last batch went to, or the only one there is. Asking for
   // a decision that has one sensible answer is pure cost, and both cases are
@@ -335,6 +339,13 @@ export function CookForStockModal({
       void queryClient.invalidateQueries({
         queryKey: queryKeys.maker.recipesAll,
       });
+      if (
+        makerRecipe.missing_ingredients?.length &&
+        makerRecipe.id !== reviewedRecipeId
+      ) {
+        setReviewedRecipeId(makerRecipe.id);
+        return;
+      }
       const order = await createProductionOrderFromBridge({
         output_template_id: outputTemplateId,
         recipe_id: makerRecipe.id,
@@ -346,6 +357,7 @@ export function CookForStockModal({
       // The order adopted the snapshot; it is nobody's litter now.
       strandedRecipeId.current = null;
       toast.success(t("cookForStock.success"));
+      setReviewedRecipeId(null);
       onClose();
       navigate(`/maker/production/${order.id}`);
     } catch (err) {
@@ -390,6 +402,7 @@ export function CookForStockModal({
       setScale("1");
     }
     setShortage(null);
+    setReviewedRecipeId(null);
     onClose();
   };
 
@@ -431,159 +444,175 @@ export function CookForStockModal({
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            {product ? (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-raised/60 border border-border/60">
-                <span className="flex-1 min-w-0 truncate text-sm text-on">
-                  {product.name}
-                </span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setProduct(null);
-                    setStagedProduct(null);
-                  }}
-                  aria-label={t("cookForStock.changeProduct")}
-                >
-                  {t("cookForStock.changeProduct")}
-                </Button>
-              </div>
-            ) : (
-              <ProductSearchInput
-                onSelect={(p) => {
-                  setBatchYield(null);
-                  const staged = p.product_template_id.startsWith("pending:");
-                  setStagedProduct(
-                    staged && p.uom_id
-                      ? { name: p.name, uomId: p.uom_id }
-                      : null,
-                  );
-                  setProduct({
-                    product_template_id: p.product_template_id,
-                    name: p.name,
-                    uom_id: p.uom_id ?? null,
-                    uom_symbol: p.uom_symbol ?? null,
-                  });
-                }}
-                // A recipe makes portions: a product created here is counted
-                // in pieces, not weighed in kilograms.
-                defaultUomSymbol="pcs"
-                createProduct={stageProduct}
-                label={t("cookForStock.productLabel")}
-                placeholder={t("cookForStock.productPlaceholder")}
-                testId="cook-for-stock-product-search"
-              />
-            )}
-          </div>
-
-          <Input
-            id="cook-for-stock-yield"
-            label={t("cookForStock.yieldLabel")}
-            description={yieldDescription(
-              t,
-              storedYield,
-              servingsFit,
-              recipe.servings,
-              unit,
-            )}
-            type="number"
-            min="0"
-            step="any"
-            suffix={unit || undefined}
-            value={yieldText}
-            onChange={(e) => setBatchYield(e.target.value)}
-            data-testid="cook-for-stock-yield-input"
-          />
-
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              id="cook-for-stock-scale"
-              label={t("cookForStock.scaleLabel")}
-              description={t("cookForStock.scaleHint")}
-              type="number"
-              min="1"
-              step="1"
-              value={scale}
-              onChange={(e) => setScale(e.target.value)}
-              data-testid="cook-for-stock-scale-input"
-            />
-            {/* A result, and it has to look like one: dressed as a field with
-                a border and a box, it read as a second number to fill in, and
-                the pair contradicted each other. No box, no border, and the
-                arithmetic underneath saying where it came from. */}
-            <div className="space-y-1.5">
-              <span className={FIELD_LABEL_CLASS}>
-                {t("cookForStock.plannedQty")}
-              </span>
-              <p
-                className="h-10 flex items-center text-lg font-semibold text-on tabular-nums"
-                data-testid="cook-for-stock-planned-qty"
-              >
-                {plannedQty === null
-                  ? "—"
-                  : unit
-                    ? `${plannedQty} ${unit}`
-                    : plannedQty}
-              </p>
-              <p className="text-xs text-on-muted">
-                {t("cookForStock.plannedQtyFormula", {
-                  qty: validYield
-                    ? unit
-                      ? `${yieldNum} ${unit}`
-                      : yieldNum
-                    : "—",
-                  batches: validScale ? scaleNum : "—",
-                })}
-              </p>
-            </div>
-          </div>
-
-          {/* The same picker the production sheet uses: a flat list of
-              names cannot tell the shelf in the kitchen from the shelf in
-              the cellar, and an organization with no locations at all needs
-              a way to make one, not an empty dropdown. */}
-          {storagesFailed ? (
-            <QueryFailure
-              error={storagesError}
-              onRetry={() => refetchStorages()}
-            />
-          ) : storageCount === 0 ? (
-            <StorageRequired
-              variant="banner"
-              purpose="stock"
-              onCreated={(storage) => setStorageId(storage.id)}
+          {reviewedRecipeId ? (
+            <CookForStockReview
+              recipeId={reviewedRecipeId}
+              submitting={submitting}
+              // Work done on the recipe: closing the sheet keeps it.
+              onAnswered={() => {
+                strandedRecipeId.current = null;
+              }}
+              onCancel={handleClose}
+              onContinue={() => void handleSubmit(false)}
             />
           ) : (
-            <LocationCombobox
-              id="cook-for-stock-storage"
-              label={t("cookForStock.storageLabel")}
-              title={t("cookForStock.storageLabel")}
-              scope={OUTPUT_LOCATION_SCOPE}
-              creatable
-              value={storageId}
-              onChange={setStorageId}
-              placeholder={t("cookForStock.storagePlaceholder")}
-              searchPlaceholder={t("cookForStock.storageSearchPlaceholder")}
-              emptyMessage={t("cookForStock.storageEmpty")}
-            />
-          )}
+            <>
+              <div className="space-y-1.5">
+                {product ? (
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-raised/60 border border-border/60">
+                    <span className="flex-1 min-w-0 truncate text-sm text-on">
+                      {product.name}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setProduct(null);
+                        setStagedProduct(null);
+                      }}
+                      aria-label={t("cookForStock.changeProduct")}
+                    >
+                      {t("cookForStock.changeProduct")}
+                    </Button>
+                  </div>
+                ) : (
+                  <ProductSearchInput
+                    onSelect={(p) => {
+                      setBatchYield(null);
+                      const staged =
+                        p.product_template_id.startsWith("pending:");
+                      setStagedProduct(
+                        staged && p.uom_id
+                          ? { name: p.name, uomId: p.uom_id }
+                          : null,
+                      );
+                      setProduct({
+                        product_template_id: p.product_template_id,
+                        name: p.name,
+                        uom_id: p.uom_id ?? null,
+                        uom_symbol: p.uom_symbol ?? null,
+                      });
+                    }}
+                    // A recipe makes portions: a product created here is counted
+                    // in pieces, not weighed in kilograms.
+                    defaultUomSymbol="pcs"
+                    createProduct={stageProduct}
+                    label={t("cookForStock.productLabel")}
+                    placeholder={t("cookForStock.productPlaceholder")}
+                    testId="cook-for-stock-product-search"
+                  />
+                )}
+              </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={handleClose}>
-              {t("common:actions.cancel")}
-            </Button>
-            <Button
-              onClick={() => handleSubmit(false)}
-              disabled={!canSubmit}
-              data-testid="cook-for-stock-submit"
-            >
-              <ChefHat size={16} />
-              {submitting
-                ? t("cookForStock.submitting")
-                : t("cookForStock.submit")}
-            </Button>
-          </div>
+              <Input
+                id="cook-for-stock-yield"
+                label={t("cookForStock.yieldLabel")}
+                description={yieldDescription(
+                  t,
+                  storedYield,
+                  servingsFit,
+                  recipe.servings,
+                  unit,
+                )}
+                type="number"
+                min="0"
+                step="any"
+                suffix={unit || undefined}
+                value={yieldText}
+                onChange={(e) => setBatchYield(e.target.value)}
+                data-testid="cook-for-stock-yield-input"
+              />
+
+              <div className="grid grid-cols-2 gap-3">
+                <Input
+                  id="cook-for-stock-scale"
+                  label={t("cookForStock.scaleLabel")}
+                  description={t("cookForStock.scaleHint")}
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={scale}
+                  onChange={(e) => setScale(e.target.value)}
+                  data-testid="cook-for-stock-scale-input"
+                />
+                {/* A result, and it has to look like one: dressed as a field with
+                  a border and a box, it read as a second number to fill in, and
+                  the pair contradicted each other. No box, no border, and the
+                  arithmetic underneath saying where it came from. */}
+                <div className="space-y-1.5">
+                  <span className={FIELD_LABEL_CLASS}>
+                    {t("cookForStock.plannedQty")}
+                  </span>
+                  <p
+                    className="h-10 flex items-center text-lg font-semibold text-on tabular-nums"
+                    data-testid="cook-for-stock-planned-qty"
+                  >
+                    {plannedQty === null
+                      ? "—"
+                      : unit
+                        ? `${plannedQty} ${unit}`
+                        : plannedQty}
+                  </p>
+                  <p className="text-xs text-on-muted">
+                    {t("cookForStock.plannedQtyFormula", {
+                      qty: validYield
+                        ? unit
+                          ? `${yieldNum} ${unit}`
+                          : yieldNum
+                        : "—",
+                      batches: validScale ? scaleNum : "—",
+                    })}
+                  </p>
+                </div>
+              </div>
+
+              {/* The same picker the production sheet uses: a flat list of
+                names cannot tell the shelf in the kitchen from the shelf in
+                the cellar, and an organization with no locations at all needs
+                a way to make one, not an empty dropdown. */}
+              {storagesFailed ? (
+                <QueryFailure
+                  error={storagesError}
+                  onRetry={() => refetchStorages()}
+                />
+              ) : storageCount === 0 ? (
+                <StorageRequired
+                  variant="banner"
+                  purpose="stock"
+                  onCreated={(storage) => setStorageId(storage.id)}
+                />
+              ) : (
+                <LocationCombobox
+                  id="cook-for-stock-storage"
+                  label={t("cookForStock.storageLabel")}
+                  title={t("cookForStock.storageLabel")}
+                  scope={OUTPUT_LOCATION_SCOPE}
+                  creatable
+                  value={storageId}
+                  onChange={setStorageId}
+                  placeholder={t("cookForStock.storagePlaceholder")}
+                  searchPlaceholder={t("cookForStock.storageSearchPlaceholder")}
+                  emptyMessage={t("cookForStock.storageEmpty")}
+                />
+              )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button variant="ghost" onClick={handleClose}>
+                  {t("common:actions.cancel")}
+                </Button>
+                <Button
+                  onClick={() => handleSubmit(false)}
+                  disabled={!canSubmit}
+                  data-testid="cook-for-stock-submit"
+                >
+                  <ChefHat size={16} />
+                  {submitting
+                    ? t("cookForStock.submitting")
+                    : t("cookForStock.submit")}
+                </Button>
+              </div>
+            </>
+          )}
         </SheetBody>
       </Sheet>
 

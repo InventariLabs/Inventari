@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { cn } from "@/lib/utils";
 import { SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
+import { unitLabel } from "@/lib/i18nHelpers";
 import { formatQuantityValue } from "@/utils/formatters";
 import { invalidation } from "@/lib/api/invalidation";
 import { usePatchCookingHistory } from "@/modules/recipes/hooks/useRecipes";
@@ -75,15 +76,22 @@ function DeductionSection({
   const [blocked, setBlocked] = useState(false);
   const [failure, setFailure] = useState<FailureState | null>(null);
 
-  const measured = (quantity: string, uom: string | null) => {
+  const measured = (quantity: string | number, uom: string | null) => {
     const amount = formatQuantityValue(quantity);
-    return uom ? `${amount} ${uom}` : amount;
+    return uom ? `${amount} ${unitLabel(t, uom)}` : amount;
   };
 
   const reasonSentence = (row: NotTakenRow) => {
     switch (row.reason) {
       case "nothing_on_shelf":
-        return t("cooking_mode.deduct_reason_missing");
+        return t("cooking_mode.deduct_reason_missing", {
+          missing: measured(row.missing, row.uom),
+        });
+      case "short":
+        return t("cooking_mode.deduct_reason_short", {
+          taken: measured(row.taken, row.uom),
+          missing: measured(row.missing, row.uom),
+        });
       case "unit_mismatch":
         return t("cooking_mode.deduct_reason_unit_mismatch", {
           required: measured(
@@ -103,6 +111,15 @@ function DeductionSection({
         return t("cooking_mode.deduct_reason_refused");
     }
   };
+
+  // A row refused part of the way through still says what it did get.
+  const rowSentence = (row: NotTakenRow) =>
+    row.reason !== "short" && row.taken > 0
+      ? t("cooking_mode.deduct_row_part", {
+          taken: measured(row.taken, row.uom),
+          reason: reasonSentence(row),
+        })
+      : reasonSentence(row);
 
   const reportFailure = (next: FailureState | null) => {
     setFailure(next);
@@ -127,7 +144,7 @@ function DeductionSection({
         setOutcome(result.outcome);
         setAnswer("taken");
         // A run that took nothing was dropped, so the entry cannot name it.
-        if (result.outcome.taken > 0) onDeducted?.(result.outcome.sessionId);
+        if (result.outcome.movedStock) onDeducted?.(result.outcome.sessionId);
         onSettled();
       } else if (result.kind === "blocked") {
         reportFailure(null);
@@ -186,9 +203,12 @@ function DeductionSection({
 
       {answer === "taken" && outcome && (
         <div data-testid="deduct-result" className="space-y-2">
-          <p className="text-sm font-medium text-success-600 text-center">
-            {t("cooking_mode.deduct_done", { count: outcome.taken })}
-          </p>
+          {/* "0 ingredients taken" would deny the parts listed below. */}
+          {(outcome.taken > 0 || outcome.notTaken.length === 0) && (
+            <p className="text-sm font-medium text-success-600 text-center">
+              {t("cooking_mode.deduct_done", { count: outcome.taken })}
+            </p>
+          )}
           {outcome.notTaken.length > 0 && (
             <div className="text-sm text-on-muted space-y-1">
               <p className="font-medium">
@@ -197,7 +217,7 @@ function DeductionSection({
               <ul className="list-disc list-inside space-y-1">
                 {outcome.notTaken.map((row, index) => (
                   <li key={`${row.name}-${row.reason}-${index}`}>
-                    {row.name} — {reasonSentence(row)}
+                    {row.name} — {rowSentence(row)}
                   </li>
                 ))}
               </ul>

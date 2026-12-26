@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   startPicking: vi.fn(),
   scanPicking: vi.fn(),
   completePicking: vi.fn(),
+  readPicking: vi.fn(),
 }));
 
 vi.mock("../api/recipes", () => ({
@@ -27,6 +28,7 @@ vi.mock("../api/recipes", () => ({
     startPicking: mocks.startPicking,
     scanPicking: mocks.scanPicking,
     completePicking: mocks.completePicking,
+    readPicking: mocks.readPicking,
   },
 }));
 
@@ -198,6 +200,9 @@ describe("useStockDeduction", () => {
       {
         name: "Milk",
         reason: "unit_mismatch",
+        taken: 0,
+        missing: 500,
+        uom: "g",
         detail: {
           required: "0.5",
           requiredUom: "l",
@@ -241,7 +246,13 @@ describe("useStockDeduction", () => {
     if (outcome.kind !== "done") return;
     expect(outcome.outcome.taken).toBe(1);
     expect(outcome.outcome.notTaken).toEqual([
-      { name: "Flour", reason: "nothing_on_shelf" },
+      {
+        name: "Flour",
+        reason: "nothing_on_shelf",
+        taken: 0,
+        missing: 500,
+        uom: "g",
+      },
     ]);
   });
 
@@ -396,5 +407,105 @@ describe("useStockDeduction — the stock views the walk moved", () => {
     for (const key of stockSurfaces("r-1")) {
       expect(client.getQueryState(key)?.isInvalidated).toBe(false);
     }
+  });
+
+  describe("an ingredient one record does not hold", () => {
+    const milk = (overrides: Partial<PickingItem> = {}) =>
+      row({
+        name: "Milk",
+        quantity_to_pick: 500,
+        uom_symbol: "ml",
+        recommended_item_id: "carton-300",
+        ...overrides,
+      });
+    const leaves = (left: string | null) =>
+      pickedResult({ ingredient_remaining_quantity: left });
+    const nextIs = (record: string | null) =>
+      startResponse([
+        milk({
+          status: "picked",
+          quantity_picked: 300,
+          recommended_item_id: record,
+        }),
+      ]);
+    const scanned = () =>
+      mocks.scanPicking.mock.calls.map((call) => call[2].item_id);
+
+    async function deduct() {
+      const { result } = renderDeduction();
+      let outcome!: Awaited<ReturnType<typeof result.current.deduct>>;
+      await act(async () => {
+        outcome = await result.current.deduct(4, "failed");
+      });
+      if (outcome.kind !== "done") throw new Error(outcome.kind);
+      return outcome.outcome;
+    }
+
+    beforeEach(() => {
+      mocks.startPicking.mockResolvedValue(startResponse([milk()]));
+      mocks.completePicking.mockResolvedValue({ status: "completed" });
+    });
+
+    it("takes the rest off the record the server recommends next", async () => {
+      mocks.scanPicking
+        .mockResolvedValueOnce(leaves("200.000"))
+        .mockResolvedValueOnce(leaves(null));
+      mocks.readPicking.mockResolvedValue(nextIs("carton-1000"));
+
+      const outcome = await deduct();
+
+      expect(scanned()).toEqual(["carton-300", "carton-1000"]);
+      expect(outcome.taken).toBe(1);
+      expect(outcome.notTaken).toEqual([]);
+    });
+
+    it("says what is missing when the stock runs out first", async () => {
+      mocks.scanPicking.mockResolvedValue(leaves("200.000"));
+      mocks.readPicking.mockResolvedValue(nextIs(null));
+
+      const outcome = await deduct();
+
+      expect(outcome.notTaken).toEqual([
+        { name: "Milk", reason: "short", taken: 300, missing: 200, uom: "ml" },
+      ]);
+      expect(outcome.movedStock).toBe(true);
+      expect(mocks.completePicking).toHaveBeenCalled();
+    });
+
+    it("finishes a row an earlier pass took only part of", async () => {
+      mocks.startPicking.mockResolvedValue(
+        startResponse(
+          [
+            milk({
+              status: "picked",
+              quantity_picked: 300,
+              recommended_item_id: "carton-1000",
+            }),
+          ],
+          { resumed: true },
+        ),
+      );
+      mocks.scanPicking.mockResolvedValue(leaves(null));
+
+      const outcome = await deduct();
+
+      expect(scanned()).toEqual(["carton-1000"]);
+      expect(outcome.taken).toBe(1);
+    });
+
+    it("goes on to the next record when the recommended one was emptied", async () => {
+      // Two rows on one product: the first used up what the second was offered.
+      mocks.scanPicking
+        .mockResolvedValueOnce(pickedResult({ status: "not_in_stock" }))
+        .mockResolvedValueOnce(leaves(null));
+      mocks.readPicking.mockResolvedValue(
+        startResponse([milk({ recommended_item_id: "carton-1000" })]),
+      );
+
+      const outcome = await deduct();
+
+      expect(scanned()).toEqual(["carton-300", "carton-1000"]);
+      expect(outcome.taken).toBe(1);
+    });
   });
 });

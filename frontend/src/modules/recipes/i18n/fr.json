@@ -240,6 +240,7 @@
     "resumed_badge": "Reprise",
     "nothing_taken": "Rien n'a été prélevé, ce n'est donc pas compté comme cuisiné.",
     "summary_title": "Prélevé du stock",
+    "summary_not_taken": "Non retirés :",
     "unfinished": "Prélèvement inachevé",
     "resume": "Reprendre le prélèvement",
     "resume_named": "Reprendre le prélèvement : {{recipe}}",
@@ -627,8 +628,10 @@
     "deduct_taking": "Retrait des ingrédients du rayon…",
     "deduct_done_one": "{{count}} ingrédient retiré",
     "deduct_done_other": "{{count}} ingrédients retirés",
-    "deduct_not_taken_heading": "Non retirés :",
-    "deduct_reason_missing": "rien sur l'étagère",
+    "deduct_not_taken_heading": "Pas entièrement sortis :",
+    "deduct_reason_missing": "rien sur l'étagère, il manque {{missing}}",
+    "deduct_reason_short": "{{taken}} sortis, il manque {{missing}}",
+    "deduct_row_part": "{{taken}} sortis ; {{reason}}",
     "deduct_reason_unit_mismatch": "les unités ne correspondent pas (la recette demande {{required}} pour {{available}} au rayon)",
     "deduct_reason_not_in_recipe": "cet article ne fait pas partie de cette recette",
     "deduct_reason_already_picked": "déjà retiré",
@@ -862,6 +865,7 @@
     "delete_for": "Supprimer la collection {{name}}"
   },
   "cookForStock": {
+    "missingIntro": "La recette de production n’a pas pu tout reprendre. Liez ce qui manque maintenant, ou plus tard sur la recette.",
     "button": "Cuisiner un lot pour le stock",
     "title": "Cuisiner un lot pour le stock",
     "subtitle": "Cuisiner « {{name}} » pour le stock : choisissez le produit, ce que donne un lot et où il va.",

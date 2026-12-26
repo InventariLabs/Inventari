@@ -4,7 +4,9 @@ Test contract:
   - Happy path: culinary recipe → ``POST /maker/recipes/from-recipe`` creates
     a maker recipe stamped with ``source_recipe_id`` + ``source_snapshot_at``
     and BOM lines derived from template-linked ingredients
-  - Free-text ingredients (no template_id) are skipped — no stock to consume
+  - Free-text ingredients (no template_id) become no line; the recipe names them
+    as missing, and its label counts them as unchecked until each is linked to a
+    product or removed
   - Defaults: name → culinary name, batch_yield_qty → culinary servings
   - Idempotency: same (output_template_id, source_recipe_id) reuses the snapshot
   - Missing culinary recipe / wrong org → 404 (graceful degradation)
@@ -722,6 +724,201 @@ class TestFromRecipeEndpoint:
         )
         assert len(defaults) == 1
         assert str(defaults[0].id) == first.json()['id']
+
+
+class TestIngredientsWithNoProduct:
+    """An ingredient typed by name has no stock, so it cannot become a line."""
+
+    def _bridge(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        org: Organization,
+        user: User,
+        db: Session,
+    ) -> dict[str, Any]:
+        milk = _make_template(db, org, 'Milk')
+        output = _make_template(db, org, 'Nut Cake')
+        gram = _make_uom(db, 'g')
+        culinary = _make_culinary_recipe(
+            db,
+            org,
+            name='Nut Cake',
+            ingredients=[
+                RecipeIngredient(
+                    name='milk', template_id=milk.id, quantity=Decimal('500')
+                ),
+                RecipeIngredient(
+                    name='walnuts', quantity=Decimal('100'), uom_id=gram.id
+                ),
+            ],
+            created_by=user.id,
+        )
+        resp = client.post(
+            '/api/v1/maker/recipes/from-recipe',
+            headers=headers,
+            json={
+                'source_recipe_id': str(culinary.id),
+                'output_template_id': str(output.id),
+            },
+        )
+        assert resp.status_code == 201, resp.text
+        body: dict[str, Any] = resp.json()
+        return body
+
+    def _label(
+        self, client: TestClient, headers: dict[str, str], recipe_id: str
+    ) -> dict[str, Any]:
+        resp = client.get(
+            f'/api/v1/maker/labelling/recipes/{recipe_id}', headers=headers
+        )
+        assert resp.status_code == 200, resp.text
+        body: dict[str, Any] = resp.json()
+        return body
+
+    def test_is_named_in_the_answer_on_the_recipe_and_on_the_label_check(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        mk_user: User,
+        db_session: Session,
+    ) -> None:
+        body = self._bridge(client, mk_auth_headers, mk_org, mk_user, db_session)
+
+        [missing] = body['missing_ingredients']
+        assert missing['name'] == 'walnuts'
+        assert Decimal(missing['quantity']) == Decimal('100')
+        assert missing['unit'] == 'g'
+        read = client.get(
+            f'/api/v1/maker/recipes/{body["id"]}', headers=mk_auth_headers
+        ).json()
+        assert read['missing_ingredients'] == body['missing_ingredients']
+
+        label = self._label(client, mk_auth_headers, body['id'])
+        unchecked = {each['name']: each for each in label['unchecked']}
+        assert unchecked['walnuts']['template_id'] is None
+        assert unchecked['walnuts']['suggested_allergens'] == ['nuts']
+        # A list without the walnuts would print as the whole truth.
+        assert label['text'] is None
+
+    def test_linked_to_a_product_it_becomes_a_line(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        mk_user: User,
+        db_session: Session,
+    ) -> None:
+        body = self._bridge(client, mk_auth_headers, mk_org, mk_user, db_session)
+        walnuts = _make_template(db_session, mk_org, 'Walnut Halves')
+        [missing] = body['missing_ingredients']
+        url = f'/api/v1/maker/recipes/{body["id"]}/missing-ingredients/{missing["id"]}'
+
+        resp = client.post(
+            f'{url}/link',
+            headers=mk_auth_headers,
+            json={
+                'child_template_id': str(walnuts.id),
+                'qty_per_batch': missing['quantity'],
+                'unit': missing['unit'],
+                'uom_id': missing['uom_id'],
+            },
+        )
+
+        assert resp.status_code == 201, resp.text
+        assert resp.json()['child_template_id'] == str(walnuts.id)
+        read = client.get(
+            f'/api/v1/maker/recipes/{body["id"]}', headers=mk_auth_headers
+        ).json()
+        assert read['missing_ingredients'] == []
+        assert len(read['lines']) == 2
+        label = self._label(client, mk_auth_headers, body['id'])
+        assert None not in [each['template_id'] for each in label['unchecked']]
+        assert label['text'] is not None
+        # Answered once, it cannot be answered again.
+        again = client.delete(url, headers=mk_auth_headers)
+        assert again.status_code == 404, again.text
+
+    def test_a_refused_link_leaves_it_missing(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        mk_user: User,
+        db_session: Session,
+    ) -> None:
+        body = self._bridge(client, mk_auth_headers, mk_org, mk_user, db_session)
+        [missing] = body['missing_ingredients']
+        milk_id = body['lines'][0]['child_template_id']
+
+        resp = client.post(
+            f'/api/v1/maker/recipes/{body["id"]}'
+            f'/missing-ingredients/{missing["id"]}/link',
+            headers=mk_auth_headers,
+            json={'child_template_id': milk_id, 'qty_per_batch': '1', 'unit': 'szt'},
+        )
+
+        assert resp.status_code == 409, resp.text
+        read = client.get(
+            f'/api/v1/maker/recipes/{body["id"]}', headers=mk_auth_headers
+        ).json()
+        assert read['missing_ingredients'] == body['missing_ingredients']
+
+    def test_removed_it_stops_being_missing(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        mk_user: User,
+        db_session: Session,
+    ) -> None:
+        body = self._bridge(client, mk_auth_headers, mk_org, mk_user, db_session)
+        [missing] = body['missing_ingredients']
+
+        resp = client.delete(
+            f'/api/v1/maker/recipes/{body["id"]}/missing-ingredients/{missing["id"]}',
+            headers=mk_auth_headers,
+        )
+
+        assert resp.status_code == 204, resp.text
+        read = client.get(
+            f'/api/v1/maker/recipes/{body["id"]}', headers=mk_auth_headers
+        ).json()
+        assert read['missing_ingredients'] == []
+        assert self._label(client, mk_auth_headers, body['id'])['text'] is not None
+
+    def test_is_still_named_on_a_product_made_with_that_recipe(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        mk_user: User,
+        db_session: Session,
+    ) -> None:
+        body = self._bridge(client, mk_auth_headers, mk_org, mk_user, db_session)
+        box = _make_template(db_session, mk_org, 'Gift Box')
+        resp = client.post(
+            '/api/v1/maker/recipes',
+            headers=mk_auth_headers,
+            json={
+                'output_template_id': str(box.id),
+                'name': 'Gift Box',
+                'lines': [
+                    {
+                        'child_template_id': body['output_template_id'],
+                        'qty_per_batch': '1',
+                        'unit': 'szt',
+                    }
+                ],
+            },
+        )
+        assert resp.status_code == 201, resp.text
+
+        label = self._label(client, mk_auth_headers, resp.json()['id'])
+
+        assert 'walnuts' in [each['name'] for each in label['unchecked']]
+        assert label['text'] is None
 
 
 class TestRecipeSnapshotApi:

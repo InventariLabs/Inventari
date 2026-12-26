@@ -118,6 +118,15 @@ async def _unchecked(
         for (ingredient, suggested), own, above in zip(
             composition.unchecked, filed, used, strict=True
         )
+    ] + [
+        LabelUnchecked(
+            template_id=None,
+            name=name,
+            suggested_allergens=list(labelling.suggested_allergens(name)),
+            filed_in=[],
+            used_in=[],
+        )
+        for name in composition.missing
     ]
 
 

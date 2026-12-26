@@ -107,10 +107,11 @@ class LabelUnchecked(BaseModel):
 
     ``filed_in`` is how its own records are filed, ``used_in`` how those of
     every product it goes into are: what tells an ingredient of food from a
-    screw.
+    screw. Both are empty for an ingredient without a product.
     """
 
-    template_id: UUID
+    #: Null for an ingredient the recipe names but has no line for.
+    template_id: UUID | None
     name: str
     suggested_allergens: list[AllergenKey]
     filed_in: list[LabelFiling]

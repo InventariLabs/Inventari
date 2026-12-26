@@ -1,5 +1,6 @@
 import { api } from "@/lib/api/client";
 import type {
+  MissingIngredient,
   ProductionOrder,
   ProductionOrderCreate,
   RecipeCatalogItem,
@@ -33,6 +34,8 @@ export interface MakerRecipeBridgeResult {
   output_template_id: string;
   source_recipe_id: string | null;
   lines: Array<{ id: string }>;
+  /** The ingredients that name no product, so have no line. */
+  missing_ingredients?: MissingIngredient[];
   /**
    * Whether this call is what created the snapshot. The endpoint is
    * idempotent, so a second "cook for stock" on the same pair hands back the

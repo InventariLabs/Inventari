@@ -142,6 +142,18 @@ describe("LabelTab", () => {
     ).toBeInTheDocument();
   });
 
+  it("says an ingredient with no product is missing from the list", async () => {
+    serve({
+      ...label,
+      unchecked: [...label.unchecked, withNoProduct("Walnuts", "nuts")],
+    });
+    render(<LabelTab recipe={recipe} />);
+
+    expect(await screen.findByTestId("maker-label-left-out")).toHaveTextContent(
+      "Missing from this list: Walnuts.",
+    );
+  });
+
   it("names what it could not settle: unchecked and unweighed ingredients", async () => {
     serve(label);
     render(<LabelTab recipe={recipe} />);
@@ -230,6 +242,20 @@ const notChecked = (
   used_in: usedIn.map(filedIn),
 });
 
+/** An ingredient the recipe names without a product. */
+function withNoProduct(
+  name: string,
+  ...suggested: LabelUnchecked["suggested_allergens"]
+): LabelUnchecked {
+  return {
+    template_id: null,
+    name,
+    suggested_allergens: suggested,
+    filed_in: [],
+    used_in: [],
+  };
+}
+
 /** A label no ingredient's card has said anything for. */
 const silent = (...unchecked: LabelUnchecked[]): RecipeLabel => ({
   ...label,
@@ -301,6 +327,17 @@ describe("LabelTab, of what is not food", () => {
 
     expect(await screen.findByText(NAMES_NONE)).toBeInTheDocument();
     expect(screen.queryByTestId("maker-label-doubts")).toBeNull();
+  });
+
+  it("names an ingredient with no product beside a screw", async () => {
+    serveFiled(
+      silent(notChecked("Screw", "tools", "tools"), withNoProduct("Walnuts")),
+    );
+    render(<LabelTab recipe={recipe} />);
+
+    expect(await screen.findByTestId("maker-label-doubts")).toHaveTextContent(
+      /^Not checked for allergens yet: WalnutsMissing from this list: Walnuts\./,
+    );
   });
 
   it("keeps what a card does say", async () => {

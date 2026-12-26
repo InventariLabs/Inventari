@@ -262,6 +262,7 @@
     "resumed_badge": "Wznowiona",
     "nothing_taken": "Nic nie pobrano, więc gotowanie nie zostało zapisane.",
     "summary_title": "Pobrane ze stanu",
+    "summary_not_taken": "Nie zdjęto:",
     "unfinished": "Pobieranie niedokończone",
     "resume": "Dokończ pobieranie",
     "resume_named": "Dokończ pobieranie: {{recipe}}",
@@ -694,8 +695,10 @@
     "deduct_done_few": "Zdjęto {{count}} składniki",
     "deduct_done_many": "Zdjęto {{count}} składników",
     "deduct_done_other": "Zdjęto {{count}} składnika",
-    "deduct_not_taken_heading": "Nie zdjęto:",
-    "deduct_reason_missing": "nic na półce",
+    "deduct_not_taken_heading": "Nie zdjęto w całości:",
+    "deduct_reason_missing": "nic na półce, brakuje {{missing}}",
+    "deduct_reason_short": "zdjęto {{taken}}, brakuje {{missing}}",
+    "deduct_row_part": "zdjęto {{taken}}; {{reason}}",
     "deduct_reason_unit_mismatch": "jednostki nie pasują (przepis prosi o {{required}} przy {{available}} na półce)",
     "deduct_reason_not_in_recipe": "ten składnik nie należy do tego przepisu",
     "deduct_reason_already_picked": "już zdjęte",
@@ -961,6 +964,7 @@
     "delete_for": "Usuń kolekcję {{name}}"
   },
   "cookForStock": {
+    "missingIntro": "Receptura produkcyjna nie przejęła wszystkiego. Powiąż brakujące teraz albo później na recepturze.",
     "button": "Ugotuj partię na zapas",
     "title": "Ugotuj partię na zapas",
     "subtitle": "Ugotuj „{{name}}” na zapas: wskaż produkt, ile daje jedna partia i gdzie ma trafić.",

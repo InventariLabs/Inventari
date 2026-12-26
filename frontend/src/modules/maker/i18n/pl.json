@@ -396,6 +396,13 @@
     "unitMustBeConvertible": "Do {{unit}} pasują tylko jednostki z tej listy."
   },
   "composition": {
+    "missing": {
+      "title": "Brakujące składniki",
+      "explanation": "Nie są powiązane z żadnym produktem, więc nie są zdejmowane ze stanu ani liczone w koszcie, a na etykiecie ich alergeny są niesprawdzone. Powiąż każdy z produktem albo go usuń.",
+      "link": "Powiąż z produktem",
+      "linkTitle": "Powiąż „{{name}}” z produktem",
+      "submit": "Powiąż"
+    },
     "ingredientsTitle": "Składniki",
     "perBatchHint": "Ilości podane na jedną partię.",
     "perBatchShort": "na jedną partię",
@@ -912,6 +919,7 @@
       "saveFailed": "Nie udało się zapisać etykiety"
     },
     "tab": {
+      "leftOut": "Brakuje na tej liście: {{names}}. Lista składników nie będzie drukowana, dopóki każdy nie zostanie powiązany z produktem albo usunięty.",
       "ingredients": "Składniki, od najcięższego",
       "noIngredients": "Ta receptura nie ma jeszcze składników.",
       "noAllergens": "Karta żadnego składnika nie wskazuje alergenu.",

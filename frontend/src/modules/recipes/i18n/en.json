@@ -240,6 +240,7 @@
     "resumed_badge": "Resumed",
     "nothing_taken": "Nothing was taken, so this does not count as cooked.",
     "summary_title": "Taken from stock",
+    "summary_not_taken": "Not taken:",
     "unfinished": "Picking unfinished",
     "resume": "Resume picking",
     "resume_named": "Resume picking: {{recipe}}",
@@ -626,8 +627,10 @@
     "deduct_taking": "Taking the ingredients off the shelf…",
     "deduct_done_one": "{{count}} ingredient taken",
     "deduct_done_other": "{{count}} ingredients taken",
-    "deduct_not_taken_heading": "Not taken:",
-    "deduct_reason_missing": "nothing on the shelf",
+    "deduct_not_taken_heading": "Not taken in full:",
+    "deduct_reason_missing": "none in stock, {{missing}} missing",
+    "deduct_reason_short": "took {{taken}}, {{missing}} missing",
+    "deduct_row_part": "took {{taken}}; {{reason}}",
     "deduct_reason_unit_mismatch": "units do not match (the recipe asks for {{required}} while the stock holds {{available}})",
     "deduct_reason_not_in_recipe": "that item does not belong to this recipe",
     "deduct_reason_already_picked": "already taken",
@@ -861,6 +864,7 @@
     "delete_for": "Delete collection {{name}}"
   },
   "cookForStock": {
+    "missingIntro": "The production recipe could not carry everything. Link what is missing now, or later on the recipe.",
     "button": "Cook a batch for stock",
     "title": "Cook a batch for stock",
     "subtitle": "Cook \"{{name}}\" for stock: choose the product, how much one batch makes and where it goes.",

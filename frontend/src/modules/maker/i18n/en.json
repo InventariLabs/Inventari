@@ -388,6 +388,13 @@
     "unitMustBeConvertible": "Only units that go with {{unit}} are offered."
   },
   "composition": {
+    "missing": {
+      "title": "Missing ingredients",
+      "explanation": "These name no product, so they are not taken from stock or costed, and the label counts them as unchecked for allergens. Link each to a product, or remove it.",
+      "link": "Link to a product",
+      "linkTitle": "Link \"{{name}}\" to a product",
+      "submit": "Link"
+    },
     "ingredientsTitle": "Ingredients",
     "perBatchHint": "Amounts are per one batch.",
     "perBatchShort": "per batch",
@@ -866,6 +873,7 @@
       "saveFailed": "Could not save the label"
     },
     "tab": {
+      "leftOut": "Missing from this list: {{names}}. No ingredient list is printed until each is linked to a product or removed.",
       "ingredients": "Ingredients, heaviest first",
       "noIngredients": "This recipe has no ingredients yet.",
       "noAllergens": "No ingredient's card names an allergen.",
