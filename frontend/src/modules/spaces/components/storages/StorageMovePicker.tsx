@@ -174,6 +174,7 @@ export function StorageMovePicker({
           </p>
         )}
         <Input
+          data-search-field
           placeholder={t("locations:move.searchPlaceholder")}
           aria-label={t("locations:move.searchPlaceholder")}
           value={search}

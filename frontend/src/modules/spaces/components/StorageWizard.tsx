@@ -25,7 +25,11 @@ import { Button } from "@/components/ui/Button";
 import { useFieldBuilderCommit } from "@/components/ui/FieldBuilder";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Sheet, SheetBody, SheetFooter } from "@/components/ui/Sheet";
-import { useLocationOffer, useLocationsById } from "@/module-sdk";
+import {
+  useLocationOffer,
+  useLocationsById,
+  useAsksBeforeClosing,
+} from "@/module-sdk";
 import { useExistingLocations } from "@/modules/shared/hooks/useExistingLocations";
 import { useStorageTypes } from "@/modules/shared/hooks/useStorages";
 import { useCreateStorageHierarchy } from "@/modules/shared/hooks/useStorageMutations";
@@ -418,6 +422,8 @@ export default function StorageWizard({
     description,
     storageTypeId,
   });
+
+  useAsksBeforeClosing(stepHasData);
 
   /**
    * Every way out of the sheet comes through here: the key, the cross and the

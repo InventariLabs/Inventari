@@ -67,6 +67,7 @@ import type {
   WarehouseDocument,
 } from "@/modules/warehouse/types";
 import type { TFunction } from "i18next";
+import { useAsksBeforeClosing } from "@/module-sdk";
 
 interface Props {
   document?: WarehouseDocument;
@@ -202,6 +203,7 @@ function useDocumentFormGuard(
     : hasUnsavedInput || !!workspace.scrapReason.code;
   const holdsWork = changed || quickAddOpen;
   useFormGuard(holdsWork, t("form.guardName"));
+  useAsksBeforeClosing(holdsWork);
   return holdsWork;
 }
 

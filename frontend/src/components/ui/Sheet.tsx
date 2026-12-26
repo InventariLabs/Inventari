@@ -203,7 +203,10 @@ export function Sheet({
     // on top of it, so Escape closes this and not both. The panel travels
     // with the registration so focus has a place to fall back to when the
     // element a question came from is gone.
-    const sheet = registerOverlaySheet(containerRef.current);
+    const sheet = registerOverlaySheet(
+      containerRef.current,
+      dismissible ? () => onCloseRef.current() : undefined,
+    );
 
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";

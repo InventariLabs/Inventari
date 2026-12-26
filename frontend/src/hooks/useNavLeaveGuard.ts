@@ -11,10 +11,7 @@ import { useConfirm } from "@/hooks/useConfirm";
  * A form registers itself in {@link formGuardStore} while dirty; every
  * persistent exit — the module tabs, the mobile bar, the page header's back
  * arrow — routes its navigation through here and asks first. The browser's
- * own back button is the known residual: react-router's `useBlocker` needs a
- * data router, and this gate was written while the application mounted a
- * plain `BrowserRouter`. The route tree mounts a data router now, so the
- * residual can be closed separately rather than being a dead end.
+ * own back button reaches it through `BackButtonGuard`.
  */
 export function useNavLeaveGuard() {
   const { t } = useTranslation("common");

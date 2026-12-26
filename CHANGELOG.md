@@ -303,6 +303,9 @@ under each release's tag:
 
 ### Fixed
 
+- The back button of a phone or a browser closes the open sheet or window and
+  stays on the screen, and asks first where typed text would be lost. It used
+  to leave the screen without a word. A page with unsaved changes asks too.
 - A line of a shopping list ticked by mistake and unticked again returns to its
   place instead of moving to another one, also after a reload. The API reads
   the lines in the same order, most urgent first and then oldest first, and a

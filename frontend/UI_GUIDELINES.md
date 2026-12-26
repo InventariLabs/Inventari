@@ -1125,6 +1125,13 @@ opened over stands idle too, while a dialog opened from its form still closes. A
 new overlay shell that can be opened from inside a dialog or over a sheet must
 register the same way.
 
+**The browser's back button closes one layer too** — how a phone closes a sheet. `BackButtonGuard`,
+mounted once over the shell, answers it for every overlay on the stack above, so a screen adds nothing
+for it. Where text typed into the top layer would go with it, the guard asks first. A surface that asks
+its own question says so with `useAsksBeforeClosing(isDirty)` (`useDiscardGuard` does), or the reader
+is asked twice; a search box in a sheet carries `data-search-field`, so a typed query is not taken for
+work worth keeping.
+
 **A question hands the focus back where it came from.** `ConfirmDialog` is Radix's
 alertdialog, whose default returns focus to whatever had it when the question
 opened; when that element sat in a list that closed meanwhile, the reader landed

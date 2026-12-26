@@ -142,7 +142,7 @@ function mockBase() {
   );
 }
 
-function renderPage() {
+function renderPage(before: string[] = []) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -158,7 +158,11 @@ function renderPage() {
     <QueryClientProvider client={queryClient}>
       <ModulesProvider>
         <MemoryRouter
-          initialEntries={[`/rentals/bookings/new?from=${BOOKING_ID}`]}
+          initialEntries={[
+            ...before,
+            `/rentals/bookings/new?from=${BOOKING_ID}`,
+          ]}
+          initialIndex={before.length}
         >
           <HeaderHost>
             <Routes>
@@ -166,6 +170,7 @@ function renderPage() {
                 path="/rentals/bookings/new"
                 element={<NewBookingPage />}
               />
+              <Route path="/rentals/bookings" element={<p>Bookings list</p>} />
             </Routes>
           </HeaderHost>
         </MemoryRouter>
@@ -321,5 +326,15 @@ describe("a booking form whose lists did not load", () => {
       ),
     );
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("leaving the booking form", () => {
+  it("returns to the screen it was opened from", async () => {
+    const user = renderPage(["/rentals/bookings"]);
+    await user.click(
+      await screen.findByRole("button", { name: t("form.cancel") }),
+    );
+    expect(await screen.findByText("Bookings list")).toBeInTheDocument();
   });
 });

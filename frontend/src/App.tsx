@@ -100,6 +100,8 @@ const RolesPage = lazy(
 // Shell components
 import AppShell from "./components/AppShell";
 import ModuleShell from "./components/ModuleShell";
+import { BackButtonGuard } from "./components/shell/BackButtonGuard";
+import { markOwnPops } from "./lib/ownPops";
 import LoadingSpinner from "./components/LoadingSpinner";
 import { OnboardingGuard } from "@/modules/onboarding/components/OnboardingGuard";
 
@@ -288,7 +290,7 @@ function App({ initialEntries }: AppProps = {}) {
     const created = initialEntries
       ? createMemoryRouter(routes, { initialEntries })
       : createBrowserRouter(routes);
-    return { router: created, key: (routerSeq += 1) };
+    return { router: markOwnPops(created), key: (routerSeq += 1) };
   }, [shellModules, flatRoutes, settingsSections, initialEntries]);
 
   useEffect(() => {
@@ -434,6 +436,7 @@ export function appRouteTree(
                     the route tree's own failure, and `createAppRoutes` names
                     the screen for it. A boundary here would answer in its own
                     words — one screen for one failure. */}
+              <BackButtonGuard />
               <AppShell />
             </OnboardingGuard>
           </PrivateRoute>

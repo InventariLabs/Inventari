@@ -19,7 +19,7 @@ import {
 import { QueryFailure } from "@/components/ui/QueryResult";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { useConfirm } from "@/hooks/useConfirm";
-import { useFocusOnMount } from "@/module-sdk";
+import { useFocusOnMount, useAsksBeforeClosing } from "@/module-sdk";
 import { useFormGuard } from "@/hooks/useFormGuard";
 import { queryKeys } from "@/hooks/queries/keys";
 import { storagesApi } from "@/lib/api/storages";
@@ -493,6 +493,8 @@ function ShelfSettingsForm({
       name: location.name,
     }),
   );
+
+  useAsksBeforeClosing(dirty);
 
   // The sheet owns the close question; this only says whether there is work
   // to ask about. Clearing on the way out keeps a saved or discarded shelf

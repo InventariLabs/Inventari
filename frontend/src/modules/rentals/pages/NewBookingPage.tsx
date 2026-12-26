@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -17,6 +17,7 @@ import {
   useModulePageHeader,
   useOrganizationTimezone,
   usePartnerPicker,
+  hasHistoryToPop,
 } from "@/module-sdk";
 
 import type {
@@ -218,6 +219,13 @@ function BookAgainHint({ booking }: { booking?: Booking }) {
 export default function NewBookingPage() {
   const { t } = useTranslation("rentals");
   const navigate = useNavigate();
+  const location = useLocation();
+  // The sheet is a screen of its own: closing it returns to the one it was
+  // opened from. A push would send the back button to the form again.
+  const close = () => {
+    if (hasHistoryToPop(location)) navigate(-1);
+    else navigate("/rentals", { replace: true });
+  };
   const [searchParams] = useSearchParams();
   const fromId = searchParams.get("from") ?? undefined;
   const { setHeader } = useModulePageHeader();
@@ -415,16 +423,8 @@ export default function NewBookingPage() {
   }
 
   return (
-    <Sheet
-      open
-      onClose={() => navigate("/rentals")}
-      maxWidth="2xl"
-      aria-label={t("form.newTitle")}
-    >
-      <SheetHeader
-        title={t("form.newTitle")}
-        onClose={() => navigate("/rentals")}
-      />
+    <Sheet open onClose={close} maxWidth="2xl" aria-label={t("form.newTitle")}>
+      <SheetHeader title={t("form.newTitle")} onClose={close} />
       <SheetBody className="p-5">
         <div className="flex flex-col gap-6">
           {optionsFailed ? (
@@ -509,11 +509,7 @@ export default function NewBookingPage() {
           {footerHint}
         </p>
         <SheetActions>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => navigate("/rentals")}
-          >
+          <Button type="button" variant="outline" onClick={close}>
             {t("form.cancel")}
           </Button>
           <Button
