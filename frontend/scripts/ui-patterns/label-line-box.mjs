@@ -1,24 +1,15 @@
 import { classNameOf, lineAt, openingTags, withoutComments } from "./lib.mjs";
 
 /**
- * Class tokens that settle a `<label>`'s display box for it.
- *
- * `block` is the answer this rule wants; the rest are labels doing something
- * other than sitting above a field — a flex row wrapping a checkbox and its
- * text, a visually hidden label, one pulled out of flow. None of them is the
- * mistake, so none of them is reported.
+ * Class tokens that settle a `<label>`'s display: `block` (wanted), or a flex
+ * row, hidden or out-of-flow label, none of which is the mistake.
  */
 const SETTLES_DISPLAY =
   /\b(block|flex|inline-flex|inline-block|grid|inline-grid|hidden|sr-only|absolute|fixed|contents|table-cell)\b/;
 
 /**
- * The classes behind `className={fieldLabel}`.
- *
- * A form that repeats the same label six times names the string once, and a
- * rule that only reads literals then judges the file by the one label written
- * inline — `BasicInfoSection` carries `block` in its constant and would have
- * been reported five times for labels that are already right. Same-file
- * `const NAME = "…"` only: anything imported is another file's business.
+ * The classes behind `className={fieldLabel}`. Same-file `const NAME = "…"`
+ * only.
  */
 function resolveConstant(text, name) {
   if (!/^[A-Za-z_$][\w$]*$/.test(name)) return null;
@@ -30,15 +21,9 @@ function resolveConstant(text, name) {
 }
 
 /**
- * The one label constant that is *not* another file's business.
- *
- * `FIELD_LABEL_CLASS` exists so that a control owning its own layout draws
- * the shared label instead of retyping the string — the guidelines say to
- * import it. Judging a caller by the literal it did not write reported the
- * files that followed the rule and stayed quiet about the ones that did not.
- *
- * Read from the file rather than assumed: drop `block` from the shared class
- * and every caller should be reported, which is the point.
+ * The one imported label constant that is resolved: controls with their own
+ * layout are told to import it. Read from its file, so dropping `block` there
+ * reports every caller.
  */
 const SHARED_LABEL_CLASS = "FIELD_LABEL_CLASS";
 

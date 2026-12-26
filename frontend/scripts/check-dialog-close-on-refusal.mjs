@@ -2,45 +2,22 @@
 /**
  * check-dialog-close-on-refusal.mjs
  *
- * A dialog that closes before it knows whether the server accepted the
- * change takes the typed answer with it — and says why only in a toast that
- * is already fading. The reader has to open the dialog again, retype the
- * note, and guess whether the first attempt landed.
+ * A dialog that closes before the server accepts takes the typed answer with it.
  *
- * The 2026-11 QA round met the class twice on screens that had been fixed
- * before on their error text: a run's Finish, Start, Put on hold, Undo and
- * Cancel closed their confirm dialog on the click and read the refusal in a
- * toast, and the recipes bulk Tag, an approval "Approve with a note" and a
- * rename tag did the same. The twins that are right — New Recipe, Copy plan,
- * Add to list — keep the dialog open and put the server's sentence in it.
+ * Within one handler: a surface is closed by `onClose()`, `close()`,
+ * `dismiss()`, or a setter ending in `Open`, `Dialog`, `Modal`, `Sheet`,
+ * `Confirm`, `Asking`, `Visible`, `Shown`, `Picker` or `Panel` given `false`,
+ * `null` or `{ type: "none" }`. A write is `.mutate(…)`, `.mutateAsync(…)` or a
+ * callback such as `onSave`, `onConfirm`, `onSubmit` (never `onClose`,
+ * `onCancel`, `onDismiss`, `onOpen`).
  *
- * The rule reads the order of the two things in one handler. A surface is
- * closed by `onClose()`, `close()`, `dismiss()`, or a state setter whose name
- * ends in `Open`, `Dialog`, `Modal`, `Sheet`, `Confirm`, `Asking`, `Visible`,
- * `Shown`, `Picker` or `Panel` and is given `false`, `null` or `{ type:
- * "none" }`. A refusal is asked for by `.mutate(…)`, `.mutateAsync(…)` or a
- * prop callback named `onSave`, `onConfirm`, `onSubmit`, `onApprove`, `onTag`
- * and the like (never `onClose`, `onCancel`, `onDismiss`, `onOpen`).
+ * A close passes after an awaited mutation, in `onSuccess` or in `.then`. It is
+ * a finding before the mutation, after an un-awaited one, or in `onSettled`,
+ * `finally`, `catch` or `onError`.
  *
- * A close passes when it can only run on the acceptance: after an awaited
- * mutation in the same handler, inside the `onSuccess` of a mutation, or
- * inside `.then(…)`.
- *
- * A close is a finding when it runs before the mutation, after an un-awaited
- * one, in `onSettled` (which runs on the refusal too), in `finally`, in
- * `catch`, or in `onError` — the dialog is gone exactly when the reader
- * needs it.
- *
- * The scan is narrow where the class is. A file is read when it draws a
- * dialog-shaped component and holds a controlled text field, or when the
- * handler sits in a dialog's `onConfirm`/`onSubmit`/`onSave` — a confirm
- * handler is read whether or not the file holds a text field. Every callback
- * nested in that handler is read too, because a confirm dialog's close can
- * arrive in `onSettled`, `onError`, `.catch` or `.finally` instead of the
- * handler's own body. An action sheet that closes after handing the work to
- * the page above has nothing typed to lose. The handler is followed into a
- * local function it calls (`onConfirm={() => { setOpen(false); save(); }}`),
- * one hop.
+ * Read: files drawing a dialog and holding a controlled text field, plus, in any
+ * file, every `onConfirm`/`onSubmit`/`onSave` of a dialog, with nested callbacks
+ * and one hop into local functions.
  *
  * Modes:
  *   node check-dialog-close-on-refusal.mjs                    # report and exit 1
@@ -49,8 +26,7 @@
  *   node check-dialog-close-on-refusal.mjs --quiet            # exit code only
  *
  * Baseline: frontend/scripts/dialog-close-baseline.json (one entry per file,
- * handler, close call and occurrence, so two inline handlers in one file do
- * not share an exemption). The goal is an empty baseline.
+ * handler, close call and occurrence). Keep it empty.
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -76,19 +52,15 @@ const CLOSING_CALL = new Set([
 ]);
 
 /**
- * A prop callback that carries the mutation the dialog was open for. The verb
- * list is the write half of the app's handlers; `onClose`, `onCancel` and
- * `onOpen` are the dialog's own controls and name nothing the server does.
+ * A prop callback carrying the dialog's mutation. `onClose`, `onCancel` and
+ * `onOpen` are the dialog's own controls.
  */
 const WRITE_CALLBACK =
   /^on(?:Save|Confirm|Submit|Approve|Reject|Tag|Add|Create|Update|Delete|Remove|Finish|Start|Undo|Put|Rename|Upload|Send|Publish|Duplicate|Complete|Retry|Export|Import|Archive|Restore|Move|Reverse|Adjust|Receive|Pick|Execute|Apply|Link|Assign|Verify|Invite|Grant|Revoke)\w*$/;
 
 /**
- * A file that draws a dialog or a sheet.
- *
- * The class is about a surface that covers the work and takes it away; a
- * popover that closes after a pick is a different thing and is not read
- * here. The components are the app's own primitives plus Radix's dialog.
+ * A file that draws a dialog or sheet: a surface covering the work. A popover
+ * closing after a pick is not this class.
  */
 const DIALOG = /<[A-Z]\w*(?:Dialog|Sheet|Modal)\b|role="dialog"/;
 
@@ -214,10 +186,8 @@ function inBody(fn, visit) {
 }
 
 /**
- * The functions this file declares by name, so a handler that hands the work
- * to one of them (`onConfirm={() => { setOpen(false); save(); }}`) is read
- * through it. One hop, like the write gate: the write lives in the module's
- * own helper, not one call further.
+ * Functions declared in this file by name, so a handler that delegates
+ * (`{ setOpen(false); save(); }`) is read through them, one hop.
  */
 function localFunctions(source) {
   const byName = new Map();
@@ -283,11 +253,8 @@ function declaredName(fn) {
 }
 
 /**
- * Is `fn` itself one of a request's callbacks, and which one?
- *
- * "success" closes safely, "refusal" closes on the answer the dialog is meant
- * to stay open for, and null means the function is a handler of its own,
- * read from its body.
+ * Whether `fn` is a request callback: "success" closes safely, "refusal" closes
+ * when the dialog should stay, null is a handler of its own.
  */
 function callbackKind(fn, refusalNames = new Set()) {
   let cur = fn;
@@ -369,9 +336,8 @@ export function closeOnRefusalIn(rel, text) {
   const out = [];
   if (!DIALOG.test(text)) return out;
 
-  // The handlers a dialog hands its answer to. An inline one is the attribute
-  // value itself; a named one is written there by name, and both can keep the
-  // dialog open only by returning the request's promise.
+  // A dialog's confirm handlers, inline or named: they keep it open only by
+  // returning the request's promise.
   const typed = TYPED_STATE.test(text);
   const confirmNames = new Set();
   const confirmNodes = new Set();
@@ -418,10 +384,8 @@ export function closeOnRefusalIn(rel, text) {
   };
   refusalPass(source);
 
-  // The confirm handlers themselves, and the local functions they hand the
-  // work to. Everything nested inside one is read too: a dialog's answer can
-  // arrive in `onSettled`, `onError` or a `.catch`, and those closes are the
-  // ones that run on the refusal with the dialog gone.
+  // The confirm handlers and the local functions they call, nested callbacks
+  // included: closes in `onSettled`, `onError` or `.catch` run on refusal too.
   const roots = new Set();
   const addRoot = (fn) => {
     if (!fn || roots.has(fn)) return;
@@ -484,9 +448,8 @@ export function closeOnRefusalIn(rel, text) {
 const keyOf = (finding) => finding.key;
 
 /**
- * Give every finding its baseline key. Inline handlers all read `<arrow>`, so
- * the close call and its occurrence in the file are part of the identity; a
- * second inline handler in a file must not inherit the first one's entry.
+ * Baseline keys. Inline handlers all read `<arrow>`, so the close call and its
+ * occurrence are part of the identity.
  */
 export function withKeys(findings) {
   const counts = new Map();

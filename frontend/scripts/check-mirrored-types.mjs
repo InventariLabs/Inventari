@@ -2,26 +2,16 @@
 /**
  * check-mirrored-types.mjs
  *
- * A hand-written type that claims to mirror the wire is checked against it.
+ * A hand-written type that claims to mirror the wire is checked against it, as
+ * `tsc` passes a wrong declaration (a Decimal sent as text typed `number`, a
+ * plain string narrowed to a few values).
  *
- * 186 non-test files import types from `@/types`; twelve import the
- * generated ones. The hand-written layer is not going away tomorrow, and
- * while it exists nothing compares it with what the backend actually sends —
- * so `tsc` is green over a declaration that is wrong. It has been wrong in
- * both directions that matter: `DocumentLine.quantity` typed `number` where
- * the wire sends a Decimal as text, which turned an addition into string
- * concatenation; and `Category.category_type` narrowed to three food values
- * where the backend types a plain string, so every comparison against a
- * category from another vertical answered "no" without a word.
+ * An interface opts in with `@mirrors components["schemas"]["X"]` in its doc
+ * comment. Compared field by field: presence, optionality, and the primitive
+ * type where both sides state one.
  *
- * An interface opts in with `@mirrors components["schemas"]["X"]` in its
- * doc comment. This then compares, field by field: presence, optionality and
- * the primitive type where both sides state one. It is not a type checker —
- * it is the question nobody was asking.
- *
- * The path out is `types/inventory.ts`'s own precedent: replace the
- * interface with an alias to the generated schema. A mirror is the stop on
- * the way, not the destination; see docs in frontend/AGENTS.md.
+ * A mirror is a stop on the way to an alias of the generated schema, as in
+ * `types/inventory.ts`; see frontend/AGENTS.md.
  *
  * Modes:
  *   node check-mirrored-types.mjs           # report and exit 1 on findings
@@ -153,9 +143,8 @@ function main() {
     )) {
       mirrors += 1;
       const manualBody = bodyOf(text, `export interface ${interfaceName}`);
-      // Eight spaces: the schema level of the generated file. Without
-      // the indent, "Category" matched "ByCategory" — a stats row with
-      // two fields — and the check reported every field as missing.
+      // Eight spaces are the schema level of the generated file; without them
+      // "Category" matches "ByCategory".
       const generatedBody = bodyOf(
         generatedSource,
         `\n        ${schemaName}: {`,

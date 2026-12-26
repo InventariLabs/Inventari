@@ -2,37 +2,22 @@
 /**
  * check-raw-palette.mjs
  *
- * A module screen coloured from Tailwind's own palette keeps that colour in
- * the dark theme. `bg-white` stays a white card on a dark page, `text-zinc-900`
- * stays near-black on it, and `border-zinc-200` draws a bright frame: nothing
- * fails, the screen simply ignores the theme. The theme's colours are CSS
- * variables that flip with it — `text-on`, `text-on-muted`, `bg-surface-card`,
- * `border-border`, a status tint (`bg-red-50`) with its `text-on-danger`.
+ * A module screen coloured from Tailwind's own palette ignores the dark theme;
+ * theme colours are CSS variables (`text-on`, `bg-surface-card`,
+ * `border-border`, `bg-red-50` with `text-on-danger`).
  *
- * A colour class is raw when the colour it names resolves, in the Tailwind
- * theme as configured, to a literal value rather than a CSS variable:
- * `bg-white`, `text-zinc-500`, `border-teal-700`, `text-red-900` (red's
- * 50–200 tints and 600–800 text steps are variables, its other steps are
- * not), and an arbitrary value that spells a colour (`bg-[#fff]`, a gradient
- * of hex stops). The answer is read from tailwind.config.js, so a ramp turned
- * into variables starts passing without this script learning its name.
+ * A class is raw when its colour resolves to a literal in tailwind.config.js
+ * (`bg-white`, `text-zinc-500`, `text-red-900`, `bg-[#fff]`). Scope:
+ * `src/modules/` outside tests; files in `PRINT` (paper is white in any theme)
+ * are not counted.
  *
- * Scope: module screens, `src/modules/` outside tests. A print preview draws
- * paper, which is white in either theme, so its file is listed in `PRINT`
- * below with the reason, and its raw colours are not counted.
+ * A ratchet against the merge base, not stored numbers, which go stale: in each
+ * touched module source a count may fall, never rise, and a new file starts at
+ * zero. Untouched files pass.
  *
- * A ratchet judged against the line the change is merged onto, not against
- * stored numbers: every other branch moves a stored count, so a list kept
- * here goes stale before the change that wrote it is merged. For each module
- * source the change touches, the raw classes are counted now and at the
- * merge base; a count may fall, never rise, and a file that did not exist
- * there starts at none, so a new module cannot ship without the tokens. A
- * file the change does not touch passes whatever it holds.
- *
- * The container this runs in has no git, so the base is handed in:
- * raw-palette-base.mjs runs on the host first (`make check-frontend` does it,
- * with `$DIFF_BASE_REF`, else `$FLOTA_BASE`, else origin/dev) and writes the
- * touched files as they were there.
+ * The container has no git, so raw-palette-base.mjs runs on the host first
+ * (`make check-frontend` does, with `$DIFF_BASE_REF`, else `$FLOTA_BASE`, else
+ * origin/dev) and writes the touched files as they were.
  *
  *   node check-raw-palette.mjs --base <file>   # exit 1 where a touched file's count rose
  *   node check-raw-palette.mjs                 # no base: report every raw class, exit 1 on any
@@ -88,9 +73,8 @@ const NAMESPACES = {
 const NEUTRAL = new Set(["inherit", "currentColor", "transparent"]);
 
 /**
- * A class token: variants, the utility (a border with its side), and the
- * rest, which may name a colour. Bounded by what can stand around a class
- * in a string: whitespace, a quote, a backtick or a template hole.
+ * A class token: variants, utility (a border with its side), and the rest, which
+ * may name a colour; bounded by whitespace, quotes or template holes.
  */
 const CLASS = new RegExp(
   String.raw`(?<=^|[\s"'\`{}])(?:[\w\[\]&>*-]+:)*!?` +
@@ -169,11 +153,9 @@ function judged(rel) {
 }
 
 /**
- * The touched files whose raw classes rose against the base. `current` maps
- * each module source now to its text; `touched` is what raw-palette-base.mjs
- * wrote: `{ path, from, before }`, `before` null for a file new to the base.
- * `added` lists every occurrence of a class the file now holds more often
- * than it did.
+ * Touched files whose raw classes rose. `current` maps each module source to its
+ * text; `touched` is raw-palette-base.mjs's `{ path, from, before }` (`before`
+ * null for a new file). `added` lists every occurrence of a class that grew.
  */
 export function rose(current, touched) {
   const over = [];

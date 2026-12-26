@@ -1,12 +1,9 @@
 /**
- * A scratch `frontend/` tree for running a gate script the way `npm run`
- * does — as a process, from its own location.
+ * A scratch `frontend/` tree for running a gate script as `npm run` does.
  *
- * The gate entry points work out their root from `import.meta.url` and run
- * their whole body at import, so a spec cannot import them and point them at a
- * fixture. It can copy the script into `<tmp>/frontend/scripts/` and run it
- * there: the root becomes the scratch tree, and what is asserted is what the
- * gate does in CI — its exit code and what it prints.
+ * A gate finds its root from `import.meta.url`, so a spec copies it into
+ * `<tmp>/frontend/scripts/`, runs it as a process and asserts what CI sees: exit
+ * code and output.
  */
 import { spawnSync } from "node:child_process";
 import {
@@ -53,8 +50,7 @@ export function makeRepo() {
  *
  * `siblings` are files or directories under `scripts/`; test files are left out.
  * `patch` maps a path under `scripts/` to a function from its copied text to the
- * text the gate should run with — for a spec that needs a gate's input to differ
- * from what the repo ships (a detector that is report-only, say).
+ * text to run, for a spec that needs a gate input unlike the shipped one.
  */
 export function runGate(
   repo,

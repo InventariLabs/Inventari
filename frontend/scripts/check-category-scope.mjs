@@ -2,30 +2,16 @@
 /**
  * check-category-scope.mjs
  *
- * A screen that asks for categories says what it means by them.
+ * A bare `useCategories()` returns every category, module-owned ones included:
+ * right for naming existing rows, wrong for a picker, which would offer
+ * categories no incoming item matches or the products list never shows.
  *
- * `useCategories()` with no argument answers "every category this
- * organization has" — module-owned ones included. That is the right answer
- * for naming a row that already stands somewhere, and the wrong one for a
- * picker: the putaway rule editor and the stock-take surplus form both
- * offered "Laptop" while the same policy kept the equipment categories off
- * their lists, so a rule could be written on a category no incoming item
- * would ever match, and a counted item filed under a category the products
- * list then never shows.
+ * So each call must state its scope: `useAllCategories()` for naming existing
+ * rows, `useScopedCategories()` for a general screen's picker or filter (with
+ * `keepId` to keep a value a record carries), or the `excludeModuleContexts`
+ * argument on a management screen with its own scope.
  *
- * The hook has every answer a caller needs — `useAllCategories()` when the
- * list names rows that already stand somewhere, `useScopedCategories()` when
- * a general screen offers a picker or a filter (and, with `keepId`, keeps a
- * value a record deliberately carries), or the explicit
- * `excludeModuleContexts` argument for a management screen with its own
- * scope. So this gate does not decide the scope; it demands that the call
- * state one. A bare `useCategories()` is the finding, whatever the file.
- *
- * The scanner is deliberately literal — a call with an empty argument list —
- * because the cost of guessing is a reader learning to skip the output. A
- * call spread over several lines counts: the arguments are read brace-aware,
- * so `useCategories(\n)` is a finding and `useCategories(\n  undefined,
- * \n  undefined,\n  false,\n)` is not.
+ * Only an empty argument list is a finding, even one spread over lines.
  *
  * Modes:
  *   node check-category-scope.mjs                    # report and exit 1
@@ -33,9 +19,8 @@
  *   node check-category-scope.mjs --write-baseline   # snapshot current
  *   node check-category-scope.mjs --quiet            # exit code only
  *
- * Baseline: frontend/scripts/category-scope-baseline.json
- * The goal is an empty baseline. Each entry is a call whose author knew what
- * it meant and did not write it down.
+ * Baseline: frontend/scripts/category-scope-baseline.json. The goal is an empty
+ * one.
  */
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, relative } from "node:path";
@@ -63,12 +48,8 @@ export function isScanned(rel) {
 }
 
 /**
- * The argument text of every `useCategories(...)` call in a file.
- *
- * Read brace- and paren-aware: an argument can itself be a call or an object,
- * and a regex stopping at the first `)` would read half of them as empty.
- * `useScopedCategories` does not match: there is no word boundary before
- * `Categories` there.
+ * The argument text of every `useCategories(...)` call in a file. Paren- and
+ * brace-aware, since an argument can itself be a call or an object.
  */
 export function callArguments(text, name = "useCategories") {
   const out = [];

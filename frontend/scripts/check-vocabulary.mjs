@@ -2,28 +2,13 @@
 /**
  * check-vocabulary.mjs
  *
- * The English catalogs name each core concept with one word, and the words
- * that lost are not written again.
+ * English catalogs name each core concept with one word
+ * (docs/MODULE_NAMES.md, "Domain vocabulary"); a retired word in them is a
+ * finding unless the rule exempts it. A baseline entry shields only the exact
+ * text it recorded: a changed string must be fixed.
  *
- * `docs/MODULE_NAMES.md` ("Domain vocabulary") holds the table: one winning
- * word per concept and the words it retires. This gate is the half that
- * stops the retired words coming back. Name drift in this app was never a
- * single slip but layers from successive purposes — a fridge, an IT desk, a
- * warehouse — and each new feature that is copied from an old screen brings
- * the old layer's word with it.
- *
- * A retired word is a finding when it appears in an English catalog string
- * (`src/i18n/locales/en/*.json`, `src/modules/<name>/i18n/en.json`), unless
- * the rule exempts the string. The strings that already used a retired word
- * when the gate was written sit in `vocabulary-baseline.json`, keyed by file
- * and key path with the text they held. A baseline entry shields only that
- * exact text: change the string and it is a new or changed string again, so
- * it must be fixed before it can stay.
- *
- * The other four languages are not scanned. The table names their words, but
- * a word list does not carry across languages (Polish "miejsce" is retired as
- * the container and fine as "space on a shelf"), so the rule that reads them
- * is the review that reads the table.
+ * Other languages are not scanned: a word list does not carry across them
+ * (Polish "miejsce" is retired as the container, fine as shelf space).
  *
  * Modes:
  *   node check-vocabulary.mjs                    # report and exit 1
@@ -31,9 +16,7 @@
  *   node check-vocabulary.mjs --write-baseline   # snapshot current
  *   node check-vocabulary.mjs --quiet            # exit code only
  *
- * Baseline: frontend/scripts/vocabulary-baseline.json
- * The goal is an empty baseline. An entry is a module screen the sweep of the
- * core screens did not reach.
+ * Baseline: frontend/scripts/vocabulary-baseline.json. Keep it empty.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -44,11 +27,9 @@ const SRC = join(ROOT, "src");
 const BASELINE_PATH = join(ROOT, "scripts/vocabulary-baseline.json");
 
 /**
- * One rule per retired family. `use` is what the sentence should say instead.
- * `exempt` regexes blank a legitimate use of the same letters before the
- * pattern is tried; `skipFiles` excuses a whole catalog where the word names
- * a different act; `skipKeys` (matched against `file::path`) excuses one
- * curated key.
+ * One rule per retired family. `use` is the replacement; `exempt` regexes blank
+ * legitimate uses first; `skipFiles` excuses a catalog where the word means
+ * another act; `skipKeys` (against `file::path`) excuses one key.
  */
 export const RULES = [
   {
@@ -68,13 +49,9 @@ export const RULES = [
     id: "warehouse",
     pattern: /\bwarehouses?\b/i,
     use: "Location",
-    // A job title is a person's, not a place's; "warehouse documents" is the
-    // name of a document family (the warehouse module); "Equipment &
-    // Warehouse" is the name of a workspace mode, the same word the other four
-    // languages use for it. "Warehouse" alone is the name of the documents
-    // module (modules.warehouse.name and its launcher title) and of its group
-    // on a location's settings tab — a name, not a place. So is the word at
-    // the head of a menu path ("Warehouse → Configuration").
+    // Not places: a job title, the "warehouse documents" family, the "Equipment
+    // & Warehouse" workspace mode, the Warehouse module's name, and the head of
+    // a menu path ("Warehouse → …").
     exempt: [
       /\bWarehouse(?= →)/g,
       /\bwarehouse operators?\b/gi,
@@ -90,9 +67,8 @@ export const RULES = [
     id: "storage",
     pattern: /\bstorages?\b/i,
     use: "Location",
-    // A disk is measured in "Storage (GB)", food keeps in "cold storage", and a
-    // starter name such as "IT Storage" is data the user may type — none of
-    // them names the place stock is kept in.
+    // "Storage (GB)", "cold storage" and "IT Storage" (a starter name) are not
+    // where stock is kept.
     exempt: [
       /\bstorage \(gb\)/gi,
       /\bcold storage\b/gi,
@@ -193,9 +169,8 @@ export const RULES = [
     id: "shelf",
     pattern: /\bshel(?:f|ves)\b/i,
     use: "Location",
-    // Shelf life and shelf-stable describe a product, not a place; "Shelf A"
-    // and "Top Shelf" are names a user gives a location, and a bare "Shelf"
-    // is the type offered for one.
+    // Shelf life and shelf-stable describe a product; "Shelf A", "Top Shelf"
+    // and a bare "Shelf" are location names or types.
     exempt: [
       /\bshelf[- ](?:life|stable)\b/gi,
       /\bshelf [A-Z0-9]\b/g,
@@ -234,11 +209,7 @@ export function strings(node, path = "") {
   return [];
 }
 
-/**
- * Strings that are names a user might type rather than prose: the starter
- * names offered for a new storage ("Living room", "Zone A") and placeholders
- * that show an example ("e.g. LOC-001, WAREHOUSE-A-1").
- */
+/** Names a user might type: starter storage names and "e.g. …" examples. */
 const DATA_KEYS = [/^suggestions\./];
 const EXAMPLE = /^e\.g\./i;
 
@@ -270,10 +241,7 @@ export function findingsOf(file, catalog, rules = RULES) {
   return found;
 }
 
-/**
- * What the baseline does not already shield: a key it never saw, or a key
- * whose text is no longer the text it shielded.
- */
+/** Fails a new key, or one whose text is no longer the shielded text. */
 export function diffBaseline(findings, baseline) {
   const added = [];
   const changed = [];
@@ -359,9 +327,8 @@ function runCli() {
   }
 }
 
-// The scan and the exit belong to the CLI run only; under vitest
-// `import.meta.url` carries a `/@fs/` prefix, so the comparison is false on
-// import and the rules can be loaded without running the gate.
+// CLI only: under vitest `import.meta.url` has a `/@fs/` prefix, so importing
+// the rules does not run the gate.
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   runCli();
 }

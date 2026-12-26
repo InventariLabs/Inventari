@@ -1,11 +1,8 @@
 import { classNameOf, lineAt, openingTags } from "./lib.mjs";
 
 /**
- * The form controls that render a wrapper around themselves.
- *
- * Each is a label, a control and an error message inside a `w-full` box, and
- * each takes two class props: `className` for the control, `wrapperClassName`
- * for the box.
+ * Controls that wrap themselves in a `w-full` box: `className` styles the
+ * control, `wrapperClassName` the box.
  */
 const FIELDS = [
   "Input",
@@ -17,17 +14,9 @@ const FIELDS = [
 ];
 
 /**
- * Classes that describe the box, not the control.
- *
- * Width, the share of a flex or grid row, and the space around it are all
- * measured against the field's siblings — they are the wrapper's business.
- * `w-full` is not here: it is what the control already is, so writing it
- * again is redundant rather than wrong.
- *
- * The leading group is the variant prefix, and it is the part worth spelling
- * out: `xs:w-16` is as much the box's business as `w-16`, and a rule that
- * only reads the bare form finds the field that carries both and misses the
- * one that carries only the responsive half.
+ * Classes that describe the box, not the control: width, flex or grid share and
+ * outer space. `w-full` is redundant, not wrong. The leading group is the
+ * variant prefix: `xs:w-16` belongs to the box as much as `w-16`.
  */
 const BOX_CLASS =
   /^(?:[a-z0-9-]+:)*(?:(?:max-|min-)?w-(?!full$)\S+|flex-(?:1|none|initial|auto)|basis-\S+|(?:col|row)-span-\S+|m[trblxy]?-\S+|self-\S+)$/;

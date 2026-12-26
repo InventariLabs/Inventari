@@ -2,45 +2,16 @@
 /**
  * check-field-names.mjs
  *
- * Every form control says what it is for.
- *
- * `check-dialog-names` guards the window; this guards what is inside it. A
- * control with no accessible name is announced as "edit text" and nothing
- * else, so a reader using a screen reader is told a value is required without
- * being told what value. The visible text sitting beside the field does not
- * help: a `<p className="uppercase">NAME</p>` is a paragraph, and nothing
- * connects it to the input.
- *
- * This gate exists because the class kept coming back one instance at a time.
- * It was found as four fields, then sixteen, then twenty-three across six
- * modules — every fix named the file it was found in, so the next review
- * found the next file. The point here is that naming instances never emptied the class, and a
- * scanner does.
+ * Every form control needs an accessible name; visible text beside it
+ * (`<p>NAME</p>`) is not connected to it.
  *
  * A control passes when its opening tag carries one of:
- *   - `label`, `aria-label`, `aria-labelledby`, `srLabel` (the shared
- *     primitives turn `label` into a real `<label htmlFor>`);
- *   - `id={X}` where the same file wires `htmlFor={X}` — the shape a field
- *     renderer uses when the label and the control are separate elements;
- *   - a spread (`{...props}`), because what it carries cannot be read here;
- *   - a wrapping `<label>` element, which is how the checkbox and toggle
- *     patterns name themselves.
+ *   - `label`, `aria-label`, `aria-labelledby`, `srLabel`;
+ *   - `id={X}` where the same file has `htmlFor={X}`;
+ *   - a spread (`{...props}`), which cannot be read here;
+ *   - a wrapping `<label>`.
  *
- * Hidden inputs are out of scope: `type="hidden"` and the file input parked
- * behind a styled button (`className="hidden"`) are not controls a reader
- * reaches.
- *
- * Three shapes broke earlier versions of this scanner, and each is pinned by
- * a test:
- *   - `<select>` mentioned in a docstring counted as a control, so comments
- *     are blanked before scanning (blanked, not removed, to keep line
- *     numbers true);
- *   - `id={labelId}` with `<label htmlFor={labelId}>` three lines above read
- *     as unnamed — the id/htmlFor pair is evidence, and it applies to the
- *     wrapped primitives as much as to raw HTML;
- *   - a prop value containing `>` (`max={a > b ? a : b}`) cut the tag in
- *     half, so the tag is read brace-aware, the way `check-dialog-names`
- *     reads a `<Sheet>`.
+ * Out of scope: `type="hidden"` and `className="hidden"` file inputs.
  *
  * Modes:
  *   node check-field-names.mjs                    # report and exit 1
@@ -48,10 +19,8 @@
  *   node check-field-names.mjs --write-baseline   # snapshot current
  *   node check-field-names.mjs --quiet            # exit code only
  *
- * Baseline: frontend/scripts/field-names-baseline.json
- * The goal is an empty baseline. An entry is a field waiting for a name, not
- * a field excused from having one — give it `label={t(...)}` and drop the
- * line.
+ * Baseline: frontend/scripts/field-names-baseline.json. Keep it empty: give the
+ * field `label={t(...)}` and drop the line.
  */
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, relative } from "node:path";
@@ -66,13 +35,8 @@ const SRC = resolve(ROOT, "src");
 const BASELINE_PATH = resolve(ROOT, "scripts/field-names-baseline.json");
 
 /**
- * The controls this gate reads.
- *
- * The four shared primitives take a `label` prop and build the
- * `<label htmlFor>` themselves — a call site that omits it is the whole
- * defect. The three HTML elements are scanned too, because the primitives are
- * not the only way a field gets on screen: the combobox's own search input is
- * a bare `<input>` inside `components/ui`, and it reaches nineteen screens.
+ * The controls read: the shared primitives, which build `<label htmlFor>` from
+ * `label`, and the raw HTML elements (e.g. the combobox's own search input).
  */
 export const WRAPPED_CONTROLS = [
   "Input",
@@ -101,12 +65,7 @@ export function isScanned(rel) {
  * Comments blanked, not removed: the finding carries a line number, and a
  * scanner that deletes text reports the wrong one.
  */
-/**
- * The opening tags of one control in a file, with their offsets.
- *
- * Brace-aware, because a prop value can hold a `>` and a regex stopping at
- * the first one reads half a tag and misses the name in the other half.
- */
+/** The opening tags of one control, brace-aware: a prop value can hold `>`. */
 export function controlTags(text, name) {
   const tags = [];
   const opener = new RegExp(`<${name}(?=[\\s/>])`, "g");
@@ -167,13 +126,8 @@ export function unnamedIn(rel, source) {
 }
 
 /**
- * The baseline key.
- *
- * File and control, without the line number: a field that keeps its name
- * missing while the lines above it move is the same finding, and a key that
- * counted lines would turn every unrelated edit into a new one. Several
- * unnamed controls of the same kind in one file collapse to one key, and the
- * count is carried beside it so the gate still sees a new one appear.
+ * The baseline key: file and control, without line numbers, so unrelated edits
+ * add nothing. A count beside it catches a new one of the same kind.
  */
 export function findingKey(f) {
   return `${f.file}  <${f.control}>`;
@@ -189,9 +143,8 @@ export function tally(findings) {
 }
 
 /**
- * Only what the baseline does not already hold fails: a key it never saw, or
- * a key whose count grew. Keys that dropped are reported so the snapshot gets
- * refreshed rather than quietly drifting.
+ * Fails only a new key or a grown count; dropped keys are reported so the
+ * snapshot gets refreshed.
  */
 export function diffBaseline(findings, baselineCounts) {
   const current = tally(findings);

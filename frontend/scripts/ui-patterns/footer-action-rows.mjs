@@ -4,9 +4,7 @@ import { lineAt, openingTags, withoutComments } from "./lib.mjs";
 const DESTRUCTIVE = /variant="(?:ghostDanger|destructive|danger)"/;
 
 /**
- * The escape hatch, in the shape `destructive-outside-confirm` established: a
- * reason at the call site rather than a list of paths somewhere else, and it
- * has to be a sentence.
+ * The exception: a sentence-long reason at the call site.
  *
  *   {\/* ui-pattern: footer-action — the sheet *is* the confirmation step,
  *       there is no record to act on outside it *\/}
@@ -16,10 +14,7 @@ const MIN_REASON_WORDS = 5;
 const LOOKBEHIND = 500;
 
 /**
- * The body of one `<SheetFooter>`, from its opening tag to its close.
- *
- * `SheetFooter` never nests inside itself, so the next closing tag is this
- * one's — no depth counting needed.
+ * The body of one `<SheetFooter>`. It never nests, so no depth counting.
  */
 function footerRegions(text) {
   const out = [];

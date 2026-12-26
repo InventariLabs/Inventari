@@ -19,9 +19,8 @@ const LOOKBEHIND = 1200;
 const TRIGGER = /<(?:button|select)\b|<[A-Za-z.]*Trigger\b/g;
 
 /**
- * Everything from the chevron's own control down to the chevron — the slice
- * that has to state a height. Null when no control is in reach, which is what
- * a chevron used as decoration looks like.
+ * The slice from the chevron's control down to the chevron, which must state a
+ * height. Null when no control is in reach (a decorative chevron).
  */
 function triggerBefore(text, index) {
   const from = Math.max(0, index - LOOKBEHIND);
@@ -52,19 +51,15 @@ export default {
     for (const file of files) {
       const text = withoutComments(file.text);
 
-      // A bare `<select>` renders whatever arrow the OS and the browser agree
-      // on, next to whatever the app draws. Anywhere in the corpus, not just
-      // in the design system: this is the one shape no call site may spell.
+      // A bare `<select>` draws the OS arrow; no file may spell one.
       for (const { tag, index } of openingTags(text, "select")) {
         considered.add(file.path);
         if (!/\bappearance-none\b/.test(classNameOf(tag) ?? ""))
           findings.push(`${file.path}:${lineAt(text, index)}`);
       }
 
-      // The size and the control under it are guarded in the design system
-      // only. A chevron on a card row or a tree node is a different element —
-      // §2.10 is about form controls, and a rule that claimed the rest would
-      // be asserting something nobody has decided.
+      // Size and control height are checked in the design system only: §2.10
+      // is about form controls, not chevrons on cards or tree nodes.
       if (!DESIGN_SYSTEM.test(file.path)) continue;
 
       for (const { tag, index } of openingTags(text, "ChevronDown")) {

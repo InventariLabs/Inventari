@@ -6,15 +6,8 @@ const CONFIRMATION_FILES = /(?:ConfirmDialog|ConfirmationDialog)\.tsx$/;
 const FILLED_DESTRUCTIVE = /variant="(?:destructive|danger)"/;
 
 /**
- * The escape hatch, and the price of using it.
- *
- * Some filled red buttons are right: the confirmation step a screen expands
- * into rather than opening a dialog for, the remove chip on a photo where a
- * ghost button would be invisible on whatever the photo happens to be. Those
- * are exceptions with a reason, not a baseline — a list of paths with no
- * argument attached is where a rule goes to be forgotten. So the reason lives
- * at the call site, in the shape the backend's architecture linter already
- * uses, and has to be an actual sentence.
+ * Some filled red buttons are right (an in-place confirmation step, a remove
+ * chip on a photo). The reason lives at the call site and must be a sentence:
  *
  *   {\/* ui-pattern: filled-destructive — this is the confirmation step, the
  *       reason field beside it is what makes it one *\/}
@@ -42,11 +35,8 @@ export default {
     for (const file of files) {
       if (CONFIRMATION_FILES.test(file.path)) continue;
 
-      // `<Button>` only. A raw search of the file text reported the `variant`
-      // prop of anything that takes one — `<ConfirmDialog variant="danger">`,
-      // which is the rule's own exception, and `<Badge variant="danger">`,
-      // which is a label and cannot be pressed at all. Two thirds of what this
-      // rule first found was one of those two.
+      // `<Button>` only: `<ConfirmDialog variant="danger">` is the rule's own
+      // exception and `<Badge variant="danger">` cannot be pressed.
       for (const { tag, index } of openingTags(file.text, "Button")) {
         if (!FILLED_DESTRUCTIVE.test(tag)) continue;
 

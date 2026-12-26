@@ -2,64 +2,30 @@
 /**
  * check-i18n-keys.mjs
  *
- * Static guard that cross-checks translation keys USED in code against the
- * keys DEFINED in the locale catalogs — the gap that neither
- * `coreLocaleParity.test.ts` (catalog ↔ catalog) nor `lint-i18n-raw.mjs`
- * (raw strings in toasts) covers. Catches the bug class where a key is
- * missing from ALL locales at once and every language renders the raw key
- * or a hardcoded fallback.
+ * Cross-checks translation keys used in code against the locale catalogs: a key
+ * missing from every language passes catalog parity and renders raw.
  *
- * What it does:
- *   1. Scans src/**​/*.{ts,tsx} (tests excluded) for t() calls and resolves
- *      their namespaces:
- *        - useTranslation("ns") / useTranslation(["ns1", "ns2"])
- *        - aliased hooks: const { t: tScan } = useTranslation("scan")
- *        - explicit prefix: t("items:itemNotFound")
- *        - options override: t("key", { ns: "scan" })
- *        - no argument → defaultNS "common" (see src/i18n/config.ts)
- *   2. Loads catalogs from src/i18n/locales/<lang>/<ns>.json and
- *      src/modules/<mod>/i18n/<lang>.json (namespace = module dir name,
- *      mirroring the glob registration in config.ts).
- *   3. A key is satisfied when the catalog has the leaf or any plural
- *      variant (key_one/_few/_many/_other). For t(key, { count }) it
- *      additionally fails when Polish has only `_other` — the
- *      "1 pozycje" bug class (missing _one/_few paucal forms).
- *   4. It then sweeps every catalog for `{{count}}` values missing their CLDR
- *      variants, in every language the app ships, plus hand-rolled shorthands like
- *      "1 line(s)" / "1 Dokument(e)". A family that exists only as forms
- *      (`key_one`, `key_other`, …) is swept too: a language whose counts use
- *      `_few`/`_many` may not stop at the two English forms, and the table of
- *      required forms is itself checked, so a language cannot arrive without
- *      one. This is the only mechanism for that
- *      class: `countPluralContract.test.ts` used to own it, blocking but
- *      reading three module catalogs it imported by hand, while this file saw
- *      every namespace and printed warnings nothing acted on. A wide rule
- *      without teeth beside a narrow one with them is how
- *      `launcher.actionItems.subtitle` shipped with a bare `{{count}}`.
- *   5. Dynamic keys (template literals) are reported separately and never
- *      fail the check.
- *   6. Compares every plural family's form hashes against
- *      scripts/i18n-plural-snapshot.json and fails when SOME forms of a
- *      family changed while their sisters kept the old wording — presence of
- *      all forms says nothing about whether they still say the same thing.
- *      The snapshot refreshes only through --write-plural-snapshot.
- *   7. Compares each Polish value against its English source and fails when
- *      the Polish names a unit noun ("sztuk", "szt.") the English does not
- *      ("piece/unit/pcs/each"). A translated catalogue can invent a unit the
- *      source never had — "Ile sztuk ... (dostępne 7.900 kg)" — and every
- *      other check stays green by design, because the key exists, is used and
- *      is not a raw string.
- *   8. Fails when a screen's own name (`*.title` / `*.subtitle` / `*.heading`)
- *      is byte-identical to English in pl.json while de, fr, es AND pt all
- *      translated it — the one shape a title left in English takes. Scoped to
- *      names because Polish borrows field labels wholesale (Model, VAT, Email)
- *      and a rule over every key would fire seventeen times to catch one.
- *   9. Holds every maintained language's catalogue to English: a key en
- *      carries is answered by pl, de, fr, es and pt (plural forms compare by
- *      family), a language with no catalogue is a finding, and a key no
- *      catalogue in en has is the reverse drift. The call-site scan sees only
- *      statically named keys; this is the half that covers a key reached
- *      through a template, a constant table or a generic renderer.
+ * Checks:
+ *   1. t() calls in src/**​/*.{ts,tsx} (tests excluded), namespace taken from
+ *      useTranslation(...), aliased hooks, a "ns:key" prefix or { ns }, else
+ *      defaultNS "common" (src/i18n/config.ts).
+ *   2. Catalogs: src/i18n/locales/<lang>/<ns>.json and
+ *      src/modules/<mod>/i18n/<lang>.json (namespace = module dir name, as
+ *      registered in config.ts).
+ *   3. A key is satisfied by its leaf or any plural variant. t(key, { count })
+ *      also fails unless Polish has `_one` and `_few`.
+ *   4. Every `{{count}}` value and every plural family, in every shipped
+ *      language, carries that language's CLDR forms; hand-rolled "line(s)" is
+ *      flagged.
+ *   5. Dynamic keys are reported separately and never fail.
+ *   6. A plural family where only some forms changed since
+ *      scripts/i18n-plural-snapshot.json fails.
+ *   7. A Polish value may not name a unit noun ("sztuk", "szt.") its English
+ *      source does not ("piece/unit/pcs/each").
+ *   8. A screen name (`*.title` / `*.subtitle` / `*.heading`) identical to
+ *      English in pl.json fails when de, fr, es and pt all translated it.
+ *   9. Every key in en exists in pl, de, fr, es and pt (plurals compare by
+ *      family); a missing catalogue or a key en lacks is a finding.
  *
  * Modes:
  *   node check-i18n-keys.mjs                 # full report, exit 1 on violations
@@ -72,19 +38,16 @@
  *   node check-i18n-keys.mjs --quiet         # summary only
  *   node check-i18n-keys.mjs --sync-backend  # refresh the backend-key snapshot
  *
- * The --unused mode is the reverse direction: keys DEFINED in the catalogs
- * but never resolved by the static scanner (orphans after code removal).
- * Reports exact leaf keys; genuine plural families (>=2 forms) are matched
- * against the base key used in t() calls. Dynamically consumed keys are
- * exempt via DYNAMIC_ALLOWLIST above.
+ * --unused reports leaf keys defined in the catalogs that the scanner never
+ * resolves; a real plural family (>=2 forms) matches its base key. Exempt
+ * dynamically consumed keys in DYNAMIC_ALLOWLIST.
  *
- * Baseline file: frontend/scripts/i18n-keys-baseline.json
- * The goal is an EMPTY baseline — fix findings, don't grandfather them.
+ * Baseline: frontend/scripts/i18n-keys-baseline.json. Keep it empty: fix
+ * findings instead of baselining them.
  *
- * Backend-declared keys: backend module manifests declare frontend i18n keys
- * for settings forms and the RBAC matrix (`title_key`, `description_key`,
- * `label_key`). They have no frontend call site, so they are mirrored into
- * frontend/scripts/i18n-backend-keys.json — see loadBackendKeys() below.
+ * Keys that backend module manifests declare (`title_key`, `description_key`,
+ * `label_key`) have no frontend call site and are mirrored into
+ * scripts/i18n-backend-keys.json; see loadBackendKeys().
  */
 import {
   readFileSync,
@@ -105,11 +68,9 @@ import {
 const ROOT = resolve(import.meta.dirname, ".."); // frontend/
 const SRC = resolve(ROOT, "src");
 /**
- * A second tree shaped like `src/` — source files anywhere in it, module
- * catalogs under `modules/<mod>/i18n/` — scanned beside the real one. It
- * exists for the gate's own tests. They used to write their fixtures into
- * `src/`, where every other scanner in the same vitest pass could list a
- * fixture a moment before this test deleted it and then fail to read it.
+ * A second `src/`-shaped tree scanned beside the real one, for the gate's own
+ * tests: fixtures written into `src/` race the other scanners in the same
+ * vitest pass.
  */
 const EXTRA_SRC = process.env.I18N_EXTRA_SRC
   ? resolve(process.env.I18N_EXTRA_SRC)
@@ -121,9 +82,8 @@ const BASELINE_PATH = resolve(
   process.env.I18N_KEYS_BASELINE ?? "scripts/i18n-keys-baseline.json",
 );
 /**
- * Content reference for plural families, machine-managed like
- * i18n-backend-keys.json. The env override exists so the test can point the
- * gate at a snapshot of its own making instead of the tree's.
+ * Machine-managed content reference for plural families. The env override lets
+ * the test point the gate at its own snapshot.
  */
 const PLURAL_SNAPSHOT_PATH = resolve(
   ROOT,
@@ -131,10 +91,8 @@ const PLURAL_SNAPSHOT_PATH = resolve(
 );
 const LANGUAGES = maintainedLanguages(ROOT);
 /**
- * Every language the application ships, community ones included. A plural
- * form is a property of the language, not of how much of the tree has been
- * translated: a community catalogue with `_one`/`_other` only still leaves a
- * Russian reader with English for 2-4 and 0/5-20.
+ * Every shipped language, community ones included: plural forms belong to the
+ * language however much is translated.
  */
 const DECLARED_LANGUAGES = shippedLanguages(ROOT);
 const DEFAULT_NS = "common";
@@ -154,33 +112,25 @@ const SKIP_PATH_PARTS = [
 // ---------------------------------------------------------------------------
 
 /**
- * Keys that the static t() scanner can never resolve because they are
- * consumed via makeTDynamic / template literals or the module registry:
- *   - common:statuses.* — tDyn(`statuses.${status}`) (src/lib/i18nHelpers.ts)
- *   - common:profiles.* — tDyn(`common:profiles.${profileId}.subtitle`) etc.
- *   - <any>:navigation.* — nav labels consumed via tDyn(item.labelKey) in
- *     AppShell / module.ts registrations (labelKey: "mod:navigation.x")
- *   - <mod>:displayName — ModuleTile: tDyn(cfg.displayName)
- *   - <mod>:description — ModuleTile / settings: tDyn(cfg.description)
- * `ns: "*"` matches every namespace. By default a prefix matches the exact
- * key or a dot-descendant (`prefix` / `prefix.x`); `raw: true` switches to a
- * plain string prefix match for underscore/camelCase concatenations
- * (e.g. `workflows.targetType_document`, `filterActive`).
+ * Keys consumed only through makeTDynamic, template literals or the module
+ * registry:
+ *   - common:statuses.* (src/lib/i18nHelpers.ts), common:profiles.*
+ *   - <any>:navigation.* (labelKey in AppShell / module.ts)
+ *   - <mod>:displayName, <mod>:description (ModuleTile, settings)
+ * `ns: "*"` matches every namespace. A prefix matches the exact key or a
+ * dot-descendant; `raw: true` matches any string prefix, for concatenations
+ * (`workflows.targetType_document`, `filterActive`).
  */
 const DYNAMIC_ALLOWLIST = [
   { ns: "common", prefix: "statuses" },
-  // StockMovesPage: the direction tabs are built from a list of the four
-  // readings, and the source badge reads t(`...source.${reference_type}`) —
-  // one key per kind of thing a movement can come from.
+  // StockMovesPage: direction tabs from a list, and source.${reference_type}.
   { ns: "inventory", prefix: "moves.direction" },
   { ns: "inventory", prefix: "moves.source" },
   // StockLotPage: t(`...lot.status.${lot.status}`) — one label per state a
   // batch can be in (LotStatus in the core contracts).
   { ns: "inventory", prefix: "lot.status" },
-  // rentals: the tab row, the guide's steps and the borrower-kind chips are
-  // built from lists; the state badge, block source and return condition read
-  // one label per value the API carries, and the calendar legend one per bar
-  // kind it draws.
+  // rentals: tabs, guide steps and borrower-kind chips come from lists; state,
+  // block source, return condition and legend read one label per value.
   { ns: "rentals", prefix: "tabs" },
   { ns: "rentals", prefix: "status" },
   { ns: "rentals", prefix: "form.whoKinds" },
@@ -188,11 +138,8 @@ const DYNAMIC_ALLOWLIST = [
   { ns: "rentals", prefix: "detail.condition" },
   { ns: "rentals", prefix: "calendar.legend" },
   { ns: "rentals", prefix: "guide.steps" },
-  // sales: the view row, the badge for each state an order is in and each way
-  // of paying, the list's status and origin filters, the start screen's work
-  // kinds and filters, the document, price-source and reserve labels, and the
-  // guide's steps, rules and sheet columns are read one label per value the
-  // API or a list carries.
+  // sales: tabs, states, payments, filters, work kinds, document, price-source
+  // and reserve labels, guide and sheet columns: one label per value.
   { ns: "sales", prefix: "tabs" },
   { ns: "sales", prefix: "state" },
   { ns: "sales", prefix: "payment" },
@@ -213,12 +160,8 @@ const DYNAMIC_ALLOWLIST = [
   // StockLotsPage: t(`...lots.setTo.${status}`) — one menu entry per state a
   // batch can be moved into.
   { ns: "inventory", prefix: "lots.setTo" },
-  // DocumentExtraCostsSection: t(`...extraCosts.kind.${kind}`) and
-  // t(`...extraCosts.method.${method}`) — one label per kind of delivery
-  // cost and per way of splitting it.
-  // ImportModal (products): t(`...labelMatch.modes.${mode}`) and
-  // t(`...labelMatch.notes.${mode}`) — one chip and one sentence per thing a
-  // row can do when its label code names a product already here.
+  // DocumentExtraCostsSection: extraCosts.kind.${kind}, .method.${method}.
+  // ImportModal (products): labelMatch.modes.${mode} and .notes.${mode}.
   { ns: "items", prefix: "import.labelMatch.modes" },
   { ns: "items", prefix: "import.labelMatch.notes" },
   // ImportRowsList: one heading per outcome of a row, one sentence per way it
@@ -226,32 +169,24 @@ const DYNAMIC_ALLOWLIST = [
   { ns: "items", prefix: "import.rows.outcome" },
   { ns: "items", prefix: "import.rows.matchedBy" },
   { ns: "items", prefix: "import.rows.because" },
-  // DocumentHistoryPage: t(`...history.chips.${chip}`) — one tab per kind of
-  // action — and describeHistoryEntry: t(`...history.sentence.${type}`) — one
-  // sentence per document type, with a "Partner" form for receipts and issues.
+  // DocumentHistoryPage: history.chips.${chip} and history.sentence.${type},
+  // with a "Partner" form for receipts and issues.
   { ns: "warehouse", prefix: "history.chips" },
   { ns: "warehouse", prefix: "history.sentence" },
   { ns: "warehouse", prefix: "extraCosts.kind" },
   { ns: "warehouse", prefix: "extraCosts.method" },
-  // PlannedPutawayLine: t(`...ruleMatchKeys.${key}`) — one word per key a
-  // putaway rule can match by; and t(`...plannedRuleWarning.${warning}`) —
-  // one sentence per reason a matched rule had to step aside.
+  // PlannedPutawayLine: ruleMatchKeys.${key} and plannedRuleWarning.${warning}.
   { ns: "warehouse", prefix: "detail.ruleMatchKeys" },
   { ns: "warehouse", prefix: "detail.plannedRuleWarning" },
-  // auditChanges.formatAuditValue: a code the backend wrote into a snapshot
-  // is looked up as t(`settings.audit.values.${text}`) — one word per
-  // enumerated value the journal can print (`ALL`, `STORAGE`, `CATEGORY`).
-  // The set is open on purpose: a code the catalogue does not know stays as
-  // it arrived, which is where every one of them was before the lookup.
+  // auditChanges.formatAuditValue: settings.audit.values.${text} for codes the
+  // backend writes into snapshots. The set is open: an unknown code is shown
+  // as it arrived.
   { ns: "common", prefix: "settings.audit.values" },
   // auditChanges.subjectWord: t(`...subjects.${plain}`) — one name per kind
   // of configuration a module's journal row can be about.
   { ns: "common", prefix: "settings.audit.subjects" },
-  // LabelSettingsSidebar: the preset table carries the catalogue key as data
-  // (`{ word: "previewModal.preset.narrow", width, height }`), because the
-  // name a reader sees is one word plus two numbers that read the same in
-  // every language — and the numbers cannot live in a translated string
-  // without seven sentences per language saying the same thing five ways.
+  // LabelSettingsSidebar: the preset table carries the catalogue key as data;
+  // the dimensions beside the word are not translated.
   { ns: "labels", prefix: "previewModal.preset" },
   // OrganizationMembers: t(`...memberRoleAccess.${access}`) — one summary per
   // access level a built-in role maps to (memberRoleAccess.ts).
@@ -260,32 +195,16 @@ const DYNAMIC_ALLOWLIST = [
   // AppStore: t(CATEGORY_LABEL_KEY[category]) — one key per store taxonomy
   // bucket, rendered only when a module is in it.
   { ns: "common", prefix: "appStore.category", raw: true },
-  // AppStore: t(OFF_HAS_CONSEQUENCES[moduleName]) — the sentence saying what
-  // switching a module off revokes, for the modules whose "off" reaches
-  // outside the workspace. One key per such module, looked up by name. Its own
-  // prefix rather than sitting under `appStore.deactivate`, which would have
-  // exempted the button label and the dialog title from this check too.
+  // AppStore: t(OFF_HAS_CONSEQUENCES[moduleName]). Its own prefix, so the
+  // `appStore.deactivate` labels stay checked.
   { ns: "common", prefix: "appStore.offConsequences", raw: true },
   { ns: "*", prefix: "navigation" },
   { ns: "*", prefix: "displayName" },
   { ns: "*", prefix: "description" },
-  // FieldRenderers/helpers: getLabel resolves a system field's label by the
-  // field's key — t(`items:fields.${field.key}`) — one label per field a
-  // module declaration or profile seed declares. The keys arrive as data on
-  // the category and never appear as literals in this tree, so each one is
-  // named here explicitly: a key added to the catalog without a consumer
-  // must still surface as an orphan, which a bare "fields" prefix would
-  // have hidden.
-  // FieldRenderers/SelectField: a `select` option's word is resolved through
-  // `tDyn`, not `t`, so this scanner cannot see any of these call sites — the
-  // two fixed ones included. `fieldOptions.none` is the empty choice and
-  // `fieldOptions.unknownValue` marks a stored value the option list does not
-  // contain; both are literals in SelectField.tsx. The per-option entries are
-  // reached as data: a declaration names a key per option (`options_i18n`),
-  // and a seeded field's options are catalogued here the way its label is.
-  // Listed one by one rather than under a "fieldOptions" prefix, so a key
-  // added to the catalog with nothing consuming it still surfaces as an
-  // orphan.
+  // FieldRenderers/helpers: items:fields.${field.key}; the keys arrive as
+  // category data. SelectField resolves option words through `tDyn`
+  // (`options_i18n` or seeded options). Listed one by one, not by prefix, so
+  // an unconsumed catalog key still surfaces as an orphan.
   { ns: "items", prefix: "fieldOptions.none" },
   { ns: "items", prefix: "fieldOptions.unknownValue" },
   { ns: "items", prefix: "fieldOptions.lactose_free.No" },
@@ -318,9 +237,8 @@ const DYNAMIC_ALLOWLIST = [
   // ApiKeyCapabilitiesCard: t(`capabilities.permissions.${key}`) — one label
   // per permission /api-keys/capabilities can report.
   { ns: "api_keys", prefix: "capabilities.permissions" },
-  // RolePermissionsSheet: t(permission.label_key) — the roles editor renders
-  // whatever GET /roles/permission-catalog declares, so the key arrives as
-  // data. One label and one description per SystemPermission.
+  // RolePermissionsSheet: t(permission.label_key) from GET
+  // /roles/permission-catalog; a label and description per SystemPermission.
   { ns: "permissions", prefix: "system" },
   // WebhookForm: t(`events.${ev.event_type}`) — one key per event the
   // backend catalogue can return.
@@ -334,18 +252,15 @@ const DYNAMIC_ALLOWLIST = [
   { ns: "announcements", prefix: "types" },
   // roleLabels.ts: t(`workflows.roles.${role}`) for known RBAC roles.
   { ns: "approvals", prefix: "workflows.roles" },
-  // PasswordRules / ResetPasswordPage: t(`passwordPolicy.rules.${rule}`) and
-  // t(`passwordPolicy.errors.${rule}`) — one line per rule the account
-  // password policy states (passwordPolicy.ts).
+  // PasswordRules / ResetPasswordPage: passwordPolicy.rules.${rule} and
+  // .errors.${rule}.
   { ns: "auth", prefix: "passwordPolicy.rules" },
   { ns: "auth", prefix: "passwordPolicy.errors" },
   // CategoryFormModal: t(`modal.namePlaceholderProfiles.${profile}`) — one
   // example per product profile, picked from the organization's own.
   { ns: "categories", prefix: "modal.namePlaceholderProfiles" },
-  // ColorSwatchPicker: t(`modal.colors.${key}`) — one name per palette key
-  // the picker can render (PALETTE_KEYS). The gate that keeps this complete
-  // is the component's own test, which walks the palette against all six
-  // catalogues; this entry only says the consumption is dynamic.
+  // ColorSwatchPicker: modal.colors.${key}; the component's own test checks
+  // completeness.
   { ns: "categories", prefix: "modal.colors" },
   // LoginPage: t(loginFailureKey(error)) — one sentence per cause a failed
   // sign-in can have (loginFailure.ts).
@@ -354,20 +269,14 @@ const DYNAMIC_ALLOWLIST = [
   { ns: "auth", prefix: "login.serverError", raw: true },
   { ns: "auth", prefix: "login.failed", raw: true },
   { ns: "auth", prefix: "invalidCredentials", raw: true },
-  // useScanResolver: t(ELSEWHERE_KEY[subject.kind]) — one sentence per kind
-  // of thing the scan registry can recognize, shown when the code is valid
-  // but this screen is not where it belongs.
+  // useScanResolver: t(ELSEWHERE_KEY[subject.kind]), for a valid code scanned
+  // on the wrong screen.
   { ns: "scan", prefix: "elsewhere" },
-  // LabelScanPage: tDynamic(data.message_key, data.message_params) — the line
-  // under the scan's status arrives from the server as a key, because the
-  // server cannot know which language the phone's reader holds. One key per
-  // answer the scan chain can give (app/core/scan_providers.py and the two
-  // module providers). The keys never appear as literals in this tree, so the
-  // entry is the prefix and nothing more.
+  // LabelScanPage: tDynamic(data.message_key): the server sends the status line
+  // as a key (app/core/scan_providers.py and the module providers).
   { ns: "scan", prefix: "result" },
-  // LabelSettingsSidebar: t(`previewModal.mediaOption.${key}`) and the hint
-  // beside it — one name and one sentence per media profile a label can be
-  // rendered for (GET /labels/media).
+  // LabelSettingsSidebar: mediaOption.${key} and its hint, per media profile
+  // (GET /labels/media).
   { ns: "labels", prefix: "previewModal.mediaOption" },
   { ns: "labels", prefix: "previewModal.mediaHint" },
   { ns: "categories", prefix: "codes" }, // CategoriesPage / CategoryField
@@ -378,10 +287,8 @@ const DYNAMIC_ALLOWLIST = [
   // WidgetsPage: t(`colors.${color}`) — one name per colour the module's
   // schema accepts.
   { ns: "example_widgets", prefix: "colors" },
-  // ReasonCodeField: the caller passes `labelFor`, which is
-  // t(`reasons.<list>.codes.${code}`) — one label per reason a correction, a
-  // return, a write-off or a counted difference can carry (the backend enums
-  // own the lists).
+  // ReasonCodeField: reasons.<list>.codes.${code} via the caller's `labelFor`
+  // (backend enums own the lists).
   { ns: "warehouse", prefix: "reasons.correction" },
   { ns: "warehouse", prefix: "reasons.return" },
   { ns: "warehouse", prefix: "reasons.scrap" },
@@ -402,13 +309,9 @@ const DYNAMIC_ALLOWLIST = [
   { ns: "common", prefix: "settings.audit.targetTypes" },
   { ns: "common", prefix: "settings.theme_", raw: true }, // ThemeToggle
   { ns: "warehouse", prefix: "actions" }, // DocumentsPage: t(`actions.${a}`)
-  // Two pages build this family out of an action name:
-  // DocumentsPage t(`confirmDialog.${type}Title|Message`) and
-  // DocumentDetailPage t(`confirmDialog.${confirmAction}Title`) — so the
-  // eight reachable keys are named here one by one. The family used to be
-  // exempt as a whole, which made every future key under `confirmDialog`
-  // invisible to this gate; naming the reachable set turns the rest back
-  // into findings.
+  // DocumentsPage and DocumentDetailPage build `confirmDialog.${action}Title` /
+  // `Message`. The reachable keys are named one by one, so any other key under
+  // `confirmDialog` is still a finding.
   { ns: "warehouse", prefix: "confirmDialog.confirmTitle" },
   { ns: "warehouse", prefix: "confirmDialog.confirmMessage" },
   { ns: "warehouse", prefix: "confirmDialog.cancelTitle" },
@@ -446,9 +349,8 @@ const DYNAMIC_ALLOWLIST = [
   { ns: "equipment", prefix: "form.fields" },
   { ns: "inventory", prefix: "statusBadge" }, // t(badge.labelKey)
   { ns: "items", prefix: "history.actions" }, // ItemHistoryTimeline labelKey
-  // ArchivedItemSheet / ArchivedItemsPage: t(`deletionReasons.${row}`) — the
-  // value comes out of the database, and rows written before the neutral
-  // vocabulary still say CONSUMED/DISCARDED.
+  // ArchivedItemSheet / ArchivedItemsPage: deletionReasons.${row} comes from
+  // the database, where old rows still say CONSUMED/DISCARDED.
   { ns: "items", prefix: "deletionReasons" },
   { ns: "items", prefix: "quantityHints" },
   { ns: "items", prefix: "placeholders" }, // helpers.ts: tDyn(`items:placeholders.${field.key}`)
@@ -487,12 +389,9 @@ const DYNAMIC_ALLOWLIST = [
   { ns: "*", prefix: "launcher" }, // displayName/description: "<mod>:launcher.*"
   { ns: "*", prefix: "nav" }, // nav item labelKey: "<mod>:nav.*"
   { ns: "*", prefix: "scanMode" }, // scanMode labelKey: "<mod>:scanMode.*"
-  // FloorWorkSection: t(entry.label_key, { defaultValue: entry.name }) — one
-  // label per pick order the registry can hold (GET
-  // /documents/profile/pick-order-strategies). The keys arrive as data —
-  // one per strategy a module registers, `<mod>:pickOrderStrategies.<name>`
-  // — so no call site in this tree names any of them, and the set is open
-  // on purpose: the entries are exactly what the registry returned.
+  // FloorWorkSection: t(entry.label_key, { defaultValue: entry.name }), from
+  // GET /documents/profile/pick-order-strategies. The set is open: each
+  // module's strategies are `<mod>:pickOrderStrategies.<name>`.
   { ns: "*", prefix: "pickOrderStrategies" },
   // ApprovalBadge STATUS_LABEL_KEYS map: t(STATUS_LABEL_KEYS[status])
   { ns: "approvals", prefix: "request.pending" },
@@ -507,12 +406,8 @@ const DYNAMIC_ALLOWLIST = [
 // ---------------------------------------------------------------------------
 
 /**
- * Props that carry an i18n key as data for a generic renderer to translate
- * later — `label: "fields.purchase_price"` in a field definition,
- * `labelKey: "items:deletionReasons.LOST"` in a reason list. The t() scanner
- * cannot see these, so without this pass they look both unreferenced (the
- * --unused sweep deletes them) and unverifiable (a typo or a deleted key
- * renders as its own raw key in the UI).
+ * Props that carry an i18n key as data for a generic renderer. The t() scanner
+ * misses them: without this pass they look unused, and a typo goes unverified.
  */
 const KEY_LITERAL_PROPS = [
   "label",
@@ -530,9 +425,8 @@ const KEY_LITERAL_PROPS = [
 ];
 
 /**
- * Files whose key literals are translated somewhere else entirely, so the
- * scanner cannot read the namespace off a local useTranslation() call.
- * Keep this list short — it is a statement about who renders the file.
+ * Files whose key literals are translated elsewhere, so no local
+ * useTranslation() names the namespace. Keep the list short.
  */
 const KEY_LITERAL_NAMESPACES = [
   {
@@ -556,10 +450,9 @@ const KEY_LITERAL_NAMESPACES = [
 ];
 
 /**
- * True when a literal is an i18n key rather than a human-readable label.
- * Field definitions mix both: custom fields carry free text ("Warranty
- * until"), system fields carry keys ("itemBrand", "fields.purchase_price").
- * Mirrors looksLikeKey() in FieldRenderers/helpers.ts — keep them in sync.
+ * True when a literal is an i18n key rather than a label: custom fields carry
+ * free text, system fields carry keys. Keep in sync with looksLikeKey() in
+ * FieldRenderers/helpers.ts.
  */
 function looksLikeI18nKey(value) {
   if (!/^[A-Za-z][\w.:-]*$/.test(value)) return false;
@@ -588,11 +481,8 @@ const BACKEND_MODULES = resolve(
   ROOT,
   process.env.I18N_BACKEND_MODULES ?? "../backend/app/modules",
 );
-// Two shapes, because the backend declares keys in two places: a dict entry
-// in a settings schema (`'title_key': 'equipment:settings.x'`) and a keyword
-// argument (`register_purpose(label_key='recipes:ai.purposeLabel')`). Reading
-// only the first is how four AI-purpose keys shipped without a translation in
-// any of the six catalogs — the gate existed, and was looking the other way.
+// Two shapes: a dict entry in a settings schema (`'title_key': '...'`) and a
+// keyword argument (`label_key='...'`).
 const BACKEND_KEY_RE =
   /['"]?\b\w*(?:_key|Key)['"]?\s*[:=]\s*['"]([A-Za-z0-9_]+:[A-Za-z0-9_.]+)['"]/g;
 const BACKEND_DECL_FILES = [
@@ -621,17 +511,10 @@ function collectJsonKeys(node, out) {
 }
 
 /**
- * Category codes a module seeds, read as the i18n keys they resolve through.
- *
- * `CategoryDeclaration(code=...)` is the backend's promise that the code
- * exists; `categoryLabel` (src/lib/i18nHelpers.ts) resolves it as
- * `categories:codes.<code>`. A module's code keeps whatever spelling it
- * chose — core seeds lowercase, equipment seeds uppercase — because the
- * catalogue, not the spelling, is where a name lives: the shared `categories`
- * namespace carries every module's codes so a picker in the core shell can
- * name them. Registering each seeded code as the key the frontend will look
- * up is what makes a module that seeds a category no catalogue can translate
- * fail this gate, in every language the app ships.
+ * Category codes a module seeds. categoryLabel (src/lib/i18nHelpers.ts)
+ * resolves a code as `categories:codes.<code>`, in the module's own spelling
+ * (core lowercase, equipment uppercase), so each seeded code must be
+ * translated in every shipped language.
  */
 function categoryCodesIn(text) {
   const codes = [];
@@ -677,10 +560,9 @@ function extractBackendKeys() {
 }
 
 /**
- * The snapshot keeps the check deterministic where the backend tree is not
- * mounted at `BACKEND_MODULES`. Where it is — the frontend container mounts
- * `backend/app` read-only, and CI runs on the host — the snapshot is verified
- * against the tree, so it can never drift unnoticed.
+ * The snapshot keeps the check deterministic where `BACKEND_MODULES` is not
+ * mounted; where it is (the frontend container, CI), the snapshot is verified
+ * against the tree.
  */
 function loadBackendKeys() {
   const snapshot = existsSync(BACKEND_KEYS_PATH)
@@ -721,9 +603,8 @@ function loadBackendKeys() {
 
 /** ns -> lang -> Set of flat keys */
 const catalogs = new Map();
-/** ns -> Set of flat keys that are object/array NODES (not leaves) in some
- * language catalog. Nodes are structural: they cannot be deleted without
- * deleting their children, so --unused never reports them as orphans. */
+/** ns -> Set of flat keys that are object/array nodes in some language:
+ * structural, so --unused never reports them. */
 const nodeKeys = new Map();
 
 function flatKeys(node, prefix = [], out = [], nodes = [], values = []) {
@@ -754,9 +635,7 @@ function flatKeys(node, prefix = [], out = [], nodes = [], values = []) {
   return out;
 }
 
-/** ns -> lang -> Map of leaf key -> its string value. Needed because a
- *  `{{count}}` interpolation lives in the value, and the plural contract is
- *  about which values carry one. */
+/** ns -> lang -> Map of leaf key -> string value (`{{count}}` lives there). */
 const catalogValues = new Map();
 /** `${ns}|${lang}` -> the catalogue file, so a finding names a path a reader
  *  can open rather than a name rebuilt from the namespace. */
@@ -782,9 +661,8 @@ function addCatalog(ns, lang, keys, nodes, values, file) {
 }
 
 function loadCatalogs() {
-  // Core: <root>/i18n/locales/<lang>/<ns>.json. Read the directory, not a
-  // language list: a catalogue added without a declaration is still a
-  // catalogue readers can get, and the plural sweep has to see it.
+  // Core: <root>/i18n/locales/<lang>/<ns>.json. The directory is read, not a
+  // language list, so an undeclared catalogue is swept too.
   for (const root of SOURCE_ROOTS) {
     const localesDir = resolve(root, "i18n/locales");
     if (!existsSync(localesDir)) continue;
@@ -830,10 +708,8 @@ function loadCatalogs() {
 const knownNamespaces = () => new Set(catalogs.keys());
 
 /**
- * ns -> Map of plural-family base -> Set of suffixes present, counting only
- * genuine families (at least TWO distinct plural forms of the same base).
- * Without the >=2 rule a standalone leaf like `attachments.type_other` would
- * collapse to a phantom `attachments.type` base.
+ * ns -> Map of plural-family base -> suffixes present. A family needs at least
+ * two distinct forms, so a lone `attachments.type_other` is not one.
  */
 function collectPluralFamilies() {
   const out = new Map();
@@ -893,11 +769,8 @@ function pluralFormsPresent(ns, lang, key) {
  * Returns { calls: [{ns, key, line, hasCount, raw}], dynamic: [{line, raw}] }
  */
 function stripComments(text) {
-  // Remove block and line comments while preserving line count, without
-  // being fooled by comment-like sequences inside strings — e.g. the glob in
-  // `accept="image/*"` used to open a fake block comment that blanked every
-  // t() call up to the next real `*/`. Uses a small state machine tracking
-  // string / template-literal / comment states (templates track ${} depth).
+  // Remove comments, keeping line count. A state machine, because comment-like
+  // text inside strings (`accept="image/*"`) must not open a comment.
   let out = "";
   let i = 0;
   const n = text.length;
@@ -995,14 +868,9 @@ function stripComments(text) {
 }
 
 /**
- * The text of a call's arguments, from just past the comma that follows the
- * key to the parenthesis that closes the call — or null if the file ends
- * first.
- *
- * A regular expression cannot do this. `[^)]*` stops at the first `)` it
- * meets, which in `t("a", { unit: x ?? t("b") })` belongs to the inner call,
- * so the arguments read as truncated. Quotes are tracked because a `)` inside
- * a string closes nothing.
+ * A call's arguments, from just past the key's comma to the closing
+ * parenthesis, or null if the file ends first. No regex: `[^)]*` stops inside
+ * a nested call; a `)` in a string closes nothing.
  */
 function callArguments(text, start) {
   let depth = 1;
@@ -1026,12 +894,8 @@ function callArguments(text, start) {
 
 /**
  * The arguments after a leading string or template literal, or null when the
- * text does not start with one.
- *
- * i18next accepts `t(key, defaultValue, options)`, so a literal second
- * argument is only a defect when nothing follows it -- nine of the twelve
- * calls the placeholder rule first reported were this legitimate three-
- * argument form, correctly interpolating.
+ * text does not start with one. `t(key, defaultValue, options)` is legitimate,
+ * so a literal second argument is a defect only when nothing follows it.
  */
 function pastLiteral(text) {
   const body = text.replace(/^\s+/, "");
@@ -1066,20 +930,9 @@ function scanFile(file) {
   const calls = [];
   const dynamic = [];
   /**
-   * Calls whose namespace this scanner had to guess.
-   *
-   * A file that calls `useTranslation()` states which namespaces its `t`
-   * carries. A file that receives `t` as a prop states nothing: the caller
-   * decides, and the scanner's fallback to `common` is a guess that happens
-   * to be right often enough to hide the times it is not. In
-   * `PurchasePatternsGrid` the parent passed `tFor("stats")`, four labels
-   * asked for `analytics.patterns.*` with no prefix, i18next looked in
-   * `stats`, found nothing, and rendered the English `defaultValue` beside
-   * Polish headings — while this gate reported zero missing keys, because
-   * `common` does hold those keys.
-   *
-   * The rule that closes it: a file that does not own its translator must
-   * say which namespace each key belongs to.
+   * Calls whose namespace had to be guessed. A file receiving `t` as a prop
+   * states none, and the `common` fallback can satisfy the gate while i18next
+   * looks in the caller's namespace, so each such key must name its own.
    */
   const unqualified = [];
 
@@ -1110,10 +963,8 @@ function scanFile(file) {
   if (!defaultHookSeen && !fnNamespaces.has("t"))
     fnNamespaces.set("t", [DEFAULT_NS]);
 
-  // makeTDynamic(t) only relaxes the key's TYPE — the wrapped function keeps
-  // the namespaces of the `t` it was built from, so its static call sites are
-  // as resolvable as t()'s. Without this they read as unreferenced and the
-  // --unused sweep offers live keys up for deletion.
+  // makeTDynamic(t) only relaxes the key type and keeps t's namespaces.
+  // Without this its keys read as unused.
   const wrapRe = /\b(?:const|let)\s+(\w+)\s*=\s*makeTDynamic\(\s*(\w+)\s*\)/g;
   while ((m = wrapRe.exec(text)) !== null) {
     const source = fnNamespaces.get(m[2]);
@@ -1123,10 +974,8 @@ function scanFile(file) {
   // 2. Find t()/tAlias() call sites with static string keys.
   const fnNames = [...fnNamespaces.keys()];
   if (fnNames.length === 0) return { calls, dynamic, unqualified };
-  //    The pattern stops at the key; the arguments are read by
-  //    `callArguments`, and the scan resumes just past the opening
-  //    parenthesis so a `t()` sitting inside those arguments is found as a
-  //    call of its own.
+  //    The pattern stops at the key; `callArguments` reads the rest, and the
+  //    scan resumes inside the parentheses so a nested t() is found too.
   const callRe = new RegExp(
     `\\b(${fnNames.join("|")})\\(\\s*(\`[^\`]*\`|"([^"]{1,200})"|'([^']{1,200})')\\s*(,|\\))`,
     "g",
@@ -1138,10 +987,7 @@ function scanFile(file) {
     const opts =
       m[5] === "," ? (callArguments(text, callRe.lastIndex) ?? "") : "";
     const line = text.slice(0, m.index).split("\n").length;
-    // Resume inside the call, not after it. `[^)]*` used to swallow the
-    // arguments up to the first `)` — the one belonging to a nested call —
-    // so `t("a", { unit: x ?? t("b") })` reported `a` and never looked at
-    // `b`, which is how a key reached the screen as its own name.
+    // Resume inside the call, so a nested t() in the arguments is scanned.
     callRe.lastIndex = m.index + fn.length + 1;
 
     if (rawKeyExpr.startsWith("`")) {
@@ -1178,11 +1024,8 @@ function scanFile(file) {
       line,
       hasCount: /\bcount\s*(:|\})/.test(opts),
       returnObjects: /\breturnObjects\s*:\s*true/.test(opts),
-      // i18next reads a string second argument as a DEFAULT VALUE, never as
-      // interpolation. A call that passes one and nothing else hands the
-      // translation no variables at all -- harmless until the key's value
-      // carries a placeholder, at which point the placeholder reaches the
-      // screen verbatim. recordCall() decides; here we only record the shape.
+      // i18next reads a string second argument as a default value, not
+      // interpolation, so placeholders stay unfilled. recordCall() decides.
       literalDefault: (() => {
         // The trailing comma is prettier's, not an argument.
         const rest = pastLiteral(opts);
@@ -1191,18 +1034,10 @@ function scanFile(file) {
     });
   }
 
-  // 2b. `t(cond ? "a" : "b")` — two static keys behind a ternary. The call
-  //     regex above sees neither, so the torch button on the scan screen
-  //     announced itself as "torchOn" for as long as the key was missing and
-  //     this gate reported nothing at all.
-  //     The condition class excludes brackets, not quotes: a condition that
-  //     compares against a string of its own — `groupBy === "location"` —
-  //     used to drop the whole call out of the measurement, and the register
-  //     signed its partner-less group with a raw key while the gate reported
-  //     zero missing keys. This is the second time the same shape escaped.
-  //     The trailing comma is prettier's, not the author's: a call that does
-  //     not fit on one line gets one, and without allowing it here every
-  //     multi-line ternary reads as no call at all.
+  // 2b. `t(cond ? "a" : "b")`: two static keys, which the call regex misses.
+  //     The condition excludes brackets but not quotes, so
+  //     `groupBy === "location"` matches. The trailing comma is prettier's, on
+  //     multi-line calls.
   const ternaryRe = new RegExp(
     `\\b(${fnNames.join("|")})\\(\\s*[^?()]{1,160}\\?\\s*"([^"]{1,200})"\\s*:\\s*"([^"]{1,200})"\\s*,?\\s*\\)`,
     "g",
@@ -1234,16 +1069,8 @@ function scanFile(file) {
     }
   }
 
-  // 2c. `t(TABLE[expr])` — the keys are a constant map, usually a few lines
-  //     up in the same file. The scanner used to see no key at all here and
-  //     say so in its own summary ("159 dynamic keys (skipped)"), which is how
-  //     three of the six expiry-forecast tiles reached the screen reading
-  //     DASHBOARD.TODAY while the gate reported zero missing keys.
-  //     Reading the table is pattern recognition rather than a demand that
-  //     every key be a literal at the call site: the mapping IS the purpose of
-  //     the file's constant, and forbidding it would only push the same lookup
-  //     into a shape the scanner likes less. A table it cannot find still
-  //     counts as dynamic, exactly as before.
+  // 2c. `t(TABLE[expr])`: the keys are a constant map, usually in the same
+  //     file. A table that is not found counts as dynamic.
   const tableRe = new RegExp(
     `\\b(${fnNames.join("|")})\\(\\s*([A-Z][A-Z0-9_]*)\\s*\\[`,
     "g",
@@ -1324,9 +1151,7 @@ function scanFile(file) {
     } else if (anyHookSeen) {
       namespaces = fnNamespaces.get("t");
     } else {
-      // No namespace to attribute the key to — guessing would manufacture
-      // violations, so leave it to the file's own useTranslation() or an
-      // explicit KEY_LITERAL_NAMESPACES entry.
+      // No namespace: guessing would invent violations.
       continue;
     }
 
@@ -1366,18 +1191,15 @@ const backendKeys = loadBackendKeys();
 const violations = []; // {file, line, ns, key, missingIn[]}
 const parityFindings = []; // {ns, key, lang, kind, file} — catalogue against en
 const pluralWarnings = []; // {file, line, ns, key, present[]}
-/** Languages that have catalogue files (or a declaration) but no entry in
- *  REQUIRED_PLURAL_FORMS — the sweep below cannot measure them, so the gate
- *  fails instead of passing a language it never read. */
+/** Languages with catalogues or a declaration but no REQUIRED_PLURAL_FORMS
+ *  entry; the sweep cannot measure them, so the gate fails. */
 const pluralLanguageFindings = []; // {file, lang}
 const unqualifiedCalls = []; // {file, line, key} — namespace left to a guess
 const placeholderDefaults = []; // {file, line, ns, key} — {{…}} with nothing to fill it
 
 /**
- * Keys whose placeholder is filled by the component that receives the string,
- * not by the t() call -- the one shape the structural rule below cannot see.
- * Each entry names who does the filling; a key without a filler belongs in the
- * report, not here.
+ * Keys whose placeholder the receiving component fills, not the t() call. Each
+ * entry names who fills it.
  */
 const PLACEHOLDER_FILLED_DOWNSTREAM = new Map([
   [
@@ -1398,10 +1220,8 @@ for (const file of SOURCE_ROOTS.flatMap((root) => walk(root))) {
   dynamicKeys.push(...dynamic.map((d) => ({ file: rel, ...d })));
   unqualifiedCalls.push(...unqualified.map((u) => ({ file: rel, ...u })));
 
-  // Module manifests declare page-header / nav keys as plain string literals
-  // (titleKey: "recipes:page.title", labelKey: "warehouse:putaway.nav_label")
-  // consumed by the shell via useModulePageHeader()/tDyn — never via t() call
-  // sites. Without this the --unused scan flags live manifest keys as orphans.
+  // Module manifests declare nav and page-header keys as literals, consumed
+  // by the shell, never at a t() call.
   if (/^src\/modules\/[^/]+\/module\.ts$/.test(rel)) {
     const manifestRe = /\b\w*[Kk]ey\s*:\s*"([A-Za-z0-9_]+):([A-Za-z0-9_.]+)"/g;
     const text = stripComments(readFileSync(file, "utf8"));
@@ -1434,29 +1254,17 @@ for (const declared of backendKeys) {
 /** Mark one reference as used and check that every language can serve it. */
 function recordCall(rel, call) {
   usedKeys.add(`${call.ns}:${call.key}`);
-  // i18next tries fallback namespaces from useTranslation(["a","b"]) — a
-  // key may live only in the fallback catalog, so mark it used there too
-  // (otherwise --unused deletes live fallback copies).
+  // A key may live only in a fallback namespace of useTranslation([...]):
+  // mark it used there, or --unused deletes it.
   for (const fb of call.fallbacks) usedKeys.add(`${fb}:${call.key}`);
   if (call.returnObjects) {
     if (!returnObjectsKeys.has(call.ns)) returnObjectsKeys.set(call.ns, []);
     returnObjectsKeys.get(call.ns).push(call.key);
   }
-  // A bare key resolves against the FIRST namespace of useTranslation([...])
-  // and nothing else: i18next loads the rest, but searches them only when
-  // `fallbackNS` is configured, and this installation does not configure it.
-  // Reading the list as a search order is how three keys reached the screen as
-  // their own names — `toasts.archivedLabelFreed` in a toast, `torchOn` on a
-  // button — each with a complete set of translations sitting one
-  // namespace away.
-  // `t("templates.confirm_delete", `Delete template "${tpl.name}"?`)` reads
-  // as an author asking for the record's name and getting the placeholder
-  // instead: the second argument is a default value, the key exists in all
-  // six catalogs so the default never runs, and nothing was passed to fill
-  // `{{name}}`. Three delete dialogs shipped asking to confirm the removal of
-  // a record called `{{name}}`. The tell is structural -- a value with a
-  // placeholder reached by a call whose only other argument is a literal --
-  // so it is checkable, and this is where the catalog values already are.
+  // A bare key resolves only against the FIRST namespace of
+  // useTranslation([...]): `fallbackNS` is not configured.
+  // A literal as the only other argument is a default value, so a `{{name}}` in
+  // the catalogue value is never filled and shows verbatim.
   const englishValue = catalogValues.get(call.ns)?.get("en")?.get(call.key);
   if (
     call.literalDefault &&
@@ -1485,10 +1293,7 @@ function recordCall(rel, call) {
       missingIn,
     });
   } else if (call.hasCount) {
-    // Plural completeness: PL needs one/few/many for CLDR paucal forms.
-    // A key stored as a plain string counts as "no forms at all" — that is
-    // the "Zwrócono 2 zasobów" bug class, and it used to slip through
-    // because the check only looked at keys that already had some forms.
+    // PL needs at least `_one` and `_few`; a plain string has no forms at all.
     const forms = pluralFormsPresent(call.ns, "pl", call.key);
     if (!(forms.includes("one") && forms.includes("few"))) {
       pluralWarnings.push({
@@ -1506,11 +1311,8 @@ function recordCall(rel, call) {
 }
 
 /**
- * Plural forms a language must carry for a `{{count}}` value.
- *
- * The base key stays as a fallback for callers that omit `count`; what has to
- * exist alongside it are the CLDR variants, or i18next hands back the base and
- * renders "1 pozycji" / "1 lines".
+ * CLDR forms a language must carry for a `{{count}}` value; the bare key stays
+ * only as the fallback for callers without `count`.
  */
 const REQUIRED_PLURAL_FORMS = {
   en: ["_one", "_other"],
@@ -1523,15 +1325,8 @@ const REQUIRED_PLURAL_FORMS = {
 };
 
 /**
- * Every `{{count}}` leaf in every catalog, in every language.
- *
- * This used to be two mechanisms with one blind spot each. The call-site
- * check above sees every namespace but only Polish, and only keys a static
- * `t(..., { count })` reaches — a key handed to a generic renderer is
- * invisible to it. `countPluralContract.test.ts` saw every language and
- * whole catalogs, but imported three module catalogs by hand, which is how
- * `launcher.actionItems.subtitle` shipped with a bare `{{count}}`. One sweep,
- * both breadths, and the file-by-file import list is gone.
+ * Every `{{count}}` leaf in every catalog and language. The call-site check
+ * above covers only Polish and static t() calls.
  */
 function sweepCatalogPlurals() {
   for (const [ns, byLang] of catalogValues) {
@@ -1544,9 +1339,8 @@ function sweepCatalogPlurals() {
         if (!value.includes("{{count}}")) continue;
         if (PLURAL_SUFFIXES.some((suffix) => key.endsWith(suffix))) continue;
 
-        // "1 line(s)" is a plural spelled by hand, and it is what the reader
-        // sees whenever a caller forgets `count`. It travels with a missing
-        // variant often enough to be the same finding.
+        // "1 line(s)" is a hand-spelled plural, seen whenever `count` is
+        // forgotten.
         const shorthand = /\([a-z]{1,2}\)/i.test(value);
         const missing = required.filter((suffix) => !present.has(key + suffix));
         if (missing.length === 0 && !shorthand) continue;
@@ -1569,21 +1363,10 @@ function sweepCatalogPlurals() {
 sweepCatalogPlurals();
 
 /**
- * A family that carries some of its language's forms but not all of them.
- *
- * The sweep above reads bare keys whose value holds `{{count}}`; a family
- * stored only as forms (`lines_one`, `lines_other`) never passes through it.
- * i18next does not read the family as "two forms are enough": Russian looks
- * up `_few` for 2-4 and `_many` for 0 and 5-20, then the bare key, then the
- * fallback language. A Russian module catalogue with `_one`/`_other` only
- * therefore shows `1` in Russian and every other count in English; the
- * call-site rule covers Polish and static calls only, and the snapshot
- * judges content, not presence, so nothing else asks the family for `_few`
- * and `_many`.
- *
- * A family is two or more forms of one base, wherever the catalogue lives —
- * core or module, maintained language or community one. A single suffixed
- * leaf (`attachments.type_other`) is not a family and stays out.
+ * A family with only some of its language's forms. The sweep above reads bare
+ * `{{count}}` keys, not families stored only as forms; for a missing
+ * `_few`/`_many` i18next takes the bare key, then English. A single suffixed
+ * leaf is not a family.
  */
 function sweepPluralFamilyForms() {
   for (const [ns, byLang] of catalogs) {
@@ -1618,12 +1401,8 @@ function sweepPluralFamilyForms() {
 }
 
 /**
- * A language the table never names skips `sweepPluralFamilyForms` by
- * construction: no entry, no required forms, no question asked. A language
- * arrives by being declared or by bringing catalogues, and whichever comes
- * first, the gate says the table is missing it rather than reporting nothing
- * about a language it read. Not baselined on purpose — this is the one
- * finding that keeps the next language from escaping the rule.
+ * A language missing from REQUIRED_PLURAL_FORMS would skip
+ * `sweepPluralFamilyForms` silently. Deliberately not baselined.
  */
 function sweepPluralLanguages() {
   const named = new Set(Object.keys(REQUIRED_PLURAL_FORMS));
@@ -1655,20 +1434,10 @@ sweepPluralFamilyForms();
 sweepPluralLanguages();
 
 /**
- * Every key English carries is a key every maintained language answers.
- *
- * A call-site check sees only the keys a static t() names. A key reached
- * through a template literal, a constant table or a generic renderer can be
- * absent from one language while the gate reports no missing call, and a key
- * no code names yet — a module's manifest text, an option list — is invisible
- * to it completely. The catalogues are the other half of the same rule: a key
- * added to en and not to its siblings is an English word in the middle of a
- * translated screen, whether or not this tree calls it statically.
- *
- * Plural forms compare by family: en's `key_one`/`key_other` and Polish's
- * additional `_few`/`_many` are one key. A key a language carries without
- * English is the reverse drift, and is reported too — except a plural form
- * whose base English holds.
+ * Every English key exists in every maintained language, which also covers
+ * keys reached dynamically or not named by any code yet. Plurals compare by
+ * family. A key without English is reported too, except a plural form whose
+ * base English holds.
  */
 function sweepCatalogParity() {
   const familiesByNs = collectPluralFamilies();
@@ -1706,18 +1475,9 @@ function sweepCatalogParity() {
 sweepCatalogParity();
 
 /**
- * A number followed by a word it cannot inflect.
- *
- * i18next picks a plural form from `count` and from nothing else, so a
- * sentence spelling its number `{{done}}` renders the same words for 1, 2 and
- * 5 — "1 udanych, 1 błędów". The check looks for a count-like interpolation
- * *followed by a word*, which is where the inflection would have to happen:
- * "Wykonano {{done}} / Plan {{expected}}" has no word to inflect and is fine
- * as one string, while "{{done}} udanych" is the bug.
- *
- * The name list is deliberately short — names that only ever hold a bare
- * tally. `number` is usually a document number and `qty` travels with its
- * unit; including them would drown the finding in noise.
+ * A count-like `{{name}}` followed by a word: i18next inflects only on
+ * `count`, so the word cannot agree. `number` and `qty` are left out as they
+ * are usually a document number or carry a unit.
  */
 const COUNT_LIKE_BEFORE_WORD = new RegExp(
   "\\{\\{\\s*(" +
@@ -1767,9 +1527,7 @@ function sweepCountLikeInterpolations() {
 
 sweepCountLikeInterpolations();
 
-// One finding per key and language, whichever mechanism raised it first: the
-// same key seen from a call site and from four catalogs is one thing to fix,
-// while the same key missing in two languages is two readers to help.
+// One finding per key and language, whichever mechanism raised it first.
 {
   const seen = new Set();
   for (let i = pluralWarnings.length - 1; i >= 0; i--) {
@@ -1787,23 +1545,10 @@ sweepCountLikeInterpolations();
 // A Polish key naming a unit the English source does not
 // ---------------------------------------------------------------------------
 //
-// "Ile sztuk \"Jabłka Fuji\" chcesz usunąć? (dostępne 7.900 kg)" asked for
-// pieces and answered in kilograms in the same sentence. The English source
-// said "How many of ... would you like to remove?" — neutral about the unit,
-// and correct, because the unit arrives with the row's data ({{uom}}). The
-// Polish translation had invented one, and it invented it in a catalogue,
-// where no code review and no other gate could see it: the key existed, was
-// used, and was not a raw string, so `check:i18n` and `lint-i18n-raw` both
-// stayed green by design.
-//
-// The rule is narrow on purpose, and only Polish is checked because Polish is
-// where the class was measured: a pl value carrying a unit noun ("szt",
-// "szt.", "sztuka/sztuki/sztukę/...") whose en value in the same key carries
-// no unit word. English "piece/unit/pcs/each" in the source is the licence to
-// name one in the translation. Widening it (every language, every unit noun,
-// "jednostka") is a decision with its own measurements, not a free extension
-// of this one — "sztuczny" would match a naive `\bszt\w*`, which is why only
-// the abbreviation and the "sztuk-" stem are matched.
+// The unit arrives with the row's data ({{uom}}), so a translation that names
+// one can contradict it. Only Polish is checked, and only "szt" / "sztuk-"
+// (a bare `\bszt\w*` would match "sztuczny"); English "piece/unit/pcs/each"
+// licenses the noun. Widening it needs its own measurements.
 const PL_UNIT_NOUN = /\bszt\.?(?=\s|$)|\bsztuk\w*/iu;
 const EN_UNIT_WORD = /\b(?:piece|pieces|unit|units|pcs|pc|each)\b/iu;
 
@@ -1832,34 +1577,16 @@ sweepUnitNounFidelity();
 // A name left in English: the pair, not the value
 // ---------------------------------------------------------------------------
 //
-// Everything above passes a screen title nobody translated. The key exists in
-// all six catalogs (parity holds), it is a string (the plural rules look
-// elsewhere), and it is referenced by code (so it is not an orphan). Only the
-// pair is a finding: the value identical to English while the other siblings
-// catalogs say something of their own. "Picking" in pl.json sat beside
-// "Kommissionierung", "Préparation" and "Recogida", and the screen whose own
-// action reads "Skompletuj pozycje" announced itself in English to a Polish
-// reader — and to a screen reader, through the aria-label of the whole sheet.
-//
-// Scoped to the names of things. Polish borrows field labels wholesale
-// (Model, VAT, Email, Manager, Reset, Timer, Gram, Kilogram) and a rule that
-// flags those fires seventeen times on this tree to catch the one real case —
-// a gate with that ratio gets switched off, and the switch is what leaves the
-// next "Picking" in place. A screen's name is the one string the module's own
-// vocabulary already covers.
+// An untranslated screen title passes every check above. The finding is a pl
+// value identical to English while the sibling catalogs differ. Only names are
+// checked: Polish borrows field labels (Model, VAT, Email) as they are.
 // ---------------------------------------------------------------------------
 // Three dots where the catalogue has one character
 // ---------------------------------------------------------------------------
 //
-// A placeholder trails off in one glyph: U+2026. Three periods wrap as three,
-// are cut as three when a line is truncated, and some screen readers say "dot
-// dot dot" instead of nothing. The two spellings were mixed almost evenly in
-// every language when this was written — 32 against 23 in Polish and the same
-// split in English, the same count in both, which is what a convention nobody
-// wrote down looks like: the translation copied whatever the source carried.
-//
-// Scoped to the catalogues. A `...` in code is a spread or an example, and
-// UI_GUIDELINES.md §14.5 states the rule the catalogues keep.
+// Use U+2026: three periods wrap and truncate as three, and some screen
+// readers read them out. Catalogues only; a `...` in code is a spread or an
+// example (UI_GUIDELINES.md §14.5).
 const THREE_DOTS = /\.\.\./;
 
 function sweepThreeDots() {
@@ -1880,10 +1607,8 @@ const TITLE_SUFFIXES = ["title", "subtitle", "heading"];
 // The maintained languages other than the two a title is written in first.
 const SIBLING_LANGS = LANGUAGES.filter((l) => l !== "en" && l !== "pl");
 
-// A screen's name is not always the whole last segment: `summary_title`,
-// `page_title` and `modalTitle` name a heading just as `title` does, and the
-// rule used to see only the bare word. The suffix must start a word (after `_`
-// or a camelCase hump), so `subtitle` and `untitled` stay what they were.
+// `summary_title` and `modalTitle` name a heading too. The suffix must start a
+// word (after `_` or a camelCase hump), so `subtitle` and `untitled` do not.
 const TITLE_KEY_SUFFIX = new RegExp(
   `(^|_)(${TITLE_SUFFIXES.join("|")})$|[a-z](${TITLE_SUFFIXES.map(
     (s) => s[0].toUpperCase() + s.slice(1),
@@ -1936,23 +1661,11 @@ const untranslatedTitles = sweepUntranslatedTitles();
 // Plural families: what a change did to the sisters
 // ---------------------------------------------------------------------------
 //
-// Everything above checks that plural forms EXIST. Presence is not content.
-// The location-delete dialog once called the same records by two different
-// nouns in one breath: the Polish rewrite touched `_one` and `_other`, the
-// forms English thinks in, and left `_few`/`_many` — the forms Polish
-// actually speaks for 2 and up — carrying the previous sentence. Every form
-// existed, so this gate stayed green, and the row on the screen contradicted
-// the dialog beside it.
-//
-// Content cannot be judged from the tree alone: there is no "wrong sentence",
-// only "a sentence half of the family no longer agrees with". So the reference
-// is a snapshot — the hash of every form of every plural family, committed in
-// scripts/i18n-plural-snapshot.json and refreshed only through its own
-// door, --write-plural-snapshot — deliberately separate from the keys
-// baseline, so refreshing what keys exist can never absolve what they say. A
-// family whose SOME forms moved while the sisters kept their old hash is a
-// finding: a sentence whose meaning changed changes in all of its forms, or
-// the refresh says out loud that the sisters were meant to stay.
+// Forms can all exist and still disagree, e.g. `_one`/`_other` rewritten but
+// `_few`/`_many` left. The reference is a committed hash of every form
+// (scripts/i18n-plural-snapshot.json), refreshed only by
+// --write-plural-snapshot, so refreshing the keys baseline cannot absolve it.
+// A family with some forms moved and others not is a finding.
 
 function formHashes(forms) {
   const out = {};
@@ -2019,9 +1732,8 @@ function loadPluralSnapshot() {
 }
 
 /**
- * Families split mid-sentence: some forms moved since the snapshot, the
- * sisters did not. A dropped or added form neither accuses nor pardons —
- * what damns the family is old wording standing next to new.
+ * Families where some forms moved since the snapshot and others did not. A
+ * dropped or added form neither accuses nor pardons.
  */
 function siblingFindings(perLangFamilies, snapshot) {
   const findings = []; // {ns, lang, base, changed, kept}
@@ -2062,17 +1774,9 @@ if (!pluralSnapshot && !process.argv.includes("--quiet")) {
 }
 
 /**
- * The tree-state measurement: families whose forms do not share a word.
- *
- * Where the snapshot rule above reads intent from a change, this one reads
- * drift from the finished text: within one language, forms of a family are
- * supposed to be one sentence bending around a number, so their word stems
- * should overlap. Forms that share nothing with the sisters — "zasób/zasobów"
- * beside "rekordy/rekordów" — are two vocabularies in one family. Stems are
- * the first four letters after folding diacritics, which is enough for "zasób
- * / zasobów" and honest about its limits: Polish suppletion (rok → lata,
- * dzień → dni) legitimately shares nothing and will be reported. This is a
- * report, not a gate — the number answers "how much of this is in the tree".
+ * Report only: families whose forms share no stem within one language. A stem
+ * is four letters after folding diacritics, so suppletion (rok → lata) is
+ * reported too.
  */
 const stemOf = (word) =>
   word.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().slice(0, 4);
@@ -2080,9 +1784,8 @@ const stemOf = (word) =>
 function familyStems(forms) {
   const byForm = new Map();
   for (const [form, value] of forms) {
-    // The placeholder is every form's common word — "{{count}}" would glue
-    // unrelated vocabularies into one family. The sentence around it is what
-    // can drift apart.
+    // "{{count}}" is common to every form and would glue unrelated words
+    // into one family.
     const text = String(value).replace(/\{\{[^}]*\}\}/g, " ");
     const stems = new Set(
       [...text.matchAll(/\p{L}{3,}/gu)].map((m) => stemOf(m[0])),
@@ -2152,13 +1855,9 @@ const violationId = (v) => `${v.ns}:${v.key}`;
 const pluralId = (w) => `${w.lang}:${w.ns}:${w.key}`;
 const unqualifiedId = (u) => `${u.file}:${u.key}`;
 
-// Orphan keys (defined but never referenced by the static scanner), only
-// computed in --unused mode or when snapshotting the baseline. Reports exact
-// LEAF keys (node keys are structural and never reported): a leaf counts as
-// used when either the leaf itself or its plural-family base is referenced —
-// so genuine dead plural families are reported form by form and can be
-// deleted verbatim, while standalone keys that merely end in a plural-ish
-// suffix (e.g. `attachments.type_other`, statically called) stay untouched.
+// Orphan keys, only in --unused mode or when writing the baseline. Leaf keys
+// only: a leaf is used when it or its plural base is referenced, so dead
+// families are listed form by form.
 let orphans = []; // {ns, key}
 if (unusedMode || writeBaseline) {
   const familiesByNs = collectPluralFamilies();
@@ -2194,11 +1893,8 @@ const baselineData =
     ? JSON.parse(readFileSync(BASELINE_PATH, "utf8"))
     : { violations: [], unused: [], unqualified: [] };
 
-// Two artifacts forgive two unrelated things, and they used to share one
-// door: `--write-baseline` wrote the keys baseline AND the plural snapshot
-// in one breath — so whoever refreshed the baseline for a removed component
-// also, without meaning to, absolved a plural-family drift standing in the
-// tree at that moment. Each artifact now has its own door.
+// Separate doors: refreshing the keys baseline must not also absolve a
+// plural-family drift.
 const writePluralSnapshot = args.includes("--write-plural-snapshot");
 
 if (writeBaseline || writePluralSnapshot) {
@@ -2256,9 +1952,8 @@ if (writeBaseline || writePluralSnapshot) {
 }
 
 /**
- * --plural-report: the tree-state measurement, informational, never a gate.
- * Answers "how many Polish plural families carry two vocabularies" — the
- * drift the snapshot rule catches only once somebody edits the family next.
+ * --plural-report: how many Polish families carry two vocabularies. Never a
+ * gate.
  */
 if (pluralReportMode) {
   for (const d of drifts) {
@@ -2281,9 +1976,7 @@ if (useBaseline) {
   effectiveViolations = violations.filter((v) => !baseline.has(violationId(v)));
 }
 
-// The nineteen keys this class had when it grew teeth are a cleanup of their
-// own, not this rule's; they sit in the baseline so the rule blocks the next one
-// without blocking the branch that wrote it.
+// Older findings of this class sit in the baseline; the rule blocks new ones.
 const baselinePlural = new Set(baselineData.plural ?? []);
 const grandfatheredPlural = pluralWarnings.filter((w) =>
   baselinePlural.has(pluralId(w)),

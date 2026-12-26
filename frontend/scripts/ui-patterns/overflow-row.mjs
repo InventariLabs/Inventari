@@ -4,12 +4,8 @@ import { classNameOf, lineAt, openingTags } from "./lib.mjs";
 const HAS_SCROLLER = /(?:overflow-x-auto|overflow-auto|ScrollRow)/;
 
 /**
- * How far back to look for a scroller around the row.
- *
- * 200 characters was not enough: `ListControlBar` opens a `ScrollRow`, then a
- * filter button, then a label, then a `<Tabs>` with three props before the
- * `TabsList` — about 400 characters of correct code the rule read as a
- * missing scroller.
+ * How far back to look for a scroller around the row: `ListControlBar` puts
+ * about 400 characters between its `ScrollRow` and the `TabsList`.
  */
 const LOOKBEHIND = 900;
 

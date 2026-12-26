@@ -2,21 +2,14 @@
 /**
  * check-audit-fields.mjs
  *
- * Every field name the backend writes into an audit snapshot has to be a name
- * the journal can say in the reader's language. Nothing compared the two sets,
- * so a new field entered the journal in English and nobody found out — which
- * is how forty of the fifty-three keys in the organisation journal were
- * English in a Polish interface, `barcode` and `old_quantity` first among
- * them.
+ * Every field name the backend writes into an audit snapshot needs a label in
+ * `settings.audit.fields` in all six catalogs, or the journal shows it raw.
+ * `backend/scripts/export_audit_snapshot_keys.py` writes the declared keys to
+ * `scripts/audit-snapshot-keys.json` (`make sync-audit-fields`).
  *
- * The two halves of the gate:
- *
- *   backend/scripts/export_audit_snapshot_keys.py
- *     reads the writers that declare their keys and writes them to
- *     `scripts/audit-snapshot-keys.json` (refresh: `make sync-audit-fields`)
- *
- *   this file
- *     compares that set with `settings.audit.fields` in all six catalogs.
+ * The same artefact carries `AuditTargetType` values, named under
+ * `settings.audit.targetTypes`, and the values of enum-typed audited fields,
+ * named under `settings.audit.values`.
  *
  * Modes:
  *   node check-audit-fields.mjs                  # exit 1 on any gap
@@ -26,35 +19,18 @@
  *                                                # the saved artefact has to be
  *                                                # the one the backend exports now
  *
- * The same artefact carries the values of the backend's `AuditTargetType`, and
- * the same catalogues have to name each of them under
- * `settings.audit.targetTypes`: the journal's filter and its Target column
- * print a type the catalogue does not know as the raw identifier.
+ * The Python export cannot run here, so `make check-audit-fields-fresh` passes it
+ * in AUDIT_KEYS_FRESH; freshness is compared before the labels are checked.
  *
- * And the values an enum-typed audited field can hold (`status: in_progress`,
- * `frequency: daily`): the journal prints a stored value, so each one needs a
- * word under `settings.audit.values` in every language, or the reader meets
- * the database's own spelling. This is the values half of the 2026-11 QA
- * round's raw-machine-value class (a stored enum inside a journal line:
- * `Type: SUPPLIER`, `Usage: internal`); the names half above was always held.
- *
- * Freshness is the caller's half of the gate: this script cannot regenerate the
- * artefact (the writers are Python, and this runs where the frontend does), so
- * `make check-audit-fields-fresh` exports the keys to a file and hands the path
- * over in AUDIT_KEYS_FRESH. The comparison runs first and the label check
- * follows it, so one command answers both questions.
- *
- * Baseline file: scripts/audit-fields-baseline.json
- * The goal is an EMPTY baseline — add the translation, don't grandfather it.
+ * Baseline: scripts/audit-fields-baseline.json. Keep it empty.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { maintainedLanguages } from "./maintained-languages.mjs";
 
-// `import.meta.dirname`, not `new URL("..", import.meta.url)`: under vitest
-// vite rewrites that expression as an asset URL, and its path is not this
-// directory's parent.
+// `import.meta.dirname`: under vitest, vite rewrites `new URL("..",
+// import.meta.url)` as an asset URL.
 const ROOT = resolve(import.meta.dirname, ".."); // frontend/
 const KEYS_PATH = resolve(
   ROOT,
@@ -65,11 +41,9 @@ const BASELINE_PATH = resolve(
   process.env.AUDIT_FIELDS_BASELINE ?? "scripts/audit-fields-baseline.json",
 );
 const LANGUAGES = maintainedLanguages(ROOT);
-/** Where `auditFieldLabel` looks a segment up — see utils/auditChanges.ts.
- *
- * `AUDIT_LOCALES_DIR` hands the gate another set of catalogues (same shape,
- * `<language>/common.json`): the test of the gate itself removes one key and
- * watches the gate fall, which is the only proof it has teeth.
+/** Where `auditFieldLabel` looks a segment up (utils/auditChanges.ts).
+ * `AUDIT_LOCALES_DIR` (`<language>/common.json`) lets the gate's test remove a
+ * key.
  */
 const LOCALES_DIR = process.env.AUDIT_LOCALES_DIR
   ? resolve(process.env.AUDIT_LOCALES_DIR)
@@ -108,15 +82,10 @@ export function resolverFields(source = readFileSync(RENDERER_PATH, "utf8")) {
 }
 
 /**
- * The catalogue keys the journal reads to word each `field:value` pair.
- *
- * `formatAuditValue` looks a capitalised code up under its own name
- * (`SUPPLIER`); a lowercase value is never a code there, so the renderer reads
- * `<field>_<value>` (`usage_internal`) for it, the same shape as
- * `approval_requested`. A field `VALUE_RESOLVERS` words from another
- * dictionary needs no entry here. Adding the bare lowercase value to the
- * catalogue would change nothing on screen, which is why the gate names the
- * key the renderer reads.
+ * The catalogue keys the journal reads per `field:value`: a capitalised code by
+ * its own name (`SUPPLIER`), a lowercase value as `<field>_<value>`
+ * (`usage_internal`), so a bare lowercase value there changes nothing on screen.
+ * Fields that `VALUE_RESOLVERS` words elsewhere need none.
  */
 export function valueKeys(pairs, resolved = resolverFields()) {
   const keys = new Set();
@@ -132,11 +101,8 @@ export function valueKeys(pairs, resolved = resolverFields()) {
 }
 
 /**
- * The catalogue a resolver reads, for the resolvers that read one key per
- * code: `field -> { ns, prefix, lower }` for
- * `t(\`<ns>:<prefix>${code}\`)` or `…${code.toLowerCase()}`. A resolver that
- * calls a function (`auditProfileName`) or a lookup table has no catalogue
- * this gate can read, and is left out.
+ * `field -> { ns, prefix, lower }` for resolvers reading one key per code.
+ * Resolvers calling a function or a lookup table are left out.
  */
 export function resolverCatalogs(
   source = readFileSync(RENDERER_PATH, "utf8"),
@@ -180,13 +146,8 @@ function namespacePaths(language, ns) {
 }
 
 /**
- * Stored values a resolver words from its own catalogue that the catalogue
- * lacks, per language: `{ language, key: "<ns>:<path>" }`.
- *
- * `valueKeys` leaves a resolver field alone because the journal reads the
- * owning screen's dictionary, not `settings.audit.values`; a code that
- * dictionary does not carry would print raw all the same, so it is reported
- * here against the dictionary the reader will actually be sent to.
+ * Codes missing from a resolver's own catalogue, per language, as
+ * `{ language, key: "<ns>:<path>" }`: the journal would print them raw.
  */
 export function resolverGaps(
   pairs,
@@ -225,13 +186,7 @@ export function catalogKeys(languages = LANGUAGES, section = FIELDS) {
   return perLanguage;
 }
 
-/**
- * Keys the backend declares that a catalogue does not name.
- *
- * Every language counts separately on purpose: a key translated into English
- * and Polish but not into German is still a German reader meeting a raw
- * identifier, and reporting it against `en` alone would call the tree clean.
- */
+/** Declared keys a catalogue does not name, counted per language. */
 export function gaps(keys, perLanguage = catalogKeys()) {
   const found = [];
   for (const language of perLanguage.keys()) {
@@ -261,15 +216,8 @@ function loadKeys() {
 }
 
 /**
- * What a freshly exported artefact holds that the saved one does not, and the
- * other way round.
- *
- * The saved artefact is what the label half reads, so an artefact left behind
- * by the writers is a gate reading a tree that no longer exists. That is not a
- * hypothetical: `enabled_modules` reached the journal's snapshots, the saved
- * file went on holding its 122 keys, and the gate called the journal clean
- * while a reader was looking at the raw field name on screen. Nothing
- * regenerated the file, and nothing said it was old.
+ * Keys that differ between the saved artefact and a fresh export: a stale
+ * artefact lets the label check pass over fields the journal prints raw.
  */
 export function staleKeys(saved, fresh) {
   const savedSet = new Set(saved);
@@ -307,15 +255,7 @@ function allGaps(keys, targetTypes, values = []) {
   ];
 }
 
-/**
- * The saved artefact against the one the backend has just exported.
- *
- * *freshPath* comes in through AUDIT_KEYS_FRESH because the two run in
- * different places: `make check-audit-fields-fresh` asks the backend container
- * for the keys and writes them to a temporary file, then calls this script with
- * the path. Same shape as the API-type freshness check, for the same reason —
- * the generator lives on the other side of the tree from the gate.
- */
+/** The saved artefact against a fresh export at *freshPath* (AUDIT_KEYS_FRESH). */
 function checkFreshness(
   savedKeys,
   savedTargetTypes,
@@ -353,9 +293,8 @@ function checkFreshness(
     process.exit(1);
   }
 
-  // The target types are the other half of what the artefact stands for: a
-  // new enum member the saved file does not hold is a type the label check
-  // below never asks the catalogues about.
+  // A new target type missing from the saved file is one the label check never
+  // asks about.
   const freshTargetTypes = fresh["target-types"] ?? [];
   const staleTypes = staleKeys(savedTargetTypes, freshTargetTypes);
   if (staleTypes.missing.length > 0 || staleTypes.extra.length > 0) {
@@ -382,11 +321,8 @@ function checkFreshness(
     process.exit(1);
   }
 
-  // Keys can stand still while a writer goes unread — a renamed declaration
-  // (or a duplicate pair elsewhere) keeps every key in the artefact at the
-  // moment the writer's own universe drops out of it. That is how a renamed
-  // `AUDIT_PAYLOAD_SCHEMA` once passed this half of the gate: 3 declarations
-  // where 4 had been, 130 keys either way, green.
+  // A renamed declaration can drop a writer while the key set stays the same, so
+  // compare the declaration count too.
   const freshDeclarations = fresh["declarations-read"] ?? 0;
   if (savedDeclarations !== freshDeclarations) {
     console.error(
@@ -444,11 +380,8 @@ function runCli() {
     );
   }
 
-  // Structural, never grand fathered: the baseline exists for translation
-  // debt, and an unread writer is not debt — it is the gate's own subject.
-  // The artefact names the funnel writers whose dynamic `keys=` no
-  // declaration covers; until the writer declares the pair it draws from,
-  // the journal can print raw field names this gate cannot see.
+  // Never baselined: a funnel writer with dynamic `keys=` and no declaration can
+  // print raw field names this gate cannot see.
   if (uncovered.length > 0) {
     console.error(
       `check-audit-fields: ${uncovered.length} journal_config_change writer(s) cut their snapshot keys from a payload with no declaration the artefact could read:`,

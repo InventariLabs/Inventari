@@ -2,35 +2,31 @@
 /**
  * select-e2e-specs.mjs
  *
- * The browser suite takes too long to run for every merge and no local gate
- * runs it, so this picks, from a diff, the specs that diff can break:
+ * The browser suite is too slow for every merge, so this picks from a diff the
+ * specs it can break:
  *
- *  - a spec the diff changes,
- *  - a spec that imports, directly or through a helper, a changed file, or
- *    reads a changed data file of the E2E tree,
- *  - a spec that spells a catalog text the diff removed (the matcher of
- *    `check-e2e-catalog-text.mjs`),
- *  - for a changed `frontend/src/modules/<m>/` or `backend/app/modules/<m>/`:
- *    the specs named after the module and those that open one of the routes its
- *    `module.ts` declares. Tests, documents and translations select nothing
- *    here; a changed text is the catalog matcher's,
- *  - for a changed component that draws a form field, or the stylesheet: the
- *    scan that measures whether the fields of a row line up, a shared
- *    component belonging to no module included.
+ *  - a changed spec,
+ *  - a spec importing (directly or via a helper) a changed file, or reading a
+ *    changed E2E data file,
+ *  - a spec spelling a removed catalog text (`check-e2e-catalog-text.mjs`),
+ *  - for a changed `frontend/src/modules/<m>/` or `backend/app/modules/<m>/`
+ *    (tests, docs and translations excluded): specs named after the module or
+ *    opening a route of its `module.ts`,
+ *  - for a changed component drawing a form field, or the stylesheet: the
+ *    field-row alignment scan.
  *
- * A change to what every screen stands on (the Playwright config, the shared
- * fixture and global setup, the router, the app shell) selects the full suite.
+ * A change to the Playwright config, shared fixture, global setup, router or app
+ * shell selects the full suite.
  *
  *   node frontend/scripts/select-e2e-specs.mjs [--base <ref>] [--run]
  *
- * The spec paths, relative to `frontend/`, go to stdout, one per line, and the
- * reason for each to stderr. The range is the merge base of `--base` (default
- * `origin/dev`) and HEAD to the working tree. Runs on the host: it needs git.
+ * Spec paths (relative to `frontend/`) go to stdout, reasons to stderr. Range:
+ * merge base of `--base` (default `origin/dev`) and HEAD to the working tree.
+ * Runs on the host (needs git).
  *
- * `--run` runs the selection with Playwright against the stack `VITE_API_URL`
- * names, project by project in dependency order and with `--no-deps`: naming a
- * file otherwise runs every project it depends on in full. Every phase runs
- * even after a red one.
+ * `--run` runs them against the stack `VITE_API_URL` names, project by project
+ * in dependency order with `--no-deps` (else each dependency runs in full).
+ * Every phase runs even after a red one.
  *
  * Exit 1 when a run is red, 2 when the base cannot be read.
  */
@@ -73,8 +69,8 @@ function movesFields(path, read) {
 }
 
 /**
- * Playwright's projects in an order that respects their dependencies; one entry
- * is one invocation. A spec checks this against `playwright.config.ts`.
+ * Playwright's projects in dependency order, one entry per invocation; a test
+ * checks it against `playwright.config.ts`.
  */
 export const PHASES = [
   ["chromium", "mobile", "pl-PL"],
@@ -108,10 +104,10 @@ const IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*["'](\.[^"']*)["']/g;
  * The specs a diff can break, `{ full, specs: Map<spec, reasons[]> }`; `full`
  * names the files that selected the whole suite.
  *
- * @param changed  paths the diff touches, relative to the repository
+ * @param changed  touched paths, relative to the repository
  * @param specs    every spec, relative to `frontend/`
- * @param read     the source of a path relative to `frontend/`, or null
- * @param stale    findings of the catalog matcher, `[{ spec, old }]`
+ * @param read     source of a `frontend/`-relative path, or null
+ * @param stale    catalog matcher findings, `[{ spec, old }]`
  */
 export function selectSpecs({ changed, specs, read, stale = [] }) {
   const full = changed.filter((path) =>

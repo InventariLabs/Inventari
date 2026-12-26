@@ -1,13 +1,8 @@
 import { paletteFindings } from "./success-palette-literal.mjs";
 
 /**
- * A raw `slate-*` class where the `gray-*` scale exists.
- *
- * The product's neutral is the zinc-based `gray-*` ramp; a `slate-*` literal
- * is a cooler grey that sits next to it and matches nothing in dark mode
- * (UI_GUIDELINES §1.1). A swatch the user picks for their own item or widget
- * is identity, not neutral chrome, and takes the same escape hatch as
- * `success-palette-literal`:
+ * A raw `slate-*` class where the zinc-based `gray-*` scale belongs
+ * (UI_GUIDELINES §1.1). A swatch the user picks is identity and is excused:
  *
  *   {\/* ui-pattern: palette-identity — the swatch shows the colour the user
  *       chose, not a neutral surface *\/}

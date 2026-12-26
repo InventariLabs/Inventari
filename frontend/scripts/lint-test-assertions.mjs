@@ -2,18 +2,14 @@
 /**
  * lint-test-assertions.mjs
  *
- * Flags two kinds of test that pass no matter what the product does.
+ * Flags two kinds of test that guard nothing.
  *
- *   1. A query for a raw i18n key — getByText("common:form.cancel"). The key
- *      is what a component renders when the translation is *missing*, so the
- *      assertion is satisfied both by a working screen and by a broken one.
- * Since the unit suite runs the real i18next, which resolves keys;
- *      any query left matching a key is now asserting a defect.
+ *   1. A query for a raw i18n key, getByText("common:form.cancel"). The unit
+ *      suite runs the real i18next, so the key renders only when the
+ *      translation is missing: the query asserts a defect.
  *
- *   2. A test body with no assertion and no expectation — no expect(), no
- *      waitFor, no toHaveBeenCalled, no rejects/resolves. It proves the
- *      render did not throw and nothing else, which is rarely what the test
- *      name claims.
+ *   2. A test body with no expect(), waitFor or assert call. It proves only
+ *      that the render did not throw.
  *
  * Usage:
  *   node scripts/lint-test-assertions.mjs           # exit 1 on violations
@@ -34,11 +30,8 @@ const NOT_A_KEY = /\.(pdf|csv|xlsx?|json|png|jpe?g|webp|svg|txt|zip|ts|tsx)$/i;
 const ESCAPE_HATCH = "not-an-i18n-key";
 
 /**
- * Testing-library queries whose argument is matched against rendered text.
- *
- * getBy/findBy only — a positive claim that the screen shows something. queryBy
- * is the absence idiom, and there a raw key is legitimate: "if this toggle ever
- * came back it would render as its untranslated key, and it must not be here".
+ * Queries matched against rendered text. getBy/findBy only: queryBy asserts
+ * absence, where a raw key is legitimate (it must not show).
  */
 const TEXT_QUERY =
   /\b(?:get|find)(?:All)?By(?:Text|Title|LabelText|PlaceholderText|DisplayValue|AltText)\(\s*"([^"\\\n]+)"/g;
@@ -48,9 +41,8 @@ const ROLE_NAME_QUERY =
   /\b(?:get|find)(?:All)?ByRole\([^)]*?\bname:\s*"([^"\\\n]+)"/g;
 
 /**
- * Anything that makes a test able to fail. `expect\w*` on purpose: a helper
- * named expectScrollableModal asserts inside, and following it here beats
- * flagging every test that extracted its assertions into one.
+ * Anything that lets a test fail. `\w*` on purpose: a helper such as
+ * expectScrollableModal asserts inside.
  */
 const HAS_EXPECTATION = /\b(?:expect\w*|waitFor\w*|assert\w*)\s*\(/;
 
@@ -64,9 +56,8 @@ function collect(dir, out = []) {
 }
 
 /**
- * Returns the source of every `it(...)` / `test(...)` body in the file, with
- * the line the block starts on. Brace matching rather than a regex, so nested
- * callbacks do not truncate a body.
+ * The source and start line of every `it(...)` / `test(...)` body. Brace
+ * matching, so nested callbacks do not truncate one.
  */
 function testBodies(source) {
   const bodies = [];

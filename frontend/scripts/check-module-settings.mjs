@@ -1,22 +1,14 @@
 #!/usr/bin/env node
 /**
- * Which modules declare module-level settings — carried across the container
- * boundary as a snapshot.
+ * Which modules declare module-level settings, as a snapshot.
  *
- * The invariant being served lives in UI_GUIDELINES §2.14a: a module that has
- * settings must offer a way into them from its own nav bar, or the only
- * entrance is /settings/modules/<name>, which is reached from the App Store
- * and leads back out to it — the user leaves the module to change how the
- * module behaves. `moduleSettingsReachability.test.ts` checks that, and to
- * check it, it needs the list.
- *
- * The list is backend truth: `has_settings_schema` in each module's
- * manifest.json, pinned to `BaseModule.get_settings_schema` by
- * backend/tests/unit/test_manifest_settings_schema.py. Neither container can
- * see the other's tree — the frontend mounts ./frontend, the backend mounts
- * ./backend — so the snapshot is what crosses. Where both trees ARE visible
- * (the host, a pre-commit hook, CI) it is verified against the manifests and
- * cannot drift unnoticed.
+ * UI_GUIDELINES §2.14a: a module with settings offers a way into them from its
+ * own nav bar. `moduleSettingsReachability.test.ts` checks it and needs the
+ * list, which is backend truth: `has_settings_schema` in each manifest.json,
+ * pinned to `BaseModule.get_settings_schema` by
+ * backend/tests/unit/test_manifest_settings_schema.py. The frontend container
+ * cannot see the backend tree, so the snapshot crosses; where both trees are
+ * visible (host, pre-commit, CI) it is verified against the manifests.
  *
  *   node check-module-settings.mjs                 verify (or read-only)
  *   node check-module-settings.mjs --sync-backend  refresh the snapshot

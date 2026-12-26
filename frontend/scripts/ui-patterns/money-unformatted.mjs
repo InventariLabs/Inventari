@@ -1,18 +1,13 @@
 import { lineAt, withoutComments } from "./lib.mjs";
 
 /**
- * Field names that hold money in this schema. Deliberately a list rather than
- * a shape like `/_cost$/`: `quantity` and `qty_per_batch` are numbers too, and
- * a rule that guesses which ones are money reports the wrong half of them.
+ * Money field names, as a list: a `/_cost$/`-style guess would also catch
+ * quantities.
  */
 const MONEY_FIELD =
   /\.\s*(total_cost|unit_cost|estimated_unit_cost|unit_sale_price|sale_price|reference_price|unit_price|total_price|total_amount|grand_total|subtotal|cost|price|amount)\b/;
 
-/**
- * Owners that hold the *name* of an amount rather than the amount.
- * `{labels.subtotal}` is the word "Subtotal", and formatting it as money
- * would be the opposite mistake.
- */
+/** Owners holding the name of an amount: `{labels.subtotal}` is a word. */
 const LABEL_OWNER = /\b(labels?|texts?|copy|strings|headers?)\s*\.\s*$/;
 
 /** Calls that turn an amount into something a reader can price. */
@@ -20,13 +15,9 @@ const FORMATTED =
   /\b(money|formatMoney|formatCurrency|unitPrice|formatUnitPrice|unitCost|formatUnitCost)\s*\(|\bt\s*\(/;
 
 /**
- * Whether the `{` at `open` opens JSX text rather than an object literal.
- *
- * The scan reads whole files, and `{` is the commonest character in
- * TypeScript. What separates the two is what stands before: JSX text follows
- * the `>` of a tag or the `}` of the interpolation beside it, while an object
- * literal follows `=`, `(`, `,`, `return`. The one collision is the `>` of an
- * arrow — `=>` — which is why the character before the `>` is read too.
+ * Whether the `{` at `open` opens JSX text: it follows a tag's `>` or a `}`,
+ * an object literal follows `=`, `(`, `,` or `return`. The character before `>`
+ * is read to rule out `=>`.
  */
 function inTextPosition(text, open) {
   let i = open - 1;
@@ -84,9 +75,7 @@ export default {
       const text = withoutComments(file.text);
       for (let i = 0; i < text.length; i++) {
         if (text[i] !== "{") continue;
-        // A block that wraps other interpolations is not the finding —
-        // the leaf inside it is, which is why the scan walks into nested
-        // braces instead of stepping over them.
+        // Nested braces are walked: the finding is the leaf, not its wrapper.
         if (!inTextPosition(text, i)) continue;
         const end = closing(text, i);
         if (end === -1) break;

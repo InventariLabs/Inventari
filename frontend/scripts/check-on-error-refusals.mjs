@@ -2,20 +2,12 @@
 /**
  * check-on-error-refusals.mjs
  *
- * A refusal handler that throws its argument away throws away the backend's
- * sentence.
+ * An `onError` that never references the error it is handed prints a canned line
+ * over the backend's sentence ("this shelf is full", "the period is closed"),
+ * which the mutationFactory's default handler would show in the reader's
+ * language through `extractApiError(error, fallback)`.
  *
- * `onError: () => toast.error(constant)` cannot read the error it was
- * handed. The mutationFactory's default handler answers with
- * `extractApiError(error, fallback)`: the backend's own sentence in the
- * reader's language when there is one, the caller's constant when there is
- * not. A handler that opts out of that and prints a canned line prints a
- * lie whenever the server told the truth ("this shelf is full", "the period
- * is closed").
- *
- * The rule is about READING, not about punctuation, so the scanner parses
- * the file instead of grepping it. A violation is an `onError` property
- * whose handler never references the error it was handed:
+ * The file is parsed, not grepped. Violations:
  *
  *   onError: () => toast.error("Request failed")     // not handed, not read
  *   onError: (_err) => toast.error("Request failed") // handed, still unread
@@ -24,10 +16,9 @@
  *   onError: handleRefusal                            // zero-parameter target
  *   onError() { toast.error("…") }                   // method shorthand
  *
- * Passing shapes: the body reads the error — `extractApiError(err, fallback)`,
- * `isNotFoundError(err)`, `console.error(err)` — or the property sits in a
- * type declaration (`onError: () => void`), which is a signature, not a
- * handler, and the AST does not show it as one.
+ * Passing: the body reads the error (`extractApiError(err, fallback)`,
+ * `isNotFoundError(err)`, `console.error(err)`), or the property is a type
+ * signature (`onError: () => void`).
  *
  * Modes:
  *   node check-on-error-refusals.mjs            # report, exit 1 on findings

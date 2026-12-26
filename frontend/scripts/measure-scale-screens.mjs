@@ -1,35 +1,20 @@
 #!/usr/bin/env node
 /**
- * What each screen downloads, and when it becomes usable, on a warehouse phone.
+ * What each screen downloads and when it becomes usable on a warehouse phone,
+ * the browser half of `load_tests/scale/measure.py` (hundreds of thousands of
+ * products). Each screen is opened cold on the phone of `phone-profile.mjs`:
  *
- * The warehouse-scale measurement (`load_tests/scale/measure.py`) seeds an
- * organization of hundreds of thousands of products and asks how every screen
- * a warehouse uses daily behaves at that size. This is its browser half: it
- * opens each screen cold on the phone of the phone budget (`phone-profile.mjs`:
- * CPU 4x, slow 4G, 360x800) and records, per screen,
+ *   usableMs — navigation until the heading shows, the network is quiet for
+ *              `QUIET_MS` (scripts too: a screen still downloading has asked for
+ *              no data) and no loading indicator is left. Median of
+ *              `SCALE_RUNS`.
+ *   api      — every API request: method, path, status, bytes, time.
+ *   documentLoads — documents loaded: two means it booted again
+ *              (`src/lib/staleChunk.ts`), with `failedFiles`. The router's
+ *              same-address `history.replaceState` is not a load.
+ *   blocked  — for a screen never usable, what was missing.
  *
- *   usableMs — from the navigation until the heading is on the page, the
- *              network has gone quiet (nothing in flight, nothing new for
- *              `QUIET_MS` — scripts as well as API requests, because a screen
- *              whose code is still downloading has not asked for its data
- *              yet) and no loading indicator is left on it: the moment the
- *              data is there to act on. The median of `SCALE_RUNS` runs.
- *   api      — every API request the screen sent: method, path, status, the
- *              bytes of its answer and how long it took over the phone's
- *              network. A screen that fetches the whole catalogue shows here
- *              as one answer the size of the catalogue.
- *   documentLoads — how many times the browser loaded a document while
- *              opening the screen: one when the application boots once, two
- *              when it booted again (it reloads once when a chunk of its code
- *              cannot be fetched, `src/lib/staleChunk.ts`), with the files that
- *              failed to load beside it in `failedFiles`. The router's own
- *              same-address `history.replaceState` at start-up is not a load.
- *   blocked  — for a screen that never became usable, what was still missing:
- *              no heading, a request in flight, or a loader on the page.
- *
- * The screens come from a JSON file the Python half writes (a name and a path
- * each, the ids in the path chosen from the seeded organization), and the
- * result goes to another:
+ * Screens come from a JSON file the Python half writes (name and path each):
  *
  *   npm run build
  *   SCALE_API=http://127.0.0.1:8000 SCALE_SCREENS=screens.json \
@@ -158,9 +143,7 @@ async function measureOnce(context, origin, screen) {
   await page.goto(`${origin}${screen.path}`, { waitUntil: "commit" });
   let headingMs = null;
   try {
-    // A heading the reader can see: a page may keep a second one in a hidden
-    // part of the tree (a screen waiting on a chunk is hidden, not removed),
-    // and the first in the document is not necessarily that one.
+    // A visible heading: a hidden part of the tree may hold an earlier one.
     await page.locator("h1:visible").first().waitFor({ timeout: TIMEOUT_MS });
     headingMs = Date.now() - started;
   } catch {

@@ -2,20 +2,12 @@
 /**
  * check-en-spelling.mjs
  *
- * One spelling per word in the English catalogs.
+ * The product says "organization"; a British "organisation" in the copy makes
+ * search-by-word miss matches.
  *
- * The product vocabulary is "organization" — backend fields, API routes,
- * docs. The English catalogs also carried the British "organisation" (both
- * variants inside a single view), so search-by-word missed half the matches
- * and the copy read as written by two people.
- *
- * The gate scans only the English catalogs. French ("organisation") and
- * German ("Organisation") spell the word that way natively; a gate over all
- * languages would force a misspelling of French to satisfy English.
- *
- * Scans every locale JSON under `src/i18n/locales/en/` and every module
- * catalog named `i18n/en.json`, and fails on "organisation" in any
- * casing, naming file and line.
+ * Only English catalogs are scanned (`src/i18n/locales/en/` and every module's
+ * `i18n/en.json`): French and German spell it with an s. Fails on any casing,
+ * naming file and line.
  */
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -75,10 +67,8 @@ function runCli() {
   console.log("check-en-spelling: OK — one spelling in the English catalogs");
 }
 
-// The scan and the exit belong to the CLI run only. Under vitest
-// `import.meta.url` carries a `/@fs/` prefix, so this comparison is false on
-// import — the test suite must be able to load the rule without running the
-// gate.
+// CLI only. Under vitest `import.meta.url` carries a `/@fs/` prefix, so this is
+// false on import and the test loads the rule without running the gate.
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   runCli();
 }

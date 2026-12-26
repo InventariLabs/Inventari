@@ -2,21 +2,14 @@
 /**
  * check-phone-budget-raise.mjs
  *
- * A screen's `budget.jsKiB` may only rise together with a fresh measurement.
- * The budget file keeps the last phone measurement beside each ceiling
- * (`measured.loadMs`, `measured.wireKiB`, `measured.date`); raising the
- * ceiling while that record stays the one from before turns the budget into a
- * number nobody measured, which is how the products screen reached 695 KiB
- * while the phone had last been weighed three releases earlier.
+ * A screen's `budget.jsKiB` may only rise together with a fresh measurement,
+ * else it is a number nobody measured. Judged from the merge base to the working
+ * tree: a raised ceiling needs a `measured` block (`loadMs`, `wireKiB`, `date`)
+ * that differs from the base's and is not older. Lowering needs none; a screen
+ * new to the file needs its own.
  *
- * The gate judges the change against the line it is merged onto: the file at
- * the merge base, and the working tree. A screen whose ceiling rose has to
- * carry a measured block that differs from the base's and whose date is not
- * older than the base's. Lowering a ceiling needs no measurement, and a screen
- * new to the file needs one of its own.
- *
- * The frontend container mounts no git, so this runs on the host as part of
- * `make check-frontend`:
+ * The frontend container has no git, so `make check-frontend` runs this on the
+ * host:
  *
  *   node frontend/scripts/check-phone-budget-raise.mjs --base origin/dev
  *   node frontend/scripts/check-phone-budget-raise.mjs
@@ -33,11 +26,9 @@ const ROOT = resolve(import.meta.dirname, ".."); // frontend/
 const BUDGET_PATH = "frontend/scripts/phone-budget.json";
 
 /**
- * Screens whose `budget.jsKiB` rose without a measurement beside them.
- *
- * `before` is the parsed phone-budget.json at the base and `after` the one in
- * the working tree. The result names every refusal as a sentence the author
- * can act on.
+ * Screens whose `budget.jsKiB` rose without a measurement, one sentence each.
+ * `before` and `after` are phone-budget.json parsed at the base and in the
+ * working tree.
  */
 export function raisedWithoutMeasurement(before, after) {
   const problems = [];

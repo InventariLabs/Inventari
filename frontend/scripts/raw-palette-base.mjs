@@ -2,19 +2,14 @@
 /**
  * raw-palette-base.mjs
  *
- * The host half of check-raw-palette.mjs. That check judges a change against
- * the line it is merged onto: a module file's raw colour classes may fall,
- * never rise. It runs in the frontend container, which mounts only
- * `frontend/` and has no git, so this step runs on the host, where git is, and
- * writes down what the check compares with: for every module source the
- * change touches, the file's text at the base, or null where the file did not
- * exist there.
+ * The host half of check-raw-palette.mjs, whose container mounts only
+ * `frontend/` and has no git. For every module source the change touches, it
+ * writes the file's text at the base, or null where it did not exist.
  *
- * The range is the merge base of `--base` and HEAD to the working tree, as
- * `check-diff-coverage` reads it: a branch behind its base is not charged
- * with what other branches did to a file it never touched. Untracked files
- * count as new. A file git sees as renamed is compared with its old self; a
- * rename git does not see is a new file.
+ * The range is the merge base of `--base` and HEAD to the working tree, so a
+ * branch behind its base is not charged with others' changes. Untracked files
+ * are new. A rename git detects is compared with the old file; otherwise it is
+ * new.
  *
  *   node frontend/scripts/raw-palette-base.mjs --base <ref> --out <file>
  *
@@ -37,10 +32,9 @@ function git(...args) {
 }
 
 /**
- * The module sources a change touches, from `git diff --name-status -M`
- * and the untracked paths: `{ path, from }`, where `from` is the path the
- * file had at the base, or null for a file that is new there. Deleted files
- * and anything but TypeScript sources are left out.
+ * The TypeScript module sources a change touches, deleted ones left out, from
+ * `git diff --name-status -M` and the untracked paths: `{ path, from }`, `from`
+ * being the path at the base, or null for a new file.
  */
 export function touchedSources(nameStatus, untracked) {
   const source = (path) => /\.tsx?$/.test(path);

@@ -7,15 +7,9 @@ import { lineAt, withoutComments } from "./lib.mjs";
 const RUNTIME_LOCALE = "(?:undefined\\b|navigator\\s*\\.\\s*languages?\\b)";
 
 /**
- * A locale spelled `undefined`: the argument slot is there, the options are
- * there, and the language was left to the runtime. `\s*` crosses newlines —
- * the text is scanned whole, so a call broken over several lines reads like
- * the one-liner.
- *
- * The bare `toLocaleString()` is deliberately not matched — that shape has one
- * member in this app and it is a machine file's timestamp (the stock-take CSV
- * export), where the figure is data rather than a sentence. The mistake this
- * rule guards is the one made while *choosing* an argument.
+ * A locale passed as `undefined`; `\s*` crosses newlines. A bare
+ * `toLocaleString()` is deliberately not matched: its one use is the timestamp
+ * in the stock-take CSV export, which is file data.
  */
 const TO_LOCALE_STRING = new RegExp(
   `\\.toLocale(?:Date|Time)?String\\(\\s*${RUNTIME_LOCALE}`,
@@ -29,10 +23,8 @@ const TO_LOCALE_STRING = new RegExp(
 const TIME_ZONE_READ = "\\s*\\.\\s*resolvedOptions\\(\\s*\\)\\s*\\.\\s*timeZone\\b";
 
 /**
- * The constructor spelling of the same mistake. Unlike `toLocaleString()`,
- * `new Intl.NumberFormat()` has no machine-file reading worth sparing: the
- * shared formatter is built on it, so the empty call is a formatter that
- * forgot its language.
+ * The constructor spelling. An empty `new Intl.NumberFormat()` has no
+ * machine-file use to spare.
  */
 const INTL_CONSTRUCTOR = new RegExp(
   `\\bIntl\\s*\\.\\s*(?:NumberFormat|DateTimeFormat)\\(\\s*(?:\\)(?!${TIME_ZONE_READ})|${RUNTIME_LOCALE})`,

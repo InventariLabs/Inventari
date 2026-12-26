@@ -1,12 +1,7 @@
 import { lineAt, withoutComments } from "./lib.mjs";
 
 /**
- * Top-level arguments of a call whose `(` is at `open`, each trimmed.
- *
- * Same bracket/quote walk as the old `argumentCount`, but it records the span
- * of each argument instead of just counting them, so a detector can ask what
- * the currency argument *says* — `undefined` is a different answer from
- * `currency ?? orgCurrency`.
+ * Top-level arguments, trimmed, of the call whose `(` is at `open`.
  */
 function argumentsOf(text, open) {
   const args = [];
@@ -82,9 +77,8 @@ export default {
           findings.push(`${file.path}:${lineAt(text, match.index)}`);
           continue;
         }
-        // Two or more: the second argument is the currency. A literal
-        // `undefined` or `null` there is the missing answer spelled in full —
-        // the formatter prints the same "?" marker for it as for no argument.
+        // A literal `undefined` or `null` currency prints the same "?" as a
+        // missing one.
         if (args[1] === "undefined" || args[1] === "null") {
           findings.push(`${file.path}:${lineAt(text, match.index)}`);
         }

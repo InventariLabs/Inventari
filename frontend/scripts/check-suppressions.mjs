@@ -3,30 +3,16 @@
  * check-suppressions.mjs
  *
  * Every active suppression needs an owner and a reason, and one that waits for
- * a fix needs a date as well.
+ * a fix needs a date too; one right by design (a generated file nothing
+ * imports) carries none.
  *
- * This is the cure for the cause rather than the symptom. knip.json carried
- * the comment "Reserved scaffolding for planned slices — do NOT delete without
- * checking the maker production and module RBAC designs first" above three
- * entries. Somebody knew a feature was unfinished and wrote it down in a
- * config file: no owner, no date, and nowhere that note would ever come back
- * in front of anyone. The suppression did exactly what it was for. It silenced
- * the tool, and it silenced the person too.
+ * The register, suppressions.json, is kept apart from the baselines and never
+ * written by `--write-baseline`, so regeneration cannot lose a record; a record
+ * whose entry is gone is reported as removable.
  *
- * The register lives in suppressions.json and is read here, never written by a
- * `--write-baseline` run. That is deliberate: the baselines are machine
- * snapshots refreshed wholesale, so metadata kept inside them would have to be
- * re-merged by every writer and would be one merge bug away from vanishing.
- * Keeping the register separate means regeneration cannot lose it — a
- * regenerated baseline that reintroduces an entry simply finds its record
- * still standing, and one that drops an entry leaves a record this gate
- * reports as removable.
- *
- * A suppression that is right by design (a generated file nothing imports)
- * carries no date. A passed date warns and refuses nothing: a date in the
- * code refuses whoever commits that day, not whoever owns the entry — in a
- * public repository an outside contributor who cannot settle it — and every
- * released version would turn red for good after it.
+ * A passed date only warns: failing would block whoever commits that day, not
+ * the owner (in a public repository, maybe an outside contributor), and turn
+ * every released version red for good.
  *
  *   node check-suppressions.mjs        # fail on unrecorded, unowned or unreasoned; warn on a passed date
  *   node check-suppressions.mjs --list # print what is currently silenced
@@ -39,10 +25,9 @@ const ROOT = resolve(import.meta.dirname, ".."); // frontend/
 const REGISTER_PATH = resolve(ROOT, "scripts/suppressions.json");
 
 /**
- * Where suppressions live, and how to read each one out.
- *
- * `id` is what the register is keyed by: `<source>::<entry>`, stable across a
- * baseline regeneration because it names the finding, not its position.
+ * Where suppressions live and how to read them. The register is keyed
+ * `<source>::<entry>`, which names the finding, not its position, and so
+ * survives a baseline regeneration.
  */
 const SOURCES = [
   {
@@ -77,10 +62,8 @@ const SOURCES = [
 ];
 
 /**
- * knip.json is JSONC — it carries `//` comments by design, including after a
- * value on the same line. Stripped by scanning rather than by pattern, because
- * a pattern cannot tell a comment from a `//` inside a string, and every entry
- * in that file is a path.
+ * knip.json is JSONC, with comments also after a value. Scanned rather than
+ * matched: a pattern cannot tell a comment from `//` inside a path string.
  */
 export function stripJsonc(text) {
   let out = "";

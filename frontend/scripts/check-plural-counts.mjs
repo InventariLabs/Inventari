@@ -2,22 +2,15 @@
 /**
  * check-plural-counts.mjs
  *
- * A number is never pasted next to a translated noun.
+ * A number is never pasted next to a translated noun: without `count` i18next
+ * cannot select a plural form ("1 lokalizacje"), and `n === 1 ? a : b` is one
+ * language's grammar. Use one key with plural forms, `t("key", { count })`,
+ * with the number inside the translation.
  *
- * `${locationCount} ${t("locations:locations")}` gives i18next no `count`, so
- * it never selects a plural form. English survives this for every value but
- * one; Polish, Czech, Russian and Arabic do not, and the screen that carried
- * the pattern read "1 lokalizacje" one line above a correctly inflected
- * "0 produktów". The same sentence written as a hand rule (`n === 1 ? a : b`)
- * is one language's grammar compiled into a component.
- *
- * The fix is always the same shape: one key with plural forms, called as
- * `t("key", { count })`, and the number interpolated inside the translation.
- *
- * Scanned: a template literal in which an expression that names a count --
- * `somethingCount`, `xs.length`, `total` -- is followed by a space and a
- * `t(...)` call. Ratios (`{picked}/{total} {t("progress")}`) are left alone:
- * the label after them is not the noun being counted.
+ * Reported: a count-like expression (`somethingCount`, `xs.length`, `total`), a
+ * space and a `t(...)` call, in a template literal or JSX braces; in a template
+ * also a hand-written `=== 1 ?` rule. A JSX ratio
+ * (`{picked}/{total} {t("progress")}`) passes: the label is not the counted noun.
  *
  * Modes:
  *   node check-plural-counts.mjs             # report and exit 1 on findings
@@ -52,14 +45,7 @@ const COUNTING =
 const PASTED = /\$\{([^{}]*)\}\s+\$\{\s*([^{}]*\?[^{}]*)?t\(/g;
 
 /**
- * `{<expression>} {t(...)}` in JSX — the same paste written with braces.
- *
- * The scanner read template literals only, so the defect went on living one
- * brace form away: `{totalRows} {t("warehouse:import.rows")}` renders
- * "1 wierszy", and the same shape two lines below renders "1 błędów", while
- * the gate reported a clean tree. A count, a space and a translated noun with
- * no `count` for i18next to select a form with is the same statement in both
- * spellings.
+ * The same paste in JSX: `{<expression>} {t(...)}`.
  */
 const PASTED_JSX = /\{([^{}]+)\}[ \t]*\{?t\(/g;
 
@@ -70,10 +56,7 @@ const CALLED_KEY = /^\s*(["'])([^"']+)\1/;
 const UNIT_SYMBOL = /(?:^|:)(?:units)\./;
 
 /**
- * A hand-written plural rule, whatever the count is called.
- *
- * `${n} ${n === 1 ? t("location") : t("locations")}` is the defect stated
- * outright, so it is reported without asking whether `n` reads as a number.
+ * A hand-written plural rule, looked for in a template's second hole.
  */
 const HAND_RULE = /===?\s*1\s*\?/;
 
@@ -96,9 +79,7 @@ export function pastedCountsIn(rel, text) {
     const key = CALLED_KEY.exec(text.slice(match.index + match[0].length))?.[2];
     // "szt." is a symbol: it has one form in every language.
     if (key && UNIT_SYMBOL.test(key)) continue;
-    // `{picked}/{total} {t("progress")}` is a ratio — the word after it is
-    // not the noun being counted, and the checker already leaves the
-    // template-literal spelling of this shape alone.
+    // `{picked}/{total} {t("progress")}` is a ratio, not a counted noun.
     const before = text.slice(0, match.index).replace(/\s+$/, "");
     if (before.endsWith("/")) continue;
     const line = text.slice(0, match.index).split("\n").length;

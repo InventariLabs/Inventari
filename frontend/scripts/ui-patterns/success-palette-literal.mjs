@@ -1,25 +1,12 @@
 import { lineAt, withoutComments } from "./lib.mjs";
 
 /**
- * A raw `emerald-*` / `green-*` class where the `success-*` token exists.
+ * A raw `emerald-*` / `green-*` class where the `success-*` token exists
+ * (UI_GUIDELINES §1.1): the token is theme-aware. `accent-*` is not the answer,
+ * a profile repaints it with the brand colour (ADR-013). `red-*` is not claimed:
+ * `destructive` has no 50–900 scale, so each case is a design decision.
  *
- * UI_GUIDELINES §1.1 reserves the success scale for everything that means
- * "all good": the token is theme-aware and a profile can repaint it, while a
- * literal `bg-emerald-500` is whatever hue Tailwind shipped, in light and
- * dark mode alike. `accent-*` is not the answer either — ADR-013 lets a
- * profile repaint it with the brand colour, so it cannot carry the success
- * signal.
- *
- * The class was drained in the change that wrote this rule: one
- * emerald status dot plus three green ones a manual review had missed. The
- * `red-*` family is deliberately NOT claimed here — `destructive` has no
- * 50–900 scale, so a red finding is a design decision, not a swap, and is
- * left to the screens that own it. A rule that reports what it cannot
- * fix teaches everyone to skim its output.
- *
- * A colour that is identity rather than status — a swatch the user picked
- * for their widget — takes the escape hatch, with the reason at the call
- * site in the shape `destructive-outside-confirm` established:
+ * A colour that is identity rather than status is excused at the call site:
  *
  *   {\/* ui-pattern: palette-identity — the swatch shows the colour the user
  *       chose as their widget's identity, not a status *\/}
@@ -51,17 +38,15 @@ export default {
 };
 
 /**
- * Every match of `pattern` outside a comment that does not carry the
- * `palette-identity` exception — shared with `slate-palette-literal`, which
- * guards the sibling mistake in the same way.
+ * Matches of `pattern` outside comments and without the `palette-identity`
+ * exception; shared with `slate-palette-literal`.
  */
 export function paletteFindings(files, pattern) {
   const findings = [];
 
   for (const file of files) {
-    // Match in the comment-free text so a doc comment quoting the class
-    // as an example is not read as the mistake; offsets survive blanking,
-    // so the exception lookup below still reads the raw text.
+    // Comment-free text, so a quoted example is not a finding; offsets survive
+    // for the exception lookup.
     const text = withoutComments(file.text);
 
     pattern.lastIndex = 0;

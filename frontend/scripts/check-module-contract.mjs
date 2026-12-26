@@ -2,76 +2,42 @@
 /**
  * check-module-contract.mjs
  *
- * The frontend module interface is a published contract. A module outside this
- * repository registers a `FrontendModule`, contributes a component to a slot by
- * name with the props `SlotDataMap` declares, and reads the slot table in
- * `docs/FRONTEND_MODULE_GUIDE.md` to learn what it may register into. Until
- * this gate existed, nothing recorded that contract: renaming a slot or a
- * field, or changing a prop's type, compiled every in-tree module in the same
- * commit (they were repaired together) and broke an external module where it
- * was written, not here.
- *
- * The policy mirrors the backend's DTO and core-API snapshots, because the
- * failure is the same shape:
+ * The frontend module interface (`FrontendModule`, slot props in `SlotDataMap`,
+ * the slot table in docs/FRONTEND_MODULE_GUIDE.md) is a contract that modules
+ * outside this repository build against.
  *
  *   - removed or renamed slot / field                       -> error
  *   - a field's type changed                                -> error
  *   - optional field becoming required                      -> error
  *   - a new *required* field, at any depth                  -> error
  *
- * Additions pass silently: a new slot, a new `FrontendModule` field, a new
- * optional field, a union member added, an optional parameter added, and
- * required -> optional relaxations. A module may ignore anything it does not
- * use; a slot receives extra data without its contributor changing. A union
- * member that disappears is a break even when another appears in its place:
- * `undefined` swapped for `null` leaves a module testing for the old one with
- * no value it recognises.
+ * Additions pass: new slots, fields, optional fields or parameters, union
+ * members, and required -> optional. A removed union member is a break even when
+ * another replaces it (`undefined` for `null`).
  *
- * The snapshot records *shapes*, not the spelling of a type annotation. A
- * `ModuleRoute.path` that became a number and a `ScannedTemplate.name` that
- * became a number both keep the annotation `ModuleRoute[]` / `ScannedTemplate`
- * — the contract changed without the source text saying so. So every named
- * type reachable from the two contract files is expanded through the
- * TypeScript checker: the fields a module and a slot contributor actually
- * read, at every level. Two boundaries stop the expansion where the promise
- * belongs to somebody else:
+ * The snapshot records shapes, not annotations: named types are expanded through
+ * the TypeScript checker, except types declared outside this checkout (name and
+ * type arguments) and wire schemas from `src/types/api-generated.ts` (schema
+ * name, as `make check-api-types` freezes those).
  *
- *   - a type declared outside this checkout (React's `ComponentType`,
- *     `LucideIcon`, the TypeScript lib) is recorded by name and type
- *     arguments. Its shape is not this repository's to promise.
- *   - a wire schema generated into `src/types/api-generated.ts` is recorded by
- *     the schema it names (`{ "schema": "Item" }`). That file is the backend's
- *     published contract, frozen by `make check-api-types` and the backend's
- *     DTO snapshot; copying it here would churn this snapshot on every backend
- *     field and say nothing the wire gate has not already said. Re-pointing a
- *     frontend alias at another schema still changes the recorded name.
- *
- * The guide's table is checked against the same map. The table names every slot
- * that exists and no other, each row lists every prop the slot carries and no
- * other, marked optional (`name?`) exactly when the type makes it optional, and
- * its status matches whether an in-tree module contributes to the slot today.
- * A row that listed a subset passed for a long time: the approval status badge
- * showed two of its eight props, and an author learned of the other six from
- * the source.
- * The prose in the other columns stays hand-written, because a slot's render
- * location is not something the type can say.
+ * The guide table lists every slot and no other, each row every prop, marked
+ * `name?` exactly when optional, with a status matching whether an in-tree module
+ * contributes. Its other columns are hand-written.
  *
  * Modes:
  *   node check-module-contract.mjs                  verify snapshot + guide
  *   node check-module-contract.mjs --write-snapshot refresh the snapshot
  *   node check-module-contract.mjs --guide          check the guide only
  *
- * Run from the host (or where both trees are visible) when changing a slot:
- * the frontend container mounts only `frontend/`, so the guide check is skipped
- * there, exactly like the module-catalog snapshot.
+ * Run from the host when changing a slot: the frontend container mounts only
+ * `frontend/`, so the guide check is skipped there.
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";
 
-// `import.meta.dirname`, not `new URL("..", import.meta.url)`: under vitest
-// vite rewrites that expression as an asset URL, and its path is not this
-// directory's parent.
+// `import.meta.dirname`: under vitest, vite rewrites `new URL("..",
+// import.meta.url)` as an asset URL.
 const ROOT = resolve(import.meta.dirname, ".."); // frontend/
 const INTERFACES_PATH = resolve(
   ROOT,
@@ -91,10 +57,8 @@ const GUIDE_HEADING = "### Complete Slot Reference";
 const GUIDE_NEXT_HEADING = "\n> **Status semantics";
 
 /**
- * Compiler options for the contract program. `paths` and `moduleResolution`
- * come from `tsconfig.json`, so `@/types` resolves the way it does in the
- * build; the program is rooted at the two contract files only, so this reads
- * the declarations the contract reaches rather than the whole application.
+ * `paths` and `moduleResolution` come from `tsconfig.json`, so `@/types`
+ * resolves as in the build.
  */
 function compilerOptions() {
   const config = ts.readConfigFile(
@@ -113,9 +77,8 @@ function compilerOptions() {
 }
 
 /**
- * A program over `sources` (`{ absolutePath: text }`), with every other import
- * resolved from disk. Tests pass their fixtures this way; the live path passes
- * the two contract files and leaves their imports to the real tree.
+ * A program over `sources` (`{ absolutePath: text }`); other imports resolve
+ * from disk. Tests pass fixtures, the live path the two contract files.
  */
 function programFor(sources, options = compilerOptions()) {
   const host = ts.createCompilerHost(options, /* setParentNodes */ true);
@@ -169,23 +132,14 @@ function findInterface(source, name, file) {
 }
 
 /**
- * Whether a declaration belongs to this checkout rather than to a library.
- * `node_modules` holds React's `ComponentType`, the TypeScript lib and every
- * other package's types: their shape is not this repository's to promise, so
- * they are recorded by name. Everything declared here is expanded.
+ * Whether a declaration belongs to this checkout; `node_modules` types are
+ * recorded by name.
  */
 function isOwnSource(file) {
   return Boolean(file) && !file.includes("/node_modules/");
 }
 
-/**
- * The wire schema a generated type names, or `undefined` for a type declared
- * by hand. `api-generated.ts` is the backend's published schema, frozen by
- * `make check-api-types` and the backend's DTO snapshot; recording its shape
- * again would put a copy of the wire contract in this file, and every backend
- * field would churn it. The module contract records which schema a prop
- * carries, so re-pointing a frontend alias at another schema still fails.
- */
+/** The wire schema a generated type names, or `undefined` for a hand-written one. */
 function generatedSchemaOf(context, type) {
   const symbols = [type.aliasSymbol, type.getSymbol()].filter(Boolean);
   const generated = symbols.some((symbol) =>
@@ -264,12 +218,10 @@ function canonical(descriptor) {
 }
 
 /**
- * A type as a JSON descriptor. Strings are the primitive keywords; objects are
- * shaped `{ obj }` (named fields), `{ index }` (index signatures), `{ array }`,
- * `{ tuple }`, `{ union }`, `{ intersect }`, `{ fn }`, `{ ext }` (a type
- * declared outside this checkout, kept by name and arguments), `{ schema }`
- * (a wire schema from `api-generated.ts`, kept by name), `{ literal }`,
- * `{ ref }` (a cycle, kept by name) or `{ param }`.
+ * A type as a JSON descriptor: a primitive keyword string, or `{ obj }`,
+ * `{ index }`, `{ array }`, `{ tuple }`, `{ union }`, `{ intersect }`, `{ fn }`,
+ * `{ ext }` (outside this checkout), `{ schema }` (wire schema), `{ literal }`,
+ * `{ ref }` (cycle) or `{ param }`.
  */
 function describeType({ program, checker }, type, stack = []) {
   const context = { program, checker };
@@ -304,11 +256,8 @@ function describeType({ program, checker }, type, stack = []) {
 
   const name = typeName(type);
   if (name && !isOwnSource(declarationFile(type))) {
-    // Type arguments are recorded only when the library type is generic and
-    // the arguments are the contract's own (`Record<string, string>`,
-    // `ComponentType<…>`). An alias such as `LucideIcon` is declared with its
-    // React plumbing already filled in; that is the package's business, not
-    // this contract's, and recording it would churn on a dependency upgrade.
+    // Only the contract's own type arguments: an alias such as `LucideIcon`
+    // carries the package's React plumbing, which would churn on an upgrade.
     const symbol = type.aliasSymbol ?? type.getSymbol();
     const declaration = symbol?.declarations?.[0];
     const generic =
@@ -475,11 +424,7 @@ function contractOf(program, interfacesPath, slotsPath) {
   };
 }
 
-/**
- * The contract of in-memory sources, for tests: `sources` is
- * `{ absolutePath: text }`, and every import one source does not carry is
- * resolved from disk.
- */
+/** The contract of in-memory sources, for tests. */
 export function contractFromSources(sources, interfacesPath, slotsPath) {
   return contractOf(programFor(sources), interfacesPath, slotsPath);
 }
@@ -651,10 +596,9 @@ function unionMembers(descriptor) {
 const NULLABLE_MEMBERS = new Set(["undefined", "null"]);
 
 /**
- * Two unions as the sets of values a module may meet. A member added is
- * additive; a member removed is a finding. When both carry one payload member
- * and the same nullable members, the payloads are compared field by field so a
- * nested change names its field instead of reporting the whole member.
+ * Two unions as sets of values: an added member is additive, a removed one is a
+ * finding. With one payload member and the same nullables, payloads are compared
+ * field by field so a nested change names its field.
  */
 function compareUnion(where, before, after, changes) {
   const beforeNullable = before.filter((member) =>
@@ -683,15 +627,9 @@ function compareUnion(where, before, after, changes) {
 }
 
 /**
- * Compare two descriptors, recording whatever a module built against `before`
- * would break on. Additions are not changes: an optional field, an extra union
- * member and an optional parameter all leave an existing module compiling.
- *
- * A union — and a type not written as one, which is a union of one — is
- * compared as a set of values, so a required member becoming optional
- * (`string` -> `string | undefined`) and an added member pass while a member
- * that disappeared is a finding. `undefined` and `null` are distinct members:
- * a module testing for one does not see the other.
+ * Record what a module built against `before` would break on. A non-union counts
+ * as a union of one, so `string` -> `string | undefined` passes. `undefined` and
+ * `null` are distinct members.
  */
 function compareType(where, before, after, changes) {
   if (canonical(before) === canonical(after)) return;
@@ -764,11 +702,7 @@ function compareType(where, before, after, changes) {
   }
 }
 
-/**
- * Breaking changes between two recorded contracts. Additions are not changes:
- * a module ignores a name it does not use, and a slot contributor ignores data
- * it does not read.
- */
+/** Breaking changes between two recorded contracts; additions are not changes. */
 export function breakingChanges(previous, current) {
   const changes = [];
 
@@ -804,10 +738,9 @@ function slotProps(shape) {
 }
 
 /**
- * The guide's slot table as `[{ slot, props: [name], optional: [name], status }]`,
- * `optional` holding the props the row writes as `name?`. The section
- * ends at the status-semantics note; a table that no longer sits between the
- * two is an error rather than an empty answer.
+ * The guide's slot table as `[{ slot, props, optional, status }]`, `optional`
+ * holding props written `name?`. The section ends at the status-semantics note;
+ * a missing table is an error, not an empty answer.
  */
 export function readGuideTable(markdown) {
   const start = markdown.indexOf(GUIDE_HEADING);
@@ -847,9 +780,8 @@ export function readGuideTable(markdown) {
 }
 
 /**
- * The guide's `FrontendModule` field table as `[{ name, required }]`. The
- * section runs from its heading to the next rule; a table that is gone is an
- * error rather than an empty answer.
+ * The guide's `FrontendModule` field table as `[{ name, required }]`; a missing
+ * table is an error, not an empty answer.
  */
 export function readFieldTable(markdown) {
   const start = markdown.indexOf(FIELD_HEADING);
@@ -874,9 +806,8 @@ export function readFieldTable(markdown) {
 }
 
 /**
- * Findings where the field table and `FrontendModule` disagree: a field the
- * type does not have, a field with no row, a row listed twice, or a
- * requiredness the type does not carry.
+ * Where the field table and `FrontendModule` disagree: unknown, missing or
+ * duplicate rows, or wrong requiredness.
  */
 export function fieldFindings(fields, rows) {
   const findings = [];
@@ -926,10 +857,8 @@ export function contributedSlots(dir = MODULES_PATH) {
 }
 
 /**
- * Findings where the guide and the map disagree: a slot the map does not
- * carry, a slot with no row, a prop the slot does not pass, a prop the slot
- * passes and the row leaves out, a prop marked optional the other way round,
- * or a status that no longer describes the tree.
+ * Where the guide and `SlotDataMap` disagree: slots, props, optional marks or
+ * status.
  */
 export function guideFindings(slots, rows, contributed) {
   const findings = [];

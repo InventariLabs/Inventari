@@ -2,59 +2,29 @@
 /**
  * check-route-reachability.mjs
  *
- * Detects routes that no UI entry point references — routes declared
- * statically in src/App.tsx AND routes contributed by modules
- * (each module.ts `routes` array). A route with no `to` /
- * `navigate` / `href` / nav item pointing at it is either orphaned after a
- * refactor (the SettingsPage.tsx bug class) or reachable only by typing the
- * URL.
+ * Finds routes, static (src/App.tsx) or from a module.ts `routes` array, that
+ * nothing in the UI leads to: mounted is not reachable. A parameterized route
+ * counts one reference to any instance, except `/settings/modules/:name`: each
+ * backend module with a settings schema needs a reference to its own instance,
+ * or a settings screen inside the module.
  *
- * Module routes used to be exempt on the grounds that App.tsx renders them
- * dynamically, so they are "reachable by construction". That confuses
- * MOUNTED with REACHABLE: /warehouse/periods was mounted for months with
- * nothing in the UI leading to it (since fixed by adding a nav entry).
- * Mounting is what makes a route resolve; a link is what makes a person
- * arrive. This gate is about the second one.
- *
- * To this gate a parameterized route is one route, and one reference to
- * any instance covers the pattern. For the settings route that was not
- * enough — `/settings/modules/webhooks` satisfied `/settings/modules/:name` while
- * four other modules declared a settings schema and nothing linked to
- * theirs. The parameterized settings route is therefore checked per
- * instance below: every backend module declaring a settings schema needs
- * a reference naming its own instance, or a settings screen of its own
- * inside the module. Every other parameterized route keeps the
- * one-reference-covers-the-pattern reading.
- *
- * How it works:
- *   1. Parses src/App.tsx for `<Route path="...">` and resolves nesting
- *      (settings → settings/workspace) with a line-based context stack.
- *      App.tsx is a single, stable-format file — regex is sufficient.
- *   2. Parses each module's module.ts for the `routes` it contributes.
- *      Index routes are skipped — they render at the module's base path,
- *      which is checked in its own right. `settingsSections` are skipped
- *      too, and the reason is at the call site in readModules().
- *   3. Collects references across src/** (tests excluded): `to="/x"`,
- *      `to: "/x"` (data objects), `navigate("/x")`, `href="/x"`,
- *      `linkTo: "/x"` (launcher action items), and template-literal variants.
- *      Module nav items count too: `moduleNav.items[].path`, which must be
- *      absolute (a relative one fails the gate: the shell links it as
- *      written), plus each module's launcher tile target (the same
- *      `launcher.linkTo ?? moduleNav.basePath ?? routes[0].path` chain
- *      `resolveModuleTarget` uses). These are references the regexes cannot
- *      see, because the link is built by the shell from registry data.
- *   4. A route is OK when a reference matches it, or it is listed in
- *      DEEPLINK_ALLOWLIST below (external entry points — email links,
- *      redirect aliases kept for backward compatibility).
+ *   1. App.tsx `<Route path>` values, nesting resolved by a line-based context
+ *      stack.
+ *   2. Module `routes`; index routes and `settingsSections` are skipped.
+ *   3. References in src/** (tests excluded): `to`, `href`, `navigate()`,
+ *      `linkTo`, template literals included, plus moduleNav item paths (must be
+ *      absolute) and each launcher tile target (`launcher.linkTo ??
+ *      moduleNav.basePath ?? routes[0].path`, as in `resolveModuleTarget`).
+ *   4. A route passes on a matching reference or a DEEPLINK_ALLOWLIST entry
+ *      (email links, redirect aliases).
  *
  * Modes:
  *   node check-route-reachability.mjs                # full report, exit 1
  *   node check-route-reachability.mjs --baseline     # only NEW unreachable fail
  *   node check-route-reachability.mjs --write-baseline  # snapshot current
  *
- * Baseline: frontend/scripts/route-reachability-baseline.json
- * The goal is an EMPTY baseline — add nav entries or remove dead routes,
- * don't grandfather them.
+ * Baseline: frontend/scripts/route-reachability-baseline.json. Keep it empty:
+ * add a nav entry or remove the dead route.
  */
 import { readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, join } from "node:path";
@@ -62,19 +32,16 @@ import { fileURLToPath } from "node:url";
 
 import { blankComments } from "./source-text.mjs";
 
-// fileURLToPath, not `new URL(.., import.meta.url).pathname`: vitest's jsdom
-// environment swaps in a URL polyfill whose constructor chokes on the
-// module runner's import.meta.url, and the script's own test would then
-// resolve ROOT to nowhere.
+// fileURLToPath, not `new URL(…).pathname`: vitest's jsdom URL polyfill chokes
+// on import.meta.url and the script's test would resolve ROOT to nowhere.
 const ROOT = resolve(fileURLToPath(import.meta.url), "..", ".."); // frontend/
 const SRC = resolve(ROOT, "src");
 const APP_TSX = resolve(SRC, "App.tsx");
 const BASELINE_PATH = resolve(ROOT, "scripts/route-reachability-baseline.json");
 
 // ---------------------------------------------------------------------------
-// Deeplink allowlist — routes intentionally reachable OUTSIDE the UI
-// (external links, bookmarks, redirect aliases). Each entry gets a comment
-// explaining WHY it must stay without an in-app reference.
+// Routes reachable from outside the UI (external links, bookmarks, redirect
+// aliases). Each entry says why it needs no in-app reference.
 // ---------------------------------------------------------------------------
 const DEEPLINK_ALLOWLIST = [
   // Auth pages — reached via redirects, email links and external bookmarks.
@@ -109,23 +76,16 @@ const DEEPLINK_ALLOWLIST = [
   // The webhooks screen lives at /settings/webhooks; this flat path was a
   // second, header-less copy of it and now only redirects.
   "/webhooks",
-  // "Developer" held the mail server and the AI connections under a name that
-  // described neither; both now have their own entries. The old address stays
-  // so a bookmark lands somewhere.
+  // The old address of the mail server and AI connections screens.
   "/settings/developer",
   // The whole content of this page was a sentence and a button pointing at
   // apps, which is also where the sidebar links. Now a redirect.
   "/settings/modules",
-  // "Workspace mode" holds the module set and the show-only-one toggles on one
-  // screen; the two addresses that used to hold one half each now redirect
-  // there, so a bookmark still lands on the whole.
+  // Both redirect to the "Workspace mode" screen.
   "/settings/workspace",
   "/settings/focus",
-  // Module-owned redirect aliases. Same contract as the core ones above:
-  // the address outlived the screen, and a bookmark should land somewhere.
-  // `/warehouse` was the module's document list, now History.
-  // `/warehouse/profile` was the warehouse profile tab, now the Configuration
-  // screen at `/warehouse/settings`, query string and hash carried over.
+  // Module redirect aliases: `/warehouse` (now History) and
+  // `/warehouse/profile` (now `/warehouse/settings`, query and hash kept).
   "/warehouse",
   "/warehouse/profile",
   // `/maker/bom` was the second formula editor, removed when composing a
@@ -134,9 +94,8 @@ const DEEPLINK_ALLOWLIST = [
   // The parent of every recipe's address, typed or cut short by hand; the
   // list of recipes is the catalog, so it redirects there.
   "/maker/recipes",
-  // The old zone drill-down: a card on the storages list and the zone page
-  // itself handed this address out, and links written then outlive the
-  // screen. It now opens the storages screen with that node selected.
+  // The old zone drill-down address; it opens the storages screen with that
+  // node selected.
   "/inventory/locations/zone/:zoneId",
 ];
 
@@ -145,11 +104,9 @@ const DEEPLINK_ALLOWLIST = [
 // ---------------------------------------------------------------------------
 
 /**
- * Resolve `<Route path>` values to absolute patterns. Assumes App.tsx keeps
- * its current layout: relative paths are children of the `/` shell route
- * (or nested `settings` block); `index` and `*` routes are skipped; the
- * dynamic `{shellModules.map(...)}` / `{flatRoutes.map(...)}` /
- * `{settingsSections.map(...)}` blocks contain no static paths.
+ * `<Route path>` values as absolute patterns. Assumes App.tsx's layout: relative
+ * paths hang off the `/` shell or nested `settings`; `index`, `*` and the
+ * `.map()` blocks hold no static paths.
  */
 function extractRoutes() {
   const lines = readFileSync(APP_TSX, "utf8").split(/\r?\n/);
@@ -160,18 +117,12 @@ function extractRoutes() {
       stack.pop();
       continue;
     }
-    // A tag, not the word: a docstring naming `<Routes>` is prose, and read
-    // as a tag it pushes a phantom context every later route is resolved
-    // under — which is how `/items` came out of this script as `/login/items`.
-    // The lookahead rather than `[\s>]` because prettier ends some opening
-    // tags right after the name, and end-of-line is not a space to a regex.
+    // Only the tag: `<Routes>` in a docstring would push a phantom context. A
+    // lookahead, because prettier may end the line right after `<Route`.
     if (!/<Route(?![A-Za-z0-9_])/.test(lines[i])) continue;
 
-    // Find the path prop within the opening tag span (may span lines),
-    // then scan to the tag end to detect self-closing (`/>`). Prettier
-    // format puts the closing `>`/`/>` of the ROUTE tag at the same
-    // indentation as `<Route` — inner JSX in `element={...}` is indented
-    // deeper, so it cannot be mistaken for the tag end.
+    // The path may sit lines below. The Route's own `>`/`/>` is at the same
+    // indentation as `<Route`; JSX inside `element={…}` is deeper.
     let path = null;
     let selfClosing = false;
     const indent = lines[i].match(/^\s*/)[0].length;
@@ -206,13 +157,9 @@ function joinPath(parent, child) {
 // ---------------------------------------------------------------------------
 
 /**
- * Contents of a `key: [ ... ]` / `key: { ... }` literal in a module file.
- *
- * Brace counting rather than a parser: module.ts files are prettier-formatted
- * registration calls, and the alternative (importing them) would need a DOM,
- * i18n and every icon package the modules pull in. Comments are blanked
- * first: an apostrophe in `// the module's own options` would otherwise open
- * a string that swallows the closing brace.
+ * Contents of a `key: [ … ]` / `key: { … }` literal in a module file. Brace
+ * counting, since importing module.ts would need a DOM and i18n. Comments are
+ * blanked first: an apostrophe in one would open a string.
  */
 export function sliceBlock(source, key) {
   const text = blankComments(source);
@@ -250,12 +197,8 @@ export function pathsIn(block) {
 }
 
 /**
- * The nav item paths of one module.ts that are not absolute.
- *
- * The shell links each item exactly as written (ModuleShell, MobileModuleNav),
- * so `""` or `"settings"` links nowhere, and an empty path reads as the
- * current page on every screen it does not match. This gate used to resolve
- * such a path against `basePath` and call its route reachable.
+ * The nav item paths that are not absolute. The shell links them as written, so
+ * `""` or `"settings"` leads nowhere.
  */
 export function relativeNavPaths(moduleSource) {
   const navBlock = sliceBlock(moduleSource, "moduleNav");
@@ -285,9 +228,8 @@ function moduleFiles() {
 function readModules() {
   const routes = []; // { path, module }
   const references = new Set();
-  // Modules whose own nav carries the settings screen (an item whose path
-  // ends in "/settings") — their settings are reachable through the module,
-  // so no link has to name their /settings/modules instance.
+  // Modules whose nav has a "/settings" item reach their settings through the
+  // module; no /settings/modules link is needed.
   const ownSettingsScreens = new Set();
   // Nav items written relative to the base: refused, never resolved.
   const relativeNav = [];
@@ -338,23 +280,18 @@ function readModules() {
       if (target) references.add(target);
     }
 
-    // `settingsSections` is deliberately NOT checked. SettingsShell builds a
-    // sidebar entry for every section the registry reports, from the same
-    // list App.tsx mounts — one loop, so a section cannot be mounted without
-    // being linked. `moduleNav` is a second, hand-written list, which is why
-    // module `routes` DO need this gate.
+    // `settingsSections` is deliberately not checked: one registry list both
+    // mounts and links each section. `moduleNav` is hand-written, so `routes`
+    // are checked.
   }
 
   return { routes, references, ownSettingsScreens, relativeNav };
 }
 
 /**
- * Addresses the app forwards from, read from `src/lib/legacyRedirects.tsx`.
- *
- * App.tsx renders these from a table (`<Route path={alias.from}>`), so
- * `extractRoutes` cannot see them and the reachability check never counts
- * them. The edge gate needs them: `/s/*` is the address a printed QR opens,
- * and it is the app's only address whose variable part takes slashes.
+ * Addresses the app forwards from (`src/lib/legacyRedirects.tsx`), rendered from
+ * a table, so `extractRoutes` misses them. The edge gate needs them: `/s/*` is
+ * what a printed QR opens, the only route whose variable part takes slashes.
  */
 function extractRedirectRoutes() {
   const file = resolve(SRC, "lib", "legacyRedirects.tsx");
@@ -372,9 +309,8 @@ function extractRedirectRoutes() {
 }
 
 /**
- * The pages served without an account, as each module's `public.ts` declares
- * them (src/publicRoutes.ts). They are reached from outside, by a link somebody
- * was sent, so no screen has to name them.
+ * The pages served without an account (each module's `public.ts`), reached from
+ * outside by a sent link.
  */
 export function publicPagePaths() {
   const dir = join(SRC, "modules");
@@ -388,9 +324,8 @@ export function publicPagePaths() {
 }
 
 /**
- * Every route pattern the app serves: App.tsx's static table, each module's
- * `routes` and public page, and the redirect table. The edge gate reads this
- * list to prove that no Web-server 404 rule answers one of them.
+ * Every route pattern the app serves. The edge gate uses it to prove no
+ * web-server 404 rule answers one.
  */
 export function routePaths() {
   return [
@@ -408,9 +343,8 @@ export function routePaths() {
 // ---------------------------------------------------------------------------
 
 const REFERENCE_RES = [
-  // JSX: to="/x" / to={"/x"} / to={`/x${...}`} / href="/x"
-  // The optional brace matters: `to={`/x/${id}`}` is how every dynamic link
-  // in this app is written, and without it the whole shape was invisible.
+  // JSX to= / href=. The optional brace matters: dynamic links are written
+  // to={`/x/${id}`}.
   /\b(?:to|href)\s*=\s*\{?\s*(?:"([^"]+)"|`([^`]*)`)/g,
   // Data objects: to: "/x" / to: `/x${...}` (SettingsShell sidebar items)
   /\bto\s*:\s*(?:"([^"]+)"|`([^`]*)`)/g,
@@ -420,10 +354,7 @@ const REFERENCE_RES = [
   /\blinkTo\s*[:=]\s*(?:"([^"]+)"|`([^`]*)`)/g,
 ];
 
-// A `<Navigate to="/x">` is a forwarding address, not a way in. Counting it
-// as a reference let /inventory/locations/:id sit unreachable for months: the
-// only thing naming it was the redirect from its own retired alias, and a
-// person cannot arrive at a page by being redirected away from nowhere.
+// A `<Navigate to>` forwards, it is not a way in, so it is not a reference.
 const NAVIGATE_ELEMENT_RE = /<Navigate\b[^>]*>/g;
 
 /** Every route reference in one file's source. */
@@ -474,14 +405,9 @@ function escapeRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// A route writes its variable segment `:id`, a reference writes it
-// `${item.id}`. Both collapse to "one segment" so `/warehouse/documents/:id` and
-// `to={`/warehouse/documents/${doc.id}`}` line up.
-//
-// The route is always the pattern and the reference always the subject —
-// never the reverse. Letting a reference act as the pattern makes
-// `to={`/warehouse/documents/${doc.id}`}` cover `/warehouse/settings` as well, and a
-// gate that accepts any sibling link is not a gate.
+// `:id` in a route and `${item.id}` in a reference both mean "one segment". The
+// route is always the pattern, never the reference: otherwise
+// `/warehouse/documents/${doc.id}` would also cover `/warehouse/settings`.
 const PLACEHOLDER_RE = /:[A-Za-z_][A-Za-z0-9_]*|\$\{[^}]*\}/g;
 
 /** `/a/:id` and `/a/${x}` → /^\/a\/[^/]+$/ */
@@ -516,18 +442,10 @@ export function isCovered(route, references) {
 // ---------------------------------------------------------------------------
 // Parameterized route instances.
 //
-// A route with a variable segment is satisfied by ONE link for every
-// instance at once: `to="/settings/modules/webhooks"` covered
-// `/settings/modules/:name`, and with it the approvals and stats settings
-// screens — reachable only by typing the address — looked fine to this
-// gate. For a route whose parameter enumerates a known set, each instance
-// is its own promise and gets its own reference.
-//
-// The instance space of `/settings/modules/:name` is declared server-side:
-// every backend module manifest with `has_settings_schema: true` exposes
-// one of these screens. The backend tree sits next to the frontend one on
-// disk, and the frontend container mounts it read-only, for exactly this
-// kind of cross-tree fact — same source as moduleGateNames.test.ts.
+// One link would satisfy `/settings/modules/:name` for every module, so each
+// instance needs its own. The set is every backend manifest with
+// `has_settings_schema: true`; the frontend container mounts the backend tree
+// read-only (same source as moduleGateNames.test.ts).
 const SETTINGS_ROUTE = "/settings/modules/:name";
 const BACKEND_MANIFESTS = resolve(ROOT, "..", "backend", "app", "modules");
 
@@ -553,12 +471,9 @@ export function settingsInstances() {
 }
 
 /**
- * Module-settings instances nothing leads to. A module's settings count as
- * reached when a reference names its instance, or when the module keeps its
- * settings screen inside itself (a moduleNav item whose path ends in
- * "/settings" — recipes, equipment), which a person arrives at through the
- * module. Only the parameterized settings route is instance-checked today;
- * other parameterized routes keep the one-link-covers-all reading.
+ * Module-settings instances nothing leads to. Reached: a reference names the
+ * instance, or a moduleNav item ends in "/settings" (recipes, equipment). Only
+ * this route is checked per instance.
  */
 export function settingsInstanceGaps(
   route,
@@ -575,10 +490,8 @@ export function settingsInstanceGaps(
 }
 
 /**
- * One reported line of an unreachable route. Instance reports carry a
- * parenthesised note, so they are not keys of the owners map — naming no
- * owner beats printing `[undefined]`, which reads like a broken tool rather
- * than a missing link.
+ * One report line. Instance reports are not keys of the owners map, so they name
+ * no owner rather than `[undefined]`.
  */
 export function unreachableLine(entry, owner) {
   return owner ? `  - ${entry}  [${owner}]` : `  - ${entry}`;
@@ -587,8 +500,7 @@ export function unreachableLine(entry, owner) {
 // ---------------------------------------------------------------------------
 // Main
 //
-// Guarded so the module can be imported by its test without the CLI running
-// (and calling process.exit) as a side effect of the import.
+// Guarded so the test can import the module without running the CLI.
 // ---------------------------------------------------------------------------
 
 function main() {
@@ -616,9 +528,7 @@ function main() {
     process.exit(1);
   }
 
-  // One namespace: a module route and a static route are the same kind of
-  // promise to the reader, and the same kind of dead end when nothing links
-  // to it. `owner` only shapes the error message.
+  // Module and static routes are checked alike; `owner` only shapes the message.
   const owners = new Map(staticRoutes.map((r) => [r, "App.tsx"]));
   for (const { path, module } of moduleRoutes) {
     if (!owners.has(path)) owners.set(path, `module: ${module}`);
@@ -634,9 +544,7 @@ function main() {
     .filter((r) => r !== "/")
     .filter((r) => !allowlisted.includes(r) && !isCovered(r, references));
 
-  // Instance-level check for the parameterized settings route: the module
-  // whose settings screen nothing links to is exactly the dead end this
-  // gate exists for.
+  // Per-instance check of the parameterized settings route.
   const settingsRoute = routes.find((r) => r === SETTINGS_ROUTE);
   const instanceGaps = settingsRoute
     ? settingsInstanceGaps(

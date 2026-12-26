@@ -1,11 +1,7 @@
 #!/usr/bin/env node
 /**
- * UI pattern report — every detector, counts per class, never blocking.
- *
- * The point is comparability. A cleanup that touches a hundred call sites is
- * only visible as a number going down, and until now each review re-derived
- * that number with a fresh grep, so two reviews could not be compared and a
- * class looked drained when the search had merely narrowed.
+ * UI pattern report: every detector, counts per class, never blocking. It gives
+ * a cleanup one comparable number, unlike a fresh grep each time.
  *
  *   npm run scan:ui           counts per pattern
  *   npm run scan:ui -- --list every finding, with the sentence explaining it

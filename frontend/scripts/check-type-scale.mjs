@@ -2,30 +2,16 @@
 /**
  * check-type-scale.mjs
  *
- * The type scale is 10 / 12 / 14 / 16 / 18 / 20, and each weight has one job.
+ * The type scale is 10 / 12 / 14 / 16 / 18 / 20, and each weight has one job:
  *
- * Measured before this gate existed: `font-semibold` covered twelve sizes from
- * 7px to 24px — 613 call sites, 45% of every weight declaration in the app,
- * carrying the page title and a 10px caption alike. With one weight spanning
- * the whole range, hierarchy rested on size and colour alone, and the product
- * read as flat no matter which individual value was adjusted. Twenty-eight
- * places sat below the 10px floor (§2.9), where a unit once rendered "PCS." as
- * "PC…", and thirty-four more used 11px or 13px, which are not steps of
- * anything.
- *
- * Three rules, each mechanical enough to check:
- *
- *   1. `text-[Npx]` is allowed only at 10px — the micro-label token. Every
- *      other size is a Tailwind step.
+ *   1. `text-[Npx]` is allowed only at 10px, the micro-label token; every other
+ *      size is a Tailwind step.
  *   2. `font-semibold` marks a title, so it may not sit on `text-xs` or
  *      `text-[10px]`, which are label roles.
- *   3. `font-bold` is retired from the interface. A monospace string keeps it:
- *      on a serial number, weight is the only thing separating a code from
- *      prose.
+ *   3. `font-bold` is retired, except on monospace: on a serial number only
+ *      weight separates a code from prose.
  *
- * Baseline mode matches the repo's other detectors: it fails on findings that
- * are not in `type-scale-baseline.json`, so existing debt does not block a
- * commit while new debt does.
+ * Baseline: type-scale-baseline.json.
  *
  * Modes:
  *   node check-type-scale.mjs                    # report, exit 1 on findings
@@ -64,11 +50,8 @@ export function isScanned(rel) {
 }
 
 /**
- * Findings in one file, as `{ rule, line, text }`.
- *
- * Line-scoped rather than string-scoped on purpose: a class list is often a
- * template literal with interpolation, and a scan that only understands plain
- * string literals misses exactly the conditional classes most likely to drift.
+ * Findings in one file, as `{ rule, line, text }`. Scans lines, not string
+ * literals, which would miss conditional classes in interpolated templates.
  */
 export function findingsIn(rel, text) {
   const out = [];
@@ -87,10 +70,8 @@ export function findingsIn(rel, text) {
     // A monospace code is exempt from both weight rules.
     if (line.includes("font-mono")) return;
 
-    // The size and the weight are not always written together: the pagination
-    // put `font-semibold` on a span whose `text-xs` sat on the parent, and a
-    // line-scoped test walked straight past it. Look up to two lines back for
-    // the size when this line names only the weight.
+    // Size and weight may sit on different lines (parent and child), so the
+    // size is looked for up to two lines back.
     const nearby = lines.slice(Math.max(0, i - 2), i + 1).join(" ");
     if (line.includes("font-semibold") && LABEL_SIZES.test(nearby)) {
       out.push({ ...at, rule: "weight-small", text: "font-semibold" });
