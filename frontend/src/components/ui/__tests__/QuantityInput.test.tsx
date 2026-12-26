@@ -502,4 +502,32 @@ describe("QuantityInput (the unit in the field)", () => {
 
     expect(screen.queryByText("kg")).toBeNull();
   });
+
+  it("keeps room for the figure beside the unit, more for a longer one", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      width: 16,
+    } as DOMRect);
+    const field = (value: string) => (
+      <QuantityInput
+        uomSymbol="kg"
+        value={value}
+        onChange={() => {}}
+        label="Qty"
+        wrapperClassName="w-24"
+      />
+    );
+    const { rerender } = render(field("1"));
+    const wrapper = getInput().parentElement?.parentElement;
+
+    expect(getInput()).toHaveStyle({
+      minWidth: "calc(6.5ch + 16px + 2rem + 2px)",
+    });
+    expect(wrapper).toHaveStyle({ minWidth: "min-content" });
+
+    rerender(field("99999.999"));
+    expect(getInput()).toHaveStyle({
+      minWidth: "calc(8.5ch + 16px + 2rem + 2px)",
+    });
+    vi.restoreAllMocks();
+  });
 });

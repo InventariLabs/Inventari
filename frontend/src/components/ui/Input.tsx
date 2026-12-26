@@ -14,8 +14,8 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   description?: string;
   suffix?: string;
   /**
-   * The field grows past the width it was given where a long suffix would
-   * leave the figure no room.
+   * The field grows past the width it was given where its suffix would leave
+   * the figure no room.
    */
   keepRoomForFigure?: boolean;
   wrapperClassName?: string;
@@ -95,7 +95,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       ]
         .filter(Boolean)
         .join(" ") || undefined;
-    const suffixRoom = useSuffixRoom(suffix, keepRoomForFigure);
+    const suffixRoom = useSuffixRoom(suffix, keepRoomForFigure, props.value);
 
     return (
       <div
