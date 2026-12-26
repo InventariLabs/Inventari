@@ -39,9 +39,10 @@ JSONObject = dict[str, JSONValue]
 class CoreSettingsAPI:
     """Public Core API for module settings with namespace-per-module isolation.
 
-    SECURITY — a module may name only its own namespace; naming another's is a
-    ``PermissionError``. The caller's identity is a ContextVar set at the request,
-    lifecycle, scheduler and event-dispatch boundaries (``app.core.module_identity``).
+    SECURITY — namespace isolation is enforced: a module may name only its own, and
+    naming another's raises ``PermissionError``. The caller's identity is a ContextVar
+    set at the request, lifecycle, scheduler and event-dispatch boundaries
+    (``app.core.module_identity``).
     Core code runs with no identity and may speak for any module. Do NOT take
     ``module_name`` or ``key`` from the user in a router endpoint.
     """
