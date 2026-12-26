@@ -250,6 +250,7 @@ function Filters() {
 /** A page loaded by its address: nothing of the application is behind it. */
 describe("BackButtonGuard on the first history entry", () => {
   let router: ReturnType<typeof createBrowserRouter>;
+  const pinned = Object.getOwnPropertyDescriptor(window, "location")!;
 
   function load(page: React.ReactNode) {
     // What the tab showed before; reaching it means the application was left.
@@ -257,30 +258,22 @@ describe("BackButtonGuard on the first history entry", () => {
     window.history.pushState(null, "", "/page");
     // The shared setup pins `window.location`; the router needs the address
     // the history is really at.
-    const tab = {
-      get location() {
-        return new URL(document.URL);
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      get: () => new URL(document.URL),
+    });
+    router = createBrowserRouter([
+      { path: "/outside", element: <p>Outside</p> },
+      {
+        path: "/page",
+        element: (
+          <>
+            <BackButtonGuard />
+            {page}
+          </>
+        ),
       },
-      history: window.history,
-      document,
-      addEventListener: window.addEventListener.bind(window),
-      removeEventListener: window.removeEventListener.bind(window),
-    } as unknown as Window;
-    router = createBrowserRouter(
-      [
-        { path: "/outside", element: <p>Outside</p> },
-        {
-          path: "/page",
-          element: (
-            <>
-              <BackButtonGuard />
-              {page}
-            </>
-          ),
-        },
-      ],
-      { window: tab },
-    );
+    ]);
     render(<RouterProvider router={markOwnPops(router)} />);
     const back = () => act(async () => window.history.back());
     return { user: userEvent.setup(), back, router };
@@ -293,6 +286,7 @@ describe("BackButtonGuard on the first history entry", () => {
 
   afterEach(() => {
     router.dispose();
+    Object.defineProperty(window, "location", pinned);
     window.history.replaceState(null, "");
   });
 
