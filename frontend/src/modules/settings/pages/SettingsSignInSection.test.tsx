@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { SignInProvider } from "@/lib/api/admin";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { useAuthStore } from "@/store/authStore";
+import { useFormGuardStore } from "@/store/formGuardStore";
 import { server } from "@/test/mocks/server";
 import type { User } from "@/types";
 import SettingsSignInSection from "./SettingsSignInSection";
@@ -222,6 +223,21 @@ describe("SettingsSignInSection", () => {
       expect(sent).toEqual([
         expect.objectContaining({ passwords_enabled: true }),
       ]),
+    );
+  });
+
+  it("holds a way out of the page until what was typed is saved", async () => {
+    const user = userEvent.setup();
+    renderPage(SAVED);
+    const id = await screen.findByLabelText(/Client ID/);
+    expect(useFormGuardStore.getState().dirtyForm).toBeNull();
+
+    await user.type(id, "-new");
+    expect(useFormGuardStore.getState().dirtyForm).toBe("Sign-in");
+
+    await user.click(await save());
+    await waitFor(() =>
+      expect(useFormGuardStore.getState().dirtyForm).toBeNull(),
     );
   });
 });
