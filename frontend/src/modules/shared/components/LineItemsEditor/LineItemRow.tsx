@@ -300,6 +300,11 @@ function OptionalToggle({
   );
 }
 
+/** Marks the row's fields for a host that hears a hardware scanner. */
+function scannerMark(hearsScanner = false) {
+  return hearsScanner ? { [SCANNER_KEEP_ATTRIBUTE]: "" } : {};
+}
+
 export const LineItemRow = memo(function LineItemRow({
   line,
   index,
@@ -345,7 +350,7 @@ export const LineItemRow = memo(function LineItemRow({
 
   return (
     <div
-      {...(features.hearsScanner && { [SCANNER_KEEP_ATTRIBUTE]: "" })}
+      {...scannerMark(features.hearsScanner)}
       className={cn(
         "rounded-xl border border-border bg-surface p-3 sm:p-4 xl:rounded-none xl:border-x-0 xl:border-b-0 xl:border-t-0 xl:bg-transparent xl:px-4 xl:py-3 transition-all",
         picker.isFocused &&
