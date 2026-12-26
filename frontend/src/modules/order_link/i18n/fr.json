@@ -170,6 +170,8 @@
     "title": "Lien de commande",
     "intro": "Avec un lien, le client commande lui-même sur une page avec ses prix, et vous confirmez. Chaque client a un seul lien.",
     "partnerInactive": "Ce client est désactivé, son lien ne fonctionne donc pas.",
+    "nothingToOrder": "Ce client n'a rien à commander : aucun produit n'a encore de prix de vente pour lui.",
+    "setPrices": "Fixer les prix",
     "seenBy": "Quiconque a ce lien voit les prix et les commandes du client et peut commander en son nom. « Nouveau lien » annule aussitôt l'actuel.",
     "noEmail": "Envoi impossible : le client n'a pas d'adresse e-mail. Ajoutez-la dans l'onglet Informations, ou copiez le lien dans un SMS ou une messagerie.",
     "noMail": "Envoi impossible : cette installation n'envoie pas d'e-mails. Copiez le lien dans un SMS ou une messagerie ; un administrateur peut configurer l'e-mail.",

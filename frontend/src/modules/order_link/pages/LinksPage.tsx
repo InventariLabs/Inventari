@@ -37,6 +37,7 @@ import {
 } from "@/modules/partners/moduleApi";
 
 import type { LinkRow } from "../api/orderLink";
+import { NothingToOrder } from "../components/NothingToOrder";
 import { useIssueLink, useLinks, usePartnerLink } from "../hooks/useOrderLink";
 import { formatStamp } from "../lib/format";
 
@@ -331,6 +332,7 @@ function PickCustomer({ onClose }: { onClose: () => void }) {
             placeholder={t("links.pickCustomer")}
             searchPlaceholder={t("links.search")}
           />
+          <NothingToOrder shown={link.data} />
           <p className="m-0 text-sm text-on-muted">{t("links.pickHint")}</p>
         </div>
       </SheetBody>

@@ -28,6 +28,8 @@ export function usePartnerLink(partnerId: string) {
     queryKey: queryKeys.order_link.partner(partnerId),
     queryFn: () => orderLinkApi.partner(partnerId),
     extraEnabled: Boolean(partnerId),
+    // Prices are set in Sales, whose changes do not reach this key.
+    staleTime: 0,
   });
 }
 

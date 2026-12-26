@@ -43,7 +43,7 @@ export function SentView({
   mailed: boolean;
   /** The number of the order this one took the place of. */
   replaced?: string;
-  onChange: (order: PageOrder) => void;
+  onChange?: (order: PageOrder) => void;
   onAnother: () => void;
   headingRef?: Ref<HTMLHeadingElement>;
 }) {

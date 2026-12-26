@@ -7,7 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { signInWith, signOut } from "@/test/auth";
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
+import { computeFieldDefinitions } from "@/modules/inventory/hooks/computeFieldDefinitions";
 import ItemEditModal from "../ItemEditModal";
+import ProductFormContent from "./ProductFormContent";
 
 const activeProfile = { seed_profile: "food_home" };
 vi.mock("@/hooks/useActiveProfile", () => ({
@@ -86,6 +88,25 @@ describe("the product form of a home", () => {
     expect(hidden("Own symbol")).toBeNull();
     expect(screen.getByLabelText("Once opened")).toHaveValue(5);
     expect(screen.queryByText("Which stock leaves first")).toBeNull();
+  });
+
+  it("says a new product's price is what it cost to buy", () => {
+    render(
+      <ProductFormContent
+        formData={{ name: "" }}
+        onChange={vi.fn()}
+        errors={{}}
+        fieldDefinitions={computeFieldDefinitions({
+          selectedCategory: undefined,
+          selectedStorage: undefined,
+          uomCategoryName: null,
+        })}
+      />,
+    );
+
+    expect(
+      screen.getByRole("spinbutton", { name: "Purchase price (optional)" }),
+    ).toBeVisible();
   });
 
   it("opens the fold for a link that asks about the date", async () => {

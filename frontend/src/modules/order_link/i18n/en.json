@@ -169,6 +169,8 @@
     "title": "Order link",
     "intro": "With a link the customer orders on a page with their own prices, and you confirm. Each customer has one link.",
     "partnerInactive": "This customer is switched off, so their link does not work.",
+    "nothingToOrder": "This customer has nothing to order: no product has a selling price for them yet.",
+    "setPrices": "Set prices",
     "seenBy": "Whoever has this link sees the customer's prices and orders and can order in the customer's name. “New link” cancels the current one at once.",
     "noEmail": "Cannot send: the customer has no e-mail address. Add it in the Details tab, or copy the link into a text message or a messenger.",
     "noMail": "Cannot send: this installation sends no e-mail. Copy the link into a text message or a messenger; an administrator can set up e-mail.",

@@ -280,7 +280,7 @@ export function WaitingActions({
 }: {
   token: string;
   order: PageOrder;
-  /** None where the order is already being changed. */
+  /** None where the order is being changed, or nothing is on offer. */
   onChange?: (order: PageOrder) => void;
   /** Where nothing else around says in words that the order was withdrawn. */
   confirmWithdrawal?: boolean;
@@ -355,7 +355,9 @@ export function WaitingActions({
           </Button>
         </div>
       )}
-      <p className="m-0 text-xs text-on-muted">{t("orders.canChange")}</p>
+      {onChange ? (
+        <p className="m-0 text-xs text-on-muted">{t("orders.canChange")}</p>
+      ) : null}
       {refusalLine}
     </div>
   );
@@ -414,7 +416,8 @@ export function OrderHistory({
   /** Whether the seller adds tax, so the amounts are worth calling gross. */
   taxed: boolean;
   title?: string;
-  onChange: (order: PageOrder) => void;
+  /** None where nothing is on offer to change an order to. */
+  onChange?: (order: PageOrder) => void;
   /** The order the form is changing now. */
   changing?: string;
   /** The order already laid out above the list: its row only marks it. */

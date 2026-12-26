@@ -89486,6 +89486,10 @@
             "type": "boolean",
             "title": "Partner Active"
           },
+          "offer_empty": {
+            "type": "boolean",
+            "title": "Offer Empty"
+          },
           "orders": {
             "items": {
               "$ref": "#/components/schemas/LinkOrder"
@@ -89506,6 +89510,7 @@
           "link",
           "send_blocked",
           "partner_active",
+          "offer_empty",
           "orders",
           "history"
         ],

@@ -309,10 +309,12 @@ async def partner_link(db: AsyncSession, org_id: UUID, partner_id: UUID) -> Part
             waiting=waiting_of(orders),
         )
     currency = await own_currency(db, org_id)
+    offer = await sales_api.customer_offer_async(db, org_id, partner_id)
     return PartnerLink(
         link=detail,
         send_blocked=await _send_blocked(db, org_id, partner),
         partner_active=partner.is_active,
+        offer_empty=not offer.products,
         orders=[
             LinkOrder(
                 order_id=order.id,

@@ -26,6 +26,7 @@ import {
   useSwitchLinkOff,
 } from "../hooks/useOrderLink";
 import { formatMoney, formatStamp } from "../lib/format";
+import { NothingToOrder } from "./NothingToOrder";
 
 const SELLER_STATES = {
   waiting: "tab.orderStates.waiting",
@@ -154,6 +155,7 @@ function State({
           {t("tab.seenBy")}
         </p>
       ) : null}
+      <NothingToOrder shown={shown} />
       {active && blocked && (!link || works) ? (
         <p className="m-0 rounded-lg bg-amber-100 p-3 text-sm text-on-warning">
           {t(BLOCKED[blocked])}
