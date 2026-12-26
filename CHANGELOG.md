@@ -347,8 +347,11 @@ under each release's tag:
 - A warehouse document completed before its planned date is now dated the day
   the goods moved, and numbered for that day. Goods handed over or received
   early kept the planned date, so the register filed them in a month, or a year,
-  still to come while the sales report counted them today. Documents already
-  completed keep their date and number.
+  still to come while the sales report counted them today. An order's goods
+  issue completed after the promised day is dated that way too, also when the
+  month of the promised day is closed by then. Documents already completed keep
+  their date and number, and an issue created before the update keeps the
+  promised day if it is handed over late.
 - When a delivery is received on a phone, the lot and expiry date typed on a
   product's card cover its whole count. Pieces scanned before the lot was typed
   were booked without one. Goods already counted under another lot keep theirs.

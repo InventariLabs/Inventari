@@ -1255,17 +1255,36 @@ async def _file_under_async(
     )
 
 
-async def _date_no_later_than_today_async(
+def planned_date_meta(day: date | None) -> dict[str, dict[str, object]]:
+    """The ``meta_data`` of a module's document whose date is only its plan."""
+    return {'warehouse': {'planned_date': day.isoformat() if day else None}}
+
+
+def is_dated_as_planned(doc: Document) -> bool:
+    """Whether the module's planned day is still the date: nobody chose another."""
+    own = (doc.meta_data or {}).get('warehouse')
+    if doc.created_by_module is None or not isinstance(own, dict):
+        return False
+    day = doc.scheduled_date
+    return 'planned_date' in own and own['planned_date'] == (
+        day.isoformat() if day else None
+    )
+
+
+async def _date_as_completed_async(
     db: AsyncSession, org_id: UUID, doc: Document
 ) -> None:
-    """File a document completed ahead of its date under the organization's today.
+    """File a document being completed under the day its goods can have moved.
 
-    Goods cannot have moved on a day still to come. The month of today has to be open.
+    That is the organization's today for a date still to come, and for one that is
+    only a plan. Another past date stays. The month of today has to be open.
     """
     today = await core_api.organizations.today_async(db, org_id)
-    if doc.scheduled_date is None or doc.scheduled_date <= today:
+    day = doc.scheduled_date
+    if not is_dated_as_planned(doc) and (day is None or day <= today):
         return
-    await _file_under_async(db, org_id, doc, today)
+    if day != today:
+        await _file_under_async(db, org_id, doc, today)
     await _check_document_period_open(db, org_id, doc)
 
 
