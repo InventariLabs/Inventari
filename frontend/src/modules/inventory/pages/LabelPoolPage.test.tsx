@@ -21,6 +21,7 @@ import {
   PageHeaderContext,
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
+import { signInWith } from "@/test/auth";
 import { onePage } from "@/test/mocks/page";
 import { toast } from "sonner";
 import { mockPhoneViewport } from "@/test/viewport";
@@ -40,6 +41,28 @@ const createQueryClient = () =>
       },
     },
   });
+
+/**
+ * Answers the PNG export and records the labels it was asked for. The print
+ * preview renders its sheet from that export a moment after it opens, so a
+ * test that opens the preview waits for the request: left unanswered, it
+ * fires after the test's own handlers are gone and fails the run as an
+ * unmocked request.
+ */
+const captureExport = () => {
+  window.URL.createObjectURL = vi.fn(() => "blob:label-sheet");
+  window.URL.revokeObjectURL = vi.fn();
+  const exported: string[] = [];
+  server.use(
+    http.get("/api/v1/labels/pool/export/png", ({ request }) => {
+      exported.push(...new URL(request.url).searchParams.getAll("label_ids"));
+      return new HttpResponse(new Blob(["png"]), {
+        headers: { "Content-Type": "image/png" },
+      });
+    }),
+  );
+  return exported;
+};
 
 describe("LabelPoolPage", () => {
   let queryClient: QueryClient;
@@ -106,28 +129,6 @@ describe("LabelPoolPage", () => {
       isAuthenticated: true,
     });
   });
-
-  /**
-   * Answers the PNG export and records the labels it was asked for. The print
-   * preview renders its sheet from that export a moment after it opens, so a
-   * test that opens the preview waits for the request: left unanswered, it
-   * fires after the test's own handlers are gone and fails the run as an
-   * unmocked request.
-   */
-  const captureExport = () => {
-    window.URL.createObjectURL = vi.fn(() => "blob:label-sheet");
-    window.URL.revokeObjectURL = vi.fn();
-    const exported: string[] = [];
-    server.use(
-      http.get("/api/v1/labels/pool/export/png", ({ request }) => {
-        exported.push(...new URL(request.url).searchParams.getAll("label_ids"));
-        return new HttpResponse(new Blob(["png"]), {
-          headers: { "Content-Type": "image/png" },
-        });
-      }),
-    );
-    return exported;
-  };
 
   it("should render label pool with data", async () => {
     render(
@@ -1459,6 +1460,7 @@ describe("LabelPoolPage on a phone", () => {
   beforeEach(() => {
     queryClient = createQueryClient();
     mockPhoneViewport();
+    signInWith(["items:read", "items:write"]);
     server.use(
       http.get("/api/v1/labels/pool", () =>
         HttpResponse.json({
@@ -1530,10 +1532,12 @@ describe("LabelPoolPage on a phone", () => {
         return HttpResponse.json({ message: "Label is now free for reuse" });
       }),
     );
+    const exported = captureExport();
     const user = userEvent.setup();
     renderPhone();
 
     await openMenuOf(user, "ARCH-0001");
+    await waitFor(() => expect(exported).toEqual(["arch-1"]));
     await user.click(await screen.findByRole("button", { name: "Free label" }));
     const dialog = await screen.findByRole("alertdialog");
     await user.click(
