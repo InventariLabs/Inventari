@@ -1,7 +1,4 @@
-"""Metadata parsing, validation, and tracking helpers for community modules.
-
-Extracted from module_packaging.py to keep file sizes manageable.
-"""
+"""Metadata parsing, validation, and tracking helpers for community modules."""
 
 import json
 import os
@@ -30,13 +27,9 @@ logger = get_logger(__name__)
 def _get_reserved_module_names() -> frozenset[str]:
     """Names a community module may not be installed under.
 
-    The union of everything the repository answers to with code — core
-    feature names, virtual modules and the module directories it ships
-    (``module_safety.reserved_module_names``). URL prefixes of core routes
-    are reserved too and are refused at discovery; the CLI cannot see the
-    built router without importing the whole app, so it relies on the
-    discovery gate for those, which every hand-placed directory meets as
-    well.
+    Everything the repository answers to with code
+    (``module_safety.reserved_module_names``). URL prefixes of core routes are
+    reserved too, but only discovery refuses them: the CLI has no built router.
     """
     from app.core.module_safety import reserved_module_names
 
@@ -46,9 +39,7 @@ def _get_reserved_module_names() -> frozenset[str]:
 def _reserved_name_refusal(name: str) -> str | None:
     """Why a community module may not be called *name*, or ``None``.
 
-    One wording for every command that meets the rule: ``module install``
-    refuses the name, and ``module validate`` and the scaffold refuse it
-    first, before the author has written a module around it.
+    One wording for ``module install``, ``module validate`` and the scaffold.
     """
     from app.core.module_safety import reserved_name_reason
 
@@ -67,12 +58,9 @@ def _unmet_requirements(
 ) -> list[str]:
     """The names in *requires* this installation has no module for.
 
-    A module directory or a tracking entry answers for a name, and so does an
-    always-on feature (``items``, ``locations``, …): it is part of the
-    platform, has no directory to find, and discovery skips it the same way
-    (``ModuleRegistry._validate_dependencies``) — an installer that asked for
-    a directory refused a package the next start would have loaded. A virtual
-    module has no directory either.
+    A module directory, a tracking entry, an always-on feature (``items``, …) or a
+    virtual module answers for a name, as in
+    ``ModuleRegistry._validate_dependencies``.
     """
     from app.core.module_safety import (
         ALWAYS_ON_MODULES,
@@ -91,17 +79,13 @@ def _unmet_requirements(
 def _resolve_project_dirs() -> tuple[Path, Path, Path]:
     """Return (project_root, backend_modules_dir, frontend_modules_dir).
 
-    Supports two layouts:
-    1. Running on host: project_root = repo root, both backend/ and frontend/ exist.
-    2. Running inside Docker (backend container): /app = backend/. The frontend
-       tree is its sibling on the host and nothing under /app leads to it, so
-       the dev compose file bind-mounts frontend/src/modules and names the
-       mount point in INVENTARI_FRONTEND_MODULES_DIR. Without that mount an
-       install can only ever land half of a module.
+    Supports the repo root on the host, and the backend container (/app =
+    backend/), where the frontend tree is reachable only through the dev compose
+    bind mount named in INVENTARI_FRONTEND_MODULES_DIR; without it an install lands
+    only half of a module.
 
-    INVENTARI_PROJECT_ROOT overrides the detection wholesale;
-    INVENTARI_FRONTEND_MODULES_DIR overrides just the frontend half, which is
-    the one a container can be missing.
+    INVENTARI_PROJECT_ROOT overrides the detection wholesale,
+    INVENTARI_FRONTEND_MODULES_DIR just the frontend half.
     """
     env_root = os.environ.get('INVENTARI_PROJECT_ROOT')
     if env_root:
@@ -119,9 +103,8 @@ def _resolve_project_dirs() -> tuple[Path, Path, Path]:
                 frontend_modules = project_root / 'frontend' / 'src' / 'modules'
                 break
         else:
-            # Fallback: we are inside the backend container (/app = backend/).
-            # backend modules are at /app/app/modules/; the frontend path below
-            # exists only when the mount above put it there.
+            # Fallback: inside the backend container (/app = backend/). The frontend
+            # path exists only when mounted there.
             project_root = Path('/app')
             backend_modules = project_root / 'app' / 'modules'
             frontend_modules = project_root.parent / 'frontend' / 'src' / 'modules'
@@ -135,10 +118,8 @@ def _resolve_project_dirs() -> tuple[Path, Path, Path]:
 
 _PROJECT_ROOT, BACKEND_MODULES_DIR, FRONTEND_MODULES_DIR = _resolve_project_dirs()
 
-# Tracking file location is owned by app.core.module_tracking (imported above)
-# so services can read it without importing CLI internals. Kept as a module
-# global here because tests monkeypatch ``_module_meta.TRACKING_FILE`` and the
-# helpers below read it at call time.
+# app.core.module_tracking owns the location; kept as a global here because tests
+# monkeypatch ``_module_meta.TRACKING_FILE``, read at call time.
 
 
 # ---------------------------------------------------------------------------
@@ -158,9 +139,8 @@ class ModuleYaml(TypedDict):
     components: dict[str, bool]
 
 
-# Alias — the canonical definition lives in app.core.module_tracking so that
-# services never import CLI internals. Re-exported (also via module_packaging)
-# for backward compatibility.
+# Defined in app.core.module_tracking so services never import CLI internals;
+# re-exported for backward compatibility.
 TrackingEntry = ModuleTrackingEntry
 
 
@@ -170,8 +150,8 @@ TrackingEntry = ModuleTrackingEntry
 
 
 def _load_tracking() -> dict[str, TrackingEntry]:
-    # A list at the legacy path, outside the tracked tree, is still read, so an
-    # installation that keeps its list there keeps those modules known.
+    # Fall back to the legacy path, so an installation keeping its list there still
+    # knows those modules.
     path = TRACKING_FILE if TRACKING_FILE.exists() else LEGACY_TRACKING_FILE
     if not path.exists():
         return {}
@@ -183,8 +163,7 @@ def _load_tracking() -> dict[str, TrackingEntry]:
 
 
 def _save_tracking(modules: dict[str, TrackingEntry]) -> None:
-    # The directory is deployment state, so it is not in the repository and
-    # a fresh checkout does not have it yet.
+    # Deployment state, not in the repository: a fresh checkout lacks the directory.
     TRACKING_FILE.parent.mkdir(parents=True, exist_ok=True)
     TRACKING_FILE.write_text(
         json.dumps({'modules': modules}, indent=2, ensure_ascii=False) + '\n',
@@ -253,14 +232,9 @@ PRODUCTION_COMPOSE_FILE = 'docker-compose.prod.yml'
 def uses_production_compose() -> bool:
     """Whether this process runs on a ``docker-compose.prod.yml`` installation.
 
-    ``docker-compose.prod.yml`` sets ``INVENTARI_DEPLOYMENT=production`` on the
-    backend service; the development stack sets nothing. Read on every call,
-    not at import: the answer decides what the CLI tells the operator to type
-    next, and that depends on the process the command runs in.
-
-    ``DEBUG`` cannot answer it: the shipped development ``.env`` sets
-    ``DEBUG=false`` too, which is why the production checklist asks for
-    positive answers rather than looking for the word "production".
+    That file sets ``INVENTARI_DEPLOYMENT=production`` on the backend; ``DEBUG``
+    cannot answer, as the shipped development ``.env`` sets ``DEBUG=false`` too.
+    Read on every call, not at import.
     """
     return os.environ.get('INVENTARI_DEPLOYMENT', '').strip().lower() == 'production'
 
@@ -268,8 +242,7 @@ def uses_production_compose() -> bool:
 def compose_command() -> str:
     """The compose invocation the next-step commands must use here.
 
-    A bare ``docker compose`` on a production host picks up the development
-    ``docker-compose.yml`` — the wrong stack, rebuilt from the wrong file.
+    A bare ``docker compose`` on a production host picks up the development file.
     """
     if uses_production_compose():
         return f'docker compose -f {PRODUCTION_COMPOSE_FILE}'
@@ -279,12 +252,9 @@ def compose_command() -> str:
 def deployment_steps(*, backend: bool, frontend: bool) -> list[str]:
     """The host commands that make a module change take effect here.
 
-    Development mounts the checkout into the backend container and serves the
-    frontend with a Vite dev server, so a restart of each picks the change up.
-    Production mounts the module trees into the backend too, but bakes the
-    frontend bundle into its nginx image: only a rebuild puts a screen on the
-    wire, and the production frontend image ships no npm to run one. The
-    backend image is not rebuilt — its module directory is the checkout's.
+    Development needs a restart of each service. Production mounts the backend
+    module tree but bakes the frontend into its nginx image (no npm), so screens
+    need an image rebuild.
     """
     compose = compose_command()
     steps: list[str] = []
@@ -299,22 +269,18 @@ def deployment_steps(*, backend: bool, frontend: bool) -> list[str]:
     return steps
 
 
-#: Where the production compose file mounts the two module trees inside the
-#: backend container. The installer writes through these paths; the host
-#: directories behind them belong to whoever cloned the checkout.
+#: Where the production compose file mounts the two module trees in the backend
+#: container; the host directories belong to whoever cloned the checkout.
 MODULE_TREE_MOUNTS = ('/app/app/modules', '/frontend-modules')
 
 
 def module_tree_permissions_command() -> str:
     """The host command that lets the container's user write the module trees.
 
-    A deployment checkout belongs to the user who cloned it — ``root`` included
-    — while the installer runs as the image's ``appuser`` (uid 1000). On a
-    root-owned 0755 checkout the signature verifies and the copy then fails
-    with ``EACCES``. This grants that user access through the group instead of
-    changing the owner, so the deployment's own git operations keep working.
-    Runs as root only for the two metadata changes, in the container that
-    already has both trees mounted.
+    The checkout belongs to whoever cloned it (``root`` included) while the
+    installer runs as ``appuser`` (uid 1000). Access is granted through the group,
+    not by changing the owner, so the deployment's git operations keep working.
+    Root is used only for the two metadata changes.
     """
     compose = compose_command()
     mounts = ' '.join(MODULE_TREE_MOUNTS)

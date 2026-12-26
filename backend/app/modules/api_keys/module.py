@@ -19,21 +19,18 @@ from .router import router
 async def _resolve_api_key(db: AsyncSession, raw_key: str) -> ApiKeyIdentity | None:
     """Resolve a raw API key for Core authentication.
 
-    Hands back the owner's id, the key's prefix and what the key may do —
-    what Core needs to authenticate the request, act with the key's rights
-    and record which key made it — and keeps the ApiKey ORM object on this
-    side of the boundary so it never becomes an implicit contract.
+    Hands back only what Core needs to authenticate the request, act with the key's
+    rights and record which key made it; the ApiKey ORM object stays on this side of the
+    boundary.
     """
     from .api_key_service import validate_api_key
 
-    # The key is checked in a session of its own, on the request session's
-    # engine, and committed there. Refusing a key can revoke it (its owner left
-    # the organization), and the 401 that follows rolls the request's session
-    # back — the revocation has to outlast it without this function committing
-    # a session it was only lent. The row lock the check takes goes with that
-    # commit too, instead of holding every other request on the same key until
-    # this one ends. Authentication runs before the request session has
-    # queried anything, so the two never hold a pooled connection at once.
+    # The key is checked in a session of its own, on the request session's engine, and
+    # committed there. Refusing a key can revoke it, and that has to outlast the 401,
+    # which rolls the request's session back; this function must not commit a session it
+    # was only lent. The commit also releases the row lock, so other requests on the
+    # same key do not wait for this one to end. Authentication runs before the request
+    # session has queried anything, so the two never hold a pooled connection at once.
     bind = db.bind
     if not isinstance(bind, AsyncEngine):
         raise RuntimeError(
@@ -45,12 +42,9 @@ async def _resolve_api_key(db: AsyncSession, raw_key: str) -> ApiKeyIdentity | N
         await own_db.commit()
     if api_key is None:
         return None
-    # SQLAlchemy types these attributes as Column[...]; at runtime they are
-    # the values.
-    # The withheld list is applied where the key acts, not only where it is
-    # issued: a permission on it stops working for the keys already carrying
-    # it, and a key row holding ``admin:access`` does not pass the
-    # administrator gate.
+    # SQLAlchemy types these attributes as Column[...]; at runtime they are the values.
+    # The withheld list is applied here too, not only at issue, so a permission added to
+    # it stops working for the keys already carrying it.
     withheld = {permission.value for permission in API_KEY_WITHHELD_PERMISSIONS}
     return ApiKeyIdentity(
         user_id=cast('UUID', api_key.user_id),

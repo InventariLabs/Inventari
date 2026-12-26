@@ -1,9 +1,6 @@
 """
-Seeds realistic data for k6 load-test organizations.
-
-PROBLEM: /api/items performance is very different on an empty database
-vs. a database with hundreds of products plus filtering, sorting, and pagination.
-This script fills each k6 organization with a realistic amount of data.
+Seeds k6 load-test organizations with data, because /api/items performs very
+differently on an empty database.
 
 Usage:
     # Seed data for all k6 orgs (default: 300 items/org)
@@ -18,10 +15,9 @@ Usage:
     # Clean test data and start from scratch
     docker compose exec backend uv run python seed_load_test_data.py --clean
 
-Realistic data distribution per organization:
-    - 4 locations (Cold Storage, Freezer, Shelf A, Shelf B) — created with no
-      storage_type, so the seeder is vertical-agnostic and works on any deployment
-      (food, IT equipment, warehouse, …) without depending on pre-seeded StorageType rows
+Data per organization:
+    - 4 locations (Cold Storage, Freezer, Shelf A, Shelf B) with no storage_type,
+      so no vertical's seeded StorageType rows are needed
     - 300 items by default: ~35% Cold Storage, ~20% Freezer, ~30% Shelf A, ~15% Shelf B
     - 30% of items expire within 90 days (items list, expiring_days filter)
     - 15% of items are already expired (expired filtering tests)
@@ -45,10 +41,9 @@ from app.models.storage_location import LocationUsage, StorageLocation
 from app.models.uom import Uom
 from app.models.user import User
 
-# Standalone seeders bypass app.main startup, so module models — which core
-# models reference via SQLAlchemy relationships — are never imported. Discover
-# modules now so the mapper can resolve every relationship before the first query
-# (otherwise the first query raises a mapper-configuration error).
+# Standalone seeders never run app.main startup: without discovery the module
+# models core relationships refer to are unknown and the first query fails with a
+# mapper-configuration error.
 module_registry.discover_modules()
 
 K6_USER_PREFIX = 'k6user'
@@ -57,10 +52,8 @@ K6_ORG_PREFIX = 'LoadTest Org'
 # --------------------------------------------------------------------------- #
 # Test data: invented grocery products
 # --------------------------------------------------------------------------- #
-# The brands are made up and the names are plain English. Every barcode is an
-# EAN-13 from the GS1 restricted-circulation range (prefixes 200-299), which is
-# kept for use inside one store and printed on no product in general retail —
-# so a public repository names no real company's product. The k6 scenario
+# Brands are made up. Barcodes are EAN-13 from the GS1 restricted-circulation
+# range (200-299), so this public repository names no real company's product.
 # load_tests/scenarios/browse_and_scan.js scans some of these codes and searches
 # for words in these names.
 
@@ -159,11 +152,8 @@ PANTRY_ITEMS = [
 # --------------------------------------------------------------------------- #
 # Location profiles (vertical-agnostic)
 # --------------------------------------------------------------------------- #
-# Each k6 organisation gets one location per profile. Profiles do NOT depend on
-# any pre-seeded system StorageType rows — storage_type_id is left NULL so the
-# seeder works on any vertical (food, IT equipment, warehouse, …). Each profile
-# carries its own product pool, expiry-date distribution kind, and the share of
-# items placed in it.
+# One location per profile in each k6 organization, with storage_type_id NULL so
+# the seeder depends on no vertical's StorageType rows.
 #
 # 'expiry_kind' drives _random_expiry():
 #   - 'frozen':     long shelf life (3–18 months)
@@ -216,7 +206,7 @@ def _random_expiry(expiry_kind: str) -> date | None:
 def seed_org_data(db, org_id, items_per_org: int) -> int:
     """Creates locations + items for one organisation. Returns number of items created."""
 
-    # Fetch the org's user (needed for created_by — StorageLocation.created_by is NOT NULL)
+    # created_by is NOT NULL on StorageLocation
     org_user = db.query(User).filter(User.organization_id == org_id).first()
     created_by_id = org_user.id if org_user else None
 
@@ -256,8 +246,8 @@ def seed_org_data(db, org_id, items_per_org: int) -> int:
     if not loc_profiles:
         return 0
 
-    # Every product in the pools is counted in pieces, and 'pcs' rounds to 1 --
-    # the API rejects fractional quantities for it.
+    # Every pooled product is counted in pieces; 'pcs' rounds to 1, so the API
+    # rejects fractional quantities.
     piece_uom_id = db.query(Uom.id).filter(Uom.symbol == 'pcs').scalar()
     if piece_uom_id is None:
         raise RuntimeError("UoM 'pcs' not found -- run the base seed first")
@@ -288,11 +278,9 @@ def seed_org_data(db, org_id, items_per_org: int) -> int:
             counts.append(min(n, remaining))
             remaining -= n
 
-    # An organization holds one active item per barcode
-    # (uq_items_org_barcode_active), and products are drawn with replacement:
-    # the first item of a product carries its EAN, a repeat carries none, and
-    # loose produce gets an in-store code of its own. Codes from an earlier run
-    # count as taken.
+    # One active item per barcode per organization (uq_items_org_barcode_active):
+    # a product's first item carries its EAN, a repeat none, loose produce an
+    # in-store code. Codes from an earlier run count as taken.
     taken_barcodes = {
         barcode
         for (barcode,) in db.query(Item.barcode).filter(
@@ -308,8 +296,7 @@ def seed_org_data(db, org_id, items_per_org: int) -> int:
             product = random.choice(pool)
             name, brand, barcode = product
             if barcode is None:
-                # Ten random digits collide now and then, and more often as
-                # an organization fills up: draw again until the code is free.
+                # Ten random digits can collide: draw until the code is free.
                 barcode = _random_restricted_ean()
                 while barcode in taken_barcodes:
                     barcode = _random_restricted_ean()

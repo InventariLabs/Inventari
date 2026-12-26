@@ -45,8 +45,8 @@
     "products": "Produkty ({{count}})",
     "products_one": "Produkt ({{count}})",
     "products_few": "Produkty ({{count}})",
-    "products_many": "Produktów ({{count}})",
-    "products_other": "Produktów ({{count}})",
+    "products_many": "Produkty ({{count}})",
+    "products_other": "Produkty ({{count}})",
     "table": {
       "product": "Produkt",
       "quantity": "Ilość",

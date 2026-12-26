@@ -7,17 +7,15 @@ against ``signature-ratchets-baseline.json``:
 * **any_signatures** -- functions with ``Any`` anywhere in their signature
   (a parameter, ``*args``, ``**kwargs`` or the return). mypy checks nothing
   across such a boundary: name the shape with a ``TypedDict``, a DTO or the
-  class that is really passed. ``object`` is the type for a value the function
-  only hands on or narrows.
+  class really passed, or use ``object`` for a value the function only hands on
+  or narrows.
 * **local_imports** -- imports of this application (``app...`` or relative)
-  inside a function body. Each one hides a dependency from a reader and from
-  the import graph. Import at the top; where that closes a cycle, move the
-  shared piece to a file both sides can import.
+  inside a function body, which hide a dependency. Import at the top; where that
+  closes a cycle, move the shared piece to a file both sides can import.
 
 A file above its entry fails, and a file with no entry starts at 0. A file
 below its entry passes with a note. ``--write-baseline`` rewrites the entries
-from the tree and refuses to when either total would grow, so the counts only
-go down.
+from the tree and refuses to when either total would grow.
 
 Tests and migrations are not counted. Tracked files only. Standard library
 only: it runs on the host, where ``make lint`` lives.

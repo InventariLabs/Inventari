@@ -1,11 +1,8 @@
 """Reading a customer's message, or a photograph of a list, with the AI connection.
 
-One request shape and one parser for both: the model says who is ordering and what,
-in the words of the message. Which product each name means is decided afterwards
-(``_draft``), so the model is never shown the catalogue.
-
-The connection test's probes send this same request and judge the answer with this
-same parser.
+One request shape and one parser serve both, and the connection test's probes too. The
+model says who orders what in the words of the message; ``_draft`` then matches the
+names to products, so the model never sees the catalogue.
 """
 
 from __future__ import annotations
@@ -38,7 +35,7 @@ from app.core.upload_validation import ImageUnreadableError, decode_image
 TEXT_PURPOSE = 'sales.order_parse'
 PHOTO_PURPOSE = 'sales.order_photo'
 
-#: The bucket these calls are counted in against the organization's AI allowance.
+#: What these calls are counted under in the organization's AI allowance.
 _ACTION = 'sales_order_draft'
 
 #: A phone photograph is scaled into this box before a model sees it.
@@ -139,8 +136,8 @@ def _day(value: object) -> date | None:
 def parse_reading(content: str) -> OrderReading:
     """The answer as an order, or ``LlmContractError``.
 
-    A date or a quantity the model garbled is left empty for the person to fill;
-    an answer with no list of lines at all is not an answer.
+    A garbled date or quantity is left empty for the person to fill; an answer with no
+    list of lines is refused.
     """
     data = unwrap_object(read_json(content), known_fields=OrderReading.model_fields)
     if not isinstance(data.get('lines'), list):

@@ -1,8 +1,7 @@
 """Notification copy for this module, one entry per supported language.
 
-A notification row is stored as text and read months later, so the language it
-is written in is the language it keeps — the recipient's ``preferred_language``
-picks the entry at the moment the row is created.
+A notification is stored as text, so it keeps the language of the recipient's
+``preferred_language`` at the moment the row is created.
 """
 
 from __future__ import annotations
@@ -16,10 +15,9 @@ AUTO_DISABLED_TITLE: dict[str, str] = {
     'pt': 'Webhook "{name}" desativado',
 }
 AUTO_DISABLED_CONTENT: dict[str, str] = {
-    # The diagnosis names where the cause lives, with the card's own words —
-    # the last attempt can have died of something no address edit can reach
-    # (an unreadable signing secret among them), so the notice an
-    # administrator reads before the card must not guess either.
+    # The text names where to read the cause and does not guess it: the last attempt can
+    # have failed on something no address edit fixes, such as an unreadable signing
+    # secret.
     'en': (
         'After {failures} deliveries in a row failed, the webhook "{name}" was '
         'switched off. The cause of the last attempt is named in the delivery '

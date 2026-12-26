@@ -1,8 +1,4 @@
-"""Shared Pydantic validators and serializers for Decimal/str coercion.
-
-These helpers are used across schemas (items, stock takes, templates, etc.)
-to avoid copy-pasting the same field_validator / field_serializer bodies.
-"""
+"""Shared Pydantic validators and serializers for Decimal/str coercion."""
 
 import re
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -19,11 +15,8 @@ _SKU_RE = re.compile(r'^[A-Z0-9][A-Z0-9\-_/]{0,49}$')
 def decimal_from_int_float(v: Any) -> Any:
     """Convert int/float to Decimal; pass None, str and a bool through unchanged.
 
-    A bool is an ``int`` to Python but not a number in a JSON body: it is
-    handed back so the field's own type check refuses it.
-
-    Suitable as a Pydantic ``BeforeValidator`` or inline in a
-    ``@field_validator``.
+    A bool is an ``int`` to Python but not a number in a JSON body: the field's own type
+    check refuses it.
     """
     if v is None:
         return v
@@ -32,13 +25,10 @@ def decimal_from_int_float(v: Any) -> Any:
     return v
 
 
-#: The quantity columns' shape — numeric(QUANTITY_MAX_DIGITS, QUANTITY_SCALE)
-#: everywhere a quantity lands in the store. The column, the schemas and the
-#: forms derive their bounds from these constants: the step is what Postgres
-#: would otherwise round to silently and banker's-style, and the ceiling is
-#: the largest value the column can hold — a schema bound (``le=``) on it
-#: answers a twelve-digit quantity with a 422 sentence instead of the driver's
-#: overflow 500.
+#: The shape of every quantity column, numeric(QUANTITY_MAX_DIGITS, QUANTITY_SCALE). The
+#: column, the schemas and the forms derive their bounds from these constants: Postgres
+#: rounds past the step silently, and a schema bound (``le=``) at the ceiling answers
+#: with a 422 instead of the driver's overflow 500.
 QUANTITY_MAX_DIGITS = 12
 QUANTITY_SCALE = 3
 QUANTITY_STEP = Decimal(1).scaleb(-QUANTITY_SCALE)
@@ -46,29 +36,22 @@ QUANTITY_MAX = Decimal(
     f'{"9" * (QUANTITY_MAX_DIGITS - QUANTITY_SCALE)}.{"9" * QUANTITY_SCALE}'
 )
 
-#: ``items.purchase_price`` is numeric(PRICE_MAX_DIGITS, PRICE_SCALE), and so
-#: are the cost layers' ``unit_cost`` and the price a maker types for an
-#: ingredient: the ceiling is the largest value the column can hold. Six
-#: places, because the price is the rate of one stock unit, and for goods kept
-#: in grams or millilitres that is a thousandth of the price people know: 6.99
-#: a kilogram is 0.00699 a gram. Six places hold a price per kilogram to a
-#: thousandth of a grosz or cent; four would hold it to ten groszy.
+#: The shape, numeric(PRICE_MAX_DIGITS, PRICE_SCALE), of ``items.purchase_price``, the
+#: cost layers' ``unit_cost`` and the price a maker types for an ingredient. Six places,
+#: because the price is per stock unit: 6.99 a kilogram is 0.00699 a gram, and four
+#: places would hold a price per kilogram only to ten groszy.
 PRICE_MAX_DIGITS = 14
 PRICE_SCALE = 6
 PRICE_MAX = Decimal(f'{"9" * (PRICE_MAX_DIGITS - PRICE_SCALE)}.{"9" * PRICE_SCALE}')
 
-#: A record's unit price as a request names it: from zero, since nothing costs
-#: less than nothing, up to what the column holds, so that an oversized price is
-#: a 422 naming the field instead of the driver's 500. Never on a field a
-#: response fills from a stored row, which is answered as it is.
+#: A record's unit price as a request names it: past the column's ceiling it is a 422
+#: naming the field instead of the driver's 500. Never on a field a response fills from
+#: a stored row, which is answered as it is.
 UnitPrice = Annotated[Decimal, Field(ge=0, le=PRICE_MAX)]
 
-#: A product's unit weight or volume as a request names it.
-#: ``product_templates.weight_value`` and ``volume_value`` are numeric(14, 6),
-#: so a magnitude from 1e8 up overflows the column: the bound answers it with a
-#: 422 instead of the driver's 500. Below, it stops at zero, since nothing
-#: weighs or holds less than nothing. Never on a field a response fills from a
-#: stored row, which is answered as it is.
+#: A product's unit weight or volume as a request names it. The columns are numeric(14,
+#: 6), so from 1e8 up the bound answers with a 422 instead of the driver's 500. Never on
+#: a field a response fills from a stored row, which is answered as it is.
 ProductMeasure = Annotated[float, Field(ge=0, le=99_999_999)]
 
 #: The orders stock can leave a shelf in — the values
@@ -85,13 +68,12 @@ ShelfLifeDays = Annotated[int, Field(ge=1, le=SHELF_LIFE_MAX_DAYS)]
 def quantize_quantity(v: Any) -> Any:
     """Quantize an incoming quantity to the store's precision (3 dp, HALF_UP).
 
-    Pydantic passes 1.0005 through and Postgres rounds it silently; an
-    explicit quantize at entry makes the stored number the one the client
-    was told about. Use as a Pydantic ``AfterValidator`` on quantity fields.
+    Postgres would round it silently; this way the stored number is the one the client
+    was told about. Use as a Pydantic ``AfterValidator``.
 
-    A value too wide for the decimal context to quantize is past every
-    column: it is returned as it came, for the ceiling of whoever writes it
-    to refuse, rather than raising ``InvalidOperation`` out of validation.
+    A value too wide for the decimal context is returned as it came, for the ceiling of
+    whoever writes it to refuse, instead of raising ``InvalidOperation`` out of
+    validation.
     """
     if v is None:
         return v

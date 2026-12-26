@@ -1,14 +1,11 @@
 """The module's tools, registered in one deterministic order.
 
-`tools/list` answers in registration order; the snapshot test pins it so a
-renamed or reordered tool is a visible contract change, not a surprise for a
-client that cached the catalogue. The read tools come first, then the two
-guarded writes, then the receipts a person approves, so an agent that learned
-an earlier catalogue sees it extended rather than reordered.
+`tools/list` answers in registration order, and the snapshot test pins it: a renamed or
+reordered tool is a contract change for a client that cached the catalogue. A new tool
+goes at the end.
 
-A tool here is its code and its argument types. Its title, its description and
-those of its arguments are texts of the module's catalogs, and the permission
-it needs is checked before it runs: both live in ``_catalogue``.
+A tool here is its code and its argument types. Its title, its descriptions and the
+permission checked before it runs live in ``_catalogue`` and the module's catalogs.
 """
 
 from __future__ import annotations

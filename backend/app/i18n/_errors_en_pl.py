@@ -26,6 +26,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'item_quantity_above_serialized_one': 'This record carries serial number {serial_number}, so it is one unit — its quantity cannot go above 1',
         'item_quantity_raise_in_virtual_location': 'This product stands in {location}, where stock is not counted — move it back to a shelf first, then add to it',
         'counted_quantity_above_ceiling': 'The counted quantity {quantity} is past what the column holds — the largest storable value is {ceiling}',
+        'document_line_quantity_above_ceiling': 'The quantity of {product} is past what can be stored — the largest value is {ceiling}',
         'item_create_failed': 'Failed to create item',
         'item_update_failed': 'Failed to update item',
         'item_delete_failed': 'Failed to delete item',
@@ -100,12 +101,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'reg_link_undelivered_content': 'The email with the registration link could not be delivered to {email}. Pass this link on yourself: {link}',
         'reg_request_rejected_title': 'Access request rejected',
         'reg_request_rejected_content': 'Access for {email} has been rejected by {admin}.',
-        # The scheduled reconciliation warns each admin in the language that
-        # admin reads. A notification row is stored as text and read months
-        # later, so the language it is written in is the language it keeps —
-        # and the sentence names the tabs exactly as the interface does,
-        # because "Stats → Reconciliation" points at no label a Polish reader
-        # can find on the screen it sends them to.
+        # A notification is stored as text and keeps the admin's language it was
+        # written in, so it names the tabs exactly as that interface does.
         'reconciliation_drift_title': 'Stock drift detected',
         'reconciliation_drift_content': (
             'The scheduled stock check found numbers that do not agree — '
@@ -1420,6 +1417,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'item_quantity_above_serialized_one': 'Ten rekord ma numer seryjny {serial_number}, więc jest jedną sztuką — ilość nie może przekroczyć 1',
         'item_quantity_raise_in_virtual_location': 'Ten produkt stoi w miejscu „{location}”, w którym zapas się nie liczy — przenieś go najpierw na półkę, potem dodaj ilość',
         'counted_quantity_above_ceiling': 'Zliczona ilość {quantity} przekracza pojemność kolumny — najwięcej da się zapisać {ceiling}',
+        'document_line_quantity_above_ceiling': 'Ilość produktu „{product}” jest większa, niż da się zapisać — najwięcej {ceiling}',
         'item_create_failed': 'Nie udało się utworzyć produktu',
         'item_update_failed': 'Nie udało się zaktualizować produktu',
         'item_delete_failed': 'Nie udało się usunąć produktu',

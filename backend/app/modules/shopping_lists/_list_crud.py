@@ -1,7 +1,4 @@
-"""ShoppingList CRUD operations.
-
-All create/read/update/delete operations on ShoppingList aggregate.
-"""
+"""ShoppingList CRUD operations."""
 
 from datetime import UTC, datetime
 from uuid import UUID
@@ -62,10 +59,9 @@ async def create_shopping_list(
         created_by=created_by,
     )
     db.add(shopping_list)
-    # Flush-only (caller commits): cross-module callers (e.g. recipes)
-    # compose create + add_items into one atomic operation — an inner
-    # commit here would orphan an empty list when the follow-up writes
-    # fail. Request-scoped callers are committed by get_async_db.
+    # Flush only, the caller commits: cross-module callers (e.g. recipes) compose create
+    # + add_items into one atomic operation, and a commit here would orphan an empty
+    # list when the follow-up writes fail.
     await db.flush()
     await db.refresh(shopping_list)
     return shopping_list
@@ -81,8 +77,8 @@ async def list_shopping_lists(
 ) -> tuple[list[ShoppingList], int]:
     stmt = select(ShoppingList).where(ShoppingList.organization_id == org_id)
     if active_only:
-        # "Active" here means live, not deleted: a completed list is frozen
-        # but still readable, while an archived one left every screen.
+        # "Active" here means not archived: a completed list is frozen but still
+        # readable, while an archived one is off every screen.
         stmt = stmt.where(ShoppingList.status != ShoppingListStatus.ARCHIVED.value)
     if status is not None:
         stmt = stmt.where(ShoppingList.status == status.value)
@@ -147,21 +143,17 @@ async def delete_shopping_list_by_id(
     lang: Language | None,
     user_id: UUID,
 ) -> None:
-    """soft-delete with archive of purchased items.
+    """Soft-delete the list, copying its purchased items to the history first.
 
-    Hard-cascading delete destroyed the only place that recorded
-    `purchased_at` / `purchased_by` / `estimated_price` totals. We now
-    snapshot every purchased item to ``shopping_list_history`` before
-    soft-deleting the list (``status='archived'``, ``archived_at=now``).
+    ``shopping_list_history`` keeps `purchased_at`, `purchased_by` and
+    `estimated_price`; the list becomes ``status='archived'`` with ``archived_at`` set.
 
-    The list does leave every screen, so the organization journal takes a
-    row — ``SOFT_DELETE``, because the row itself stays, archived. See the
-    rule in ``AuditTargetType``: a working note earns an entry for its
-    deletion, not for its edits, and the name goes in the snapshot beside
-    the id.
+    The organization journal takes a ``SOFT_DELETE`` row with the list's name in the
+    snapshot: a working note earns an entry for its deletion, not for its edits (the
+    rule in ``AuditTargetType``).
     """
-    # Load the list with items eagerly so the for-loop below doesn't trigger
-    # lazy IO in async context (MissingGreenlet).
+    # Items loaded eagerly: the loop below would trigger lazy IO in async context
+    # (MissingGreenlet).
     result = await db.execute(
         select(ShoppingList)
         .options(selectinload(ShoppingList.items))
@@ -176,8 +168,7 @@ async def delete_shopping_list_by_id(
         await get_shopping_list_or_404(db, list_id, org_id, lang)
         return  # unreachable — the helper above raises 404
     if shopping_list.status == ShoppingListStatus.ARCHIVED.value:
-        # Already archived — idempotent no-op, and not an act: nothing
-        # changed, so nothing is written down.
+        # Already archived: an idempotent no-op, so nothing goes to the journal.
         return
     org_uuid = org_id if isinstance(org_id, UUID) else UUID(str(org_id))
 
@@ -185,9 +176,8 @@ async def delete_shopping_list_by_id(
 
     shopping_list.status = 'archived'
     shopping_list.archived_at = datetime.now(UTC)
-    # Flushed in the same transaction as the archive above, so a journal
-    # that says the list went away and a list that went away cannot
-    # disagree. The commit below is ours; ``log_action_async`` only flushes.
+    # Flushed in the same transaction as the archive above, so the journal and the list
+    # cannot disagree. The commit below is ours; ``log_action_async`` only flushes.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_uuid,

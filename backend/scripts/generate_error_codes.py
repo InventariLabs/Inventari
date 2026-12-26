@@ -1,27 +1,23 @@
 #!/usr/bin/env python3
 """Generate the refusal-code table of docs/api/ERRORS.md from the catalogue.
 
-A business refusal is raised as ``ServiceRejectionError('<key>')`` (or built
-as ``catalogue_refusal('<key>')`` where it must not be a ``ValueError``, and as
-``catalogue_status_refusal('<key>', <status>)`` at a status other than 400) and answers
-with the upper-cased key in ``detail.code``. The keys a client can meet are
-therefore the first arguments of those raises — a literal, or the literals a
-key chosen at run time is picked from — and their English
-sentences are the catalogue's (``app.i18n``) or, for a key only a module's
-own catalogue holds, that module's ``i18n/en.json`` — one source in each
-case, so the page cannot drift from what the API answers.
+A business refusal is raised as ``ServiceRejectionError('<key>')`` (or as
+``catalogue_refusal('<key>')`` where it must not be a ``ValueError``, or
+``catalogue_status_refusal('<key>', <status>)`` at a status other than 400) and
+answers with the upper-cased key in ``detail.code``. So the keys a client can
+meet are the first arguments of those raises — literals, or the literals a
+run-time key is picked from — with English sentences from the catalogue
+(``app.i18n``) or, for a key only a module holds, its ``i18n/en.json``.
 
-A ``CodedRejectionError`` (the focus-mode and profile-switch refusals) is the
-exception: it keeps the lowercase machine code it was raised with
-(``code='unknown_module'``), and that — not the upper-cased key — is what the
-page lists for it.
+A ``CodedRejectionError`` (focus-mode and profile-switch refusals) instead keeps
+the lowercase code it was raised with (``code='unknown_module'``), and the page
+lists that.
 
-A refusal the global handler builds without a raise (the edit conflict) is not
-in the tree this reader walks; ``_BUILT_OUTSIDE_A_BUILDER`` names it, and the
-page builder adds it to the table beside the keys the raises contribute.
+A refusal built without a raise (the global handler's edit conflict) is named in
+``_BUILT_OUTSIDE_A_BUILDER``.
 
-The table sits between two markers in ``ERRORS.md``; everything around it is
-hand-written. The script prints the whole page with the table refreshed.
+The table sits between two markers in ``ERRORS.md``; the rest is hand-written.
+The script prints the whole page with the table refreshed.
 
 Usage:
     docker compose exec -T backend uv run python scripts/generate_error_codes.py \
@@ -57,12 +53,9 @@ _REFUSAL_BUILDERS = {
     'catalogue_status_refusal',
 }
 
-#: Refusals the application builds without one of the builders above, as
-#: ``(catalogue key, wire code)``. The global handler answers an edit made on a
-#: copy the record has moved past (``app.main``, through
-#: ``app.core.edit_version``) with the catalogue's ``edit_conflict`` key, so the
-#: page lists it like the raises; the page builder adds it beside them and a
-#: regeneration keeps it.
+#: Refusals built without a builder above, as ``(catalogue key, wire code)``: the
+#: global handler answers a stale edit (``app.main``, ``app.core.edit_version``)
+#: with ``edit_conflict``.
 _BUILT_OUTSIDE_A_BUILDER = (('edit_conflict', 'EDIT_CONFLICT'),)
 
 
@@ -155,10 +148,9 @@ class _Keys:
     def sites(self, source: _Source):
         """The calls of *source* whose first argument is a refusal's key.
 
-        A subclass of ``ServiceRejectionError`` with its own ``__init__``
-        takes other arguments; its key is what that ``__init__`` hands to
-        ``super().__init__``. A caught refusal passed on by its ``.key`` was
-        counted where it was raised.
+        For a ``ServiceRejectionError`` subclass with its own ``__init__``, the
+        key is what it hands to ``super().__init__``. A refusal passed on by
+        ``.key`` was counted where raised.
         """
         for node in ast.walk(source.tree):
             if not isinstance(node, ast.Call) or not node.args:
@@ -285,8 +277,7 @@ class _Keys:
                 followed = True
                 keys |= self.of(caller, value, seen)
         if not followed:
-            # No default and no call that passes it: the key comes from
-            # somewhere this reader cannot see, so it stops rather than guess.
+            # No default and no caller passes it: stop rather than guess.
             self.unresolved.append(f'{source.path}:{fn.lineno}')
         return keys
 
@@ -312,9 +303,8 @@ class _Keys:
 def raised_refusals(app_root: Path) -> set[tuple[str, str | None]]:
     """``(catalogue key, wire code)`` of every refusal the backend raises.
 
-    The wire code is ``None`` where it is the upper-cased key — a refusal of
-    ``CodedRejectionError`` answers the lowercase code it was raised with.
-    Exits naming the raises whose key or code it cannot follow to a literal.
+    The wire code is ``None`` where it is the upper-cased key. Exits naming the
+    raises whose key or code it cannot follow to a literal.
     """
     sources = []
     for path in sorted(app_root.rglob('*.py')):
@@ -342,10 +332,8 @@ def raised_refusals(app_root: Path) -> set[tuple[str, str | None]]:
 
 
 def _module_sentence(key: str) -> str | None:
-    """The English sentence a module's own catalogue holds for *key*, if any.
-
-    A module may keep its refusals in its ``i18n/<lang>.json`` instead of the
-    core catalogue; the page asks the module after the core catalogue misses.
+    """The English sentence a module's ``i18n/en.json`` holds for *key*, if any;
+    asked after the core catalogue misses.
     """
     for catalogue in sorted((_BACKEND_DIR / 'app' / 'modules').glob('*/i18n/en.json')):
         try:

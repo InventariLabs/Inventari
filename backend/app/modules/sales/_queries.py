@@ -48,8 +48,7 @@ from .schemas import (
 )
 
 ZERO = Decimal('0')
-#: How many open orders Start reads: an organization with more than this has a
-#: backlog nobody works from one screen.
+#: How many open orders Start reads; nobody works a longer backlog from one screen.
 OPEN_ORDERS_READ = 500
 
 
@@ -105,7 +104,7 @@ async def list_orders(
     after: KeysetCursor | None,
     known_total: int | None,
 ) -> tuple[list[SalesOrder], int]:
-    """A page of orders, newest first, paged by the last row seen."""
+    """A page of orders, newest first."""
 
     total = (
         known_total
@@ -190,8 +189,8 @@ async def _held_by_line(
     orders: Sequence[SalesOrder],
     document_ids: list[UUID],
 ) -> dict[UUID, Decimal]:
-    """What each order line holds: on its documents, or as the line last recorded
-    for an order that has none.
+    """What each order line holds: on its documents, or as last recorded for an order
+    that has none.
     """
 
     rows = await warehouse_api.list_document_lines_async(db, org_id, document_ids)
@@ -219,8 +218,8 @@ async def _orders_with_goods(
     orders: Sequence[SalesOrder],
     held_by_line: dict[UUID, Decimal],
 ) -> set[UUID]:
-    """The waiting orders for which some line finds free goods in its place now:
-    ``available_for`` above zero, asked for all of them at once.
+    """The waiting orders with free goods in their place for some line now:
+    ``available_for`` above zero, for all of them at once.
     """
 
     places: dict[UUID | None, UUID | None] = {}
@@ -273,9 +272,9 @@ async def _orders_with_goods(
 async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
     """What the open orders ask of a person, read from the orders and their WZs now.
 
-    An order with goods reserved is "ready" (its WZ is in the warehouse's work); one with
-    nothing reserved either waits, has its goods arrived, was sent back from approval, or is
-    late with nothing held.
+    An order with goods reserved is "ready" (its WZ is in the warehouse's work); one
+    with nothing reserved waits, has its goods arrived, was sent back from approval, or
+    is late.
     """
 
     orders = list(
@@ -296,7 +295,7 @@ async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
         ).all()
     )
     orders = [o for o in orders if shipping_state(o, today) != 'shipped']
-    # Every order's documents are read at once, then each order picks its own.
+    # Every order's documents are read at once.
     document_ids = [link.document_id for o in orders for link in o.documents]
     states = await warehouse_api.get_document_states_async(db, org_id, document_ids)
     held_by_line = await _held_by_line(db, org_id, orders, document_ids)
@@ -346,7 +345,7 @@ async def open_work(db: AsyncSession, org_id: UUID, today: date) -> list[Work]:
 async def owed_orders(
     db: AsyncSession, org_id: UUID
 ) -> list[tuple[SalesOrder, OrderMoney]]:
-    """Orders something is still owed on, whatever became of them, as of now."""
+    """Orders with something still owed now, whatever their status."""
 
     orders = await db.scalars(
         select(SalesOrder).where(
@@ -359,9 +358,9 @@ async def owed_orders(
 
 
 async def invoice_failures(db: AsyncSession, org_id: UUID) -> list[Work]:
-    """The shipments whose invoice failed for good: nothing moves until a person acts.
+    """The shipments whose invoice failed for good and need a person.
 
-    Kept apart from ``open_work``: an order may be shipped or closed by now, and its
+    Kept apart from ``open_work``: the order may be shipped or closed by now, and its
     failure counts in none of the order counters.
     """
 
@@ -526,8 +525,8 @@ async def partner_sales(
 ) -> tuple[list[OrderRow], Decimal, Decimal, UUID | None]:
     """A customer's latest orders, the month's sales (gross) and what is owed now.
 
-    The sums are in the organization's currency, through the order's rate; they
-    cover every order of the customer, not only the ones the tab lists.
+    The sums are in the organization's currency, through each order's rate, and cover
+    every order of the customer, not only the ones listed.
     """
 
     today = await core_api.organizations.today_async(db, org_id)
@@ -571,7 +570,7 @@ async def list_payments(
     after: KeysetCursor | None,
     known_total: int | None,
 ) -> tuple[list[SalesPayment], int]:
-    """An order's payments, newest first, paged by the last row seen."""
+    """An order's payments, newest first."""
 
     conditions = [
         SalesPayment.organization_id == org_id,

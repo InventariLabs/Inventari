@@ -15,6 +15,8 @@ import { makeStorageSummary } from "@/test/factories/storage";
 import { formatDate } from "@/utils/formatters";
 import { fireEvent } from "@testing-library/react";
 import { toast } from "sonner";
+import { labelsApi } from "@/lib/api/labels";
+import { pauseBeforeScan, scanIntoField } from "@/test/scanner";
 
 const soonDate = new Date(Date.now() + 30 * 86_400_000)
   .toISOString()
@@ -272,6 +274,65 @@ describe("MoveGoodsPage", () => {
       await screen.findByRole("heading", { name: "Moved 2 lines" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Undo move" })).toBeVisible();
+  });
+
+  it("counts one more for a code a reader takes into a line's quantity", async () => {
+    vi.spyOn(labelsApi, "scan").mockResolvedValue({
+      status: "product_stock",
+      label_code: "5901234123457",
+      action: "show_stock_actions",
+      stock_summary: {
+        total_quantity: 20,
+        unit: "pcs",
+        template: { id: "pt-rice", name: "Jasmine Rice" },
+        items: [
+          {
+            id: "rec-1",
+            location: "Shelf A",
+            location_id: "shelf-a",
+            expiry_date: null,
+            quantity: 20,
+          },
+        ],
+      },
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByRole("option", { name: "Shelf A" });
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "From location" }),
+      "shelf-a",
+    );
+    await screen.findByRole("button", { name: "Scan" });
+    const quantity = screen.getByRole<HTMLInputElement>("spinbutton", {
+      name: /^Quantity/,
+    });
+    await user.click(quantity);
+
+    scanIntoField("5901234123457", quantity);
+    await screen.findByText("Jasmine Rice");
+    const counted = screen.getByRole<HTMLInputElement>("spinbutton", {
+      name: /^Quantity/,
+    });
+    expect(counted).toHaveValue(1);
+
+    await user.click(counted);
+    pauseBeforeScan(400);
+    scanIntoField("5901234123457", counted);
+
+    await waitFor(() => expect(counted).toHaveValue(2));
+
+    // The line's note takes several rows, and the reader's code is not one.
+    await user.click(screen.getAllByRole("button", { name: "More fields" })[0]);
+    const note = screen.getByRole<HTMLTextAreaElement>("textbox", {
+      name: "Notes",
+    });
+    await user.type(note, "Torn");
+    pauseBeforeScan(800);
+    scanIntoField("5901234123457", note);
+
+    await waitFor(() => expect(counted).toHaveValue(3));
+    expect(note).toHaveValue("Torn");
   });
 
   it("loads only what is free of reservations and carries each record's batch and date", async () => {

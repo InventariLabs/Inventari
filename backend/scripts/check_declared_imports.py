@@ -1,30 +1,17 @@
 """Fail when a file under ``app/`` imports a package pyproject does not declare.
 
-``cryptography`` encrypts the secrets an organization stores and verifies
-module signatures, and nothing in ``pyproject.toml`` named it: it reached the
-tree as google-auth's transitive requirement, so a reader of the dependency
-list saw no requirement for the library whose absence breaks secret
-decryption and signature verification at import time. The same scan found
-``rich``, ``starlette``, ``markupsafe`` and ``botocore`` imported directly
-while arriving through typer, fastapi, jinja2 and aioboto3. This gate keeps
-the next one from waiting for an audit.
+A package that arrives only transitively (``cryptography`` through google-auth)
+installs fine and can vanish with its parent, so the question is whether a
+*declared* dependency owns each imported top-level name. ``importlib.metadata``
+answers it, so this runs inside the backend environment.
 
-The question it answers is not "is it installed" — a transitive requirement
-installs a package, and always will — but "does a *declared* dependency own
-the top-level package this file imports". So it reads the dependency names
-out of ``pyproject.toml`` and asks the installed environment, through
-``importlib.metadata``, which distribution owns each top-level name. It has
-to run inside the backend environment, where that mapping exists.
+The suite's files under ``app/`` may import anything declared,
+``[project].dependencies`` and the groups. Every other file ships in the image
+(``uv export --frozen --no-dev``) and may import ``[project].dependencies`` only,
+or it fails at start.
 
-The suite's own files live under ``app/`` beside the code they cover, importing
-pytest and pypdf there, so they may import anything the file declares —
-``[project].dependencies`` and the dependency groups. Every other file ships in
-the production image, which is built with ``uv export --frozen --no-dev``: it
-may import ``[project].dependencies`` only, or it fails at start on a package
-the image does not have.
-
-A top-level name that resolves to a file or directory next to ``pyproject.toml``
-(``seed_demo_data``, ``shell``) is a module of this repository, not a package.
+A name that resolves to a file or directory next to ``pyproject.toml``
+(``seed_demo_data``, ``shell``) is a module of this repository.
 """
 
 from __future__ import annotations
@@ -89,11 +76,9 @@ def imported_top_levels(
 ) -> dict[str, list[str]]:
     """Absolute top-level names imported under ``app_dir``, with their files.
 
-    ``tests`` narrows the scan to the suite's files (``True``) or to the files that
-    ship in the image (``False``); ``None`` reads both.
-
-    Relative imports resolve against the importing file and are no dependency
-    of the package; ``app`` and its submodules are the repository's own.
+    ``tests`` narrows the scan to the suite's files (``True``) or those that ship
+    in the image (``False``); ``None`` reads both. Relative imports and ``app``
+    are the repository's own.
     """
     found: dict[str, list[str]] = defaultdict(list)
     for path in sorted(app_dir.rglob('*.py')):
@@ -121,10 +106,8 @@ def undeclared_imports(
 ) -> list[str]:
     """The top-level names nothing declared provides, each with its files.
 
-    ``owners`` maps a top-level name to the normalised names of the
-    distributions that installed it, which is how ``cryptography`` (a
-    requirement of google-auth) is told apart from ``cryptography`` declared
-    on its own: only the declared set makes the intersection non-empty.
+    ``owners`` maps a top-level name to the normalised names of the distributions
+    that installed it.
     """
     problems = []
     for name, files in sorted(imported.items()):

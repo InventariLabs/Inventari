@@ -8,11 +8,9 @@ from app.seed_profiles.base import _StorageTypeData, upsert_storage_types
 
 logger = get_logger(__name__)
 
-#: The food profile's storage types, declared at module level so the
-#: cross-profile literal catalogue can read them without running a seed.
-#: The neutral base schema is shared by all four types: optional fields the
-#: user can opt into, with ``name``, ``quantity`` and ``unit`` always on the
-#: model and never listed here.
+#: Module level, so the cross-profile name catalogue can read it without seeding.
+#: All four types share one schema of optional fields; ``name``, ``quantity`` and
+#: ``unit`` are always on the model and never listed.
 FOOD_HOME_STORAGE_TYPES: list[_StorageTypeData] = [
     {
         'name': 'Freezer',
@@ -90,16 +88,13 @@ def seed_food_storage_types(
 ) -> None:
     """Add food-oriented storage types: FREEZER, FRIDGE, PANTRY, MEDICINE_CABINET.
 
-    All four storage types share an identical, vertical-agnostic `context_schema`.
-    Vertical-specific fields (freeze_date, expiry_date, brand, …) live on
-    Category.field_definitions and are merged at item-form render time. This
-    means a FREEZER and a PANTRY are storage-neutral — only the categories
-    assigned to items inside them differ.
+    All four share one `context_schema`: vertical fields (freeze_date, expiry_date,
+    brand, …) live on Category.field_definitions and are merged into the item form.
 
     Args:
         db: Active SQLAlchemy session.
         organization_id: The organization that owns the seeded rows.
-        insert_only: When True, existing rows are left untouched.
+        insert_only: As in ``seed_neutral_storage_types``.
         commit: When True (default), commits at the end.
     """
     storage_types = FOOD_HOME_STORAGE_TYPES

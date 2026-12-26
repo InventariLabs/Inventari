@@ -17,11 +17,10 @@ _logger = get_logger(__name__)
 def _uploads_path_for_this_host(path: str) -> str:
     """The container's uploads path, moved beside the backend on a host.
 
-    ``/app/uploads`` is where a container mounts its volume. On a host with no
-    ``/app`` — a backend started with ``uv run uvicorn`` — that path is
-    unwritable and the import of ``app.main`` dies, so it is replaced by the
-    directory next to the backend package (``backend/uploads``, which git
-    already ignores). Any other path is the operator's and is left alone.
+    On a host with no ``/app`` (a backend started with ``uv run uvicorn``) the default
+    ``/app/uploads`` is unwritable and the import of ``app.main`` dies, so
+    ``backend/uploads``, which git ignores, takes its place. Any other path is the
+    operator's and is left alone.
     """
     if path == '/app/uploads' and not Path('/app').is_dir():
         return str(Path(__file__).resolve().parent.parent / 'uploads')
@@ -32,18 +31,15 @@ class Settings(BaseSettings):
     # Database
     DATABASE_URL: str = 'postgresql://localhost/inventari'
     PRODUCTS_DATABASE_URL: str | None = None
-    # Used only by entrypoint.sh (via the migration_database_url property) and
-    # by the db CLI commands. Points straight at Postgres so the migration
-    # advisory lock (session-scoped) does not travel through a transaction-mode
-    # pooler, which would hand the lock and the unlock to different server
-    # connections. Falls back to DATABASE_URL.
+    # For migrations (entrypoint.sh, through migration_database_url) and the db CLI
+    # commands. Points straight at Postgres: the migration advisory lock is
+    # session-scoped, and a transaction-mode pooler would hand the lock and the unlock
+    # to different server connections. Falls back to DATABASE_URL.
     MIGRATION_DATABASE_URL: str | None = None
     # Transaction retry for serialization conflicts and deadlocks (SQLSTATE
-    # 40001/40P01) — see app/core/db_retry.py. Total attempts per request
-    # (1 = no retry), the backoff/jitter in milliseconds that keep two
-    # collided requests from meeting again on the same beat, and the body
-    # byte cap above which a request keeps today's behaviour instead of
-    # being buffered for a replay.
+    # 40001/40P01), see app/core/db_retry.py: total attempts per request (1 = no retry),
+    # backoff and jitter in milliseconds, and the body size in bytes above which a
+    # request is not buffered and so not retried.
     DB_RETRY_MAX_ATTEMPTS: int = 3
     DB_RETRY_BACKOFF_MS: int = 10
     DB_RETRY_JITTER_MS: int = 20
@@ -51,22 +47,20 @@ class Settings(BaseSettings):
 
     # Redis
     REDIS_URL: str = 'redis://localhost:6379'
-    # Optional dedicated instance for eviction-critical keys (token
-    # blacklist, rate limiter) with a noeviction policy. Falls back to
-    # REDIS_URL when unset (dev/single-instance deployments).
+    # Optional dedicated instance with a noeviction policy for eviction-critical keys
+    # (token blacklist, rate limiter). Falls back to REDIS_URL.
     REDIS_CRITICAL_URL: str | None = None
     REDIS_STREAM_NAME: str = 'inventari_stream'
     REDIS_TASKS_STREAM_NAME: str = 'inventari_tasks'
-    # Stream hygiene: approximate XADD MAXLEN caps unbounded growth;
-    # pending entries idle longer than CLAIM_IDLE_MS are reclaimed by the
-    # periodic reaper (XAUTOCLAIM).
+    # XADD MAXLEN (approximate) caps the streams' growth; the reaper reclaims pending
+    # entries idle longer than CLAIM_IDLE_MS (XAUTOCLAIM).
     EVENT_STREAM_MAXLEN: int = 100000
     TASK_STREAM_MAXLEN: int = 10000
     STREAM_CLAIM_IDLE_MS: int = 60000
 
-    # How many days finished rows stay in the tables that would otherwise only
-    # grow (app/services/table_retention.py, docs/SCALING.md). Mail outlives
-    # the 97 days an invitation can be listed with how its mail ended.
+    # How many days finished rows stay in the tables that would otherwise only grow
+    # (app/services/table_retention.py, docs/SCALING.md). Mail outlives the 97 days an
+    # invitation can be listed with how its mail ended.
     EVENT_OUTBOX_RETENTION_DAYS: int = Field(7, ge=1)
     EMAIL_JOB_RETENTION_DAYS: int = Field(120, ge=1)
     NOTIFICATION_READ_RETENTION_DAYS: int = Field(90, ge=1)
@@ -78,34 +72,30 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
 
-    # Encryption — per-deployment salt for Fernet key derivation.
-    # REQUIRED in production (>=16 bytes). If unset, a random one is
-    # generated for the session (dev/test only — secrets won't survive
-    # a restart). See crypto_service._get_fernet.
+    # Per-deployment salt for Fernet key derivation, REQUIRED in production (>=16
+    # bytes). If unset, dev/test generates a random one, so secrets do not survive a
+    # restart. See crypto_service._get_fernet.
     FERNET_SALT: str = ''
-    # The key organization secrets are encrypted with. Empty means "use
-    # SECRET_KEY", which ties both jobs to one key — see
-    # crypto_service._get_fernet for why the two jobs are worth separating.
+    # The key organization secrets are encrypted with. Empty means SECRET_KEY, which
+    # ties both jobs to one key; crypto_service._get_fernet says why they are worth
+    # separating.
     ENCRYPTION_KEY: str = ''
-    # The key a rotation moves away from: still read, never written, until
-    # `manage.py secrets reencrypt --apply` has rewritten every stored secret
-    # under the current one. Empty outside a rotation.
+    # The key a rotation moves away from: still read, never written, until `manage.py
+    # secrets reencrypt --apply` has rewritten every stored secret under the current
+    # one. Empty outside a rotation.
     PREVIOUS_ENCRYPTION_KEY: str = ''
-    # Read only so the startup check below can refuse the example
-    # placeholder: the backend connects through DATABASE_URL, but the dev
-    # stack passes DB_PASSWORD and a host run reads it from the root .env.
+    # Read only so the startup check below can refuse the example placeholder; the
+    # backend itself connects through DATABASE_URL.
     DB_PASSWORD: str = ''
     PRODUCTS_DB_PASSWORD: str = ''
 
-    # The model an organization gets when it has bound none (the env fallback
-    # in core/llm/registry.py). LLM_PROVIDER is any provider the AI
-    # Connections screen offers that speaks an LLM protocol; LLM_API_KEY is
-    # its key. OPENROUTER_API_KEY is the name this setting had before the
-    # provider became a choice: still read when LLM_API_KEY is empty, so an
-    # existing .env keeps working (see _llm_key_has_one_name).
-    # LLM_CAPABILITIES says what the model can do, comma-separated: text,
-    # vision. Empty is text,vision for openrouter, as before it existed, and
-    # text alone for any other provider. Checked at start-up below.
+    # The model an organization gets when it has bound none (the env fallback in
+    # core/llm/registry.py). LLM_PROVIDER is any provider the AI Connections screen
+    # offers that speaks an LLM protocol. OPENROUTER_API_KEY is the former name of
+    # LLM_API_KEY, still read when that one is empty (see _llm_key_has_one_name).
+    # LLM_CAPABILITIES says what the model can do, comma-separated: text, vision. Empty
+    # is text,vision for openrouter and text alone for any other provider. Checked at
+    # start-up below.
     LLM_API_KEY: str | None = None
     OPENROUTER_API_KEY: str | None = None
     LLM_PROVIDER: str = 'openrouter'
@@ -114,11 +104,9 @@ class Settings(BaseSettings):
     LLM_CAPABILITIES: str = ''
 
     # Uploads
-    # Hard ceiling enforced before the body is buffered. Per-endpoint limits
-    # (attachments 10MB, equipment 20MB, imports 50MB, vision images 10MB)
-    # still apply on top; this one exists so a backend running without the
-    # reverse proxy — which caps bodies in the Caddyfile — is not a free
-    # memory sink.
+    # Hard ceiling enforced before the body is buffered, for a backend running without
+    # the reverse proxy, which caps bodies in the Caddyfile. Per-endpoint limits
+    # (attachments 10MB, equipment 20MB, imports 50MB, vision images 10MB) apply on top.
     MAX_REQUEST_BODY_SIZE: int = 53477376  # 51MB: 50MB payload + multipart overhead
 
     # File Storage Backend
@@ -136,167 +124,138 @@ class Settings(BaseSettings):
     # Emails (SMTP) - optional, can be set via UI
     SMTP_HOST: str | None = None
     SMTP_PORT: int = 587
-    # 'none' | 'starttls' | 'ssl'. Left unset, the port decides the way it used
-    # to (587 → STARTTLS, 465 → SSL, anything else → plaintext) so existing
-    # installations keep working; set it to stop the port from voting.
+    # 'none' | 'starttls' | 'ssl'. Unset, the port decides: 587 is STARTTLS, 465 is SSL,
+    # anything else plaintext.
     SMTP_ENCRYPTION: str | None = None
     SMTP_USER: str | None = None
     SMTP_PASSWORD: str | None = None
     EMAILS_FROM_EMAIL: str = 'noreply@inventari.app'
     EMAILS_FROM_NAME: str = 'Inventari'
-    # The public URL of the demo's email inbox, when this instance is the
-    # public demo. The demo sends no real mail — Mailpit beside it catches
-    # everything — and the sign-in screen tells visitors where to look. Empty
-    # everywhere else: a normal install sends real mail and has no inbox to
-    # point at.
+    # The public URL of the demo's email inbox, which the sign-in screen points visitors
+    # at: the demo sends no real mail, Mailpit beside it catches everything. Empty on a
+    # normal install.
     DEMO_INBOX_URL: str = ''
-    # Whether this instance is the public demo. Declared, never inferred: a
-    # database named inventari_demo on somebody's laptop is still their
-    # laptop. On a demo the organization's own SMTP settings cannot be saved
-    # and are never used — every message goes through the system SMTP, which
-    # `docker-compose.demo.yml` pins to the Mailpit beside the stack. Read
-    # here rather than by scattered `os.getenv` calls, so the backend and the
-    # mail-sending processes answer from one field.
+    # Whether this instance is the public demo. Declared, never inferred from, say, a
+    # database name. On a demo the organization's own SMTP settings cannot be saved and
+    # are never used: every message goes through the system SMTP, which
+    # `docker-compose.demo.yml` pins to the Mailpit beside the stack. Read it from here,
+    # not `os.getenv`, so the backend and the mail-sending processes agree.
     INVENTARI_DEMO: bool = False
-    # What a demo lets visitors upload between two resets (megabytes): one
-    # file, and everything the instance holds in file storage. Read only when
-    # INVENTARI_DEMO is on; a normal install is bounded by the per-endpoint
-    # limits alone.
+    # What a demo lets visitors upload between two resets, in megabytes: one file, and
+    # everything the instance holds in file storage. Read only when INVENTARI_DEMO is
+    # on.
     DEMO_UPLOAD_FILE_MB: float = 2
     DEMO_UPLOAD_TOTAL_MB: float = 200
-    # On a demo every visitor gets an organization of their own, taken from a
-    # pool the demo-reset service keeps seeded (docs/DEMO.md). These bound what
-    # the clicks can cost the instance: how many sandboxes wait seeded, how
-    # many are handed out between two nightly resets, and how often one
-    # address may ask for one.
+    # On a demo every visitor gets an organization of their own, from a pool the
+    # demo-reset service keeps seeded (docs/DEMO.md): how many wait seeded, how many are
+    # handed out between two nightly resets, and how often one address may ask for one.
     DEMO_SANDBOX_POOL_SIZE: int = 3
     DEMO_SANDBOX_DAILY_CAP: int = 100
     DEMO_SANDBOX_RATE_LIMIT: str = '10/hour'
-    # AI requests each demo organization may make between two resets (the
-    # count is monthly, the organizations live a night). The demo serves AI
-    # from the environment's key, which nothing on screen can bound; the
-    # spending cap at the provider is the other half (docs/DEMO.md).
+    # AI requests each demo organization may make between two resets (the count is
+    # monthly, the organizations live a night). The demo serves AI from the
+    # environment's key, which nothing on screen can bound; the other half is the
+    # spending cap at the provider (docs/DEMO.md).
     DEMO_AI_REQUESTS_MONTHLY: int = 20
 
-    # Who runs this installation and how to reach them, as the public privacy
-    # page states it: a name, and an email address or a URL. Configuration,
-    # never code — the page is the same for every install, and a name written
-    # into it would make every self-hosted copy claim to be somebody else's.
-    # Empty means unset, and the page says so instead of naming anyone.
+    # Who runs this installation and how to reach them (an email address or a URL), as
+    # the public privacy page states it. Never put a name in the code: every self-hosted
+    # copy would claim to be somebody else's. Empty means unset, and the page says so.
     OPERATOR_NAME: str = ''
     OPERATOR_CONTACT: str = ''
 
-    # How many days this installation keeps its server logs. The public privacy
-    # page states it (GDPR art. 13 asks for a storage period), and the operator
-    # sets it to match the host's journald retention (DEPLOYMENT.md, "Keeping
-    # the server's logs"). The default is the documented 30 days; the demo sets
-    # it to 7 to match its nightly pruner.
+    # How many days this installation keeps its server logs, as the public privacy page
+    # states it (GDPR art. 13). It enforces nothing: the operator sets it to match the
+    # host's journald retention (DEPLOYMENT.md, "Keeping the server's logs"). The demo
+    # sets 7, to match its nightly pruner.
     LOG_RETENTION_DAYS: int = 30
 
     # App
     DEBUG: bool = False
     TESTING: bool = False
     SQL_ECHO: bool = False
-    # Lets a browser cookie turn any API call into a failure, so the error state
-    # of a screen can be reached on purpose instead of waited for. Registered
-    # only when DEBUG is also on — see app/main.py and core/qa_fault_injection.py.
+    # Lets a browser cookie turn any API call into a failure, to reach a screen's error
+    # state on purpose. Registered only when DEBUG is also on; see app/main.py and
+    # core/qa_fault_injection.py.
     QA_FAULT_INJECTION: bool = False
-    # Disables the global rate limiter (core/limiter.py) so a load test measures
-    # the app, not the limiter. Refused outside DEBUG/TESTING unless the operator
-    # also sets LOAD_TESTING_ACK_UNSAFE — see the validation below.
+    # Disables the global rate limiter (core/limiter.py) so a load test measures the
+    # app. Refused outside DEBUG/TESTING unless the operator also sets
+    # LOAD_TESTING_ACK_UNSAFE; see the validation below.
     LOAD_TESTING: bool = False
     LOAD_TESTING_ACK_UNSAFE: bool = False
     # See check_testing_mode_is_deliberate: TESTING with DEBUG off is refused
     # unless the operator says the combination is meant.
     TESTING_ACK_UNSAFE: bool = False
-    # Under TESTING the backend still gives the token blacklist its Redis, so a
-    # spent reset link or a signed-out session is refused as it is in a
-    # deployment and a browser spec can see it. The backend test suite turns it
-    # off (conftest.py): it enters the lifespan hundreds of times and installs
-    # its own fake store where a test needs one.
+    # Under TESTING the backend still gives the token blacklist its Redis, so a browser
+    # spec sees a spent reset link or a signed-out session refused. The backend test
+    # suite turns it off (conftest.py): it enters the lifespan hundreds of times and
+    # installs its own fake store where a test needs one.
     TESTING_TOKEN_REVOCATION: bool = True
     STRICT_STARTUP: bool = False
-    # A module whose manifest says ``not_released`` ships in the code but is
-    # hidden and cannot be switched on unless this is true (MODULES_GUIDE.md,
-    # "A module that is not released yet"). Off is the production behaviour;
-    # the development compose file and the test runs turn it on so the module
-    # is built and tested while it waits.
+    # A module whose manifest says ``not_released`` is hidden and cannot be switched on
+    # unless this is true (MODULES_GUIDE.md, "A module that is not released yet"). Off
+    # in production; the development compose file and the test runs turn it on.
     ALLOW_UNRELEASED_MODULES: bool = False
 
     # Logging
     LOG_LEVEL: str = 'INFO'
     LOG_DIR: str = '/app/logs'
 
-    # Rate limiting (slowapi limits syntax). Global backstop applied to every
-    # request bucket — see `app.core.limiter` for how a bucket is derived
-    # (API key > JWT user > client IP). Endpoints needing a tighter or looser
+    # Global backstop per request bucket, in slowapi limits syntax; `app.core.limiter`
+    # derives the bucket (API key > JWT user > client IP). Endpoints needing another
     # value carry their own `@limiter.limit`.
     RATE_LIMIT_PER_IP: str = '200 per minute'
 
-    # Login brute-force guard. Stays tight in production; the local dev stack
-    # overrides it in docker-compose.yml because E2E suites log in per spec
-    # file and would otherwise stall on 429s.
+    # Login brute-force guard. The local dev stack overrides it in docker-compose.yml,
+    # because E2E suites log in per spec file.
     RATE_LIMIT_LOGIN: str = '5 per minute'
 
-    # Token refresh guard. Every SPA boot calls /auth/refresh, so E2E suites
-    # burn through the default quickly (the bucket falls back to client IP,
-    # which every spec in a run shares). Same dev-stack override as login.
+    # Token refresh guard. Every SPA boot calls /auth/refresh and the bucket falls back
+    # to the client IP, so the dev stack overrides this one too.
     RATE_LIMIT_REFRESH: str = '20 per minute'
 
     # Webhooks
     WEBHOOKS_ALLOW_PRIVATE_NETWORKS: bool = False
 
-    # LLM outbound requests (self-hosted Ollama/LM Studio on a private
-    # address needs this on; SaaS deployments leave it off).
+    # LLM outbound requests: a self-hosted Ollama/LM Studio on a private address needs
+    # this on; SaaS deployments leave it off.
     LLM_ALLOW_PRIVATE_NETWORKS: bool = False
 
-    # How long one model call may take. Two defaults, because the two kinds
-    # of provider are not close: a cloud endpoint that has not answered in a
-    # minute is not going to, while a model running on the user's own card
-    # is measured in minutes — a small vision model on a consumer graphics
-    # card can take just over a minute to read one photograph, and a
-    # hard-coded minute turned that into "we could not reach the provider".
-    # Which of the two applies is decided by the connection's provider (see
-    # app.core.llm.timeouts).
+    # How long one model call may take. Two defaults, because a cloud endpoint silent
+    # for a minute is not going to answer, while a small vision model on a consumer
+    # graphics card can take over a minute for one photograph. The connection's provider
+    # decides which applies (app.core.llm.timeouts).
     LLM_REQUEST_TIMEOUT_SECONDS: float = 60.0
     LLM_LOCAL_REQUEST_TIMEOUT_SECONDS: float = 300.0
 
     # Cloud/SaaS settings
     SUPERUSER_EMAIL: str | None = None
 
-    # Where this instance's source code can be had, shown on the About
-    # screen. AGPL-3.0 §13 obliges whoever serves a modified version over a
-    # network to offer its users that version's source: a fork points this
-    # at its own repository.
+    # Where this instance's source code can be had, shown on the About screen. AGPL-3.0
+    # §13 obliges whoever serves a modified version over a network to offer its source,
+    # so a fork points this at its own repository.
     SOURCE_CODE_URL: str = UPSTREAM_SOURCE_CODE_URL
 
-    # Community module signing: trusted Ed25519 public keys the
-    # installer verifies module packages against. Entries separated by
-    # commas or newlines, each ``key_id=<base64 public key>``; an entry
-    # without an id is skipped with a warning. Empty means nothing is
-    # trusted: every package is unsigned, and installing one needs the
-    # explicit --allow-unsigned.
+    # Trusted Ed25519 public keys the installer verifies community module packages
+    # against. Entries separated by commas or newlines, each ``key_id=<base64 public
+    # key>``; an entry without an id is skipped with a warning. Empty means every
+    # package is unsigned, and installing one needs the explicit --allow-unsigned.
     MODULE_SIGNING_PUBLIC_KEYS: str = ''
 
     model_config = SettingsConfigDict(
         env_file=('.env', '../.env'),
         env_file_encoding='utf-8',
         case_sensitive=False,
-        # The root .env is Compose's file too: it carries DB_USER, DB_PASSWORD,
-        # PRODUCTS_DB_* and printer keys that only Compose reads. pydantic
-        # rejects a dotenv key no field names, so on the host the backend died
-        # before serving a request. Environment variables never had that check.
+        # The root .env is Compose's file too and holds keys no field names (DB_USER,
+        # printer keys); pydantic would reject them and a host run would not start.
         extra='ignore',
     )
 
     @model_validator(mode='after')
     def _llm_key_has_one_name(self) -> 'Settings':
-        # Everything reads LLM_API_KEY; the old name only fills it in.
-        # The warning below prints once per process, so one start shows it
-        # several times (entrypoint steps, reloader, each worker). That is the
-        # accepted shape: the other settings warnings here repeat the same way,
-        # and a once-per-host guard would need shared state for a line that
-        # only an operator with both names set ever sees.
+        # Everything reads LLM_API_KEY; the old name only fills it in. The warning
+        # prints once per process, so one start shows it several times, as with the
+        # other settings warnings: a once-per-host guard would need shared state.
         old = self.OPENROUTER_API_KEY
         if old and not self.LLM_API_KEY:
             self.LLM_API_KEY = old
@@ -366,9 +325,8 @@ elif settings.SECRET_KEY in _WEAK_SECRET_KEYS:
         'DEBUG/TESTING mode but must be changed for production.'
     )
 
-# Enforce minimum key length for HS256 (NIST SP 800-107: >= 256-bit / 32 bytes).
-# The blocklist above only rejects known-weak literals; a short but non-blocklisted
-# key (e.g. 'a') would otherwise pass silently in production.
+# Minimum key length for HS256 (NIST SP 800-107: >= 256-bit / 32 bytes). The blocklist
+# above rejects only known-weak literals, not a short key such as 'a'.
 _key_bytes = len(settings.SECRET_KEY.encode('utf-8'))
 if _key_bytes < 32:
     _is_dev = (
@@ -388,18 +346,14 @@ def check_testing_mode_is_deliberate(
 ) -> None:
     """Refuse ``TESTING=true`` on a deployment that is otherwise production.
 
-    TESTING is not a quieter DEBUG. It switches on the password-reset
-    ``_dev_token`` response, which hands a valid reset token back to anyone
-    who names an address that exists; it makes the token blacklist fail open,
-    so a Redis outage stops revoking anything; and it accepts a SECRET_KEY
-    from the known-weak list. Each of those is deliberate for a test run and
-    indefensible for an install serving people, and with ``DEBUG=false`` the
-    deployment looks production-shaped from every other angle — nothing on a
-    dashboard says the three are off.
+    TESTING is not a quieter DEBUG. It returns a valid password-reset token
+    (``_dev_token``) to anyone who names an address that exists, makes the token
+    blacklist fail open, so a Redis outage stops revoking anything, and accepts a
+    SECRET_KEY from the known-weak list. With ``DEBUG=false`` nothing else shows that
+    these are off.
 
-    Acknowledged rather than forbidden, following ``LOAD_TESTING_ACK_UNSAFE``:
-    an E2E stack that wants production-ish settings with the test hooks on is
-    a real case, and it can say so.
+    ``ack_unsafe`` lets it through for an E2E stack that wants production-like settings
+    with the test hooks on.
     """
     if not testing or debug or ack_unsafe:
         return
@@ -426,10 +380,8 @@ _LLM_ENV_CAPABILITIES = ('text', 'vision')
 def llm_env_capabilities(provider: str, capabilities: str) -> frozenset[str]:
     """What the environment's model is declared to do (``LLM_CAPABILITIES``).
 
-    The fallback once claimed for its connection whatever the asking purpose
-    needed, so a text-only model was handed photographs and failed inside the
-    call. A declaration is what the resolver refuses a purpose against, before
-    any call is made.
+    The resolver refuses a purpose against this before any call is made, so a text-only
+    model is not handed photographs.
     """
     declared = frozenset(c.strip() for c in capabilities.split(',') if c.strip())
     if not declared:
@@ -450,9 +402,9 @@ def check_llm_environment(
 ) -> None:
     """Refuse an environment model the fallback could not call as written.
 
-    The env fallback is the one key path that reaches an organization nobody
-    configured — a fresh install, or a demo rebuilt every night — so a mistake
-    here shows as AI missing everywhere, with nothing naming the variable.
+    The env fallback reaches organizations nobody configured (a fresh install, a demo
+    rebuilt every night), so a mistake here would show as AI missing everywhere, with
+    nothing naming the variable.
     """
     from app.core.llm.enums import LlmProvider, protocol_for
 
@@ -490,11 +442,10 @@ check_llm_environment(
 # Production startup validation
 _is_prod = not settings.DEBUG and not settings.TESTING
 
-# LOAD_TESTING switches the global rate limiter off (core/limiter.py). Left on in
-# a real deployment it removes brute-force protection from every endpoint without
-# a single log line, so refuse to start rather than serve traffic unprotected.
-# The one legitimate prod-like use is the load-test stack
-# (docker-compose.loadtest-backend.yml), which opts in explicitly.
+# LOAD_TESTING switches the global rate limiter off (core/limiter.py). In a real
+# deployment that removes brute-force protection from every endpoint without a log line,
+# so refuse to start. The load-test stack (docker-compose.loadtest-backend.yml) opts in
+# explicitly.
 if settings.LOAD_TESTING and _is_prod and not settings.LOAD_TESTING_ACK_UNSAFE:
     raise OperatorError(
         'LOAD_TESTING=true disables the global rate limiter, and DEBUG/TESTING are off. '
@@ -507,12 +458,8 @@ if settings.LOAD_TESTING and _is_prod and not settings.LOAD_TESTING_ACK_UNSAFE:
 def frontend_url_is_deployable(url: str) -> bool:
     """False for a FRONTEND_URL that only makes sense on a developer's machine.
 
-    Every invitation, registration and password-reset mail is built from this
-    value. Left at its default in production it does not fail, it *sends* —
-    links to localhost, to people who cannot open them, and nothing in the
-    logs says why the invitations stopped working. It sat outside the
-    production checklist next to DATABASE_URL and SECRET_KEY, which is the
-    company it belongs in.
+    Every invitation, registration and password-reset mail is built from this value.
+    Left at its default in production it does not fail: it sends links to localhost.
     """
     if not url:
         return False
@@ -523,15 +470,9 @@ def frontend_url_is_deployable(url: str) -> bool:
 def warn_if_frontend_url_is_local() -> bool:
     """Log a warning when a production server builds its links to localhost.
 
-    Called once from the server's startup, not when this module is imported:
-    every ``manage.py`` command and lint run imports the settings, and on a
-    development stack that runs with DEBUG=false (the value the shipped
-    .env.example carries) the line came out at the head of each of them,
-    where it said nothing anyone could act on. The server's log is where an
-    operator looks when the invitations stop arriving.
-
-    Returns whether it warned, so a test can assert on the decision rather
-    than on the log line.
+    Called from the server's startup, not on import: every ``manage.py`` command and
+    lint run imports the settings. Returns whether it warned, so a test can assert on
+    the decision.
     """
     if settings.DEBUG or settings.TESTING:
         return False
@@ -564,9 +505,9 @@ if _is_prod:
             'Set them in environment variables before starting in production mode.'
         )
 
-#: The marker every placeholder in the shipped example files carries
-#: (.env.example, backend/.env.example). Matched anywhere in a value, so a
-#: placeholder password inside a copied DATABASE_URL is caught too.
+#: The marker every placeholder in the shipped example files carries (.env.example,
+#: backend/.env.example). Matched anywhere in a value, so a placeholder password inside
+#: a copied DATABASE_URL is caught too.
 _PLACEHOLDER_MARKERS = ('change-me', 'change_me')
 
 
@@ -588,13 +529,9 @@ if _is_prod and _placeholders:
         '(secrets: openssl rand -hex 32) before starting with DEBUG off.'
     )
 
-# FERNET_SALT — per-deployment salt for Fernet key derivation.
-# Replaces the hardcoded b'inventari-fernet-salt' shared across deployments.
-# In production: must be set to a per-deployment random value (>=16 bytes).
-# In dev/test: auto-generate a random one so the session works without config.
-# The dev value below is long enough to clear the length check, so a
-# copied-over .env would satisfy production without being per-deployment —
-# the same reason SECRET_KEY carries a blocklist.
+# FERNET_SALT must be a per-deployment random value (>=16 bytes) in production; dev/test
+# generates one. The dev value below clears the length check, so a copied .env would
+# pass without being per-deployment: hence the blocklist.
 _WEAK_FERNET_SALTS = frozenset(
     {
         'dev-fernet-salt-please-rotate-1234567890abcdef',

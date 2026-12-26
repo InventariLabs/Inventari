@@ -1,23 +1,11 @@
 """GET /api/v1/stock-moves — the organization's movement ledger.
 
-``StockMove`` is written by every path that changes physical stock, and one
-of those paths is Core's own (``services/items/_stock_quant.py``). The only
-reader is a route Core serves itself, not one the warehouse module registers
-behind ``require_module('warehouse')``, so an organization that runs a
-warehouse without that module can open the ledger it writes to.
+Served from Core, because Core itself writes movements
+(``services/items/_stock_quant.py``): an organization without the warehouse module can
+open its ledger too. One where nothing was ever recorded gets an empty page, not a 404.
 
-The ledger is therefore served from Core. It answers for every organization:
-with rows where there are rows and with an empty page where nothing was
-ever recorded — an empty ledger is an answer, and a 404 would blame the
-caller for a module they never asked for.
-Whether the *interface* offers a way in is a separate question, decided by
-the modules the organization installed.
-
-Nobody comes to a ledger asking for everything, so every question a warehouse
-actually asks is a filter: which product, which place (and everything below
-it), which batch, which document, which person, which week, and which way the
-goods went. Read-only by design: movements are recorded by the services that
-move stock, never posted through the API.
+Read-only by design: movements are recorded by the services that move stock, never
+posted through the API.
 """
 
 from __future__ import annotations
@@ -56,9 +44,8 @@ router = APIRouter()
 
 _DIRECTIONS = f'{DIRECTION_IN}|{DIRECTION_OUT}|{DIRECTION_INTERNAL}'
 
-#: How many rows one sheet may carry. Beyond this the export is refused with
-#: the number, rather than quietly handing back the newest slice — a
-#: truncated ledger that looks complete is worse than no ledger at all.
+#: How many rows one sheet may carry. Beyond this the export is refused with the number:
+#: a truncated ledger that looks complete is worse than none.
 EXPORT_ROW_LIMIT = 50_000
 
 
@@ -137,11 +124,11 @@ async def list_stock_moves(
     org_id = require_org(current_user)
     position = decode_keyset_cursor(cursor) if cursor else None
     served_before = position.offset if position else offset
-    # The first page counts only so far (``LIST_COUNT_CAP``): a month of a
-    # large warehouse's movements took most of the page to count.
+    # The first page counts only so far (``LIST_COUNT_CAP``): counting a month of a
+    # large warehouse's movements would take most of the page's time.
     window = count_window(served_before, limit, LIST_COUNT_CAP)
-    # One row more than asked: whether it exists is the whole of "is there a
-    # next page", and no count has to be right for that to be so.
+    # One row more than asked: whether it exists answers "is there a next page" without
+    # a count.
     rows, total = await core_api.stock_moves.list_rows_for_org_async(
         db,
         org_id,
@@ -164,8 +151,8 @@ async def list_stock_moves(
     total_capped = position.total_capped if position else total > window
     total = min(total, window)
     page = rows[:limit]
-    # The number a person knows each source by, asked once a page of the
-    # module that wrote it. The export prints the reference itself.
+    # The number a person knows each source by, asked once a page of the module that
+    # wrote it. The export prints the reference itself.
     sources = await describe_references_async(
         db, org_id, {(row.reference_type, row.reference_id) for row in page}
     )
@@ -198,10 +185,9 @@ async def list_stock_moves(
 def client_timezone(name: str | None) -> ZoneInfo | None:
     """The clock the person who clicked Export is reading, if they said.
 
-    The screens format timestamps in the browser's zone, so a sheet built in
-    the organization's zone disagrees with the rows the reader just looked
-    at. An unknown or hostile name is not worth an error: the caller falls
-    back to the organization's own clock.
+    The screens format timestamps in the browser's zone, and a sheet in the
+    organization's zone would disagree with them. An unknown name is not worth an error:
+    the caller falls back to the organization's own clock.
     """
     if not name:
         return None
@@ -235,12 +221,10 @@ async def export_stock_moves_xlsx(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     current_user: UserContextDTO = Depends(get_current_user_context),
 ) -> Any:
-    """The same question the list answers, as one spreadsheet.
+    """The movements the list shows for the same filters, as one spreadsheet.
 
-    The person who needs the ledger most — the accountant reconciling a
-    quarter, the auditor sampling movements — will not page through a
-    screen. Every filter the screen offers is accepted here, and the file
-    carries every matching row or none at all.
+    The file carries every matching row or none at all: more than ``EXPORT_ROW_LIMIT``
+    is refused with the count.
     """
     org_id = require_org(current_user)
     filters: dict[str, Any] = {

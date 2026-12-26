@@ -1,10 +1,9 @@
 """The sales module's public API for other modules.
 
-The one door another module uses on a customer's behalf: what the customer may order
-and at what price, an order that waits "from the customer, to confirm" and holds
-nothing until the seller confirms it, and the customer's own orders. Every read is
-of one customer and answers in shapes made for that customer to see: no internal
-note, no name of who confirmed, no cost.
+It acts on a customer's behalf: what the customer may order and at what price, an order
+that waits for the seller and holds nothing until confirmed, and the customer's own
+orders. Reads answer for one customer in shapes that customer may see: no internal note,
+no name of who confirmed, no cost.
 """
 
 from __future__ import annotations
@@ -81,10 +80,10 @@ class SalesApi:
         """Save an order from the customer; it waits for the seller to confirm.
 
         Only the product and the quantity of a line are read: the price is the
-        customer's own, and nothing is reserved and no WZ is made. The same
-        ``key`` (64 characters at most) sent again for this customer answers with
-        the order it wrote. ``language`` is the language the customer ordered in,
-        kept with the order for the mails about it.
+        customer's own. Nothing is reserved and no WZ is made. The same ``key`` (64
+        characters at most) sent again for this customer answers with the order it
+        wrote. ``language``, the one the customer ordered in, is kept for the mails
+        about the order.
         """
 
         order = await _customer.submit_order(
@@ -126,8 +125,8 @@ class SalesApi:
     ) -> SubmittedOrderDTO:
         """The customer takes back an order the seller has not confirmed yet.
 
-        A caller acting for one customer names them: another customer's order is
-        then answered as one that does not exist.
+        With ``partner_id``, another customer's order is answered as one that does not
+        exist.
         """
 
         order = await _workflow.withdraw_order(
@@ -153,8 +152,8 @@ class SalesApi:
     ) -> bytes:
         """The confirmation of this customer's order as a PDF.
 
-        Another customer's order is answered as one that does not exist, and an
-        order the seller has not confirmed is refused.
+        Another customer's order is answered as one that does not exist; an order the
+        seller has not confirmed is refused.
         """
 
         return await _customer.confirmation_pdf(db, org_id, partner_id, order_id, lang)
@@ -203,10 +202,10 @@ class SalesApi:
     ) -> None:
         """Add a block at the end of the order confirmation e-mail.
 
-        Call it at import. ``provider(db, org_id, order, lang)`` answers HTML, or
-        ``None`` for nothing; whatever a person typed is escaped by the provider.
-        It is called only while ``module`` is enabled for the organization, and an
-        error in it is logged and leaves the mail without the block.
+        Call it at import. ``provider(db, org_id, order, lang)`` returns HTML, or
+        ``None`` for nothing, and must escape whatever a person typed. It is called only
+        while ``module`` is enabled for the organization; an error in it is logged and
+        leaves the mail without the block.
         """
 
         register_confirmation_block(module, provider)
@@ -216,8 +215,8 @@ class SalesApi:
     ) -> None:
         """Add a block at the end of the printed order confirmation.
 
-        The provider and the rules are ``register_confirmation_block``'s. An offer,
-        an order not confirmed yet and the packing list never carry it.
+        The rules are ``register_confirmation_block``'s. An offer, an order not
+        confirmed yet and the packing list never carry it.
         """
 
         register_confirmation_print_block(module, provider)

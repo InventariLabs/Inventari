@@ -42,22 +42,18 @@ from app.services.storage_query_service import (
     list_storages_with_counts_async,
 )
 
-#: The places of a module's screens are the location register's rows, read
-#: under the read of the screen that shows them: the warehouse's codes page
-#: lists and names the shelves (``warehouse:read``), and the equipment
-#: register names the place every asset stands in and lets an editor open it
-#: (``equipment:read``). Reading is the whole of what those screens do with
-#: the register, so their module read admits it; every write on these routes
-#: stays with the location register's own keys (``_WRITE`` in the route
-#: table), and a reader still cannot change a shelf.
+#: The places on a module's screens are the location register's rows, so the read of the
+#: screen that shows them admits this one: the warehouse's codes page lists the shelves
+#: (``warehouse:read``), and the equipment register names the place every asset stands
+#: in (``equipment:read``). Every write stays with the location register's own keys
+#: (``_WRITE`` in the route table).
 _READS_LOCATIONS = require_any_permission(
     SystemPermission.STORAGES_READ, 'warehouse:read', 'equipment:read'
 )
 
-#: The reads of the warehouse screens that go past a name: the codes card
-#: asks how the warehouse numbers its shelves and which stickers are stale,
-#: the settings table walks a branch path and lists a shelf's contents. Those
-#: are the warehouse's own work, so only its read joins the register's here.
+#: Reads that go past a location's name: how the warehouse numbers its shelves, which
+#: stickers are stale, a branch path, a shelf's contents. Those are the warehouse's own
+#: work, so only its read joins the register's here.
 _READS_WAREHOUSE_LOCATIONS = require_any_permission(
     SystemPermission.STORAGES_READ, 'warehouse:read'
 )
@@ -177,9 +173,9 @@ async def get_storages(
 ) -> Any:
     """One page of the user's storage locations, with item counts.
 
-    The page is selected, ordered (walk order, then name) and counted from
-    light columns, so a request costs what its page holds however many
-    locations the organization has.
+    Ordered by walk order, then name. The page is selected and counted from light
+    columns, so a request costs what its page holds however many locations the
+    organization has.
     """
     assert current_user.organization_id is not None, 'Organization required'
     claimed_tags = _resolve_claimed_tags(exclude_module_contexts or module_owned_only)
@@ -256,8 +252,8 @@ async def get_storage_tree(
     """Hierarchical tree of the organization's storage locations, whole or one level at a time."""
     org_id = require_org(current_user)
 
-    # Core-internal endpoint: tree building needs ORM parents/children, so it
-    # uses the service directly (the module-facing facade returns DTOs only).
+    # Core-internal endpoint: tree building needs ORM parents/children, so it uses the
+    # service directly (the module-facing facade returns DTOs only).
     locations = await list_for_org_with_filters_async(
         db,
         org_id,
@@ -274,12 +270,10 @@ async def get_storage_tree(
     if parent_id is not None and depth is None:
         depth = 1
 
-    # The counts answer the flag too: a location the filter keeps goes on
-    # holding module records, and counting them put "27" on a storage bar
-    # beside a product list that — asked with the same flag — held none.
-    # A level is counted over what stands below its nodes and nothing else;
-    # near the roots that is still most of the warehouse, and a screen that
-    # prints no number says so with counts=false.
+    # The counts answer the flag too: a location the filter keeps can still hold module
+    # records, which the product list asked with the same flag leaves out. A level is
+    # counted over what stands below its nodes only; near the roots that is still most
+    # of the warehouse, and a screen that prints no number passes counts=false.
     counted = (
         ids_below(locations, parent_id)
         if depth is not None
@@ -327,10 +321,9 @@ async def list_archived_storages(
 ) -> Any:
     """Archived locations — the same module scope as the active tab next to it.
 
-    The pair of tabs describes one population: an archive that lists rows the
-    active tab filters out confirms restores that the active tab can never
-    show. Each row carries its path and archive date: the screen's choice is
-    between locations that may share a name.
+    An archive listing rows the active tab filters out would confirm restores that tab
+    can never show. Each row carries its path and archive date, because locations may
+    share a name.
     """
     org_id = require_org(current_user)
     claimed_tags = _resolve_claimed_tags(exclude_module_contexts)
@@ -418,8 +411,8 @@ async def get_storage_items(
     if not storage:
         raise NotFoundException('storage', lang)
 
-    # A place's products grow with the stock, and with include_inside with the
-    # whole subtree: the page is cut in the database, never from a full list.
+    # A place's products grow with the stock, and with include_inside with the whole
+    # subtree: the page is cut in the database, never from a full list.
     claimed_tags = _resolve_claimed_tags(exclude_module_contexts)
     count_items = (
         core_api.locations.count_items_in_subtree_async
@@ -496,9 +489,8 @@ async def print_storage_label(
             },
         )
     except (OSError, ValueError) as exc:
-        # The global handler logs it and answers 500 with the catalogue's
-        # sentence in the reader's language; a ValueError left to travel on
-        # would be taken for a refusal and answered 400.
+        # Not a ValueError, which would be taken for a refusal and answered 400: the
+        # global handler logs this and answers 500 in the reader's language.
         raise RuntimeError('Storage label could not be rendered') from exc
 
 

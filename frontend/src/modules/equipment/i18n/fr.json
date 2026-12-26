@@ -831,7 +831,7 @@
     "load_failed_desc": "Le serveur n'a pas répondu à la demande pour cette attestation.",
     "cancel": "Annuler",
     "noEmailWarning": "Cette organisation n’envoie pas d’e-mails, personne ne recevra donc la demande. Après le lancement, copiez le lien de chaque personne depuis la page de l’attestation et remettez-le-lui.",
-    "emptyDescription": "Une attestation demande au détenteur d'un actif de confirmer sur une page partagée qu'il le détient toujours — avec une échéance et un rappel à la clé. Commencez par « Nouvelle attestation » ci-dessus : elle crée un brouillon et, au lancement, le détenteur reçoit un lien pour confirmer ou signaler un problème ; là où le courriel manque, le lien se remet en main propre.",
+    "emptyDescription": "Une attestation demande au détenteur d'un actif de confirmer sur une page partagée qu'il le détient toujours — avec une échéance et un rappel à la clé. Commencez par « {{action}} » ci-dessus : elle crée un brouillon et, au lancement, le détenteur reçoit un lien pour confirmer ou signaler un problème ; là où le courriel manque, le lien se remet en main propre.",
     "emptyDescriptionViewer": "Une attestation demande au détenteur d'un actif de confirmer sur une page partagée qu'il le détient toujours — avec une échéance et un rappel à la clé. La créer est réservé aux comptes ayant le droit d'écriture sur cette page ; le détenteur recevra ensuite un lien pour confirmer ou signaler un problème.",
     "reminders": {
       "sent_one": "{{count}} rappel envoyé",

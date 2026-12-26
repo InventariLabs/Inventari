@@ -1,8 +1,8 @@
 """What an order's lines and payments say: its states and what is owed.
 
-Nothing here is stored. Shipping progress is read from the lines' shipped quantities,
-payment from the payment records; the two states are kept apart, and a partial shipment
-never closes an order.
+Nothing here is stored: shipping progress is read from the lines' shipped quantities,
+payment from the payment records. The two are kept apart, and a partial shipment never
+closes an order.
 """
 
 from __future__ import annotations
@@ -84,9 +84,9 @@ def fulfillment_state(
 ) -> str | None:
     """What a stock line's quantities say: waiting, ready or handed over.
 
-    ``available`` is what the planner finds on the shelf for the line's
-    unreserved rest; ``sent_back`` is what a goods issue back in draft names.
-    ``None`` for a fee or a service.
+    ``available`` is what the planner finds on the shelf for the unreserved rest;
+    ``sent_back`` is what a goods issue back in draft names. ``None`` for a fee or a
+    service.
     """
 
     if not line.is_stock:
@@ -135,7 +135,7 @@ class OrderMoney:
     shipped_gross: Decimal
     owed_now: Decimal
     balance_to_return: Decimal
-    #: What one more payment would have to be for the order to read paid.
+    #: What one more payment must be for the order to read paid.
     rest_to_pay: Decimal
     #: More was paid than the order comes to, open or ended.
     overpaid: bool
@@ -152,8 +152,7 @@ def in_organization_currency(
 ) -> Decimal | None:
     """An order's amount in the organization's *currency*, through the order's rate.
 
-    ``None`` for an order in other money that carries no rate: it has no figure in
-    the organization's.
+    ``None`` for an order in other money that carries no rate.
     """
 
     if order.currency in (None, currency):
@@ -213,11 +212,10 @@ def _record_lines(
 def shipped_value(order: SalesOrder) -> Decimal:
     """The gross value shipped, with the services once they are billed.
 
-    Each shipment's invoice record carries what left on it, rounded as an invoice
-    rounds a line: summing those keeps what is owed equal to what the customer was
-    invoiced. Billed services follow the order's current lines, so a fee changed
-    after it was billed is owed at its new value. Returned goods come off at the
-    value of the shipments they came back from.
+    It sums the shipments' invoice records, rounded as an invoice rounds a line, so what
+    is owed equals what was invoiced. Billed services follow the order's current lines,
+    so a fee changed after billing is owed at its new value. Returned goods come off at
+    the value of the shipments they came back from.
     """
 
     total = ZERO
@@ -236,8 +234,8 @@ def shipped_value(order: SalesOrder) -> Decimal:
 def returned_value(order: SalesOrder) -> Decimal:
     """The gross value of the goods that came back, rounded as shipped.
 
-    Returned quantities come off the shipments' invoice lines latest first, and
-    each shipment's share is valued the way its invoice line rounds.
+    Returned quantities come off the shipments' invoice lines, latest first, each share
+    valued the way its invoice line rounds.
     """
 
     shipments = _record_lines(order)
@@ -268,13 +266,10 @@ def returned_value(order: SalesOrder) -> Decimal:
 def order_money(order: SalesOrder) -> OrderMoney:
     """Paid against the whole value, owed now against what shipped.
 
-    An advance before anything shipped is not an overpayment; only an order that is
-    closed or cancelled with more paid than shipped shows a balance to return, and a
-    refund is a negative payment. The payment term counts from the shipment. An
-    ended order is settled against what was delivered, not its whole value.
-
-    Returned goods are neither owed for nor paid towards: what was paid beyond the
-    rest is a balance to return once nothing more is to ship.
+    An advance before anything shipped is not an overpayment: only a closed or cancelled
+    order, or one with returned goods and nothing more to ship, shows a balance to
+    return. An ended order is settled against what was delivered, not its whole value. A
+    refund is a negative payment. The payment term counts from the shipment.
     """
 
     total_net, total_tax, total_gross = line_totals(order.lines)

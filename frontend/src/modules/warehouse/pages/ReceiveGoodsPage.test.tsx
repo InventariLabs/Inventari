@@ -34,8 +34,12 @@ import { serveLocations } from "@/test/serveLocations";
 import { createProductTemplate } from "@/lib/api/productTemplateOptions";
 import ReceiveGoodsPage from "./ReceiveGoodsPage";
 import { gate, settle } from "@/test/time";
-import { scanWithHardwareScanner } from "@/test/scanner";
-import { mockPhoneViewport } from "@/test/viewport";
+import {
+  pauseBeforeScan,
+  scanIntoField,
+  scanWithHardwareScanner,
+} from "@/test/scanner";
+import { mockPhoneViewport, mockWideViewport } from "@/test/viewport";
 
 const state = vi.hoisted(() => ({
   postNew: vi.fn(),
@@ -4391,6 +4395,124 @@ describe("ReceiveGoodsPage", () => {
       ).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: "Receive 1 line" }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe("a barcode reader at the desk", () => {
+    const FLOUR = "4001234567890";
+    const OATS = "4009876543214";
+
+    beforeEach(() => {
+      mockWideViewport();
+      const names: Record<string, string> = {
+        [FLOUR]: "Flour",
+        [OATS]: "Oats",
+      };
+      state.search.mockImplementation(async (code: string) =>
+        names[code]
+          ? [
+              {
+                product_template_id: `tpl-${code}`,
+                item_id: null,
+                name: names[code],
+                sku: null,
+                barcode: code,
+                uom_id: "uom-1",
+                uom_symbol: "pcs",
+              },
+            ]
+          : [],
+      );
+    });
+
+    const scanBox = () =>
+      screen.getByRole("combobox", { name: "Scan or search a product" });
+    const quantityOf = (name: string) =>
+      screen.getByRole("textbox", { name: `How many arrived: ${name}` });
+    let reads = 0;
+    /**
+     * A code typed into whatever has the focus, as the reader types it: each
+     * a pull of the trigger of its own, never a double read of the last.
+     */
+    const read = (code: string) => {
+      reads += 1;
+      pauseBeforeScan(reads * 400);
+      scanIntoField(code, document.activeElement as HTMLInputElement);
+    };
+
+    it("adds or counts a product for every code, whatever field has the focus", async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await waitFor(() => expect(scanBox()).toHaveFocus());
+
+      read(FLOUR);
+      await waitFor(() => expect(quantityOf("Flour")).toHaveFocus());
+      expect(scanBox()).toHaveValue("");
+
+      read(OATS);
+      await waitFor(() => expect(quantityOf("Oats")).toHaveFocus());
+      expect(quantityOf("Flour")).toHaveValue("1");
+
+      read(OATS);
+      await waitFor(() => expect(quantityOf("Oats")).toHaveValue("2"));
+
+      // A typed count stays typed: the next code is not part of it.
+      await user.clear(quantityOf("Flour"));
+      await user.type(quantityOf("Flour"), "12");
+      read(OATS);
+      await waitFor(() => expect(quantityOf("Oats")).toHaveValue("3"));
+      expect(quantityOf("Flour")).toHaveValue("12");
+
+      await user.click(
+        screen.getByRole("button", { name: "Add prices for accounting" }),
+      );
+      const price = screen.getByRole("textbox", { name: "Unit price: Flour" });
+      await user.type(price, "3.50");
+      read(FLOUR);
+      await waitFor(() => expect(quantityOf("Flour")).toHaveValue("13"));
+      expect(price).toHaveValue("3.50");
+
+      const reference = screen.getByLabelText("Supplier's document number");
+      await user.type(reference, "WZ 7");
+      read(FLOUR);
+      await waitFor(() => expect(quantityOf("Flour")).toHaveValue("14"));
+      expect(reference).toHaveValue("WZ 7");
+    });
+
+    it("keeps the order of codes read faster than the catalogue answers", async () => {
+      renderPage();
+      await waitFor(() => expect(scanBox()).toHaveFocus());
+      const answer = state.search.getMockImplementation()!;
+      const slow = gate();
+      state.search.mockImplementation(async (code: string) => {
+        if (code === FLOUR) await slow.promise;
+        return answer(code);
+      });
+
+      scanWithHardwareScanner(FLOUR, document.body);
+      scanWithHardwareScanner(OATS, document.body);
+      await act(async () => slow.open());
+
+      await waitFor(() => expect(quantityOf("Oats")).toHaveFocus());
+      expect(
+        screen.getAllByRole("textbox", { name: /^How many arrived/ }),
+      ).toEqual([quantityOf("Flour"), quantityOf("Oats")]);
+    });
+
+    it("offers a code nobody has in the scan field, wherever it was read", async () => {
+      renderPage();
+      await waitFor(() => expect(scanBox()).toHaveFocus());
+      read(FLOUR);
+      await waitFor(() => expect(quantityOf("Flour")).toHaveFocus());
+
+      read("5909990000001");
+
+      await waitFor(() => expect(scanBox()).toHaveValue("5909990000001"));
+      expect(scanBox()).toHaveFocus();
+      expect(quantityOf("Flour")).toHaveValue("1");
+      expect(
+        await screen.findByTestId("receive-scan-create"),
       ).toBeInTheDocument();
     });
   });

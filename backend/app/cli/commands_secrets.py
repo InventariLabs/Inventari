@@ -1,13 +1,11 @@
 """Stored secrets: rewrite them under the current encryption key.
 
-Every secret an organization saves — the SMTP password, AI connection keys,
-module settings marked ``format: secret``, webhook signing secrets — is sealed
-with a key derived from ``ENCRYPTION_KEY`` (``SECRET_KEY`` on an install that
-never set one) and ``FERNET_SALT``. Changing that key leaves every stored value
-sealed under the old one. The read path keeps opening them while the old key is
-``PREVIOUS_ENCRYPTION_KEY`` or ``SECRET_KEY``; this command rewrites them under
-the current key, after which the old one can be dropped. DEPLOYMENT.md, "Rotating
-the encryption key", has the order of the steps.
+Secrets (SMTP password, AI keys, ``format: secret`` module settings, webhook
+signing secrets) are sealed with a key derived from ``ENCRYPTION_KEY`` (else
+``SECRET_KEY``) and ``FERNET_SALT``. After a key change they stay readable while the
+old key is ``PREVIOUS_ENCRYPTION_KEY`` or ``SECRET_KEY``; this command rewrites
+them so it can be dropped. Order of steps: DEPLOYMENT.md, "Rotating the encryption
+key".
 """
 
 import copy
@@ -27,7 +25,7 @@ secrets_app = typer.Typer(no_args_is_help=True)
 @dataclass
 class ReencryptReport:
     rewritten: int = 0
-    #: Where each value no known key opens sits; those stay stored as they are.
+    #: Where the values no known key opens sit; they stay stored as they are.
     unreadable: list[str] = field(default_factory=list)
 
 
@@ -45,8 +43,7 @@ def _rewrite(
     try:
         new = rewrap(current)
     except (UndecryptableSecretError, PermissionError):
-        # Rewriting it would store an empty secret over one the right key
-        # might still open.
+        # Rewriting could store an empty secret over one the right key still opens.
         report.unreadable.append(where)
         return None
     if new is not None:
@@ -126,8 +123,8 @@ def _column(
 def reencrypt_secrets_impl(db: Session) -> ReencryptReport:
     """Rewrite in *db* every stored secret the current key does not open.
 
-    Commits nothing: the caller commits to apply, or closes the session for a
-    dry run. Idempotent — a value already under the current key is left alone.
+    Commits nothing: the caller commits to apply, or closes the session for a dry
+    run. Idempotent.
     """
     from app.core.module_registry import module_registry
     from app.models.ai_connection import AiConnection

@@ -1,11 +1,8 @@
 """Tables of the rentals module.
 
-A booking is a promise for a window: the borrower, the window, a status and
-lines. A line names one asset, or a model and a count that pickup resolves to
-assets. A block is time an asset cannot be booked (service, repair); the
-buffer rules say how much time around a booking an asset needs to be checked
-and packed. Nothing here stores "late": overdue is read from the window and
-the status.
+A booking is a promise for a window. A line names one asset, or a model and a count that
+pickup resolves to assets. A block is time an asset cannot be booked. Nothing here
+stores "late": overdue is read from the window and the status.
 """
 
 import uuid
@@ -36,10 +33,9 @@ CONDITIONS = ('GOOD', 'DAMAGED', 'NEEDS_REPAIR')
 class RentalKit(CoreModelBase):
     """A named set of assets or models handed out together.
 
-    A kit is a booking convenience, not a second stock register: a booking
-    line that names a kit is stored as one line per member, all carrying the
-    kit's id and name, so availability, pickup and return keep working on
-    units. The code is what a scanner reads to take the whole set at once.
+    Not a second stock register: a booking line that names a kit is stored as one line
+    per member, each carrying the kit's id and name. The code is what a scanner reads to
+    take the whole set at once.
     """
 
     __tablename__ = 'rental_kits'
@@ -123,9 +119,8 @@ class RentalBooking(CoreModelBase):
     )
     status: Mapped[str] = mapped_column(String(20), default='RESERVED')
 
-    # The borrower is one of three: a partner, a user of this organization,
-    # or somebody outside it with a name and an e-mail. The name is kept on
-    # the booking so the row still reads after a partner is removed.
+    # A partner, a user of this organization, or somebody outside it with a name and an
+    # e-mail. The name is kept so the row still reads after a partner is removed.
     borrower_partner_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('partners.id', ondelete='SET NULL'), nullable=True, index=True
     )
@@ -147,14 +142,13 @@ class RentalBooking(CoreModelBase):
         DateTime(timezone=True), nullable=True
     )
 
-    # Reminder markers. The end reminder goes out once per booking; the late
-    # one once per organization-local day, so a long loan is nudged daily
-    # and no run of the worker mails the same morning twice.
+    # The end reminder goes out once per booking, the late one once per
+    # organization-local day.
     end_reminder_sent_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
     late_reminder_sent_on: Mapped[date | None] = mapped_column(Date, nullable=True)
-    # When ``rentals.overdue`` went out: a booking is announced late once.
+    # When ``rentals.overdue`` went out: it is announced once.
     overdue_announced_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -187,9 +181,8 @@ class RentalBooking(CoreModelBase):
 
     @property
     def held_from(self) -> datetime:
-        """When the booking starts holding its units.
-
-        A hand-out made before the window opens takes them from that moment.
+        """When the booking starts holding its units: earlier than its window after an
+        early hand-out.
         """
         if self.picked_up_at is not None:
             return min(self.starts_at, self.picked_up_at)
@@ -224,8 +217,7 @@ class RentalBookingLine(CoreModelBase):
     )
     model: Mapped[str | None] = mapped_column(String(255), nullable=True)
     quantity: Mapped[int] = mapped_column(Integer, default=1)
-    # The kit this line came from, kept after the kit is deleted so the
-    # booking still reads as one set.
+    # The kit this line came from; the name stays after the kit is deleted.
     kit_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('rental_kits.id', ondelete='SET NULL'), nullable=True, index=True
     )
@@ -251,10 +243,9 @@ class RentalBookingLine(CoreModelBase):
 class RentalBookingUnit(CoreModelBase):
     """The specific asset a line is (or was) handed out as.
 
-    A specific line has its unit from the start; a model line gets one per
-    scan at pickup. The equipment assignment the pickup opened is kept here
-    so the return hands back the same hand-out. ``condition`` and
-    ``returned_at`` record what came back.
+    A specific line has its unit from the start; a model line gets one per scan at
+    pickup. The equipment assignment the pickup opened is kept so the return closes that
+    same hand-out.
     """
 
     __tablename__ = 'rental_booking_units'
@@ -337,9 +328,8 @@ class RentalBlock(CoreModelBase):
 class RentalBufferRule(CoreModelBase):
     """Hours an asset needs before and after a booking, per model or category.
 
-    A rule names either a model or a category, never both: the two are two
-    ways to say which assets it covers, and an asset matches the most
-    specific rule that names it.
+    A rule names either a model or a category, never both, and an asset takes the most
+    specific rule that covers it.
     """
 
     __tablename__ = 'rental_buffer_rules'

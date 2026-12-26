@@ -1,5 +1,3 @@
-"""Pydantic schemas for the API Keys module."""
-
 from collections.abc import Mapping
 from datetime import datetime
 from uuid import UUID
@@ -10,11 +8,7 @@ from app.core.contracts import AssistantDTO
 
 
 class ApiKeyCreate(BaseModel):
-    """Create payload.
-
-    A field it does not name is refused with 422 — the single ``scope``
-    string of earlier releases included; send ``scopes`` instead.
-    """
+    """Create payload. A field it does not name is refused with 422."""
 
     # Dropping an unknown field would issue a broader key than was asked for:
     # an old printing-key request would come back as an ordinary key.
@@ -22,21 +16,19 @@ class ApiKeyCreate(BaseModel):
 
     name: str = Field(..., min_length=1, max_length=255)
     expires_at: datetime | None = None
-    #: What the key may do, from the ``grantable`` list of
-    #: ``/api-keys/capabilities``. Left out, the key gets the default: its
-    #: scopes' permissions, or ``default_permissions`` for an ordinary key.
+    #: What the key may do, from the ``grantable`` list of ``/api-keys/capabilities``.
+    #: Left out, the key gets its scopes' permissions, or ``default_permissions`` for an
+    #: ordinary key.
     permissions: list[str] | None = Field(None, max_length=200)
-    #: Leave empty for an ordinary key; name scopes from
-    #: ``/api-keys/capabilities`` to confine the key to the endpoints that
-    #: guard their permissions.
+    #: Leave empty for an ordinary key; scopes from ``/api-keys/capabilities`` confine
+    #: the key to the endpoints that guard their permissions.
     scopes: list[str] = Field(default_factory=list, max_length=20)
 
 
 class ApiKeyResponse(BaseModel):
-    """Listed key — NEVER includes raw key or hash.
+    """Listed key. NEVER includes the raw key or its hash.
 
-    ``permissions`` and ``scopes`` are what the server enforces for this key,
-    read off the same row the authentication path reads.
+    ``permissions`` and ``scopes`` are what the server enforces for this key.
     """
 
     model_config = {'from_attributes': True}
@@ -107,14 +99,12 @@ class ApiKeyScope(BaseModel):
 class ApiKeyCapabilities(BaseModel):
     """What a key issued here may carry, and how to send it.
 
-    Read off the constants and registries the authentication path uses, and
-    off the reader's own permissions, so the screen cannot offer what the
-    server would refuse.
+    Read off the constants and registries the authentication path uses, and the reader's
+    own permissions.
     """
 
-    #: Every permission of every installed module, labelled — what a listed
-    #: key's permissions are read against. A key keeps the permissions of a
-    #: module that is switched off, so the list does not follow the switch.
+    #: Every permission of every installed module, labelled. It includes the modules
+    #: that are switched off, because a key keeps their permissions.
     catalog: list[ApiKeyPermissionOption]
     #: The keys of ``catalog`` the reader may put on a key: what they hold
     #: among the modules switched on here, minus ``withheld_permissions``.
@@ -123,9 +113,8 @@ class ApiKeyCapabilities(BaseModel):
     default_permissions: list[str]
     #: Never on a key, whoever issues it.
     withheld_permissions: list[str]
-    #: Administrative areas stay closed to keys. The doors are permissions:
-    #: ``withheld_permissions`` names the ones that open them and no key
-    #: list can hold them; a key's role is never ``admin``, so the admin
+    #: Administrative areas stay closed to keys: ``withheld_permissions`` names the
+    #: permissions that open them, and a key's role is never ``admin``, so the admin
     #: bypass does not apply to it either.
     admin_areas_blocked: bool
     #: The header a key travels in.

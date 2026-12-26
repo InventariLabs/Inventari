@@ -86,10 +86,8 @@ class WebhooksModule(BaseModule):
                 '[webhooks] TaskScheduler unavailable — retry and cleanup workers disabled.'
             )
 
-        # Run the one-time legacy-key migration once at startup (idempotent:
-        # after the first successful run it is a cheap no-op). It fires per
-        # worker on boot, which is harmless — unlike the previous 1 Hz
-        # scheduled task that looped forever in every worker.
+        # Runs on every worker's boot, which is harmless: after the first successful run
+        # it finds nothing to migrate.
         try:
             import asyncio
 
@@ -142,20 +140,14 @@ class WebhooksModule(BaseModule):
     # ------------------------------------------------------------------
 
     def on_modules_ready(self, context: ModuleContext) -> None:
-        """Subscribe to every subscribable event — once they all exist.
+        """Subscribe to every subscribable event, once they all exist.
 
-        Not in ``on_startup``: that runs in the middle of an alphabetical walk
-        of the modules directory, and a module that sorts after webhooks
-        registers its payloads after this one has started. Taking the catalogue
-        there is a one-shot snapshot of whatever happened to exist at that
-        moment. The API still offers the subscription, because
-        ``valid_event_types()`` is computed per request; the bus has no
-        listener, because the subscription was not; and delivery is silently
-        zero. Here every module has started, so the catalogue is the whole one.
+        Not in ``on_startup``, which runs while the modules are still being walked in
+        alphabetical order: a module that sorts after webhooks registers its payloads
+        later, so the API would offer its events with no listener on the bus.
 
-        Iterating ``SystemEvent`` alone would skip everything modules
-        contribute to the payload registry — a webhook on ``recipe.created``
-        would be accepted by the API and then never fire.
+        ``SystemEvent`` alone lacks what modules contribute to the payload registry: a
+        webhook on ``recipe.created`` would be accepted by the API and never fire.
         """
         self._context = context
         for event in sorted(valid_event_types()):
@@ -175,8 +167,8 @@ class WebhooksModule(BaseModule):
 
             from app.modules.webhooks.webhook_service import dispatch_event
 
-            # The subscriber opens and closes its own sessions; this handler
-            # holds none, so nothing of the caller's rides along.
+            # The subscriber opens and closes its own sessions; nothing of the caller's
+            # rides along.
             try:
                 await dispatch_event(name, payload)
             except Exception:  # failing event emission must never break the main flow

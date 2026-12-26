@@ -10,10 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 BASELINE_PATH = ROOT / 'scripts' / 'vulture-baseline.txt'
 VULTURE_COMMAND = [sys.executable, '-m', 'vulture']
 
-# Findings are keyed by "path: message" (line number stripped) so that
-# editing a file above a finding does not re-flag it as NEW (line-shift
-# churn). Duplicate messages on the same path collapse into one key — the
-# trade-off is acceptable for a dead-code gate.
+# Keyed by "path: message", without the line number, so that an edit above a
+# finding does not make it NEW. Duplicate messages in one file share a key.
 FINDING_RE = re.compile(r'^(.+?\.py):\d+: (.*)$')
 
 
@@ -45,8 +43,7 @@ def _run_vulture() -> tuple[int, set[str]]:
     )
     # vulture exit codes (2.16+): 0 = clean, 3 = dead code found.
     if result.returncode not in (0, 3):
-        # Real vulture failure (bad config, crash) — surface it, do not
-        # silently treat it as "clean".
+        # A real failure (bad config, crash): not "clean".
         print(result.stdout, end='')
         return result.returncode, set()
     return 0, _collect_findings(result.stdout)

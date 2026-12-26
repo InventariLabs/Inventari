@@ -21,11 +21,9 @@ from ._webhook_delivery import (
     _UNREADABLE_SIGNING_VALUE,
 )
 
-#: Names in ``SystemEvent`` and the payload registry that nothing emits:
-#: they stand in the core contract, and a webhook subscribed to one never
-#: fires. The catalogue leaves them out, so the form does not offer them and
-#: the API refuses a new subscription; a row that already names one reads as
-#: a withdrawn subscription, which the form lets the administrator remove.
+#: Names in ``SystemEvent`` and the payload registry that nothing emits. The catalogue
+#: leaves them out, so the API refuses a new subscription; a row that already names one
+#: reads as a withdrawn subscription the administrator can remove.
 NEVER_EMITTED: frozenset[str] = frozenset(
     {'item.transferred', 'item.deactivated', 'item.status_changed'}
 )
@@ -34,19 +32,9 @@ NEVER_EMITTED: frozenset[str] = frozenset(
 def valid_event_types() -> set[str]:
     """Event names a webhook may subscribe to.
 
-    The union of the payload registry — where modules contribute their events,
-    so every ``recipe.*`` name lives there and nowhere else — and
-    ``SystemEvent``. Neither set alone covers what the bus actually emits.
-
-    The eleven aliases that left ``SystemEvent`` before the first release — nine
-    vertical names and the two old neutral-vocabulary spellings — did not
-    narrow what may be subscribed by one live event: the survivors sit in
-    the core payload table, the first half of the union. That is measured,
-    not assumed — see ``test_event_deprecations``.
-
-    Computed per call rather than frozen at import: the registry becomes
-    runtime-populated in the module-events work, and a snapshot taken here
-    would silently stop seeing late registrations.
+    The union of the payload registry, where modules contribute their events, and
+    ``SystemEvent``, less ``NEVER_EMITTED``. Computed per call: a snapshot taken at
+    import would miss later registrations.
     """
     from app.core.public_api import core_api
 
@@ -61,10 +49,9 @@ def valid_event_types() -> set[str]:
 # ---------------------------------------------------------------------------
 
 
-#: The refusals of the URL guard, as the codes the API reports: the tail of
-#: each ``webhook_url_<reason>`` catalogue key. The stored sentence is the
-#: English catalogue text whatever language the request that triggered the
-#: delivery was in, so one set of patterns recognises it.
+#: The refusals of the URL guard, as the codes the API reports: the tail of each
+#: ``webhook_url_<reason>`` catalogue key. The stored sentence is always the English
+#: catalogue text, so one set of patterns recognises it.
 _URL_REFUSAL_REASONS = ('loopback', 'private', 'unresolved', 'rebinding')
 _SLOTS = ('host', 'resolved', 'schemes')
 _SLOT_MARK = re.compile('\x00(\\w+)\x00')
@@ -117,9 +104,8 @@ def url_refusal_code(error_message: str) -> str | None:
 def url_refusal_values(error_message: str) -> dict[str, str]:
     """The host and the resolved address a URL-guard refusal named, if it did.
 
-    Read back from the same match that names the code, so the screen can put
-    them in its own sentence: the stored text is English whatever the language
-    of whoever reads the log.
+    Read back from the stored English text, so the screen can put them in its own
+    sentence.
     """
     found = _url_refusal_match(error_message)
     if not found:
@@ -134,9 +120,8 @@ def url_refusal_values(error_message: str) -> dict[str, str]:
 def failure_cause(status_code: int | None, error_message: str | None) -> str | None:
     """The code of the cause behind a delivery that got no answer, or ``None``.
 
-    A delivery the target answered carries the target's own reply as its
-    error, and that text is never classified: a receiver whose page starts
-    with "Timeout after" is not a timeout of ours.
+    A delivery the target answered carries the target's own reply as its error, which is
+    never classified: a page starting with "Timeout after" is not a timeout of ours.
     """
     if not error_message or status_code is not None:
         return None
@@ -232,24 +217,15 @@ class WebhookEndpointResponse(BaseModel):
     last_triggered_at: datetime | None
     last_status_code: int | None
     consecutive_failures: int
-    #: Set only when the circuit breaker switched the endpoint off. An
-    #: endpoint an administrator paused is inactive with this left null —
-    #: the two are not the same thing to say to whoever reads the list.
+    #: When the circuit breaker switched the endpoint off; null on one an administrator
+    #: paused.
     auto_disabled_at: datetime | None = None
-    #: True when every event this endpoint subscribes to belongs to a module
-    #: that is currently disabled — nothing it listens for can ever fire, yet
-    #: ``is_active`` still reads true and the card looks healthy. Computed per
-    #: response rather than stored: it follows the module switches, so turning
-    #: a module back on clears it with no write. An endpoint that also listens
-    #: to a core event, or to a module still enabled, stays False — it can
-    #: still fire.
+    #: True when every event this endpoint subscribes to belongs to a disabled module:
+    #: nothing it listens for can fire, although ``is_active`` still reads true. Follows
+    #: the module switches on every read.
     events_all_module_disabled: bool = False
-    #: True when at least one subscribed name is missing from the catalogue:
-    #: the row holds it in ``event_types``, yet ``valid_event_types()`` would
-    #: refuse it today, so nothing it names can match an emission. The rows
-    #: are not migrated (the stores carrying them are disposable), so the
-    #: fact is reported instead — a subscription that died with its catalogue
-    #: entry must not be invisible while the card looks healthy.
+    #: True when at least one subscribed name is missing from the catalogue, so it can
+    #: never fire although the endpoint is active.
     events_unknown: bool = False
     #: The consecutive failures at which the circuit breaker switches an
     #: endpoint of this organization off.
@@ -258,9 +234,8 @@ class WebhookEndpointResponse(BaseModel):
     next_retry_at: datetime | None
     #: Events raised while the endpoint was off and still in its history.
     missed_events: int
-    #: Why the last attempt got no answer, as the stored sentence. Null when
-    #: the target answered: its status is ``last_status_code`` and its reply
-    #: belongs to the delivery log.
+    #: Why the last attempt got no answer, as the stored sentence. Null when the target
+    #: answered: its status is ``last_status_code``, its reply is in the delivery log.
     last_error: str | None
     #: The code of that cause, and what it names, filled on every read.
     last_error_cause: str | None = None
@@ -293,8 +268,8 @@ class WebhookDeliveryResponse(BaseModel):
     next_retry_at: datetime | None = None
     created_at: datetime
     last_attempt_at: datetime | None = None
-    #: Why the delivery got no answer, as a code the screen words itself in
-    #: the reader's language; filled from the stored sentence on every read.
+    #: Why the delivery got no answer, as a code the screen words in the reader's
+    #: language; filled from the stored sentence on every read.
     error_cause: str | None = None
     #: The host and the resolved address that cause names, for the sentence.
     error_cause_values: dict[str, str] | None = None
@@ -313,9 +288,8 @@ class AvailableEventResponse(BaseModel):
     description: str
     #: Module that emits this event, or ``None`` for a core event.
     source_module: str | None = None
-    #: Whether that module is enabled here. Events of a disabled module stay
-    #: in the catalog — subscribing before switching a module on is a real
-    #: case — but the form marks them instead of offering them as equals.
+    #: Whether that module is enabled here. Events of a disabled module stay in the
+    #: catalog, marked, because subscribing before switching a module on is allowed.
     available: bool = True
 
 

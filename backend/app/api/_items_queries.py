@@ -53,12 +53,11 @@ from app.services.items.low_stock import claimed_tags_for
 
 router = APIRouter()
 
-#: The equipment register's Archive tab lists the records the module archived
-#: through this Core read (``module_scope=equipment``); the register's own
-#: read admits it, as it admits the module's other reads. The same names bound
-#: the answer: a holder of the module's read reads that module's records and
-#: no other, so an unscoped ask or another module's scope is refused. Restoring
-#: and deleting an archived record keep their Core write keys.
+#: The equipment register's Archive tab lists its archived records through this Core
+#: read (``module_scope=equipment``), so the register's read admits it. The same names
+#: bound the answer: a holder of the module's read reads that module's records only, and
+#: an unscoped ask or another module's scope is refused. Restoring and deleting an
+#: archived record keep the Core write keys.
 _MODULE_READS = ('equipment:read',)
 _READS_ARCHIVED = require_any_permission(SystemPermission.ITEMS_READ, *_MODULE_READS)
 
@@ -120,10 +119,10 @@ async def get_items_aggregates_endpoint(
 ) -> Any:
     """Totals over the whole filtered set, for the list footer.
 
-    Takes the same filters as ``GET /items`` minus pagination and sorting, and
-    runs them through the same query builder — the sums cannot drift from the
-    rows the list shows. Registered on this router because ``/aggregates``
-    must resolve before the CRUD router's ``/{item_id}``.
+    Takes the same filters as ``GET /items`` minus pagination and sorting, and runs them
+    through the same query builder, so the sums match the rows the list shows.
+    Registered on this router because ``/aggregates`` must resolve before the CRUD
+    router's ``/{item_id}``.
     """
     parsed_template_ids = parse_template_ids(template_ids)
 
@@ -133,8 +132,7 @@ async def get_items_aggregates_endpoint(
 
         claimed_tags = get_claimed_context_tags()
 
-    # Same rule as the list: an explicit storage ask is more specific than
-    # the usage default.
+    # As in the list: an explicit location is more specific than the usage default.
     if location_id is not None and location_usage == 'internal':
         location_usage = None
 
@@ -145,16 +143,15 @@ async def get_items_aggregates_endpoint(
         else None
     )
 
-    # Where the value is read from is the organization's choice, not the
-    # request's: the statistics and the stock-as-of report beside this list
-    # decide it the same way, so the three screens name one source.
+    # Where the value is read from is the organization's choice, not the request's; the
+    # statistics and the stock-as-of report decide it the same way.
     org_id = current_user.organization_id
     has_layers = org_id is not None and await org_uses_valuation_layers_async(
         db, org_id
     )
     org_currency = await get_org_currency_async(db, org_id) if org_id else None
-    # The same part the statistics tile adds: what production runs under way
-    # hold, which stands on no shelf the list can show.
+    # As the statistics tile adds: what production runs under way hold, which stands on
+    # no shelf the list can show.
     in_production = (
         float(await work_in_progress_value_async(db, org_id))
         if has_layers and org_id is not None
@@ -164,8 +161,8 @@ async def get_items_aggregates_endpoint(
     totals = await db.run_sync(
         lambda s: get_items_aggregates_service(
             db=s,
-            # Tenancy, and the same one the list gives: without it the
-            # footer would count rows the list leaves out.
+            # Tenancy, as in the list: without it the footer would count rows the list
+            # leaves out.
             user_organization_id=current_user.organization_id,
             location_usage=location_usage,
             include_empty=include_empty,
@@ -187,11 +184,9 @@ async def get_items_aggregates_endpoint(
         )
     )
     answer = asdict(totals)
-    # The sentence beside the sum says the statistics total counts what the
-    # list leaves out. The statistics follow the organization's own setting
-    # (``hidden_module_tags_async``), so where the organization hides module
-    # data the tile leaves the same records out and the two figures agree:
-    # the sentence would be untrue, and it stands down.
+    # This flag puts a sentence beside the sum: the statistics total counts what the
+    # list leaves out. Where the organization hides module data, the statistics leave
+    # the same records out too and the sentence would be untrue.
     if (
         answer['excludes_module_items']
         and org_id is not None
@@ -213,12 +208,9 @@ async def get_attention_counts_endpoint(
 ) -> Any:
     """What needs attention, from one rule shared with the statistics screen.
 
-    Expired and expiring-soon records plus short products — the numbers
-    the statistics overview reports, from the same service function. The
-    dashboard heading and the statistics health card read this one place,
-    so the two cannot disagree. ``exclude_module_contexts`` takes the same
-    records out of the count that it takes out of the item list, so the
-    heading matches the rows the list behind it can open.
+    Expired and expiring-soon records plus short products, from the function the
+    statistics overview uses. ``exclude_module_contexts`` leaves out the records the
+    item list leaves out with the same flag.
     """
     counts = await get_health_counts_async(
         db, org_id, exclude_module_contexts=exclude_module_contexts
@@ -294,11 +286,11 @@ async def get_archived_items(
 
     position = decode_keyset_cursor(cursor) if cursor else None
     served_before = position.offset if position else offset
-    # The first page counts only so far (``LIST_COUNT_CAP``), as the journals
-    # do: nothing deletes an archived record, so the archive only grows.
+    # The first page counts only so far (``LIST_COUNT_CAP``), as the journals do: the
+    # archive only grows.
     window = count_window(served_before, limit, LIST_COUNT_CAP)
-    # One row more than asked: whether it exists is the whole of "is there a
-    # next page", and no count has to be right for that to be so.
+    # One row more than asked: whether it exists answers "is there a next page" without
+    # a count.
     rows, total = await get_archived_items_async(
         db,
         user_storage_ids,

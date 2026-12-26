@@ -1,11 +1,10 @@
 """The invoice record: what a shipment makes ready to invoice, and what became of it.
 
-Inventari issues no invoice; the person's invoicing program does. A record is written for
-each completed WZ of an order, from the order's own lines and prices (never from the WZ,
-whose lines lack the services), with only the shipped quantities read from the WZ. It is
-frozen once written. It leaves as a copy, CSV or JSON, or through the
-``sales.invoice_ready`` event and the API, and every route reports back through
-``report_outcome``.
+Inventari issues no invoice; the person's invoicing program does. Each completed WZ of
+an order gets a record, frozen once written, from the order's own lines and prices; only
+the shipped quantities come from the WZ, whose lines lack the services. The record
+leaves as a copy, CSV or JSON, through the ``sales.invoice_ready`` event or the API, and
+every route reports back through ``report_outcome``.
 """
 
 from __future__ import annotations
@@ -233,8 +232,8 @@ async def _write(
 ) -> None:
     """Freeze one record and announce it.
 
-    A number typed on the order before its first record was made means the person has
-    already invoiced it, so that record is born settled and is not announced.
+    A number typed on the order before its first record means the person has already
+    invoiced it: that record is born settled and is not announced.
     """
 
     org_id = order.organization_id
@@ -282,8 +281,8 @@ async def write_shipment_records(
 ) -> None:
     """A record for every completed WZ of the order that has none yet.
 
-    Called under the order's lock with the lines of the order's WZs. The services
-    not billed yet go with the first record written after they were added.
+    Called under the order's lock with the lines of its WZs. Services not billed yet go
+    with the first record written after they were added.
     """
 
     records = await order_records(db, order)
@@ -465,7 +464,7 @@ async def load_record(
 
 
 def _still_to_invoice() -> ColumnElement[bool]:
-    """Ready, or failed in a way the program said another try may get past."""
+    """Ready, or failed with a retry that may help."""
 
     return or_(
         SalesInvoiceRecord.state == 'ready',
@@ -526,7 +525,7 @@ async def list_to_invoice(
 async def failed_records(
     db: AsyncSession, org_id: UUID, limit: int
 ) -> list[SalesInvoiceRecord]:
-    """The failures that wait for a person: another try will not get past them."""
+    """The failures no retry will fix, which wait for a person."""
 
     rows = await db.scalars(
         select(SalesInvoiceRecord)
@@ -584,9 +583,8 @@ async def report_outcome(
 ) -> tuple[SalesInvoiceRecord, bool]:
     """Take one report; the record and whether it changed anything.
 
-    A repeated report changes nothing. A record that carries a number takes no other
-    report until it is reopened, so a replayed or a second run cannot replace it, and
-    a tool that asks to send it again is told it was invoiced.
+    A repeated report changes nothing. A record that carries a number refuses any other
+    report until it is reopened, so a replayed or second run cannot replace the number.
     """
 
     answer = _answer(data)

@@ -1,8 +1,8 @@
 """A customer's minimum remaining shelf life: which records may go to them.
 
-The share is the customer's, the life is the product card's (``shelf_life_days``): a
-record qualifies when at least that share of the life is still ahead of it on the day the
-goods ship. A product with no shelf life on its card asks nothing of its records.
+A record qualifies when at least the customer's share of the product card's
+``shelf_life_days`` is still ahead of it on the day the goods ship. A product with no
+shelf life on its card asks nothing.
 """
 
 from __future__ import annotations
@@ -77,8 +77,7 @@ async def expires_from(
 ) -> date | None:
     """The earliest expiry date a record may have for this customer, or ``None``.
 
-    ``shipping_on`` is the day the goods are wanted; a day that has passed, or none,
-    means today.
+    ``shipping_on`` is the day the goods are wanted; none, or a past day, means today.
     """
 
     asked = (partner_id, template_id, shipping_on)

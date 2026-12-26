@@ -1,16 +1,8 @@
 """GET/POST /api/v1/roles + permission update + assignment.
 
-Admin-only (SYSTEM_CONFIG_WRITE).
-Org-scoped: a request can only see/mutate roles belonging to the
-caller's organisation. System roles (organization_id IS NULL) are
-read-only at the router layer -- their mutation belongs to a
-deployment-level admin tool, not the in-app settings panel.
-
-The ``require_permission(SystemPermission.SYSTEM_CONFIG_WRITE)`` guard
-is applied per-endpoint because FastAPI does not allow parameter-less
-dependency functions like ``require_permission(...)`` on a router's
-``dependencies=[...]`` list at the time of writing (we use the same
-pattern as ``_items_crud.py``).
+Admin-only: each write names SYSTEM_CONFIG_WRITE itself. Org-scoped: a request can only
+see/mutate roles belonging to the caller's organisation. System roles (organization_id
+IS NULL) are read-only here.
 """
 
 from __future__ import annotations
@@ -69,9 +61,8 @@ async def _role_snapshot(
 ) -> dict[str, Any]:
     """What a journal entry says a role was: its name and what it carried.
 
-    Falls back to the id alone if the role is not this organization's — the
-    act is refused a line later by the service, and a journal helper is not
-    the place to decide that.
+    Falls back to the id alone if the role is not this organization's: the service
+    refuses the act right after.
     """
     for role in await core_api.roles.list_for_org_async(db, org_id):
         if role.id == role_id:
@@ -91,11 +82,9 @@ async def _journal(
 ) -> None:
     """Record an act on the role catalogue in the organization's journal.
 
-    `system:config:write` lets its holder write the catalogue and then assign
-    themselves what they wrote; `docs/subsystems/ROLES.md` decides not to
-    refuse that, and rests the decision on the act leaving a record. It used
-    to leave one on stdout — nothing a reader of the organization's journal
-    could ever see.
+    `system:config:write` lets its holder write the catalogue and then assign themselves
+    what they wrote. `docs/subsystems/ROLES.md` decides not to refuse that, on the
+    condition that the act leaves a record here.
     """
     await core_api.audit_log.log_action_async(
         db,
@@ -140,17 +129,13 @@ async def permission_catalog(
 ) -> dict[str, object]:
     """Every permission a role may be granted, grouped for the RBAC matrix.
 
-    Open to a holder of ``admin:access`` as well as of ``system:config:write``:
-    the audit log, which that grant admits, names a key's permissions from this
-    list, and a list of labels grants nothing.
+    System permissions plus the ones declared by the modules the caller's organization
+    has enabled: a grant for a module it does not run would never take effect. A module
+    permission missing here cannot be granted to anyone.
 
-    System permissions plus the ones declared by modules the caller's
-    organization has enabled. The role editor needs this: a module permission
-    that is never offered here cannot be granted, so the guard on the endpoint
-    would reject everyone forever.
-
-    Scoping to enabled modules is deliberate — a matrix column for a module the
-    org does not run is a grant that can never take effect.
+    Open to a holder of ``admin:access`` as well as of ``system:config:write``: the
+    audit log, which that grant admits, names a key's permissions from this list, and a
+    list of labels grants nothing.
     """
     from app.api.modules import _resolve_modules
     from app.core._registry_class import module_registry
@@ -271,16 +256,14 @@ async def delete_role(
 ) -> None:
     """Delete a role nobody holds.
 
-    Refuses while somebody still does, and says how many. The association rows
-    cascade, so a permissive delete would succeed quietly and drop each holder
-    back to the level their ``User.role`` names — a promotion, for a role that
-    narrowed access, that nothing afterwards would show.
+    Answers 409 ``ROLE_IN_USE`` with ``member_count`` while somebody still holds it. The
+    association rows cascade, so a permissive delete would silently drop each holder
+    back to the level their ``User.role`` names, a promotion for a role that narrowed
+    access.
     """
     org_id = require_org(current_user)
     try:
-        # Read before the delete: the row is gone by the time the entry is
-        # written, and an entry naming eight characters of a dead id is not a
-        # record of anything.
+        # Read before the delete: the row is gone by the time the entry is written.
         doomed = await _role_snapshot(db, org_id, role_id)
         await core_api.roles.delete_async(db, organization_id=org_id, role_id=role_id)
     except RoleInUseError as exc:

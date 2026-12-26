@@ -1,8 +1,5 @@
-"""
-Purchase pattern analysis service.
-
-Analyzes recurring purchases, seasonal trends, price volatility,
-and identifies bulk purchase opportunities.
+"""Purchase pattern analysis: recurring purchases, seasonal trends, price volatility and
+bulk purchase opportunities.
 """
 
 # architecture: allow_direct_db_access
@@ -49,9 +46,9 @@ async def _batch_assess_volatility(
 ) -> dict[str, str]:
     """Batch-load prices for all products and compute volatility in one query.
 
-    *purchase_filters* are the conditions the purchase count reads its records
-    by, so the price spread is measured over the purchases that were counted —
-    including a record bought before the window and topped up inside it.
+    *purchase_filters* are the conditions the purchase count uses, so the spread is
+    measured over the purchases that were counted, including a record bought before the
+    window and topped up inside it.
     """
     if not product_names:
         return {}
@@ -97,9 +94,8 @@ async def _batch_assess_volatility(
 def most_recurring(products: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The ten products bought most often; equal ones in the order of their names.
 
-    The rows come out of a ``GROUP BY`` in no order of their own, so a
-    ranking by the count alone left a tie at the tenth place to the order the
-    database returned them in.
+    Without the names, a tie at the tenth place would fall to the order the database
+    returned the rows in.
     """
     return sorted(
         products,
@@ -116,8 +112,8 @@ async def get_purchase_patterns_async(
 ) -> dict[str, Any]:
     date_from = await org_window_start_async(db, organization_id, 180)
 
-    # A vertical module's records and places stay out with it, unless the
-    # organization shows module data.
+    # A vertical module's records and places stay out unless the organization shows
+    # module data.
     hidden = await hidden_module_tags_async(db, organization_id)
     org_currency = await db.scalar(
         select(Organization.currency).where(Organization.id == organization_id)
@@ -134,9 +130,9 @@ async def get_purchase_patterns_async(
         ),
     ]
 
-    # A record born in the window is a purchase only when its birth was one;
-    # a receipt that topped up a record already standing is a purchase of its
-    # own, whenever that record was born.
+    # A record born in the window is a purchase only when its birth was one; a receipt
+    # that topped up a standing record is a purchase of its own, whenever that record
+    # was born.
     bought_in_window = and_(
         Item.created_at >= date_from, born_as_a_purchase(organization_id)
     )
@@ -144,9 +140,9 @@ async def get_purchase_patterns_async(
     bought = case(
         (bought_in_window, quantity_born_with(organization_id)), else_=0
     ) + func.coalesce(added.c.quantity, 0)
-    # A birth is worth the record's price; a delivery added onto it is worth
-    # what that delivery cost, which the receipt layer holds — see
-    # ``purchases_onto_standing_records``.
+    # A birth is worth the record's price; a delivery added onto it is worth what that
+    # delivery cost, which the receipt layer holds
+    # (``purchases_onto_standing_records``).
     born_value = case(
         (
             bought_in_window,
@@ -187,8 +183,7 @@ async def get_purchase_patterns_async(
         )
     ).all()
 
-    # The deliveries that topped up records already standing: each is a
-    # purchase of its own, with its own date, but the quantity above is
+    # Each top-up is a purchase of its own, with its own date; the quantity above is
     # already summed per record.
     top_ups = purchases_onto_standing_records(organization_id, date_from, org_currency)
     top_up_rows = (

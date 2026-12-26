@@ -1,8 +1,4 @@
-"""Business logic for shopping list operations.
-
-This module is a facade re-exporting the implementation from sub-modules.
-Public API is preserved; existing import paths keep working.
-"""
+"""Shopping list operations: a facade re-exporting the sub-modules."""
 
 from ._helpers import (
     get_shopping_list_item_or_404,

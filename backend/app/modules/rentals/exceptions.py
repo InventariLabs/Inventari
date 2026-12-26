@@ -11,8 +11,8 @@ from pydantic import BaseModel
 class RentalConflictError(ValueError):
     """A 409 with structured details: what is in the way, and where to go.
 
-    Routers catch it and answer ``ConflictException``; services raise it the
-    way they raise ``ValueError``, so no HTTP type enters the service layer.
+    Services raise it, routers turn it into ``ConflictException``, so no HTTP type
+    enters the service layer.
     """
 
     def __init__(
@@ -31,5 +31,4 @@ class RentalConflictError(ValueError):
 
 
 def payload(rows: Iterable[BaseModel]) -> list[dict[str, Any]]:
-    """The rows of a refusal's ``details``, as the client reads them."""
     return [row.model_dump(mode='json') for row in rows]

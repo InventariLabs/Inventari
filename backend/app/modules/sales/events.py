@@ -1,7 +1,7 @@
 """Domain events published by the sales module.
 
-Cross-module subscribers use the plain string values: an event name is a contract,
-another module's code is not.
+Other modules subscribe by the plain string values: the event name is the contract, not
+this code.
 """
 
 from enum import StrEnum

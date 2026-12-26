@@ -6,8 +6,6 @@ from pydantic import BaseModel, ConfigDict
 
 
 class ItemHistorySchema(BaseModel):
-    """Schema for item history entry"""
-
     id: UUID
     item_id: UUID
     organization_id: UUID | None

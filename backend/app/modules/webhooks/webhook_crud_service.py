@@ -1,8 +1,4 @@
-"""CRUD operations for webhook endpoints.
-
-All DB write logic is isolated here so the router stays thin
-(HTTP concerns only: deps, status codes, response_model).
-"""
+"""CRUD operations for webhook endpoints."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -77,8 +73,8 @@ async def delivery_states_async(
         .tuples()
         .all()
     )
-    # The newest attempt of each endpoint; a status code there means the target
-    # answered, and then there is no cause of our own to tell.
+    # The newest attempt of each endpoint. With a status code the target answered, and
+    # there is no cause of our own to tell.
     errors = {
         endpoint_id: error
         for endpoint_id, status_code, error in (
@@ -207,15 +203,12 @@ async def update_endpoint_async(
     if name is not None:
         endpoint.name = name
     if url is not None:
-        # Reset consecutive_failures when URL changes
         if url != str(endpoint.url):
             endpoint.consecutive_failures = 0
             endpoint.auto_disabled_at = None
         endpoint.url = url
-    # secret semantics:
-    #   secret is None                  -> no change
-    #   secret == CLEAR_SECRET_SENTINEL -> clear existing secret
-    #   any other non-None string       -> replace with this (already encrypted) value
+    # None leaves the secret alone, CLEAR_SECRET_SENTINEL clears it, any other string
+    # (already encrypted) replaces it.
     if secret == CLEAR_SECRET_SENTINEL:
         endpoint.secret = None
     elif secret is not None:
@@ -231,16 +224,14 @@ async def update_endpoint_async(
     if timeout_seconds is not None:
         endpoint.timeout_seconds = timeout_seconds
     if is_active is not None:
-        # The edit form sends is_active on every save. Only a value that
-        # moves is somebody's decision, ending the breaker as the reason
-        # this endpoint is on or off; the same value echoed back must not
-        # erase the cut-off the breaker's once-only journal entry rests on.
+        # The edit form sends is_active on every save. Only a value that moves is a
+        # decision and ends the breaker's mark; the same value echoed back must not
+        # erase it.
         if is_active != endpoint.is_active:
             endpoint.auto_disabled_at = None
             if is_active:
-                # Switched back on is a fresh start, as the reactivate route
-                # gives one: the count that tripped the breaker, kept, cut the
-                # channel off again at the next single failure.
+                # A fresh start, as in the reactivate route: with the count kept, the
+                # next single failure would cut the channel off again.
                 endpoint.consecutive_failures = 0
         endpoint.is_active = is_active
 

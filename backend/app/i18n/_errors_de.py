@@ -25,6 +25,7 @@ ERRORS_DE: ErrorMessages = {
     'item_quantity_above_serialized_one': 'Dieser Datensatz trägt die Seriennummer {serial_number} und ist daher eine Einheit — die Menge kann nicht über 1 steigen',
     'item_quantity_raise_in_virtual_location': 'Dieses Produkt steht in {location}, wo der Bestand nicht gezählt wird — erst zurück in ein Regal verschieben, dann die Menge erhöhen',
     'counted_quantity_above_ceiling': 'Die gezählte Menge {quantity} übersteigt die Kapazität der Spalte — der größte speicherbare Wert ist {ceiling}',
+    'document_line_quantity_above_ceiling': 'Die Menge von „{product}“ ist größer, als sich speichern lässt — der größte Wert ist {ceiling}',
     'unknown_bulk_action': 'Unbekannte Sammelaktion: {action}',
     'item_unit_change_blocked_by_stock': 'Dieser Datensatz führt {quantity} {current_unit}. Die Einheit auf {new_unit} zu ändern würde diese Zahl nur neu beschriften, ohne den Bestand im Regal zu ändern. Verbrauchen oder abschreiben Sie ihn zuerst, oder legen Sie einen eigenen Datensatz in der neuen Einheit an.',
     'item_unit_differs_from_template_confirmation_required': '{product} wird in {template_unit} geführt, und diese Menge ist in {chosen_unit} angegeben. Beim Speichern wird sie in {template_unit} umgerechnet — bestätigen Sie also, dass {chosen_unit} gemeint war, oder geben Sie die Menge in {template_unit} ein.',

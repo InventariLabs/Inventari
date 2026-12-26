@@ -1,6 +1,10 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/Input";
+import {
+  SCANNER_INPUT_ATTRIBUTE,
+  SCANNER_KEEP_ATTRIBUTE,
+} from "@/hooks/useScannerInput";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { DOCUMENT_HELD_CODES } from "@/modules/warehouse/discrepancyCodes";
@@ -48,6 +52,7 @@ export function ReceiveLineHeld({ line, canWrite, refused, onUpdate }: Props) {
         wrapperClassName="w-56"
         className="text-right tabular-nums"
         suffix={unitLabel(t, line.uomSymbol)}
+        {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}
       />
       <NativeSelect
         label={t("receive.heldWhy")}
@@ -59,6 +64,7 @@ export function ReceiveLineHeld({ line, canWrite, refused, onUpdate }: Props) {
           })
         }
         wrapperClassName="w-56"
+        {...{ [SCANNER_INPUT_ATTRIBUTE]: "" }}
       >
         {DOCUMENT_HELD_CODES.map((code) => (
           <option key={code} value={code}>

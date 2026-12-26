@@ -1,10 +1,10 @@
 """Sales and margin over a period, from what left the warehouse and what it had cost.
 
-A shipment counts on the day its WZ was completed, at the order's own net price, in the
-organization's currency through the order's rate. Its cost is the one the dispatch posted
-from the layers it took (``core_api.valuation.get_document_line_costs_async``). Goods whose
-cost nobody knows, or is in other money, count in sales and not in the margin, and are shown
-apart; services and fees count in sales only, so a delivery fee never raises the margin.
+A shipment counts on the day its WZ was completed, at the order's net price, in the
+organization's currency through the order's rate. Its cost is the one the dispatch
+posted from the layers it took (``core_api.valuation.get_document_line_costs_async``).
+Goods whose cost is unknown, or in other money, count in sales but not in the margin,
+and are shown apart; services and fees count in sales only.
 """
 
 from __future__ import annotations
@@ -83,7 +83,7 @@ def _returned_cost(
     costs: dict[UUID, DocumentLineCostDTO],
     currency: str | None,
 ) -> Decimal | None:
-    """The share of what the dispatched line had cost that came back with this row."""
+    """The share of the dispatched line's cost that came back with this row."""
 
     assert row.returns_line_id is not None
     left = shipped.get(row.returns_line_id)
@@ -100,9 +100,9 @@ def _goods_sales(
     zone: tzinfo,
     currency: str | None,
 ) -> list[Sale]:
-    """The order's rows added up per line, day, direction and whether the cost is known.
+    """The order's rows summed per line, day, direction and whether the cost is known.
 
-    A return counts against the day its goods came back, with the cost they left at.
+    A return counts on the day its goods came back, at the cost they left at.
     """
 
     lines = {str(line.id): line for line in order.lines}
@@ -225,7 +225,7 @@ async def sales_in_period(
 
 @dataclass
 class _Sum:
-    """What a set of sales adds up to; the margin is over goods of known cost only."""
+    """Totals of a set of sales; the margin is over goods of known cost only."""
 
     sales: Decimal = ZERO
     services: Decimal = ZERO

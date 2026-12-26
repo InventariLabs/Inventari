@@ -1,14 +1,8 @@
 """Translation of built-in pydantic validation errors.
 
-FastAPI's default 422 prints pydantic's own English sentences ("String
-should have at most 255 characters") at every consumer, in every language.
-The infrastructure for translated errors already existed — ``get_error_message``
-and the session language set by middleware — but it only served our own
-``ValueError`` validators; the built-in constraint checks never went through it.
-
-This map names the error types a person can act on and which ``ctx`` values
-their messages take. A type the catalog does not carry keeps pydantic's
-wording: an untranslated but precise sentence beats a silently dropped one.
+FastAPI's default 422 carries pydantic's English sentences. This maps the error
+types a person can act on to catalogue keys; an unmapped type keeps pydantic's
+wording rather than being dropped.
 """
 
 import re
@@ -59,11 +53,9 @@ _VALIDATION_TEMPLATES: dict[str, tuple[str, tuple[str, ...]]] = {
 #: pydantic wraps a validator's own ValueError as "Value error, <message>".
 _VALUE_ERROR_PREFIX = 'Value error, '
 
-#: email-validator's refusal reaches pydantic as a plain ``value_error`` whose
-#: message is ``value is not a valid email address: <reason>``; the reason is
-#: the only part that varies, and it is English. Each fragment below names a
-#: family of reasons a person can act on; a reason none of them matches still
-#: answers in the session's language with the general sentence.
+#: email-validator's refusal arrives as a ``value_error`` reading "value is not a
+#: valid email address: <English reason>". Each fragment names a family of reasons;
+#: an unmatched one gets the general sentence.
 _EMAIL_ERROR_PREFIX = 'value is not a valid email address'
 _EMAIL_REASONS: tuple[tuple[str, str], ...] = (
     ('special-use or reserved', 'validation_email_reserved'),
@@ -74,17 +66,13 @@ _EMAIL_REASONS: tuple[tuple[str, str], ...] = (
     ('invalid characters', 'validation_email_characters'),
 )
 
-#: Types whose sentence counts a noun (characters, decimal places); the count is
-#: the one ctx parameter and the catalogue carries the plural forms the language
-#: needs.
+#: Types whose sentence counts a noun; the count is their one ctx parameter and the
+#: catalogue carries plural forms.
 _COUNTED_ERROR_TYPES = frozenset(
     {'string_too_long', 'string_too_short', 'url_too_long', 'decimal_max_places'}
 )
 
-#: Templates whose one parameter is a numeric bound pydantic hands over as a
-#: number. The sentence is read beside the screen's own numbers, so the bound
-#: takes the reader's decimal mark — a Polish reader gets "999999999,999",
-#: never the store's dot, which is a wire format, not a word.
+#: Numeric bound parameters, written with the reader's decimal mark.
 _BOUND_PARAM_NAMES = frozenset({'ge', 'gt', 'le', 'lt'})
 
 
@@ -102,10 +90,8 @@ def translate_validation_error(
 ) -> str:
     """One pydantic error dict in, a message in the session's language out.
 
-    The dict is pydantic's own shape (``type``, ``msg``, ``ctx``) — read-only
-    here; the caller decides what to do with the result. Our own validator
-    ``ValueError`` messages are already written for a person, so they only
-    lose the "Value error, " wrapper pydantic bolts on.
+    Our validators' ``ValueError`` messages are already written for a person and
+    only lose the "Value error, " prefix.
     """
     if lang is None:
         lang = get_current_lang()

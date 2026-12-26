@@ -38,13 +38,10 @@ REFRESH_ABSOLUTE_EXPIRY_GRACE_SECONDS = 86400  # 1-day grace window
 
 
 def _login_limit(_key: str | None = None) -> str:
-    """Resolve the login limit per request, not at import time.
+    """Resolve the login limit per request, so tests can override the setting.
 
-    slowapi calls limit providers with no arguments when iterating dynamic
-    limits (and with the bucket key on some decorated paths) — hence the
-    optional parameter. Reading ``settings`` lazily keeps the value
-    overridable in tests and lets a container pick up ``RATE_LIMIT_LOGIN``
-    without a code rebuild.
+    slowapi calls limit providers with no arguments or with the bucket key, depending on
+    the path, hence the optional parameter.
     """
     return settings.RATE_LIMIT_LOGIN
 
@@ -71,8 +68,8 @@ async def login(
         client_ip=get_client_ip(request),
     )
     if not user:
-        # The failed attempt the counter just recorded has to outlast the 401:
-        # the exception unwinds the request's session before its own commit.
+        # The failed attempt just counted has to outlast the 401: the exception unwinds
+        # the request's session before its own commit.
         await db.commit()
         raise AppException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -85,8 +82,7 @@ async def login(
 async def start_session(response: Response, user_id: str) -> Token:
     """Sign an authenticated account in: a new session's tokens and its cookie.
 
-    Shared by the password login and the demo's one-click sandbox, so both
-    hand the browser the same kind of session.
+    Shared by the password login and the demo's one-click sandbox.
     """
     session_id = str(uuid4())
 
@@ -129,16 +125,13 @@ async def refresh_token(
 ) -> Token | Response:
     """Refresh JWT token using HttpOnly cookie.
 
-    Implements refresh token rotation: the old refresh token is blacklisted
-    and a new one is issued. Reuse of a blacklisted refresh token triggers
-    revocation of the entire token family for that user, unless the reuse
-    occurs within a short grace window (concurrent requests from React
-    StrictMode double-mount, mobile reloads, or multi-tab scenarios).
+    Implements refresh token rotation: the old refresh token is blacklisted and a new
+    one is issued. Reuse of a blacklisted one revokes the entire token family for that
+    user, unless it occurs within a short grace window (concurrent requests from a React
+    StrictMode double-mount, mobile reloads or several tabs).
 
-    A caller with no cookie at all is not refused: the boot probe asks this
-    on every load before a session exists and "no session" is its ordinary
-    answer, not an error. The refusal cases (unreadable, revoked, expired)
-    stay 401 — those are answers about a session that existed.
+    A caller with no cookie gets 204: the app asks on every load, before a session
+    exists. An unreadable, revoked or expired token is a 401.
     """
     if not refresh_token:
         return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -243,8 +236,8 @@ async def refresh_token(
 def _family_from(payload: dict[str, Any]) -> tuple[str, str] | None:
     """The (user, session) pair a token names, or ``None`` if it names neither.
 
-    ``sid`` falls back to the user id for tokens minted before the claim
-    existed, which is the same fallback ``/auth/refresh`` makes.
+    ``sid`` falls back to the user id for tokens minted without that claim, the same
+    fallback ``/auth/refresh`` makes.
     """
     user_id = payload.get('sub')
     if not user_id:
@@ -257,22 +250,14 @@ async def logout(
     response: Response,
     request: Request,
 ) -> LogoutResponse:
-    """
-    User logout.
+    """User logout.
 
     - Clears the ``refresh_token`` HttpOnly cookie.
-    - If a Bearer access token is present in the Authorization header, adds it
-      to the Redis blacklist so ``get_current_user`` rejects it immediately
-      (before JWT expiry).
-    - Revokes the whole session family, so everything else minted under the
-      same ``sid`` dies with it.
-
-    That last one is what makes the button mean what it says. Blacklisting the
-    two tokens in the request left every sibling of the session answering: the
-    access token an earlier rotation handed out is still inside its half-hour,
-    and the revoked refresh cookie was even forgiven by the rotation grace
-    window, which cannot tell a deliberate logout from a double-mount race.
-    The family marker can, and every path now reads it.
+    - Adds the Bearer access token, when one is sent, to the Redis blacklist, so
+      it is refused before it expires.
+    - Revokes the whole session family: everything else minted under the same
+      ``sid`` dies with it, which blacklisting the two tokens of this request
+      does not do.
     """
     auth_header = request.headers.get('Authorization', '')
     token: str | None = None
@@ -315,8 +300,8 @@ async def logout(
             pass
 
     if family is not None:
-        # Only this session: another device signed in as the same person keeps
-        # its own `sid`, and logging out here is not logging out there.
+        # Only this session: another device signed in as the same person has its own
+        # `sid` and stays signed in.
         await token_blacklist.revoke_user_family(*family)
 
     response.delete_cookie(

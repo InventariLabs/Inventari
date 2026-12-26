@@ -5,8 +5,7 @@ console = Console()
 
 def shell_command():
     """Open interactive Inventari Shell Plus (IPython)."""
-    # Reuse the existing shell.py main() which handles
-    # model auto-import, db session setup, and IPython/fallback
+    # shell.py does model auto-import, session setup and the IPython fallback
     import shell
 
     shell.main()

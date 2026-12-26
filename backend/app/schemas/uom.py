@@ -1,9 +1,4 @@
-"""Shared Unit of Measure schemas.
-
-Consumed by items, documents (line items) and shopping_lists (embedded UoM
-on items). Keeping a single source of truth avoids the previous duplicate
-copies that drifted out of sync.
-"""
+"""Unit schemas shared by items, document lines and shopping lists."""
 
 from typing import TYPE_CHECKING
 
@@ -14,10 +9,9 @@ if TYPE_CHECKING:
 
 
 class UomInfo(UomInfoDTO):
-    """Compact UoM representation for embedding in other schemas.
+    """Compact unit for embedding in other schemas.
 
-    Same fields as the contract ``UomInfoDTO``; the subclass keeps the
-    component name this API has always published.
+    ``UomInfoDTO`` under the component name this API has always published.
     """
 
 

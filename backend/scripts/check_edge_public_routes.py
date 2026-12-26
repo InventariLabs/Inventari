@@ -1,30 +1,23 @@
 """Fail when the production edge stops forwarding ``/public/*`` API calls.
 
-Caddy and the SPA's nginx once forwarded only ``/api`` and ``/uploads``. A
-same-origin ``fetch('/public/invitation/<code>')`` then fell through to the SPA
-fallback and came back as ``200 text/html``, which axios reads as success: the
-invitation check and the attestation page worked on the dev server, whose proxy
-has a ``/public`` entry, and nowhere behind a configured edge.
+A ``/public`` call that falls through to the SPA fallback comes back as
+``200 text/html``, which axios reads as success: it then works on the dev server
+and nowhere behind an edge.
 
-It also refuses the quieter edge mistakes: a path naming another stack or a
-backup copy (``/wp-admin``, ``/config.php~``) or a dot-segment that the SPA
-fallback answers with the application start page and a 200, which a scanner
-reads as a hit; ``/.well-known/security.txt`` falling back to that page instead
-of serving the operator's file or answering 404, and the legacy
-``/security.txt`` doing the same instead of redirecting there; and a location that adds only
-``Cache-Control``, which answers without CSP or X-Frame-Options because nginx
-drops *all* inherited ``add_header`` directives the moment a location declares
-one of its own. Every block that sets a header must repeat the whole security
-set; two locations used to answer that way.
+It also refuses quieter edge mistakes: a path naming another stack, a backup copy
+(``/wp-admin``, ``/config.php~``) or a dot-segment answered with the start page
+and a 200; ``/.well-known/security.txt`` falling back to that page instead of the
+operator's file or 404, and legacy ``/security.txt`` doing so instead of
+redirecting there; and a location adding only ``Cache-Control``, which drops
+*all* inherited ``add_header`` directives, CSP and X-Frame-Options included, so
+every block that sets a header must repeat the whole security set.
 
-The prefix is shared. Pages of the SPA live under it too, some at the very
-address of the call they make, so a browser navigation (``Accept: text/html``)
-must stay with the SPA — the split ``vite.config.ts`` makes for the dev server. This pins both halves in
-both files, because a config file has no type checker and neither test
+SPA pages share the prefix, some at the address of the call they make, so a
+browser navigation (``Accept: text/html``) stays with the SPA, the split
+``vite.config.ts`` makes. Both halves are pinned in both files, as neither test
 container mounts the repository root.
 
-Runs on the host with the standard library only, for the same reason as the
-other checks that read files above the backend directory.
+Runs on the host with the standard library only, for the same reason.
 
     python3 backend/scripts/check_edge_public_routes.py [--caddyfile PATH] [--nginx PATH]
 """
@@ -80,10 +73,8 @@ NGINX_LEGACY_REDIRECT = re.compile(
     r'^\s*return 30[1278] /\.well-known/security\.txt;', re.MULTILINE
 )
 
-# Requests a scanner sends at a path that names another stack, or a backup copy
-# of a file. Every one of them must reach a location that answers 404: the SPA
-# fallback's 200 index.html reads as a hit and lists the instance as running
-# WordPress or PHP.
+# Paths naming another stack or a backup copy of a file; each must answer 404,
+# not the SPA fallback's 200.
 PROBE_URIS = (
     '/wp-config.php.save',
     '/wp-admin',
@@ -169,13 +160,10 @@ _HeaderBlock = tuple[str, int, dict[str, tuple[str | None, bool]]]
 def _header_blocks(text: str) -> list[_HeaderBlock]:
     """Every nginx block that declares ``add_header``, with its header values.
 
-    Returns ``(label, line number, {name: (quoted value or None, has always)})`` — outer
-    ``server`` first, locations as encountered. The file is hand-formatted one
-    directive per line — ``check_nginx_security_headers`` refuses an
-    ``add_header`` that is not — so a brace-counting scan is enough: comments are
-    dropped, ``{`` pushes the line's block and ``}`` pops it. Labels are the
-    block's first line (``server``, ``location = /sw.js``), which is what a
-    failure message should name.
+    Returns ``(label, line number, {name: (quoted value or None, has always)})``,
+    outer ``server`` first. Brace counting is enough, as the file is one directive
+    per line (``check_nginx_security_headers`` refuses otherwise). Labels are the
+    block's first line (``location = /sw.js``).
     """
     stack: list[_HeaderBlock] = []
     blocks: list[_HeaderBlock] = []
@@ -200,14 +188,10 @@ def _without_always(headers: dict[str, tuple[str | None, bool]]) -> list[str]:
 def check_nginx_security_headers(text: str) -> list[str]:
     """Refuse an nginx block whose own headers displace the security set.
 
-    An ``add_header`` at server level is inherited only while every location
-    below it declares none; the first location-level ``add_header`` discards
-    the inherited set wholesale. The rule: a block may add Cache-Control, but
-    then it carries CSP, X-Frame-Options, X-Content-Type-Options,
-    Referrer-Policy and Permissions-Policy itself — with the same values, so a
-    copied policy cannot go stale in one place. Every one of them also ends in
-    ``always``: without it nginx adds the header to 2xx and 3xx responses only,
-    so a 404 or a 502 would leave without the policy.
+    The first location-level ``add_header`` discards the inherited set, so a block
+    adding Cache-Control must itself carry CSP, X-Frame-Options,
+    X-Content-Type-Options, Referrer-Policy and Permissions-Policy, with the same
+    values, each ending in ``always`` (else 404 and 502 leave without it).
     """
     problems = [
         f'nginx.conf:{line_no}: an add_header that is not one whole directive on '
@@ -302,8 +286,8 @@ def _regex_locations(text: str) -> list[tuple[str, str, bool]]:
 def _first_regex_match(locations: list[tuple[str, str, bool]], uri: str) -> bool | None:
     """Whether the first regex location matching ``uri`` answers 404; None if none.
 
-    nginx evaluates regex locations in file order and answers with the first
-    that matches, before any prefix location.
+    nginx takes the first matching regex location, in file order, before any
+    prefix location.
     """
     for operator, pattern, answers_404 in locations:
         try:
@@ -317,12 +301,10 @@ def _first_regex_match(locations: list[tuple[str, str, bool]], uri: str) -> bool
 def check_nginx_probe_surface(text: str) -> list[str]:
     """Refuse an nginx that names its version or answers a probe with 200.
 
-    Without a rule of its own, ``/.env``, ``/wp-admin`` and ``/config.php~``
-    reach the SPA fallback and come back as ``200 index.html``: nothing leaks,
-    but a scanner counts it as a hit. The dot-segment 404 rule must be the first
-    regex location — the static-asset one matches ``/.env.js`` as well — and a
-    rule for paths naming another stack or a backup copy must answer the probes
-    listed in ``PROBE_URIS`` 404 before the fallback, case-insensitively.
+    Without a rule, ``/.env`` or ``/wp-admin`` gets the SPA fallback's 200. The
+    dot-segment 404 must be the first regex location (the static-asset one matches
+    ``/.env.js``), and a rule must answer every ``PROBE_URIS`` entry 404 before
+    the fallback, case-insensitively.
     """
     code = '\n'.join(line.split('#', 1)[0] for line in text.splitlines()) + '\n'
     problems: list[str] = []
@@ -368,12 +350,10 @@ def check_nginx_probe_surface(text: str) -> list[str]:
 def check_nginx_security_txt(text: str) -> list[str]:
     """Refuse an nginx that serves the SPA document where ``security.txt`` belongs.
 
-    ``/.well-known/security.txt`` (RFC 9116) belongs to the operator of the
-    instance, and the image ships none. Without a location of its own the SPA
-    fallback answers it with ``200 index.html``; with one it either serves the
-    operator's file as ``text/plain`` or answers nginx's own 404. The file is
-    mounted outside the web root, so the block maps the address to it with
-    ``alias`` and never falls back to the application.
+    ``/.well-known/security.txt`` (RFC 9116) is the instance operator's; the image
+    ships none. Its location either serves the operator's file as ``text/plain``
+    or answers nginx's 404, mapped with ``alias`` as the file is outside the web
+    root, never falling back to the application.
     """
     code = '\n'.join(line.split('#', 1)[0] for line in text.splitlines()) + '\n'
     start = code.find(NGINX_SECURITY_TXT)
@@ -410,12 +390,9 @@ def check_nginx_security_txt(text: str) -> list[str]:
 def _check_legacy_security_txt(code: str) -> list[str]:
     """Refuse an nginx whose ``/security.txt`` reaches the SPA fallback.
 
-    RFC 9116 §3 lets a site keep the file at the top level or redirect there to
-    the ``/.well-known/`` one, and scanners ask for both. nginx answers an exact
-    location first and a regex one next; a request neither takes ends at the
-    fallback, which presents the start page as the policy. The exact block must
-    answer 404 or a relative redirect to the ``/.well-known/`` address: an
-    absolute one would name nginx's own port, which Caddy does not publish.
+    RFC 9116 §3 allows the top-level address and scanners ask for both. The exact
+    block must answer 404 or a relative redirect to the ``/.well-known/`` one: an
+    absolute redirect would name nginx's own port, which Caddy does not publish.
     """
     start = code.find(NGINX_LEGACY_SECURITY_TXT)
     if start == -1:
@@ -441,14 +418,10 @@ def _check_legacy_security_txt(code: str) -> list[str]:
 def check_security_txt_mount(compose: str, directory: Path) -> list[str]:
     """Refuse a frontend that cannot see the file its nginx maps ``security.txt`` to.
 
-    The image's nginx answers ``/.well-known/security.txt`` from
-    ``/operator/security-txt/security.txt``; the frontend service in the
-    production compose file is what puts the operator's directory there. The
-    two are a contract in two files, neither of which a type checker reads, so
-    a rename in one of them would silently turn every instance's security.txt
-    into a 404. The directory itself is tracked (through its ``.gitignore``) so
-    a fresh checkout has somewhere to put the file; a missing one would let
-    Docker create it owned by root, where the operator cannot write.
+    The production compose file mounts the operator's directory at
+    ``/operator/security-txt``; a rename on either side would silently 404. The
+    directory is tracked (through its ``.gitignore``), else Docker would create it
+    owned by root, where the operator cannot write.
     """
     problems: list[str] = []
     if ':/operator/security-txt:ro' not in compose:
@@ -467,20 +440,14 @@ def check_security_txt_mount(compose: str, directory: Path) -> list[str]:
 def check_nginx_proxy_precedence(text: str) -> list[str]:
     """Refuse a proxying prefix location that a regex location can take over.
 
-    nginx settles on the longest matching prefix and then, unless that prefix
-    carries ``^~``, asks the regex locations and answers with the first that
-    matches. The static-asset regex matches any path ending in ``.jpg``,
-    ``.png`` or ``.svg``, so a plain ``location /uploads`` sent every stored
-    photo to that block, which looked for it on disk and answered 404 — out
-    of sight behind Caddy, which routes ``/uploads/*`` itself, and every photo
-    lost on a deployment that reaches the frontend container directly. A
-    block that hands paths to another server must therefore be ``^~``.
+    nginx picks the longest prefix and then, without ``^~``, lets a regex location
+    win: the static-asset one would take ``/uploads`` photos and 404 them on a
+    deployment reaching the frontend container directly. So a proxying block must
+    be ``^~``.
 
-    ``location /public/`` is the one exception, and it is one by design: it
-    also serves the SPA document to a navigation, so it stays under the
-    regexes the way the SPA fallback does — ``^~`` would let ``/public/.env``
-    asked as text/html bypass the dot-segment 404 and come back ``200
-    index.html``. Its paths are a code or a URL-safe token, never a file name.
+    ``location /public/`` is the deliberate exception: it also serves the SPA
+    document to a navigation, and ``^~`` would let ``/public/.env`` asked as
+    text/html bypass the dot-segment 404. Its paths are never file names.
     """
     code = '\n'.join(line.split('#', 1)[0] for line in text.splitlines()) + '\n'
     problems: list[str] = []
@@ -742,14 +709,10 @@ def _error_log_problems(code: str) -> list[str]:
 def check_nginx_log_masking(text: str) -> list[str]:
     """Refuse nginx logging that writes an attestation key verbatim.
 
-    The attestation page's own address and the API calls it makes carry the
-    holder's key as a path segment, and the page's asset requests carry the
-    page address in ``Referer``. The frontend container's access log reaches
-    journald, so both fields go through a ``map`` that replaces the segment
-    after ``/attestation/`` with ``redacted``, and the server's ``access_log``
-    names a format that uses those masked variables instead of ``main``. The
-    error log has no format to mask and repeats the request line and referrer
-    on request failures, so the server also raises its level above those lines.
+    The page address, its API calls and the ``Referer`` of its asset requests
+    carry the key as a path segment. So the access log's format uses variables a
+    ``map`` redacts after ``/attestation/``, and, as the error log has no format,
+    the server raises its level above the lines that repeat them.
     """
     code = '\n'.join(line.split('#', 1)[0] for line in text.splitlines())
     request_targets, referer_targets = _masked_map_targets(code)

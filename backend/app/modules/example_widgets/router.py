@@ -26,11 +26,8 @@ from .service import (
     update_widget,
 )
 
-# Mounted on the router, not on each endpoint: that is what covers the
-# endpoints somebody adds later, and it is the half a per-endpoint guard
-# always loses. Safe methods need the read key, mutating ones the write key —
-# one line for the whole module. This module is what other modules are copied
-# from, so what it does here is what they will do.
+# Mounted on the router, not on each endpoint, so an endpoint added later is covered
+# too. Safe methods need the read key, mutating ones the write key.
 router = APIRouter(
     dependencies=[
         Depends(require_module('example_widgets')),
@@ -44,10 +41,8 @@ async def list_widgets_endpoint(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-    # Bounds declared where the request arrives, the way the rest of the
-    # codebase declares them. Undeclared, a negative offset went to Postgres
-    # and came back as a 500 — and this module is what a new one is copied
-    # from, so an oversight here is not one endpoint's oversight.
+    # Declare the bounds where the request arrives: undeclared, a negative offset
+    # reaches Postgres and comes back as a 500.
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ) -> PaginatedResponse[WidgetSchema]:

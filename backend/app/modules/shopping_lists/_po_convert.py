@@ -1,7 +1,5 @@
 """Convert a shopping list into a DRAFT Purchase Order.
 
-Groups un-purchased items that carry a ``template_id`` into PO lines and
-marks them purchased; items without a template are skipped and reported.
 Cross-module access goes through ``purchase_orders_api`` (public API).
 """
 
@@ -87,8 +85,8 @@ async def convert_list_to_po_async(
         org_id,
         PurchaseOrderCreateInput(
             partner_id=supplier_id,
-            # The order's own note — editable there and printed on its PDF —
-            # so it is written once, in the language of whoever converts.
+            # The order's own note, editable there and printed on its PDF, so it is
+            # written once, in the language of whoever converts.
             notes=get_shopping_label('po_note_from_list', lang).format(
                 name=shopping_list.name
             ),
@@ -110,11 +108,9 @@ async def convert_list_to_po_async(
         item.is_purchased = True
         item.purchased_at = now
         item.purchased_by = user_id
-        # The order's number is a part the list composes in the reader's
-        # language, beside whatever the item already said. A sentence
-        # appended to ``notes`` was English in every language, and on a
-        # meal-plan line, whose note the list composes from ``note_data``,
-        # it never showed at all.
+        # A part the list composes in the reader's language, not a sentence in
+        # ``notes``: that would stay in one language, and a meal-plan line, whose note
+        # is composed from ``note_data``, would not show it.
         item.note_data = {**(item.note_data or {}), 'converted_to_po': po.number}
 
     await db.flush()

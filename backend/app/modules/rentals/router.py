@@ -1,8 +1,7 @@
 """HTTP surface of the rentals module.
 
-Every endpoint resolves the organization first and is mounted on a router
-gated by the module and its read/write permissions, so an endpoint added
-later is covered by the same gate.
+Every endpoint is mounted on a router gated by the module and its read/write
+permissions, so one added later is covered by the same gate.
 """
 
 from __future__ import annotations

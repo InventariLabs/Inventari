@@ -1,19 +1,11 @@
 """Unit-of-measure seed data — one catalogue, for every path that seeds it.
 
-Pure data, no DB access. :func:`app.seed_profiles.base.seed_uom` persists it
-and :mod:`app._seed_uom` delegates there, so an installation gets the same
-units whether it was built by ``seed_data`` or by applying a product profile.
+No DB access: :func:`app.seed_profiles.base.seed_uom` persists it and
+:mod:`app._seed_uom` delegates there, so every installation gets the same units and
+rounding (pieces are whole, not the column default 0.01).
 
-One list serves both paths, so a workspace built from a profile gets the same
-rounding as any other: pieces are whole, not 1.5, because the rounding says so
-rather than the column default of 0.01.
-
-``factor`` is relative to the category's reference unit, and the reference is
-the one whose factor is 1. Factors and roundings are written as ``Decimal``:
-the columns are exact, and a float literal here would only describe the
-catalogue wrongly — SQLAlchemy converted it on the way in, but a reader saw
-``28.3495`` and had to know that a double cannot hold it. Length is stated in centimetres: every
-conversion is a ratio, so the base only decides how the catalogue reads.
+``factor`` is relative to the category's reference unit (factor 1). Factors and
+roundings are ``Decimal`` as the columns are exact. Length is in centimetres.
 """
 
 from decimal import Decimal
@@ -24,11 +16,8 @@ UOM_CATEGORIES: list[dict[str, str]] = [
     {'name': 'Volume'},
     {'name': 'Unit'},
     {'name': 'Length'},
-    # Bulk packaging lives one unit per category: a pack is not a
-    # share of the piece's dimension, and no unit table knows the ratio of
-    # packaging to contents — that belongs to the product. Their
-    # own categories are what makes every conversion path refuse pack↔pcs
-    # instead of quietly equating both at factor 1.0.
+    # Bulk packaging gets a category per unit: the ratio of package to contents
+    # belongs to the product, so no conversion may equate pack and pcs.
     {'name': 'Pack'},
     {'name': 'Can'},
     {'name': 'Bottle'},
@@ -36,13 +25,9 @@ UOM_CATEGORIES: list[dict[str, str]] = [
     {'name': 'Bag'},
 ]
 
-# Household measures whose weight or volume depends on the ingredient — a
-# pinch of salt, a clove of garlic, a cube of yeast, a sheet of gelatin. The
-# recipes module's conversion table states what each is for one ingredient,
-# so no factor can live here; each unit is the reference of its own category,
-# exactly like a pack or a can, which is what keeps it out of every
-# factor-ratio conversion. Units count whole: half a clove is a recipe's
-# problem, not the catalogue's.
+# Household measures (pinch, clove, cube, sheet) depend on the ingredient, so no
+# factor lives here: each is the reference of its own category, outside every
+# factor-ratio conversion; the recipes module states amounts. Units count whole.
 UOM_CATEGORIES_HOUSEHOLD: list[dict[str, str]] = [
     {'name': 'Pinch'},
     {'name': 'Clove'},
@@ -109,9 +94,7 @@ UOM_UNITS: list[dict[str, Any]] = [
         'is_reference': False,
         'rounding': Decimal('0.001'),
     },
-    # Unit — counted, never divided: rounding 1.0 across the category.
-    # Piece is the whole category: bulk packaging (pack/can/bottle/box/bag)
-    # moved to its own single-unit categories below.
+    # Unit — counted, never divided: rounding 1.0. Piece is the only unit.
     {
         'category': 'Unit',
         'name': 'Piece',
@@ -120,8 +103,7 @@ UOM_UNITS: list[dict[str, Any]] = [
         'is_reference': True,
         'rounding': Decimal('1.0'),
     },
-    # Bulk packaging — each unit is the reference of its own category, so it
-    # labels a quantity without converting into pieces.
+    # Bulk packaging: each the reference of its own category, never converted
     {
         'category': 'Pack',
         'name': 'Pack',
@@ -182,11 +164,8 @@ UOM_UNITS: list[dict[str, Any]] = [
 ]
 
 
-# US kitchen measures (cups, spoons) — food vertical, not the neutral base. A
-# workspace in the neutral mode picks its default unit between pieces,
-# kilograms and teacups. The food profile's seed adds these; installations
-# that already have the rows keep them (``uoms`` has no owner column and is referenced by
-# items, so nothing is deleted anywhere).
+# US kitchen measures, added by the food profile, not the neutral base. Existing
+# rows stay: ``uoms`` has no owner column and items reference it.
 UOM_UNITS_US_KITCHEN: list[dict[str, Any]] = [
     {
         'category': 'Volume',
@@ -247,10 +226,7 @@ UOM_UNITS_US_KITCHEN: list[dict[str, Any]] = [
 ]
 
 
-# Household measures whose weight or volume depends on the ingredient — a
-# pinch of salt, a clove of garlic, a cube of yeast, a sheet of gelatin. The
-# categories above say why each is a category of its own; the recipes
-# module's conversion table states the amount.
+# Household measures (see the categories above).
 UOM_UNITS_HOUSEHOLD: list[dict[str, Any]] = [
     {
         'category': 'Pinch',

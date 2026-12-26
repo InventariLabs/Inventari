@@ -8,8 +8,7 @@ def moved_sides(
 ) -> dict[str, object] | None:
     """The two sides of an edit cut to the keys that moved, ``None`` for none.
 
-    Both are the same shape read before and after the write, with values
-    already in the form the journal stores.
+    Both have the same shape, with values already in the form the journal stores.
     """
     keys = [key for key in after if before[key] != after[key]]
     if not keys:

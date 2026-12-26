@@ -1,13 +1,7 @@
 """Translations for transactional email content, in every shipped language.
 
-Keys:
-- subject: email subject line
-- greeting: header line
-- body: introductory paragraph (HTML allowed)
-- action: instruction before CTA button
-- button: CTA button label
-- footer: link fallback line
-- auto_gen: footer disclaimer
+``body`` may hold HTML; ``footer`` is the link fallback line, ``auto_gen`` the
+disclaimer.
 """
 
 from typing import TypedDict
@@ -16,8 +10,6 @@ from app.i18n._types import Language
 
 
 class RegistrationEmailContent(TypedDict):
-    """Type definition for registration email content dictionary."""
-
     subject: str
     greeting: str
     body: str
@@ -28,8 +20,6 @@ class RegistrationEmailContent(TypedDict):
 
 
 class InvitationEmailContent(TypedDict):
-    """Type definition for the organization-invitation email content."""
-
     subject: str
     greeting: str
     body: str
@@ -54,8 +44,6 @@ class TestEmailContent(TypedDict):
 
 
 class PasswordResetEmailContent(TypedDict):
-    """Type definition for password-reset email content dictionary."""
-
     subject: str
     greeting: str
     body: str

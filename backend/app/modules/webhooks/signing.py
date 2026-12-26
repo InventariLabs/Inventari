@@ -1,11 +1,8 @@
 """HMAC-SHA256 signing for outbound webhook payloads.
 
-Each webhook endpoint may have an optional ``secret``. When set, every
-outbound delivery includes an ``X-Inventari-Signature-256`` header so
-the receiver can verify authenticity — the same pattern used by GitHub
-Webhooks and Stripe.
-
-Header format:  ``sha256=<hex-digest>``
+When an endpoint has a ``secret``, every delivery carries an
+``X-Inventari-Signature-256`` header the receiver can verify, in the format GitHub uses:
+``sha256=<hex-digest>``.
 """
 
 import hashlib

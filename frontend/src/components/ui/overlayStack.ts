@@ -202,3 +202,15 @@ export function hasOverlayOpen(): boolean {
     document.querySelector('[role="dialog"], [role="alertdialog"]') !== null
   );
 }
+
+/**
+ * Whether anything modal stands over the page: a question, a sheet or a
+ * dialog. What the page hears from the whole document, such as a barcode
+ * reader, is not meant for it meanwhile.
+ */
+export function hasModalLayerOpen(): boolean {
+  return (
+    hasAlertDialogOpen() ||
+    document.querySelector('[aria-modal="true"]') !== null
+  );
+}

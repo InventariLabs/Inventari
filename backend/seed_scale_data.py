@@ -1,11 +1,7 @@
 """
 Seeds one organization at warehouse scale, for measuring Inventari at size.
 
-The demo organization holds about a hundred products and the load-test seeder
-writes three hundred bare records per organization; neither says anything about
-a warehouse of hundreds of thousands of products, a location tree with tens of
-thousands of shelves and a year of movements behind every one of them. This
-script builds that organization, in the shape the posting rules produce:
+In the shape the posting rules produce, it writes:
 
 - product cards with a barcode (GS1 restricted-circulation EAN-13, so no real
   product is named and no outside catalogue is ever asked), a SKU and a unit;
@@ -13,23 +9,20 @@ script builds that organization, in the shape the posting rules produce:
 - one warehouse four levels deep — zones, racks, shelves (``--shelves``,
   880 by default, however large the catalogue) — plus a receiving zone of
   dock lanes;
-- about three records per product spread across the shelves, a third of the
-  products batch-tracked with an expiry date on most batches, every group of
-  stock with its anchor;
-- a movement journal of about ten movements per product covering the
-  history window: each record received (some through a dock lane and put
-  away from there), then dispatched in parts, every movement named by the
-  completed document that moved it and every receipt and dispatch with its
-  cost layer, the receipt layers drained first-in-first-out per product;
-- suppliers, customers and purchase orders in proportion, and open work —
-  purchase orders and receipts expected, dispatches in draft — so the To do
-  screens have something to show.
+- about three records per product across the shelves, a third of the products
+  batch-tracked with an expiry date on most batches, every group of stock with
+  its anchor;
+- a journal of about ten movements per product over the history window: each
+  record received (some put away through a dock lane), then dispatched in parts,
+  every movement naming its completed document, every receipt and dispatch with
+  its cost layer, receipt layers drained first-in-first-out per product;
+- suppliers, customers, purchase orders and open work (expected orders and
+  receipts, draft dispatches) for the To do screens.
 
-The rows are written by ``INSERT ... SELECT`` over ``generate_series`` inside
-the database, not one ORM row at a time: a million products seed in minutes.
-Every value is a hash of the row's number and ``--seed``, so two runs with the
-same arguments write the same organization. At the end the stock
-reconciliation is run over it, and a drift is a failure.
+Rows are written by ``INSERT ... SELECT`` over ``generate_series``, so a million
+products seed in minutes. Every value is a hash of the row's number and
+``--seed``: the same arguments write the same organization. The stock
+reconciliation then runs over it, and a drift is a failure.
 
 Usage (the account must exist; its organization is onboarded as a warehouse
 first if it has not been):
@@ -37,9 +30,8 @@ first if it has not been):
     docker compose exec backend uv run python seed_scale_data.py --products 100000
     make seed-scale PRODUCTS=100000
 
-The organization must hold no stock yet: the seeder writes into an empty one
-and refuses otherwise. ``load_tests/README.md`` ("Warehouse scale") describes
-the measurement that runs on top of it.
+The seeder refuses an organization that holds stock. The measurement that runs on
+top is in ``load_tests/README.md`` ("Warehouse scale").
 """
 
 import argparse
@@ -66,12 +58,10 @@ module_registry.discover_modules()
 
 ADMIN_EMAIL = 'admin@example.com'
 
-#: Receipts land in the past this many days back, dispatches between their
-#: receipt and today — a year and a month of journal.
+#: Receipts land up to this many days back, dispatches between receipt and today.
 HISTORY_DAYS = 400
 
-#: Lines per completed document, roughly: a delivery note, a dispatch, the
-#: put-away of a day's dock lane.
+#: Lines per completed document, roughly.
 RECEIPT_LINES = 25
 DISPATCH_LINES = 10
 
@@ -254,8 +244,7 @@ CATEGORY_NAMES = [
     'Springs',
     'Labels',
 ]
-#: The custom fields the categories declare: three of these each, filled in
-#: on every record of the category.
+#: The custom fields categories declare: three each, filled in on every record.
 CUSTOM_FIELDS = [
     {
         'key': 'material',
@@ -315,9 +304,8 @@ class _Steps:
                 written[table] = written.get(table, 0) + count
             else:
                 staged += count
-        # A step names the tables it fills: the rows of its INSERTs, one line
-        # per table, not the temporary staging tables built on the way. A step
-        # that only stages (the records' staging) counts what it staged.
+        # Count the rows inserted into the tables the step names, not into
+        # temporary staging tables; a staging-only step counts what it staged.
         took = time.monotonic() - began
         self.timings[label] = round(took, 1)
         if len(written) > 1:
@@ -330,11 +318,9 @@ class _Steps:
         return sum(written.values()) if written else staged
 
 
-#: Shelves of the one warehouse, whatever the size of the catalogue: 10 zones
-#: of 11 racks of 8 levels, about 1 000 locations with the racks, zones and
-#: dock lanes. A small business has hundreds of places to put things, and a
-#: shelf of small parts holds hundreds of products: the catalogue grows, the
-#: building does not.
+#: Whatever the catalogue size: 10 zones of 11 racks of 8 levels, about 1 000
+#: locations with racks, zones and dock lanes. A small-parts shelf holds hundreds
+#: of products, so the catalogue grows and the building does not.
 DEFAULT_SHELVES = 880
 
 
@@ -1116,15 +1102,12 @@ SEEDED_TABLES = (
 def _set_secondary_indexes_aside(conn) -> list[str]:
     """Drop the seeded tables' secondary indexes; return the statements that rebuild them.
 
-    Written row by row into ``items`` — 27 indexes, five of them trigram or
-    GIN — a million products took over an hour; built once over the loaded
-    table, each index is one sort. Only the indexes that check nothing are set
-    aside: the primary keys, the unique indexes and every index behind a
-    constraint stay, so a seeded row that broke one of their rules is refused
-    as it would be anywhere. The drop and the rebuild run in the seed's own
-    transaction, so a run that fails leaves the indexes as they were; for its
-    length the tables are locked, which is why the seed runs on a stack of
-    its own.
+    Written row by row into ``items`` (27 indexes, five trigram or GIN), a million
+    products took over an hour; built once over the loaded table, each index is
+    one sort. Primary keys, unique and constraint indexes stay, so a bad seeded
+    row is still refused. Drop and rebuild share the seed's transaction (a failed
+    run leaves the indexes), and the tables are locked for its length, hence a
+    stack of its own.
     """
     rows = conn.execute(
         text(
@@ -1146,16 +1129,14 @@ def _set_secondary_indexes_aside(conn) -> list[str]:
 def seed_organization(conn, ctx: dict, size: dict, seed: int) -> tuple[float, float]:
     """Write the organization through *conn* and commit; return the seconds it took.
 
-    The first number is the writing and the index rebuild, the second adds the
-    statistics. The session's helpers and work tables go with it at the end,
-    so the connection is as it was handed over.
+    The first number is writing and index rebuild, the second adds statistics. The
+    session's helpers and work tables are dropped at the end.
     """
     began = time.monotonic()
     steps = _Steps(conn)
     conn.execute(text('SET LOCAL synchronous_commit = off'))
-    # Sized to the 2 GB docker-compose.prod.yml gives the database: a seed
-    # statement holds several sorts and hashes at once, and a larger setting
-    # gets the server killed for memory there instead of spilling to disk.
+    # Sized to the 2 GB docker-compose.prod.yml gives the database: a statement
+    # holds several sorts and hashes, and more gets the server OOM-killed there.
     conn.execute(text("SET LOCAL work_mem = '64MB'"))
     for statement in [
         *_functions(seed, ctx['org']),

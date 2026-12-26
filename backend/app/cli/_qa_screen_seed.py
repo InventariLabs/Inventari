@@ -1,16 +1,12 @@
 """The records that give each module screen of the QA organizations a row.
 
-Every step looks for what it is about to write and writes only what is missing,
-so a second run changes nothing and a step leaves alone what the demo seeder
-already put there. ``several`` is the difference between the two filled
-organizations: one of each thing, or enough of it to read as a list.
+Every step writes only what is missing, so a second run changes nothing and leaves
+the demo seeder's rows alone. ``several`` tells the two filled organizations apart.
+Writes go through the screens' services, so every row is one the application could
+have made.
 
-Writes go through the services the screens call, so a row here is one the
-application could have made.
-
-Kept out of ``commands_qa`` for the reason ``_qa_sales_seed`` is: importing the
-command module must not pull module tables into ``Base.metadata``, so this one
-is imported only when the screens are seeded.
+Kept out of ``commands_qa`` like ``_qa_sales_seed``: importing the command module
+must not pull module tables into ``Base.metadata``.
 """
 
 from __future__ import annotations
@@ -104,8 +100,8 @@ from app.services.storage._writes import archive_storage
 #: How many of each a list that should read as a list gets.
 SEVERAL = 3
 
-#: The product the screens' documents, prices and rules stand on. The one-row
-#: organization already has its product and uses that instead.
+#: The product the screens' documents, prices and rules stand on; the one-row
+#: organization uses its own.
 MANY_PRODUCT = 'QA Stock Product'
 
 #: The maker formula whose planned run is short of its ingredient.
@@ -203,8 +199,8 @@ class _Seed:
     async def shelf_of(self, product: ProductTemplate) -> UUID:
         """Where *product* already stands.
 
-        Another untagged shelf would leave an order with several places to be
-        dispatched from, and so with no default.
+        Another untagged shelf would give an order several places to be dispatched
+        from, and so no default.
         """
         record = await self.one(
             Item, Item.template_id == product.id, Item.is_deleted.is_(False)
@@ -262,8 +258,7 @@ class _Seed:
     async def stocked_product(self) -> ProductTemplate:
         """The product the steps below use, with stock on a shelf.
 
-        Its threshold stands above that stock, so the replenishment doors have
-        a proposal to open on.
+        Its threshold stands above that stock, so replenishment has a proposal.
         """
         if self.several:
             template = await self.product(MANY_PRODUCT)
@@ -287,9 +282,8 @@ class _Seed:
 async def _archived(seed: _Seed, product: ProductTemplate) -> None:
     """Archived products and places.
 
-    The equipment module's archive lists the untagged places beside its own, so
-    one untagged place is the single row of both archives; only a long list
-    gets places of the module's as well.
+    The equipment archive lists untagged places beside its own, so one untagged
+    place is the single row of both; only a long list gets module places too.
     """
     archived = StorageLocation.settings['archived'].as_boolean().is_(True)
     kinds: list[tuple[str | None, str, ColumnElement[bool]]] = [
@@ -443,8 +437,7 @@ async def _equipment(seed: _Seed) -> None:
                 item_id=asset.id,
                 assigned_to_name=holder.full_name,
                 assigned_to_email=holder.email,
-                # With no date the asset is taken for good, and nothing can
-                # book it.
+                # Without a date the asset is taken for good and cannot be booked.
                 expected_return_at=datetime.now(UTC) + timedelta(days=14),
             ),
             seed.user.id,
@@ -494,8 +487,8 @@ async def _equipment(seed: _Seed) -> None:
 async def _workshop(seed: _Seed, product: ProductTemplate) -> None:
     """A maker recipe and a planned run that asks for more than is in stock.
 
-    Starting that run is refused with the list of what is missing, so the
-    shortage dialog opens and nothing is written.
+    Starting it is refused with the shortage list, so the dialog opens and nothing
+    is written.
     """
 
     recipe = await seed.first(MakerRecipe, MakerRecipe.name == SHORT_FORMULA)
@@ -569,8 +562,8 @@ async def _kitchen(seed: _Seed, product: ProductTemplate) -> None:
             RecipeCollectionCreate(name=f'QA collection {number + 1}'),
         )
         seed.note('collection')
-        # One collection of a long list holds a recipe; an empty one is what
-        # offers the picker of existing recipes, the only one there is here.
+        # Only a long list fills one collection with a recipe; an empty collection
+        # is the only thing offering the existing-recipes picker.
         if number == 0 and seed.several:
             recipe = await seed.one(Recipe)
             await add_recipe_to_collection_async(
@@ -593,8 +586,8 @@ async def _kitchen(seed: _Seed, product: ProductTemplate) -> None:
         shopping_list = await create_shopping_list(
             seed.db, seed.org_id, seed.user.id, 'QA shopping list', None
         )
-        # A line of its own words: one naming the short product would count as
-        # already listed and shut the replenishment door.
+        # Its own wording: naming the short product would count as already listed
+        # and close replenishment.
         await add_single_item(
             seed.db,
             shopping_list.id,
@@ -624,12 +617,11 @@ async def _widgets(seed: _Seed) -> None:
 async def _warehouse(seed: _Seed, product: ProductTemplate) -> None:
     """A closed month, a delivery received but not yet booked, a picking walk.
 
-    The delivery stays confirmed with its receiving session finished, which is
-    the state whose screen opens on the receiving summary.
+    The delivery stays confirmed with receiving finished: its screen then opens on
+    the receiving summary.
     """
 
-    # The profile is built, and committed, on first use: build it before
-    # anything here is loaded.
+    # Built and committed on first use: do it before anything here is loaded.
     await get_or_create_profile(seed.db, seed.org_id)
 
     # January of the panel's own year; in January, the December before it.
@@ -787,8 +779,8 @@ async def seed_variant(
         if variant == 'blank':
             counts = await empty_the_floor(db, org, admin)
         else:
-            # A running server wires this at startup; without it a record in
-            # an equipment category is not an asset anybody can be issued.
+            # Startup wires this in a server; without it an equipment-category
+            # record is not an asset anybody can be issued.
             interceptor_pipeline.register_item_interceptor(EquipmentItemInterceptor())
             counts = await seed_screens(db, org, admin, several=variant == 'many')
         await db.commit()

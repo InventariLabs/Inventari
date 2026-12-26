@@ -1,8 +1,8 @@
 """The JSON shapes the MCP tools and resources answer with.
 
-The SDK derives each tool's output schema from these models, so the fields and
-their descriptions are part of the agent-facing contract. Quantities are
-decimal strings in JSON (Pydantic's decimal encoding) — exact, unlike a float.
+The SDK derives each tool's output schema from these models, so the fields and their
+descriptions are part of the agent-facing contract. Quantities are decimal strings in
+JSON: exact, unlike a float.
 """
 
 from __future__ import annotations
@@ -32,7 +32,6 @@ from ._identity import MODULE_NAME
 
 
 def _plain_number(value: Decimal) -> str:
-    """``4`` and ``11.4``, not the store's ``4.000``; the point a write takes."""
     return stated_quantity(value, 'en')
 
 

@@ -1,17 +1,11 @@
 """Units of measure — read-only reference data, cached per organization.
 
-Every item form loads both of these lists, and they are among the most static
-data in the product: UoMs are written by seeding only (organization creation
-and profile switch), never by a runtime endpoint. That is what makes them safe
-to cache where categories and storage types are not — those are created from
-several services and from the item importer, so a cache would need
-invalidation in each of those places to avoid serving a form a stale list.
+Every item form loads both lists. They are safe to cache because only seeding writes
+them (organization creation, a profile switch, boot), never a runtime endpoint;
+categories and storage types are created from several services, and a cache would have
+to be invalidated in each.
 
-There is deliberately no invalidation hook: the seeders write *system* UoMs
-(``organization_id`` NULL), which arrive with a deploy or a profile switch,
-not while a user is looking at a form. The TTL is the whole consistency
-window, and an invalidator with no caller would be exactly the dead surface
- was spent removing.
+There is deliberately no invalidation hook: the TTL is the whole consistency window.
 """
 
 from typing import Any

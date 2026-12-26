@@ -21,7 +21,6 @@ class WebhookEndpoint(Base):
         index=True,
     )
 
-    # Configuration
     name: Mapped[str] = mapped_column(String(255))
     url: Mapped[str] = mapped_column(String(2048))
     secret: Mapped[str | None] = mapped_column(
@@ -37,20 +36,16 @@ class WebhookEndpoint(Base):
     retry_backoff_seconds: Mapped[int] = mapped_column(Integer, default=10)
     timeout_seconds: Mapped[int] = mapped_column(Integer, default=10)
 
-    # Status
     is_active: Mapped[bool] = mapped_column(default=True)
 
     # Denormalized stats for quick dashboard view
     last_triggered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_status_code: Mapped[int | None] = mapped_column(Integer)
     consecutive_failures: Mapped[int] = mapped_column(Integer, default=0)
-    #: When the circuit breaker switched this endpoint off — and nothing else.
-    #: An administrator pausing an endpoint leaves it NULL, which is the whole
-    #: point: the card reads "auto-disabled" from this column, not from ``is_active``
-    #: alone, which would send people looking for deliveries that never failed. Recorded rather
-    #: than derived from ``consecutive_failures >= threshold``, because the
-    #: threshold is a setting an administrator may raise afterwards, and what
-    #: happened does not change when the rule for it does.
+    #: When the circuit breaker switched this endpoint off; NULL when an administrator
+    #: paused it, so the card does not call that "auto-disabled". Recorded, not derived
+    #: from ``consecutive_failures >= threshold``, because the threshold is a setting
+    #: that may be raised afterwards.
     auto_disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     created_at: Mapped[datetime] = mapped_column(
@@ -62,7 +57,6 @@ class WebhookEndpoint(Base):
         onupdate=func.now(),
     )
 
-    # Relationships
     delivery_logs: Mapped[list['WebhookDeliveryLog']] = relationship(
         back_populates='webhook_endpoint',
         cascade='all, delete-orphan',
@@ -86,36 +80,29 @@ class WebhookDeliveryLog(Base):
     event_type: Mapped[str] = mapped_column(String(100))
     payload_json: Mapped[dict[str, Any]] = mapped_column(JSONB)
 
-    # Response
     status_code: Mapped[int | None] = mapped_column(Integer)
     response_body: Mapped[str | None] = mapped_column(Text)  # Truncated to 1 KB
     error_message: Mapped[str | None] = mapped_column(Text)
 
-    # The receiver-facing identity of this delivery (event × endpoint):
-    # minted once with the row, sent in the X-Inventari-Delivery header and
-    # in the payload body on every attempt, so retries dedup instead of
-    # arriving as new events and the history can be matched against a
-    # receiver's log. NULL only on rows written before the field existed.
+    # The receiver-facing identity of this delivery (event × endpoint): minted once with
+    # the row and sent in the X-Inventari-Delivery header and the payload body on every
+    # attempt, so a receiver can dedup retries and its log can be matched to this
+    # history. NULL only on rows older than the column.
     delivery_id: Mapped[str | None] = mapped_column(String(36))
 
-    # Why the application itself stopped trying, when it did:
-    # 'circuit_breaker' | 'webhook_disabled' | 'webhook_deleted' |
-    # 'module_disabled'. The row keeps the status code and body of the
-    # last real attempt next to it: the reason says who stopped, the
-    # answer says what the receiver said before that.
+    # Why the application itself stopped trying, when it did: 'circuit_breaker' |
+    # 'webhook_disabled' | 'webhook_deleted' | 'module_disabled'. The status code and
+    # body beside it are the receiver's last answer.
     abandon_reason: Mapped[str | None] = mapped_column(String(40))
 
-    # The moment the last real attempt ended — the time of the answer the row
-    # shows. An abandonment does not move it.
-    # created_at is the enqueue time and drifts away from the outcome by
-    # the whole backoff; the history shows this one when it has it.
+    # When the last real attempt ended; an abandonment does not move it. created_at is
+    # the enqueue time, earlier than the outcome by the whole backoff.
     last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # Retry tracking
     attempt_number: Mapped[int] = mapped_column(Integer, default=1)
     next_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Claim timestamp for the retry worker's claim-then-deliver protocol:
-    # set while a worker owns the row for an in-flight HTTP attempt.
+    # Set while a retry worker owns the row for an in-flight HTTP attempt.
     claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # "pending" | "success" | "pending_retry" | "retrying" | "failed" | "missed"
@@ -125,7 +112,6 @@ class WebhookDeliveryLog(Base):
         DateTime(timezone=True), server_default=func.now()
     )
 
-    # Relationships
     webhook_endpoint: Mapped['WebhookEndpoint'] = relationship(
         back_populates='delivery_logs'
     )

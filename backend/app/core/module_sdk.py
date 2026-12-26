@@ -167,6 +167,7 @@ from app.schemas.validators import (
     PRICE_MAX,
     PRICE_MAX_DIGITS,
     PRICE_SCALE,
+    QUANTITY_MAX,
     ScannedCode,
     UnitPrice,
 )
@@ -202,6 +203,7 @@ __all__ = [
     'PRICE_MAX',
     'PRICE_MAX_DIGITS',
     'PRICE_SCALE',
+    'QUANTITY_MAX',
     'AppException',
     'AwayGoods',
     'BaseContribution',

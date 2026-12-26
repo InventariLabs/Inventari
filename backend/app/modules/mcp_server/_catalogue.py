@@ -1,14 +1,12 @@
 """What the server offers one caller: which tools and resources, in which words.
 
-A client reads the catalogue once and plans from it, so the catalogue names
-only what the calling key may use, in the language the request asked for. The
-permission each entry needs is stated here and nowhere else: the listing hides
-by it and the call refuses by it, so the two cannot disagree. A tool or a
-resource missing from these maps breaks the listing for everybody, which is how
-a new one is noticed before it ships.
+The catalogue names only what the calling key may use, in the language of the request.
+The permission each entry needs is stated here and nowhere else: the listing hides by it
+and the call refuses by it. A tool or a resource missing from these maps breaks the
+listing for everybody, so a new one is noticed before it ships.
 
-The texts are the module's own catalogs (``i18n/<lang>.json``), keyed by the
-tool, its arguments and the resource.
+The texts are in the module's catalogs (``i18n/<lang>.json``), keyed by the tool, its
+arguments and the resource.
 """
 
 from __future__ import annotations
@@ -64,8 +62,7 @@ def offered_tools(tools: list[MCPTool]) -> list[MCPTool]:
         if not _is_offered(tool.name):
             continue
         prefix = f'tool_{tool.name}'
-        # The SDK hands out the one schema it registered; the words of this
-        # request go into a copy.
+        # A copy: the SDK hands out the one schema it registered.
         schema: dict[str, Any] = copy.deepcopy(tool.input_schema)
         described = [schema, *schema.get('$defs', {}).values()]
         for part in described:

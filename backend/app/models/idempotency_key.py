@@ -13,20 +13,16 @@ from app.database import Base
 class IdempotencyKey(Base):
     """The answer a write gave, kept under the key its client sent with it.
 
-    A client names one intent of its user (a form saved, a scan) with an
-    ``Idempotency-Key`` header. The write stores its answer here in the same
-    transaction as the write itself, so a request sent again under that key
-    (a retry after the answer was lost on a weak connection) is answered with
-    this row instead of writing a second time. A refused write rolls back and
-    leaves no row, so its retry runs again.
+    A client names one intent of its user with an ``Idempotency-Key`` header. The answer
+    is stored in the write's own transaction, so a request sent again under that key is
+    answered from this row instead of writing a second time. A refused write rolls back
+    and leaves no row, so its retry runs again.
 
-    ``fingerprint`` is a hash of who sent the request and what it was: the
-    same key with any other request is refused rather than answered.
-    The key is the client's, never derived from the content: two identical
-    requests under two keys are two writes. Rows are deleted a day after they
-    were written, by the daily table retention
-    (:mod:`app.services.table_retention`); :mod:`app.core.idempotency` reads
-    an older row as absent.
+    ``fingerprint`` hashes who sent the request and what it was: the same key with any
+    other request is refused. The key is never derived from the content, so two
+    identical requests under two keys are two writes. The daily table retention
+    (:mod:`app.services.table_retention`) deletes a row after a day;
+    :mod:`app.core.idempotency` reads an older one as absent.
     """
 
     __tablename__ = 'idempotency_keys'

@@ -6,6 +6,7 @@ import { TypedSlot } from "@/components/Slot";
 import type { RegisterBeforeSubmit } from "@/lib/moduleRegistry";
 import { DateInput } from "@/components/ui/DateInput";
 import { Input } from "@/components/ui/Input";
+import { SCANNER_KEEP_ATTRIBUTE } from "@/hooks/useScannerInput";
 import { UnitPriceInput } from "@/modules/shared/components/UnitPrice";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { formatQuantityLocale } from "@/utils/formatters";
@@ -196,6 +197,7 @@ export function ReceiveLineRow({
               }}
               wrapperClassName="w-20"
               className="text-right tabular-nums"
+              {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}
             />
             <span className="flex h-11 items-center text-xs text-on-secondary md:h-10">
               {unitLabel(t, line.uomSymbol)}
@@ -235,6 +237,7 @@ export function ReceiveLineRow({
               onChange={(unitPrice) => onUpdate(line.key, { unitPrice })}
               wrapperClassName="w-48"
               className="text-right tabular-nums"
+              {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}
             />
           </td>
         )}
@@ -252,6 +255,7 @@ export function ReceiveLineRow({
               }
               wrapperClassName="w-20"
               className="text-right tabular-nums"
+              {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}
             />
           </td>
         )}
@@ -294,6 +298,7 @@ export function ReceiveLineRow({
                   onUpdate(line.key, { batchNumber: event.target.value })
                 }
                 wrapperClassName="w-48"
+                {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}
               />
               <DateInput
                 label={t("receive.expiry")}

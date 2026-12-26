@@ -15,7 +15,6 @@ if TYPE_CHECKING:
     from app.modules.stock_takes.models import StockTake
 
 
-# Default language from environment variable, fallback to 'en'
 @functools.cache
 def get_default_language() -> str:
     """Get default language from environment or return 'en'."""

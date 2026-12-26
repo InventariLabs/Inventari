@@ -219,6 +219,51 @@ class TestTheOneStepActionPostsWhole:
 
 
 @pytest.mark.integration
+class TestAQuantityPastTheColumnIsRefused:
+    def test_the_refusal_names_the_line_and_nothing_is_written(
+        self,
+        client: TestClient,
+        db_session: Session,
+        doc_auth_headers: dict[str, str],
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_stock_item: Item,
+    ) -> None:
+        """A barcode read as a count: more digits than the column takes."""
+        payload = {
+            'type': 'IN',
+            'partner_id': str(doc_partner.id),
+            'target_location_id': str(doc_target_location.id),
+            'lines': [
+                {'item_id': str(doc_stock_item.id), 'expected_quantity': 1},
+                {
+                    'name': 'Maka pszenna typ 550',
+                    'expected_quantity': '4009876543214',
+                    'held_quantity': '4009876543214',
+                    'discrepancy_code': 'DAMAGE',
+                },
+            ],
+        }
+        before = db_session.scalar(select(func.count()).select_from(Document))
+
+        resp = client.post(
+            '/api/v1/warehouse/documents/post',
+            json=payload,
+            headers=doc_auth_headers,
+        )
+
+        assert resp.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT, resp.text
+        refused = resp.json()['detail']
+        assert [problem['loc'] for problem in refused] == [
+            ['body', 'lines', 1, 'expected_quantity'],
+            ['body', 'lines', 1, 'held_quantity'],
+        ]
+        assert 'Maka pszenna typ 550' in refused[0]['msg']
+        assert '999999999.999' in refused[0]['msg']
+        assert db_session.scalar(select(func.count()).select_from(Document)) == before
+
+
+@pytest.mark.integration
 class TestApprovalFinishesTheOneStepPosting:
     def test_the_approval_posts_the_document_without_another_step(
         self,

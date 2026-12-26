@@ -1,18 +1,9 @@
 """What an uninstall leaves behind — counted before it runs.
 
-Removing a module removes its code. It does not remove what the module
-wrote while it was installed, and most of that does not live in the
-module's own tables: an organization still lists the name in
-``enabled_modules``, the audit journal still holds entries about records
-only this module could read, core items and categories still carry its
-``module_name``, webhooks still subscribe to its events, files still sit
-under ``<org>/<module>/``.
-
-Uninstalling keeps the tables: the default ``on_uninstall`` downgrades the
-module's migrations to base and leaves the schema in place. So somebody has
-to say what stayed, in numbers, at the moment of the decision. That is this module: it counts, it never deletes,
-and every probe degrades to silence when the table it asks about is not
-installed here.
+Removing code leaves what the module wrote, mostly outside its own tables:
+``enabled_modules``, audit entries, ``module_name`` on core items and categories,
+webhook subscriptions, files under ``<org>/<module>/``. This only counts, never
+deletes, and a probe of a table not installed here is silent.
 """
 
 from __future__ import annotations
@@ -31,26 +22,19 @@ logger = get_logger(__name__)
 #: How many names a group prints before it stops naming and just counts.
 _DETAIL_LIMIT = 5
 
-#: Calls whose first string argument names a table the migration makes:
-#: plain ``op.create_table`` and the helper this repository's own
-#: migrations reach for, ``create_table_if_absent`` — as a bare import or
-#: off any object.
+#: Calls whose first string argument names a table a migration makes (bare or as
+#: an attribute).
 _CREATE_TABLE_CALLS = frozenset({'create_table', 'create_table_if_absent'})
 
-#: The one way a raw SQL string still names a table: a CREATE TABLE
-#: statement in a literal passed to ``execute``. Dynamic SQL built at
-#: runtime stays invisible — there is no name in the file to read.
+#: A CREATE TABLE in a literal passed to ``execute``; dynamic SQL stays invisible.
 _CREATE_TABLE_SQL = re.compile(
     r'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["\']?([A-Za-z_][A-Za-z0-9_]*)',
     re.IGNORECASE,
 )
 
-#: A table name has to be interpolated into the count query — SQL has no
-#: bind parameter for an identifier — so a name that is not one is dropped
-#: rather than quoted. The names come from an installed module's own files,
-#: which is code the operator chose to run in-process; this is not the
-#: barrier that protects them, it is the one that keeps a typo or a clever
-#: string from reaching the database as syntax.
+#: An identifier cannot be bound, so it is interpolated, and a name not matching
+#: this is dropped. The names come from the module's own files (already run
+#: in-process); this only keeps a typo or clever string out of the SQL.
 _IDENTIFIER = re.compile(r'^[A-Za-z_][A-Za-z0-9_]{0,62}$')
 
 
@@ -62,18 +46,12 @@ class OrphanGroup:
     count: int
     where: str
     names: tuple[str, ...] = ()
-    #: Whether ``--drop-data`` is what removes this. Only the module's own
-    #: tables are; everything else in the report outlives the uninstall
-    #: either way, which is the part an operator reaching for the flag is
-    #: least likely to expect.
+    #: Whether ``--drop-data`` removes this; only the module's own tables are.
     goes_with_drop_data: bool = False
-    #: Wording for a count of one. A report that says "1 stored files"
-    #: reads as generated rather than written, and the operator is being
-    #: asked to make a decision on it.
+    #: Wording for a count of one.
     singular: str = ''
-    #: Where-line for the ``--drop-data`` view of a group that flag
-    #: removes. ``where`` describes what an uninstall without it leaves
-    #: behind, which under "will destroy" would say the opposite.
+    #: Where-line under ``--drop-data`` for a group that flag removes, since
+    #: ``where`` describes what survives.
     where_dropped: str = ''
 
     def reads_as(self) -> str:
@@ -87,10 +65,8 @@ class OrphanGroup:
 class OrphanReport:
     """What the probes found, and whether every probe could run.
 
-    An empty group list alone cannot say whether the module stored
-    nothing or the database could not be read: both arrive as an empty
-    list, and the uninstall would print the first meaning for the second case. A non-empty ``failures`` marks the report incomplete,
-    so no caller can mistake it for an answer.
+    A non-empty ``failures`` marks the report incomplete: an empty ``groups``
+    alone cannot tell "stored nothing" from "could not be read".
     """
 
     groups: tuple[OrphanGroup, ...]
@@ -100,10 +76,8 @@ class OrphanReport:
 def _table_exists(db, table: str) -> bool:
     """True when *table* is present in this database.
 
-    Half the probes below ask about module-owned tables — approvals,
-    webhooks — which a given installation may simply not have. A missing
-    table is not a failure to report; it is a question that does not
-    apply here.
+    Probed module tables (approvals, webhooks) may not be installed, which is not
+    a failure.
     """
     return bool(db.execute(text('SELECT to_regclass(:t)'), {'t': table}).scalar())
 
@@ -120,24 +94,13 @@ def _names(db, sql: str, params: dict[str, object]) -> tuple[str, ...]:
 def _tablenames_in(source: str) -> set[str]:
     """Every table a Python file names, by any of the three ways.
 
-    ``__tablename__ = 'x'`` on a model class; ``op.create_table('x')`` and
-    ``create_table_if_absent('x', …)`` in a migration — the helper is how
-    this repository's own migrations create tables, and a walker that
-    missed it named an incomplete set: the uninstall summary then claimed
-    a drop the database never made, with the helper's table still sitting
-    in it; and a CREATE TABLE statement inside a string literal given to
-    ``execute``. All three, because no single one is complete: a module
-    can create a table no model maps (a join table, an audit trail), and
-    a model can exist before the migration that creates it.
+    ``__tablename__``, ``op.create_table`` / ``create_table_if_absent``, and a
+    CREATE TABLE literal given to ``execute``. No single one is complete, and a
+    missed table lets the uninstall summary claim a drop that never happened.
 
-    Deliberately blind to which ``DeclarativeBase`` a model inherits from.
-    The architecture lint has a table walk of its own, and it excludes
-    models built on a non-Core base on the grounds that core Alembic does
-    not track them — true there, and exactly wrong here: a community
-    module may not import ``app.database`` at all (the AST validator
-    forbids it), so *every* community model sits on a base of its own.
-    Reusing that walk reported zero tables for the one kind of module
-    this report exists for.
+    Deliberately blind to the ``DeclarativeBase``: the architecture lint's walk
+    skips non-Core bases, but every community model has one (``app.database`` is
+    forbidden to it).
     """
     import ast
 
@@ -188,10 +151,8 @@ def _tablenames_in(source: str) -> set[str]:
 def _module_tables(name: str) -> tuple[set[str], tuple[str, ...]]:
     """Table names the installed module owns, read from its own files.
 
-    Read from the copy on disk, which is still there when the report
-    runs — the walk happens before any file is removed. The second half
-    names every file that could not be read: its tables cannot be named,
-    and an empty set alone would read as "nothing to keep".
+    Call before any file is removed. The second half names every file that could
+    not be read: an empty set alone would read as "nothing to keep".
     """
     from app.cli._module_meta import BACKEND_MODULES_DIR
 
@@ -235,9 +196,7 @@ def _own_tables_group(db, module_tables: set[str]) -> OrphanGroup | None:
         count=total,
         where='kept as they are; ' + ', '.join(tables),
         where_dropped='dropped with the module; ' + ', '.join(tables),
-        # One table is already named on the line above; listing it again
-        # under itself is noise. The per-table split earns its place only
-        # when there is more than one table to split.
+        # A single table is already named on the line above.
         names=tuple(populated[:_DETAIL_LIMIT]) if len(tables) > 1 else (),
     )
 
@@ -302,10 +261,8 @@ def _prefixed_group(
 ) -> OrphanGroup | None:
     """Rows whose *column* names one of the module's own kinds.
 
-    Modules name what they own after themselves — ``maker_recipe``,
-    ``recipe.cooked`` — so the prefix is the only link between a core row
-    and the module that wrote it. It is a convention, not a foreign key,
-    which is why the report says "naming" rather than "belonging to".
+    The name prefix (``maker_recipe``, ``recipe.cooked``) is a convention, not a
+    foreign key, hence "naming" rather than "belonging to".
     """
     if not _table_exists(db, table):
         return None
@@ -395,16 +352,8 @@ def _file_group(name: str) -> OrphanGroup | None:
 def collect_orphans(name: str) -> OrphanReport:
     """Everything an uninstall of *name* would leave behind, counted.
 
-    Never writes. A probe that cannot run — a database that is not
-    reachable, a table shaped differently than expected — is logged and
-    skipped rather than allowed to abort the uninstall: the report exists
-    to inform the decision, and a report that can crash the command it
-    precedes would be a worse deal than no report.
-
-    A skipped probe is not an empty answer, though, so it is recorded in
-    ``failures`` rather than silently dropped: the caller has to be able
-    to say "this could not be checked" instead of reporting that the
-    module stored nothing.
+    Never writes. A probe that cannot run is logged and recorded in ``failures``
+    rather than aborting the uninstall, so the caller can say it was not checked.
     """
     from app.database import SessionLocal
 

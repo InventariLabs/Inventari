@@ -27,11 +27,9 @@ from app.schemas.pagination import PaginatedResponse
 
 router = APIRouter()
 
-#: The category list is read by two modules' screens as their own reference
-#: data: the equipment register files and filters its records by it, and the
-#: warehouse's putaway rules and product pickers offer it. Their reads admit
-#: the list; filing, renaming and deleting a category stay behind
-#: ``categories:write``.
+#: The equipment register and the warehouse's putaway rules and product pickers read the
+#: list as their own reference data, so their reads admit it. Filing, renaming and
+#: deleting a category stay behind ``categories:write``.
 _READS_CATEGORIES = require_any_permission(
     SystemPermission.CATEGORIES_READ, 'equipment:read', 'warehouse:read'
 )
@@ -109,8 +107,8 @@ async def rename_category_group_endpoint(
 ) -> Any:
     """Rename a category group in one go, or take it off its categories.
 
-    Declared before ``/{category_id}`` so "groups" is read as this route and
-    not as a category id.
+    Declared before ``/{category_id}`` so "groups" is read as this route and not as a
+    category id.
     """
     org_id = require_org(current_user)
     new_name = (payload.new_name or '').strip() or None
@@ -152,11 +150,9 @@ async def update_category(
 ) -> Any:
     """Update category."""
     org_id = require_org(current_user)
-    # A refusal of the payload (a system field's label renamed, a dropdown
-    # without options) is the global handler's to answer with a 400 in the
-    # request language. A ValueError is never answered as "category not found":
-    # that would tell the reader that the row they were editing is gone.
-    # A missing row is the ``None`` below.
+    # A refused payload (a system field's label renamed, a dropdown without options) is
+    # the global handler's to answer with a 400. Do not turn a ValueError into "category
+    # not found": a missing row is the ``None`` below.
     result = await core_api.categories.update_async(
         db, org_id, category_id, category_in, current_user
     )

@@ -1,28 +1,22 @@
 #!/usr/bin/env python
 """Fail when a refusal puts a stored enum value inside a sentence.
 
-Where this comes from. The 2026-11 QA round found a status code in a sentence
-in several passes: "Cannot change status from MAINTENANCE to MAINTENANCE" (in
-German too: the sentence was translated, the word inside it was the stored
-code), the same in the attestation campaigns' status machine, "Type: SUPPLIER"
-and "Usage: internal" in journal lines. A catalogue sentence that takes a
-``{status}`` parameter and is handed the row's own ``status`` prints the
-database's spelling in every language.
+A catalogue sentence that takes a ``{status}`` parameter and is handed the row's
+own ``status`` prints the database's spelling in every language ("Cannot change
+status from MAINTENANCE to MAINTENANCE").
 
-What it reads. Every non-test file under ``app/``. A refusal is a call to one
-of ``REFUSAL_CALLS`` (``ServiceRejectionError``, ``get_error_message``, …), or
-a ``raise`` of an exception class whose message is an f-string. A *stored
-value* is an expression that names one: ``x.status``, ``x.status.value``,
-``new_status``, ``doc.type.value`` — the last identifier (after ``.value`` /
-``.name``) is, or ends in, one of ``STORED_NAMES``. One that is handed to
-a keyword argument of a refusal, or interpolated into its f-string, is a
-finding. A call around it (``status_label(x.status)``) is a resolver and
-ends the finding: the value is put in words before it reaches the sentence.
+Read: every non-test file under ``app/``. A refusal is a call to one of
+``REFUSAL_CALLS`` (``ServiceRejectionError``, ``get_error_message``, …), or a
+``raise`` of an exception class whose message is an f-string. A *stored value* is
+an expression that names one (``x.status``, ``x.status.value``, ``new_status``):
+its last identifier, after ``.value`` / ``.name``, is or ends in one of
+``STORED_NAMES``. One handed to a keyword argument of a refusal, or interpolated
+into its f-string, is a finding. A call around it (``status_label(x.status)``)
+is a resolver and ends the finding.
 
-The ledger. ``raw_stored_values_baseline.txt`` holds ``path::call(kw=expr)``
-entries for the sites that still do this; the goal is an empty file and a new
-site fails. ``--write-baseline`` rewrites it. Every entry is a screen that
-shows a code where a word belongs.
+``raw_stored_values_baseline.txt`` holds ``path::call(kw=expr)`` entries for the
+sites that still do this, each a screen showing a code where a word belongs. The
+goal is an empty file and a new site fails. ``--write-baseline`` rewrites it.
 """
 
 from __future__ import annotations

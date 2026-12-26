@@ -12,9 +12,9 @@ class OFFBase(DeclarativeBase):
 
 
 class OFFProductLocal(OFFBase):
-    """
-    Local copy of Open Food Facts product data.
-    Using Text for fields to avoid truncation errors with dirty data.
+    """Local copy of Open Food Facts product data.
+
+    Text columns, because dirty data would overrun a length limit.
     """
 
     __tablename__ = 'off_products_local'

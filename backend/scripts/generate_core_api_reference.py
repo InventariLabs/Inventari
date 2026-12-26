@@ -164,13 +164,10 @@ _NEXT_SENTENCE = re.compile(r'\s+[A-Z`*(]')
 def _summary(docstring: str | None) -> str:
     """The docstring's first line, carried on to the end of its sentence, or ``—``.
 
-    The summary used to be the first physical line, so a sentence wrapped onto
-    the next one was cut mid-phrase ("Delete a connection. Refuses with"). A
-    first line that ends a sentence is still the whole summary, second
-    sentence and all ("Link a user to a role. Idempotent."); one that breaks
-    off reads on, within its paragraph, to the first full stop, question or
-    exclamation mark outside brackets that ends its line or is followed by a
-    space and a capital (or a backtick, an asterisk, a bracket).
+    A first line that ends a sentence is the whole summary, later sentences on it
+    included. One that breaks off reads on, within its paragraph, to the first
+    full stop, question or exclamation mark outside brackets that ends its line
+    or is followed by a space and a capital (or a backtick, asterisk, bracket).
     """
     if not docstring:
         return '—'
@@ -194,13 +191,9 @@ def _summary(docstring: str | None) -> str:
 
 
 def _access_label(owner: str, name: str, func: Any) -> str:
-    """The READ/WRITE label the method declares beside itself.
-
-    Declared with ``reads``/``writes`` (``app.core.public_api._access``),
-    never guessed: the guess read words in the name and the docstring, and
-    called ``existing_ids_async`` a write and a rename a read. A method that
-    declares nothing stops the generator rather than reach the reference
-    with a label nobody chose.
+    """The READ/WRITE label the method declares with ``reads``/``writes``
+    (``app.core.public_api._access``), never guessed from its name; a method
+    declaring nothing stops the generator.
     """
     from app.core.public_api._access import declared_access
 
@@ -386,9 +379,8 @@ def main() -> int:
             )
             return 1
         existing = target.read_text()
-        # Compared the way the drift test compares: the committed file is
-        # written through print() (``make generate-api-docs``), which ends it
-        # with one more newline than the text it printed.
+        # Compared as the drift test does: ``make generate-api-docs`` writes
+        # through print(), which adds one newline.
         if existing.rstrip() == generated.rstrip():
             print(f'CHECK OK: {target} is up to date ({len(generated)} chars).')
             return 0

@@ -4,16 +4,12 @@ from app.core.public_api.llm import LlmCapability
 from app.modules.vision._probe import probe as vision_probe
 from app.modules.vision.router import router
 
-# Register vision's AI purpose at module-load time. The Core owns the
-# connection pool + client factory; each feature declares the purpose
-# it needs (here: ``vision.extract`` — pull structured data from an
-# image of a stock item). The resolver in :mod:`app.core.llm.registry`
-# looks this up at call time and binds it to whichever connection the
-# org has marked as the default for VISION.
+# Registered at module-load time. The Core owns the connections; a feature declares the
+# purpose it needs, and the resolver in :mod:`app.core.llm.registry` binds it at call
+# time to the connection the org has marked as the default for VISION.
 #
-# The purpose ships with a contract probe so the connection test can ask the
-# real question — "can this model read a label?" — instead of the easy one,
-# "does this key work?".
+# The probe lets the connection test ask "can this model read a label?", not only "does
+# this key work?".
 core_api.llm.register_purpose(
     key='vision.extract',
     capability=LlmCapability.VISION,

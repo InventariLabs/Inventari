@@ -1,7 +1,7 @@
 """Settling with a partner who sells on commission: the sale is an order, shipped by a WZ.
 
-The partner's place holds the organization's goods; the warehouse counts what sold and posts
-it (``warehouse_api``). While this module is on, it books that dispatch for both doors: an
+The partner's place holds the organization's goods; the warehouse counts what sold and
+posts it (``warehouse_api``). While this module is on, it books each such dispatch as an
 order for the partner, at the partner's prices, already shipped, with the WZ on it.
 """
 
@@ -54,7 +54,7 @@ async def book_settlement(
     *,
     exchange_rate: Decimal | None = None,
 ) -> PostedDocument:
-    """Write the order the partner's sale is, and post the dispatch as its WZ."""
+    """Write the partner's sale as an order, and post the dispatch as its WZ."""
 
     assert dispatch.partner_id is not None
     order = await create_order(
@@ -116,7 +116,7 @@ async def book_settlement(
 
 
 async def _places(db: AsyncSession, org_id: UUID, partner_id: UUID) -> list[HeldPlace]:
-    """The partner's places a settlement is made for: those no other of theirs contains."""
+    """The partner's places to settle: those not inside another of theirs."""
 
     ids = set(await core_api.locations.places_of_partner_async(db, org_id, partner_id))
     places = []
@@ -150,9 +150,9 @@ async def held_at_partner(
     left: dict[UUID, Decimal],
     prices: dict[UUID, Decimal],
 ) -> HeldOut:
-    """What the records say is at the partner and, for what is left, what sold at their price.
+    """What the records say is at the partner and, for what is left, what sold.
 
-    ``sold`` and the price are worked out as the settlement will: the price is the partner's
+    ``sold`` and the price are worked out as the settlement will: the partner's price
     for the sold quantity, unless one is typed in ``prices``.
     """
 

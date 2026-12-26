@@ -1,10 +1,9 @@
 """Events the rentals module announces, and the pass that finds late bookings.
 
-Each event is emitted in the transaction of the write it announces, so a
-refused or rolled-back write announces nothing. The payload names the booking,
-its window, its borrower (never the e-mail) and its lines; a hand-out and a
-return add the units they moved. ``equipment.checkout`` and ``equipment.checkin``
-still fire once per unit from the equipment module.
+Each event is emitted in the transaction of the write it announces, so a refused or
+rolled-back write announces nothing. The payload never carries the borrower's e-mail.
+``equipment.checkout`` and ``equipment.checkin`` still fire once per unit from the
+equipment module.
 """
 
 from __future__ import annotations
@@ -36,7 +35,6 @@ class RentalEvent(StrEnum):
     OVERDUE = 'rentals.overdue'
 
 
-#: Event, payload contract: what the module declares in ``on_startup``.
 CONTRACTS: tuple[tuple[RentalEvent, type[RentalBookingPayload]], ...] = (
     (RentalEvent.BOOKING_CREATED, RentalBookingPayload),
     (RentalEvent.BOOKING_CANCELLED, RentalBookingPayload),
@@ -48,7 +46,6 @@ CONTRACTS: tuple[tuple[RentalEvent, type[RentalBookingPayload]], ...] = (
 
 
 def register_event_payloads() -> None:
-    """Declare this module's event payload contracts, each with its description."""
     for event, model in CONTRACTS:
         core_api.events.register_payload(event.value, model, f'event.{event.value}')
 
@@ -90,8 +87,8 @@ async def announce(
 ) -> None:
     """Emit *event* about *booking* in the caller's transaction.
 
-    The booking is the one read after the write, with its lines loaded;
-    *extra* carries what a payload adds to the common fields.
+    The booking is read after the write, with its lines loaded; *extra* carries what a
+    payload adds to the common fields.
     """
     await core_api.events.emit_transactional_async(
         db, event.value, {**_booking_fields(booking, user_id), **extra}
@@ -109,9 +106,9 @@ def unit_fields(units: list[tuple[UUID, str | None]]) -> list[dict[str, object]]
 async def announce_overdue_async(db: AsyncSession, org_id: UUID, now: datetime) -> int:
     """Announce each handed-out booking that is past its end, once.
 
-    The marker on the booking is written in the same transaction as the
-    event, so a later pass finds it already announced; a booking another pass
-    holds is left to that pass. Answers how many were announced.
+    The marker on the booking is written in the event's transaction, so a later pass
+    finds it already announced; a booking another pass holds is left to that pass.
+    Returns how many were announced.
     """
     late = (
         (

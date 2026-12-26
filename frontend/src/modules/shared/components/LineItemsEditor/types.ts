@@ -99,6 +99,9 @@ export interface LineItemsEditorFeatures {
   valueFields?: boolean;
   taxField?: boolean;
   totals?: boolean;
+  /** The host takes a hardware scanner's codes: a code read while the focus
+   *  is in a row's field goes to the host, and the field keeps its value. */
+  hearsScanner?: boolean;
 }
 
 /**

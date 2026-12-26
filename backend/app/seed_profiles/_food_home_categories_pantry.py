@@ -1,9 +1,4 @@
-"""PANTRY (dry goods) + universal 'Other' category seed data.
-
-Pure data — no DB access. The orchestrator
-:mod:`app.seed_profiles._food_home_categories` imports
-``PANTRY_CATEGORIES`` and persists the rows.
-"""
+"""PANTRY (dry goods) + universal 'Other' category seed data. No DB access."""
 
 from typing import Any
 

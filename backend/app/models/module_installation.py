@@ -1,8 +1,7 @@
-"""
-ModuleInstallation — persists per-module installation state.
+"""Per-module installation state.
 
-Tracks installed version per module so that ModuleRegistry can detect
-upgrades and call on_install / on_upgrade hooks accordingly.
+ModuleRegistry compares the installed version with the module's own to call on_install /
+on_upgrade.
 """
 
 import uuid

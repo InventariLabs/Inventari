@@ -11,32 +11,25 @@ class ModuleInfo(BaseModel):
     description: str
     icon: str
     module_type: Literal['core', 'official', 'cloud', 'community']
-    #: Declared resources the module touches. Not a security boundary:
-    #: information for the operator deciding to switch it on.
-    #: No default: on the one screen that shows this, "not declared" and
-    #: "touches nothing" must not be the same answer.
+    #: Declared resources the module touches: information for the operator deciding to
+    #: switch it on, not a security boundary. No default, so "not declared" cannot read
+    #: as "touches nothing".
     capabilities: list[str]
-    # The store groups by this. It arrives from the manifest so that a module
-    # without a launcher tile still lands somewhere findable.
+    # The store groups by this, so a module without a launcher tile can still be found.
     category: ModuleCategory = 'other'
     requires: list[str] = []
     #: Companions the module integrates with but does not need. The store
     #: warns when one is switched off; enabling is never blocked by it.
     optional_requires: list[str] = []
     version: str = '0.1.0'
-    #: None means nobody signed the module — an anonymous community module is
-    #: exactly that, never "Core Team" (see ModuleManifest.author).
-    #:
-    #: Both fields come off the package's own ``module.yaml``, so on their
-    #: own they are a claim, not a fact. What decides which one the reader
-    #: is looking at is ``signature_status`` below: the digest covers
-    #: ``module.yaml``, so a verified signature means the holder of that key
-    #: published exactly this author and this licence.
+    #: None means nobody signed the module, never "Core Team" (see
+    #: ModuleManifest.author). Both fields come from the package's own ``module.yaml``,
+    #: so they are a claim until ``signature_status`` is 'verified': the digest covers
+    #: that file.
     author: str | None = None
     license: str | None = None
-    #: What the install verified about the package, or None for a module
-    #: that is part of the tree — its code is in the repository, and a
-    #: signature line about it would be theatre.
+    #: What the install verified about the package; None for a module that is part of
+    #: the tree.
     signature_status: Literal['verified', 'unsigned'] | None = None
     #: The key id a verified signature belongs to. Never set for an
     #: unsigned install: there is nobody to name.
@@ -49,18 +42,14 @@ class ModuleInfo(BaseModel):
     is_configured: bool = True
     is_premium: bool = False
     degraded: bool = False
-    #: Which of the module's startup steps failed, for the people who can act
-    #: on it. The store withholds the list from everyone else: an ordinary
-    #: member gets the general "part of it is unavailable" sentence instead of
-    #: a technical step name they cannot do anything with. Empty when the
-    #: failure could not be named or the module is healthy.
+    #: Which of the module's startup steps failed. The store withholds the list from
+    #: everyone who cannot act on it. Empty when the module is healthy or the failure
+    #: could not be named.
     degraded_parts: list[str] = []
-    #: Whether this installation has screens for the module.
+    #: Whether this installation has screens for the module:
     #: 'present'    — it does (everything in the tree, and every complete install)
     #: 'headless'   — the module ships none and never claimed to
     #: 'incomplete' — it ships some, and this installation did not get them
-    #: The store needs the distinction: a module with no interface is a fact
-    #: worth showing before someone switches it on, and 'why' differs.
     frontend_state: Literal['present', 'headless', 'incomplete'] = 'present'
 
 
@@ -74,13 +63,11 @@ class FocusModeRequest(BaseModel):
 
 
 class FocusModeDiff(BaseModel):
-    """The planned enabled-set delta for entering single-module focus mode.
+    """The planned change of the enabled set for entering single-module focus mode.
 
-    Mirrors the profile-switch diff: ``disable``/``cascade_disable`` are what
-    switches off, ``cascade_reasons`` maps each module of the cascade to the
-    module it requires that goes away (``warnings`` says the same as English
-    text with technical names), and ``final_enabled_modules`` is the enabled
-    set the mode settles on.
+    ``cascade_reasons`` maps each module of the cascade to the module it requires that
+    goes away (``warnings`` says the same as English text with technical names).
+    ``final_enabled_modules`` is the enabled set the mode settles on.
     """
 
     focus_module: str

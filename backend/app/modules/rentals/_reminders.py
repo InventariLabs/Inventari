@@ -1,10 +1,8 @@
 """Rental reminders: before the window ends, and once a day while late.
 
-Both moments are read from the booking and the organization's clock, never
-stored as a status. A marker on the booking makes the send idempotent: the
-worker may run every few minutes, the borrower still receives one mail for
-the approaching end and at most one for each organization-local day a loan
-stays out.
+A marker on the booking makes the send idempotent: however often the worker runs, the
+borrower receives one mail for the approaching end and at most one for each
+organization-local day a loan stays out.
 """
 
 from __future__ import annotations
@@ -30,7 +28,6 @@ logger = get_logger(__name__)
 
 #: How long before the promised end the borrower hears about it.
 REMINDER_WINDOW = timedelta(hours=24)
-#: How often the scheduler asks whether anything is due.
 CHECK_INTERVAL = timedelta(minutes=15)
 DEFAULT_LANG = 'en'
 
@@ -194,7 +191,6 @@ def _labels(lang: str) -> dict[str, str]:
 
 
 def _counted(labels: dict[str, str], unit: str, count: int, lang: str) -> str:
-    """The count with the unit's word in the language's plural form."""
     category = Locale.parse(lang).plural_form(count)
     word = labels.get(f'{unit}_{category}') or labels[f'{unit}_other']
     return f'{count} {word}'
@@ -203,8 +199,8 @@ def _counted(labels: dict[str, str], unit: str, count: int, lang: str) -> str:
 def late_text(ends_at: datetime, now: datetime, lang: str) -> str:
     """How late a loan is, in minutes, hours or days by the size.
 
-    Under an hour reads minutes, under a day hours and minutes, and a day or
-    more days and hours — the same rule the screens apply client-side.
+    Under an hour reads minutes, under a day hours and minutes, and from a day on days
+    and hours: the same rule as on the screens.
     """
     labels = _labels(lang)
     total = late_minutes(ends_at, now)
@@ -224,7 +220,6 @@ def late_text(ends_at: datetime, now: datetime, lang: str) -> str:
 
 
 def _what(booking: RentalBooking, assets: dict[UUID, EquipmentAssetDTO]) -> str:
-    """The units still out, by name and serial: what has to come back."""
     parts: list[str] = []
     for unit in booking.units:
         asset = assets.get(unit.item_id)
@@ -271,8 +266,7 @@ def _html(
 async def _language_of_borrower(db: AsyncSession, booking: RentalBooking) -> str:
     """The borrower's own language, or the one who booked it for them.
 
-    An external borrower has no account to ask, and the member who took the
-    booking speaks for them; a member who borrows is asked directly.
+    An external borrower has no account to ask.
     """
     user_id = booking.borrower_user_id or booking.created_by
     if user_id is None:
@@ -367,7 +361,6 @@ async def _outstanding_bookings(
 async def check_organization_reminders(
     db: AsyncSession, org_id: UUID, now: datetime | None = None
 ) -> tuple[int, int]:
-    """Send what this organization owes now; answer (end, late) counts."""
     now = now or datetime.now(UTC)
     if not await core_api.email.can_send_async(db, org_id):
         return 0, 0
@@ -414,7 +407,6 @@ async def check_organization_reminders(
 
 
 async def run_rental_reminder_check_async(db: AsyncSession) -> None:
-    """The scheduled pass: every organization that has the module enabled."""
     now = datetime.now(UTC)
     organizations = await core_api.organizations.list_all_async(db)
     for organization in organizations:

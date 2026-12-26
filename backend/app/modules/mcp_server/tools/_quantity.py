@@ -1,9 +1,8 @@
 """The quantity argument of the write tools: the number meant, or a refusal.
 
-A quantity is stored to three decimals and counted by people. A finer number
-would be rounded in silence, and ``1e3`` or ``1_000`` reads as a number to a
-parser where its writer may have meant something else, so neither is accepted,
-as a text or as a JSON number.
+A quantity is stored to three decimals. A finer number would be rounded in silence, and
+``1e3`` or ``1_000`` may not be what its writer meant, so neither is accepted, as a text
+or as a JSON number.
 """
 
 from __future__ import annotations
@@ -26,8 +25,8 @@ _DECIMAL_COMMA = re.compile(r'\s*-?[0-9]+,[0-9]+\s*')
 class QuantityError(ValueError):
     """A quantity refused, by the key of its sentence in the module's catalog.
 
-    Pydantic keeps the exception in the ``ctx`` of the error it reports, so the
-    server words the refusal from it.
+    Pydantic keeps the exception in the ``ctx`` of its error, where the server finds the
+    key.
     """
 
     def __init__(self, key: str) -> None:
@@ -65,8 +64,7 @@ def _storable(value: Decimal) -> Decimal:
     return value
 
 
-#: Published as a number alone: a client that sends a text is still understood
-#: when the text is one plain number, but a number is what it is asked for.
+#: Published as a number alone; a text that is one plain number is still understood.
 StockQuantity = Annotated[
     Decimal,
     AfterValidator(_storable),

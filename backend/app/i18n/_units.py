@@ -1,17 +1,9 @@
 """Labels for the catalogue units, per language.
 
-A refusal that names a unit has to name it the way the reader picked it. The
-frontend already keeps those words in ``units.*`` of every locale's
-``common.json``; the backend composes whole sentences of its own (a toast on
-the scan screen, a 400 body, an email), and it cannot reach a browser bundle
-— so the labels are mirrored here, word for word. Duplication is the price of
-a sentence the reader can connect to what they chose.
-
-Only the symbols a unit may carry belong here. A symbol the catalogue does
-not know — an organization's own unit row — keeps its symbol,
-see :func:`app.i18n.service.get_unit_label`. The frontend's
-``units.validation.*`` block is deliberately not mirrored: the server answers
-the same conditions from the error catalogue, which every language carries.
+A refusal names a unit as the reader picked it. Mirrors ``units.*`` of the
+frontend's ``common.json`` word for word; ``units.validation.*`` is left out, as
+the error catalogue answers those. An unknown symbol, such as an organization's
+own unit, is kept (:func:`app.i18n.service.get_unit_label`).
 """
 
 from app.i18n._types import Language, UnitLabels

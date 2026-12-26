@@ -7,9 +7,9 @@ Creates:
     - ~600 items with categories, expiry dates, purchase prices
     - their stock opened in the register: opening movement, cost layer
     - 10 supplier partners
- - 8 warehouse documents (IN/OUT/INT) with priced lines, the completed
-   ones' stock posted through the register, two of the dispatches picked
-   in one session, one of them packed and shipped under a tracking number
+    - 8 warehouse documents (IN/OUT/INT) with priced lines, the completed
+      ones' stock posted through the register, two of the dispatches picked
+      in one session, one of them packed and shipped under a tracking number
 
 Target org: organization of admin@example.com (resolved at runtime).
 All data uses the "SEED-" prefix in short_codes for easy cleanup.
@@ -71,8 +71,7 @@ SEED_PREFIX = 'SEED-'
 
 ADMIN_EMAIL = 'admin@example.com'  # seed targets this user's organization
 
-# UoM symbols used in the template data below. Real UUIDs are owned by the
-# base seed and resolved at runtime — never hardcode them here.
+# UoM symbols; the base seed owns the real UUIDs, resolved at runtime.
 UOM_PIECE = 'pcs'
 UOM_GRAM = 'g'
 UOM_KG = 'kg'
@@ -102,19 +101,13 @@ def _short_code(db, org_id) -> str:
 
 
 def _seeded_barcode(name: str, taken: set[str]) -> str:
-    """A barcode for a product the catalogue names none for — and the same
-    one in every sandbox the seed opens.
+    """A barcode for a product the catalogue names none for, the same in every
+    sandbox the seed opens.
 
-    A printed label is worth its paper only when the code on it answers
-    wherever it is scanned, and the demo hands every visitor a sandbox of
-    their own built from these rows: a barcode drawn at random here would
-    put product codes on a printed sheet that resolve in the one sandbox
-    that drew them. The first twelve digits come from the name, the
-    thirteenth is the GS1 check digit over them, so a scanner reads the
-    number as the EAN-13 it looks like. ``taken`` widens the draw and the
-    salt keeps it a draw of the same shape — a name that meets an already
-    taken code still lands on a code of its own: same name, same code,
-    every time.
+    A printed label must resolve wherever it is scanned, and each demo visitor
+    gets a sandbox built from these rows, so nothing is drawn at random: twelve
+    digits come from the name, the thirteenth is the GS1 check digit (EAN-13).
+    A name that meets a code in ``taken`` is salted, still deterministically.
     """
     seed = int(hashlib.sha256(name.encode('utf-8')).hexdigest(), 16)
     for salt in itertools.count():
@@ -127,30 +120,19 @@ def _seeded_barcode(name: str, taken: set[str]) -> str:
 # ---------------------------------------------------------------------------
 # The story the demo tells
 # ---------------------------------------------------------------------------
-# A demo instance is read before it is used, and the overview is the first
-# screen a visitor sees. Until 2026-09-21 this seeder drew every expiry date
-# independently, 15% of them in the past, which on ~580 items printed
-# "100 EXPIRED" in red on the landing page of a product whose first promise is
-# that you stop throwing food away. The counts below replace that coin flip:
-# enough to show the alert machinery doing its job, few enough that the
-# organization reads as one somebody actually keeps.
-#
-# They are exact, not approximate — the dates are handed out after the items
-# exist, so the overview counters land on these numbers rather than near them.
+# The overview is the first screen a visitor sees: enough expired food to show
+# the alerts, few enough to read as an organization somebody keeps. The counts
+# are exact, as dates are handed out after the items exist.
 DEMO_STORY_EXPIRED = 2
 DEMO_STORY_EXPIRING_SOON = 9
-#: Products sitting exactly on their reorder threshold — the sum of a
-#: product's shelf quantities equal to its ``min_quantity``. Without this
-#: the LOW STOCK tile is a permanent zero, and a permanent zero does not
-#: tell the reader whether the counter works.
+#: Products sitting exactly on their reorder threshold (summed shelf quantity
+#: equal to ``min_quantity``), so the LOW STOCK tile is not a permanent zero.
 DEMO_STORY_LOW_STOCK = 3
-#: The demo stock take's title and description. Named here so the language
-#: gate sweeps them like every other seeded string a guest can read.
+#: Named here so the language gate sweeps it like every string a guest reads.
 DEMO_STOCK_TAKE_TITLE = 'Dry Goods count'
 DEMO_STOCK_TAKE_DESCRIPTION = 'Quarterly count of the dry goods shelves.'
-#: The carrier the shipped demo dispatch goes out with, and the number to
-#: follow it by. Named here so the language gate sweeps them like every
-#: other seeded string a guest can read.
+#: The shipped demo dispatch's carrier and tracking number, here for the same
+#: language gate.
 DEMO_SHIPMENT_CARRIER = 'InPost'
 DEMO_SHIPMENT_TRACKING_NUMBER = '620012345678901234567890'
 
@@ -158,11 +140,8 @@ DEMO_SHIPMENT_TRACKING_NUMBER = '620012345678901234567890'
 def _org_currency(db, org_id) -> str:
     """The currency this organization keeps its books in.
 
-    Every seeded row used to be written as ``PLN`` while the organization the
-    seed targets is created as ``USD``, so the demo showed zloty amounts inside
-    a dollar organization — the valuation screens read the organization, the
-    rows read themselves, and the two disagreed on every screen that showed
-    both.
+    Seeded rows must use it: the valuation screens read the organization's
+    currency, the rows their own.
     """
     from app.models.organization import Organization
 
@@ -175,11 +154,9 @@ def _org_currency(db, org_id) -> str:
 def _org_tax_rates(db, org_id) -> tuple[Decimal | None, Decimal | None]:
     """The standard and the reduced rate this organization's country charges.
 
-    A country with no row, or none named, charges nothing here, the way a real
-    document of that organization is left untaxed
-    (``resolve_document_tax_rate``): a dollar organization with no country was
-    otherwise shown 23% Polish VAT on every order. Food takes the reduced rate;
-    a country with none charges its standard rate there too.
+    A country with no row, or none named, charges nothing, as a real document
+    does (``resolve_document_tax_rate``). Food takes the reduced rate; a country
+    with none charges its standard rate there too.
     """
     from app.models.organization import Organization
 
@@ -197,13 +174,11 @@ def _apply_expiry_story(
 ) -> None:
     """Hand out expiry dates so the overview tiles tell the story above.
 
-    The perishable rows are shuffled first, so *which* item is the expired one
-    changes between runs while *how many* does not.
+    Rows are shuffled, so *which* item is expired varies and *how many* does not.
 
-    *chilled* are the rows kept in the fridge. The expired and expiring-soon
-    dates go to them first: the pantry shelves also run in expiry mode, and
-    the overview leading with "Iodised Salt — expired" reads as a joke on the
-    product's first promise, which is about food going off.
+    *chilled* are the rows kept in the fridge, which get the expired and
+    expiring-soon dates first: pantry shelves also run in expiry mode, and
+    "Iodised Salt — expired" would read as a joke.
     """
     from app.services.items.expiry import DEFAULT_EXPIRING_SOON_DAYS
 
@@ -215,20 +190,17 @@ def _apply_expiry_story(
 
     random.shuffle(perishable)
     if chilled:
-        # Stable sort: the fridge rows move to the front, each group keeps
-        # the shuffled order.
+        # Stable sort: fridge rows first, each group still shuffled.
         chilled_ids = {id(item) for item in chilled}
         perishable.sort(key=lambda item: id(item) not in chilled_ids)
     cut_expired = DEMO_STORY_EXPIRED
     cut_soon = cut_expired + DEMO_STORY_EXPIRING_SOON
 
     for item in perishable[:cut_expired]:
-        # Days, not months: a demo showing food two months rotten tells the
-        # reader that nobody looks at this instance.
+        # Days, not months: months-rotten food reads as an abandoned instance.
         item.expiry_date = TODAY - timedelta(days=random.randint(1, 4))
 
-    # The counters' window is inclusive at both ends and today itself counts as
-    # expiring soon, so spread the batch across every day of it.
+    # The counters' window includes both ends, today too: spread over all of it.
     window = DEFAULT_EXPIRING_SOON_DAYS + 1
     for offset, item in enumerate(perishable[cut_expired:cut_soon]):
         item.expiry_date = TODAY + timedelta(days=offset % window)
@@ -254,26 +226,12 @@ def _apply_expiry_story(
 def _apply_low_stock_story(items: list[Any], templates: list[tuple[Any, str]]) -> int:
     """Put a few products at their reorder threshold, and only a few.
 
-    The LOW STOCK counter compares a product's **total shelf quantity**
-    against its threshold — ``sum(quantity) <= min_quantity`` over the
-    internal, not-deleted rows, one answer per product (see
-    ``low_stock_template_ids``). The threshold is therefore set to that
-    sum: the product sits exactly on its reorder point — "time to
-    reorder", not "you have run out" — and the counter counts it, because
-    the comparison is ``<=``.
+    LOW STOCK counts a product whose **total shelf quantity** (internal,
+    not-deleted rows) is ``<= min_quantity`` (``low_stock_template_ids``), so the
+    threshold is set to that sum, not to one row's quantity. Products with the
+    fewest rows go first, keeping the story small.
 
-    Setting the **lowest row's** quantity instead was written for an
-    earlier, per-row comparison; once the counter moved to sums, a product
-    holding more than one row crossed the line its own lowest row had set,
-    and the tile read zero while this seed kept printing "below
-    threshold" — measured five resets in a row by review 2026-09-22.
-
-    Products are taken fewest-rows-first so the story stays small: a
-    product with one row is one whose per-row and per-product answers
-    cannot disagree.
-
-    Returns how many *products* the tile will count — the same unit the
-    LOW STOCK counter prints, not the number of rows under a threshold.
+    Returns how many *products* the tile will count, not rows.
     """
     rows_by_template: dict[Any, list[Any]] = {}
     for item in items:
@@ -296,8 +254,7 @@ def _apply_low_stock_story(items: list[Any], templates: list[tuple[Any, str]]) -
             continue
         total = sum(row.quantity for row in rows)
         if total <= 0:
-            # The counter requires a positive threshold; a product holding
-            # nothing cannot carry the story.
+            # The counter requires a positive threshold.
             continue
         template.min_quantity = float(total)
         flagged += 1
@@ -307,11 +264,9 @@ def _apply_low_stock_story(items: list[Any], templates: list[tuple[Any, str]]) -
 # ---------------------------------------------------------------------------
 # Food product templates: (name, brand, barcode, cat_key, uom, weight_g, price, nutrition)
 #
-# Nutrition is per 100 g, under the keys the application itself stores on a
-# card (app.services.items.nutrition) and the recipe pipeline reads. The seed
-# used to write calories/protein/fat/carbs: the pipeline found the calories and
-# the fat, never the protein or the carbs, and the meal plan's daily table —
-# which counts a recipe only when all four are known — stayed all dashes.
+# Nutrition is per 100 g under the keys the application stores on a card
+# (app.services.items.nutrition); the meal plan's daily table counts a recipe
+# only when all four values are known.
 # ---------------------------------------------------------------------------
 FOOD_TEMPLATES = [
     (
@@ -1413,12 +1368,10 @@ EQUIPMENT_TEMPLATES = [
     ),
 ]
 
-# Every party the demo trades with — suppliers to receive from,
-# manufacturers behind the equipment, customers to dispatch to.
+# Every party the demo trades with: suppliers, equipment manufacturers, customers.
 DEMO_PARTNERS = [
-    # Contact details use the domains and number ranges reserved for
-    # documentation (RFC 2606, Ofcom drama range), so nothing here can reach a
-    # real mailbox or a real telephone if the demo instance is ever public.
+    # Contact details use domains and number ranges reserved for documentation
+    # (RFC 2606, Ofcom drama range), so nothing reaches a real mailbox or phone.
     (
         'Eurodata Systems',
         'SUPPLIER',
@@ -1461,10 +1414,8 @@ DEMO_PARTNERS = [
         'deliveries@cornerstore.example.com',
         '+44 20 7946 0106',
     ),
-    # The manufacturers are the firms that really make the seeded hardware, so
-    # naming them is descriptive rather than a fabricated business
-    # relationship — unlike a supplier or a customer, which is a claim about
-    # who trades with this organization and is therefore invented here.
+    # The manufacturers really make the seeded hardware, so naming them is
+    # descriptive; suppliers and customers, who trade with us, are invented.
     (
         'Cisco Systems',
         'MANUFACTURER',
@@ -1493,10 +1444,8 @@ DEMO_PARTNERS = [
         'business@apple.example.com',
         '+44 20 7946 0110',
     ),
-    # Somebody to dispatch to. Without a CUSTOMER the seeded catalogue can
-    # receive goods and never send any: the partner picker on a delivery
-    # document comes up empty, and the whole outbound half of the app is
-    # unreachable from a fresh install.
+    # Customers: without one a delivery's partner picker is empty and the whole
+    # outbound half of the app is unreachable.
     (
         'Harper Catering',
         'CUSTOMER',
@@ -1517,8 +1466,7 @@ DEMO_PARTNERS = [
 # ---------------------------------------------------------------------------
 # Hierarchy definition
 # ---------------------------------------------------------------------------
-#: Where goods stand ready to be sent to a customer, whatever zone they are
-#: kept in otherwise.
+#: Where goods stand ready for a customer, whatever zone they are kept in.
 DISPATCH_ZONE = 'Dispatch'
 DISPATCH_SHELF = 'Dispatch Shelf'
 
@@ -1634,8 +1582,7 @@ def _resolve_uom_ids(db):
     from app.models.uom import Uom
 
     symbols = {UOM_PIECE, UOM_GRAM, UOM_KG, UOM_LITER, UOM_ML, UOM_PACK}
-    # The system units only: a visitor of the public demo may define a unit
-    # of their own under the same symbol, and it is theirs, not the seed's.
+    # System units only: a public demo visitor's unit with the same symbol is theirs.
     found = dict(
         db.query(Uom.symbol, Uom.id)
         .filter(Uom.symbol.in_(symbols), Uom.organization_id.is_(None))
@@ -1648,7 +1595,6 @@ def _resolve_uom_ids(db):
 
 
 # Storage types the demo hierarchy needs but no seed profile provides.
-# Definitions mirror the pre-profile demo environment.
 DEMO_STORAGE_TYPES = [
     (
         'SERVER_ROOM',
@@ -1670,10 +1616,8 @@ DEMO_STORAGE_TYPES = [
 def _ensure_storage_types(db, org_id):
     """Create demo-only storage types if missing; return {type_code: id}.
 
-    Read inside the organization (and the global types beside it): every
-    organization has a SHELF of its own, and a map read across the instance
-    resolved a shared code to whichever row came back last — on the public
-    demo, where each visitor has an organization, another visitor's.
+    Reads this organization's and global types only: across the instance a shared
+    code such as SHELF would resolve to another organization's row.
     """
     from sqlalchemy import or_
 
@@ -1716,34 +1660,24 @@ def _ensure_storage_types(db, org_id):
 class SeedCategoriesMissingError(RuntimeError):
     """The shelf a template was going to be filed on does not exist.
 
-    Raised instead of filing the record under ``None``: an item with no
-    category and no module namespace is a record neither list owns, and the
-    seeder used to produce 71 of them without a word.
+    Raised because an item with no category and no module namespace is a record
+    neither list owns.
     """
 
 
-#: The tag the equipment module files its catalogue under. Everything else
-#: is the food catalogue's, tagged or not: the food profile tags its
-#: categories by storage context (``cold_storage``, ``dry_goods``), and only
-#: one seeded category — the fallback "other" — has no tag at all. Asking for
-#: an untagged category, as this seeder used to, therefore found exactly that
-#: one and refused the other twenty-seven.
+#: The tag on the equipment module's categories. All others are the food
+#: catalogue's, tagged or not: the food profile tags by storage context.
 _EQUIPMENT_CATALOGUE_TAG = 'equipment'
 
 
 def _resolve_category_ids(db, org_id, *, catalogue='food'):
     """Map category codes (lowercased) to live IDs, for one organization.
 
-    Reads the organization's own categories as well as the global ones —
-    module categories became per-organization rows in the archived ``modcat01``, so a
-    lookup over global rows alone came back empty on an installation that
-    has no global catalogue at all. Where a code exists in both, the
-    organization's row wins: it is the one every other write path uses.
+    Reads the organization's own categories and the global ones; where a code is
+    in both, the organization's row wins, as on every write path.
 
-    ``catalogue`` says which of the two to read. They share codes ('other'),
-    so which catalogue a row belongs to has to be part of the question rather
-    than a property checked afterwards. The equipment one is the tagged side;
-    the food one is everything that is not equipment's.
+    ``catalogue`` picks one of two that share codes ('other'): the equipment one
+    is the tagged side, the food one everything else.
     """
     from app.models.category import Category
 
@@ -1778,24 +1712,14 @@ def _resolve_category_ids(db, org_id, *, catalogue='food'):
 def _ensure_module_catalogues(org_id):
     """Give the organization the start data the modules declare for it.
 
-    The seed profiles cover what a *profile* owns — storage types and the food
-    categories. The equipment catalogue (LAPTOP, SERVER, MONITOR, …) is owned
-    by the equipment module instead: it is declared in the module's metadata
-    and copied per organization by ``system_on_enable``, which runs when the
-    module is enabled. On a fresh installation that happens during the
-    onboarding walkthrough — a walkthrough nobody has been through when
-    ``make dev-up && make db-seed-demo`` runs, which left this seeder asking
-    for eight categories that had never been created.
+    The equipment catalogue (LAPTOP, SERVER, …) is copied per organization by the
+    module's ``system_on_enable``, not by a seed profile, and nobody has been
+    through onboarding when ``make db-seed-demo`` runs on a fresh install. This
+    runs the same executor onboarding does (catalogue, default permissions, the
+    module's ``on_enable``).
 
-    The same executor onboarding runs: it copies the declared catalogue,
-    grants the module's default permissions and then runs the module's own
-    ``on_enable``, as every enable path does.
-
-    No user is passed, so the module's declared default storage locations are
-    not seeded (the module logs that it skipped them): the seed builds its own
-    hierarchy, whose ``Main Warehouse`` is the room the module would have
-    declared, and a second one would only duplicate it. The run says so on
-    its own output as well.
+    No user is passed, so the module's default storage locations are skipped:
+    the seed's ``Main Warehouse`` is that room, and a second would duplicate it.
     """
     from app.core.module_registry import module_registry
     from app.services.module_lifecycle_service import enable_modules_async
@@ -1821,9 +1745,7 @@ def _ensure_module_catalogues(org_id):
 def _require_categories(cat_ids, codes, *, what):
     """Every code the templates use has to name a live category.
 
-    ``cat_ids.get(code)`` returning ``None`` is the failure this seeder is
-    least able to notice and the user is least able to explain, so it stops
-    the run instead.
+    A missing one stops the run: filing under ``None`` would pass unnoticed.
     """
     missing = sorted({code for code in codes if not cat_ids.get(code)})
     if missing:
@@ -1838,8 +1760,8 @@ def _require_categories(cat_ids, codes, *, what):
 
 
 def _create_hierarchy(db, org_id, created_by, hierarchy_def, type_ids):
-    # Names belong to their parent: a root someone already named Cold Storage
-    # is not the demo zone of the same name beneath Main Warehouse.
+    # Names belong to their parent: a root named Cold Storage is not the demo's
+    # zone beneath Main Warehouse.
     existing = {
         (row[0], row[1]): row[2]
         for row in db.query(
@@ -1890,9 +1812,7 @@ def _create_hierarchy(db, org_id, created_by, hierarchy_def, type_ids):
             locations[f'{site_name}/{zone_name}'] = zone
 
             for leaf_entry in leaf_names:
-                # A leaf may carry children of its own: the tree has no floor
-                # (ADR-018), and the demo data says so rather than stopping at
-                # the depth the old three levels allowed.
+                # A leaf may have children of its own: the tree has no floor (ADR-018).
                 leaf_name, children = (
                     leaf_entry if isinstance(leaf_entry, tuple) else (leaf_entry, ())
                 )
@@ -1983,8 +1903,7 @@ def _create_food_templates(db, org_id, uom_ids):
             if t:
                 templates.append((t, cat_key))
             continue
-        # Every code handed out joins the draw: a generated one must not land
-        # on a fixed one a later row still needs.
+        # Every code handed out joins the draw, so none lands on a later fixed one.
         existing_barcodes.add(bc)
         t = ProductTemplate(
             id=uuid.uuid4(),
@@ -2028,8 +1947,7 @@ def _create_equipment_templates(db, org_id, uom_ids):
             if t:
                 templates.append((t, cat_key))
             continue
-        # Every code handed out joins the draw: a generated one must not land
-        # on a fixed one a later row still needs.
+        # Every code handed out joins the draw, so none lands on a later fixed one.
         existing_barcodes.add(bc)
         t = ProductTemplate(
             id=uuid.uuid4(),
@@ -2114,13 +2032,10 @@ def _uom_rounding_map(db) -> dict:
 def _anchor_records(db, org_id, records) -> None:
     """Give every group the seeded records stand in its anchor, before they are written.
 
-    A record with a card names its group's anchor by a foreign key, and in
-    the application the anchor comes from the lock a write takes first
-    (``core_api.stock.lock_async``). The seeder writes records in bulk in a
-    session of its own, on an organization nobody else is writing to, so it
-    creates the anchors directly — the same insert the lock makes. The
-    records' stock is opened later through the core movement call, which
-    locks those anchors the way every write does.
+    A record with a card names its group's anchor by foreign key, and the
+    application creates anchors in the lock a write takes first
+    (``core_api.stock.lock_async``). The bulk write here makes the same insert
+    directly, on an organization nobody else is writing to.
     """
     from sqlalchemy.dialects.postgresql import insert
 
@@ -2152,20 +2067,16 @@ def _anchor_records(db, org_id, records) -> None:
 
 
 def _random_quantity(rounding: float | None) -> Decimal:
-    """Random stock quantity valid for the UoM.
-
-    A unit that rounds to 1 (pieces, packs, cans) only ever holds whole numbers --
-    seeding 2.2 pcs produced demo data the API itself would reject.
+    """Random stock quantity valid for the UoM: a unit rounding to 1 or more holds
+    whole numbers only, as the API enforces.
     """
     if rounding is not None and rounding >= 1:
         return Decimal(random.randint(1, 10))
     return Decimal(str(round(random.uniform(1, 10), 1)))
 
 
-#: Which zone of the food hierarchy a category is kept in. Items used to land
-#: on a random shelf, so the overview — whose whole point is saying where a
-#: thing is — told the reader that the chicken breast sat on a dry-goods shelf
-#: and the cinnamon in a fridge door. Categories not listed go to Dry Goods.
+#: Which food zone a category is kept in, so the overview does not put chicken on
+#: a dry-goods shelf. Categories not listed go to Dry Goods.
 FOOD_ZONE_BY_CATEGORY = {
     **dict.fromkeys(
         (
@@ -2199,8 +2110,7 @@ FOOD_ZONE_BY_CATEGORY = {
 def _food_leaves_by_zone(locations, leaf_locs) -> dict[str, list]:
     """Group food leaves under the zone they belong to (Cold Storage, ...).
 
-    A zone is the second level of the hierarchy — the child of a building —
-    however deep the leaf sits below it (``Fridge A - Door`` is Cold Storage).
+    A zone is the second level of the hierarchy, however deep the leaf sits.
     """
     by_id = {loc.id: loc for loc in locations.values()}
     zones: dict[str, list] = {}
@@ -2228,9 +2138,8 @@ def _create_food_items(
 
     items_created = 0
     roundings = _uom_rounding_map(db)
-    # (item, behaviour of the place it sits in) — the expiry story is handed
-    # out once all the rows exist, so its counts are exact rather than the
-    # outcome of a per-row coin flip.
+    # (item, behaviour of its place): expiry dates are handed out once all rows
+    # exist, so the counts are exact.
     story_rows: list[tuple[Any, str]] = []
     chilled: list[Any] = []
     leaves_by_zone = _food_leaves_by_zone(locations, leaf_locs)
@@ -2282,12 +2191,11 @@ def _create_food_items(
 
 
 def _date_the_arrivals(items: list[Any], chilled: list[Any]) -> None:
-    """Spread the day each record arrived over the last ten weeks.
+    """Spread the day each record arrived over the last ten weeks, without a random
+    draw.
 
-    Chilled food is days old, the pantry weeks; nothing arrived today, so a
-    record's history never opens at the minute of seeding. The stride walks
-    the days evenly without a random draw. A record that has already gone off
-    arrived before it did.
+    Chilled food is days old, the pantry weeks; nothing arrived today, and an
+    expired record arrived before it expired.
     """
     fresh = {id(item) for item in chilled}
     for index, item in enumerate(items):
@@ -2313,21 +2221,12 @@ def _create_equipment_items(
     currency = _org_currency(db, org_id)
 
     items_created = 0
-    # Serials come off a counter, not out of random.randint. Six random digits
-    # over ~84 assets is a birthday collision in roughly one run in 250, and
-    # ``uq_items_org_serial`` turns that into an IntegrityError halfway through
-    # the seed. A nightly rebuild that fails twice a year and leaves the demo
-    # half-built is worse than the odds suggest, because nobody is watching it
-    # at three in the morning. The offset keeps the numbers looking like
-    # inventory tags rather than like a loop index.
+    # Serials come off a counter: random six digits collide in roughly one run in
+    # 250 (``uq_items_org_serial``), half-building a nightly demo rebuild.
     next_serial = 100000
-    # Catalogue price per template, and a purchase date walked across the
-    # last three years. A flat price and no date left the fleet valuation
-    # with nothing to depreciate and the warranty column blank on every row.
-    # The stride spreads the dates evenly without a random draw; against a
-    # three-year warranty the window puts a handful past it and a few inside
-    # the thirty-day alert. A wider window buried the equipment overview
-    # under a page of expired warranties.
+    # Price and purchase date feed the fleet valuation and warranty column. A
+    # fixed stride over three years puts a few assets past a three-year warranty
+    # or inside the 30-day alert.
     catalogue_price = {row[0]: row[5] for row in EQUIPMENT_TEMPLATES}
     asset_index = 0
 
@@ -2340,13 +2239,10 @@ def _create_equipment_items(
             serial = f'SN-{next_serial}'
             next_serial += 1
 
-            # What the module's own form and importer write, written here too:
-            # the namespace says which module owns the record, and
-            # ``module_name`` is that answer resolved once (AGENTS.md §4,
-            # app.services.items._module_owner). The seeder bypasses the
-            # service layer, so nothing else would fill either in — and a
-            # record carrying neither is one the core inventory offers to
-            # decrement while the equipment list cannot find it at all.
+            # The seeder bypasses the service layer, so it fills the module
+            # namespace and ``module_name`` itself (AGENTS.md §4,
+            # app.services.items._module_owner); without them the core inventory
+            # would offer to decrement an asset the equipment list cannot find.
             purchased = TODAY - timedelta(days=45 + (asset_index * 97) % 1100)
             asset_index += 1
             meta_data = {
@@ -2366,21 +2262,16 @@ def _create_equipment_items(
                 name=template.name,
                 brand=template.brand,
                 barcode=None,  # template owns the barcode; uq_items_org_barcode_active
-                # The template's own unit, as the food seeder writes it: a
-                # record contradicting its catalogue row about the unit is
-                # what the item guard refuses at every door, and the demo
-                # data must not be the one place that ships the contradiction.
-                # Pieces stand in only for a template with no unit of its own.
+                # The template's own unit, since the item guard refuses a record
+                # contradicting its catalogue row; pieces only when it has none.
                 uom_id=template.uom_id or uom_ids.get(UOM_PIECE),
                 quantity=Decimal('1'),
                 serial_number=serial,
                 purchase_price=catalogue_price.get(template.name, Decimal('500.00')),
                 currency=currency,
                 added_date=purchased,
-                # The asset timeline opens on ``created_at``; left at the
-                # reset, "Asset created" landed after the check-outs and
-                # repairs seeded weeks back (all within 41 days; the newest
-                # purchase is 45 days old).
+                # The asset timeline opens on ``created_at``: left at the reset,
+                # "Asset created" would follow the seeded check-outs and repairs.
                 created_at=datetime.combine(purchased, time(9), tzinfo=UTC),
                 meta_data=meta_data,
                 module_name=resolve_module_owner(meta_data),
@@ -2398,16 +2289,11 @@ def _create_equipment_items(
 def highest_document_seq(db, org_id, doc_type: str, year: int) -> int:
     """The highest sequence this organization already uses for a type and year.
 
-    The seeder writes its own numbers instead of asking
-    ``document_numbering_service``: that service is async and takes an advisory
-    lock to promise numbering without gaps, which demo data does not need. What
-    demo data does need is numbers nobody else holds — an organization already
-    carrying ``IN/<year>/001``, from ordinary use or from a seed run whose
-    documents ``clean_seed_data`` does not own, made the whole seeder a
-    UniqueViolation on ``uq_document_org_number``.
+    The seeder numbers documents itself: ``document_numbering_service`` is async
+    and locks for gapless numbering, which demo data does not need. It does need
+    free numbers (``uq_document_org_number``).
 
-    Returns 0 when the pattern is free, so callers add their own 1-based
-    sequence to it.
+    Returns 0 when the pattern is free, so callers add their 1-based sequence.
     """
     prefix = f'{doc_type}/{year}/'
     taken = [
@@ -2423,18 +2309,16 @@ def highest_document_seq(db, org_id, doc_type: str, year: int) -> int:
     return max(taken, default=0)
 
 
-#: Where a seeded document says it is seeded: on its lines' product snapshot,
-#: which no screen reads. It used to be ``external_reference``, and that field
-#: is printed on the register and on the document itself — every demo document
-#: carried "SEED-DOC" where a supplier's delivery note number belongs.
+#: The seed marker, on lines' product snapshot, which no screen reads
+#: (``external_reference`` is printed on the register and the document).
 DOC_SEED_MARKER = f'{SEED_PREFIX}DOC'
 
 
 def _seeded_document_ids(db, org_id) -> list:
     """Ids of the documents this seeder wrote for the organization.
 
-    Documents seeded before the marker moved still carry it in
-    ``external_reference``; ``--clean`` has to find those too.
+    Older seeded documents carry the marker in ``external_reference``, which
+    ``--clean`` has to find too.
     """
     by_line = (
         db.query(DocumentLine.document_id)
@@ -2454,11 +2338,9 @@ def _seeded_document_ids(db, org_id) -> list:
 def _beside_the_first_shelf(locations, leaves):
     """The shelf beside the first one: a second stand the walk can reach.
 
-    The pick path compares the numbers along a line's shelf one level at a
-    time, and a level the line's chain does not reach reads as having no
-    number at all, so a child of the first shelf would be walked before its
-    own parent. A sibling keeps the two stands one level apart, and the seed
-    numbers them both.
+    The pick path compares shelf numbers level by level and reads a missing level
+    as no number, so a child of the first shelf would be walked before its
+    parent; a sibling, also numbered, is not.
     """
     cold = _food_leaves_by_zone(locations, leaves).get('Cold Storage') or leaves
     first = leaves[0]
@@ -2471,14 +2353,11 @@ def _beside_the_first_shelf(locations, leaves):
 def _add_the_demo_dispatches(add_doc, food, tax, locations, leaves, customers) -> list:
     """The five dispatches the demo register shows, drawn from two stands.
 
-    The first stands finished behind what the receipts landed, two stay
-    confirmed for a visitor to pick (two, so Pick N selected can be tried
-    without writing a delivery from scratch), and the pair in the middle is
-    the pair ``_walk_the_demo_dispatches`` walks: written CONFIRMED and
-    finished afterwards, because their lines take what the receipts land and
-    the receipts have not run yet. Every one names a customer, taken in turn
-    from ``customers``: Duplicate and Create Return refuse a delivery with
-    no partner. Returns the ids of the walked pair.
+    The first is finished, two stay confirmed to pick (so Pick N selected can be
+    tried), and the pair ``_walk_the_demo_dispatches`` walks is written CONFIRMED
+    and finished after the receipts run. Each names a customer, as Duplicate and
+    Create Return refuse a delivery without a partner. Returns the walked pair's
+    ids.
     """
     customer = itertools.cycle(customers)
     first = leaves[0]
@@ -2488,16 +2367,14 @@ def _add_the_demo_dispatches(add_doc, food, tax, locations, leaves, customers) -
         1,
         DocumentStatus.COMPLETED,
         4,
-        # Both dispatch lines name food the receipts above land on this
-        # shelf: the finished dispatch draws on what they brought in, so it
+        # Food the receipts above land on this shelf, so the finished dispatch
         # has stock behind it whatever the random placement did.
         [(food[0], 12, tax), (food[2], 8, tax)],
         source=first,
         partner=next(customer),
     )
-    # The dispatch a visitor may take: confirmed, not yet picked, and drawn
-    # from the shelf the second delivery stocked, so a visitor who picks it
-    # can complete it as well.
+    # Confirmed, not yet picked, drawn from the second delivery's shelf, so a
+    # visitor can complete it too.
     add_doc(
         DocumentType.OUT,
         2,
@@ -2537,9 +2414,8 @@ def _add_the_demo_dispatches(add_doc, food, tax, locations, leaves, customers) -
     return [packed.id, walked_with_packed.id]
 
 
-#: Clock times (UTC) a seeded document may be written at: a working morning
-#: and early afternoon. The seed used to stamp every document with the moment
-#: it ran, so a register read as one burst at the hour of seeding.
+#: Clock times (UTC) a seeded document may be written at, so the register does
+#: not read as one burst at the hour of seeding.
 _WORKDAY_SLOTS = [
     time(8, 10),
     time(9, 35),
@@ -2551,8 +2427,7 @@ _WORKDAY_SLOTS = [
     time(14, 40),
 ]
 
-#: A document is confirmed within the hour it was written and put away before
-#: the day is out; the longest span still ends before evening.
+#: Confirmed within the hour and put away before evening.
 _CONFIRMED_AFTER = timedelta(hours=1, minutes=10)
 _COMPLETED_AFTER = timedelta(hours=2, minutes=40)
 
@@ -2560,10 +2435,8 @@ _COMPLETED_AFTER = timedelta(hours=2, minutes=40)
 def _written_at(day: datetime, seq: int = 1) -> datetime:
     """The time of ``day`` the seeded document number ``seq`` of its type was written.
 
-    The slot a day starts from moves with the date, so two days do not open
-    at the same minute, and the documents of one type written on one day
-    climb through the slots in the order they are numbered (a type has at
-    most five seeded documents).
+    The first slot moves with the date, and one type's documents of one day climb
+    in number order (at most five per type).
     """
     first = day.toordinal() % (len(_WORKDAY_SLOTS) - 5)
     return datetime.combine(day.date(), _WORKDAY_SLOTS[first + seq - 1], tzinfo=UTC)
@@ -2574,19 +2447,13 @@ def _create_documents_demo(
 ):
     """Demo warehouse documents with priced lines.
 
-    Without unit prices on document lines the register, VAT totals and the
-    approval queue all render empty on demo data. Documents are created
-    directly, without stock execution — the seeded records' stock is
-    already in the register, opened by ``_open_the_shelves``. What the
-    completed documents claim to have moved is posted by
-    ``_execute_the_seeded_documents`` afterwards: a finished document whose
-    register says it moved nothing contradicts itself on one screen.
+    Without unit prices the register, VAT totals and approval queue render empty.
+    Documents are written directly, without stock execution: the records' stock is
+    opened by ``_open_the_shelves``, and what completed documents moved is posted
+    later by ``_execute_the_seeded_documents``.
 
-    Returns ``(how many, the two dispatches still to walk)``: the counts
-    the report prints, and the ids of the pair picked together, packed and
-    shipped once the receipts have landed. An organization that already
-    carries the seed's documents answers ``(0, [])`` — there is nothing
-    left to write and the walk has already happened.
+    Returns ``(how many, the two dispatches still to walk)``, or ``(0, [])`` when
+    the organization already carries the seed's documents.
     """
     currency = _org_currency(db, org_id)
     if _seeded_document_ids(db, org_id):
@@ -2605,11 +2472,8 @@ def _create_documents_demo(
     equip_price = {t[0]: t[5] for t in EQUIPMENT_TEMPLATES}
     food = [t for t, _cat in food_templates][:8]
     equip = [t for t, _cat in equip_templates][:2]
-    # Exact shelves only: a place with shelves under it is a zone, and a
-    # dispatch from a zone is split over whichever shelves below hold the
-    # product, in removal order. That put the walk's lines wherever random
-    # placement left the older stock instead of on the stands the receipts
-    # filled.
+    # Exact shelves only: a dispatch from a zone is split over the shelves below
+    # it in removal order, not over the stands the receipts filled.
     parents = {loc.parent_id for loc in locations.values()}
     leaves = [
         loc for loc in _get_food_leaf_locations(locations) if loc.id not in parents
@@ -2634,9 +2498,8 @@ def _create_documents_demo(
     def transfer_source(qty, target):
         """A seeded food record holding ``qty``, off the target shelf, or None.
 
-        The draft is written around a record that exists instead of a product
-        picked first: where random placement left stock decides the product.
-        A seed too small to hold one gets no transfer rather than one that
+        The draft is written around an existing record, since random placement
+        decides where stock is; a seed too small gets no transfer rather than one
         Confirm refuses.
         """
         record = (
@@ -2687,8 +2550,7 @@ def _create_documents_demo(
             created_by=created_by,
             created_at=created,
         )
-        # Written in the morning, confirmed within the hour, put away after
-        # lunch — one second for all three read as a row nobody worked on.
+        # Written in the morning, confirmed within the hour, put away after lunch.
         if status in (DocumentStatus.CONFIRMED, DocumentStatus.COMPLETED):
             doc.confirmed_by = created_by
             doc.confirmed_at = created + _CONFIRMED_AFTER
@@ -2718,9 +2580,8 @@ def _create_documents_demo(
                     barcode=template.barcode,
                     quantity=Decimal(qty),
                     expected_quantity=Decimal(qty),
-                    # Only a finished document has done anything: an open
-                    # one written done reads "ready to close" beside a scan
-                    # window that says nothing was picked.
+                    # Only a finished document has done anything; otherwise an
+                    # open one reads "ready to close" with nothing picked.
                     done_quantity=Decimal(qty if finished else 0),
                     uom_id=template.uom_id,
                     unit_price=price,
@@ -2755,8 +2616,7 @@ def _create_documents_demo(
         7,
         [(food[3], 60, food_tax), (food[4], 20, food_tax)],
         partner=by_code.get('MCC-005'),
-        # Beside the first shelf, so the demo's second dispatch has stock of
-        # its own standing on a shelf of its own: one walk, two stands.
+        # Beside the first shelf: one walk, two stands.
         target=_beside_the_first_shelf(locations, leaves),
     )
     add_doc(
@@ -2768,8 +2628,7 @@ def _create_documents_demo(
         partner=by_code.get('SUP-001'),
         target=equip_leaves[0] if equip_leaves else leaves[0],
     )
-    # The four dispatches, drawn from the two stands the receipts stock —
-    # including the pair one picking session walks together afterwards.
+    # Includes the pair one picking session walks together afterwards.
     walked_pair = _add_the_demo_dispatches(
         add_doc,
         food,
@@ -2796,13 +2655,10 @@ def _create_documents_demo(
 async def _name_the_stock_the_dispatch_takes(adb, doc) -> None:
     """Settle every dispatch line onto a record standing where it draws.
 
-    A dispatch document's lines have to name the stock they take from —
-    ``requires_stock_row`` refuses one that names a product alone, on
-    confirmation as on execution. The seed writes its dispatches' lines
-    without a record because at that moment the stock the receipts land
-    does not exist yet; this runs right after them and picks, for each
-    line, a record of the line's product standing on the document's source
-    shelf and holding what the line takes.
+    ``requires_stock_row`` refuses a dispatch line naming a product alone, on
+    confirmation and execution. The receipts' stock does not exist when the lines
+    are written, so this runs after them and picks a record of the line's product
+    on the source shelf holding what the line takes.
     """
     from sqlalchemy import select
 
@@ -2832,10 +2688,9 @@ async def _name_the_stock_the_dispatch_takes(adb, doc) -> None:
 def _wire_the_equipment_interceptor() -> None:
     """Let a delivery open assets the way a running server does.
 
-    The server wires every module's interceptors at startup; this plain
-    script never starts the modules, so the pipeline is empty here and a
-    receipt would open an equipment-category record with no equipment
-    namespace, listed as an Unknown asset.
+    This script never starts the modules, so their interceptors are unwired and a
+    receipt would open an equipment record with no equipment namespace, listed as
+    an Unknown asset.
     """
     from app.core.interceptors import interceptor_pipeline
     from app.core.module_registry import module_registry
@@ -2851,24 +2706,13 @@ def _wire_the_equipment_interceptor() -> None:
 def _execute_the_seeded_documents(org_id, created_by) -> int:
     """Post the stock the finished demo documents say they moved.
 
-    The seed writes a document's whole life in one pass — status,
-    timestamps, done quantities — and used to leave it at that: a receipt
-    whose execution summary reads 8/8 had no movement behind it, so the
-    register's own view of the document ("What this document moved") said
-    it moved nothing. The executor every completion runs is what keeps the
-    two accounts of the same goods together, so it runs here once per
-    completed document, on the documents this seeder wrote.
+    Runs the executor every completion runs, once per completed seeded document,
+    so the register agrees with the document. Receipts go first, as the finished
+    dispatch draws on what they land. Movements are dated the day the document
+    closed. Documents that already moved are left alone.
 
-    Order matters: the receipts go first, because the finished dispatch
-    draws on what they land (and names those records). The movements are
-    dated the day their document closed, the way an opening balance is
-    dated the day its record arrived, so a shelf's history reads like one.
-    Documents that already moved are left alone, so a run that tops the
-    volume up moves nothing a second time.
-
-    The confirmed dispatches are named their stock here too, once the
-    receipts have landed: they are what a visitor picks and completes, and
-    a completion refuses a dispatch line that names a product alone.
+    Confirmed dispatches get their stock named here too, after the receipts, so a
+    visitor can complete them.
     """
     from sqlalchemy import select, update
     from sqlalchemy.orm import selectinload
@@ -2904,7 +2748,7 @@ def _execute_the_seeded_documents(org_id, created_by) -> int:
             Document.id.in_(seeded_lines),
             Document.id.not_in(already_moved),
         )
-        # Receipts before dispatches — the dispatch draws on what they land.
+        # Receipts before dispatches: the dispatch draws on what they land.
         .order_by(Document.type, Document.number)
     )
     waiting = (
@@ -2936,10 +2780,8 @@ def _execute_the_seeded_documents(org_id, created_by) -> int:
                 .values(created_at=closed, completed_at=closed)
             )
             if dt.is_receipt(doc.type):
-                # A record the delivery opened arrived with it, not on the
-                # day the seed ran: its own dates read the same as the
-                # movement the delivery wrote, so it does not open at the
-                # minute of seeding and does not lead a "newest first" list.
+                # A record the delivery opened is dated by its movement, not the
+                # seeding minute, so it does not lead a "newest first" list.
                 opened_by_the_document = select(ItemHistory.item_id).where(
                     ItemHistory.organization_id == org_id,
                     ItemHistory.source_document_id == doc.id,
@@ -2953,9 +2795,8 @@ def _execute_the_seeded_documents(org_id, created_by) -> int:
                     )
                     .values(added_date=closed.date(), created_at=closed)
                 )
-                # Delivered equipment is an asset from the day it arrives:
-                # the purchase is the receipt, and the warranty runs from it
-                # like the fleet the seeder wrote directly.
+                # Delivered equipment is an asset from arrival: the receipt is
+                # the purchase and starts the warranty.
                 for opened in (
                     await adb.scalars(
                         select(Item).where(
@@ -2983,9 +2824,8 @@ def _execute_the_seeded_documents(org_id, created_by) -> int:
                 .where(StockReservation.document_id == doc.id)
                 .limit(1)
             ):
-                # Confirm holds the stock a document will take; written
-                # confirmed, a dispatch held nothing and Available read
-                # On hand for goods it was about to take.
+                # Confirm holds the stock a document will take; without it
+                # Available would read On hand.
                 await _reserve_quants_for_doc(adb, doc)
         await adb.commit()
         return len(documents)
@@ -2996,20 +2836,13 @@ def _execute_the_seeded_documents(org_id, created_by) -> int:
 def _walk_the_demo_dispatches(org_id, created_by, packed_id, walked_id) -> dict:
     """Pick the two dispatches in one session, pack and ship one of them.
 
-    The seed writes a document's whole life in one pass — status, timestamps,
-    done quantities — and these states are the ones that pass cannot make: a
-    session plans its lines from the shelves and orders them by the walk (the
-    numbers ``_number_the_walk`` gave them), a package is bounded by what was
-    picked, and a completion posts the stock the lines took in the same
-    transaction it closes the document in — carrying the dispatch's hand-over
-    to its carrier with it. Written out as rows, each state would be a copy of
-    the rule that produces it; walked through the application's own doors it
-    holds whatever those doors hold.
+    These states cannot be written as rows without copying the rules behind them:
+    a session plans and orders its lines from the shelves' walk numbers
+    (``_number_the_walk``), a package is bounded by what was picked, and a
+    completion posts stock and the carrier hand-over in one transaction.
 
-    Runs after ``_execute_the_seeded_documents``: the receipts have landed
-    and the dispatches' lines name the records they take from on the shelves
-    they draw from. Returns what the walk did, for the report the reset
-    prints.
+    Runs after ``_execute_the_seeded_documents``, when the lines name their
+    records. Returns what the walk did, for the reset's report.
     """
     from sqlalchemy import select, update
     from sqlalchemy.orm import selectinload
@@ -3032,12 +2865,9 @@ def _walk_the_demo_dispatches(org_id, created_by, packed_id, walked_id) -> dict:
             start_pick_session_over_documents_async,
         )
 
-        # The approval gate the pick start goes through builds this
-        # organization's document profile on first use — the profile the
-        # warehouse module leaves behind when it is switched on — and commits
-        # it, which expires every document this walk has loaded. Give the
-        # organization its profile first, while nothing is loaded yet, and
-        # the walk keeps its objects live to the end.
+        # The pick start's approval gate creates the organization's document
+        # profile on first use and commits, expiring every loaded document:
+        # create it first, while nothing is loaded.
         await get_or_create_profile(adb, org_id)
 
         docs = list(
@@ -3059,10 +2889,8 @@ def _walk_the_demo_dispatches(org_id, created_by, packed_id, walked_id) -> dict:
         session = await start_pick_session_over_documents_async(
             adb, [packed_id, walked_id], org_id, created_by
         )
-        # Nothing commits between loading the documents and here, so the
-        # plan and the objects it names are still live below: the last line
-        # closes the session, and the boxes are filled from the quantities
-        # those lines just wrote.
+        # Nothing commits between loading the documents and here, so the plan's
+        # objects are still live; the last line closes the session.
         plan = [(line.id, line.expected_quantity) for line in session.lines]
         session_id = session.id
         for line_id, expected in plan:
@@ -3071,9 +2899,7 @@ def _walk_the_demo_dispatches(org_id, created_by, packed_id, walked_id) -> dict:
         packed = next(doc for doc in docs if doc.id == packed_id)
         boxes = []
         for line in sorted(packed.lines, key=lambda ln: ln.line_number):
-            # One box per line: the demo's dispatch is two boxes of two
-            # different goods, which is what the slip prints and the register
-            # counts when the carrier is told about it.
+            # One box per line: two boxes of different goods.
             box = await create_package_async(adb, org_id, packed_id, created_by)
             await set_line_async(
                 adb, org_id, packed_id, box.id, line.id, line.done_quantity, created_by
@@ -3081,10 +2907,8 @@ def _walk_the_demo_dispatches(org_id, created_by, packed_id, walked_id) -> dict:
             boxes.append(box)
         await adb.commit()
 
-        # The packed dispatch is the one that leaves the building: it goes
-        # out under a carrier with a number to follow it, and the shipment
-        # rides the completion — same transaction, ahead of the stock the
-        # lines take. Its pair simply closes.
+        # The packed one ships under a carrier and tracking number, in the same
+        # transaction as the completion; its pair just closes.
         await complete_document(
             adb,
             org_id,
@@ -3099,9 +2923,7 @@ def _walk_the_demo_dispatches(org_id, created_by, packed_id, walked_id) -> dict:
         )
         await complete_document(adb, org_id, walked_id, created_by)
 
-        # The completion stamps the minute the seed ran. The register dates
-        # the pair like every other finished document: the day it was
-        # written, put away after lunch.
+        # Completion stamps the seeding minute; date the pair like the others.
         from app.models.stock_move import StockMove, StockMoveReferenceType
 
         for document_id, created in written.items():
@@ -3129,22 +2951,19 @@ def _walk_the_demo_dispatches(org_id, created_by, packed_id, walked_id) -> dict:
 def _number_the_seeded_documents_by_date(db, org_id) -> int:
     """Renumber what the seed wrote so each type's numbers climb with its dates.
 
-    The documents and the purchase order's receipt are written by two steps
-    that each take the next free number, and the receipt — dated weeks before
-    the delivery notes — came second: ``IN/…/004`` dated the 10th sat under
-    ``IN/…/001`` dated the 18th. A warehouse numbers its documents in the
-    order they happen, so once everything is written they are numbered again
-    by the day each was written. This runs before any seeded document is
-    executed: the organization journal is append-only, so the number a posting
-    names cannot be rewritten afterwards. Returns how many numbers changed.
+    Documents and the purchase order's receipt are numbered by two separate
+    steps, so a receipt dated weeks earlier can come second; number them again
+    by the day each was written. This must run before any seeded document is
+    executed: the organization journal is append-only, so a posted number cannot
+    be rewritten. Returns how many numbers changed.
     """
     ids = _seeded_document_ids(db, org_id)
     if not ids:
         return 0
     docs = db.query(Document).filter(Document.id.in_(ids)).all()
     was = {doc.id: doc.number for doc in docs}
-    # ``uq_document_org_number`` forbids two holders of a number, even for
-    # the length of one statement: park them all, then hand them back.
+    # ``uq_document_org_number`` holds even within one statement: park the
+    # numbers first, then hand them back.
     for doc in docs:
         doc.number = f'PARKED-{doc.id}'
     db.flush()
@@ -3162,9 +2981,8 @@ def _number_the_seeded_documents_by_date(db, org_id) -> int:
             doc.number = f'{series}/{next_seq:03d}'
             changed += doc.number != was[doc.id]
             next_seq += 1
-    # A document executed before a later step renumbered it already wrote its
-    # old number into the record's history, which links to the document by id:
-    # the row and the document it opens have to name the same number.
+    # A document already executed wrote its old number into the record's history,
+    # which links to it by id: update those rows too.
     moved = {doc.id: doc.number for doc in docs if doc.number != was[doc.id]}
     if moved:
         from app.models.item_history import ItemHistory
@@ -3191,9 +3009,7 @@ def _number_the_seeded_documents_by_date(db, org_id) -> int:
 def highest_po_seq(db, org_id, year: int) -> int:
     """The highest sequence this organization already uses for an order.
 
-    Same reason as ``highest_document_seq``: the numbering service is async
-    and takes an advisory lock that demo data does not need, but the unique
-    index on (organization, number) is very much real.
+    Same reason as ``highest_document_seq``; (organization, number) is unique.
     """
     prefix = f'PO/{year}/'
     taken = [
@@ -3214,19 +3030,13 @@ EQUIPMENT_SUPPLIERS = ('SUP-001', 'ITD-002', 'TSE-003')
 
 
 def _create_purchase_orders_demo(db, org_id, created_by, equip_templates, locations=()):
-    """Orders in the three states the module's screens are written for.
+    """Orders in three states: waiting to be sent, sent, half delivered.
 
-    A warehouse profile without a single order shows an empty list where its
-    whole procurement half begins — the reorder suggestions, the receiving
-    queue and the approval threshold all read from here. One order waiting to
-    be sent, one sent, one half delivered.
-
-    Written straight to the tables, like the documents above: the service is
-    async and holds the numbering lock, which demo data does not need. The
-    half delivered order is written with the receipt behind its received
-    count (``_receive_the_part_delivered_line``), because that count is only
-    ever what completed receipts brought; the receipt's stock is posted by
-    ``_execute_the_seeded_documents`` afterwards.
+    Reorder suggestions, the receiving queue and the approval threshold read from
+    orders. Written straight to the tables, as the service is async and locks for
+    numbering. The half delivered order gets the receipt behind its received
+    count (``_receive_the_part_delivered_line``), posted later by
+    ``_execute_the_seeded_documents``.
     """
     marker = f'{SEED_PREFIX}PO'
     currency = _org_currency(db, org_id)
@@ -3241,9 +3051,7 @@ def _create_purchase_orders_demo(db, org_id, created_by, equip_templates, locati
     if existing:
         return 0
 
-    # The orders buy equipment, so they go to the IT distributors first; the
-    # first supplier the query happened to return was a food wholesaler,
-    # and the demo's approval queue showed laptops from a cash and carry.
+    # The orders buy equipment, so IT distributors come before food wholesalers.
     suppliers = sorted(
         db.query(Partner)
         .filter(
@@ -3327,11 +3135,10 @@ def _create_purchase_orders_demo(db, org_id, created_by, equip_templates, locati
 def _receive_the_part_delivered_line(db, org_id, created_by, po, equip_leaves) -> None:
     """Write the completed receipt behind the half delivered order's count.
 
-    A line's received quantity is recounted from the completed receipts that
-    name it every time one completes. Written without a receipt, the demo's
-    3 of 5 became whatever the first real receipt brought. The receipt lands
-    on the first equipment shelf three days after the order was written, and
-    its stock is posted with the other seeded documents.
+    Received quantity is recounted from completed receipts whenever one completes,
+    so a count with no receipt would be lost. The receipt lands on the first
+    equipment shelf three days after the order, its stock posted with the other
+    seeded documents.
     """
     line = po.lines[0]
     year = po.created_at.year
@@ -3381,14 +3188,12 @@ def _receive_the_part_delivered_line(db, org_id, created_by, po, equip_leaves) -
 
 
 # ---------------------------------------------------------------------------
-# Maker demo: one bill of materials, lifted out of the seeder so the corpus
-# gate in tests/unit/test_the_demo_seed_speaks_english.py can read it. A name
-# that only exists inside a function body is a name no gate can check.
+# Maker demo. At module level so the corpus gate in
+# tests/unit/test_the_demo_seed_speaks_english.py can read the names.
 # ---------------------------------------------------------------------------
-#: (name, brand, sku-seed-token). The cinnamon is the workshop's own bulk
-#: sack, counted in kilograms: named "Ground Cinnamon" it matched the 20 g
-#: kitchen jar of the food catalogue, and a recipe line of 50 g came out as
-#: two and a half jars a batch — thirty jars on one run of plum butter.
+#: (name, brand, sku-seed-token). The cinnamon is the workshop's bulk sack in kg,
+#: named apart from the food catalogue's 20 g "Ground Cinnamon" jar, so a recipe
+#: line does not resolve to jars.
 MAKER_TEMPLATES: list[tuple[str, str, str]] = [
     ('Plum Butter', 'Hollow Lane Orchard', 'PLUMBUTTER'),
     ('Damson Plums', 'Green Acre', 'PLUMS'),
@@ -3396,9 +3201,8 @@ MAKER_TEMPLATES: list[tuple[str, str, str]] = [
     ('Cassia Cinnamon', 'Saltmill', 'CINNAMON'),
 ]
 
-#: In-store EAN-13s, the range the food catalogue's own codes come from. The
-#: templates used to carry ``SEED-<token>`` here, and the product card printed
-#: it where a barcode belongs.
+#: In-store EAN-13s, the range of the food catalogue's codes; a ``SEED-`` token
+#: would print on the product card as a barcode.
 MAKER_BARCODES = {
     'PLUMBUTTER': '2000000009018',
     'PLUMS': '2000000009025',
@@ -3421,10 +3225,7 @@ MAKER_BOM = [
 ]
 
 #: What the workshop holds before its first run: (ingredient, kg, price per kg,
-#: zone, days since it arrived). A recipe is costed from the stock its
-#: ingredients have, and two of the three used to have none — the recipe card
-#: said it could not work out what a batch costs, and the run that was
-#: supposed to show the module working had consumed nothing.
+#: zone, days since it arrived). A recipe is costed from this stock.
 MAKER_STOCK = [
     ('Damson Plums', Decimal('150'), Decimal('3.40'), 'Cold Storage', 3),
     ('White Sugar', Decimal('17'), Decimal('1.10'), 'Dry Goods', 20),
@@ -3452,9 +3253,8 @@ MAKER_RUN_UNDER_WAY_NOTES = 'Second batch, slow-cooked over two days.'
 MAKER_RUN_UNDER_WAY_FIRST_JARS = Decimal('4')
 MAKER_RUN_UNDER_WAY_FIRST_JARS_BATCH = 'DAMSON-A'
 
-#: Runs planned for the days ahead: (days from today, kg, notes). Sugar is
-#: stocked to cover the first three and fall short of the fourth, so the plan
-#: has a run it calls short and the needs list something to order.
+#: Planned runs: (days from today, kg, notes). Sugar covers the first three and
+#: falls short of the fourth, so the plan has a short run and a needs list.
 MAKER_PLANNED_RUNS = [
     (1, Decimal('8'), 'Small batch for the Saturday market.'),
     (2, Decimal('12'), 'Full batch, jars for the farm shop.'),
@@ -3470,9 +3270,8 @@ MAKER_SHELF_LIFE_DAYS = 548
 #: Packed in a kitchen that also handles nuts.
 MAKER_LABEL_MAY_CONTAIN = ('nuts',)
 
-#: Per 100 g on each ingredient's card, in the card's own names: calories,
-#: fat, saturated fat, carbohydrate, sugar, protein, salt. With them the
-#: Label tab declares the product's nutrition instead of saying nobody has.
+#: Per 100 g on each ingredient's card: calories, fat, saturated fat,
+#: carbohydrate, sugar, protein, salt. The Label tab declares nutrition from it.
 MAKER_NUTRITION = {
     'Damson Plums': {
         'calories_kcal': 46,
@@ -3507,14 +3306,12 @@ MAKER_NUTRITION = {
 def _seed_line_measure(
     db, child_id: uuid.UUID, qty: Decimal, symbol: str
 ) -> tuple[uuid.UUID, Decimal, str]:
-    """A seeded recipe line's unit, stated — never left for a reader to guess.
+    """A seeded recipe line's unit, stated.
 
-    A line that names no unit is counted in its ingredient's, so a line seeded
-    as "0.05 kg" with no unit consumed 0.05 of whatever the product is kept
-    in. The line keeps the recipe's unit when it converts to the product's;
-    against a product kept in pieces it is restated in pieces through the
-    piece's recorded weight (0.05 kg of 20 g jars is 2.5 jars). Neither
-    available is a seed defect and stops the seed.
+    A line with no unit counts in its ingredient's, so "0.05 kg" would take 0.05
+    of whatever that is. The recipe's unit is kept when it converts to the
+    product's; for a product in pieces it is restated through the piece's recorded
+    weight (0.05 kg of 20 g jars is 2.5 jars). Otherwise the seed stops.
     """
     from app.models.uom import Uom
     from app.services.uom_service import convert_quantity
@@ -3545,11 +3342,9 @@ def _seed_line_measure(
 def _create_maker_demo(db, org_id) -> dict[str, uuid.UUID]:
     """Seed a sample Bill of Materials — 'Plum Butter' recipe.
 
-    Creates 4 product templates and 3 BoM lines mapping the parent
-    (Plum Butter) to its three ingredients. Idempotent: re-running
-    the seed will skip anything already present. Templates carry a
-    ``meta_data['maker_demo'] = True`` marker so ``clean_seed_data``
-    can target them precisely.
+    Creates 4 product templates and 3 BoM lines (Plum Butter from three
+    ingredients), skipping what exists. Templates carry
+    ``meta_data['maker_demo'] = True`` so ``clean_seed_data`` can target them.
 
     Returns a dict of template names → ids for downstream seeders.
     """
@@ -3608,7 +3403,7 @@ def _create_maker_demo(db, org_id) -> dict[str, uuid.UUID]:
 
     db.flush()
 
-    # BoM lines: Plum Butter <- {Damson Plums 2.0 kg, White Sugar 0.3 kg, Cassia Cinnamon 5 g},
+    # BoM lines: Plum Butter <- {Damson Plums, White Sugar, Cassia Cinnamon},
     # each with its unit stated (see _seed_line_measure).
     parent_id = ids['Plum Butter']
     bom_recipe = MAKER_BOM
@@ -3628,8 +3423,7 @@ def _create_maker_demo(db, org_id) -> dict[str, uuid.UUID]:
             output_template_id=parent_id,
             name='Plum Butter',
             batch_yield_qty=Decimal('1'),
-            # Store reference price (per kg jar) — powers the
-            # savings/margin result on the catalog card and dashboard.
+            # Reference price per jar, behind the savings/margin figure.
             reference_price=Decimal('18.00'),
             process_steps=[
                 {'text': text, 'minutes': minutes} for text, minutes in MAKER_STEPS
@@ -3672,8 +3466,7 @@ def _create_maker_demo(db, org_id) -> dict[str, uuid.UUID]:
     if parent is not None and parent.shelf_life_days is None:
         parent.shelf_life_days = MAKER_SHELF_LIFE_DAYS
 
-    # The product's label name and what its kitchen may carry, and, for each
-    # ingredient, that someone checked its card for allergens and found none.
+    # Label name, "may contain", and per ingredient a checked-for-allergens mark.
     facts = {
         parent_id: (MAKER_LABEL_NAME, None, list(MAKER_LABEL_MAY_CONTAIN)),
         **{ids[name]: (None, [], []) for name in MAKER_NUTRITION},
@@ -3705,15 +3498,12 @@ def _create_maker_demo(db, org_id) -> dict[str, uuid.UUID]:
 # ---------------------------------------------------------------------------
 # Modules that used to seed nothing
 # ---------------------------------------------------------------------------
-# Four modules shipped a demo that showed their empty state: production, stock
-# takes, recipes and the equipment check-out desk. An empty list does not tell
-# a reader whether the feature is unfinished or merely unused, and on a public
-# instance the second reading is unavailable to them. Each of the four gets
-# the smallest amount of work that makes its own screen legible.
+# Production, stock takes, recipes and the equipment check-out desk each get the
+# smallest amount of work that makes their screen legible: on a public demo an
+# empty list reads as an unfinished feature.
 
-#: Equipment goes out to people, and the people are invented — the addresses
-#: sit in the domain reserved for documentation so a public demo cannot mail a
-#: stranger.
+#: Invented people equipment is issued to; documentation-domain addresses, so a
+#: public demo cannot mail a stranger.
 DEMO_ASSIGNEES = [
     ('Ava Brennan', 'ava.brennan@example.com'),
     ('Marcus Webb', 'marcus.webb@example.com'),
@@ -3722,11 +3512,8 @@ DEMO_ASSIGNEES = [
 
 
 def _create_assignments_demo(db, org_id, created_by) -> int:
-    """Check a few assets out to named people.
-
-    The equipment overview leads with "Checked Out" and an assignment panel.
-    With nothing assigned both read zero, and the fleet looks like hardware
-    nobody has ever issued.
+    """Check a few assets out to named people, so the equipment overview's "Checked
+    Out" and assignment panel are not empty.
     """
     from app.modules.equipment.models import EquipmentAssignment
 
@@ -3741,10 +3528,8 @@ def _create_assignments_demo(db, org_id, created_by) -> int:
     if already:
         return 0
 
-    # Only an asset that already existed on the day it is issued: equipment a
-    # delivery opened is created when the receipt closed, and an unordered
-    # pick made which asset read "Checked out" above "Asset created" depend
-    # on row order.
+    # Only an asset that existed on the issue day: a delivered one is created when
+    # its receipt closes and could read "Checked out" before "Asset created".
     oldest_checkout = 14 + (len(DEMO_ASSIGNEES) - 1) * 9
     laptops = (
         db.query(Item)
@@ -3776,9 +3561,7 @@ def _create_assignments_demo(db, org_id, created_by) -> int:
                 checkout_notes='Issued with the standard laptop kit.',
             )
         )
-        # The check-out service writes this too; the seeder bypasses it, and an
-        # asset assigned to somebody while still reading AVAILABLE is the kind
-        # of contradiction a demo cannot explain away.
+        # As the check-out service does: an assigned asset must not read AVAILABLE.
         meta = dict(item.meta_data or {})
         equipment_ns = dict(meta.get('equipment') or {})
         equipment_ns['equipment_status'] = 'DEPLOYED'
@@ -3790,9 +3573,8 @@ def _create_assignments_demo(db, org_id, created_by) -> int:
     return created
 
 
-#: (asset name fragment, type, title, description, days ago, open?)
-#: An open job puts the asset in MAINTENANCE, as logging one through the
-#: module does; a closed one is history with the next service date on it.
+#: (asset name fragment, type, title, description, days ago, open?). An open job
+#: puts the asset in MAINTENANCE, as logging one through the module does.
 DEMO_MAINTENANCE = [
     (
         'PowerEdge',
@@ -3837,8 +3619,7 @@ DEMO_INSPECTIONS = [
 ]
 
 
-#: Who the demo lends to. A school and a foundation are the two lenders'
-#: customers a visitor recognizes; the other two are people outside the system.
+#: Who the demo lends to: a school, a foundation and two people outside the system.
 DEMO_RENTAL_BORROWERS = [
     ('Riverside Primary School', 'office@riverside-school.example.com'),
     ('Green Garden Foundation', 'hello@greengarden.example.com'),
@@ -3846,18 +3627,16 @@ DEMO_RENTAL_BORROWERS = [
     ('Northlight Photo Studio', 'studio@northlight.example.com'),
 ]
 
-#: The borrower without an account the demo keeps a partner profile for, as a
-#: booking made with a name and an e-mail does.
+#: The accountless borrower who has a partner profile, as a booking made with a
+#: name and e-mail does.
 DEMO_RENTAL_PROFILE_CODE = 'BRW-001'
 
 
 def _rental_borrowers(org_id) -> list[tuple[str, str]]:
     """The demo's borrowers with this organization's tag on their address.
 
-    Every instance seeds the same four people, so without a tag the reminder
-    worker's mails from two instances reach the catcher as duplicates of one
-    another. The tag is read from the organization rather than drawn: a
-    re-seed of the same instance keeps the address its bookings carry.
+    Without it two instances' reminder mails reach the catcher as duplicates. The
+    tag comes from the organization id, so a re-seed keeps the addresses.
     """
     token = uuid.UUID(str(org_id)).hex[:8]
     borrowers = []
@@ -3870,9 +3649,7 @@ def _rental_borrowers(org_id) -> list[tuple[str, str]]:
 def _organization_day(db, org_id):
     """The organization's clock and two ways to name a moment inside its day.
 
-    The demo's "today" screen reads the organization's calendar, not the
-    server's, so the seeded week is pinned to that clock: a pickup at 15:00
-    local has to land inside the local day whatever the server's zone is.
+    The demo's "today" screen reads the organization's calendar, not the server's.
     """
     org = db.get(Organization, org_id)
     try:
@@ -3888,9 +3665,8 @@ def _organization_day(db, org_id):
     def later_today(hour: int, minute: int = 0) -> datetime:
         """A local moment still ahead today, so the day's lists have an item.
 
-        The demo rebuilds at any hour; a fixed 15:00 is right in the morning
-        and gone by the evening, so once it has passed the seed takes the
-        next half hour, never crossing midnight.
+        The demo rebuilds at any hour; once *hour* has passed it takes the next
+        half hour, never crossing midnight.
         """
         candidate = local_at(0, hour, minute)
         if candidate <= local_now:
@@ -4025,12 +3801,9 @@ def _rental_borrower_profile(db, org_id, created_by) -> Partner:
 
 
 def _create_rentals_demo(db, org_id, created_by) -> int:
-    """Bookings around today, so the module's first screen has all its states.
-
-    One loan is late, one goes out today, one comes back today, one came back
-    last week, and one unit is in service. The calendar then shows a reserved
-    bar, a handed-out one, a late one, a returned one and a service block —
-    every colour the legend names, on the day the demo opens.
+    """Bookings around today, so the calendar shows every state its legend names:
+    one late, one out today, one back today, one returned last week, one unit in
+    service.
     """
     from app.modules.equipment.models import EquipmentAssignment
     from app.modules.rentals.models import (
@@ -4046,9 +3819,8 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
 
     now = datetime.now(UTC)
     local_at, later_today = _organization_day(db, org_id)
-    # The returned loan below starts nine days back, and a delivery opens a
-    # record on the day its receipt closed: an asset the shelves took in this
-    # week cannot be on a loan from last week.
+    # The returned loan starts nine days back, so its asset must be older: a
+    # delivered one is created on the day its receipt closed.
     returned_start = local_at(-9, 9).astimezone(UTC)
 
     held = {
@@ -4151,8 +3923,8 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
         checkout_notes='Handed out with the booking.',
     )
     db.add(late_assignment)
-    # The unit points at the hand-out by plain column, not a relationship, so
-    # SQLAlchemy cannot order the insert before the unit's update; flush it.
+    # The unit points at the hand-out by plain column, so SQLAlchemy cannot order
+    # the insert before the update: flush.
     db.flush()
     late_unit.assignment_id = late_assignment.id
     _set_equipment_status(assets[0], 'DEPLOYED')
@@ -4249,8 +4021,7 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
         db, org_id, created_by, assets, local_at, profile.id
     )
 
-    # A buffer on the first model: the booking sheet explains the gap after a
-    # return, and the calendar draws it.
+    # A buffer on the first model, so the booking sheet and calendar show the gap.
     model = _rental_model_of(assets[0])
     if (
         model
@@ -4283,8 +4054,8 @@ DEMO_SALES_CUSTOMERS = [
 ]
 
 
-#: What stands on the dispatch shelf of each product the sales demo sells:
-#: enough for every order it writes, so confirming one reserves all its lines.
+#: Per product on the dispatch shelf: enough for every order written, so
+#: confirming one reserves all its lines.
 DEMO_DISPATCH_STOCK = Decimal('40')
 
 #: Days ago that stock arrived: before the first order shipped from it.
@@ -4350,9 +4121,9 @@ def _sales_products_with_stock(db, org_id, dispatch_shelf):
 def _stock_the_dispatch_shelf(db, org_id, dispatch_shelf) -> int:
     """Put the products the sales demo sells on the one shelf orders ship from.
 
-    An order draws from the exact place it ships from, so goods spread over
-    their zones could not leave on one delivery. Written before
-    ``_open_the_shelves``, which opens these records like every other.
+    An order draws from the exact place it ships from, so goods spread over zones
+    could not leave on one delivery. Written before ``_open_the_shelves``, which
+    opens these records.
     """
     from app.modules.sales.models import SalesOrder
 
@@ -4512,12 +4283,11 @@ def _write_sales_invoice_record(
 def _create_sales_demo(db, org_id, created_by, dispatch_shelf) -> int:
     """Orders around today, so the module's first screen has all its states.
 
-    The café has an order that is partly shipped and late with an advance paid, and
-    one shipped, paid and closed; the deli has an order that came in from its own link and
-    waits to be confirmed; the shop has an offer. The Prices screen has base prices
-    and one price list, and the partners' tabs have terms and orders to show. What
-    has shipped has its invoice record: one still to invoice, one invoiced. Orders
-    ship from the dispatch shelf, so confirming the waiting one asks for no place.
+    The café has a late, partly shipped order with an advance paid and a closed
+    one; the deli an order from its own link awaiting confirmation; the shop an
+    offer. Prices has base prices and one list, partners' tabs have terms and
+    orders, and shipments have invoice records (one to invoice, one invoiced).
+    Orders ship from the dispatch shelf, so confirming asks for no place.
     """
     from datetime import timedelta
 
@@ -4891,8 +4661,7 @@ def _set_equipment_status(item, status: str) -> None:
 def _create_inspection_demo(db, org_id, created_by) -> int:
     """Inspection plans with terms overdue, coming up and far off.
 
-    One desktop failed its safety test and is out of use, so the overview of
-    inspections has every state a visitor can meet. Returns the plan count.
+    One desktop failed its safety test and is out of use. Returns the plan count.
     """
     from app.modules.equipment.models import (
         EquipmentInspectionPlan,
@@ -4944,9 +4713,8 @@ def _create_inspection_demo(db, org_id, created_by) -> int:
         plan = plans.get(fragment)
         if plan is None:
             continue
-        # Any asset the plan covers that is on the shelf and was there that
-        # day: who holds which, and how old each one is, are drawn at random
-        # by the steps before this one.
+        # Any covered asset on the shelf that existed that day: holders and ages
+        # were drawn at random by earlier steps.
         done_on = TODAY - timedelta(days=days_ago)
         covered = assets.filter(
             Item.category_id == plan.category_id
@@ -4990,11 +4758,8 @@ def _create_inspection_demo(db, org_id, created_by) -> int:
 
 
 def _create_maintenance_demo(db, org_id, created_by) -> int:
-    """One asset in the workshop, one with a service history.
-
-    "In Maintenance" is a counter on the equipment overview and a status on
-    the asset list; with no job ever logged both read zero and the module
-    looks like a register of things that never break.
+    """One asset in the workshop, one with a service history, so "In Maintenance"
+    is not zero.
     """
     from app.modules.equipment.models import EquipmentMaintenanceLog
 
@@ -5054,16 +4819,10 @@ def _create_maintenance_demo(db, org_id, created_by) -> int:
 def _create_production_demo(db, org_id, created_by, maker_ids) -> int:
     """The workshop's production runs: one finished, one under way, four planned.
 
-    "Monthly result" on the overview reads from completed runs, and a demo
-    with none said "No completed runs with a result yet" on an instance whose
-    whole point is to show the feature working.
-
-    The finished run is made the way the application makes one — a draft
-    order, then the completion that draws the ingredients
-    ``_stock_the_workshop`` put on the shelves, prices them off their cost
-    layers and puts the jars on a shelf. The run under way was started some
-    days ago with a portion already made, and the planned runs are drafts
-    with a day each, so the plan and the run list have something to show.
+    The finished run is made as the application makes one (draft, then a
+    completion that draws the ingredients ``_stock_the_workshop`` put on the
+    shelves and prices them off their cost layers). The one under way is partly
+    made; the planned ones are drafts with a day each.
     """
     parent_id = maker_ids.get('Plum Butter') if maker_ids else None
     if parent_id is None:
@@ -5083,8 +4842,7 @@ def _create_production_demo(db, org_id, created_by, maker_ids) -> int:
     shelf = _workshop_shelf(db, org_id, 'Dry Goods')
     if shelf is None:
         return 0
-    # The completion runs on a connection of its own and has to see the rows
-    # this session wrote.
+    # The completion runs on its own connection and must see these rows.
     db.commit()
 
     async def _produce(adb) -> int:
@@ -5116,9 +4874,8 @@ def _create_production_demo(db, org_id, created_by, maker_ids) -> int:
         await adb.commit()
         count = 1
 
-        # The run under way: its ingredients are off the shelves, two of the
-        # four steps are done and the first jars are on a shelf in a batch of
-        # their own.
+        # The run under way: ingredients off the shelves, two of four steps done,
+        # first jars shelved in their own batch.
         under_way = await production_service.create_order(
             adb,
             org_id,
@@ -5188,10 +4945,8 @@ def _workshop_shelf(db, org_id, zone: str):
 def _stock_the_workshop(db, org_id, maker_ids) -> int:
     """Put the recipe's ingredients on the shelves, each at a price.
 
-    Written as records like every other seeded one, so ``_open_the_shelves``
-    opens them with a movement and a cost layer; the run in
-    ``_create_production_demo`` then has something to draw and the recipe
-    card something to cost. A run that tops the volume up adds nothing here.
+    Plain records, so ``_open_the_shelves`` gives them a movement and cost layer
+    for the run to draw and the recipe to cost. A top-up run adds nothing here.
     """
     currency = _org_currency(db, org_id)
     created = 0
@@ -5225,11 +4980,8 @@ def _stock_the_workshop(db, org_id, maker_ids) -> int:
 
 
 def _create_stock_take_demo(db, org_id, created_by) -> int:
-    """One closed count that found something, because a clean count proves nothing.
-
-    A stock take whose lines all agree exercises none of the machinery the
-    module exists for — the discrepancy column, the reason code, the tolerance
-    gate. This one is short on two lines and over on one.
+    """One closed count that found something: short on two lines, over on one, so
+    the discrepancy, reason and tolerance machinery shows.
     """
     from app.modules.stock_takes.models import (
         StockTake,
@@ -5322,30 +5074,20 @@ def _create_stock_take_demo(db, org_id, created_by) -> int:
     return 1
 
 
-#: (name, description, servings, prep minutes, tags, ingredient names)
-#: The ingredients name products the food catalogue above really seeds, so the
-#: "I can cook" filter has something true to answer with.
+#: The ingredients name products the food catalogue seeds, so the "I can cook"
+#: filter has something true to answer with.
 DEMO_RECIPES = [
     # (name, description, servings, minutes, tags, ingredients, instructions)
     #
-    # An ingredient is (catalogue name, quantity) or (catalogue name, quantity,
-    # unit symbol). Ingredient names are catalogue names, so each one resolves
-    # to a template the food seed stocks. A line without a symbol is counted in
-    # the template's own unit, which is right only for what is counted whole —
-    # a can of chickpeas, a pack of eggs, an onion. Everything a cook weighs or pours is
-    # stated the way a cook writes it: 200 g of spaghetti, 3 g of garlic, 40 g
-    # of oil. Those were once fractions of the product's unit (0.1 of a 25 g
-    # jar), and a recipe asks for whole units at their step, so every such
-    # line read "1 pcs. - rounded up from 0.1" however many servings the
-    # visitor chose and scaling looked broken. A line in grams still meets the
-    # stock, which is kept in jars and bottles, through the weight the
-    # template records for one of them. Liquids are in grams too: the template
-    # records a bottle's weight, not its volume.
+    # An ingredient is (catalogue name, quantity[, unit symbol]). Without a symbol
+    # it counts in the template's unit, right only for what is counted whole (a
+    # can, a pack, an onion). Weighed or poured things are stated in grams,
+    # liquids too (the template records a bottle's weight, not volume): as
+    # fractions of a jar they were rounded up to whole units and scaling looked
+    # broken. Grams meet the stock through the template's unit weight.
     #
-    # Four names are deliberately not in the catalogue — Coconut Milk,
-    # Parmesan, Onion, Fresh Basil — so four recipes come out as near misses
-    # ("4 of 5 in stock") rather than every card reading 100%: "I can cook"
-    # only means something next to a recipe it does not cover.
+    # Coconut Milk, Parmesan, Onion and Fresh Basil are deliberately not in the
+    # catalogue, so four recipes are near misses and "I can cook" means something.
     (
         'Tomato and Chickpea Stew',
         'One pot, thirty minutes, everything from the pantry shelf.',
@@ -5502,11 +5244,8 @@ DEMO_RECIPES = [
 
 
 def _create_recipes_demo(db, org_id, created_by) -> int:
-    """Recipes cooked from the shelf this seed just filled, and a few near misses.
-
-    The recipes module leads with an "I can cook" filter that reads stock. On
-    an instance with no recipes at all the filter has nothing to be right or
-    wrong about, and the module's whole idea goes unshown.
+    """Recipes cooked from the shelf this seed just filled, and a few near misses,
+    for the "I can cook" filter.
     """
     from app.modules.recipes._allergens import infer_allergens
     from app.modules.recipes.models.recipe import Recipe, RecipeIngredient
@@ -5558,8 +5297,7 @@ def _create_recipes_demo(db, org_id, created_by) -> int:
             template_id, uom_id = templates.get(ingredient_name, (None, None))
             if symbol:
                 uom_id = uom_ids[symbol[0]]
-            # A line named only by a count is counted in pieces: with no
-            # unit it read "Onion 1" on the recipe and "1 —" on the list.
+            # A line with only a count is in pieces, or the list reads "1 —".
             uom_id = uom_id or uom_ids[UOM_PIECE]
             db.add(
                 RecipeIngredient(
@@ -5570,8 +5308,7 @@ def _create_recipes_demo(db, org_id, created_by) -> int:
                     name=ingredient_name,
                     quantity=quantity,
                     sort_order=sort_order,
-                    # Written straight to the table, so the form's suggestion
-                    # never ran: ask the same inference the form asks.
+                    # Written straight to the table: run the form's inference.
                     allergens=infer_allergens(ingredient_name),
                 )
             )
@@ -5584,8 +5321,8 @@ def _create_recipes_demo(db, org_id, created_by) -> int:
 DEMO_MEAL_PLAN_NAME = 'This week'
 DEMO_SHOPPING_LIST_NAME = 'Weekly shop'
 
-#: (weekday offset from Monday, slot, recipe name). Breakfast and dinner only —
-#: a plan with every slot filled reads as a template nobody lives by.
+#: (weekday offset from Monday, slot, recipe name). Breakfast and dinner only, so
+#: the plan looks lived by.
 DEMO_MEAL_PLAN = [
     (0, 'BREAKFAST', 'Overnight Oats with Blueberries'),
     (0, 'DINNER', 'Tomato and Chickpea Stew'),
@@ -5599,11 +5336,9 @@ DEMO_MEAL_PLAN = [
     (6, 'BREAKFAST', 'Banana Bread'),
 ]
 
-#: What the plan above is short of — the ingredients no shelf holds — plus two
-#: staples, so the list reads as a real week's shop rather than a diff.
-#: (name, quantity, note, unit symbol when no product names one)
-#: An uncatalogued line takes the recipe's own measure, so the shop asks for
-#: the amount the plan needs rather than one piece of it.
+#: What the plan is short of (ingredients no shelf holds) plus two staples.
+#: (name, quantity, note, unit symbol when no product names one). An uncatalogued
+#: line takes the recipe's measure.
 DEMO_SHOPPING_ITEMS = [
     ('Coconut Milk', Decimal('400'), 'For the curry on Wednesday', UOM_ML),
     ('Parmesan', Decimal('40'), 'For the penne on Friday', UOM_GRAM),
@@ -5615,12 +5350,8 @@ DEMO_SHOPPING_ITEMS = [
 
 
 def _create_meal_plan_demo(db, org_id, created_by, *, with_list=True) -> int:
-    """This week's plan, cooked from the seeded recipes, and the shop it needs.
-
-    The meal planner opens on the current week. Empty, it shows a grid of
-    blank slots and says nothing about what the module does with them; the
-    shopping list beside it is where the planner meets the pantry, so the two
-    are seeded together and linked the way the planner links them.
+    """This week's plan, cooked from the seeded recipes, and the shop it needs,
+    linked the way the planner links them.
     """
     from app.modules.recipes._meal_plan_helpers import listed_meals_of
     from app.modules.recipes.models.meal_plan import MealPlan, MealPlanEntry
@@ -5667,9 +5398,7 @@ def _create_meal_plan_demo(db, org_id, created_by, *, with_list=True) -> int:
         DEMO_SHOPPING_ITEMS if shopping_list else ()
     ):
         template_id, uom_id = templates.get(name, (None, None))
-        # A line with no product to take a unit from states its own: the
-        # recipe's measure for the plan's missing ingredients, and a piece
-        # for a count, so the list never shows a bare "1 —".
+        # A line with no product states its own unit, so none reads "1 —".
         if unit_symbol:
             uom_id = uom_ids[unit_symbol[0]]
         uom_id = uom_id or uom_ids[UOM_PIECE]
@@ -5715,8 +5444,7 @@ def _create_meal_plan_demo(db, org_id, created_by, *, with_list=True) -> int:
         )
     db.flush()
     if shopping_list:
-        # The list was made from these meals; a plan that does not say so
-        # reads as holding meals its list is missing.
+        # Mark the meals the list was made from, else it seems to miss them.
         for entry in plan.entries:
             db.refresh(entry, ['recipe'])
         plan.listed_meals = listed_meals_of(plan)
@@ -5727,14 +5455,10 @@ def _create_meal_plan_demo(db, org_id, created_by, *, with_list=True) -> int:
 def _clean_module_extras(db, org_id) -> None:
     """Remove the records the module seeders above wrote.
 
-    Equipment assignments go with the items they point at (the foreign key
-    cascades) and production orders are already deleted further down, before
-    the template they output. Stock takes and recipes have neither, so a
-    ``--clean`` that skipped them left the seeder's own idempotence guards
-    satisfied on an organization that no longer held the rows — the next run
-    reported success and seeded neither. The meal plan and its shopping list
-    are the same case; maintenance logs cascade with their items, and so do the
-    inspection plans of one asset but not those of a category.
+    Equipment assignments and maintenance logs cascade with their items, as do
+    one asset's inspection plans but not a category's; production orders are
+    deleted further down. Whatever stays satisfies the seeders' idempotence
+    guards, so the next run would report success and seed nothing for it.
     """
     from app.modules.equipment.models import EquipmentInspectionPlan
     from app.modules.recipes.models.meal_plan import MealPlan
@@ -5774,10 +5498,9 @@ def _clean_module_extras(db, org_id) -> None:
             synchronize_session=False
         )
 
-    # The sales demo writes only its own tables and the three customers it
-    # keeps partner profiles for; the orders go as a whole (lines, payments
-    # and documents cascade), then the prices, the list, the terms and the
-    # setting that names the dispatch shelf.
+    # The sales demo writes its own tables and three partner profiles: orders go
+    # whole (lines, payments, documents cascade), then prices, list, terms and the
+    # dispatch-shelf setting.
     from app.modules.order_link.models import OrderLink
     from app.modules.sales.models import (
         SalesBasePrice,
@@ -5814,9 +5537,8 @@ def _clean_module_extras(db, org_id) -> None:
         RentalKit,
     )
 
-    # The rentals demo writes nothing outside its own tables and carries no
-    # seed marker in a reader-visible field, so the module's rows of this
-    # organization go as a whole; lines and units cascade from the booking.
+    # The rentals demo writes only its own tables with no visible seed marker, so
+    # this organization's rows go whole; lines and units cascade from the booking.
     db.query(RentalBlock).filter(RentalBlock.organization_id == org_id).delete(
         synchronize_session=False
     )
@@ -5862,20 +5584,16 @@ def clean_seed_data(db, org_id):
             synchronize_session=False
         )
 
-    # Deleted records too: they still point at the templates removed below,
-    # and the guard that sends the reader here counts them.
+    # Deleted records too: they still point at the templates removed below, and
+    # the guard that sends the reader here counts them.
     items_count = (
         db.query(Item)
         .filter(Item.organization_id == org_id)
         .delete(synchronize_session=False)
     )
 
-    # Production orders point at the template they output, so they have to go
-    # before it. The comment that used to stand further down named
-    # ``output_storage_location_id`` as the dependency and left these alone —
-    # the constraint that actually fires is ``output_template_id``, which made
-    # --clean an unrecoverable ForeignKeyViolation on any org that had ever run
-    # a production order.
+    # Production orders go before the template they output
+    # (``output_template_id`` foreign key).
     order_count = (
         db.query(ProductionOrder)
         .filter(ProductionOrder.organization_id == org_id)
@@ -5928,9 +5646,8 @@ def clean_seed_data(db, org_id):
     )
 
 
-#: What a full run can hand an organization, by the module that owns it.
-#: A run narrowed to a profile's modules seeds the rest of the list not at all,
-#: rather than seeding rows into a module the organization does not run.
+#: What a full run seeds, by owning module; a run narrowed to a profile's modules
+#: skips the rest.
 SEEDED_MODULES = frozenset(
     {
         'maker',
@@ -5951,30 +5668,23 @@ SEEDED_MODULES = frozenset(
 def _seed_starting_catalogues(db, org_id, enabled, say):
     """Categories, storage types and units this organization files things under.
 
-    Both starter profiles are applied whatever the organization runs on: a
-    product is filed under a category, the templates below name both kinds,
-    and a profile that declares only one of the two used to stop the run dead
-    rather than seed less. They are additive — categories, storage types and
-    units — and switch no module on.
+    Both starter profiles are applied whatever the organization runs on, since
+    the templates name both kinds. That is additive and switches no module on.
     """
     say('Ensuring seed profiles (food_home, equipment_wms)...')
-    # Both profiles seed categories and storage types that belong to one
-    # tenant, so they need the org this run targets — the parameter became
-    # required when seeding moved per organization, and these two calls
-    # were left behind, which made `make db-seed-demo` a TypeError.
+    # Both profiles seed rows owned by one tenant, so they take this run's org.
     seed_food_home(db, organization_id=org_id, insert_only=True, commit=False)
     seed_equipment_wms(db, organization_id=org_id, insert_only=True, commit=False)
     db.commit()
-    # This one is not additive — it runs the module's system on-enable hook —
-    # so it is asked for only where the module is already part of the org.
+    # Not additive (it runs the module's system on-enable hook), so only where
+    # the module is already part of the org.
     if 'equipment' in enabled:
         _ensure_module_catalogues(org_id)
 
     uom_ids = _resolve_uom_ids(db)
     type_ids = _ensure_storage_types(db, org_id)
-    # Two catalogues, asked for separately: the equipment module files its
-    # records under categories tagged 'equipment', the food profile under
-    # everything else, and both use the code 'other'.
+    # Two catalogues sharing the code 'other': 'equipment'-tagged categories and
+    # the food profile's everything else.
     cat_ids = _resolve_category_ids(db, org_id)
     equip_cat_ids = _resolve_category_ids(db, org_id, catalogue='equipment')
     say(
@@ -5987,19 +5697,10 @@ def _seed_starting_catalogues(db, org_id, enabled, say):
 def _number_the_walk(db, org_id, locations) -> None:
     """Give every shelf of the organization its place in the walk.
 
-    Picking orders its lines by the sequence path of each line's shelf —
-    the site's number, then the zone's, then the shelf's — so a demo whose
-    locations carry no number is walked in the order its shelf codes happen
-    to spell, and those codes are drawn at random. Numbered in the order the
-    seed builds them, the pick order of a session over several dispatches is
-    the walk of this warehouse, and the Spaces list shows the same order.
-
-    What the seed did not build — the roots a profile put down before it, in
-    an organization that onboarded first — takes the numbers after the walk:
-    a location a visitor opens should not be the one place with no number.
-    The same pass runs once more when the seed ends, because a later step
-    (a stock door that empties a record opens the organization's virtual
-    places) can create a place after the hierarchy was numbered.
+    Picking orders lines by each shelf's sequence path (site, zone, shelf);
+    unnumbered shelves would be walked by their random codes. Numbers follow the
+    order the seed builds them; places it did not build (a profile's roots) come
+    after. Runs again at the end of the seed, as a later step can create places.
     """
     for position, location in enumerate(locations.values(), start=1):
         location.sequence = position
@@ -6057,18 +5758,14 @@ def _seed_structure(db, org_id, created_by, uom_ids, type_ids, say):
 def _ensure_seedable(db, org_id, *, clean: bool) -> None:
     """Refuse to seed on top of an organization that already carries items.
 
-    A second run used to die halfway through a uniqueness constraint —
-    the organization left half populated, every later
-    measurement on it unreproducible, and nothing in the final state
-    saying so. A seed that cannot run says so before it writes anything,
-    and names the way out.
+    A second run would die halfway on a uniqueness constraint, so it is refused
+    before anything is written, naming the way out.
     """
     if clean:
         return
     existing = db.query(Item).filter(Item.organization_id == org_id).count()
     if existing:
-        # Deleted records live only in the Archived tab; a count that
-        # includes them without saying so reads as a number from nowhere.
+        # Deleted records show only in the Archived tab: say the count has them.
         archived = (
             db.query(Item)
             .filter(Item.organization_id == org_id, Item.is_deleted.is_(True))
@@ -6088,10 +5785,7 @@ def _ensure_seedable(db, org_id, *, clean: bool) -> None:
 def _seed_module_extras(db, org_id, created_by, enabled, maker_ids, say) -> dict:
     """The records that only make sense once the rest of the seed exists.
 
-    Each of these reads rows the earlier steps wrote — assets to issue, a
-    template to produce, shelves to count, a catalogue to cook from — so they
-    run last, and each is skipped when its module is off rather than writing
-    rows into a module the organization does not run.
+    Each reads rows earlier steps wrote, and is skipped when its module is off.
     """
     steps = (
         (
@@ -6167,9 +5861,8 @@ def _seed_module_extras(db, org_id, created_by, enabled, maker_ids, say) -> dict
 def _run_on_own_engine(work):
     """Run *work(async_session)* to completion on an engine of its own.
 
-    The core calls are async and this script is not. Not
-    ``init_async_engine``, which rebinds the application's session factory
-    for whatever else runs in the process.
+    Not ``init_async_engine``, which rebinds the application's session factory
+    for everything else in the process.
     """
     import asyncio
 
@@ -6204,22 +5897,13 @@ def _opened_at(day: date, index: int) -> datetime:
 def _open_the_shelves(org_id, created_by) -> int:
     """Put every seeded record's stock in the register, the way the app does.
 
-    This seed used to write a quant per shelf itself: the records and the
-    quants agreed, and nothing else did — no movement said where the stock
-    came from and no cost layer stood behind it, so the reconciliation
-    report on the demo's Statistics page named hundreds of groups in its
-    second and third pairs, a drift no path of the application had made.
+    Through the core movement call: one ``opening_balance`` movement per record
+    and a cost layer at its purchase price (unpriced, so valued at the
+    organization's rate, where there is none). Writing quants directly leaves no
+    movement or layer, which the reconciliation report names as drift. Records
+    already opened are skipped, so a top-up opens only what it added.
 
-    A record's stock is opened the way the application opens stock it did
-    not receive: through the core movement call, one ``opening_balance``
-    movement per record pointing at it, and a cost layer at the record's
-    purchase price (unpriced, and so valued at the organization's rate,
-    where there is none). Records that already opened are left alone, so a
-    run that tops the volume up opens only what it added.
-
-    Both are dated the day the record arrived (``added_date``). Opened at the
-    minute of seeding, every product's history was one line dated today, and
-    the stock-as-of report found an empty warehouse a day earlier.
+    Both are dated the record's ``added_date``, not the minute of seeding.
     """
     from sqlalchemy import select, update
 
@@ -6297,32 +5981,17 @@ def _open_the_shelves(org_id, created_by) -> int:
 def seed_organization(db, org_id, created_by, *, items, modules=None, report=None):
     """Seed one organization to the demo state, as far as its modules go.
 
-    This is the whole sequence — catalogues, hierarchy, templates, records,
-    documents, orders — and it has two callers: this script's ``main`` and the
-    QA fixture's ``many`` variant. They used to carry a copy each, and the
-    copies were not the same one: the fixture's stopped at food products, so
-    ``--variant many`` under a warehouse profile crashed on food categories
-    that profile never declares, and under the food profile produced volume
-    with no document behind it.
+    The whole sequence, shared by this script's ``main`` and the QA fixture's
+    ``many`` variant.
 
-    ``modules`` is the set of module ids the organization actually runs;
-    ``None`` asks for everything. Records belonging to a module that is off
-    are not written: they would be invisible in the product and would still
-    have to be explained by whoever reads the database.
+    ``modules`` is the set of module ids the organization runs; ``None`` asks for
+    everything. Records of a module that is off are not written, as they would be
+    invisible. Both starter catalogues are seeded whatever the profile (no module
+    is switched on).
 
-    Both starter catalogues are seeded whatever the profile, because a product
-    is filed under a category and the templates here name both kinds. That is
-    additive — categories, storage types and units, no module is switched on
-    by it.
-
-    Volume is topped up to *items*, not added to it, so a second run leaves
-    the same organization rather than twice the one it found.
-
-    The refusal to seed on top of existing items lives in ``main``, not here,
-    on purpose: this function is a re-runnable top-up, and the fixture's
-    ``many`` variant wipes the organization itself before calling it, so a
-    guard on the operation would refuse exactly the runs that are meant to
-    succeed. ``main`` is where an operator can run it by mistake.
+    Volume is topped up to *items*, not added to it. The refusal to seed over
+    existing items is in ``main`` on purpose: this is a re-runnable top-up, and
+    the fixture wipes the organization before calling it.
     """
     say = report if report is not None else (lambda _message: None)
     enabled = SEEDED_MODULES if modules is None else set(modules)
@@ -6408,10 +6077,9 @@ def seed_organization(db, org_id, created_by, *, items, modules=None, report=Non
         db.commit()
         say(f'  Created: {sales_orders} sales order(s)')
 
-    # Every seeded document is written before any is executed: number them by
-    # date first, so the history and journal rows each posting writes already
-    # name the number the document keeps. The sales step numbers every document
-    # beside its own dispatch sheets before writing their invoice records.
+    # Number by date before any document is executed, so the history and journal
+    # rows name the final number. The sales step numbers documents beside its own
+    # dispatch sheets before writing their invoice records.
     if not sales_orders:
         _number_the_seeded_documents_by_date(db, org_id)
     db.commit()
@@ -6447,12 +6115,8 @@ def seed_organization(db, org_id, created_by, *, items, modules=None, report=Non
 def seed_from_cli(*, items: int, admin_email: str = ADMIN_EMAIL, report=print) -> dict:
     """Seed the admin's organization and return the summary, for ``manage.py``.
 
-    ``main`` below is the argparse entry point this script has always had; the
-    demo reset needs the same sequence without the argument parsing or the
-    ``sys.exit`` on failure, and duplicating it is how the QA fixture and this
-    script drifted apart the last time. The email is the account the caller
-    created — the demo now chooses its own administrator, so seeding targets
-    that account rather than the address this script was written around.
+    ``main`` without argument parsing and ``sys.exit``, for the demo reset, which
+    passes its own administrator's email.
     """
     db = SessionLocal()
     try:
@@ -6495,8 +6159,7 @@ def main():
         org_id = user.organization_id
         created_by = user.id
 
-        # Before anything is written: demo data on top of existing items is
-        # a refusal, not a crash halfway through.
+        # Before anything is written: a refusal, not a crash halfway through.
         _ensure_seedable(db, org_id, clean=args.clean)
 
         if args.clean:
@@ -6531,9 +6194,8 @@ def main():
         print(f'  Documents:         {summary["documents"]}')
         print(f'  Purchase orders:   {summary["purchase_orders"]}')
         print(f'{"=" * 40}')
-        # The account itself is created by `make dev-up` / `make create-admin`
-        # from DEV_ADMIN_PASSWORD; repeating the literal here is how the two
-        # drifted apart in the first place.
+        # The account comes from `make dev-up` / `make create-admin`
+        # (DEV_ADMIN_PASSWORD); do not repeat the password here.
         print('\nLogin: the credentials `make dev-up` printed (make print-dev-admin)')
         print(
             'Clean: docker compose exec backend uv run python seed_demo_data.py --clean'

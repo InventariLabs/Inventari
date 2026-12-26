@@ -40,8 +40,7 @@ def _print_group(title: str, deps: list[Dependency], style: str) -> None:
         title_style=style,
     )
     for dep in sorted(deps, key=lambda d: (d.ecosystem, d.name.lower())):
-        # The raw string matters here: deciding on a package means seeing what
-        # its metadata actually claimed, not only what we concluded.
+        # Show what the metadata claimed, not only what was concluded.
         declared = '' if dep.raw.strip() == dep.licence else dep.raw
         table.add_row(
             dep.name,
@@ -84,8 +83,7 @@ def scan_dependencies(
 ) -> None:
     """Check the licence of every dependency that ships, and list them all.
 
-    This reads what the manifests actually resolve to — the blind spot that
-    let a GPL package sit in the runtime set unnoticed.
+    Reads what the manifests actually resolve to.
 
     Exit code 1 when something on the blocking list is installed. Licences
     needing a human decision (LGPL, CC-BY, anything unrecognised) are reported
@@ -125,8 +123,7 @@ def scan_dependencies(
     _print_group('Blocking', result.by_verdict('blocked'), 'red')
 
     if write:
-        # Anchored to the backend directory, not the caller's cwd — otherwise
-        # the file lands wherever the command happened to be invoked from.
+        # Anchored to the backend directory, not the caller's cwd.
         target = (
             output.resolve()
             if output

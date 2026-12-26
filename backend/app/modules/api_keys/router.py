@@ -1,5 +1,3 @@
-"""API Keys module router."""
-
 from typing import cast
 from uuid import UUID
 
@@ -35,17 +33,13 @@ from app.modules.api_keys.api_key_service import (
     revoke_api_key,
 )
 
-# Issuing a key and reading the list of issued keys are the same authority.
-# They were not the same gate: creating and revoking asked for
-# `org:settings:write`, listing asked only for `org:read`, which every member
-# has — so any member could enumerate the organization's keys by name, prefix,
-# issuer and last use. Declared on the router so the pair cannot drift apart
-# again, and so an endpoint added later arrives closed.
+# Reading the list of issued keys takes the same authority as issuing one: it names
+# every key, its prefix, issuer and last use. The guard is on the router, so an endpoint
+# added later arrives closed.
 #
-# The same dependency closes `GET /api-keys/capabilities` to a key: a key can
-# never hold `org:settings:write` (it is withheld), so it cannot read what a
-# key may carry. Deliberate, and nothing consumes the endpoint as a key — it
-# feeds the issuing form a signed-in administrator sees.
+# It also closes `GET /api-keys/capabilities` to a key, on purpose: `org:settings:write`
+# is withheld, so no key can hold it. The endpoint feeds the issuing form a signed-in
+# administrator sees.
 router = APIRouter(
     tags=['api-keys'],
     dependencies=[
@@ -61,8 +55,7 @@ router.include_router(assistants_router.router, prefix='/assistants')
 def _row_id(value: object) -> UUID:
     """The id of an ``ApiKey`` row, as a UUID.
 
-    The model predates ``Mapped[...]`` annotations, so its columns type as
-    ``Column[UUID]`` even though every instance carries a real UUID.
+    The model predates ``Mapped[...]``: its columns type as ``Column[UUID]``.
     """
     return cast(UUID, value)
 
@@ -72,9 +65,8 @@ async def _grantable_async(
 ) -> tuple[list[dict[str, object]], list[str]]:
     """The labelled permission catalogue, and what the caller may grant.
 
-    A key is issued from what its creator holds: whatever they could do
-    themselves in the modules switched on here, and nothing more, minus what no
-    key carries.
+    That is what they hold themselves in the modules switched on here, minus what no key
+    carries.
     """
     catalog, in_use = await permission_catalog_async(db, org_id)
     withheld = {p.value for p in API_KEY_WITHHELD_PERMISSIONS}
@@ -151,9 +143,7 @@ async def create_key(
         expires_at=payload.expires_at,
         scopes=payload.scopes,
     )
-    # Issuing a credential is an administrative act and left no trace at all
-    #: after a session that created two keys and revoked one, the log
-    # held a single entry, for a product.
+    # Issuing a credential is an administrative act, so it is journalled.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,

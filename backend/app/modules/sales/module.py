@@ -1,5 +1,3 @@
-"""Sales module registration."""
-
 from __future__ import annotations
 
 from datetime import timedelta
@@ -34,13 +32,12 @@ from ._work_items import list_work_items_async
 from .events import SalesEvent, SalesInvoiceReadyPayload
 from .router import router
 
-# Production is optional: a tree without it still loads this module.
+# Production is optional: this module loads without it.
 if find_spec('app.modules.maker') is not None:
     from app.modules.maker.maker_api import maker_api
 
 logger = get_logger(__name__)
 
-#: How often the due standing orders are written.
 STANDING_INTERVAL = timedelta(hours=1)
 
 
@@ -48,7 +45,7 @@ def _register_demand_provider() -> None:
     """Show production planning what standing orders will ask for.
 
     Registered at import; production asks only while this module is enabled for the
-    organization, and a tree without production has nothing to tell.
+    organization.
     """
 
     if find_spec('app.modules.maker') is not None:
@@ -56,10 +53,10 @@ def _register_demand_provider() -> None:
 
 
 def _register_work_item_provider() -> None:
-    """Put the orders that have no WZ yet, and so nobody's work, into To do.
+    """Put the orders that have no WZ yet into To do.
 
-    Registered at import, like the other cross-module providers; the warehouse calls it
-    only while this module is enabled for the organization asking.
+    Registered at import; the warehouse calls it only while this module is enabled for
+    the organization asking.
     """
     warehouse_api.register_work_item_provider('sales', list_work_items_async)
 
@@ -67,8 +64,8 @@ def _register_work_item_provider() -> None:
 def _register_line_remainder_owner() -> None:
     """Keep what a WZ did not ship on the order, not on a backorder.
 
-    A WZ line that names an order line is shipped against that order, which still owes the
-    rest: it offers it for the next WZ itself.
+    A WZ line that names an order line ships against that order, which still owes the
+    rest and offers it for the next WZ itself.
     """
     warehouse_api.register_line_remainder_owner(
         'sales', lambda line: bool((line.meta_data or {}).get('sales'))
@@ -102,14 +99,13 @@ _register_demand_provider()
 warehouse_api.register_partner_settlement_booker('sales', book_settlement)
 warehouse_api.register_partner_settlement_terms('sales', settlement_terms)
 
-# A key issued for invoicing (the automation tool that makes the invoices) reaches
-# the invoice records and nothing else. Registered at import: authentication runs
-# on the very first request.
+# A key issued for invoicing reaches the invoice records and nothing else. Registered at
+# import: authentication runs on the very first request.
 register_api_key_scope('sales_invoicing', ('sales:invoicing',))
 
 
 def register_event_payloads() -> None:
-    """Declare the sales events and their payload shapes (also used by the tests)."""
+    """Declare the sales events and their payload shapes; the tests call it too."""
     core_api.events.register_payload(
         SalesEvent.ORDER_CONFIRMED,
         SalesOrderConfirmedPayload,

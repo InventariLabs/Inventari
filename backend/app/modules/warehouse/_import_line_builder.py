@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import ServiceRejectionError
 from app.core.import_sheet import SheetColumns, cell_text
 from app.core.logging import get_logger
-from app.core.module_sdk import PRICE_MAX
+from app.core.module_sdk import PRICE_MAX, QUANTITY_MAX, stated_quantity
 from app.core.public_api import core_api
 from app.core.uom_resolver import UomResolverAsync
 
@@ -216,6 +216,12 @@ async def _build_document_line(
             'import_quantity_not_positive',
             column=column_mapping.get('quantity'),
             value=quantity,
+        )
+    if quantity is not None and abs(quantity) > QUANTITY_MAX:
+        raise ServiceRejectionError(
+            'item_quantity_above_ceiling',
+            quantity=stated_quantity(quantity),
+            ceiling=stated_quantity(QUANTITY_MAX),
         )
     # The cell reader again: the resolver takes text, and a numeric blank is NaN.
     uom_id = await uom_resolver.resolve(

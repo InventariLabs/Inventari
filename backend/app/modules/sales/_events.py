@@ -21,8 +21,8 @@ DOCUMENT_EVENTS = (
     'document.cancelled',
 )
 
-#: By their wire names, which are the neighbours' contract: the source each
-#: event speaks of, and the field of its payload that names it.
+#: By wire name, which is the neighbours' contract: the kind of source each event speaks
+#: of, and the payload field that names it.
 SOURCE_EVENTS = {
     'maker.batch_finished': ('run', 'batch_id'),
     'maker.batch_moved': ('run', 'batch_id'),
@@ -37,7 +37,7 @@ SOURCE_EVENTS = {
 def source_reader(
     event: str, context: ModuleContext
 ) -> Callable[[EventPayload], Awaitable[None]]:
-    """The handler that brings promises up to date when ``event`` is heard."""
+    """The handler that updates promises when ``event`` is heard."""
 
     source_type, field = SOURCE_EVENTS[event]
 
@@ -87,8 +87,7 @@ async def read_returned_document(payload: EventPayload, context: ModuleContext) 
 
 
 async def read_back_document(payload: EventPayload, context: ModuleContext) -> None:
-    """Recompute the order a confirmed, completed or cancelled WZ belongs to,
-    from all its WZs."""
+    """Recompute the order of a confirmed, completed or cancelled WZ from all its WZs."""
 
     org_id_text = getattr(payload, 'organization_id', None)
     document_id = getattr(payload, 'document_id', None)

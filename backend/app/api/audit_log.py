@@ -1,15 +1,8 @@
 """GET /api/v1/audit-log — list audit entries for the current org.
 
-Filters exposed: target_type, target_id,
-user_id, actor (a key's work or a person's), since/until (ISO datetime),
-limit (max 500, default 100).
-
-Authentication: admin only — the log contains activity
-metadata of all org members. The endpoint is org-scoped via
-``require_org`` so other organisations' entries can never leak. Writes
-happen via dedicated ``audit_service.log_action_async`` callers
-(CREATE / UPDATE / SOFT_DELETE instrumentation) and a separate
-``log_purge_async`` path — this endpoint is read-only by design.
+Admin only: the log holds activity metadata of every member. Scoped by ``require_org``,
+so another organization's entries cannot leak. Read-only: entries are written through
+``log_action_async`` and ``log_purge_async``.
 """
 
 from __future__ import annotations
@@ -32,9 +25,8 @@ from app.schemas.pagination import KeysetPaginatedResponse
 
 router = APIRouter()
 
-#: What `actor` accepts: a key's entries, or everything else — including the
-#: rows written before a key was ever named, which is why the other value is
-#: "human" and not "the actor is a person".
+#: What `actor` accepts: a key's entries, or everything else. "human" also covers rows
+#: written before a key was ever named.
 AuditActorFilter = Literal['human', 'api_key']
 
 
@@ -71,12 +63,11 @@ async def list_audit_log(
     org_id = require_org(current_user)
     position = decode_keyset_cursor(cursor) if cursor else None
     served_before = position.offset if position else offset
-    # The first page counts only so far (``LIST_COUNT_CAP``), as the movement
-    # journal does: every action writes an entry, so the count grew with the
-    # organization's whole history.
+    # The first page counts only so far (``LIST_COUNT_CAP``): every action writes an
+    # entry, so a full count grows with the organization's whole history.
     window = count_window(served_before, limit, LIST_COUNT_CAP)
-    # One entry more than asked: whether it exists is the whole of "is there a
-    # next page", and no count has to be right for that to be so.
+    # One entry more than asked: whether it exists answers "is there a next page"
+    # without a count.
     rows, total = await core_api.audit_log.list_for_org_async(
         db,
         org_id,
@@ -135,9 +126,8 @@ async def list_audit_log_members(
 ) -> list[AuditLogMember]:
     """The people a journal row can name.
 
-    The filter is part of the journal's screen, so it asks the journal's own
-    authority rather than the organization read a team list needs: a custom
-    administration role opens the log, and its member filter answers.
+    Asks for the journal's own authority, not the organization read a team list needs,
+    so a custom administration role that opens the log can use its member filter.
     """
     org_id = require_org(current_user)
     members = await core_api.users.list_org_members_async(
@@ -162,12 +152,8 @@ async def list_audit_target_types(
     current_user: UserContextDTO = Depends(get_current_admin_user),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> list[str]:
-    """The kinds of thing this organization's log actually records.
-
-    The screen's filter listed three values typed by hand, two of them from
-    modules the profile does not install; the things that really changed had
-    no entry on it. Reading the log is the only way the filter cannot offer a
-    choice that matches nothing.
+    """The kinds of record this organization's log holds, so that a filter built on them
+    offers no choice that matches nothing.
     """
     org_id = require_org(current_user)
     return await core_api.audit_log.list_target_types_async(db, org_id)

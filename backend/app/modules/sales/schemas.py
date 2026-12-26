@@ -22,8 +22,8 @@ from pydantic.json_schema import SkipJsonSchema
 from app.core.module_sdk import ServiceRejectionError
 from app.modules.warehouse.schemas import ReturnReasonCode
 
-#: A quantity, an amount and a price always travel with their own number of places,
-#: whether they were just written or read back, so a client compares strings safely.
+#: Quantities, amounts and prices always travel with a fixed number of places, so a
+#: client can compare the strings.
 Qty = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.3f}', return_type=str)]
 Money = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.2f}', return_type=str)]
 Price = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.6f}', return_type=str)]
@@ -381,14 +381,13 @@ class MoneyOut(BaseModel):
     due_on: date | None
 
 
-#: The version of ``InvoiceRecordData``. Bumped when a field a reader relies on
-#: is renamed, removed or changes meaning; records keep the version they were
-#: written with.
+#: The version of ``InvoiceRecordData``. Bumped when a field a reader relies on is
+#: renamed, removed or changes meaning; records keep the version they were written with.
 INVOICE_SHAPE_VERSION = 1
 
 InvoiceState = Literal['ready', 'sent', 'invoiced', 'failed', 'settled']
-#: Why a line's tax rate is zero: the order line names no rate at all (the
-#: organization's documents charge no tax), or it names a rate of 0%.
+#: Why a line's tax rate is zero: the line names no rate (the organization's documents
+#: charge no tax), or names 0%.
 TaxZeroReason = Literal['not_charged', 'zero_rate']
 
 
@@ -502,8 +501,8 @@ class Asked(BaseModel):
     note: str | None
     total_gross: Money
     lines: list[AskedOrderLine]
-    #: The language the customer ordered in, for the mails about this order;
-    #: it stays out of the order's API shape.
+    #: The language the customer ordered in, for the mails about this order; kept out of
+    #: the order's API shape.
     language: SkipJsonSchema[str | None] = Field(default=None, exclude=True)
 
 
@@ -680,7 +679,7 @@ class OrderOut(BaseModel):
     partner_email: str | None = None
     partner_phone: str | None = None
     #: Whether a mail about this order can reach the customer: they have a usable
-    #: address and there is a server to send it through.
+    #: address and a server sends.
     mails_customer: bool
     promised_date: date | None
     fulfillment: str = 'delivery'
@@ -838,7 +837,7 @@ class PriceLine(BaseModel):
     source_name: str | None = None
     tax_rate: Decimal | None
     #: The stored number of the base price (base scope) or the customer's own price
-    #: (customer scope), to name when it is changed; None when there is none yet.
+    #: (customer scope), to name on a change; None when there is none yet.
     version: int | None = None
     #: Present only with the margin permission.
     cost: Decimal | None = None
@@ -895,16 +894,16 @@ class StartTodo(BaseModel):
     #: ``invoice_failed`` or ``confirm``.
     kind: str
     promised_date: date | None
-    #: Past its promised date: the Late tile counts it and the Late filter lists
-    #: it, whatever the row's next step is.
+    #: Past its promised date: the Late tile and filter count it, whatever the row's
+    #: next step is.
     late: bool = False
     urgent: bool = False
     document_id: UUID | None = None
     document_number: str | None = None
     #: What the order waits for, and what changed about it.
     promises: list[PromiseOut] = Field(default_factory=list)
-    #: Goods are still missing for the order: the Waiting tile counts it and the
-    #: Waiting filter lists it, even when part of it is reserved and ready.
+    #: Goods are still missing for the order: the Waiting tile and filter count it, even
+    #: when part of it is reserved and ready.
     waiting: bool = False
     #: For ``confirm``, an order a customer sent: how many lines it has, when it
     #: came, the day asked for and the goods there is less of than asked.
@@ -1063,7 +1062,7 @@ class OrderDraft(BaseModel):
 
 
 class OrderImportResult(BaseModel):
-    """What an import made and what it refused, answered once to the person who ran it."""
+    """What an import made and what it refused."""
 
     created: int
     refused: int

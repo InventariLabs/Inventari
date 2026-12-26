@@ -2,24 +2,20 @@
 """Gate: the agent instruction files do not grow past their recorded size.
 
 ``AGENTS.md``, ``backend/AGENTS.md``, ``frontend/AGENTS.md`` and ``CLAUDE.md``
-are read at the start of every agent session, so every line added to one is
-paid for by every session that follows. Each new lesson is worth a line to the
-person writing it, and nobody sees the total grow: this gate does.
+are read at the start of every agent session, so every added line is paid for by
+each one.
 
-It is a ratchet, like the frontend coverage floors. ``agents-md-budget.json``
-records the size in bytes of each file as measured on the commit that wrote the
-number. A file larger than its entry fails ``make lint``; a smaller one passes,
-and the entry can be lowered in any commit.
+``agents-md-budget.json`` records the size in bytes of each file. A larger file
+fails ``make lint``; a smaller one passes, and its entry can be lowered in any
+commit.
 
-Raising an entry takes a commit of its own that changes nothing else, replaces
-the measurement in the file, and says in its message what was added to which
-file and why it has to be there — a size cannot be eased in the same commit as
-the lines that grew it. ``--write-baseline`` rewrites every entry to the
-current size; it is for lowering, and for the one commit that raises.
+Raising an entry takes a commit of its own that changes nothing else, records
+the new size, and says in its message what was added to which file and why it
+has to be there. ``--write-baseline`` rewrites every entry to the current size;
+it is for lowering, and for that one commit.
 
-A tracked instruction file with no entry fails as well: a new file is not a way
-round the budget. A file that is not tracked (``CLAUDE.md`` is a private,
-per-checkout file in some trees) is not measured.
+A tracked instruction file with no entry fails too. An untracked one
+(``CLAUDE.md`` is private in some trees) is not measured.
 
 Standard library only: it runs on the host, where ``make lint`` lives.
 

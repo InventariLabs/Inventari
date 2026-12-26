@@ -24,28 +24,22 @@ class OpenFoodFactsService:
     def fetch_product(self, barcode: str, db: Session) -> dict[str, Any] | None:
         """Fetch a product from the OFF local DB by barcode.
 
-        This method is sync because it operates on a sync Session
-        obtained from ``app.core.db_facade.ProductsSessionLocal()``. Callers
-        that need to call it from async context should use
-        ``await asyncio.to_thread(off_service.fetch_product, barcode, db)``.
+        Sync, on a Session from ``app.core.db_facade.ProductsSessionLocal()``; from
+        async context use ``await asyncio.to_thread(off_service.fetch_product, barcode,
+        db)``.
 
-        Returns ``None`` when the product is not found, the OFF table is
-        missing, any DB error occurs, or the code is a GS1 restricted-
-        circulation number (GTIN-13 prefixes 02, 04 and 20–29; a GTIN-8
-        beginning with 0 or 2), which is not globally unique and so is never
-        looked up in a shared catalogue.
+        Returns ``None`` when the product is not found, the OFF table is missing, any DB
+        error occurs, or the code is a GS1 restricted-circulation number (GTIN-13
+        prefixes 02, 04 and 20–29; a GTIN-8 beginning with 0 or 2).
 
-        The product's picture is not handed on. Its address names Open Food
-        Facts' image server, so a form or a product page that showed it would
-        have the reader's browser ask that server for the picture of the
-        product just scanned, every time it is shown — a request the privacy
-        page does not allow for. Everything returned comes from the local copy.
+        The product's picture is not handed on: its address names Open Food Facts' image
+        server, so showing it would have the reader's browser tell that server which
+        product was scanned, which the privacy page does not allow for.
         """
         if is_restricted_circulation(barcode):
-            # Each company mints these for its own shelves, so the same digits
-            # name a different product at every shop that prints them. A
-            # generated internal code that happens to match a number somebody
-            # once typed into Open Food Facts must not propose their product.
+            # Each company mints these for its own shelves, so the same digits name a
+            # different product at every shop; one somebody typed into Open Food Facts
+            # must not be proposed here.
             logger.info(
                 f'[OFF-Local] {barcode} is a restricted-circulation code, '
                 'not a shared product number; skipping the lookup'

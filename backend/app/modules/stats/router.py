@@ -76,10 +76,10 @@ async def get_stats_config_endpoint(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> StatsConfig:
-    """Module toggles the interface needs at the stats:read level.
+    """Module toggles the interface needs, readable with stats:read.
 
-    The generic module-settings endpoint is admin-only, but the analytics tab
-    is visible to viewers too — so the module serves its own config here.
+    The generic module-settings endpoint is admin-only, but the analytics tab is visible
+    to viewers too.
     """
     from app.core.public_api import core_api
 
@@ -117,9 +117,8 @@ async def get_low_stock_products_endpoint(
 ) -> PaginatedResponse[LowStockProduct]:
     """The products the overview's ``low_stock`` number counts, one row each.
 
-    ``exclude_module_contexts`` takes the same products out that it takes out
-    of ``GET /items/attention-counts``, so a heading and its rows agree; the
-    page's ``total`` is that number.
+    ``exclude_module_contexts`` leaves out the same products as in ``GET
+    /items/attention-counts``; the page's ``total`` is that number.
     """
     rows, total = await get_low_stock_products(
         db,
@@ -142,9 +141,9 @@ async def get_low_stock_products_endpoint(
     return PaginatedResponse.from_slice(products, offset, limit, total)
 
 
-# The two breakdowns are one row per location and per category, so they grow
-# with the organization like any other list; each row is aggregated in one
-# query over every row of the organization, so they are read whole and sliced.
+# One row per location and per category, so they grow with the organization like any
+# other list. Each row is an aggregate made in one query over the whole organization, so
+# they are read whole and sliced.
 @router.get('/by-location', response_model=PaginatedResponse[StorageStats])
 async def get_stats_by_storage_endpoint(
     limit: int = Query(50, ge=1, le=200),
@@ -277,21 +276,18 @@ async def get_reconciliation(
     )
 
 
-# Per-worker-process ceiling on concurrent overview streams (the counter is
-# module state, so each gunicorn worker has its own). Every stream ticks on the
-# same 10 s rhythm, so N streams put N short sessions on the pool at once; the
-# cap bounds that burst per process. The durable answer is one
-# poller per node fanning out through Redis pub/sub — deferred because it
-# needs a pub/sub channel the stats module does not own yet, and the cap makes
-# the failure mode a clean 429 in the meantime instead of a starved pool.
+# Ceiling on concurrent overview streams per worker process (the counter is module
+# state). Every stream ticks on the same 10 s rhythm, so N streams put N short sessions
+# on the pool at once; past the cap the answer is a clean 429 instead of a starved pool.
+# A single poller per node fanning out through Redis pub/sub would remove the burst, but
+# needs a channel the stats module does not own.
 MAX_CONCURRENT_OVERVIEW_STREAMS = 50
 _open_overview_streams = 0
 
-# A tick failure is logged with its traceback once per outage *per org*, then
-# counted; that org's first successful tick reports the count. Keyed per org so
-# a success elsewhere (e.g. an org still served from the overview cache during
-# a database outage) cannot end another org's outage and re-arm its tracebacks.
-# Log volume is therefore independent of client count and outage length.
+# A tick failure is logged with its traceback once per outage, then counted; the first
+# successful tick reports the count. Keyed per org, so a success elsewhere (an org still
+# served from the overview cache during a database outage) cannot end another org's
+# outage and re-arm its tracebacks.
 _tick_outage_suppressed: dict[uuid.UUID, int] = {}
 
 
@@ -320,8 +316,8 @@ async def stream_overview(
     global _open_overview_streams
     org_id = require_org(current_user)
 
-    # Refuse up front, like every other caller of the factory, instead of
-    # letting `None()` raise inside the loop and repeat as an error event.
+    # Refuse up front instead of letting `None()` raise inside the loop and repeat as an
+    # error event.
     if db_facade.AsyncSessionLocal is None:
         logger.error(
             'Cannot start statistics stream: database session factory is not initialised'
@@ -352,15 +348,10 @@ async def stream_overview(
         try:
             while True:
                 try:
-                    # A fresh short session per tick: the connection is
-                    # checked out of the pool only for the query and returned
-                    # before the stream sleeps. A session kept across ticks
-                    # would pin a pooled connection and an open transaction
-                    # per connected dashboard — enough tabs exhaust the pool
-                    # and stall every other request, and the snapshot holds
-                    # back VACUUM. The attribute access through db_facade is
-                    # deliberate: it reads the live factory, which
-                    # init_async_engine rebinds.
+                    # A fresh short session per tick: one kept across ticks would pin a
+                    # pooled connection and an open transaction per connected dashboard,
+                    # which exhausts the pool and holds back VACUUM. Reached through
+                    # db_facade on purpose: init_async_engine rebinds the factory.
                     async with db_facade.AsyncSessionLocal() as db:
                         stats = await get_overview_stats(db, org_id)
                     _record_tick_success(org_id)

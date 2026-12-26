@@ -13,8 +13,6 @@ class StorageTypeBase(BaseModel):
     icon: str | None = None
     default_settings: dict[str, Any] | None = None
     context_schema: list[str] | None = None
-    # tightens from list[dict[str, Any]] to the typed
-    # CategoryFieldDefinition (same closed-set + per-type validators as Category).
     field_definitions: list[CategoryFieldDefinition] | None = None
 
 
@@ -28,7 +26,6 @@ class StorageTypeUpdate(BaseModel):
     behavior_mode: str | None = None
     default_settings: dict[str, Any] | None = None
     context_schema: list[str] | None = None
-    # typed list[CategoryFieldDefinition].
     field_definitions: list[CategoryFieldDefinition] | None = None
 
 

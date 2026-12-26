@@ -78,15 +78,12 @@ from ._webhook_delivery import _breaker_threshold_async
 MASKED_VALUE = core_api.secrets.MASKED
 
 
-# Guard for the whole module: the built-in admin level or any custom role
-# holding admin:access, the same check every org-admin endpoint uses.
+# Guard for the whole module: the built-in admin level or any custom role holding
+# admin:access.
 #
-# Mounted on the router rather than repeated per endpoint, because the reads
-# are the half that was missed: the five mutating endpoints each carried a
-# guard and the three GETs — the endpoint list, one endpoint, and the delivery
-# archive — carried nothing, so any member could read every target URL. That
-# address is a credential at most receivers: knowing it is enough to post there
-# as this organization. Declared once, an endpoint added later arrives closed.
+# Mounted on the router so the reads are covered too, and an endpoint added later: a
+# target URL is a credential at most receivers, since knowing it is enough to post there
+# as this organization.
 router = APIRouter(
     tags=['webhooks'],
     dependencies=[
@@ -99,9 +96,8 @@ router = APIRouter(
 def _source_module(event_type: str) -> str | None:
     """The module that has to be on for *event_type* to fire, or ``None`` for core.
 
-    The module that registered the event says so; subscribing ahead of enabling
-    it stays possible on purpose, so the catalog marks such events rather than
-    hiding them and a webhook can be prepared before the module goes on.
+    The catalog marks the events of a disabled module rather than hiding them, so a
+    webhook can be prepared before the module goes on.
     """
     return core_api.events.event_source_module(event_type)
 
@@ -112,9 +108,8 @@ _CORE_EVENT_NAMES = frozenset(event.value for event in SystemEvent)
 def _describe(event_type: str) -> str:
     """What *event_type* is, in the reader's language.
 
-    A module's event describes itself from the module's own catalog; a core
-    event, which no module registers, from this module's. An event with neither
-    reads as its name.
+    A module's event is described by that module's catalog, a core event by this one's;
+    an event with neither reads as its name.
     """
     described = core_api.events.event_description(event_type)
     if described:
@@ -128,11 +123,6 @@ def _describe(event_type: str) -> str:
 
 
 async def _module_availability_async(db: AsyncSession, org_id: UUID) -> dict[str, bool]:
-    """Whether each event-source module is enabled here.
-
-    The catalog and the endpoint list ask the same question — which modules are
-    on — so both read one answer instead of each looping the module set.
-    """
     availability: dict[str, bool] = {}
     source_modules = {
         module for name in valid_event_types() if (module := _source_module(name))
@@ -149,10 +139,7 @@ async def _module_availability_async(db: AsyncSession, org_id: UUID) -> dict[str
 def _fires_nothing(event_types: list[str], availability: dict[str, bool]) -> bool:
     """Whether an endpoint can never fire because its modules are all off.
 
-    An event fires when it is a core event (no source module) or its source
-    module is enabled. The endpoint is only silent when *every* event it
-    subscribes to belongs to a module that is currently disabled — one core
-    event, or one module still on, keeps it live.
+    One core event, or one event of an enabled module, keeps it live.
     """
     if not event_types:
         return False
@@ -166,12 +153,9 @@ def _fires_nothing(event_types: list[str], availability: dict[str, bool]) -> boo
 def _has_unknown_events(event_types: list[str]) -> bool:
     """Whether any subscribed name is missing from the catalogue.
 
-    A name that left the catalogue — ``item.consumed``/``item.discarded``
-    were cut before the first release — matches nothing the bus emits, so the
-    endpoint holds a subscription that can never fire while the card reads
-    active. The rows are not migrated: only development and demo stores
-    carry them, and those are reset. Saying the fact here is what
-    keeps the death from being silent.
+    A stored row can name an event missing from the catalogue (``item.consumed``,
+    ``item.discarded``). Nothing emits it, so the card must say so or the subscription
+    would be dead while it reads as active.
     """
     allowed = valid_event_types()
     return any(event_type not in allowed for event_type in event_types)
@@ -180,15 +164,10 @@ def _has_unknown_events(event_types: list[str]) -> bool:
 def _validate_url_or_422(url: str) -> None:
     """Refuse an unsafe target in the reader's language, with the reason.
 
-    The guard knows *why* it said no (loopback, private range, a name that does
-    not resolve, a name that resolves into a private range). That reason reaches the
-    screen as a translated sentence, and the form does not swallow the rejection.
-
-    The operator's switch is read here, not only at delivery time. Saving used
-    to refuse a private address whatever the setting said, so the switch turned
-    on a delivery path to an endpoint that could never be created: the whole
-    reason it exists — a webhook aimed at Home Assistant on the LAN — stayed
-    shut with it on.
+    The guard says *why* it refused: loopback, private range, a name that does not
+    resolve, or one that resolves into a private range. The operator's switch for
+    private networks is read here as well as at delivery, or a webhook to Home Assistant
+    on the LAN could never be saved.
     """
     from app.config import settings as app_settings
 
@@ -198,9 +177,8 @@ def _validate_url_or_422(url: str) -> None:
     except WebhookUrlRejectedError as exc:
         raise _url_rejected(f'WEBHOOK_URL_{exc.reason.upper()}', str(exc)) from exc
     except ValueError as exc:
-        # Malformed URL, a scheme other than http/https, no host name — the
-        # guard keys each of them, so the sentence is already in the reader's
-        # language and the code says which of the three it was.
+        # Malformed URL, a scheme other than http/https, or no host name; the guard's
+        # refusal is already worded in the reader's language, and the code says which.
         raise _url_rejected(
             refusal_code(exc, 'WEBHOOK_URL_INVALID'), refusal_text(exc)
         ) from exc
@@ -225,8 +203,8 @@ async def list_available_events(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> list[AvailableEventResponse]:
-    # Same union the create/update validators accept — a catalog narrower than
-    # the validator means the API takes a subscription the UI never offers.
+    # The same set the create/update validators accept, so the UI offers every event the
+    # API takes.
     org_id = require_org(current_user)
     availability = await _module_availability_async(db, org_id)
 
@@ -246,9 +224,8 @@ async def _responses_async(
 ) -> list[WebhookEndpointResponse]:
     """The endpoints as responses, each with what its card says about it now.
 
-    Whether an endpoint can never fire is a fact about the module switches, and
-    how its deliveries stand is a fact about its history: both are computed
-    per response instead of stored where they could go stale.
+    Whether an endpoint can fire follows the module switches, and how its deliveries
+    stand follows its history, so both are computed per response, not stored.
     """
     availability = await _module_availability_async(db, org_id)
     states = await svc_delivery_states(db, org_id, endpoints)
@@ -289,12 +266,8 @@ async def list_endpoints(
 def _endpoint_snapshot(endpoint: WebhookEndpoint) -> dict[str, Any]:
     """What the journal keeps about an endpoint after the row is gone.
 
-    Name and destination, never the signing secret: the entry says which
-    channel was opened or closed and where it pointed, which is the question
-    asked months later, and the delivery history that would have answered it
-    is cascaded away with the endpoint. A creation also names the events the
-    channel subscribes to — the breadth of what leaves by it is part of what
-    was opened.
+    Name, destination and subscribed events, never the signing secret; the delivery
+    history is cascaded away with the endpoint.
     """
     snapshot: dict[str, Any] = {'name': endpoint.name, 'url': str(endpoint.url)}
     if endpoint.event_types is not None:
@@ -305,12 +278,8 @@ def _endpoint_snapshot(endpoint: WebhookEndpoint) -> dict[str, Any]:
 def _journal_fields(endpoint: WebhookEndpoint) -> dict[str, Any]:
     """The fields an edit can move, read before the write and after it.
 
-    The reader walks the two dictionaries and drops every leaf that did not
-    move, so this is the whole surface an edit's entry can speak about: the
-    name, the destination, the method, the subscribed events, whether the
-    channel is on and its delivery limits (retries, timeout, backoff). The
-    secret is not a field here — it has no value it may show, only presence,
-    which the update entry carries beside these.
+    A field missing here is missing from the journal. The secret is left out on purpose:
+    the update entry says only whether there is one and that it changed.
     """
     return {
         'name': endpoint.name,
@@ -324,10 +293,9 @@ def _journal_fields(endpoint: WebhookEndpoint) -> dict[str, Any]:
     }
 
 
-# The pair this module's journal keys come from: the update payload and the
-# endpoint row share these fields, so every key the journal can write is one
-# the schema and the model share. The snapshot-key exporter reads this
-# declaration; a reader then meets the same words the settings screen uses.
+# The journal's field names come from these two, the update payload and the endpoint
+# row. The snapshot-key exporter reads this declaration, so a reader meets the words the
+# settings screen uses.
 AUDIT_PAYLOAD_SCHEMA = ('WebhookEndpointUpdate', 'WebhookEndpoint')
 
 
@@ -361,10 +329,7 @@ async def create_endpoint(
         timeout_seconds=body.timeout_seconds,
         is_active=body.is_active,
     )
-    # Opening a channel that data leaves by is an administrative act, and
-    # this module wrote nothing at all: four endpoints created, three
-    # deleted, and the organization journal held a single line about the
-    # module being switched on.
+    # Opening a channel that data leaves by is an administrative act.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -405,16 +370,13 @@ async def update_endpoint(
         url_val = str(body.url)
         _validate_url_or_422(url_val)
 
-    # Secret update semantics:
-    #   body.secret is None          -> no change (signal: don't touch)
-    #   body.secret == MASKED_VALUE  -> no change (echoed back from GET response)
-    #   body.secret == ""            -> CLEAR existing secret
-    #   body.secret == CLEAR_SENTINEL -> explicit clear (alternative to "")
-    #   any other string            -> replace with new encrypted secret
+    # The secret in an update: None, or MASKED_VALUE echoed back from a GET, leaves it
+    # alone; "" or CLEAR_SECRET_SENTINEL clears it; any other string is encrypted and
+    # replaces it.
     if body.secret is None or body.secret == MASKED_VALUE:
-        secret_val: str | None = None  # sentinel: service treats None as "no change"
+        secret_val: str | None = None  # None tells the service "no change"
     elif body.secret == '' or body.secret == CLEAR_SECRET_SENTINEL:
-        secret_val = CLEAR_SECRET_SENTINEL  # signal to service to clear
+        secret_val = CLEAR_SECRET_SENTINEL
     else:
         secret_val = encrypt_secret(body.secret)
 
@@ -431,11 +393,8 @@ async def update_endpoint(
         timeout_seconds=body.timeout_seconds,
         is_active=body.is_active,
     )
-    # What the journal says an edit did: the fields that moved, before and
-    # after, and nothing else. The reader drops unchanged leaves on its own,
-    # but the write narrows to the difference anyway — an entry whose two
-    # sides agree reads as "Update" over a channel that may now carry more
-    # events or a different signature, with nothing on the row saying so.
+    # Only the fields that moved, before and after: an entry whose two sides agree would
+    # read as a bare "Update" of a channel that may now carry more events.
     after = _journal_fields(updated)
     moved = [key for key in before if before[key] != after[key]]
     snapshot: dict[str, Any] = {
@@ -444,9 +403,8 @@ async def update_endpoint(
         'before': {key: before[key] for key in moved},
         'after': {key: after[key] for key in moved},
     }
-    # The secret has no value it may show, only presence. A turn-over leaves
-    # presence unchanged, so it is said by the fields line instead — the
-    # fact that the credential changed, never what it changed to.
+    # The secret's value is never shown. Replacing one keeps its presence, so the fields
+    # line says that it changed.
     secret_touched = body.secret is not None and body.secret != MASKED_VALUE
     if secret_touched:
         snapshot['fields'] = ['secret']
@@ -474,8 +432,7 @@ async def delete_endpoint(
 ) -> None:
     org_id = require_org(current_user)
     endpoint = await svc_get_webhook_or_404(webhook_id, org_id, db)
-    # Read the snapshot while the row is still there — after the delete the
-    # name and the destination exist nowhere else.
+    # Read before the delete: the name and the destination exist nowhere else.
     snapshot = _endpoint_snapshot(endpoint)
     endpoint_id = endpoint.id
     await svc_delete_endpoint(db, endpoint)
@@ -520,17 +477,12 @@ async def reactivate_endpoint(
 ) -> WebhookEndpointResponse:
     org_id = require_org(current_user)
     endpoint = await svc_get_webhook_or_404(webhook_id, org_id, db)
-    # The breaker's mark is the only honest source for the sentence: the
-    # system sets it when it cuts the channel off, and any manual on/off
-    # decision clears it. Reading it must happen before the service does —
-    # reactivation is one of those decisions and clears it too.
+    # Set when the breaker cut the channel off, cleared by any manual on/off decision.
+    # Read before the reactivation, which clears it too.
     was_cut_by_breaker = endpoint.auto_disabled_at is not None
     reactivated = await svc_reactivate_endpoint(db, endpoint)
-    # The other half of the breaker: it switched the channel off by itself,
-    # a person switched it back on. Both belong in the journal, or the gap
-    # between them reads as nothing having happened. A channel that was off
-    # by somebody's toggle has no breaker to answer for, and its row stays
-    # the person's plain update.
+    # The breaker's cut-off is in the journal, so switching the channel back on must be
+    # too. A channel somebody had turned off has a plain update.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -559,16 +511,11 @@ async def list_deliveries(
         None, description='Opaque cursor from previous response'
     ),
 ) -> CursorPaginatedResponse[WebhookDeliveryResponse]:
-    # Payloads included, and not filtered by the reader's module permissions —
-    # deliberately. The archive holds what a webhook administrator chose to
-    # subscribe to, and that same person can point any subscribed event at a URL
-    # they control, so hiding `document.completed` here from someone who may not
-    # read documents protects nothing the create path does not already hand
-    # over. The gate that decides the exposure is the one on administering
-    # webhooks at all, which now covers this too. A per-module filter would also
-    # contradict the catalog's rule that subscribing ahead of enabling a module
-    # is allowed: the endpoint would list a subscription whose history was
-    # invisible.
+    # Payloads included, deliberately not filtered by the reader's module permissions: a
+    # webhook administrator can point any subscribed event at a URL they control, so
+    # hiding `document.completed` here would protect nothing. A filter would also hide
+    # the history of a subscription made before its module was enabled, which is
+    # allowed.
     org_id = require_org(current_user)
     await svc_get_webhook_or_404(webhook_id, org_id, db)
 

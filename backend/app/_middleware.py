@@ -1,8 +1,7 @@
-"""Custom ASGI middleware: body size limiting, language detection, performance
-tracking, request ID correlation and the API key's deprecated Bearer form.
+"""Custom ASGI middleware: body size limit, language detection, performance tracking,
+request ID correlation and the API key's deprecated Bearer form.
 
-All of them are pure ASGI (not BaseHTTPMiddleware) to avoid the well-known
-event-loop binding issues that BaseHTTPMiddleware exhibits with async SQLAlchemy
+All pure ASGI: BaseHTTPMiddleware has event-loop binding issues with async SQLAlchemy
 and asyncpg connections.
 """
 
@@ -42,23 +41,18 @@ def _logger():
 class BodySizeLimitMiddleware:
     """Reject oversized request bodies before they are buffered.
 
-    Endpoint-level size checks run after Starlette has already read the
-    whole body into memory (or spooled it to disk), so they cap what gets
-    processed, not what gets accepted. Behind the reverse proxy the
-    Caddyfile stops that; a backend exposed directly had nothing.
+    Endpoint-level size checks run after Starlette has read the whole body, so they cap
+    what is processed, not what is accepted. The reverse proxy caps bodies too; a
+    backend exposed directly has only this.
 
-    A declared ``Content-Length`` over the limit is refused without reading
-    a single byte. Chunked bodies, which declare nothing, are counted as
-    they arrive and cut off as soon as they cross the line.
+    A declared ``Content-Length`` over the limit is refused without reading a byte; a
+    chunked body, which declares nothing, is counted as it arrives and cut off when it
+    crosses the line.
 
-    The refusal is written from the receive channel rather than raised
-    through it. Raising is what a plain handler turns into a 413 and what
-    Starlette's multipart parser turns into "There was an error parsing the
-    body" with status 400 — so the same oversized upload got two different
-    answers depending on whether it declared its length, and the chunked one
-    told the client its request was malformed. Once the answer is sent, the
-    application's own response is dropped: it is answering a request that was
-    cut off underneath it.
+    The refusal is written from the receive channel, not raised through it: Starlette's
+    multipart parser would turn the exception into a 400 "error parsing the body" where
+    a plain handler gives a 413. Once the 413 is sent, the application's own response is
+    dropped.
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -81,8 +75,7 @@ class BodySizeLimitMiddleware:
     def _declares_more_than(scope: Scope, limit: int) -> bool:
         """True when ``Content-Length`` already says the body is too big.
 
-        A malformed header says nothing, and the counting path below is what
-        answers for it.
+        A malformed header says nothing; the counting path answers for it.
         """
         declared = dict(scope.get('headers', [])).get(b'content-length')
         if declared is None:
@@ -110,10 +103,8 @@ class BodySizeLimitMiddleware:
                     refused = True
                     if not response_started:
                         await self._reject(send, scope, limit)
-                    # The body ended here as far as the application is
-                    # concerned. It will unwind on its own; whatever it says
-                    # about it goes nowhere, because the answer is already
-                    # on the wire.
+                    # The body ends here for the application. Whatever it answers is
+                    # dropped: the 413 is already on the wire.
                     return {'type': 'http.disconnect'}
             return message
 
@@ -128,12 +119,9 @@ class BodySizeLimitMiddleware:
         try:
             return await self.app(scope, limited_receive, send_wrapper)
         except Exception:
-            # Cutting the body off mid-read is visible to the application as
-            # a disconnect, and what it raises about that varies by route —
-            # ClientDisconnect from `request.body()`, a parse failure from
-            # the multipart parser. Once the 413 is on the wire there is
-            # nothing left to report, so the unwinding is swallowed. Any
-            # other request's exception still travels.
+            # The application sees the cut as a disconnect, and what it raises about
+            # that varies by route. With the 413 sent there is nothing left to report;
+            # any other request's exception still travels.
             if not refused:
                 raise
             return None
@@ -141,8 +129,7 @@ class BodySizeLimitMiddleware:
     async def _reject(self, send: Send, scope: Scope, limit: int) -> None:
         """Answer the coded envelope every other refusal carries.
 
-        Written here, not raised, so no exception handler shapes it: the
-        envelope is built by hand, in the request's language, which
+        Built by hand because no exception handler shapes it, in the language
         ``LanguageMiddleware`` (outside this one) has already set.
         """
         from app.core.exceptions import rejection_code
@@ -180,10 +167,8 @@ class BodySizeLimitMiddleware:
 
 
 class LanguageMiddleware:
-    """Detect language from ``Accept-Language`` header and store it in contextvar.
-
-    Modules read the language via :func:`get_current_lang` so error messages can
-    be rendered in the user's preferred language.
+    """Detect the language from ``Accept-Language`` and store it in a contextvar, read
+    back through :func:`get_current_lang`.
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -202,12 +187,11 @@ class LanguageMiddleware:
         return await self.app(scope, receive, send)
 
 
-# A refusal's JSON body is a code, a sentence and a field or a list of them; the
-# limit keeps a response that is not one from being held whole.
+# Keeps a response that is not a refusal's short JSON from being held whole.
 _REFUSAL_BODY_LIMIT = 64 * 1024
 _REFUSAL_FIELDS_SHOWN = 5
-# What a code, a field or a location part must look like to reach the log: a
-# key the caller chose can hold anything, a line break included.
+# A key the caller chose can hold anything, a line break included, so only a code, a
+# field or a location part of this shape reaches the log.
 _LOG_WORD = re.compile(r'[\w.\-\[\]:]{1,80}')
 
 
@@ -234,11 +218,10 @@ def _failing_field(entry: object) -> str | None:
 def _refusal_reason(body: bytes) -> str:
     """Name why a response refused, from its JSON body, in words for the log line.
 
-    A coded refusal gives ``code=<CODE>`` and, when it names one, ``field=<name>``;
-    a request the framework refused gives ``fields=<location>:<type>,…`` for the
-    first few failing fields. The sentence a person reads and the value they
-    sent are never read out: they can hold names and figures, and the code says
-    what the sentence says. A body that is none of these gives ``''``.
+    A coded refusal gives ``code=<CODE>`` and, when it names one, ``field=<name>``; a
+    request the framework refused gives ``fields=<location>:<type>,…`` for the first few
+    failing fields. The sentence and the submitted value are never read out: they can
+    hold names and figures. Any other body gives ``''``.
     """
     try:
         payload = json.loads(body)
@@ -284,13 +267,11 @@ class PerformanceMiddleware:
     """Count DB queries, measure process time, and log per-request stats.
 
     The access line of a 4xx answer also says why it refused (``409
-    code=PERIOD_CLOSED``, see :func:`_refusal_reason`), so that the log, which
-    does not hold a refusal's sentence or the request that caused it, still
-    tells a refusal for a missing field from one for a closed period. The line
-    leaves when the response body has gone by, or when the request ends without
-    it; every other answer logs its line as soon as the status is known.
+    code=PERIOD_CLOSED``, see :func:`_refusal_reason`). It is logged when the response
+    body has gone by, or when the request ends without it; every other answer logs as
+    soon as the status is known.
 
-    In ``DEBUG`` mode the response is augmented with the following headers:
+    In ``DEBUG`` mode the response carries these headers:
     - ``x-process-time`` — total request handling time in seconds
     - ``x-db-queries`` — number of SQL queries executed during the request
     - ``x-db-time`` — cumulative time spent in SQL queries (seconds)
@@ -360,14 +341,12 @@ class PerformanceMiddleware:
 class RequestIDMiddleware:
     """Generate or propagate an ``X-Request-ID`` for every request.
 
-    A client's ``X-Request-ID`` is reused when it has the shape of an id —
-    8 to 64 letters, digits and hyphens, which a UUID or a trace id has;
-    otherwise, or when there is none, a new UUID4 is generated. The id is
-    written verbatim into every log line of the request, so a space, a quote
-    or a byte outside ASCII would let a client shape those lines, and a byte
-    outside UTF-8 would stop the request with a 500. The ID is:
-    - stored in a contextvar (``request_id_var``) for log correlation
-    - returned in the ``X-Request-ID`` response header
+    A client's id is reused when it is 8 to 64 letters, digits and hyphens, as a UUID or
+    a trace id is; otherwise a new UUID4 is generated. The id is written verbatim into
+    every log line of the request, so a space or a quote would let a client shape those
+    lines, and a byte outside UTF-8 would stop the request with a 500. The ID is stored
+    in a contextvar (``request_id_var``) for log correlation and returned in the
+    ``X-Request-ID`` response header.
     """
 
     HEADER_NAME = b'x-request-id'
@@ -380,17 +359,15 @@ class RequestIDMiddleware:
         if scope['type'] != 'http':
             return await self.app(scope, receive, send)
 
-        # Check for inbound X-Request-ID
         headers = dict(scope.get('headers', []))
         incoming = headers.get(self.HEADER_NAME, b'').decode('latin-1').strip()
         accepted = self._ACCEPTED_ID.fullmatch(incoming) is not None
         rid = incoming if accepted else generate_request_id()
 
-        # Set contextvar for downstream log correlation
         token = request_id_var.set(rid)
-        # And on the request itself, for the 500 handler: Starlette runs it
-        # outside every middleware, after this one has reset the contextvar
-        # and without passing its answer back through ``send_with_request_id``.
+        # Also on the request, for the 500 handler: Starlette runs it outside every
+        # middleware, after the contextvar is reset, and its answer does not pass
+        # through ``send_with_request_id``.
         scope.setdefault('state', {})['request_id'] = rid
 
         async def send_with_request_id(message: MutableMapping[str, Any]) -> None:
@@ -409,13 +386,10 @@ class RequestIDMiddleware:
 class ApiKeyBearerDeprecationMiddleware:
     """Mark a response to an API key sent as ``Authorization: Bearer``.
 
-    A key has its own header now; the Bearer form, which it shared with the
-    session token, is honoured for one more minor release. Every answer to it
-    — a refusal included — carries ``Deprecation`` (RFC 9745, dated from when
-    the header arrived), so a client's maintainer finds what to change in any
-    response they log.
-    A request that also sends the key's own header is not marked: that is a
-    client bridging old servers and new.
+    A key has its own header; the Bearer form, shared with the session token, is
+    honoured for one more minor release. Every answer to it, a refusal included, carries
+    ``Deprecation`` (RFC 9745). A request that also sends the key's own header is not
+    marked: that client bridges old servers and new.
     """
 
     #: 2026-10-23T00:00:00Z, the day keys got their own header.

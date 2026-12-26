@@ -1,4 +1,4 @@
-"""Prices, price lists, customer terms and the module's settings, plus the lookups the order sheet uses."""
+"""Prices, price lists, customer terms, settings, and the order sheet's lookups."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ manage = require_permission('sales:manage')
 async def _product_name(
     db: AsyncSession, org_id: UUID, product_id: UUID | None
 ) -> str | None:
-    """The product's name, written into the entry so no bare id reaches the reader."""
+    """The product's name for the entry, so no bare id reaches the reader."""
     if product_id is None:
         return None
     names = await core_api.product_templates.names_and_units_async(
@@ -94,8 +94,7 @@ async def _terms_snapshot(
 ) -> dict[str, object]:
     """A customer's terms as one side of the journal's before/after pair.
 
-    The price list is written with its name beside its id, so the reader sees
-    the list the customer is on and not eight characters of a UUID.
+    The price list's name stands beside its id, so the reader sees which list it is.
     """
     if row is None:
         return {}
@@ -117,9 +116,8 @@ def _changes(
 ) -> dict[str, dict[str, object]] | None:
     """The keys two readings of one record disagree on, as both sides.
 
-    Both readings come from the same kind of row in the same transaction, so
-    the stored value is compared with itself rather than with a payload. No
-    key moved answers None: the journal records changes, not keystrokes.
+    Both readings come from the stored row in one transaction, never from a payload.
+    ``None`` when no key moved: the journal records changes only.
     """
     moved = [
         key

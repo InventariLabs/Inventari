@@ -28,13 +28,9 @@ from app.i18n._types import (
 )
 from app.i18n._units import UNIT_LABELS
 
-#: Where each maintained language's error catalog lives. The sets of languages
-#: are `MAINTAINED_LANGUAGES` and `COMMUNITY_LANGUAGES` (derived from the
-#: `Language` literal and the community declaration in `_types`) — this table
-#: answers where the complete catalogs are, it does not extend the set.
-#: `ERRORS` is built from the maintained set below, so a language added to the
-#: literal without a row here fails at import naming the language, instead of
-#: serving raw keys to a reader.
+#: Where each maintained language's error catalog lives. ``ERRORS`` is built from
+#: ``MAINTAINED_LANGUAGES``, so a language without a row fails at import, naming it,
+#: instead of serving raw keys.
 _CATALOGS: dict[Language, ErrorMessages] = {
     'en': ERRORS_EN_PL['en'],
     'pl': ERRORS_EN_PL['pl'],
@@ -48,10 +44,8 @@ ERRORS: dict[Language, ErrorMessages] = {
     language: _CATALOGS[language] for language in MAINTAINED_LANGUAGES
 }
 
-#: The community languages' catalogs: whatever keys they hold so far. A key
-#: that is missing is answered in English by `app.i18n.service` (the way the
-#: frontend falls back per key), so no change has to translate these. Every
-#: community language has an entry, empty until it translates a server message.
+#: The community languages' catalogs, partial: ``app.i18n.service`` answers a missing
+#: key in English. Every community language has an entry, empty if need be.
 COMMUNITY_ERRORS: dict[Language, Mapping[str, str]] = {'ru': {}}
 
 __all__ = [

@@ -5,9 +5,8 @@ from app.modules.shopping_lists.router import router
 def _register_grocy_move() -> None:
     """Bring Grocy's shopping lists when a household moves in from Grocy.
 
-    The core never imports a module (architecture lint), so the module
-    registers its part of the move here, when it is imported, through the
-    module SDK.
+    The core never imports a module (architecture lint), so the module registers its
+    part here, when it is imported, through the module SDK.
     """
     from app.core.module_sdk import MoveContributor, register_move_contributor
 

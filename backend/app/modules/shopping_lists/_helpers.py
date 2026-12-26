@@ -1,7 +1,4 @@
-"""Internal helpers for shopping list operations.
-
-Shared by list_crud, item_crud, item_state, and suggestions sub-modules.
-"""
+"""Internal helpers shared by the shopping list sub-modules."""
 
 from uuid import UUID
 
@@ -48,9 +45,8 @@ async def get_shopping_list_item_or_404(
 def record_purchases(db: AsyncSession, shopping_list: ShoppingList) -> None:
     """Copy every purchased line of *shopping_list* to ``shopping_list_history``.
 
-    The history is the only place that keeps what was bought, when, by whom
-    and for how much once the lines are gone — whether the whole list is
-    archived or its purchased lines are cleared. The caller flushes.
+    Once the lines are deleted, the history is the only record of what was bought, when,
+    by whom and for how much. The caller flushes.
     """
     for item in shopping_list.items:
         if item.is_purchased:

@@ -25,6 +25,7 @@ ERRORS_ES: ErrorMessages = {
     'item_quantity_above_serialized_one': 'Este registro lleva el número de serie {serial_number}, así que es una unidad — su cantidad no puede superar 1',
     'item_quantity_raise_in_virtual_location': 'Este producto está en {location}, donde el stock no se cuenta — devuélvelo primero a una estantería y luego añade la cantidad',
     'counted_quantity_above_ceiling': 'La cantidad contada {quantity} supera la capacidad de la columna — el valor más grande guardable es {ceiling}',
+    'document_line_quantity_above_ceiling': 'La cantidad de «{product}» supera lo que se puede guardar — el valor más grande es {ceiling}',
     'item_unit_change_blocked_by_stock': 'Este registro tiene {quantity} {current_unit}. Cambiar la unidad a {new_unit} solo reetiquetaría ese número sin cambiar lo que hay en la estantería. Consúmelo o dalo de baja primero, o crea un registro aparte en la nueva unidad.',
     'item_unit_differs_from_template_confirmation_required': '{product} se lleva en {template_unit}, y esta cantidad está dada en {chosen_unit}. Al guardar se convertirá a {template_unit}, así que confirma que {chosen_unit} es la unidad que querías, o introduce la cantidad en {template_unit}.',
     'item_unit_not_convertible_to_card': '{product} se lleva en {template_unit}, y una cantidad en {chosen_unit} no puede convertirse a esa unidad. Introduce la cantidad en {template_unit} — o, para piezas, indica en el producto cuánto pesa o contiene una pieza.',

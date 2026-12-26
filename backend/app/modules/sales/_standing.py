@@ -1,9 +1,8 @@
 """Standing orders: the same goods for a customer every so many days.
 
-Each due day writes one order of the customer at that day's prices, confirmed or left as
-an offer as the customer's terms say. A scheduled pass writes them; days missed while it
-was not running are not made up one by one, only the latest of them. The days still to
-come are the demand production plans ahead for.
+A scheduled pass writes one order per due day at that day's prices, confirmed or left as
+an offer as the customer's terms say. Of the days missed while it was not running only
+the latest is written. The days still to come are demand production plans ahead for.
 """
 
 from __future__ import annotations
@@ -252,9 +251,9 @@ async def standing_problems(db: AsyncSession, org_id: UUID) -> list[StandingProb
 async def write_due_order(db: AsyncSession, org_id: UUID, standing_id: UUID) -> None:
     """Write the order *standing_id* owes today, when it owes one.
 
-    A day the order cannot be written on (a product with no price any more, an inactive
-    customer) stays due and says why; an order that cannot be confirmed is left as an
-    offer and says why. The caller commits.
+    A day that cannot be written (a product with no price, an inactive customer) stays
+    due and says why; an order that cannot be confirmed is left as an offer and says
+    why. The caller commits.
     """
 
     standing = await load_standing(db, org_id, standing_id, for_update=True)

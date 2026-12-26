@@ -1,19 +1,14 @@
 """How many pixels a label is: one rule for every label and every printer.
 
-A label W x H mm is drawn as W x H mm, at ``LABEL_DPI``. That file is what
-the download gives, what the preview shows and what a print job carries, so
-the three cannot disagree about the size of a label.
+A label W x H mm is drawn as W x H mm at ``LABEL_DPI``, and that one file is the
+download, the preview and the print job, so they agree on its size. Nothing is cropped
+to content or snapped to a printer's raster: fitting a label to a printer is the print
+agent's job.
 
-The size is the label's own, not a named media profile's, so the settings, the
-file, the preview and the tape agree: a 50 x 24 label is one size everywhere,
-with no cropping to content and no snapping to a printer's raster.
-Fitting a label to a printer is now the job of the print agent next to it.
-
-The agent may still ask for the same label at its own raster, ``dpi`` and at
-most ``max_height_px`` tall, so a 180 dpi head gets QR modules that land on
-whole dots instead of a 300 dpi file resampled into uneven ones. The layout
-in millimetres stays the same; a label taller than the head can print is
-scaled down as a whole, and ``scale`` says by how much.
+The agent may ask for the same label at its own raster, ``dpi`` and at most
+``max_height_px`` tall, so a 180 dpi head gets QR modules on whole dots instead of a
+resampled 300 dpi file. The layout in millimetres stays the same; a label taller than
+the head can print is scaled down as a whole, and ``scale`` says by how much.
 """
 
 from __future__ import annotations
@@ -22,9 +17,8 @@ from dataclasses import dataclass
 
 __all__ = ['LABEL_DPI', 'Raster', 'raster_for']
 
-#: The resolution a label file is drawn at. An office printer prints 300 or
-#: 600 dpi; a label printer's driver resamples to its own, and the agent can
-#: ask for the label at that resolution instead (see ``raster_for``).
+#: The resolution a label file is drawn at; a label printer's agent can ask for its own
+#: instead (see ``raster_for``).
 LABEL_DPI = 300
 
 #: The fewest pixels a side may have, however small the label or raster.
@@ -37,16 +31,13 @@ class Raster:
 
     width_px: int
     height_px: int
-    #: Pixels per millimetre of label actually drawn: every size on the label
-    #: is a number of millimetres multiplied by this.
+    #: Pixels per millimetre of label as drawn, any shrink included.
     px_per_mm: float
-    #: The drawn label as a share of its real size: 1.0 unless the raster was
-    #: too short for it and it had to be scaled down to fit.
+    #: The drawn label as a share of its real size: 1.0 unless the raster was too short
+    #: for it.
     scale: float
-    #: The resolution the file states: the raster's own, so a driver prints
-    #: the pixels at the size they were drawn for. A shrunk label states it
-    #: too, not ``px_per_mm`` in inches, which would stretch it back to the
-    #: label's full size on any driver that honours it.
+    #: The resolution the file states: the raster's own, also for a shrunk label.
+    #: Stating ``px_per_mm`` in inches would make a driver stretch it back to full size.
     dpi: float
 
 

@@ -62,7 +62,7 @@ describe("AuditCampaignsPage — the empty state explains the word", () => {
   it("does not point a reader without write rights at a button they do not have", async () => {
     // The default signed-in account here holds no permissions, so the page
     // renders no "New attestation", so the description must not tell that
-    // reader "Start with New attestation above".
+    // reader to start with it.
     server.use(
       http.get("/api/v1/equipment/campaigns", () =>
         HttpResponse.json(onePage([])),
@@ -77,9 +77,7 @@ describe("AuditCampaignsPage — the empty state explains the word", () => {
     expect(
       await screen.findByText(/reserved for accounts with editing rights/i),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/Start with New attestation/),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Start with/)).not.toBeInTheDocument();
   });
 
   it("still names the action for a reader who can start one", async () => {
@@ -104,7 +102,7 @@ describe("AuditCampaignsPage — the empty state explains the word", () => {
     );
 
     expect(
-      await screen.findByText(/Start with New attestation above/),
+      await screen.findByText(/Start with “New attestation” above/),
     ).toBeInTheDocument();
   });
 });

@@ -1,10 +1,4 @@
-"""Image processing helpers for Vision AI.
-
-Extracted from ``service.py`` — pure functions with no LLM/DB dependencies.
-
-The scan\'s intent travels as the label\'s ``context_tag``. A shelf\'s
-temperature is one vertical\'s furniture and has no place in this module.
-"""
+"""Image processing helpers for Vision AI: pure functions, no LLM or DB."""
 
 import io
 
@@ -23,22 +17,18 @@ def compress_image(
     # all of its pixels first.
     img: Image.Image = decode_image(image_bytes)
 
-    # A phone stores a portrait photograph sideways and says so in EXIF; the
-    # JPEG written below carries no EXIF, so the turn is applied here or the
-    # model is handed the label on its side.
+    # A phone stores a portrait photograph sideways and says so in EXIF. The JPEG
+    # written below carries no EXIF, so the turn is applied here.
     img = ImageOps.exif_transpose(img)
 
-    # JPEG holds colour or grey and nothing else: transparency, a palette,
-    # CMYK, 16-bit grey (a PNG from a scanner) all become RGB first, or the
-    # save below refuses them.
+    # JPEG holds only colour or grey: transparency, a palette, CMYK or 16-bit grey would
+    # be refused by the save below.
     if img.mode not in ('RGB', 'L'):
         img = img.convert('RGB')
 
-    # Resize if larger than max_size
     if img.width > max_size[0] or img.height > max_size[1]:
         img.thumbnail(max_size, Image.Resampling.LANCZOS)
 
-    # Save to buffer
     buffer = io.BytesIO()
     img.save(buffer, format='JPEG', quality=quality, optimize=True)
     return buffer.getvalue()

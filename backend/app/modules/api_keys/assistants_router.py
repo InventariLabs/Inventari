@@ -1,10 +1,8 @@
-"""Assistant accounts and their keys.
+"""Assistant accounts and their keys, for administrators.
 
-An administrator's screen: the account itself lives in Core (``core_api.users``),
-this router adds it together with its first key and issues the later ones. A
-key is issued here for an assistant only — an id that is not one of this
-organization's assistants answers 404, so nobody gets to act under a
-colleague's name.
+The account itself lives in Core (``core_api.users``). A key is issued here for an
+assistant only: any other id answers 404, so nobody gets to act under a colleague's
+name.
 """
 
 from collections.abc import Sequence

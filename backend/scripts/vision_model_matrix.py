@@ -1,36 +1,24 @@
 """Which models actually read a label, measured on photographs of real products.
 
-The connection test answers this for one synthetic label and one model at a
-time. That is the right thing for a settings screen and the wrong thing for a
-recommendation: the drawn label is high-contrast black-on-white text with no
-perspective, no glare and no packaging around it, so a 1B model scores the
-same as a 7B one on it. Somebody installing this needs to know which model to
-put in the box before their first photograph, and this is what answers that.
+The connection test uses one synthetic label, high-contrast and flat, on which a
+1B model scores like a 7B one. This says which model to install.
 
-What it measures, and why each part is the way it is:
+What it measures:
 
-- **The production path, not a lookalike.** Every call goes through
-  ``VisionService.extract_from_bytes_list``, so the schema is composed from
-  the same module contributions, the prompt is assembled the same way, the
-  retry is the same retry and the usage rows are the same rows. A harness
-  that built its own request would be measuring the harness.
-- **Photographs, not a rendering.** The corpus is Open Food Facts front
-  images — held in hands, at angles, in daylight, in four languages. They are
-  addressed by barcode and fetched at run time, so no binary blob enters the
-  repository and anybody can rebuild the same corpus.
-- **Three scores, because reading, reciting and misfiling look identical in
-  one.** These are famous products, and a model that has memorised Nutella
-  will fill in a net weight that is nowhere in the frame. ``read`` counts
-  fields legible on the photograph that the model got right; ``invented``
-  counts fields *not* legible that it answered anyway; ``misfiled`` counts
-  answers that are genuinely printed on the package but belong to another
-  field — a per-bar nutrition figure is not a net weight. A high ``invented``
-  is worse than a low ``read``: it is wrong data arriving with the confidence
-  of right data.
-- **Two denominators, because declining is not the same as being wrong.**
-  ``read`` is out of every legible field in the corpus, the photographs a
-  model refused included, so silence cannot flatter a score; ``accuracy`` is
-  out of what it did answer. The gap between the two columns is the silence.
+- **The production path.** Every call goes through
+  ``VisionService.extract_from_bytes_list``: same schema from the module
+  contributions, same prompt, retry and usage rows.
+- **Photographs.** Open Food Facts front images (in hands, at angles, four
+  languages), addressed by barcode and fetched at run time, so no binary enters
+  the repository.
+- **Three scores.** A model that has memorised Nutella fills in a net weight that
+  is nowhere in the frame. ``read`` counts legible fields it got right;
+  ``invented`` counts fields *not* legible that it answered anyway; ``misfiled``
+  counts answers printed on the package that belong to another field (a per-bar
+  figure is not a net weight). Invented data is worse than a low ``read``.
+- **Two denominators.** ``read`` is out of every legible field, refused
+  photographs included, so silence cannot flatter a score; ``accuracy`` is out of
+  what it did answer.
 
 Usage (from the repository root, against a running stack)::
 
@@ -42,9 +30,8 @@ Usage (from the repository root, against a running stack)::
     ... --report /tmp/matrix.json
     ... --rescore /tmp/matrix.json
 
-The organization must have a connection bound to ``vision.extract`` — the
-harness swaps ``model_name`` on that connection and puts everything back when
-it is done, including after a failure.
+The organization must have a connection bound to ``vision.extract``: the harness
+swaps ``model_name`` on it and puts everything back, also after a failure.
 """
 
 from __future__ import annotations
@@ -64,8 +51,8 @@ from uuid import UUID
 
 import httpx
 
-# The application lives at /app in the backend image, and this script is run
-# from the repository checkout mounted beside it.
+# The application lives at /app in the backend image; this script runs from the
+# checkout mounted beside it.
 sys.path.insert(0, '/app')
 
 CORPUS = pathlib.Path(__file__).with_name('vision_matrix_corpus.json')
@@ -73,18 +60,16 @@ OFF_API = 'https://world.openfoodfacts.org/api/v2/product/{}.json'
 # Open Food Facts asks callers to identify themselves and what they are for.
 USER_AGENT = 'inventari-vision-matrix/1.0 (model quality measurement)'
 
-# What the frontend sends. ``compressImage`` in ``frontend/src/lib/imageUtils.ts``
-# shrinks to 1024px on the longest side at quality 0.8 before upload, so a
-# harness feeding full-resolution originals would be measuring a payload no
-# user ever produces — and would flatter every model on small print.
+# What the frontend sends (``compressImage`` in
+# ``frontend/src/lib/imageUtils.ts``): 1024px longest side at quality 0.8.
+# Full-resolution originals would flatter every model on small print.
 MAX_SIDE = 1024
 JPEG_QUALITY = 80
 
 SCORED_FIELDS = ('name', 'brand', 'weight', 'expiry_date')
 
-# The closed list ``VisionExtractResult.category`` offers. Answering outside it
-# is not a misreading, it is a model that did not follow the schema, and those
-# are different problems with different fixes.
+# The closed list ``VisionExtractResult.category`` offers; an answer outside it
+# means the model did not follow the schema.
 CATEGORIES = {
     'dairy',
     'meat',
@@ -121,8 +106,7 @@ def fetch_image(barcode: str, cache: pathlib.Path) -> bytes:
     url = (product.get('product') or {}).get('image_front_url')
     if not url:
         raise RuntimeError(f'{barcode}: Open Food Facts has no front image')
-    # The '.400.' in the URL is a resize; the full original is what a phone
-    # would have produced, and the harness shrinks it itself below.
+    # '.400.' is a resize; take the full original, as a phone would have it.
     data = get(url.replace('.400.jpg', '.full.jpg'))
     if len(data) < 5000:
         data = get(url)
@@ -179,8 +163,7 @@ def _as_quantity(text: str) -> tuple[float, str] | None:
 
 def matches(field: str, expected: list[str], read: str) -> bool:
     """Did *read* say the same thing as one of the accepted spellings?"""
-    # The same normalisation the connection probe compares with, so the two
-    # answer "did the model read it" with one vocabulary rather than two.
+    # The connection probe's normalisation, so the two agree on "read it".
     from app.modules.vision._text_norm import normalise_text
 
     if field == 'weight':
@@ -192,8 +175,7 @@ def matches(field: str, expected: list[str], read: str) -> bool:
         return False
     for candidate in expected:
         accepted = normalise_text(candidate)
-        # Either direction: 'Prince' for 'Prince Goût Chocolat' is a reading,
-        # and so is 'Nutella Biscuits x22' for 'Nutella Biscuits'.
+        # Either direction: 'Prince' for 'Prince Goût Chocolat' is a reading.
         if accepted and (
             accepted in answer or (len(answer) >= 3 and answer in accepted)
         ):
@@ -202,11 +184,8 @@ def matches(field: str, expected: list[str], read: str) -> bool:
 
 
 def legible_fields(entry: dict[str, Any]) -> int:
-    """How many fields this photograph shows — the denominator of ``read``.
-
-    A property of the corpus, not of the answer, which is why a model that
-    refused the photograph is still measured out of it: silence and a wrong
-    reading both leave a field unread.
+    """How many fields this photograph shows, the denominator of ``read``: a
+    property of the corpus, so a refusing model is measured out of it too.
     """
     expected = entry['expected']
     return sum(1 for field in SCORED_FIELDS if expected.get(field) is not None)
@@ -221,11 +200,9 @@ def score(entry: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
         want = expected.get(field)
         got = answer.get(field)
         if want is None:
-            # Not on the photograph. Silence is the right answer — but some
-            # photographs carry text a model can honestly mistake for one
-            # (a per-bar nutrition figure, a '+50g' promotion). Answering
-            # with that is a filing error, not a fabrication, and the two
-            # deserve different columns.
+            # Not on the photograph, so silence is right. Answering with other
+            # printed text (a per-bar figure, '+50g') is a filing error, not a
+            # fabrication.
             answered = got is not None and str(got).strip() != ''
             excused = answered and any(
                 matches(field, [candidate], str(got))
@@ -241,9 +218,8 @@ def score(entry: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
             }
             continue
         legible += 1
-        # A quantity is one string, a name is a list of accepted spellings.
-        # ``list('450 g')`` is five characters, and scoring against those is
-        # how every model in the first pass "misread" a weight it had read.
+        # A quantity is one string, a name a list of spellings; ``list('450 g')``
+        # would be five characters.
         accepted = want if isinstance(want, list) else [want]
         hit = got is not None and matches(field, accepted, str(got))
         read += int(hit)
@@ -254,12 +230,9 @@ def score(entry: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
             'matches': hit,
         }
     category = answer.get('category')
-    # Contributed groups — today that means the nutrition module's table. No
-    # front-of-pack photograph in this corpus shows one, so anything non-null
-    # here was supplied rather than read. It is scored separately because the
-    # module states the rule the core fields do not ("leave the values null
-    # rather than estimating"), which makes it the control for whether saying
-    # so out loud is what keeps a model honest.
+    # Contributed groups (the nutrition module's table). No photograph here shows
+    # one, so anything non-null was supplied, not read; scored apart as the
+    # control for the module's own "leave the values null" rule.
     contributed: dict[str, Any] = {}
     for module, group in (answer.get('extra') or {}).items():
         supplied = {
@@ -289,9 +262,8 @@ def score(entry: dict[str, Any], answer: dict[str, Any]) -> dict[str, Any]:
 async def bind_purpose(db: Any, org: UUID, connection_id: Any) -> Any:
     """Point ``vision.extract`` at *connection_id*; return what it pointed at.
 
-    The binding lives in the organization's settings rather than on the
-    connection, so measuring through a second connection means moving it — and
-    putting it back, which is what the return value is for.
+    The binding lives in the organization's settings, so measuring through a
+    second connection means moving it; the return value is for putting it back.
     """
     from sqlalchemy import select
 
@@ -318,10 +290,8 @@ async def run_one(
 ) -> tuple[dict[str, Any] | None, str | None]:
     """One production extraction. Returns (answer, failure) — exactly one.
 
-    *user* is not decoration. ``log_llm_usage_async`` returns early when the
-    caller has no user id, so a call made without one is billed by the
-    provider and leaves no usage row — which would have made the token and
-    cost columns of this matrix read zero for every model.
+    *user* matters: ``log_llm_usage_async`` returns early without a user id,
+    leaving no usage row, so the token and cost columns would read zero.
     """
     from app.modules.vision.service import VisionService
 
@@ -334,19 +304,15 @@ async def run_one(
             disable_reasoning=disable_reasoning,
         )
     except Exception as err:  # noqa: BLE001 - every failure class is a result here
-        # Commit rather than roll back, so the tokens a failed call still cost
-        # are counted here. Production loses them: the router turns these
-        # exceptions into an HTTP error, which never reaches the session's
-        # commit, and the usage rows flushed before the failure go with it.
-        # Rolling back here would reproduce that blindness in the measurement.
+        # Commit, not roll back, so a failed call's tokens are counted. Production
+        # loses them, as the HTTP error never reaches the session's commit.
         try:
             await db.commit()
         except Exception:  # noqa: BLE001 - a broken session has nothing to save
             await db.rollback()
         return None, f'{type(err).__name__}: {err}'
-    # Production commits at the end of the request, and the usage row is part
-    # of what it commits. Leaving it uncommitted would make the run free of
-    # the organization's own AI quota, which is not what production does.
+    # Production commits the usage row at the end of the request; uncommitted, the
+    # run would not count against the organization's AI quota.
     await db.commit()
     return response.model_dump(), None
 
@@ -383,11 +349,8 @@ def summarise(per_image: list[dict[str, Any]]) -> dict[str, Any]:
         'answered': len(ok),
         'of_images': len(per_image),
         'read': sum(r['read'] for r in ok),
-        # Two denominators, because they answer two questions. ``legible`` is
-        # the whole corpus — a refused photograph is a field unread, and a
-        # model cannot improve its score by declining. ``answered_legible``
-        # is out of what it did answer, and the gap between the two columns
-        # is the model's silence.
+        # ``legible`` is the whole corpus, refused photographs included;
+        # ``answered_legible`` only what was answered. The gap is silence.
         'legible': sum(r['of'] for r in per_image),
         'answered_legible': sum(r['of'] for r in ok),
         'invented': sum(r['invented'] for r in ok),
@@ -405,12 +368,8 @@ def summarise(per_image: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def rescore(results: dict[str, Any], entries: list[dict[str, Any]]) -> dict[str, Any]:
-    """Re-apply the corpus to answers already collected.
-
-    The photographs cost time and the calls cost money; a correction to what
-    counts as a right answer should cost neither. Every model's raw answer is
-    kept per field, so a changed corpus is re-applied here rather than by
-    asking fourteen models the same fourteen questions again.
+    """Re-apply the corpus to answers already collected, so correcting what counts
+    as right costs no new calls (every raw answer is kept per field).
     """
     by_barcode = {entry['barcode']: entry for entry in entries}
     for summary in results['models'].values():
@@ -421,9 +380,8 @@ def rescore(results: dict[str, Any], entries: list[dict[str, Any]]) -> dict[str,
                 rebuilt.append(row)
                 continue
             if row['failure']:
-                # A refused photograph is measured out of the corpus like any
-                # other. Restated here as well, so a result collected before
-                # this was true rescores into the same denominator.
+                # A refused photograph is measured out of the corpus, restated
+                # here for results collected before that held.
                 rebuilt.append(row | {'of': legible_fields(entry)})
                 continue
             answer = {field: info.get('read') for field, info in row['fields'].items()}
@@ -473,9 +431,8 @@ def as_markdown(results: dict[str, Any]) -> str:
             f'| {summary["median_seconds"]} s '
             f'| {summary["tokens"]} | {cost} |'
         )
-    # One model refusing every photograph the same way is one finding, not
-    # fourteen. Repeating it fourteen times buries the failure that happened
-    # on a single image, which is the one worth reading.
+    # Group identical failures, so one model refusing every photograph does not
+    # bury a single-image failure.
     grouped: dict[tuple[str, str], list[str]] = {}
     for model, summary in results['models'].items():
         for row in summary['images']:
@@ -695,9 +652,8 @@ async def main() -> int:
             print(f'No AI connection in organization {org}', file=sys.stderr)
             return 2
         original_model = conn.model_name
-        # The connection this run puts a model on and the connection the purpose
-        # resolves to have to be the same one, or the harness measures whichever
-        # model happens to be bound elsewhere.
+        # The connection given the model and the one the purpose resolves to must
+        # be the same, or another model gets measured.
         original_binding = await bind_purpose(db, org, conn.id)
         print(
             f'Connection: {conn.name} ({conn.provider}), model saved: '

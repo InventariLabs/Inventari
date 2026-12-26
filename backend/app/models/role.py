@@ -14,19 +14,12 @@ if TYPE_CHECKING:
 
 
 class Role(Base):
-    """
-    Represents a named set of permissions that can be assigned to users.
+    """A named set of permissions that can be assigned to users.
 
-    Every role belongs to exactly one organisation. A row without one would
-    be legal and would be read as belonging to all of them — the roles list, the
-    permission check and a user's own roles each asked for
-    ``organization_id = :org OR organization_id IS NULL`` — so a single row
-    granted its permissions in every organisation of the installation.
-
-    ``is_system`` marks a role an organisation's administrator may not edit.
-    The four built-in levels are not rows at all: they live on ``User.role``
-    and their permissions are computed, which is why nothing here is needed to
-    make them global.
+    ``organization_id`` is required: a row without one could be read as belonging to
+    every organization and grant its permissions in all of them. ``is_system`` marks a
+    role an organization's administrator may not edit. The four built-in levels are not
+    rows: they live on ``User.role`` and their permissions are computed.
     """
 
     __tablename__ = 'roles'

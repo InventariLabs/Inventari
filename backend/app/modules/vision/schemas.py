@@ -1,22 +1,13 @@
 """What a photographed label is asked to yield.
 
 The field descriptions are the prompt: Core renders them into the request
-(:func:`app.core.llm.structured_extraction.build_shape_prompt`), so the
-vocabulary of a domain lives beside the field it fills and cannot drift away
-from it.
+(:func:`app.core.llm.structured_extraction.build_shape_prompt`).
 
-What is *not* here: fields a particular vertical cares about. Nutrition
-figures belong to the module that wants them, so an equipment nameplate
-reader carries no null grams-per-100g. Those fields
-belong to the module that wants them and arrive through
-:mod:`app.modules.vision.field_contributions`.
-
-One thing here is still not neutral, and saying so is better than implying
-otherwise: ``category`` offers a closed list of food categories, so a
-photographed equipment nameplate is asked to choose between dairy and
-spices. Moving that vocabulary to the contributing module is the same move
-the nutrition fields already made, and it changes what the model returns for
-every existing caller — a decision, not a tidy-up.
+Fields only one vertical cares about, such as nutrition figures, do not belong here; the
+module that wants them contributes them through
+:mod:`app.modules.vision.field_contributions`. One exception remains: ``category``
+offers a closed list of food categories, so an equipment nameplate is asked to choose
+among them too. Moving it changes what the model returns for every existing caller.
 """
 
 from typing import Any
@@ -30,30 +21,17 @@ class VisionExtractResult(BaseModel):
     name: str | None = Field(
         None, description="product name, precise, in the product's own language"
     )
-    # Worded without naming any vertical: a nameplate on a machine is read
-    # through this same field, and an integration test rightly refuses a
-    # prompt that mentions food to a reader of equipment.
+    # Names no vertical: a nameplate on a machine is read through this same field, and
+    # an integration test refuses a prompt that mentions food to a reader of equipment.
     #
-    # The three exclusions and the word "null" are here from measurement, not
-    # from taste. Over fourteen photographs of well-known products, models
-    # supplied a net weight that was nowhere in the frame eighteen times —
-    # always plausible, twice the product's real weight recalled from
-    # training — while inventing no nutrition value at all in the same
-    # requests. The difference was that the nutrition module's instructions
-    # say null is the right answer and this description said "look in the
-    # package's bottom corners", which is an instruction to keep looking.
+    # The word "null" and the three exclusions come from measurement. Told only where to
+    # look, models supplied a plausible net weight that was nowhere in the frame; the
+    # three things named are what they mistook for one.
     #
-    # The three things named are the three that actually appeared: a per-bar
-    # nutrition figure read as a net weight, a "+50g free" flash, and a pack
-    # count. Naming them cost nothing and stopped a 7B model fabricating
-    # seven weights out of seven.
-    #
-    # Dose matters. Longer versions of this text, and a matching rule in the
-    # shared instructions, cut fabrication further and took a mid-sized model
-    # down with them: it began answering null for "Coca-Cola" printed across
-    # half the pack. Whatever replaces this, measure the models that answer
-    # too little, not only the ones that answer too much —
-    # ``backend/scripts/vision_model_matrix.py`` exists for that.
+    # Longer wording, or a matching rule in the shared instructions, cut fabrication
+    # further but made a mid-sized model answer null for text printed across half the
+    # pack. When changing this, measure the models that answer too little as well as
+    # those that answer too much: ``backend/scripts/vision_model_matrix.py``.
     weight: str | None = Field(
         None,
         description=(
@@ -83,7 +61,6 @@ class VisionExtractResult(BaseModel):
     )
     barcode: str | None = Field(None, description='barcode digits, if legible')
 
-    # Structural weight/volume data (Logistics 2.0)
     weight_value: float | None = Field(
         None, description='numeric net weight or volume, e.g. 500.0'
     )
@@ -97,10 +74,8 @@ class VisionExtractResult(BaseModel):
 class VisionExtractResponse(VisionExtractResult):
     """The label reading, plus whatever the enabled modules asked for.
 
-    Every contributed group sits under its own key, the way module data sits
-    under its own namespace in ``meta_data`` — so a reader can tell who owns a
-    value without a lookup table, and a module that is switched off simply
-    leaves its key absent instead of a row of nulls.
+    Every contributed group sits under its module's own key in ``extra``; a module that
+    is switched off leaves its key absent.
     """
 
     extra: dict[str, Any] = Field(

@@ -1,7 +1,7 @@
-"""Which net price a line takes, and what the discounted price and the line's money are.
+"""Which net price a line takes, and what the discounted price and its money are.
 
-The price is resolved once, when a line is written, and copied onto the line with where it
-came from; a later change of a list never reaches an order already written.
+The price is resolved once, when a line is written, and copied onto the line with its
+source; a later change of a list never reaches an order already written.
 """
 
 from __future__ import annotations
@@ -44,11 +44,10 @@ class ResolvedPrice:
 
 
 def discounted_unit_price(list_price: Decimal, discount_percent: Decimal) -> Decimal:
-    """The net unit price after the discount, rounded to the cent first.
+    """The net unit price after the discount, rounded to the cent.
 
-    The WZ's unit price has two decimals, so the order rounds here and the line's
-    value is the quantity times this price: 30 x 11.50 at 7% off is 30 x 10.70 =
-    321.00 on the order and on its WZ alike.
+    The WZ's unit price has two decimals, so rounding here makes the order and its WZ
+    agree: 30 x 11.50 at 7% off is 30 x 10.70 = 321.00 on both.
     """
 
     return quantise(list_price * (HUNDRED - discount_percent) / HUNDRED)
@@ -57,9 +56,8 @@ def discounted_unit_price(list_price: Decimal, discount_percent: Decimal) -> Dec
 def apply_money(line: SalesOrderLine) -> None:
     """Write a line's discounted price, net, tax and gross from its inputs.
 
-    Whatever an order stores of its money is rewritten here from the price, the
-    discount, the quantity and the rate, through the warehouse's own rule for a
-    document line: never read back as an input and never taken from a client.
+    They are always worked out here, by the warehouse's own rule for a document line:
+    never read back as an input and never taken from a client.
     """
 
     if line.list_price is None:
@@ -83,12 +81,10 @@ async def _organization_currency(db: AsyncSession, org_id: UUID) -> str | None:
 class PriceBook:
     """What one customer's price of a product is read from, for one currency.
 
-    The customer's own price, then their list's row or rule, then the base
-    price. Within the list a product's row beats the list's rule, and of the
-    rows the one with the highest minimum quantity the line reaches wins.
-    Customer prices and base prices are in the organization's currency; a list
-    carries its own currency, and a list or a price in another currency than
-    the order's is not in the book.
+    Order of precedence: the customer's own price, their list's row, the list's rule,
+    the base price. Of the rows, the one with the highest minimum quantity the line
+    reaches wins. Customer and base prices are in the organization's currency, a list in
+    its own; a price in another currency than the order's is not in the book.
     """
 
     own: Mapping[UUID, Decimal]

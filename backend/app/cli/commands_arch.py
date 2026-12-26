@@ -67,8 +67,7 @@ def lint(
     """Check architecture boundaries (module imports, CQRS)."""
     from app.core.architecture_lint import main as arch_main
 
-    # architecture_lint.main() uses argparse internally.
-    # We override sys.argv to pass our CLI arguments through.
+    # architecture_lint.main() parses sys.argv itself, so override it.
     argv = ['architecture_lint']
     if baseline:
         argv.extend(['--baseline', baseline])

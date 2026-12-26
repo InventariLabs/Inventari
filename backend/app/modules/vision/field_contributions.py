@@ -1,17 +1,11 @@
 """What other modules want read off the same photograph.
 
-Vision knows how to look at a label. It does not know that anyone cares about
-grams of salt — the nutrition module does, and says so here. The alternative
-was the shape this file replaces: one schema carrying both ``expiry_date`` and
-``energy_kcal``, so every reading of an equipment nameplate came back with six
-empty nutrition fields and a prompt paragraph explaining when to leave them
-empty.
+Vision knows how to look at a label, not that anyone cares about grams of salt: the
+nutrition module does, and says so here.
 
-A contribution is only folded in when its module is enabled *and* the scan's
-intent matches — the ``context_tag`` the label was printed with. A sticker
-printed for assets never sends a nutrition table question to the model, which
-is the difference between a prompt that is merely tolerant of other verticals
-and one that does not mention them.
+A contribution is folded in only when its module is enabled *and* the scan's intent
+matches: the ``context_tag`` the label was printed with. A sticker printed for assets
+never sends a nutrition question to the model.
 """
 
 from __future__ import annotations
@@ -27,8 +21,8 @@ __all__ = [
     'registered_label_fields',
 ]
 
-# The intent of an untagged label — the plain product context. Spelled out
-# because a bare '' in a set of tags reads like an oversight.
+# The intent of an untagged label, named because a bare '' in a set of tags reads like
+# an oversight.
 PRODUCT_CONTEXT = ''
 
 

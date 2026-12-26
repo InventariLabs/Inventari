@@ -82,10 +82,8 @@ async def update_template_nutrition(
         )
     )
 
-    # Written here rather than in the service: that one is sync (the caller
-    # hands it a session through ``run_sync``) and the journal writer is
-    # async-only. Nutrition is an edit of a template like any other, and
-    # this is the only path that makes it.
+    # Journalled here: the service is sync (run through ``run_sync``) and the journal
+    # writer is async-only.
     was = get_template_nutrition(before) if before is not None else None
     now = get_template_nutrition(template)
     if was != now:
@@ -144,10 +142,7 @@ async def _uom_words_async(
 ) -> tuple[str | None, str | None]:
     """The unit's symbol and its name — what a screen shows beside the value.
 
-    Asked of ``core_api.uoms`` rather than of the model: the API layer reads
-    Core tables through the facade (AGENTS.md §3), and the unit's own row is
-    no exception. Scoped to the organization: another tenant's unit reads as
-    absent, the same as the unit it names never existing.
+    Scoped to the organization: another tenant's unit reads as absent.
     """
     if uom_id is None:
         return None, None
@@ -172,18 +167,15 @@ async def lookup_product_template(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_READ),
 ) -> Any:
-    """
-    Look up a product template by barcode, SKU, or the name a form is typing.
+    """Look up a product template by barcode, SKU, or the name a form is typing.
 
-    If sku is provided → lookup by SKU (case-insensitive, UPPER).
-    If barcode is provided → searches local ProductTemplate, then OFF if enabled.
-    If name (and optionally brand) is provided → the same matching the item
-    create path does, so a form can show the unit the record will land with
-    before it is saved instead of guessing a second answer.
+    ``sku`` is matched case-insensitively and wins over the others. ``barcode`` searches
+    the local templates, then Open Food Facts if enabled. ``name`` (and optionally
+    ``brand``) uses the matching of the item create path, so a form can show the unit
+    the record will land with before it is saved.
 
-    A product the catalogue does not know answers ``null`` rather than 404:
-    it is the normal case for every new product, asked while its name is
-    typed, so it is an answer and not an error.
+    A product the catalogue does not know answers ``null`` rather than 404: it is the
+    normal case for a new product.
     """
     org_id = require_org(current_user)
 
@@ -273,8 +265,8 @@ async def lookup_product_template(
         return None
 
     assert name is not None
-    # The name door answers with the same matching the create path uses, so
-    # the unit a form shows and the unit the record lands with are one answer.
+    # The matching the create path uses, so the unit a form shows and the unit the
+    # record lands with are one answer.
     template = await find_template_async(db, org_id, name=name, brand=brand)
     if template is None:
         return None
@@ -315,9 +307,8 @@ async def update_sku_schema(
     _: object = require_permission(SystemPermission.ORG_SETTINGS_WRITE),
 ) -> Any:
     """Configure SKU naming schema. Requires org:settings:write."""
-    # How every SKU in the organization is spelled is a setting, not a record:
-    # a member who may add a product may not redefine the naming of the ones
-    # already there. The docstring claimed as much long before anything did.
+    # A setting, not a record: a member who may add a product may not redefine how every
+    # SKU in the organization is spelled.
     org_id = require_org(current_user)
 
     validated = SkuSchemaConfig(**data)
@@ -329,8 +320,8 @@ async def update_sku_schema(
         from app.services._org_reads import get_by_id_async
 
         organization = await get_by_id_async(db, org_id)
-        # Same shape as the organization PUT: the setting that moved, with
-        # both sides, on the organization's own row.
+        # Same shape as the organization PUT: the setting that moved, with both sides,
+        # on the organization's own row.
         await core_api.audit_log.log_action_async(
             db,
             organization_id=org_id,
@@ -355,8 +346,7 @@ async def generate_product_barcode(
 ) -> Any:
     """A fresh internal code for the product form's barcode field.
 
-    Nothing is assigned here: the form fills the field and the product's save
-    writes it, so the same button serves a new product and an existing one.
+    Nothing is assigned here: the product's save writes the code.
     """
     org_id = require_org(current_user)
     return GeneratedProductCode(
@@ -411,8 +401,7 @@ async def search_product_templates(
 ) -> Any:
     """Search product templates by name (fuzzy ILIKE, org + global).
 
-    Used by the recipe ingredient autocomplete — returns templates
-    ranked by relevance, never raising for empty results.
+    Ranked by relevance; no match is an empty list.
     """
     org_id = require_org(current_user)
     return await core_api.product_templates.search_fuzzy_async(
@@ -431,9 +420,8 @@ async def count_product_templates(
 ) -> Any:
     """Count templates the org can pick from (org-scoped + global).
 
-       Lets the frontend answer "is the catalog empty" before a form opens —
-       the search endpoint needs a 2-char query, so an empty catalog was only
-    discoverable inside the picker.
+    Lets a form know the catalogue is empty before it opens: the search endpoint needs a
+    2-character query.
     """
     org_id = require_org(current_user)
     count = await core_api.product_templates.count_for_org_async(db, org_id)
@@ -452,21 +440,15 @@ async def get_product_template_stock(
 ) -> Any:
     """How much of this product the organization holds on its shelves.
 
-    The threshold on a product is one value for the product, so the screen
-    that sets it has to show the quantity it will be measured against.
-    Showing the opened record's own quantity instead made the shortcut
-    "set the alert to what is here now" set it to a fraction of what is
-    there now, on any product kept in more than one place.
-
-    Summed the same way the dashboard tile and the purchasing engine sum —
-    internal locations only. See ``app.services.items.low_stock``.
+    A product's alert threshold is measured against this total, not against one record's
+    quantity. Summed like the dashboard tile and the purchasing engine: internal
+    locations only (``app.services.items.low_stock``).
     """
     org_id = require_org(current_user)
 
     def _symbol_of_an_existing_template(session: Session) -> str | None:
-        # The unit is read where the object still has a session: reaching
-        # for the lazy relationship after `run_sync` returns raises
-        # MissingGreenlet, and the 404 guard has to run either way.
+        # The unit is read inside ``run_sync``: reaching for the lazy relationship after
+        # it returns raises MissingGreenlet.
         template = get_product_template_or_404(session, template_id, org_id)
         return template.uom.symbol if template.uom else None
 
@@ -495,14 +477,10 @@ async def get_product_template(
 ) -> Any:
     """Get a product template by ID including this organization's layer-average rate.
 
-    Stock value is FIFO; the rate is the average cost of the cost layers
-    still on hand (source fields keep the historical ``avco`` label).
-
-    The rate is computed here rather than read off the row. A global template,
-    the whole default catalogue, is one row shared by every organization, so a
-    stored rate there would belong to whichever organization had last taken a
-    delivery; computing it per organization keeps one organization's purchase
-    cost away from another.
+    Stock value is FIFO; the rate is the average cost of the cost layers still on hand
+    (source fields keep the ``avco`` label). It is computed per organization and never
+    read off the row: a global template is shared by every organization, and a stored
+    rate would show one the purchase cost of another.
     """
     org_id = require_org(current_user)
     template = await db.run_sync(
@@ -529,9 +507,8 @@ async def edit_product_template(
 ) -> Any:
     """Edit a product that has no records yet: name, unit, weight and volume.
 
-    A product made from a recipe line has nothing on any shelf to open and
-    edit. One with records answers ``PRODUCT_WITH_RECORDS``: it is edited
-    on them.
+    For a product with nothing on any shelf, such as one made from a recipe line. One
+    with records answers ``PRODUCT_WITH_RECORDS``: it is edited on them.
     """
     org_id = require_org(current_user)
     template = await db.run_sync(
@@ -559,9 +536,9 @@ async def create_product_template(
 ) -> Any:
     """Create a new ProductTemplate.
 
-    Used by seed/test paths that need a template row before items can be
-    attached (an item without a template_id stands outside the stock
-    register — no group, no movement, no cost layer — until it gets one).
+    For seed/test paths that need a template before items are attached. An item without
+    a template stands outside the stock register (no group, no movement, no cost layer)
+    until it gets one.
     """
     org_id = require_org(current_user)
     return await create_product_template_async(

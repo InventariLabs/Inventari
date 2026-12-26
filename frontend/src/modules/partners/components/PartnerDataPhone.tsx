@@ -107,7 +107,7 @@ export function PartnerDataPhone({ partner }: { partner: Partner }) {
           {
             key: "turnover",
             label: t("stats.totalDetail"),
-            value: turnover(partner),
+            value: turnover(partner) ?? "—",
           },
         ]}
       />

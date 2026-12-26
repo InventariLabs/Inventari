@@ -12,14 +12,22 @@ import type { ScannedLot } from "./receiveDraft";
  * left for the person to type: the code does not say how many the pack holds.
  */
 export function useCartonCode(
-  onSelect: (product: ProductSearchResult, lot?: ScannedLot) => void,
+  onSelect: (
+    product: ProductSearchResult,
+    lot?: ScannedLot,
+    oneMore?: boolean,
+  ) => void,
 ) {
   const [carton, setCarton] = useState<ScannedProduct | null>(null);
   return {
     carton,
     keepCarton: setCarton,
     dropCarton: () => setCarton(null),
-    selectProduct: (product: ProductSearchResult, lot?: ScannedLot) => {
+    selectProduct: (
+      product: ProductSearchResult,
+      lot?: ScannedLot,
+      oneMore?: boolean,
+    ) => {
       setCarton(null);
       onSelect(
         product,
@@ -31,6 +39,7 @@ export function useCartonCode(
               countUnknown: true,
             }
           : lot,
+        oneMore,
       );
     },
   };

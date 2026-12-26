@@ -74,7 +74,6 @@ def register_location_tools(server: MCPServer) -> None:
                         'location_not_found',
                         location_id=str(root_id),
                     )
-                # The first of the subtree is the location asked for.
                 if subtree[0].context_tag in hidden:
                     raise refusal(
                         'LOCATION_HIDDEN',

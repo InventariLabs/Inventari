@@ -49,21 +49,17 @@ from app.services.items import assign_label_or_barcode
 
 router = APIRouter()
 
-# A label is a sticker on a physical thing, so the pool is inventory data and
-# rides on ITEMS_WRITE instead of a key of its own: the role allowed to add and
-# edit products is exactly the role that prints, frees and reassigns their
-# labels. A read-only account generating a second pool puts codes on paper that
-# duplicate ones already stuck to shelves.
+# A label is a sticker on a physical thing, so the pool rides on ITEMS_WRITE: the role
+# that adds and edits products is the one that prints, frees and reassigns their labels.
+# A read-only account generating labels would put codes on paper that duplicate ones
+# already on shelves.
 _ITEMS_WRITE = require_permission(SystemPermission.ITEMS_WRITE)
 
-#: The equipment register prints its assets' labels by downloading this sheet
-#: (the register's read admits it, as it admits the register's other reads).
-#: The same names bound the answer: a holder of the module's read draws the
-#: labels assigned to the module's records and never the free pool, because
-#: the sheet carries the caption of the product a label is assigned to and
-#: marking it printed spends it. The sheet is a copy of labels already in the
-#: pool, not a way to make new ones: generating, assigning and deleting labels
-#: stay behind _ITEMS_WRITE.
+#: The equipment register prints its assets' labels by downloading this sheet, so its
+#: read admits it. The same names bound the answer: a holder of the module's read draws
+#: the labels assigned to the module's records and never the free pool, because the
+#: sheet carries the assigned product's caption and marking a label printed spends it.
+#: Generating, assigning and deleting labels stay behind _ITEMS_WRITE.
 _MODULE_READS = ('equipment:read',)
 _READS_LABELS = require_any_permission(SystemPermission.ITEMS_READ, *_MODULE_READS)
 
@@ -164,17 +160,10 @@ async def get_label_pool(
         offset=offset,
         limit=limit,
     )
-    # When limit is None (no pagination requested), normalise to total so the
-    # envelope stays compatible with PaginatedResponse[int]. That normalisation
-    # also makes `from_slice` reproduce the old explicit `limit is not None and
-    # ...` guard: with limit==total the computation is `offset + total < total`,
-    # which is False for every `offset >= 0` — and offset is `Query(0, ge=0)`.
+    # With no limit asked for, the envelope still needs a number: with the total,
+    # `from_slice` answers that there is no next page.
     effective_limit = limit if limit is not None else total
-    # `from_slice` types `items` explicitly, which surfaces a mismatch the
-    # loose Pydantic `__init__` was hiding: the service hands back
-    # `LabelPoolDTO`, the envelope declares `LabelPoolResponse`. Pydantic
-    # coerced them during construction anyway — do it explicitly, the way
-    # every other list endpoint here already does.
+    # The service hands back `LabelPoolDTO`; the envelope declares `LabelPoolResponse`.
     return LabelPoolListResponse.from_slice(
         items=[LabelPoolResponse.model_validate(label) for label in items],
         offset=offset,
@@ -224,10 +213,10 @@ async def delete_label(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# 120 a minute per user: two codes a second sustained is faster than a wedge
-# scanner is worked, and still stops a camera that keeps re-reading one symbol.
-# The scope is named because slowapi keys a bucket by URL otherwise, and every
-# code is a URL of its own: the allowance would never run out on distinct codes.
+# 120 a minute per user is faster than a wedge scanner is worked, and still stops a
+# camera that keeps re-reading one symbol. The scope is named because slowapi otherwise
+# keys a bucket by URL, and every code is a URL of its own: the limit would never be
+# reached on distinct codes.
 @router.get('/scan/{short_code:path}', response_model=LabelScanResponse)
 @limiter.shared_limit('120/minute', scope='label-scan')
 async def scan_label(
@@ -248,22 +237,18 @@ async def scan_label(
     result = await scan_registry.scan(input_code, current_user, db)
 
     if result:
-        # A provider may answer with the contract DTO rather than this API's
-        # published subclass (a module reaches the contract, not the schema):
-        # the payload is the same shape, so it is rebuilt as the response
-        # model before FastAPI validates it.
+        # A provider may answer with the contract DTO, because a module cannot reach
+        # this API's published subclass. The payload has the same shape.
         if isinstance(result, LabelScanDTO):
             return LabelScanResponse.model_validate(result.model_dump())
         return result
 
-    # Nothing resolved the code. The product provider tries every code as a
-    # barcode or SKU, so even a label-shaped miss is "nothing matched" rather
-    # than "a label that does not exist" — and the screens offer the search.
-    # `product_code` answers what a product would save this as, or null when
-    # no product can carry it (a long web address, a character the scanner
-    # refuses): the add offer reads it, so it is never made for a save that
-    # would then refuse the code. A carton's GTIN is no product's barcode
-    # either; `carton` lets the screen lead to the product instead.
+    # Nothing resolved the code. The product provider tries every code as a barcode or
+    # SKU, so even a label-shaped miss is "nothing matched", and the screens offer the
+    # search. `product_code` answers what a product would save this as, or null when no
+    # product can carry it (a long web address, a character the scanner refuses), so the
+    # add offer is never made for a save that would then be refused. A carton's GTIN is
+    # no product's barcode either; `carton` lets the screen lead to the product instead.
     scanned = extract_scan_code(input_code)
     carton = is_carton_gtin(scanned)
     raise AppException(
@@ -346,11 +331,10 @@ async def assign_label_to_item(
 ) -> Any:
     """Assigns a label to a newly created product OR creates a product with a barcode.
 
-    The canonical mapping answers its refusals, the item limit included, in
-    the shapes the form door (``POST /items``) answers them with.
+    Its refusals, the item limit included, have the shapes of ``POST /items``.
 
-    ``Idempotency-Key`` names the save: sent again, it is answered with the
-    record the first save made or added to instead of writing a second time.
+    ``Idempotency-Key`` names the save: sent again, it is answered with the record the
+    first save made or added to instead of writing a second time.
     """
     return await once.run(
         lambda: assign_label_or_barcode(db, short_code, data, current_user)
@@ -433,10 +417,9 @@ async def export_labels_png(
     if not current_user.has_permission(SystemPermission.ITEMS_READ):
         module_scopes = frozenset(module_scopes_held(current_user, _MODULE_READS))
         if not (label_ids or short_codes):
-            # The free pool belongs to the organization, not to a module: none
-            # of its labels is assigned to one of the module's records, and
-            # printing one spends it. The register prints the labels of the
-            # records its screens show, by id or code.
+            # The free pool belongs to the organization, not to a module, and printing
+            # one of its labels spends it. The register prints the labels of the records
+            # its screens show, by id or code.
             raise ForbiddenException(
                 get_error_message('insufficient_permissions', get_current_lang())
             )
@@ -466,12 +449,12 @@ async def export_labels_png(
 
     if not labels:
         if module_scopes:
-            # Asked for by id or code, and none of them the module's own: the
-            # answer is the card's, whether such a label exists or not.
+            # None of the labels asked for is the module's own: the same 404 whether
+            # such a label exists or not.
             raise NotFoundException('label')
-        # Its own code, not VALIDATION_ERROR: the print agent polls this
-        # endpoint and an empty pool is its normal state, which it must tell
-        # apart from a refusal without reading a translated message.
+        # Its own code, not VALIDATION_ERROR: the print agent polls this endpoint, an
+        # empty pool is its normal state, and it must tell that from a refusal without
+        # reading a translated message.
         raise AppException(
             status_code=400,
             code='NO_LABELS_AVAILABLE',
@@ -482,9 +465,7 @@ async def export_labels_png(
         for label in labels:
             label.description = description
     else:
-        # No caption typed for this print run: an assigned product supplies
-        # one, so its name and expiry do not have to be typed in again to
-        # appear on the label they are already about.
+        # No caption typed for this print run: the assigned product supplies one.
         from app.services.label_service import label_caption
 
         for label in labels:
@@ -521,18 +502,17 @@ async def export_labels_png(
             edge_to_edge=edge_to_edge,
         )
     if not mark_printed:
-        # A preview of the file is the file. Rendering it a second time to
-        # show it must not consume the labels or announce an export that
-        # nobody has taken yet.
+        # A preview must not consume the labels or announce an export nobody has taken
+        # yet.
         return StreamingResponse(io.BytesIO(png_data), media_type='image/png')
 
     if current_user.has_permission(
         SystemPermission.ITEMS_READ
     ) and not current_user.has_permission(SystemPermission.ITEMS_WRITE):
-        # Marking a label printed changes its state, and for a products reader
-        # this door is a read: it takes the file and leaves the pool as it was.
-        # A module's register reader prints its own register's labels on
-        # purpose, and that printing spends them.
+        # For a products reader this is a read: it takes the file and leaves the pool as
+        # it was, because marking a label printed changes its state. A module's register
+        # reader prints its own register's labels on purpose, and that printing spends
+        # them.
         return StreamingResponse(
             io.BytesIO(png_data),
             media_type='image/png',

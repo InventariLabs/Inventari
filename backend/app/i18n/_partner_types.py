@@ -1,10 +1,8 @@
 """Labels for the partner types, per language.
 
-A refusal that names a partner's type has to name it the way the screen does:
-the stored value is ``SUPPLIER``, the reader picked "Supplier". The frontend
-keeps those words in ``types.*`` of the partners module's locales; the backend
-composes sentences of its own and cannot reach a browser bundle, so they are
-mirrored here, word for word (see :func:`app.i18n.service.get_partner_type_label`).
+A refusal names a type as the screen does, not by the stored ``SUPPLIER``. Mirrors
+``types.*`` of the partners module's frontend locales word for word (see
+:func:`app.i18n.service.get_partner_type_label`).
 """
 
 from app.i18n._types import Language

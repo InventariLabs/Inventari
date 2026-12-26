@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
 """Gate: a test helper that already exists once is not written again.
 
-The backend tests sign requests in, build their module objects and take
-warehouse documents through their states in one shared place each. A private
-copy of any of them works on the day it is written and drifts after: a copy
-of the sign-in helper puts claims into the token the application never
-reads, and a change to the document endpoints has to be made again in every
-helper that calls them. Three rules keep the copies out:
+A private copy of the sign-in, module or warehouse-document helpers drifts from
+the shared one. Three rules keep the copies out:
 
 * ``auth-header`` -- a helper or fixture in a test file that builds a
   ``Bearer`` header itself, or a function named ``_auth``, ``_headers`` or
@@ -23,8 +19,8 @@ helper that calls them. Three rules keep the copies out:
   ``run_document`` from the warehouse suite's ``_documents`` module. A test
   that is about one of those endpoints sends its own request.
 
-A helper is any function whose name does not start with ``test``; a helper
-nested inside a test counts as a helper. Tracked files only.
+A helper is any function whose name does not start with ``test``, one nested
+inside a test included. Tracked files only.
 
 Standard library only: it runs on the host, where ``make lint`` lives.
 

@@ -1,10 +1,7 @@
 """
-Seed profiles for Inventari.
+Seed profiles for Inventari: bundles per use case, applied alone or combined during
+onboarding.
 
-Each profile represents a vertical/use-case bundle that can be applied
-independently or combined during onboarding.
-
-Available profiles:
     base          -- Neutral defaults: UoM, general storage types (SHELF, SYSTEM)
     food_home     -- Food & home inventory: FREEZER, FRIDGE, PANTRY + food categories
     equipment_wms -- Equipment / WMS: tool rooms, asset storage, IT racks

@@ -43,8 +43,8 @@ async def list_work_items_async(
         for w in work
         if w.order.promised_date is None or w.order.promised_date <= query.date_to
     ]
-    # A failed invoice is due now, whatever date the order was promised for,
-    # and so is a customer's order: it has no WZ until somebody confirms it.
+    # A failed invoice is due now, whatever date the order was promised for, and so is a
+    # customer's order, which gets its WZ only on confirmation.
     incoming = [
         Work(order, 'confirm') for order in await customer_orders_to_confirm(db, org_id)
     ]

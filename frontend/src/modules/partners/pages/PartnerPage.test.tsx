@@ -334,4 +334,19 @@ describe("PartnerPage", () => {
     expect(row).toHaveTextContent("Plum jam");
     expect(row).toHaveTextContent("€15.00");
   });
+
+  it("prints a dash for the turnover of a phone's partner without documents", async () => {
+    mockPhoneViewport();
+    server.use(
+      http.get("/api/v1/partners/:id", () =>
+        HttpResponse.json({ ...partner, document_count: 0 }),
+      ),
+    );
+    renderPage();
+
+    const label = await screen.findByText(
+      "Turnover on warehouse documents, all time",
+    );
+    expect(label.nextElementSibling).toHaveTextContent("—");
+  });
 });

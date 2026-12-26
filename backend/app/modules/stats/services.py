@@ -1,8 +1,5 @@
-"""Analytics — re-export hub.
-
-The business logic lives in the sub-service modules beside this file; this
-one re-exports what the router and the module's public API import, so a
-caller does not have to know which sub-module a function ended up in.
+"""Analytics: re-exports what the router and the module's public API import, so a caller
+does not have to know which sub-module holds a function.
 """
 
 from ._alerts_service import get_smart_alerts_async

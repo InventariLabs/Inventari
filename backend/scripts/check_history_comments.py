@@ -1,36 +1,27 @@
 #!/usr/bin/env python3
 """Gate: comments and docstrings describe the code as it is, not how it got here.
 
-A comment that says "the row used to print eight hex characters" hands the
-next reader a defect that no longer exists. What that reader needs is the
-constraint the code keeps today; the story of the change -- the defect, its
-cause, the fix -- is what the commit message carries, and ``git blame`` leads
-there. AGENTS.md, "Comments and docstrings", states the rule; this is the part
-that keeps it from eroding.
+The story of a change belongs in the commit message; AGENTS.md, "Comments and
+docstrings", states the rule and this enforces it.
 
-What is counted: lines of *comments and docstrings* that match a phrase from
-``narrates`` -- ``used to``, ``previously``, ``formerly``, ``until now``,
-``no longer``, "Before this" opening a sentence, "before this ... existed",
-"the old code" and their kin. Python is read with ``tokenize`` (comments) and
-``ast`` (docstrings); TypeScript with a small scanner that skips string,
-template and regular-expression literals. A string literal or an identifier
-that happens to contain a phrase is never counted. "no longer" compares the
-present with a past even when it reads as a state ("a document that no longer
-exists"): name the state instead ("a deleted document"). A lowercase "before
-this" mid-sentence orders two steps ("before this call") and is not counted.
+Counted: lines of *comments and docstrings* matching a phrase from ``narrates``
+-- ``used to``, ``previously``, ``formerly``, ``until now``, ``no longer``,
+"Before this" opening a sentence, "before this ... existed", "the old code" and
+their kin. Python is read with ``tokenize`` and ``ast``, TypeScript with a small
+scanner; a string literal or identifier is never counted. "no longer" counts even
+when it reads as a state: name the state ("a deleted document"). A lowercase
+"before this" mid-sentence orders two steps and is not counted.
 
 The count per file is held against ``history-comments-baseline.json``:
 
-* a file whose count rises above its entry fails, and a file with no entry
-  starts at 0, so a new file cannot carry one;
-* a file whose count falls passes, with a note to lower the entry --
-  ``--write-baseline`` rewrites every entry from the tree, and is the only way
-  an entry is ever written.
+* a file above its entry fails, and one without an entry starts at 0;
+* a file below it passes with a note; ``--write-baseline`` rewrites every entry
+  from the tree and is the only way one is written.
 
-Scope: ``backend/app``, ``backend/tests``, ``frontend/src`` and
-``frontend/tests``, tracked files only. ``--tree backend`` or ``--tree
-frontend`` checks one side (``make lint`` and ``make check-frontend`` each run
-their own); the baseline holds both.
+Scope: tracked files of ``backend/app``, ``backend/tests``, ``frontend/src`` and
+``frontend/tests``. ``--tree backend`` or ``--tree frontend`` checks one side
+(``make lint`` and ``make check-frontend`` each run their own); the baseline
+holds both.
 
 Standard library only: it runs on the host, where ``make lint`` lives.
 
@@ -62,11 +53,8 @@ _EXTENSIONS = {
 }
 _GENERATED = ('frontend/src/types/api-generated.ts', 'frontend/src/types/api-routes.ts')
 
-# "used to" is a narration only as the verb of a subject ("the rule used to
-# turn ..."). After a form of "be" or "get" it is the participle ("is used to
-# build the key", "gets used to read it") and describes the present; the
-# adverbs of "is also used to" may sit between the two. Anything else -- "there
-# used to be", "it also used to close" -- narrates.
+# "used to" narrates except after a form of "be" or "get" ("is used to build the
+# key"), adverbs between allowed ("is also used to"); "there used to be" counts.
 _PARTICIPLE_AFTER = {
     'is', 'are', 'am', 'be', 'was', 'were', 'been', 'being', 'get', 'gets', 'got',
     'getting', "isn't", "aren't", "wasn't", "weren't",

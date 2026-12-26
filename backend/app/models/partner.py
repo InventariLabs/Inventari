@@ -23,10 +23,10 @@ if TYPE_CHECKING:
 
 
 class Partner(Base):
-    """
-    Core entity representing a business partner (supplier, customer, etc.).
-    Partners are owned by an organisation but are not module-specific —
-    they can be referenced by Items, Equipment, Orders, etc.
+    """A business partner (supplier, customer, etc.).
+
+    Owned by an organization but not by a module: items, equipment and orders all
+    reference it.
     """
 
     __tablename__ = 'partners'
@@ -34,7 +34,6 @@ class Partner(Base):
         UniqueConstraint(
             'organization_id', 'name', 'type', name='uq_partner_org_name_type'
         ),
-        # Partial unique index: (organization_id, code) WHERE code IS NOT NULL
         Index(
             'uq_partner_org_code',
             'organization_id',

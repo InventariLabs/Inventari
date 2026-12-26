@@ -1,12 +1,10 @@
 """Pydantic shapes owned by the nutrition module.
 
-``NutritionFacts`` lives here, apart from the generic label reader's model in
-``vision/schemas.py``, so the reader carries no food vertical's vocabulary: an
-equipment nameplate does not come back with six empty grams-per-100g.
+``NutritionFacts`` lives here, not in ``vision/schemas.py``, so the generic label reader
+carries no food vocabulary.
 
 The field descriptions are the prompt: Core renders them into the request
-(:func:`app.core.llm.structured_extraction.build_shape_prompt`), so the
-vocabulary lives beside the field it fills and cannot drift away from it.
+(:func:`app.core.llm.structured_extraction.build_shape_prompt`).
 """
 
 from __future__ import annotations

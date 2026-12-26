@@ -56,8 +56,7 @@ def _register_module_cli_plugins():
                     help=f'Commands for {module.metadata.display_name} module',
                 )
     except Exception:  # noqa: BLE001 — discovery may fail without a DB; core commands still work
-        # Module discovery may fail if DB is not available;
-        # core CLI commands should still work.
+        # Without a database discovery may fail; core commands must still work.
         pass
 
 

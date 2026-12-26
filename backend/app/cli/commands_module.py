@@ -23,9 +23,9 @@ module_app = typer.Typer(no_args_is_help=True)
 console = Console()
 logger = get_logger(__name__)
 
-# `en` is validated separately and always required; the other maintained
-# languages follow the module type (see module_validator.is_strict_i18n). A
-# community language is never checked: it falls back to English per key.
+# `en` is always required and checked separately; the other maintained languages
+# depend on the module type (module_validator.is_strict_i18n). Community languages
+# are never checked: they fall back to English per key.
 _OPTIONAL_I18N = tuple(lang for lang in MAINTAINED_LANGUAGES if lang != 'en')
 
 
@@ -56,10 +56,9 @@ def install(
     The module package must contain a module.yaml file and backend/ and/or
     frontend/ subdirectories following the Inventari community module layout.
 
-    Git sources must be pinned with --rev, so that the installed code is a
-    decision rather than a matter of timing. A signed package is verified
-    against the keys in MODULE_SIGNING_PUBLIC_KEYS; an unsigned package
-    installs only with --allow-unsigned.
+    Git sources must be pinned with --rev. A signed package is verified against
+    the keys in MODULE_SIGNING_PUBLIC_KEYS; an unsigned package installs only
+    with --allow-unsigned.
 
     Example:
         python manage.py module install ./inventari-module-warranty-tracker
@@ -85,9 +84,7 @@ def install(
             allow_unsigned=allow_unsigned,
         )
     except ValueError as exc:
-        # A refusal the installer predicted (missing --rev, unreachable
-        # source, unknown revision) is one sentence for the user, not a
-        # stack for a developer. The traceback stays for the unexpected.
+        # A refusal the installer predicted gets one line; others keep the traceback.
         console.print(f'[red]✗ {exc}[/]')
         raise typer.Exit(1) from exc
 
@@ -162,8 +159,7 @@ def upgrade(
 
     Replaces the module's files, runs its migrations and leaves the data
     alone — the tables the module owns keep every row. This is the route
-    from one version to the next: uninstalling first would have taken the
-    data with it.
+    from one version to the next.
 
     The on_upgrade hook runs on the next backend restart, from the new
     version's own code, with the installed version as
@@ -331,13 +327,11 @@ def _validate_module_dir(
             exc_info=exc,
         )
 
-    # As at discovery, a directory is the repository's own only when it IS
-    # the repository's path, never a same-named directory somewhere else.
+    # As at discovery, "the repository's own" means that very path, not a same name.
     repo_dir = REPO_MODULES_ROOT / module_dir.name
     own = repo_dir.exists() and repo_dir.resolve() == module_dir.resolve()
-    # --allow-core spares the scan to the modules this repository ships and
-    # nothing else: a switch that skips it for whatever directory is named
-    # turns the gate an author runs before install into a pass for anything.
+    # --allow-core skips the scan only for modules this repository ships, never for
+    # an arbitrary directory.
     skip_scan = allow_core and own and module_dir.name in REPO_SHIPPED_MODULES
     if allow_core and not skip_scan:
         warnings.append(
@@ -349,31 +343,23 @@ def _validate_module_dir(
     if not skip_scan:
         errors.extend(validate_safety(module_dir, declared_caps))
 
-    # The installer refuses a name the core answers to; saying so here
-    # spares the author a module written around it. As at discovery, the
-    # repository's own directories keep their names.
+    # Report a reserved name before the installer refuses it; the repository's own
+    # directories keep theirs.
     if not own:
         refusal = _reserved_name_refusal(module_dir.name)
         if refusal is not None:
             errors.append(refusal)
 
-    # i18n completeness. `validate_i18n` decides from module_type: missing
-    # pl/de/fr/es is an error for core/official and no finding at all for
-    # community, so a community module shipping only en.json passes clean.
+    # Missing pl/de/fr/es is an error for core/official and nothing for community.
     for severity, message in validate_i18n(module_dir):
         (errors if severity == 'error' else warnings).append(message)
 
-    # A symlink ends the scan's walk where it points outside the tree, and a
-    # dangling one points nowhere at all, so "clean" would be a report over a
-    # tree nobody read. Each unread shape is named for what it is instead;
-    # links resolved inside the tree are content the walk already read and
-    # are not reported.
+    # The walk does not follow a symlink out of the tree or through a dangling one,
+    # so name what was not read.
     for skipped in skipped_paths(module_dir):
         warnings.append(f'{module_dir.name}: not read (symlink): {skipped}')
 
-    # Usage of a method the register retires is a migration debt with a
-    # deadline, not a refusal: the module works until the removal, and the
-    # report is what tells the author to move (warnings only).
+    # Deprecated methods work until their removal, so they are only warnings.
     warnings.extend(validate_deprecated_core_api(module_dir))
     warnings.extend(validate_manifest_icon(module_dir))
     warnings.extend(validate_permission_actions(module_dir))
@@ -452,11 +438,9 @@ def validate(
             ):
                 admitted.append(module_dir)
 
-        # Last, and once for every module the checks above admitted: it
-        # starts an interpreter, and it is the only check that sees a package
-        # discovery will reject on import. Importing runs the package, so a
-        # module refused above — by the safety scan above all — is never
-        # imported here.
+        # Last: it imports the package, so only modules the checks above admitted
+        # (the safety scan above all) are passed. The only check that sees a package
+        # discovery would reject on import.
         all_errors.extend(validate_importable(admitted))
 
     for warning in all_warnings:
@@ -483,10 +467,7 @@ def _signature_display(entry: ModuleTrackingEntry) -> str:
 def _version_display(version: str | None, entry: ModuleTrackingEntry | None) -> str:
     """The installed version, and what it replaced if it replaced something.
 
-    An installation that was upgraded and one installed fresh at the same
-    version hold different data — the first has rows from before the bump —
-    and the table showed them identically. ``module upgrade`` records what
-    it came from; this is where somebody reads it.
+    An upgraded installation holds rows from before the bump, unlike a fresh one.
     """
     shown = version or ''
     previous = (entry or {}).get('previous_version')
@@ -494,22 +475,16 @@ def _version_display(version: str | None, entry: ModuleTrackingEntry | None) -> 
 
 
 def _displayed_module_type(name: str, module_type: str, tracked: bool) -> str:
-    """Same discriminator as the store card: who stands behind a module is
-    where its code comes from — a tracked module reads as community, and
-    so does an untracked one whose name the repository does not ship
-    (``REPO_SHIPPED_MODULES``); only a shipped name keeps its manifest
-    claim."""
+    """A tracked module, or one whose name the repository does not ship
+    (``REPO_SHIPPED_MODULES``), reads as community, as on the store card; only a
+    shipped name keeps its manifest claim."""
     if tracked or name not in REPO_SHIPPED_MODULES:
         return 'community'
     return module_type
 
 
 def _print_rejected_modules() -> set[str]:
-    """Name the modules discovery rejected, with the reason; return the names.
-
-    A rejected module is not waiting for a restart — the restart is what
-    rejected it — so it is named here, not under "not yet active".
-    """
+    """Name the modules discovery rejected, with the reason; return the names."""
     from app.core.module_registry import module_registry
 
     rejected = sorted(
@@ -611,7 +586,7 @@ def list_modules(json_output: bool = typer.Option(False, '--json')):
 
     rejected_names = _print_rejected_modules()
 
-    # Show community modules that are tracked but not yet loaded (e.g. after install, before restart)
+    # Tracked community modules not loaded yet (installed, not restarted)
     loaded_names = {m.metadata.name for m in modules}
     unloaded = [
         (n, e)
@@ -637,9 +612,8 @@ _HIDDEN_TILE = re.compile(r'launcher:\s*\{[^}]*hidden:\s*true', re.DOTALL)
 def _needs_module_nav(module_ts: str) -> bool:
     """A module with pages of its own, opened from a home-screen tile.
 
-    One that lives in settings declares no routes, and one whose only page is
-    a deep link (printing's label scan) hides its tile: neither has anything
-    to navigate between.
+    A settings module declares no routes and a deep-link page (printing's label scan)
+    hides its tile: neither needs navigation.
     """
     has_pages = 'routes:' in module_ts and not _NO_ROUTES.search(module_ts)
     has_tile = 'launcher:' in module_ts and not _HIDDEN_TILE.search(module_ts)
@@ -689,14 +663,13 @@ def _smoke_frontend_half(
         console.print('  [yellow]![/] frontend module dir (optional) not found')
         return
     check('frontend module.ts exists', (frontend_dir / 'module.ts').exists())
-    # Same rule on the frontend side: en.json required, the rest only for a
-    # core or official module - for a module that reads a namespace of its own.
+    # As on the backend: en.json always, the rest for core and official modules; only
+    # for a module that reads its own namespace.
     if not _reads_own_namespace(frontend_dir, module_name):
         console.print('  frontend i18n: none - it reads no namespace of its own')
     else:
         check('frontend i18n/en.json', (frontend_dir / 'i18n' / 'en.json').exists())
-        # A community module owes English only: a line per language it did
-        # not ship would read as a problem above "validation passed".
+        # A community module owes English only.
         if is_strict_i18n(module_dir):
             for lang in _OPTIONAL_I18N:
                 if not (frontend_dir / 'i18n' / f'{lang}.json').exists():
@@ -746,8 +719,7 @@ def smoke(
         manifest = ModuleManifest.load(module_dir)
         check('manifest.json valid', True)
         check('manifest name matches directory', manifest.name == module_name)
-        # An empty list is a valid declaration (the module imports nothing restricted);
-        # which capabilities may be declared is the manifest's own validation.
+        # An empty list is valid; the manifest validates which may be declared.
         console.print(
             f'  capabilities: {[str(c) for c in manifest.capabilities] or "none"}'
         )
@@ -781,9 +753,8 @@ def smoke(
     safety_errors = validate_safety(module_dir, declared_caps)
     check('AST safety', not safety_errors, '; '.join(safety_errors[:3]))
 
-    # One source of truth for i18n completeness (module_validator.validate_i18n):
-    # a flat maintained-language list would fail community modules for
-    # missing pl/de/fr/es/pt, which is an error only for core and official ones.
+    # validate_i18n decides completeness: only core and official modules owe more
+    # than English.
     i18n_findings = validate_i18n(module_dir)
     if not i18n_findings:
         check('i18n complete', True)

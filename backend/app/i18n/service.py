@@ -1,7 +1,4 @@
-"""i18n service for handling translations in the application.
-
-Provides functions to get translated error messages and handle language detection.
-"""
+"""Translated error messages and language detection."""
 
 import functools
 import json
@@ -44,8 +41,7 @@ def _fill(msg: str, params: dict) -> str:
         return msg
 
 
-# Cache for module translations
-# Structure: {module_name: {lang: {key: value}}}
+# {module_name: {lang: {key: value}}}
 _MODULE_TRANSLATIONS: dict[str, dict[str, dict[str, str]]] = {}
 
 
@@ -89,15 +85,13 @@ def find_module_message(
         lang = get_current_lang()
 
     module_data = _MODULE_TRANSLATIONS.get(module_name, {})
-    # English is the one catalog a module must ship, so it answers for a
-    # language the module has no file for and for a key that language lacks.
+    # A module must ship English, so it covers a missing language or key.
     lang_data = module_data.get(lang, {})
     if key not in lang_data:
         lang_data = module_data.get('en', {})
     return lang_data.get(key)
 
 
-# Default language from environment variable, fallback to 'en'
 @functools.cache
 def get_default_language() -> Language:
     """Get default language from environment or return 'en'."""
@@ -108,19 +102,10 @@ def get_default_language() -> Language:
 
 
 def get_language_from_accept_header(accept_language: str | None = None) -> Language:
-    """Extract language from Accept-Language header.
-
-    Args:
-        accept_language: The Accept-Language header value (e.g., "en-US,en;q=0.9,pl;q=0.8")
-
-    Returns:
-        Language code from SUPPORTED_LANGUAGES
-    """
+    """The SUPPORTED_LANGUAGES code an Accept-Language header asks for, else the default."""
     if not accept_language:
         return get_default_language()
 
-    # Parse Accept-Language header
-    # Format: "en-US,en;q=0.9,pl;q=0.8"
     languages = []
     for part in accept_language.split(','):
         part = part.strip()
@@ -145,7 +130,6 @@ def get_language_from_accept_header(accept_language: str | None = None) -> Langu
     if not languages:
         return get_default_language()
 
-    # Sort by quality and return the highest priority language
     languages.sort(key=lambda x: x[1], reverse=True)
 
     for lang, _ in languages:
@@ -159,9 +143,7 @@ def get_language_from_accept_header(accept_language: str | None = None) -> Langu
 def _messages_for(lang: Language) -> dict[str, str]:
     """The catalogue *lang* answers from, key by key.
 
-    A maintained language holds every key. A community language holds the
-    keys it has so far; the rest are English, the way the interface falls back
-    per key, so no change has to translate it.
+    A community language holds only some keys; the rest are English.
     """
     if lang in ERRORS:
         return {k: str(v) for k, v in ERRORS[lang].items()}
@@ -171,25 +153,18 @@ def _messages_for(lang: Language) -> dict[str, str]:
 
 
 def get_error_message(key: str, lang: Language | None = None, **kwargs) -> str:
-    """Get translated error message by key.
+    """Get translated error message by key, or the key if it is not found.
 
-    Args:
-        key: The error message key (e.g., "item_not_found")
-        lang: The language code (en or pl). If None, uses default language.
-        **kwargs: Variables for string interpolation.
-
-    Returns:
-        The translated error message, or the key if not found.
+    ``lang=None`` means the default language, not the request's. *kwargs* are
+    interpolated.
     """
     if lang is None:
         lang = get_default_language()
 
     messages = _messages_for(lang)
     if key not in messages:
-        # The fallback answers with the key, so the key reaches the reader as
-        # an identifier; this warning is the only record a new key with no
-        # catalogue row ever leaves. Every lookup naming a hole is a bug
-        # upstream, not a translation miss here.
+        # The reader sees the bare key; this warning is the only record of the
+        # missing catalogue row.
         logger.warning('Error message key missing from the catalogue: %s', key)
     msg = messages.get(key, key)
     return _fill(msg, kwargs) if kwargs else msg
@@ -206,13 +181,10 @@ def get_plural_error_message(
 ) -> str:
     """Get a translated error message whose counted noun agrees with *count*.
 
-    The catalogue may carry ``<key>_<category>`` rows, where the category is
-    the CLDR plural category for *count* in *lang* — ``_one`` for 1, ``_few``
-    for 2–4 in Polish, the base key for every category a language carries no
-    row for. A language whose counted noun does not inflect therefore keeps a
-    single sentence. *count* only picks the row; the sentence interpolates
-    *kwargs* as usual; *key* and *count* are positional-only, so a sentence may
-    carry a ``{count}`` placeholder of its own.
+    ``<key>_<category>`` rows hold CLDR plural forms (``_one``, ``_few``); the base
+    key covers any category without one. *count* only picks the row: the sentence
+    interpolates *kwargs*, and *key* and *count* are positional-only, so it may
+    have its own ``{count}``.
     """
     if lang is None:
         lang = get_default_language()
@@ -222,42 +194,27 @@ def get_plural_error_message(
     return get_error_message(resolved, lang, **kwargs)
 
 
-# Dependency for extracting language from header
 async def get_lang_from_header(
     accept_language: Annotated[str | None, Header(alias='Accept-Language')] = None,
 ) -> Language:
-    """Dependency to extract language from Accept-Language header.
-
-    Usage:
-        @router.get("/items/{item_id}")
-        async def get_item(
-            item_id: UUID,
-            lang: Language = Depends(get_lang_from_header),
-            db: AsyncSession = Depends(get_async_db)
-        ):
-            ...
-    """
+    """Dependency to extract language from Accept-Language header."""
     return get_language_from_accept_header(accept_language)
 
 
-# Context variable for storing current language (for use in exception handlers)
 _current_lang: ContextVar[Language | None] = ContextVar('current_lang', default=None)
 
 
 def set_current_lang(lang: Language) -> None:
-    """Set the current language context variable."""
     _current_lang.set(lang)
 
 
 def get_current_lang() -> Language:
-    """Get the current language context variable."""
+    """The language set for this context, else the default."""
     return _current_lang.get() or get_default_language()
 
 
-#: Languages that write the decimal mark as a comma. Read from CLDR through
-#: Babel rather than kept as a second hand list: the separator is a property
-#: of the language, so a new one arrives with the right answer instead of with
-#: whatever a contributor remembered to type.
+#: Languages that write the decimal mark as a comma, read from CLDR so a new
+#: language needs no hand list.
 _COMMA_DECIMAL_LANGUAGES = frozenset(
     language for language in SUPPORTED_LANGUAGES if get_decimal_symbol(language) == ','
 )
@@ -269,14 +226,11 @@ def writes_decimal_comma(lang: str) -> bool:
 
 
 def stated_quantity(quantity: Decimal, lang: Language | None = None) -> str:
-    """The quantity as a refusal states it, whatever scale it arrived on.
+    """The quantity as a refusal states it, matching the screen's numbers.
 
-    A refusal is read beside the screen's own numbers, so it uses the same
-    shape: trailing zeros the store kept are dropped (``2.000`` is "2"), a
-    whole number stays out of scientific notation (``1E+1`` is a number no
-    reader typed), and the decimal separator follows the reader — a reader of
-    pl/de/fr/es gets "2,5", not the store's dot. Callers interpolate the
-    result into a translated sentence, never the raw ``Decimal``.
+    Trailing zeros are dropped (``2.000`` is "2"), a whole number is never in
+    scientific notation (``1E+1``), and the decimal mark follows the language.
+    Interpolate this into sentences, never the raw ``Decimal``.
     """
     if lang is None:
         lang = get_current_lang()
@@ -289,12 +243,8 @@ def stated_quantity(quantity: Decimal, lang: Language | None = None) -> str:
 def get_unit_label(symbol: str, lang: Language | None = None) -> str:
     """The unit's label in *lang* — a piece is "szt." in a Polish session.
 
-    A refusal that says "the unit 'pcs'" names the unit by a code the reader
-    never saw; the screen called it "szt.". The catalogue is the frontend's
-    own ``units.*`` labels (see :mod:`app.i18n._units`), and a symbol it does
-    not carry — an organization's own unit — is returned unchanged: the
-    symbol is unfamiliar, but it is what the data says, which beats inventing
-    a word for it.
+    Mirrors the frontend's ``units.*`` (:mod:`app.i18n._units`); an unknown symbol,
+    such as an organization's own unit, is returned unchanged.
     """
     if lang is None:
         lang = get_current_lang()
@@ -308,8 +258,7 @@ def get_unit_label(symbol: str, lang: Language | None = None) -> str:
 def get_partner_type_label(partner_type: str, lang: Language | None = None) -> str:
     """The partner type in *lang* — ``SUPPLIER`` is "Dostawca" in a Polish session.
 
-    A refusal that says "type SUPPLIER" names the stored value, not the word the
-    reader picked. A value the catalogue does not carry is returned unchanged.
+    An unknown value is returned unchanged.
     """
     if lang is None:
         lang = get_current_lang()
@@ -318,14 +267,9 @@ def get_partner_type_label(partner_type: str, lang: Language | None = None) -> s
 
 
 def get_shopping_label(key: str, lang: Language | None = None) -> str:
-    """Get translated shopping label by key.
+    """Get translated shopping label by key, or the key if it is not found.
 
-    Args:
-        key: The label key (e.g., "default_name_template", "month_1")
-        lang: The language code (en or pl). If None, uses current context language.
-
-    Returns:
-        The translated label, or the key if not found.
+    ``lang=None`` means the current context language.
     """
     if lang is None:
         lang = get_current_lang()

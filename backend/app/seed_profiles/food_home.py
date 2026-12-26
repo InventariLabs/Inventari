@@ -1,16 +1,7 @@
 """
-Food & Home seed profile.
-
-Contains:
-  - Food-oriented storage types: FREEZER, FRIDGE, PANTRY, MEDICINE_CABINET
-  - Food product categories (frozen, fridge, pantry) with context_tag set
-  - Kitchen units of measure (cup, tablespoon, teaspoon, pint, quart, gallon,
-    fluid ounce, pinch, clove, cube, sheet)
-  - One universal "Other" category
-
-This profile should be applied when the user selects the "Food & Home"
-starter pack during onboarding. It is additive: calling seed_base_all()
-first is recommended but not required (seed_food_home handles it).
+Food & Home seed profile: food storage types, food categories and kitchen units,
+applied for the "Food & Home" starter pack. Additive; ``seed_food_home`` runs the
+base seed itself.
 """
 
 from uuid import UUID
@@ -37,13 +28,9 @@ def seed_food_home(
 ) -> None:
     """Apply the full Food & Home profile: base + food storage types + food categories.
 
-       ``organization_id`` owns the seeded categories and storage types alike —
-    a profile is chosen by one tenant. Units of measure stay
-       installation-wide; they have no owner column. The kitchen measures
-    (cup, tablespoon, teaspoon, pint, quart, gallon, fluid ounce) and the
-    household measures whose amount depends on the ingredient (pinch, clove,
-    cube, sheet) come in here, not with the neutral base — a workspace in the
-    neutral mode has no use for them.
+    ``organization_id`` owns the categories and storage types; units are
+    installation-wide. Kitchen and household measures are added here, not by the
+    neutral base.
     """
     seed_base_all(
         db,

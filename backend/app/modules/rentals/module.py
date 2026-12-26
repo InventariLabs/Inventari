@@ -18,8 +18,8 @@ async def _run_reminder_pass(context: ModuleContext) -> None:
 def _start_reminder_worker(context: ModuleContext) -> None:
     """Declare the module's events and register its scheduled pass.
 
-    The scheduler is process-wide, so the pass opens a session of the module's
-    own through the module context and iterates the organizations itself.
+    The scheduler is process-wide, so the pass opens its own session and iterates the
+    organizations itself.
     """
     register_event_payloads()
     core_api.scheduler.register_task(

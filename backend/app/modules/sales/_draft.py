@@ -1,7 +1,7 @@
 """A reading turned into an order to check: the customer and the products it names.
 
-Nothing is written. A name that does not point at exactly one customer or product is
-left unmatched, for the person to choose.
+Nothing is written. A name that does not match exactly one customer or product stays
+unmatched, for the person to choose.
 """
 
 from __future__ import annotations

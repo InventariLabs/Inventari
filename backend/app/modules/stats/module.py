@@ -2,13 +2,9 @@ from app.core.define_module import define_module
 
 from .router import router
 
-# Analytics (rotation, forecasts, purchase patterns) is a per-profile
-# feature. It needs months of transaction history to say anything — a home
-# pantry gets noise out of it, so `food_home` presets this to False and the
-# business profile keeps it on. Mirrors the `recipes.enable_cost_calculation`
-# toggle. `show_inventory_value` is the same gate on the always-visible
-# overview: the total value is a business metric read off a cost ledger a
-# home pantry does not keep, so `food_home` presets that off too.
+# Per-profile features, both off in `food_home`: analytics need months of transaction
+# history to say anything, and the total value is read off a cost ledger a home pantry
+# does not keep.
 _SETTINGS_SCHEMA = {
     'type': 'object',
     'properties': {

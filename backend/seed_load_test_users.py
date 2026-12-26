@@ -41,10 +41,9 @@ from app.models.organization import Organization
 from app.models.user import User
 from app.services.auth_service import get_password_hash
 
-# Standalone seeders bypass app.main startup, so module models — which core
-# models reference via SQLAlchemy relationships — are never imported. Discover
-# modules now so the mapper can resolve every relationship before the first query
-# (otherwise the first query raises a mapper-configuration error).
+# Standalone seeders never run app.main startup: without discovery the module
+# models core relationships refer to are unknown and the first query fails with a
+# mapper-configuration error.
 module_registry.discover_modules()
 
 DEFAULT_COUNT = 100
@@ -74,11 +73,9 @@ def clean_k6_users(db, prefix: str, info=print):
             if org and org.name.startswith('LoadTest Org'):
                 orgs[org.id] = org
 
-    # users.organization_id and organizations.created_by reference each other,
-    # so the ORM cannot order deleting both in one flush — it aborts with
-    # "Circular dependency detected". Clear the users' side first, then delete
-    # the organizations, then the users: an organization must go before the
-    # user its created_by still points at.
+    # users.organization_id and organizations.created_by reference each other, so
+    # one flush fails with "Circular dependency detected": clear the users' side,
+    # delete the organizations, then the users created_by points at.
     for user in users:
         user.organization_id = None
     db.flush()

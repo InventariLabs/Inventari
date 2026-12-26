@@ -1,17 +1,9 @@
 #!/usr/bin/env python3
 """Run the backend suite and report where its time actually goes.
 
-Why this exists: a timing claim about this suite is worthless without the
-conditions it was measured under. The review that produced this script found
-two published numbers off by 4x and 2.2x — "the seed replay costs 216 ms a
-test" (it costs ~55 ms) and "the arch-lint test takes 15.15 s" (6.84 s) —
-and neither was wrong about the method. Both were measured on a 24-core host
-at a load average of 25-53, and neither said so.
-A reader had no way to tell those numbers from honest ones.
-
-So the report always carries the machine with it: load average before and
-after, CPU count, worker count, and whatever note the caller passes. A run
-taken on a loaded host is still useful — it just has to admit what it is.
+A timing claim about this suite is worthless without its conditions: the same
+method on a loaded 24-core host gave numbers off by 2x to 4x. So the report
+carries load average before and after, CPU count, worker count and your note.
 
 Usage (inside the backend container, via `make test-profile`):
 
@@ -19,9 +11,8 @@ Usage (inside the backend container, via `make test-profile`):
     uv run python scripts/profile_suite.py --workers 8 -- tests/integration -k storage
     uv run python scripts/profile_suite.py --compare a.json b.json
 
-The comparison mode answers the question the instrument exists for: are two
-runs on this machine close enough that a difference between them means
-anything? It prints the per-phase drift and says so outright.
+The comparison mode prints the per-phase drift and says whether two runs on this
+machine are close enough for a difference between them to mean anything.
 """
 
 from __future__ import annotations
@@ -37,20 +28,16 @@ from collections import defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
 
-# `<seconds>s <phase> <nodeid>` — pytest's own duration report. The phase is
-# what makes it interesting: setup is fixtures, call is the assertion the test
-# was written for, teardown is the cleanup. A suite whose setup dwarfs its
-# calls is paying for its fixture model, not for its assertions.
+# `<seconds>s <phase> <nodeid>`, pytest's duration report: setup is fixtures,
+# call the test itself, teardown cleanup.
 _DURATION = re.compile(r'^\s*([\d.]+)s\s+(setup|call|teardown)\s+(\S+)')
 _PHASES = ('setup', 'call', 'teardown')
 
-# Twelve, not ``auto``, for the reason every other suite run here uses twelve:
-# the containers have no CPU limit, so ``auto`` takes every core of the host,
-# and a profile taken that way measures the profiler's own contention.
+# Not ``auto``: the containers have no CPU limit, so it takes every host core and
+# the profile measures its own contention.
 _DEFAULT_WORKERS = 12
 
-# Where reports land. Gitignored: they are measurements of one machine at one
-# moment, not source.
+# Gitignored: measurements of one machine at one moment.
 _REPORT_DIR = Path(__file__).resolve().parent.parent / '.pytest-profile'
 
 
@@ -66,13 +53,9 @@ def _loadavg() -> tuple[float, float, float]:
 def _run_pytest(extra: list[str], workers: int) -> tuple[str, float, int]:
     """Run the suite with every duration reported, and hand back its output.
 
-    ``-vv`` matters: without it pytest hides every measurement under 5 ms,
-    and those are exactly the pure-unit tests whose share of the suite the
-    report is trying to state.
+    ``-vv`` is needed, or pytest hides durations under 5 ms, the pure-unit tests.
     """
-    # No ``-q`` here: pytest sums verbosity flags, so ``-q -vv`` lands on 1 and
-    # the sub-5ms measurements stay hidden — which is precisely the pure-unit
-    # half of the suite this report has to account for.
+    # No ``-q``: pytest sums verbosity flags, so ``-q -vv`` lands on 1.
     cmd = ['python', '-m', 'pytest', '-n', str(workers), '-vv', '--durations=0', *extra]
     started = time.perf_counter()
     proc = subprocess.run(cmd, capture_output=True, text=True)
@@ -125,10 +108,8 @@ def _aggregate(output: str) -> dict:
 
 
 def _outcome(output: str) -> str:
-    """The summary line, which is the only thing that says the run happened.
-
-    An interrupted run can still exit 0 through a pipe, so the report quotes
-    the line pytest wrote rather than trusting a status.
+    """The summary line, the only proof the run happened: an interrupted run can
+    exit 0 through a pipe.
     """
     for line in reversed(output.splitlines()):
         if ' passed' in line or ' failed' in line or ' error' in line:
@@ -183,11 +164,8 @@ def _render(report: dict) -> str:
 
 
 def _compare(first: Path, second: Path) -> int:
-    """Say whether two runs on this machine are close enough to compare.
-
-    The threshold is the acceptance criterion this instrument was written
-    for: two consecutive runs must agree on the setup share within five
-    percentage points, or the machine is too noisy to measure on right now.
+    """Say whether two runs on this machine are close enough to compare: their
+    setup share must agree within five percentage points.
     """
     a, b = json.loads(first.read_text()), json.loads(second.read_text())
     print(f'{"phase":10} {first.name:>14} {second.name:>14}   drift')
@@ -236,8 +214,7 @@ def main() -> int:
     load_after = _loadavg()
 
     report = _aggregate(output)
-    # What the workers could have spent, so it follows the workers the run
-    # actually had — not the host's cores, which the run was told to leave.
+    # Follows the workers the run had, not the host's cores.
     worker_seconds = round(wall * args.workers, 1)
     report.update(
         {

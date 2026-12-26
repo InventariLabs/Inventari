@@ -824,7 +824,7 @@
     "load_failed_desc": "O servidor não respondeu ao pedido desta atestação.",
     "cancel": "Cancelar",
     "noEmailWarning": "Esta organização não envia e-mails, então ninguém receberá a solicitação. Depois de iniciar, copie o link de cada pessoa na página da atestação e entregue-o.",
-    "emptyDescription": "Uma atestação pede a quem está com um equipamento que confirme, em uma página compartilhada, que ainda está com ele — com prazo e um lembrete a caminho. Comece por Nova atestação, acima: ela cria um rascunho e, ao iniciá-la, o responsável recebe um link para confirmar ou informar um problema — entregue pessoalmente quando não há e-mail.",
+    "emptyDescription": "Uma atestação pede a quem está com um equipamento que confirme, em uma página compartilhada, que ainda está com ele — com prazo e um lembrete a caminho. Comece por “{{action}}”, acima: ela cria um rascunho e, ao iniciá-la, o responsável recebe um link para confirmar ou informar um problema — entregue pessoalmente quando não há e-mail.",
     "emptyDescriptionViewer": "Uma atestação pede a quem está com um equipamento que confirme, em uma página compartilhada, que ainda está com ele — com prazo e um lembrete a caminho. Iniciar uma é reservado a contas com direito de edição nesta página; o responsável então recebe um link para confirmar ou informar um problema.",
     "reminders": {
       "sent_one": "{{count}} lembrete enviado",

@@ -1,8 +1,8 @@
 """Base prices, price lists, one customer's prices and the terms a customer has.
 
-A first save has no version to send yet and is a plain insert, so two first saves of the same
-key do not overwrite each other: the second hits the unique key and is answered 409. A later
-save names the version it read and is refused with 409 when the record has moved on.
+A first save has no version to send and is a plain insert, so the second of two first
+saves of one key hits the unique key and answers 409. A later save names the version it
+read and is refused with 409 when the record has moved on.
 """
 
 from __future__ import annotations
@@ -282,7 +282,7 @@ async def save_terms(
     sent: Mapping[str, object],
     version: int | None,
 ) -> SalesCustomerTerms:
-    """The first save of a customer's terms inserts; a later one names the version it read."""
+    """Insert a customer's first terms; a later save names the version it read."""
 
     if await core_api.partners.get_async(db, org_id, partner_id) is None:
         raise EntityNotFoundError('partner')
@@ -328,12 +328,12 @@ async def price_table(
     offset: int,
     limit: int,
 ) -> tuple[list[PriceLine], int]:
-    """One page of products with the price the chosen scope gives each, and where it comes from.
+    """One page of products with the price the chosen scope gives each, and its source.
 
-    ``scope`` is ``base``, ``list`` (``scope_id`` the list) or ``customer`` (the partner).
-    Cost and margin appear only for a reader with the margin permission, and a product whose
-    cost is unknown says so instead of showing a margin. Returns the page and how many
-    products match: prices are resolved for the page only, since resolving one costs queries.
+    ``scope`` is ``base``, ``list`` (``scope_id`` the list) or ``customer`` (the
+    partner). Cost and margin appear only for a reader with the margin permission; an
+    unknown cost says so instead of showing a margin. Returns the page and how many
+    products match; prices are resolved for the page only, since each costs queries.
     """
 
     total = await core_api.product_templates.count_for_org_async(db, org_id)
