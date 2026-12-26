@@ -292,6 +292,26 @@ describe("InfoTab — the picture and the label", () => {
   });
 });
 
+describe("InfoTab — the page's own cards", () => {
+  it.each([
+    ["a wide screen", () => {}],
+    ["a phone", () => mockPhoneViewport()],
+  ])("closes the tab with them on %s", (_where, narrow) => {
+    narrow();
+    render(
+      <InfoTab item={makeItem()}>
+        <p>Attachments</p>
+      </InfoTab>,
+    );
+
+    expect(
+      screen
+        .getByRole("heading", { name: /^Purchase/ })
+        .compareDocumentPosition(screen.getByText("Attachments")),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+});
+
 describe("InfoTab — on a phone", () => {
   it("folds the fields nobody filled in behind one line", async () => {
     mockPhoneViewport();

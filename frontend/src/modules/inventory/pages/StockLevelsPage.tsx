@@ -33,6 +33,7 @@ import { useReturnTarget } from "@/hooks/useReturnTarget";
 import { getStorageLocationPath, type LocationPathNode } from "@/utils/helpers";
 import { isIdentifierRejection } from "@/lib/errors";
 import { useStockQuants } from "../hooks/useStockQuants";
+import { ModuleRecordsNotice } from "../components/stock/ModuleRecordsNotice";
 import { StockQuantsTable } from "../components/stock/StockQuantsTable";
 import { StockQuantCards } from "../components/stock/StockQuantCards";
 
@@ -331,6 +332,7 @@ export default function StockLevelsPage() {
         />
       ) : (
         <>
+          <ModuleRecordsNotice />
           <TableOrCards
             table={<StockQuantsTable rows={rows} />}
             cards={<StockQuantCards rows={rows} />}

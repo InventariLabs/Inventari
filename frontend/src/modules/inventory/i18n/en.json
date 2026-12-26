@@ -198,6 +198,7 @@
     "expires": "Expires {{date}}",
     "expiresEarliest": "Earliest expiry {{date}}, not for the whole quantity",
     "loadFailed": "Could not load the stock levels.",
+    "moduleRecords": "This list also shows what belongs to modules, such as equipment. Products and Locations leave it out, because showing it there is turned off.",
     "invalidFilter": {
       "title": "The product filter is not valid",
       "description": "The link names a product that does not exist, so no stock can be shown. Clear the filter to see the whole list.",

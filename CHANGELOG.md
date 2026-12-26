@@ -43,6 +43,183 @@ under each release's tag:
 - In Sales, goods made to order are recorded as made and handed over in one step.
 - A product import says which quantities it will overwrite before it writes them,
   and the history names the file they came from.
+- From a tablet up, the warehouse list **To do** lines up. Its rows stand in one
+  frame with thin lines between them, everyone's name starts at the same place,
+  and the step buttons share one width and are outlined. The person is chosen
+  by pressing the name, which no longer has a frame or a label, and a draft's
+  **Discard** stands where other rows name the person. An own task is ticked
+  done with a round mark, so it is not mistaken for the box that selects a
+  dispatch, and the bar for selected dispatches is inside the list. Where the
+  window is too narrow for both, the day's activity moves below the list.
+- A product opens the same way from the product list, from a place's contents
+  and after a scan: as a card with its quantity, place, batch and date and its
+  actions in words. The rows carry no action buttons any more. On a wide
+  computer screen the card stays docked at the right and the list beside it
+  stays usable: a click on another row swaps the card, and Escape or the close
+  button closes it. On a narrower screen it opens as a sheet, and on a phone as
+  a sheet from the bottom, with removing and adding first, then moving, the
+  stock alert, editing, the product's page and deleting. A scanned product's
+  barcode still lists every place it stands in and takes a new delivery there; a
+  tap on one of them now opens its card over the list. In the list the codes
+  are one quiet line under the name, and the name is a link, so a middle or
+  Ctrl click opens the product's page in a new tab. Removing from a place's
+  contents asks for the amount and the reason, and deleting from there takes
+  the permission to delete products. The product's page offers the stock alert
+  on a computer too. For a module: `DockedPanel` in `@/module-sdk` docks such
+  a card beside its own list.
+- On a phone, the start screens of the warehouse, Sales and Rentals look alike.
+  The four warehouse actions are lower tiles, and the work is one list: what a
+  task is, its date, number and line count, and one button that says the step.
+  Discarding a draft and giving a task back are behind the row's three dots, a
+  short place name opens to its whole path on a tap, and a link above the list
+  appears while something waits for approval. Sales and Rentals show their
+  counts in one strip, a late count red only above zero, and keep **New**
+  beside the title with their other actions behind the three dots. Sales lists
+  what is to do as rows that open the order, and Rentals draws only the
+  sections that have something in them. The execution summary of a document is
+  a strip too. Wider screens keep their layout.
+- `POST /sales/orders` with `"delivery_address": null` saves the order without
+  an address. Leaving the key out takes the customer's address.
+- On a phone, an asset, a production recipe and a production batch read as rows
+  instead of a card per field and per ingredient. An asset folds its empty
+  fields behind one line and keeps purchase, warranty and value in one frame;
+  what you unfold stays open when you come back from editing. A recipe lists
+  each ingredient in less than half the height, and a tap on one opens its edit
+  and remove. Its **Cost** tab shows unit cost and price side by side with the
+  fixed costs and ingredients as rows, **Label** puts each subject in a frame,
+  and **History** lists each run as a row that opens it. A batch is titled by
+  its number, shows its cost and date side by side and lists what went into it
+  right below; the ready part, stock changes, photos, notes and the produced
+  item are one row each. Wider screens look as before.
+- On a phone, a product, a stock batch, a partner, a rental booking, a sales
+  order, a kitchen recipe and a shopping list read as rows too. The figures
+  that matter stand side by side at the top: stock and value, the two dates of
+  a booking, what an order costs and what is owed. Empty fields fold behind one
+  line. An ingredient, an order line or an invoice is a row, and a tap opens
+  its buttons; what a line still waits for stays in sight. On a return you tick
+  a unit, and a tap on it sets its condition and note. An order's history is
+  one row that opens. Wider screens look as before.
+- On a phone, Order link moves between **Links** and **Settings** from the bar
+  at the bottom, as other modules do, instead of a row of links above each
+  page. The Rentals bar also holds **Kits**, which stood under **More**.
+- On a phone, a row of tabs stays on one line. Where it does not fit, as on
+  stock movements, the warehouse history and settings, and the document types
+  of the register, it scrolls sideways with an arrow at the cut end. Those rows
+  used to break onto several lines.
+- On a phone, a settings screen names itself once, in the section picker under
+  the top bar, instead of in the picker and again below it.
+- CSV files you download for a spreadsheet open in columns where the interface
+  language writes a decimal comma, such as German or Polish: semicolons between
+  columns, a comma in numbers, and accented letters that read right. That is the
+  document register and document list exports, the sales report, the stock take
+  report, the audit log, the ingredient values and the equipment import
+  template. In English they are written as before, and the invoice record's CSV,
+  which a program reads, is the same in every language. A script that reads one
+  of the others and sends such a language in `Accept-Language`, or none where
+  `DEFAULT_LANGUAGE` is such a language, gets the new form. For a module:
+  `rows_to_csv(..., for_reader=True)` writes it; without the argument nothing
+  changes.
+- `manage.py user create-admin` without `--lang` no longer pins a new account
+  to English: while `DEFAULT_LANGUAGE` is `en`, the account takes the language
+  of the browser that first signs in. `--lang en` keeps English, and any other
+  `DEFAULT_LANGUAGE` is given to the account as before. Until that sign-in,
+  `preferred_language` in the API's answers about the account is `null`.
+- The other modules' screens follow the same order on a phone. A header is one
+  row, with a three-dots menu and, on a list, the button that adds one. On a
+  single record the step that is due stands in a bar at the bottom of the
+  screen: **Confirm** or **Hand over** on a sales order, **Finish batch** on a
+  production run, **Check out** or **Check in** on a piece of equipment,
+  **Add 1** and **Remove 1** on a product, **Confirm** or **Receive delivery**
+  on a purchase order, **Cook step by step** on a recipe. No action is gone:
+  what is not in the bar is in the menu. Wider screens look as before.
+- The buttons of the warehouse's screens have one order on a phone. A
+  document's header is one row: its number, its status and a three-dots menu.
+  The step that is due stands in a bar at the bottom of the screen, such as
+  **Complete the issue** beside **Pack** once everything is picked, and it
+  changes as the document moves on; a finished document has no bar, and the
+  module's navigation stays there. The other actions are in the menu, and
+  cancelling or deleting is last, in red. The lines come right after the
+  details, and packing, notes and the status history after them. On the
+  document list, the templates and the put-away rules the button that adds one
+  stays beside the title. Wider screens keep their buttons. For a module:
+  `PageActions` and `ActionBar` in `@/module-sdk` give its screens the same
+  header and bar, and `actions` still takes any element.
+- **Occupancy** in the warehouse shows one level at a time on a phone. It
+  starts with the top-level locations; tap one to see the locations inside it
+  and what stands directly on it, and tap a shelf for its products and its
+  limits. The link above the name and the phone's back button both go one
+  level up, and a reload stays where you were. A search or a filter lists the
+  matching shelves of the whole warehouse, each with its path. Wider screens
+  keep the tree and the map. A shelf without any limit no longer says that a
+  part of it is not counted. For a module: a page's header takes `parent`, a
+  link naming the screen one level up.
+- On a phone, counting stock, sales prices, the meal plan and the reorder rules
+  are rows, and only the one you tap opens.
+  - Counting shows progress in one line and the search beside the camera. Only
+    the product being counted has its field open; **Save** opens the next
+    uncounted one with the cursor in its field, and a difference is visible on
+    the row. The place filter, adding a product and cancelling are in the `⋯`
+    menu, finishing is the button at the bottom. An amount that was not saved
+    is still there when the browser reloads the page. **Count a place** lists
+    its places the same way.
+  - Prices have the price field at the end of each product's row. Tax and where
+    the price comes from open with a tap on the name, a refused price says why
+    on its row, and the line above the rows names the price list shown. The
+    place orders ship from is in the `⋯` menu.
+  - The meal plan is a frame per day with a row per meal, and it opens on today.
+    A tap on a dish shows cooking, removing and moving it.
+  - A reorder rule shows its minimum and maximum on the row, and the rest with
+    a tap.
+- On a phone the product list and the document list start higher and show about
+  three times as many records. The header is one row, and every filter and the
+  sorting are in one sheet, opened by the button at the end of the search field,
+  which shows how many filters are on. Records are rows in one frame: a product
+  has its quantity, a document its amount, its status and its menu. A product's
+  code and menu are no longer on its row, and search still finds the code. The
+  note about hidden products is now a short count
+  beside the number of records; tap it for the explanation. On the document
+  list, selecting and opening stock are under the three dots. For a module:
+  `PhoneListTop`, `PhoneList`, `PhoneListRow` and `Switch` in `@/module-sdk`
+  draw its lists the same way.
+- The button that takes stock off has a plain minus, on a phone and on a
+  computer. The minus in a circle read as "not allowed" or "delete".
+- On an iPhone the top bar, the bar at the bottom, sheets and full screens
+  such as the camera and cooking mode keep clear of the status bar, the notch
+  and the home indicator, also when the phone is held sideways.
+- On an iPhone or an iPad, touching a field no longer zooms the page in and
+  leaves it there: the text you type is a little larger on a phone and on a
+  touch screen, while the hint in an empty field keeps its size. You can still
+  zoom with two fingers.
+- A row, a card or a button no longer stays highlighted after a tap on a phone
+  or a tablet. The buttons that a mouse uncovers, such as the one that removes
+  a line, a member or a notification, are always visible on a touch screen.
+- Full screens and tall forms on a phone take the height the browser leaves
+  free, so its address bar no longer covers a form's buttons. Pulling down in
+  an open sheet does not move the page behind it or reload it. The phone's
+  status bar has the colour of the top bar, in the dark theme too, and the
+  keyboard for an amount shows digits. For a module: its fields and its
+  `hover:` classes follow without a change. A control that a hover brings back
+  is hidden with `hoverable:md:opacity-0` instead of `md:opacity-0`, or a
+  tablet never shows it.
+- An attached file opens from its name on an asset's card, by touch and by
+  keyboard. Only a file the browser cannot show, such as a spreadsheet,
+  says **Download**, and the download arrow beside images and PDF files is
+  gone. The files of a production batch, on its page and on its batch
+  record, and a product's file field follow the same rule, and the
+  product's page links the file where it printed its address. Save a PDF or
+  a picture from the tab it opens in. For a module: `AttachmentLink` in
+  `@/module-sdk` is that link.
+- **Download confirmation (PDF)** stands among the buttons at the top of an
+  order's page, and on a phone behind the three dots. It was in the invoice
+  card at the bottom. The same orders offer it as before.
+- An asset's page puts its cards in two columns on a wide screen, so purchase,
+  value and attachments no longer wait far below the fold. A phone and a tablet
+  keep one column.
+- **Stock levels** says when it lists what the product and location lists leave
+  out because it belongs to a module, such as equipment, and links to the
+  setting that decides it.
+- Completing a stock take with nothing on its list asks whether there is really
+  nothing in the location. A count with lines asks what it asked before.
 
 ### Fixed
 
@@ -171,6 +348,10 @@ under each release's tag:
   the browser had asked whether to keep it.
 - A request that names another organization's place, unit, product, category,
   template or AI connection is refused instead of being saved.
+- **Find a source** on an order line no longer ends in a **Promise** button that
+  cannot be pressed when nothing is on its way and no run can be planned. The
+  sheet says what to do next and, where you may buy, orders the missing goods
+  from a supplier.
 
 ### Upgrading from 0.15.0
 

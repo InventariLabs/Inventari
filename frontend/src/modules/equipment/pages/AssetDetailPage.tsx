@@ -293,18 +293,17 @@ export default function AssetDetailPage() {
           ))}
         </TabsList>
         <TabsContent value="info">
-          <div className="space-y-4">
-            <InfoTab
-              item={item}
-              activeAssignment={activeAssignment}
-              onImageChanged={() => {
-                queryClient.invalidateQueries({
-                  queryKey: queryKeys.equipment.assets.detail(item.id),
-                });
-              }}
-            />
+          <InfoTab
+            item={item}
+            activeAssignment={activeAssignment}
+            onImageChanged={() => {
+              queryClient.invalidateQueries({
+                queryKey: queryKeys.equipment.assets.detail(item.id),
+              });
+            }}
+          >
             <AssetAttachmentsSection itemId={item.id} archived={isArchived} />
-          </div>
+          </InfoTab>
         </TabsContent>
         <TabsContent value="timeline">
           <div className="space-y-6">

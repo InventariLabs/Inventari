@@ -120,14 +120,17 @@ export function useCompleteStockTakeFlow(
     // Changes not saved (when the caller did not flush them first) are named
     // here: completing throws them away, and a stock take with "require full
     // count" refuses to close over rows holding a number still in the box.
-    const message = [
-      adjustments > 0
-        ? t("confirm.complete.message", { count: adjustments })
-        : t("confirm.complete.noDifference"),
-      unsavedSentence,
-    ]
-      .filter(Boolean)
-      .join(" ");
+    const outcome = () => {
+      if (adjustments > 0) {
+        return t("confirm.complete.message", { count: adjustments });
+      }
+      // "No counted number differs" would be true of a list nobody wrote on:
+      // an empty one asks whether the place is.
+      return activeLines?.length === 0
+        ? t("confirm.complete.nothingCounted")
+        : t("confirm.complete.noDifference");
+    };
+    const message = [outcome(), unsavedSentence].filter(Boolean).join(" ");
 
     const proceed = await confirm({
       title: t("confirm.complete.title"),

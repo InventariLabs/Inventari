@@ -875,6 +875,59 @@ describe("an order", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("gives a reader the confirmation beside the order's title", async () => {
+    signInWith(["sales:read"]);
+    let asked = 0;
+    server.use(
+      http.get("/api/v1/sales/orders/:id/pdf", () => {
+        asked += 1;
+        return new HttpResponse("%PDF-1.7");
+      }),
+    );
+    const user = renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    const button = await screen.findByRole("button", {
+      name: "Download confirmation (PDF)",
+    });
+    const invoice = screen.getByRole("heading", { name: "Invoice" });
+    expect(invoice.compareDocumentPosition(button)).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
+    );
+    // What changes the order stays away from somebody who may only read.
+    expect(
+      screen.queryByRole("button", { name: "Edit details" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(button);
+    await waitFor(() => expect(asked).toBe(1));
+  });
+
+  it("offers no confirmation PDF for an offer nobody accepted yet", async () => {
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          status: "OFFER",
+          shipping_state: "offer",
+          documents: [],
+          invoice_records: [],
+        }),
+      ),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    await screen.findByRole("button", { name: "Confirm" });
+    expect(
+      screen.queryByRole("button", { name: "Download confirmation (PDF)" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("sends the version it read when it is confirmed", async () => {
     let sent: unknown;
     server.use(

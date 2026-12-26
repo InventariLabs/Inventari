@@ -615,7 +615,8 @@
     "sheetTitle": "Źródło: {{name}}",
     "sourceLabel": "Skąd",
     "newRun": "Zaplanuj nową partię",
-    "none": "Nic nie jest w drodze i nie można zaplanować partii; pozycja dalej czeka na towar.",
+    "none": "Nic nie jest w drodze i nie można zaplanować partii, więc nie ma jeszcze z czego obiecać. Pozycja dalej czeka: wróć tu, gdy towar zostanie zamówiony, albo zarezerwuj go, gdy przyjedzie.",
+    "noneOrder": "Nic nie jest w drodze i nie można zaplanować partii. Zamów brakujący towar u dostawcy: powstanie szkic zamówienia zakupu, a pozycja będzie czekać na jego dostawę.",
     "save": "Obiecaj",
     "order": "Zamów {{quantity}} u dostawcy",
     "orderNamed": "Zamów u dostawcy: {{name}}"

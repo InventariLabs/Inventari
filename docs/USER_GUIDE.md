@@ -754,7 +754,9 @@ the product list is the whole record of your stock, and the **Stock** and
 **Inventory → Stock** shows, for each location and product: **On hand**,
 **Reserved** (held for confirmed outgoing documents, chapter 10) and
 **Available** — what is left for new orders. Filter by location, include
-locations at zero, or search.
+locations at zero, or search. The list also holds what belongs to a module,
+such as equipment; while the product and location lists leave that out (chapter
+2), a line above the list says so.
 
 ### Batches
 
@@ -866,7 +868,8 @@ requires every line refuses to complete over them.
 **Completing.** **Complete stock take** sets each counted line to the number
 you counted, records the reason in its history, and writes every difference
 the count found as one **Adjustment** document in the register (10.1) when the
-Warehouse module is on; lines you did not count are left alone. It refuses when:
+Warehouse module is on; lines you did not count are left alone. With no line on
+the list it asks whether there is really nothing in the location. It refuses when:
 
 - the inventory period is closed (chapter 10),
 - stock changed while you were counting — those lines go back to be counted
@@ -2694,7 +2697,8 @@ it was written with: changing a price list later does not change it.
 the customer. While an order is open, **Edit details** changes its dates,
 address and terms, **Edit** on a line its quantity, price and discount, and
 **Add lines** adds more. A line that has started to ship keeps its price and
-discount.
+discount. Once the order is confirmed, **Download confirmation (PDF)** stands
+among the buttons at the top of its page, and on a phone behind the three dots.
 
 ### 16.3 Confirming holds the goods
 
@@ -2732,7 +2736,8 @@ On a confirmed order the same is done from the line:
 - *Find a source for …*, with the missing quantity, opens a sheet. Under
   **Where it comes from** pick a planned batch or a purchase order, each with
   its date and what is still free on it, or **Plan a new run**. Then press
-  **Promise**.
+  **Promise**. With nothing on its way and no run to plan, the sheet says so
+  and offers to order the goods from a supplier, where you may.
 - *Order … from a supplier* drafts a purchase order for the missing quantity.
   It shows with **Purchase Orders** on, for people who may write purchase
   orders.

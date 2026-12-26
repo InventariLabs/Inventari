@@ -198,6 +198,7 @@
     "expires": "Validade {{date}}",
     "expiresEarliest": "Primeira validade {{date}}, não para toda a quantidade",
     "loadFailed": "Não foi possível carregar os níveis de stock.",
+    "moduleRecords": "Esta lista mostra também o que pertence a módulos, por exemplo os equipamentos. As listas Produtos e Locais deixam isso de fora, porque sua exibição ali está desativada.",
     "invalidFilter": {
       "title": "O filtro de produto não é válido",
       "description": "A ligação indica um produto que não existe, por isso não é possível mostrar stock. Limpe o filtro para ver a lista completa.",

@@ -142,6 +142,7 @@
       "title": "Completar inventario",
       "confirmLabel": "Completar",
       "noDifference": "Ningún número contado difiere del sistema, así que completar el inventario no cambia el stock. Después no podrá editar los artículos contados.",
+      "nothingCounted": "La lista está vacía: no se ha contado ningún producto en esta ubicación. ¿De verdad no hay nada aquí? Complete solo si la ubicación está vacía; después no podrá añadir productos a este inventario.",
       "message_one": "Cerrar este inventario sobrescribe el stock de un producto con el número contado. Después no podrás editar las líneas contadas.",
       "message_other": "Cerrar este inventario sobrescribe el stock de {{count}} productos con los números contados. Después no podrás editar las líneas contadas.",
       "unsaved_one": "Una línea tiene una cantidad, un motivo o una nota sin guardar; se perderá.",

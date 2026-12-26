@@ -1,6 +1,7 @@
 import { keepPreviousData, type QueryClient } from "@tanstack/react-query";
 
 import {
+  downloadBlob,
   prepareImageUpload,
   useAppMutation,
   useModuleQuery,
@@ -192,6 +193,19 @@ export function useAddPromise() {
       data: PromiseRequest;
     }) => salesApi.addPromise(id, lineId, data),
     invalidateSales,
+  );
+}
+
+/** Saves the order's printed confirmation as a file. */
+export function useDownloadConfirmation() {
+  return useAppMutation(
+    async ({ id, number }: { id: string; number: string }) =>
+      downloadBlob(
+        await salesApi.pdf(id),
+        `${number.replaceAll("/", "-")}.pdf`,
+      ),
+    // The order is read, not changed: no list goes stale.
+    () => {},
   );
 }
 

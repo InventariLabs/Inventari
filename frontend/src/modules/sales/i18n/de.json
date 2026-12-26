@@ -607,7 +607,8 @@
     "sheetTitle": "Quelle für {{name}}",
     "sourceLabel": "Woher",
     "newRun": "Neue Charge planen",
-    "none": "Nichts ist unterwegs und keine Charge planbar; die Position wartet weiter auf Ware.",
+    "none": "Nichts ist unterwegs und keine Charge planbar, daher lässt sich noch nichts zusagen. Die Position wartet weiter: Kommen Sie hierher zurück, wenn Ware bestellt ist, oder reservieren Sie sie, sobald sie eintrifft.",
+    "noneOrder": "Nichts ist unterwegs und keine Charge planbar. Bestellen Sie die fehlende Ware beim Lieferanten: Es entsteht ein Bestellentwurf, und die Position wartet auf dessen Lieferung.",
     "save": "Zusagen",
     "order": "{{quantity}} beim Lieferanten bestellen",
     "orderNamed": "Beim Lieferanten bestellen: {{name}}"

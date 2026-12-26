@@ -142,6 +142,7 @@
       "title": "Inventur abschließen",
       "confirmLabel": "Abschließen",
       "noDifference": "Keine gezählte Zahl weicht vom System ab, daher ändert der Abschluss keinen Bestand. Gezählte Positionen lassen sich danach nicht mehr bearbeiten.",
+      "nothingCounted": "Die Liste ist leer: An diesem Lagerort wurde kein Produkt gezählt. Ist hier wirklich nichts? Schließen Sie nur ab, wenn der Lagerort leer ist; danach lassen sich dieser Inventur keine Produkte mehr hinzufügen.",
       "message_one": "Der Abschluss dieser Inventur überschreibt den Bestand eines Produkts mit der gezählten Zahl. Gezählte Positionen lassen sich danach nicht mehr ändern.",
       "message_other": "Der Abschluss dieser Inventur überschreibt den Bestand von {{count}} Produkten mit den gezählten Zahlen. Gezählte Positionen lassen sich danach nicht mehr ändern.",
       "unsaved_one": "Bei einer Zeile wurden Zahl, Grund oder Notiz nicht gespeichert; sie gehen verloren.",

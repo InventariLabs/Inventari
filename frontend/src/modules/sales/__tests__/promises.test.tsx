@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -450,6 +450,79 @@ const sentBackDocument = {
   held_by: null,
   state: "sent_back",
 };
+
+describe("a line with nothing on its way and no run to plan", () => {
+  const nothingComes = {
+    available: "0.000",
+    sources: [],
+    can_plan_run: false,
+  };
+  const openSheet = async (canOrder: boolean) => {
+    withModules("sales", "warehouse", "purchase_orders");
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({ ...order, can_order_from_supplier: canOrder }),
+      ),
+    );
+    supplyIs(nothingComes);
+    const user = renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Find a source for 18" }),
+    );
+    const sheet = within(
+      await screen.findByRole("dialog", {
+        name: "Source for Raspberry syrup",
+      }),
+    );
+    await sheet.findByText(/Nothing is on its way/);
+    return { user, sheet };
+  };
+
+  it("orders the missing goods from a supplier in the sheet", async () => {
+    signInWith(["sales:read", "sales:write", "purchase_orders:write"]);
+    let sent: unknown;
+    server.use(
+      http.post(
+        `/api/v1/sales/orders/:id/lines/${LINE_ID}/supplier-order`,
+        async ({ request }) => {
+          sent = await request.json();
+          return HttpResponse.json(order);
+        },
+      ),
+    );
+    const { user, sheet } = await openSheet(true);
+
+    expect(
+      sheet.queryByRole("button", { name: "Promise" }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      sheet.getByRole("button", { name: "Order 18 from a supplier" }),
+    );
+
+    await waitFor(() => expect(sent).toMatchObject({ version: 3 }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+
+  it.each([
+    ["purchasing is off", false, ["purchase_orders:write"]],
+    ["the reader may not buy", true, []],
+  ])("only explains and closes when %s", async (_why, canOrder, extra) => {
+    signInWith(["sales:read", "sales:write", ...extra]);
+    const { sheet } = await openSheet(canOrder);
+
+    expect(sheet.getByText(/The line keeps waiting/)).toBeInTheDocument();
+    const names = sheet
+      .getAllByRole("button")
+      .map((button) => button.textContent || button.ariaLabel);
+    expect(names).toEqual(["Close", "Close"]);
+  });
+});
 
 describe("a line whose goods issue was sent back", () => {
   it("keeps its promise but shows no waiting badge or source button", async () => {
