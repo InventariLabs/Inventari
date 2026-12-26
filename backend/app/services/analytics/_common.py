@@ -1,9 +1,4 @@
-"""Shared lookup helpers for analytics read-models.
-
-Org-scoped storage-id resolution and currency lookup, used across the
-dashboard, cost, and consumption read-models so each query does not
-re-implement the same sub-selects.
-"""
+"""Org-scoped lookups and stock-value reads shared by the analytics reports."""
 
 from __future__ import annotations
 
@@ -42,23 +37,16 @@ from app.models.item_history import CARD_UNITS_PER_PREVIOUS_UNIT, ItemAction
 
 logger = get_logger(__name__)
 
-#: What a report calls the bucket of records with no category. It is a bucket,
-#: not a category of the catalogue: the screens say it in the reader's language.
+#: The bucket of records with no category; screens name it in the reader's language.
 UNCATEGORIZED = 'Uncategorized'
 
 
 def rounded(value: Decimal | float | None, places: int = 2) -> float:
-    """Round *value* the way the rest of the application rounds money.
+    """Round half away from zero, as invoices, document lines and cost layers do.
 
-    Python's ``round`` is banker's rounding on a binary float: it sends a half
-    to the nearest even digit, and it does not see a half at all where the
-    binary representation falls a hair under one. Every invoice, document line
-    and cost layer here rounds half away from zero, so a figure on a report
-    and the same figure in the register disagreed by a cent — on the screen
-    a person opens precisely to compare the two.
-
-    Floats are still accepted: not every source upstream is exact yet, and a
-    report must not crash on the ones that are not.
+    ``round`` is banker's rounding on a binary float and would differ from the
+    register by a cent. None reads as 0.0; floats are accepted because not every
+    source is exact.
     """
     if value is None:
         return 0.0
@@ -68,11 +56,10 @@ def rounded(value: Decimal | float | None, places: int = 2) -> float:
 async def get_internal_storage_ids_async(
     db: AsyncSession, org_id: UUID, hidden_tags: set[str] | None = None
 ) -> list[UUID]:
-    """IDs of internal-usage storage locations for an organization.
+    """IDs of the organization's internal storage locations.
 
-    *hidden_tags* leaves out the places a vertical module owns (an equipment
-    rack), the way a general report leaves out its records — see
-    :func:`app.core.module_ownership.hidden_module_tags_async`.
+    *hidden_tags* leaves out places a vertical module owns (see
+    :func:`app.core.module_ownership.hidden_module_tags_async`).
     """
     query = select(StorageLocation.id).where(
         StorageLocation.organization_id == org_id,
@@ -92,13 +79,11 @@ async def get_internal_storage_ids_async(
 def off_hidden_places(
     org_id: UUID, hidden_tags: set[str] | None
 ) -> ColumnElement[bool]:
-    """Records that stand on no place a hidden vertical module owns.
+    """Records not on a place owned by a hidden module.
 
-    The counterpart of :func:`get_internal_storage_ids_async` for a report
-    about what was bought rather than what stands on the shelves: where a
-    purchase stands now says nothing about whether it was bought, and a
-    record used up is filed under the virtual Consumed place. Only a
-    module's own places (an equipment rack) leave with the module.
+    For reports about what was bought: where a purchase stands now (a used-up
+    record is filed under the virtual Consumed place) says nothing about whether
+    it was bought.
     """
     if not hidden_tags:
         return true()
@@ -113,8 +98,8 @@ def off_hidden_places(
 def delivered_by_a_receipt() -> ColumnElement[bool]:
     """True for a history row of goods a receipt brought in from a supplier.
 
-    A customer's return is a receipt by type and buys nothing; the receipt
-    marks the rows it writes for one as ``returned``.
+    A customer's return is a receipt by type but buys nothing; its rows are
+    marked ``returned``.
     """
     changes = ItemHistory.changes
     return and_(
@@ -127,17 +112,12 @@ def delivered_by_a_receipt() -> ColumnElement[bool]:
 def declared_as_a_purchase() -> ColumnElement[bool]:
     """True for a history row whose inflow a module declared a purchase.
 
-    A module brings stock in through the same doors as every other writer:
-    ``history_changes`` on ``core_api.items.create_async`` for a record the
-    inflow opens, ``history_changes`` on ``core_api.items.update_quantity_async``
-    or the ``history`` of a ``RecordPostDTO`` for a record it tops up. The
-    key ``purchase`` with a true value is the declaration; the other keys
-    say how the goods arrived, which does not decide whether they were
-    bought.
+    The declaration is a true ``purchase`` key in the history the module writes:
+    ``history_changes`` on ``core_api.items.create_async`` or
+    ``update_quantity_async``, or the ``history`` of a ``RecordPostDTO``.
 
-    Compared as text, and never NULL: the history is the module's to write,
-    so another value under the key declares nothing, where a cast to a
-    boolean would fail every report that reads the row.
+    Compared as text and never NULL: the module owns the value, and a cast to
+    boolean would fail every report reading an odd one.
     """
     return func.coalesce(ItemHistory.changes['purchase'].as_string(), '') == 'true'
 
@@ -151,19 +131,11 @@ def declares_a_purchase(history_changes: dict[str, Any] | None) -> bool:
 def born_as_a_purchase(org_id: UUID) -> ColumnElement[bool]:
     """True for a record whose birth was a purchase, not a move of goods.
 
-    A purchase is positively recognisable: it is entered by hand, imported,
-    scanned, added by an AI agent, or received on a warehouse receipt
-    (:func:`delivered_by_a_receipt`). Entered by hand, imported and scanned
-    births say nothing about why in their history; the agent's add and the
-    receipt say so and are let through by name, and so is the note that a unit
-    other than the card's was chosen, which says how the quantity was typed,
-    not why the record exists. A module's own inflow says it was bought by
-    carrying ``purchase: true`` (:func:`declared_as_a_purchase`), whatever
-    reason it gives beside it. Every other way a record comes to exist (a
-    production run's output, the remainder of a split transfer, a stock
-    count's surplus, an opened package, a reversed run's ingredient, a
-    customer's return) carries some other reason or mark, so it leaves the
-    record out and a new kind of birth stays out without being listed here.
+    Manual, imported and scanned births carry no reason; an agent's add, a unit
+    chosen over the card's, a receipt and a module-declared purchase are let
+    through by name. Any other reason or mark (production output, split
+    transfer, count surplus, opened package, reversed ingredient, customer
+    return) leaves the record out, so a new kind of birth needs no listing.
     """
     reason = ItemHistory.changes['reason'].as_string()
     return (
@@ -187,10 +159,9 @@ def _converted_since(
     """What a quantity recorded for a record is multiplied by to read today.
 
     The product of the factors (:data:`CARD_UNITS_PER_PREVIOUS_UNIT`) of the
-    record's conversions into a card's unit written after *recorded_at*, or of
-    all of them when it is not given; 1 when there is none. A report that
-    multiplies a recorded quantity by the record's present unit price needs
-    both in one unit.
+    record's unit conversions written after *recorded_at* (all of them when it
+    is None), else 1. Needed to multiply a recorded quantity by the present unit
+    price.
     """
     conversion = aliased(ItemHistory)
     factor = conversion.changes[CARD_UNITS_PER_PREVIOUS_UNIT].as_string()
@@ -202,8 +173,7 @@ def _converted_since(
     ]
     if recorded_at is not None:
         conditions.append(conversion.created_at > recorded_at)
-    # SQL has no aggregate for a product; the rounding takes off what the way
-    # through the logarithms leaves in the last places.
+    # SQL has no product aggregate; rounding removes the logarithms' residue.
     product = func.exp(func.sum(func.ln(sql_cast(factor, Numeric))))
     return func.coalesce(
         select(func.round(product, 12)).where(*conditions).scalar_subquery(), 1
@@ -211,15 +181,12 @@ def _converted_since(
 
 
 def quantity_born_with(org_id: UUID) -> ColumnElement[Any]:
-    """The quantity a record was born with: what its purchase brought in.
+    """What a record's purchase brought in, not what it holds now.
 
-    A record's own quantity says what it holds now — less once a unit of it
-    is opened, some of it is used or part of it moves to another shelf, and
-    nothing once it is used up. Every record is born through one door
-    (``services/items/_create.py``), whose journal entry names the quantity
-    it came into the world with, read in the unit the record is kept in now
-    (:func:`_converted_since`); a record whose entry names none is read at
-    what it holds.
+    Read from the creation audit entry (every record is born through
+    ``services/items/_create.py``), in the record's current unit
+    (:func:`_converted_since`); an entry naming no quantity falls back to what
+    the record holds.
     """
     born_with = (
         select(sql_cast(AuditLog.snapshot['quantity'].as_string(), Numeric))
@@ -238,10 +205,8 @@ def quantity_born_with(org_id: UUID) -> ColumnElement[Any]:
     )
 
 
-#: The warehouse's document-line table, reached through the cost ledger's
-#: ``document_line_id``. Core cannot import the module's model, and this read
-#: needs only the three columns that tie a receipt's layer back to the
-#: delivery that posted it: the document, and the record the line landed on.
+#: The warehouse's document-line table, declared by hand because Core cannot
+#: import the module's model.
 _RECEIPT_LINES = table(
     'document_lines',
     column('id'),
@@ -251,23 +216,15 @@ _RECEIPT_LINES = table(
 
 
 def _receipt_value_by_line(organization_id: UUID, org_currency: str | None) -> Subquery:
-    """``(document_id, item_id, value, quantity)`` per delivered line.
+    """``(document_id, item_id, value, quantity)`` per document and record.
 
-    A receipt posts one cost layer per document line, at what that line
-    cost. A top-up reads that layer's value rather than the record's price:
-    the record keeps the price its first delivery opened it at, so a second
-    delivery at another price would otherwise be valued at the first one's.
+    A top-up is valued at its receipt's cost layer, not the record's price,
+    which is the first delivery's. Lines of one document landing on one record
+    are summed; the caller apportions the total by the quantity each history row
+    brought.
 
-    More than one line of the same product may land on the same record in
-    one document; their values and quantities are summed here, and the
-    caller apportions the total by the quantity each history row brought.
-    That keeps the delivered value exact however the document split its
-    lines, without pretending a line can be matched to a history row no
-    column names.
-
-    The layer's own currency is the supplier's, so a receipt in another
-    currency is left out as the reports leave it out of the total; an
-    unpriced layer carries no value and is read as such.
+    Layers in another currency are left out, as the reports leave it out of
+    totals; an unpriced layer carries no value.
     """
     from app.models.stock_valuation_layer import StockValuationLayer
 
@@ -302,32 +259,21 @@ def _receipt_value_by_line(organization_id: UUID, org_currency: str | None) -> S
 def purchases_onto_standing_records(
     organization_id: UUID, date_from: datetime, org_currency: str | None
 ) -> Subquery:
-    """One row per purchase the window added to a record already standing.
+    """``(item_id, quantity, purchased_at, value)`` per purchase added by top-up.
 
-    The row is ``(item_id, quantity, purchased_at, value)`` — what the
-    top-up brought, in the unit the record is kept in now
-    (:func:`_converted_since`), when it happened, and what it cost. A report
-    that sums what was spent reads the value; one that counts purchases or
-    measures how often a product is bought also needs the date of each
-    delivery.
+    A top-up is a purchase the window added to a record already standing; the
+    quantity is in the record's current unit (:func:`_converted_since`).
+    Purchases are receipts (and corrections raising one), rescans and module inflows
+    declaring ``purchase: true``; a quantity typed over and a customer's return
+    are not.
 
-    A receipt into a place that already holds the product tops its record up,
-    a correction raises a receipt afterwards, and a rescan adds to the record
-    it finds. A number typed over a record's quantity is not a purchase, and
-    neither is a customer's return. A module's inflow is one when the history
-    it writes says ``purchase: true``
-    (:func:`declared_as_a_purchase`), which is how a module declares goods it
-    bought as opposed to goods it merely moved or made.
+    A document's delivery is valued at its receipt layer's cost; a raise with no
+    document line behind it (rescan, declared purchase) at the record's price,
+    as those doors value it.
 
-    A delivery a document posted is valued at what its receipt layer cost:
-    the record keeps the price its first delivery opened it at, so a second
-    delivery at another price must not be read at that price. A raise with
-    no document line behind it — a rescan, or a module's declared purchase —
-    falls back to the record's price, which is what those doors value it at.
-
-    Each part is windowed on its own date: the birth on ``Item.created_at``,
-    a top-up on ``ItemHistory.created_at``. A record born before the window
-    and topped up inside it is the window's spend for the top-up alone.
+    Top-ups are windowed on ``ItemHistory.created_at`` (births on
+    ``Item.created_at``, by the caller), so a record born before the window
+    counts for its top-ups alone.
     """
     changes = ItemHistory.changes
     scanned = ItemHistory.action == ItemAction.QUANTITY_INCREASED_VIA_SCAN.value
@@ -345,9 +291,8 @@ def purchases_onto_standing_records(
         ItemHistory.action == ItemAction.QUANTITY_CHANGED.value,
         declared_as_a_purchase(),
     )
-    # A CASE, so a number is only read off the rows that hold one: an edit's
-    # history keeps whole objects under ``old`` and ``new``, and the database
-    # promises no order between the conditions of a WHERE.
+    # A CASE, so numbers are read only off rows that hold them: an edit keeps
+    # objects under ``old``/``new``, and WHERE conditions have no promised order.
     added = case(
         (scanned, sql_cast(changes['increment'].as_string(), Numeric)),
         (
@@ -360,9 +305,8 @@ def purchases_onto_standing_records(
         organization_id, ItemHistory.item_id, ItemHistory.created_at
     )
     receipt = _receipt_value_by_line(organization_id, org_currency)
-    # The record is aliased: the report that joins this subquery has the
-    # same table in its own FROM, and an unaliased price would be read from
-    # the outer row instead of the record this history row belongs to.
+    # Aliased: the joining report has ``Item`` in its own FROM, and an unaliased
+    # price would be read from the outer row.
     priced_item = aliased(Item)
     value = func.coalesce(
         receipt.c.value * added / func.nullif(receipt.c.quantity, 0),
@@ -396,10 +340,9 @@ def purchases_onto_standing_records(
 def bought_onto_standing_records(
     organization_id: UUID, date_from: datetime, org_currency: str | None
 ) -> Subquery:
-    """``(item_id, quantity, value)`` — what the window's purchases added.
+    """``(item_id, quantity, value)`` per record.
 
-    The per-record sum of :func:`purchases_onto_standing_records`, in the unit
-    the record is kept in now and at what each delivery cost.
+    The sum of :func:`purchases_onto_standing_records`.
     """
     added = purchases_onto_standing_records(organization_id, date_from, org_currency)
     return (
@@ -414,9 +357,9 @@ def bought_onto_standing_records(
 
 
 async def get_org_currency_async(db: AsyncSession, org_id: UUID) -> str:
-    """The configured currency for an organization.
+    """The organization's currency.
 
-    Raises ``ValueError`` if the organization has no currency set.
+    Raises ``organization_currency_missing`` (a ``ValueError``) when none is set.
     """
     result = await db.execute(
         select(Organization.currency).where(Organization.id == org_id)
@@ -427,58 +370,36 @@ async def get_org_currency_async(db: AsyncSession, org_id: UUID) -> str:
     return cast(str, row[0])
 
 
-#: Where a stock-value figure came from — carried on the DTO so a screen can
-#: say it, and so two screens quoting one organization cannot disagree
-#: silently about which arithmetic they used.
+#: Where a stock-value figure came from, carried on the DTO so a screen can say it.
 VALUE_FROM_LAYERS = 'valuation_layers'
 VALUE_FROM_PURCHASE_PRICE = 'purchase_price'
-#: No ledger value exists for the slice the reader asked about. The layers
-#: know products, not shelves, so a filtered list cannot be priced from the
-#: ledger — the response carries no figure instead of one invented from
-#: rates the organization's other shelves earned.
+#: Cost layers know products, not shelves, so a filtered list gets no figure
+#: rather than one invented from the rates of other shelves.
 VALUE_NOT_AVAILABLE_UNDER_FILTER = 'not_available_under_filter'
-#: What population a stock value describes. The cost ledger knows products,
-#: not shelves — a layer carries a product template and no location — so a
-#: figure read from it is the organization's, whatever storage filter the
-#: caller had in hand. A figure read off the records can follow the filter.
+#: Whom a stock value describes: a ledger figure is the organization's whatever
+#: storage filter was asked, a figure off the records follows the filter.
 VALUE_SCOPE_ORGANIZATION = 'organization'
 VALUE_SCOPE_LOCATIONS = 'locations'
 
 
 def org_currency_filter(column: Any, org_currency: str | None) -> ColumnElement[bool]:
-    """One currency policy, in one place: the organization's own, or unstated.
+    """The reports' one currency policy: the organization's own, or unstated.
 
-    An organization that has stated no currency keeps only the unstated
-    prices in its sums — there is no "own" to match, so nothing else
-    qualifies.
-
-    Three reports had three answers. The overview added every price together
-    whatever currency it was in, so złoty and euro made one number that meant
-    nothing. The dashboard took only rows matching the organization exactly,
-    so rows with no currency at all vanished from the total. Cost analysis
-    took "ours or unstated" and counted what it left out — the right answer,
-    and now everyone's.
-
-    NULL means the organization's own currency: that is what every reader
-    assumed before the column existed, and what the backfill wrote wherever
-    it could.
+    NULL means the organization's own currency. An organization with no currency
+    keeps only the unstated prices.
     """
     return cast(ColumnElement[bool], (column == org_currency) | (column.is_(None)))
 
 
 async def _org_offers_the_register_async(db: AsyncSession, org_id: UUID) -> bool:
-    """Whether any enabled module of the organization reads the register.
+    """Whether any enabled module reads the stock register.
 
-    Documents, maker, purchase orders or stock takes — the modules whose
-    manifests set ``consumes_stock_quant``. The register itself is kept for
-    every organization; this answers only which
-    screens speak from it, so that an organization without such a module
-    sees what it always saw. The interface asks the same question of its own
-    mirror of that list (``movementModules.ts``), and
-    ``test_which_modules_record_movements`` fails the day the two disagree.
+    Those are the modules whose manifests set ``consumes_stock_quant``. The
+    register is kept for every organization; this decides only which screens
+    speak from it. The frontend mirrors the list in ``movementModules.ts``,
+    checked by ``test_which_modules_record_movements``.
 
-    Asked every time, on purpose: a memo cleared by nothing but a restart
-    once left the answer depending on which worker took the request.
+    Not memoized: the answer would then depend on the worker taking the request.
     """
     from app.core.module_registry import module_registry
     from app.models.organization import Organization
@@ -498,27 +419,16 @@ async def _org_offers_the_register_async(db: AsyncSession, org_id: UUID) -> bool
 
 
 async def org_uses_valuation_layers_async(db: AsyncSession, org_id: UUID) -> bool:
-    """Whether this organization's stock is priced in the cost ledger.
+    """Whether stock value is read from the cost ledger.
 
-    Two conditions, and both are about telling "worth nothing" apart from
-    "nothing to say".
+    Both are needed: a module that reads the register is enabled (without one the
+    screens keep their record-based numbers), and some layer carries a cost.
+    Layers without one (opening balances marked ``unknown``,
+    :attr:`StockValuationLayer.carries_a_cost`) would report 0.00 over priced
+    records.
 
-    The cost ledger is kept for every organization, but its figure is what
-    the screens show only where a module that reads the register is enabled.
-    An organization without one has always seen its stock valued off its
-    records, and keeping the register for it too was not meant to
-    change a number on its screens.
-
-    And an organization that has the modules can still hold no cost: stock
-    imported straight into the records, or standing there since before the
-    ledger existed — the archived ``openbal01`` migration opened those shelves with
-    layers at 0.00 marked ``unknown``, whose quantity is real and whose
-    figure is not a cost (:attr:`StockValuationLayer.carries_a_cost`).
-    Reading them reported 0.00 over records that carried their own price,
-    which is the same defect this change exists to end, moved one room over.
-    One layer carrying a cost puts the ledger back in charge of the whole
-    organization — the tile, the list footer and the stock-as-of report ask
-    this one question, so the three cannot name two sources.
+    The tile, the list footer and the stock-as-of report all ask this, so they
+    name one source.
     """
     from app.models.stock_valuation_layer import StockValuationLayer
 
@@ -546,39 +456,22 @@ async def stock_value_async(
     """``(value, source, excluded, scope, in_production)`` — what the stock on
     hand is worth.
 
-    From the valuation layers where the organization keeps them: a receipt
-    posts a layer at what it cost, and the remaining quantity times that cost
-    is the value still on the shelf. ``Item.purchase_price`` cannot answer
-    this — it is a field on a form, and a correction on a record moves that
-    record's open layers through the ledger rather than summing prices
-    nobody received goods at.
+    Read from the valuation layers where the organization uses them, else off
+    the records in *storage_ids*. *excluded* counts rows left out for being in
+    another currency, as two currencies do not add. *hidden_tags* leaves a
+    module's records (in the ledger, its products) out.
 
-    *excluded* counts the rows left out because their currency is neither the
-    organization's nor unstated. Two currencies do not add, and dropping them
-    without saying so turns "we cannot total this" into "0.00".
-
-    *hidden_tags* leaves a vertical module's records out of the figure, as
-    the counts beside it leave them out: off the records record by record,
-    from the ledger product by product (:func:`outside_module_products`).
-
-    *scope* says whom the figure is about. The layers carry no location, so
-    the ledger branch cannot honour *storage_ids* and does not pretend to:
-    it answers for the whole organization and says so, rather than taking the
-    filter and dropping it: a count of records in the internal locations
-    would otherwise sit beside a value for every location there is.
-
-    *in_production* is the part of *value* that belongs to no record: what a
-    production run under way took off the shelves and has not put back. A
-    screen that shows the figure without it cannot be reconciled with the
-    rows beside it.
+    Layers carry no location, so the ledger figure ignores *storage_ids* and
+    *scope* says it is the organization's. *in_production* is the part of
+    *value* a production run under way holds, which belongs to no record.
     """
     from app.models.stock_valuation_layer import StockValuationLayer
 
     org_currency = await get_org_currency_async(db, org_id)
 
     if await org_uses_valuation_layers_async(db, org_id):
-        # Each product to the grosz and then the sum, as the stock-on-a-date
-        # report adds the rows it prints: the two screens state one total.
+        # Rounded per product and then summed, as the stock-on-a-date report
+        # does, so both state one total.
         by_product = (
             select(
                 func.round(
@@ -614,9 +507,8 @@ async def stock_value_async(
                 StockValuationLayer.currency != org_currency,
             )
         )
-        # What a run that is under way took off the layers and has not yet
-        # put back is still the organization's: a started run does not make
-        # the warehouse worth less until it finishes.
+        # A run under way has taken stock off the layers; it is still the
+        # organization's.
         in_production = await work_in_progress_value_async(db, org_id)
         return (
             float(value or 0) + float(in_production),
@@ -660,13 +552,11 @@ async def stock_value_async(
 async def priced_and_unpriced_records_async(
     db: AsyncSession, storage_ids: list[UUID], hidden_tags: set[str] | None = None
 ) -> tuple[int, int]:
-    """``(priced, unpriced)`` — the records on these shelves with a price, and without.
+    """``(priced, unpriced)`` — records on these shelves with a price, and without.
 
-    Only for the value read off the records (no cost ledger): a record with
-    no ``purchase_price`` adds nothing to the sum, so a shelf where nobody
-    priced anything sums to 0.00 — a figure that reads as "worth nothing"
-    when the honest answer is "nobody said". A record with nothing left is
-    worth nothing either way and counts on neither side.
+    For the value read off the records: unpriced shelves sum to 0.00, which
+    reads as "worth nothing" rather than "nobody said". A record with nothing
+    left counts on neither side.
     """
     row = (
         await db.execute(
@@ -687,13 +577,11 @@ async def priced_and_unpriced_records_async(
 async def unvalued_stock_count_async(
     db: AsyncSession, org_id: UUID, hidden_tags: set[str] | None = None
 ) -> int:
-    """How many receipts still on the shelf have no known cost.
+    """How many layers still on the shelf have no known cost.
 
-    A receipt nobody priced, of a product with no rate to borrow, posts a
-    layer marked ``unknown``: its quantity is real and adds nothing to the
-    stock value, so the tile reads as a complete total. The count is what
-    lets it say it is not. Only the cost ledger can answer: the record-price
-    branch has no layers to be empty.
+    A receipt nobody priced, of a product with no rate to borrow, posts an
+    ``unknown`` layer that adds nothing to the stock value; this count lets the
+    tile say the total is incomplete. 0 without the cost ledger.
     """
     from app.models.stock_valuation_layer import CostBasis, StockValuationLayer
 
@@ -714,17 +602,10 @@ async def unvalued_stock_count_async(
 
 
 async def org_timezone_async(db: AsyncSession, org_id: UUID) -> ZoneInfo:
-    """The organization's own clock.
+    """The organization's timezone, for cutting report days and months.
 
-    ``Organization.timezone`` has existed on the row since the beginning and
-    nothing in the backend ever read it: every report cut its days and months
-    on the server's ``date.today()``. A warehouse in Auckland closing its
-    month saw the boundary fall at 11am local, and an event at one in the
-    morning on the local first of the month landed in the previous month's
-    figures.
-
-    An unreadable zone falls back to UTC rather than failing a report — a bad
-    string in one row must not take the dashboard down — and says so once.
+    An unreadable zone falls back to UTC with a warning, so one bad row does not
+    take a report down.
     """
     name = await db.scalar(
         select(Organization.timezone).where(Organization.id == org_id)
@@ -743,10 +624,9 @@ async def org_timezone_async(db: AsyncSession, org_id: UUID) -> ZoneInfo:
 async def org_today_async(
     db: AsyncSession, org_id: UUID, *, now: datetime | None = None
 ) -> date:
-    """What day it is where this organization is.
+    """Today where the organization is, for comparisons with date columns.
 
-    For comparisons against date columns — expiry, the date something was
-    added. *now* is a seam for tests; production passes nothing.
+    *now* is a test seam.
     """
     instant = now or datetime.now(UTC)
     return instant.astimezone(await org_timezone_async(db, org_id)).date()
@@ -755,13 +635,9 @@ async def org_today_async(
 async def org_window_start_async(
     db: AsyncSession, org_id: UUID, days: int, *, now: datetime | None = None
 ) -> datetime:
-    """The instant *days* local days ago began, as a point in time.
+    """The instant the local day *days* ago began.
 
-    The reports compared a timestamp column against a bare date, which
-    Postgres reads as midnight UTC — so "the last thirty days" started at a
-    moment that had nothing to do with the organization's morning. Returning
-    the instant its local day began puts the cut where the user would draw
-    it, and every comparison site stays as it is.
+    A timestamp compared with a bare date would be cut at midnight UTC.
     """
     tz = await org_timezone_async(db, org_id)
     instant = now or datetime.now(UTC)

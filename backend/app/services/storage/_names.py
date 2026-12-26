@@ -1,10 +1,8 @@
 """The sibling-name rule: a place's name is taken once per level.
 
-One rule, read here and by every writer that inserts or renames a top-level
-place — the storage service, the seeds that create an organization's starting
-places, and the module declarations that add their own. The database settles
-two writers that both read a free name; the savepoint turns that into the same
-refusal the read gives instead of a constraint's own error.
+Read here and by every writer that inserts or renames a place (the storage
+service, organization seeds, module declarations). The unique indexes settle
+two writers that both read a free name, under a savepoint.
 """
 
 from __future__ import annotations
@@ -32,8 +30,7 @@ __all__ = [
     'sibling_with_name_async',
 ]
 
-#: The two unique indexes behind the sibling-name rule (the model declares
-#: them): one for the places under a parent, one for the top level.
+#: The unique indexes behind the rule: under a parent, and the top level.
 _NAME_INDEXES = (
     'uq_storage_locations_org_parent_name',
     'uq_storage_locations_org_root_name',
@@ -74,10 +71,8 @@ async def check_name_unique_async(
 ) -> None:
     """Raise a 409 refusal if a sibling with the same name already exists.
 
-    Typed here rather than left to the endpoint, so every caller sees the same
-    collision as the same error. Each endpoint mapping one bare ``ValueError``
-    its own way would leave a client telling "bad name" from "name taken" to
-    read the English sentence, which the copy gate forbids.
+    Typed here, so every caller answers one error and a client need not read
+    the sentence to tell it from a bad name.
     """
     if await sibling_with_name_async(
         db, organization_id, name, parent_id=parent_id, exclude_id=exclude_id
@@ -90,9 +85,8 @@ async def free_to_take_async(
 ) -> bool:
     """Whether *place* can be renamed to *name* on the level it stands on.
 
-    The question of a rename nobody asked for, such as a seeded row joining
-    the reader's language: the row keeps its name when the answer is no, and
-    the operation that ran the seed goes on.
+    For a rename nobody asked for (a seeded row joining the reader's language):
+    on no, the row keeps its name and the operation goes on.
     """
     holder = await sibling_with_name_async(
         db,
@@ -110,11 +104,9 @@ async def name_rule_held_by_the_database(
 ) -> AsyncIterator[None]:
     """Answer a sibling-name index violation the way the read answers it.
 
-    ``check_name_unique_async`` reads before the write, so two requests that
-    both read before either wrote each saw a free name; the second insert then
-    meets the unique index. That is the same 409 the read gives, not a 500.
-    The savepoint keeps the failed statement from poisoning the caller's
-    transaction. Any other integrity error is re-raised untouched.
+    Two requests can both read a free name; the second insert then meets the
+    index and gets the same 409, not a 500. The savepoint keeps the caller's
+    transaction usable. Other integrity errors are re-raised.
     """
     try:
         async with db.begin_nested():

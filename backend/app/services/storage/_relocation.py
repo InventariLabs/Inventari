@@ -1,21 +1,14 @@
 """A location that physically moves takes the history of its stock with it.
 
-A location keeps its id when it moves in the tree, so the products inside
-stay on the same shelf ids and their movements could not say anything had
-happened. A physical move therefore writes a relocation document
-(``LocationRelocation``: the location, the path it left, the path it
-reached) and one movement per product, batch and owner standing in the
-location or below it, both ends on its own shelf and the quantity unchanged
-— the records do not change, so there is nothing for a posting to post and
-the movement goes straight through ``stock_moves_service.create_async``. A
-move that only corrects the layout writes none of it.
+The location keeps its id, so shelf ids say nothing happened. A physical move
+writes a relocation document (``LocationRelocation``) and one movement per
+product, batch and owner in the location or below, both ends on its own shelf,
+quantity unchanged: nothing to post, so it goes straight through
+``stock_moves_service.create_async``. A layout correction writes neither.
 
-The stock on a past date reads the documents back
-(:func:`parents_as_of_async`): a subtree counts in the warehouse it stood in
-on that date, not in the one the tree names today. The movement register
-reads them the same way (:func:`paths_then_async`): a movement names the
-path its shelf had when the goods moved, and a filter by a location lists the
-movements made in it as it was then (:func:`subtree_epochs_async`).
+Past-date stock, the movement register and its location filter read the
+documents back (:func:`parents_as_of_async`, :func:`paths_then_async`,
+:func:`subtree_epochs_async`), seeing the tree as it then stood.
 """
 
 from __future__ import annotations
@@ -129,7 +122,7 @@ async def record_relocation_async(
     """Write the relocation document and a movement for every product inside.
 
     *location_ids* is the moved location and everything below it. Flushes,
-    never commits: the move it records is in the caller's transaction.
+    never commits.
     """
     document = LocationRelocation(
         organization_id=organization_id,
@@ -184,8 +177,7 @@ async def record_moved_location_async(
 ) -> LocationRelocation:
     """:func:`record_relocation_async` for one location already moved and flushed.
 
-    The single edit's door: the tree is read as it stands after the move, so
-    the path left is the old parent's — which the move did not touch.
+    The single edit's door: the move did not touch the old parent's path.
     """
     name_by_id, parent_by_id = await _tree_async(db, organization_id)
     return await record_relocation_async(
@@ -207,9 +199,8 @@ async def parents_as_of_async(
 ) -> dict[UUID, UUID | None] | None:
     """The tree as it stood at *as_of*, or None when no physical move came since.
 
-    Today's tree with every relocation after the date undone, newest first.
-    A layout correction left no document, so it is not undone: the stock was
-    always where the corrected tree puts it.
+    Today's tree with later relocations undone, newest first. Layout
+    corrections left no document and are not undone.
     """
     later = (
         await db.execute(
@@ -235,17 +226,12 @@ async def paths_then_async(
 ) -> dict[UUID, tuple[str | None, str | None]]:
     """The paths each movement's two ends had when it happened, where not today's.
 
-    A location keeps its id when it physically moves, so today's tree would
-    name the place it was carried to for every movement made before the move.
-    The tree a movement stood in is today's with the physical moves after it
-    undone, newest first, as in :func:`parents_as_of_async`. An end whose path
-    then is its path today answers ``None``, and a movement both of whose ends
-    do is left out of the answer. A movement a physical move wrote is left out
-    too: it names the same shelf on both ends, and its document says where the
-    shelf went.
+    Physical moves after the movement are undone, as in
+    :func:`parents_as_of_async`. An end whose path is unchanged answers None,
+    and a movement with both unchanged is left out, as is one a physical move
+    wrote (its document says where the shelf went).
 
-    One query answers a page no physical move came after, which is every page
-    of an organization that never moved a location physically.
+    One query answers a page no physical move came after.
     """
     moments = {
         move.id: move.completed_at or move.created_at
@@ -310,12 +296,10 @@ async def subtree_epochs_async(
 ) -> list[tuple[datetime | None, datetime | None, list[UUID]]] | None:
     """What stood in and below *location_id* over time, or None for always today's.
 
-    Each entry is ``(start, end, ids)``: the location and everything below it
-    from *start* (inclusive, None for the beginning) to *end* (exclusive,
-    None for now), as the tree stood between two physical moves. Neighbouring
-    stretches with the same members are one. None means no physical move
-    changed the members, which is every location of an organization that
-    never moved one physically.
+    Each entry is ``(start, end, ids)``: the location and everything below from
+    *start* (inclusive, None for the beginning) to *end* (exclusive, None for
+    now). Neighbouring stretches with the same members are merged. None means
+    no physical move changed the members.
     """
     moves = (
         await db.execute(

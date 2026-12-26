@@ -1,11 +1,8 @@
 """Service for creating complex storage location hierarchies atomically.
 
-Not a second writer of locations: this module only resolves a *chain* (which
-steps exist, which are made) and hands every row it creates to
+Resolves a chain of steps and hands every new row to
 ``storage/_writes.create_storage``, so validation, journal and events live in
-one place. ``storage/_reorg`` is the other batch path and answers a different
-question — moving and deleting existing locations in one planned operation —
-and shares no step logic with this chain-builder.
+one place. Moving and deleting existing locations is ``storage/_reorg``.
 """
 
 from typing import Any
@@ -30,10 +27,7 @@ async def _find_child_by_name(
 ) -> StorageLocation | None:
     """Find the child of *parent_id* that already carries *name*.
 
-    Naming a location that exists is how somebody says *that one*. Resolving
-    by id already worked that way; resolving by name only ever created, so
-    adding a second shelf under a location the caller named was refused as a
-    name collision. Siblings are unique by name, so this answer is unique.
+    Naming an existing location means that one. Siblings are unique by name.
     """
     result = await db.scalars(
         select(StorageLocation).where(
@@ -53,12 +47,8 @@ async def _create_node(
 ) -> StorageLocation:
     """Add one step of the chain through the audited writer.
 
-    Every intermediate step passes through ``storage/_writes.create_storage``,
-    not a bare ``StorageLocation`` and a flush: otherwise the journal would hold
-    leaf entries naming a parent whose own creation it never recorded, and the
-    step would skip the interceptors and the ``location.created`` event. One writer for
-    the whole chain: every created level earns its CREATE entry, written in
-    the same transaction as the row.
+    A bare row would skip the journal, the interceptors and the
+    ``location.created`` event. Written in the same transaction as the row.
     """
     from app.services.storage._writes import create_storage
 
@@ -85,23 +75,12 @@ async def _resolve_root(
 ) -> Any:
     """Return the id the chain hangs under, or None when it hangs under nothing.
 
-    Naming no parent is not the same as having none: a chain whose first step
-    is an ``id`` hangs under *that* location, and the branch below resolves
-    it. A chain whose first step is a *name* is a new warehouse, and a new
-    warehouse is a root — the same shape as every seeded one and as the one
-    ``StorageRequired`` makes.
-
-    Asking for a default root here instead created a top-level location named
-    after the organization, flagged ``settings.is_default_site``, and hung
-    the reader's warehouse one level beneath it: the storages card then wore
-    an overline nobody had typed, the archive dialog offered "QA Many ›
-    Magazyn › Regał" beside six paths that started at the warehouse, and the
-    level itself could not be deleted from the interface. The organization is
-    not a place; it owns them.
+    A chain whose first step is an ``id`` hangs under that location; one whose
+    first step is a name is a new warehouse, a root. No default root is made:
+    the organization is not a place.
     """
-    # The route calls require_org() before this runs, so the None branch is
-    # unreachable over HTTP — it answers a caller that arrived without one
-    # instead of letting the NOT NULL column answer for it.
+    # Unreachable over HTTP (require_org() runs first): answers other callers
+    # before the NOT NULL column does.
     if user.organization_id is None:
         raise ServiceRejectionError('organization_required')
 
@@ -148,16 +127,13 @@ async def create_storage_hierarchy(
 ) -> StorageLocation:
     """Atomically create a chain of locations of any length (ADR-018).
 
-    Resolves or creates each step inside a single DB transaction. The two
-    ways of naming a step mean different things, and the difference is what
-    the rest of the payload is for:
+    One transaction; the caller commits.
 
-    - a step given by ``id`` is *that one* — it exists, and the fields
-      describing a location are not applied to it;
-    - a step given by ``name`` is *make this* — resolved among the previous
-      step's children when it is an intermediate step, and created when it
-      is the last one, so a name that is already taken there is a conflict
-      rather than a silent hand-back of somebody else's shelf.
+    - a step given by ``id`` exists, and the location fields are not applied to
+      it;
+    - a step given by ``name`` is resolved among the previous step's children
+      when intermediate, and created when last, so a name taken there is a
+      conflict.
     """
     import uuid as _uuid
 
@@ -236,8 +212,6 @@ async def create_storage_hierarchy(
         context_tag=context_tag,
     )
 
-    # No commit here — the whole chain (root resolution, the walked
-    # steps, this leaf) is one unit of work, and the docstring's
-    # "atomically" is the caller's commit to make, not this function's.
-    # Use our existing create_storage to ensure interceptors are run!
+    # No commit: the whole chain is one unit of work for the caller.
+    # create_storage runs the interceptors.
     return await create_storage(db, storage_in, user)

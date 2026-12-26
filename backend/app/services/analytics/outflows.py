@@ -1,11 +1,10 @@
 """What a history row or a cost layer says left stock: a use or a disposal.
 
-A use and a disposal are their own history actions, and their cost layers carry
-the same word as their reason. A deleted record says it through the reason it
-was deleted with (``DELETION_REASON_ACTIONS``), on the ``DELETED`` history row;
-its cost layer carries no reason. Reports read both here, so a record counts the
-same whichever way it left, every deletion on file included, and nothing in the
-history is rewritten. A deletion that was taken back counts as nothing.
+A use and a disposal are history actions, and their cost layers carry the same
+word as their reason. A deletion says it through its reason on the ``DELETED``
+row (``DELETION_REASON_ACTIONS``); its layer carries no reason. Reports read
+both here, so a record counts the same whichever way it left, and a deletion
+taken back counts as nothing.
 """
 
 from __future__ import annotations
@@ -31,14 +30,11 @@ _WRITTEN_WITHIN = timedelta(minutes=1)
 
 
 def scrap_disposal(history: Any = ItemHistory) -> ColumnElement[bool]:
-    """True for the quantity changes a write-off document posted.
+    """True for the quantity changes a write-off (scrap) document posted.
 
-    A scrap takes goods off a shelf through the items door, which writes
-    ``QUANTITY_CHANGED`` with ``reason`` ``document_execution`` — the same
-    shape a receipt and an issue write. The document type is what tells the
-    three apart. A correction of a write-off is the same movement the other
-    way: less scrapped puts goods back, more scraps them, and both are read
-    as a signed disposal by :func:`outflow_quantity`.
+    They have the same shape as a receipt's or an issue's, so the document type
+    tells them apart. A correction of a write-off counts too; both are read as a
+    signed disposal by :func:`outflow_quantity`.
     """
     changes = history.changes
     return and_(
@@ -57,9 +53,8 @@ def scrap_disposal(history: Any = ItemHistory) -> ColumnElement[bool]:
 def deletion_reasons_for(actions: tuple[str, ...]) -> tuple[str, ...]:
     """The deletion reasons that mean one of *actions*.
 
-    Damage is a disposal only for a reader that names it: asking for the
-    generic disposals alone leaves a damaged deletion out, as it leaves out
-    a damaged layer.
+    Damage is included only when *actions* names it: the generic disposals leave
+    a damaged deletion out, as they leave out a damaged layer.
     """
     return tuple(
         reason
@@ -104,12 +99,11 @@ def left_as(
     """True for the history rows that count as one of *actions*.
 
     A deletion counts when its reason means one of them, the record still held
-    something, and nobody restored it since. A row that does not say how much
-    it held counts as an event.
+    something (a row not saying how much counts), and nobody restored it since.
     """
     later = aliased(ItemHistory)
     counted = and_(
-        # Said as one list so the organization's action index serves it.
+        # One list so the organization's action index serves it.
         history.action.in_((*actions, ItemAction.DELETED.value)),
         or_(
             history.action != ItemAction.DELETED.value,
@@ -130,15 +124,14 @@ def left_as(
     )
     if ItemAction.DISPOSED.value not in actions:
         return counted
-    # A write-off is a disposal whatever row it wrote; a correction of one is
-    # the same disposal signed the other way, so a full undo nets to nothing.
+    # A correction of a write-off is signed the other way, so a full undo nets
+    # to nothing.
     return or_(counted, scrap_disposal(history))
 
 
 def _deletion_layers(organization_id: UUID, actions: tuple[str, ...]) -> Select[Any]:
-    """The cost layers posted by the deletions that count as *actions*: for
-    each, the last outgoing layer without a reason that the record got just
-    before its row."""
+    """The cost layers of the deletions that count as *actions*: for each, the
+    record's last outgoing layer without a reason just before its row."""
     history = aliased(ItemHistory)
     layer = aliased(StockValuationLayer)
     return (

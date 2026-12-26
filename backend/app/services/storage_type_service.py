@@ -22,18 +22,8 @@ class StorageTypeService:
     ) -> list[StorageType]:
         """Return the storage types owned by *organization_id*.
 
-        Every type has an owner since — seeded by the organization's
-               profile, by a module it enabled, or created by hand. Rows with no
-               owner were readable by every tenant on the installation, which is why
-               an organization on the food profile could see another one's server
-               racks; the migration copies them per organization and removes them.
-
-        The rows come back in a stable order (name, then name case-folded
-        away, then id). Without an ORDER BY Postgres returns heap order, and
-        heap order on a long-lived table follows the physical layout, not
-        the data — the same organization could see its types shuffle
-        between reads, and two rows sharing a type code would resolve
-        their collision by accident.
+        Ownerless rows are not listed: every tenant could read them. The order
+        is stable, so types sharing a code resolve the same way on every read.
         """
         result = await db.scalars(
             select(StorageType)
@@ -48,8 +38,8 @@ class StorageTypeService:
     ) -> StorageType | None:
         """Return a single storage type by ID, or ``None``.
 
-        When *organization_id* is provided, only returns the type if it belongs
-        to that org or is a system type (organization_id IS NULL).
+        With *organization_id*, only that org's type or a system one
+        (``organization_id IS NULL``).
         """
         from sqlalchemy import or_
 
@@ -106,9 +96,8 @@ class StorageTypeService:
     ) -> StorageType:
         """Update a storage type; a global one is forked for the organization first.
 
-        A type the organization owns is edited in place even when a profile
-        seeded it (``is_system``): the seeders never rewrite a changed name, so
-        renaming is how the organization adapts it. Only deletion is refused.
+        An owned type is edited in place even when seeded (``is_system``):
+        seeders never rewrite a changed name. Only deletion is refused.
         """
         if storage_type.organization_id is None:
             existing_fork = await db.scalar(
@@ -117,9 +106,8 @@ class StorageTypeService:
                     StorageType.organization_id == user.organization_id,
                     StorageType.type_code == storage_type.type_code,
                 )
-                # The listing's order, not the heap's: two rows sharing a code
-                # are a legacy shape, and the edit lands on the row every
-                # other reader resolves the code to.
+                # Legacy rows may share a code: take the one other readers
+                # resolve to.
                 .order_by(*STORAGE_TYPE_ORDER)
                 .limit(1)
             )

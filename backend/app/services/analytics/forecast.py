@@ -1,8 +1,7 @@
 """Expense forecast read-model.
 
-Predicts future spending based on historical purchase trends, analyzes
-waste-reduction potential, and identifies top cost-driver categories.
-Domain-neutral: cost forecasting applies to any inventory vertical.
+Predicts spending from purchase trends, the savings from less waste, and the top
+cost-driver categories.
 """
 
 from __future__ import annotations
@@ -40,10 +39,8 @@ from ._outflow_value import wasted_value_by_item_async
 
 _MAX_ROWS = 500
 
-# Below this many weeks a weekly spending rate is a number with no rate behind
-# it. It is also the point at which the trend comparison (first three weeks
-# against the last three) becomes possible, so a prediction is never just the
-# historical average wearing a second label.
+# Fewer weeks give no rate, and the trend (first three weeks against last three)
+# needs six, so a prediction is never just the historical average.
 _MIN_WEEKS_FOR_FORECAST = 6
 
 
@@ -58,11 +55,8 @@ async def _calculate_waste_potential_async(
 ) -> float:
     """Annual savings achievable by halving monthly waste.
 
-    The month's waste is summed from the valuation ledger, not from
-    ``ItemHistory.changes['wasted_cost']``: no code writes that key, so a
-    forecast read from it would promise no savings to an organization
-    throwing away real money. It comes from the valuation
-    ledger now, where the price of an outflow is recorded when it happens.
+    Waste is priced by the valuation ledger;
+    ``ItemHistory.changes['wasted_cost']`` is written by no code.
     """
     date_from = await org_window_start_async(db, organization_id, 30)
 
@@ -82,34 +76,20 @@ async def _get_top_cost_drivers_async(
 ) -> list[CategoryCostDTO]:
     """Top 5 categories by what was bought in the forecast's window.
 
-    Summed in the database. Read as rows the query took an arbitrary five
-    hundred priced items and ranked whatever categories happened to be
-    among them, so an organization with more than that could have its
-    dearest category missing from a report about where the money went.
-
-    The figure follows the cost analysis's rule: the quantity a record was
-    born with, at its purchase price, plus what purchases added to it in the
-    window, at what each delivery cost — a document's receipt layer for a
-    delivery it posted, the record's price for a raise with no document line
-    behind it. Opening, using or moving the goods afterwards leaves it alone;
-    a module's own inflow counts when its history declares it a purchase.
+    Summed in the database, so no row limit can drop a category. The figure
+    follows the cost analysis's rule (``_compute_category_costs_async`` in
+    ``cost``).
     """
     org_currency = await get_org_currency_async(db, organization_id)
 
-    # Off the records, and saying so: a category is a property of the
-    # record, and the cost ledger carries a product template and nothing
-    # else, so there is no ledger figure per category to read (the same
-    # wall the other per-category reports stand at). Times the quantity.
-    # Without it one unit at 1000 and a thousand units at 1 came to the
-    # same figure, and the ranking built on top of it was ordering by how
-    # many rows carried a price.
+    # Off the records: cost layers know products, not categories. Price times
+    # quantity, or the ranking would order by how many rows carry a price.
     bought_in_window = and_(
         Item.created_at >= date_from, born_as_a_purchase(organization_id)
     )
     added = bought_onto_standing_records(organization_id, date_from, org_currency)
-    # A birth is worth the record's price; a delivery added onto it is worth
-    # what that delivery cost, which the receipt layer holds — see
-    # ``purchases_onto_standing_records``.
+    # A birth is worth the record's price; a top-up is worth what that delivery
+    # cost (``purchases_onto_standing_records``).
     bought_value = case(
         (
             bought_in_window,
@@ -138,23 +118,19 @@ async def _get_top_cost_drivers_async(
                 Item.organization_id == organization_id,
                 Item.is_deleted.is_(False),
                 off_hidden_places(organization_id, hidden_tags),
-                # Ours or unstated — the one policy every value report
-                # shares; an exact match dropped every record that never
-                # named a currency.
+                # Ours or unstated, the policy every value report shares.
                 org_currency_filter(Item.currency, org_currency),
                 or_(bought_in_window, added.c.item_id.isnot(None)),
                 general_rows(hidden_tags),
             )
-            # By the category, not its name — see the cost summary's
-            # per-category rows for why a name is not a key.
+            # By category id: two categories may share a name.
             .group_by(Category.id, Category.name, Category.code)
             .order_by(spent.desc(), category_name, Category.id)
             .limit(5)
         )
     ).all()
 
-    # total_wasted stays 0 here — the forecast view does not compute
-    # per-category waste, only the aggregate potential above.
+    # The forecast computes no per-category waste.
     return [
         CategoryCostDTO(
             category_name=row.category_name,
@@ -171,11 +147,8 @@ async def _get_top_cost_drivers_async(
 def _weekly_series(weekly_spend: list[tuple[date, float]]) -> list[float]:
     """Spend per week, from the first week with a purchase to the last.
 
-    Gaps are carried as zeros on purpose. A week nobody bought anything in is
-    a week of zero spend, not a week that did not happen, and averaging only
-    the weeks that happen to be non-empty reads a fortnightly shopper as a
-    weekly one — and reads a single day of bulk intake as a permanent weekly
-    rate.
+    Weeks with no purchase are zeros; skipping them would read a fortnightly
+    shopper as a weekly one.
     """
     buckets: dict[date, float] = {}
     for week_start, spent in weekly_spend:
@@ -192,14 +165,8 @@ def _weekly_series(weekly_spend: list[tuple[date, float]]) -> list[float]:
 def _forecast_confidence(series: list[float]) -> float:
     """How far the material under the prediction carries it.
 
-    Two things decide that: how long the organization has been observed (a
-    rate read off six weeks is a guess, off eighteen it is a rate) and how
-    steady the spending was (a series that swings by its own size week after
-    week predicts nothing at all).
-
-    It is not ``0.8 if annual_savings > 0``: that would be the potential for
-    halving waste, a quantity the forecast is not made of, and it would put a
-    six-figure prediction next to a confidence bar reading 0%.
+    Decided by how long spending has been observed and how steady it was, not
+    by the waste savings, which the forecast is not made of.
     """
     if not series:
         return 0.0
@@ -209,12 +176,11 @@ def _forecast_confidence(series: list[float]) -> float:
     mean = statistics.mean(series)
     if mean <= 0:
         return 0.0
-    # Coefficient of variation: spread measured against the size of what is
-    # being spread, so a large steady spend does not look erratic.
+    # Coefficient of variation, so a large steady spend does not look erratic.
     spread = statistics.pstdev(series) / mean
     steadiness = max(0.0, 1.0 - min(spread, 1.0))
 
-    # Never 1.0 — a forecast that claims certainty is the one to distrust.
+    # Never 1.0: a forecast cannot be certain.
     return rounded(min(0.95, coverage * 0.5 + steadiness * 0.5))
 
 
@@ -223,20 +189,15 @@ async def get_expense_forecast_async(
 ) -> ExpenseForecastDTO:
     """Prediction of future spend over a forecast period, at the recent rate.
 
-    A vertical module's products stay out unless the organization shows
-    module data, as they stay out of the cost analysis beside it.
+    A vertical module's products stay out unless the organization shows module
+    data.
     """
     hidden = await hidden_module_tags_async(db, organization_id)
     date_from = await org_window_start_async(db, organization_id, 90)
 
-    # What arrived each week, at what it cost, read from the receipt layers
-    # on their business date, not the day the record was typed in: one unit
-    # at 1000 is not the same as a thousand units at 1, and a delivery dated
-    # last month counts in its own week. Summed per week in the database: read as
-    # rows the query kept the five hundred newest purchases in the window,
-    # which empties the oldest weeks first -- and the trend comparison, first
-    # three weeks against last three, then reads the truncation itself as a
-    # household spending more.
+    # What arrived each week at cost, from the receipt layers on their business
+    # date. Summed in the database: a row limit would empty the oldest weeks
+    # first and the trend would read that as rising spend.
     org_currency = await get_org_currency_async(db, organization_id)
     business_date = layer_dated_at()
     week_start = func.date_trunc('week', business_date)
@@ -282,10 +243,9 @@ async def get_expense_forecast_async(
             trend = 'decreasing'
         trend_percentage = _calculate_trend(last_3, first_3)
 
-        # The rate of the last three weeks, so the prediction follows where
-        # the spending is heading and never outruns what was really spent.
-        # The whole-window average scaled by ``trend_percentage`` would: a
-        # quiet start and a few large late purchases multiply it many times.
+        # The last three weeks' rate, which cannot outrun what was spent. The
+        # window average scaled by ``trend_percentage`` would, on a few large
+        # late purchases.
         period_mult = {'week': 1, 'quarter': 13}.get(period, 4.33)
         predicted = last_3 * period_mult
         historical_avg = avg_weekly * 4.33

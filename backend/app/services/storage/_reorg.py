@@ -1,21 +1,13 @@
 """Transactional batch reorganization of the storage location tree.
 
-The reorg modal saves its changes as one operation list, not as a sequence
-of individual create/update/delete requests: a failure in the middle would
-leave the tree half-applied. This service executes the whole operation list inside one
-transaction and validates the FINAL tree state, so an intermediate cycle
-that disappears by the end of the batch (e.g. swapping two nodes) is legal
-while a batch ending in a cycle changes nothing and reports the reason.
-
-Rejection contract: any structural or business violation rejects the whole
-batch — nothing is applied, ``applied=False`` and the rejections carry the
-operation index and a reason.
+The reorg modal saves one operation list, applied in one transaction. The FINAL
+tree is validated, so an intermediate cycle (swapping two nodes) is legal. Any
+structural or business violation rejects the whole batch: ``applied=False``,
+with each rejection's operation index and reason.
 
 A move says what it means (``relocation``): a layout correction writes the
-journal row and nothing else, a physical move also records what moved with
-the location (``_relocation``). A dry run validates the batch the same way
-and answers, per move, what it would carry — the scope the confirmation
-names before the person moving chooses.
+journal row only, a physical move also records what moved (``_relocation``). A
+dry run validates the same way and answers what each move would carry.
 """
 
 from typing import Any
@@ -71,17 +63,15 @@ class _Plan:
     ) -> None:
         self.name_by_id = dict(name_by_id)
         self.parent_map = dict(parent_by_id)
-        # Kept apart from ``parent_map``, which resolution mutates into the
-        # candidate final tree: the journal needs the parent each node left,
-        # as it read before the batch.
+        # ``parent_map`` becomes the final tree; the journal needs the parents
+        # as they were.
         self.original_parent_by_id = dict(parent_by_id)
         self.usage_by_id = dict(usage_by_id)
         self.archived_ids = set(archived_ids)
         self.deleted_ids: list[UUID] = []
         self.creates: list[tuple[str, dict[str, Any]]] = []  # (temporary_id, data)
         self.moves: list[tuple[UUID, UUID | None]] = []
-        # Beside ``moves``, one per move: the operation's index and what the
-        # move means (``StorageReorgOperation.relocation``).
+        # One per move: the operation's index and ``relocation``.
         self.move_ops: list[tuple[int, str | None]] = []
         self.temp_to_id: dict[str, UUID] = {}
         self.rejections: list[StorageReorgRejection] = []
@@ -96,11 +86,8 @@ def _find_cycle(
 ) -> list[UUID] | None:
     """Return the ids on a cycle in *parent_map*, or None when it is a forest.
 
-    Walks the parent chain from every node; a revisited node means the walk
-    entered a loop. Nodes in *excluded* (deleted in the batch) are skipped as
-    starts and break the walk — their chains are irrelevant after the batch,
-    so deleting a whole cyclic pair is legal. Runs on the final map only —
-    intermediate states of a batch are irrelevant by design.
+    Nodes in *excluded* (deleted in the batch) are not starts and break the
+    walk, so deleting a whole cyclic pair is legal. Run on the final map only.
     """
     excluded = excluded or set()
     for start in parent_map:
@@ -125,11 +112,8 @@ async def _load_snapshot(
 ) -> tuple[dict[UUID, str], dict[UUID, UUID | None], dict[UUID, str], set[UUID]]:
     """Return (name_by_id, parent_by_id, usage_by_id, archived_ids) for the org.
 
-    The usage and the names ride along for the journal: a delete entry names
-    what the location held and where it sat, and the row is gone by the time
-    the entry is written. The archived flag rides along for the move and
-    create rules: an archived place is off the lists and cannot take a live
-    place below it.
+    Names and usage are for the journal, as a deleted row is gone when its
+    entry is written. An archived place cannot take a live place below it.
     """
     rows = (
         await db.execute(
@@ -290,8 +274,7 @@ def _validate_final_state(plan: _Plan, data: StorageReorgRequest) -> None:
             'This operation would create a cycle in the location hierarchy.',
         )
     created_ids = {plan.temp_to_id[t] for t, _ in plan.creates}
-    # Who holds a name on a level in the final tree: every surviving node, so
-    # a twin is found whichever of the two the snapshot happens to list first.
+    # Every surviving node, so a twin is found in either listing order.
     holders: dict[tuple[UUID | None, str], set[UUID]] = {}
     for node, name in plan.name_by_id.items():
         if node not in created_ids and node not in deleted_set:
@@ -307,10 +290,8 @@ def _validate_final_state(plan: _Plan, data: StorageReorgRequest) -> None:
                 _name_taken_reason(create_data['name']),
             )
         holders.setdefault(key, set()).add(plan.temp_to_id[temp_id])
-    # A move lands among the siblings of its new parent: a place of the same
-    # name already there — one that stays, or another one moving in — is the
-    # same refusal a create gets, said before the write instead of as the
-    # index's violation after it.
+    # A move gets the create's refusal for a namesake among its new siblings
+    # (staying or moving in), before the index raises it.
     for move_id, new_parent in plan.moves:
         name = plan.name_by_id.get(move_id, '')
         if holders.get((new_parent, name), set()) - {move_id}:
@@ -370,10 +351,8 @@ async def _check_delete_guards(
     """Reject deletes of locations that hold records or ledger references."""
     if not plan.deleted_ids:
         return
-    # Every record that names the location, not only the ones it is home to:
-    # a place an asset is checked out to is named by the open assignment, and
-    # a delete here would leave that assignment pointing at a row that is
-    # gone — the same refusal the single delete answers.
+    # Every record naming the location, checkouts included, as the single delete
+    # refuses them.
     item_counts = await item_counts_naming_locations_async(
         db, org_id, list(plan.deleted_ids)
     )
@@ -468,9 +447,7 @@ async def _run_before_hooks(
 def _plan_parent_name(plan: _Plan, parent_id: UUID | None) -> str | None:
     """The parent's name as the plan read it, for the journal.
 
-    Read from the plan, not the database: a parent created by the same batch
-    has no row to read, and one deleted by it has no row any more — and the
-    journal records what the record was called when the change was made
+    A parent created or deleted by the batch has no row to read
     (docs/subsystems/AUDIT.md).
     """
     if parent_id is None:
@@ -483,14 +460,8 @@ async def _log_batch(
 ) -> None:
     """One journal row per operation, in the shape of the single-door writes.
 
-    The batch leaves a trail like the single-door writes: a person can move a
-    shelf, create a rack and delete a zone in one save, and each of those is in
-    ``/settings/audit-log``. The rows here answer with
-    the same shape the edit sheet, the create form and the delete button
-    write — the parent named beside its id — and ``meta_data.bulk`` says the
-    rows arrived as one batch, as the bulk item edit already does
-    (docs/subsystems/AUDIT.md). Written inside the batch's transaction: a
-    rejected batch changed nothing, so it journals nothing.
+    ``meta_data.bulk`` marks them as one batch (docs/subsystems/AUDIT.md).
+    Written in the batch's transaction: a rejected batch journals nothing.
     """
     for delete_id in plan.deleted_ids:
         parent_id = plan.original_parent_by_id.get(delete_id)
@@ -526,10 +497,8 @@ async def _log_batch(
             },
             meta_data={'bulk': True},
         )
-    # The parent a move left, tracked as the batch applies its moves in
-    # order: two moves of one node journal the same pair of changes the two
-    # single edits would have. A re-filing that changed nothing is not an
-    # event — the same rule the edit sheet applies.
+    # Parents tracked in order, so two moves of one node journal two changes; a
+    # move that changed nothing is not an event.
     moved_from: dict[UUID, UUID | None] = {}
     for move_id, new_parent in plan.moves:
         before_parent = moved_from.get(move_id, plan.original_parent_by_id.get(move_id))
@@ -563,16 +532,13 @@ async def _apply_writes(
 ) -> tuple[dict[str, UUID], StorageReorgResponse | None]:
     """Execute deletes, creates and moves as one unit inside a savepoint.
 
-    A refused batch takes only its own writes back; the caller's transaction
-    is left as it was and commits once, on success.
+    A refused batch takes back only its own writes; the caller commits.
     """
     created_ids: dict[str, UUID] = {}
     try:
         async with db.begin_nested():
-            # One address rule across all write paths: a location filed under a
-            # module's location carries the module's tag unless it brings its own.
-            # The batch resolves parents by id, so their tags are fetched once,
-            # here, rather than re-asking per row.
+            # A location filed under a module's location carries its tag unless
+            # it brings its own; parents' tags are fetched once.
             batch_parent_ids = {
                 parent
                 for parent in [
@@ -591,11 +557,8 @@ async def _apply_writes(
                 tag_by_parent = {
                     row.id: row.context_tag for row in parent_rows if row.context_tag
                 }
-            # The index refuses a state the batch only passes through (a place
-            # deleted while its namesake child moves up, two namesakes swapping
-            # parents), though the final tree it validated is fine. Every mover
-            # therefore stands under its own id as a name while the tree is
-            # rearranged, and takes its name back once it is.
+            # The index would refuse passing states (namesakes swapping parents),
+            # so movers take their id as a name while the tree is rearranged.
             movers = list(dict.fromkeys(move_id for move_id, _ in plan.moves))
             if movers:
                 await db.execute(
@@ -614,9 +577,8 @@ async def _apply_writes(
                         'storage_vanished_during_batch', location=delete_id
                     )
                 await db.delete(row)
-            # Sent now, not with the creates: the unit of work writes inserts
-            # before deletes, and a place created under a deleted namesake's
-            # name would meet it.
+            # Flushed now: the unit of work writes inserts before deletes, and a
+            # create under a deleted namesake's name would meet it.
             await db.flush()
             for temp_id, create_data in plan.creates:
                 model_columns = StorageLocation.__table__.columns.keys()
@@ -630,17 +592,15 @@ async def _apply_writes(
                 storage = StorageLocation(**final_data)
                 storage.organization_id = org_id
                 storage.created_by = user.id
-                # The same rule as a single create: the next shelf code under a
-                # numbered parent — one created earlier in this batch included,
-                # it is flushed — and a random code otherwise.
+                # As a single create: the next shelf code under a numbered
+                # parent (also one from this batch), else a random one.
                 storage.short_code = await code_for_new_location_async(
                     db, org_id, storage.parent_id
                 )
                 db.add(storage)
                 await db.flush()
                 created_ids[temp_id] = storage.id
-                # A node created earlier in the same batch can be a move target's
-                # parent — its tag participates from here on.
+                # Its tag counts for moves into it.
                 if storage.context_tag:
                     tag_by_parent[storage.id] = storage.context_tag
             for move_id, new_parent in plan.moves:
@@ -715,14 +675,11 @@ async def _record_relocations(
 ) -> None:
     """A document and its movements for every move that physically happened.
 
-    Read on the final tree, once the moves are written: the products that
-    moved are the ones standing in the location and below it at the end of
-    the batch, and a move that ends under the parent it started from moved
-    nothing.
+    Read on the final tree: what moved is what stands below at the end of the
+    batch, and ending under the starting parent moved nothing.
     """
     deleted = set(plan.deleted_ids)
-    # A node moved twice in one batch moved once, from where it stood to
-    # where it ends; its last operation says what that move meant.
+    # A node moved twice moved once; its last operation says what it meant.
     kind_by_move = {
         move_id: kind
         for (move_id, _parent), (_index, kind) in zip(
@@ -794,8 +751,7 @@ async def _run_after_hooks(
     plan: _Plan,
     created_ids: dict[str, UUID],
 ) -> None:
-    """Run the after-hooks once the batch is committed — parity with the
-    single-op paths."""
+    """Run the after-hooks once the batch's writes succeed, as the single-op paths do."""
     context = build_module_context(db, org_id, user)
     for temp_id, create_data in plan.creates:
         await interceptor_pipeline.run_after_storage_create(
@@ -827,14 +783,13 @@ async def execute_storage_reorg(
     if plan.rejected:
         return StorageReorgResponse(applied=False, rejections=plan.rejections)
 
-    # The core's own refusals come first, as they do at the single delete: a
-    # place holding a record is refused in the core's words whatever a module
-    # would add, so one place is refused in one voice by both doors.
+    # The core's refusals come first, as at the single delete, so both doors
+    # refuse in one voice.
     await _check_delete_guards(db, org_id, plan, data)
     if plan.rejected:
         return StorageReorgResponse(applied=False, rejections=plan.rejections)
 
-    # A dry run writes nothing, so it asks no module to approve a write.
+    # A dry run writes nothing, so it asks no module to approve.
     if not data.dry_run:
         hook_error = await _run_before_hooks(db, user, org_id, plan)
         if hook_error is not None:

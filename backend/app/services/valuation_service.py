@@ -1,15 +1,12 @@
 """
-AVCO Valuation Service.
+Stock valuation: FIFO cost layers and an average-cost rate.
 
-Provides Average Cost (AVCO) valuation for inventory.
-Each inventory receipt creates a StockValuationLayer.
-Delivery consumes layers FIFO (oldest first).
-AVCO rate = sum(layers.value) / sum(layers.remaining_qty)
+Each receipt opens a ``StockValuationLayer`` and a delivery drains the open
+ones, oldest first. A rate is sum(remaining_qty * unit_cost) over
+sum(remaining_qty).
 
-Note: this is a Core service writing to the Core-owned ``StockValuationLayer``
-model. It is exposed to modules via ``core_api.valuation`` (read+write), so it
-is NOT a module escape-hatch — the ``# architecture: allow_direct_db_access``
-marker (reserved for modules needing read-only Core access) does not apply here.
+A Core service writing a Core model, exposed as ``core_api.valuation``, so the
+``allow_direct_db_access`` marker does not apply.
 """
 
 import uuid
@@ -55,12 +52,9 @@ from app.schemas.validators import PRICE_SCALE
 
 logger = get_logger(__name__)
 
-#: Decimals a cost keeps: the places ``StockValuationLayer.unit_cost`` holds.
-#: A cost per gram is a thousandth of the price per kilogram, so a rate
-#: rounded any coarser moves the kilogram's price: at two places a spice at
-#: 0.0234 per gram reads 0.02, anything under half a grosz per unit reads zero
-#: — the one answer :class:`CostBasis` exists to keep apart from "nobody said
-#: a price" — and at four, 6.99 a kilogram is valued at 7.00.
+#: Decimals a cost keeps, those of ``StockValuationLayer.unit_cost``. Coarser
+#: moves prices stated per kilogram: at two places 0.0234 a gram reads 0.02,
+#: and at four, 6.99 a kilogram is valued at 7.00.
 COST_PLACES = PRICE_SCALE
 
 
@@ -72,11 +66,9 @@ def _refuse_a_cost_past_its_column(
 ) -> None:
     """Refuse a cost or a value the layer's columns cannot hold, by name.
 
-    ``unit_cost`` is ``numeric(14, 6)`` and ``total_value`` ``numeric(14, 2)``.
-    A receipt of a thousand million units at a price inside the line's own
-    range multiplies out past what the row keeps, and a cost known only after
-    the goods arrived can outgrow the per-unit column over a tiny remainder;
-    the driver answered both with a server error after the stock had moved.
+    ``unit_cost`` is ``numeric(14, 6)``, ``total_value`` ``numeric(14, 2)``. A
+    huge receipt, or a late cost spread over a tiny remainder, would otherwise
+    get a server error from the driver.
     """
     if abs(unit_cost) > UNIT_COST_MAX:
         raise ServiceRejectionError(
@@ -98,12 +90,10 @@ def _refuse_a_cost_past_its_column(
 class DeliveryPosting:
     """What an outflow took off the books.
 
-    ``cost`` is what the consumed layers were worth — the figure the outgoing
-    row is written at. It is ``None`` when the layers could not say: they did
-    not cover the move, or they disagree on a currency. A caller pricing what
-    the outflow produced (a production run valuing its output) needs that
-    difference; a caller that only moves stock does not, and keeps taking the
-    consumed layers.
+    ``cost`` is what the consumed layers were worth, or ``None`` when they could
+    not say: they did not cover the move, held unpriced stock, or were not all
+    in the organization's currency. A caller pricing what the outflow produced
+    needs to know.
     """
 
     consumed_layers: list['StockValuationLayer']
@@ -125,9 +115,8 @@ async def _template_for_organization(
 ) -> ProductTemplate | None:
     """The product card, if it is global or the organization's own.
 
-    Read by statement, which also settles the relationships of a card already
-    in the session; inside a posting the card is in hand and is found by
-    identity, a statement a line saved.
+    Inside a posting it is found by identity, saving a statement a line; outside,
+    a select also settles the relationships of a card already in the session.
     """
     if current_batch(db) is not None:
         template = await db.get(ProductTemplate, product_template_id)
@@ -149,12 +138,9 @@ async def _template_for_organization(
 def _fifo_order() -> tuple[Any, ...]:
     """The order layers are drained in, oldest first.
 
-    FIFO in business-date order: the date the receipt is about (its
-    document's scheduled date) decides who is oldest, and a booking typed
-    late cannot push the goods it describes to the back of the queue. Layers
-    with no document behind them fall back to their write time; created_at
-    then id breaks the ties a same-day batch of receipts would otherwise
-    leave to chance.
+    By business date (the document's scheduled date), so a late booking cannot
+    push its goods back; the write date where a layer has none. ``created_at``
+    then ``id`` break same-day ties.
     """
     return (
         func.coalesce(
@@ -172,10 +158,7 @@ def _open_layers(
     reverses_line_id: UUID | None = None,
     reverses_layer_id: UUID | None = None,
 ) -> Select[Any]:
-    """The layers a delivery of these products drains, locked, in the order they go.
-
-    One product in one organization, not one shelf — see the lock below.
-    """
+    """The layers a delivery of these products drains, locked, in drain order."""
     return (
         select(StockValuationLayer)
         .where(
@@ -189,50 +172,32 @@ def _open_layers(
         .order_by(
             # The product's own queue; across products the order is by product.
             StockValuationLayer.product_template_id,
-            # The layer the goods came in on, when the caller can name it —
-            # a production run's output, whose layer the run itself opened —
-            # before anything else. ``False`` sorts before ``True``, so a
-            # query with no layer to reverse orders every row alike and the
-            # FIFO below decides on its own.
+            # The layer the caller names (a production run's own output) goes
+            # first; ``False`` sorts before ``True``.
             (StockValuationLayer.id != reverses_layer_id)
             if reverses_layer_id is not None
             else literal(False),
-            # The layer these goods arrived on, when the caller can name
-            # it, before anything else. ``False`` sorts before ``True``,
-            # so a query with no line to reverse orders every row alike
-            # and the FIFO below decides on its own.
+            # Then the layer of the line being reversed.
             (StockValuationLayer.document_line_id != reverses_line_id)
             if reverses_line_id is not None
             else literal(False),
             *_fifo_order(),
         )
-        # Hold the rows while they are drained. Reading a remainder and
-        # writing it back is not safe on its own, and the anchor locks do
-        # not protect this: they lock per location, while a layer belongs
-        # to a product. Two outflows of the same goods from two different
-        # shelves therefore read the same layer, each found it sufficient,
-        # and one of the two writes survived — the books lost less than
-        # the shelf did. Locked in the order they are consumed, which is
-        # what keeps two of these from deadlocking against each other.
-        # Named, not bare: the query alongside this one in the reservation
-        # service took a bare lock, grew an outer join, and could not run
-        # at all.
+        # Locked while drained: anchor locks are per location and a layer
+        # belongs to a product, so two outflows from different shelves could
+        # otherwise drain one layer and lose a write. Locking in drain order
+        # keeps them from deadlocking; ``of=`` names the table, or an outer
+        # join added here would make the query fail.
         #
-        # One product in one organization, not one shelf — and that grain
-        # is a choice (ADR-020), not an accident. A layer records what a
-        # product cost and carries no location, so the product is the
-        # narrowest row this lock can name; two outflows of the same goods
-        # from two warehouses wait on each other although they touch
-        # different shelves. Narrowing it means putting a location on the
-        # layer — a model change with a valuation consequence — not
-        # filtering this query.
+        # Per product, not per shelf, by choice (ADR-020): a layer has no
+        # location, so outflows from two warehouses wait on each other.
+        # Narrowing it needs a location on the layer, which changes valuation.
         .with_for_update(of=[StockValuationLayer])
     )
 
 
-#: The warehouse's document lines, reached through a layer's ``document_line_id``.
-#: Core cannot import the module's model; a receipt posted by a delivery belongs
-#: to the record its line landed on, and this read needs only that link.
+#: The warehouse's document lines, which name the record a delivery landed on.
+#: Core cannot import the module's model.
 _DOCUMENT_LINES = table(
     'document_lines',
     column('id'),
@@ -247,9 +212,8 @@ def _open_layers_of_record(
 ) -> Select[tuple[StockValuationLayer]]:
     """The open receipt layers on one record's stock, locked.
 
-    A record's own receipt carries its ``item_id``. A delivery document posts
-    a layer under its line instead, and the line names the record the goods
-    landed on. Other records of the same product keep their own layers.
+    A record's own receipt carries its ``item_id``; a delivery document's layer
+    carries only its line, which names the record.
     """
     return (
         select(StockValuationLayer)
@@ -281,9 +245,7 @@ def _unlinked_layers_of_product(
 ) -> Select[tuple[StockValuationLayer]]:
     """The open receipt layers of a product that name no record and no line.
 
-    Receipts opened before a record's id travelled onto its layer carry
-    neither link; the product and the price they were opened at are what is
-    left to attribute them by.
+    Older receipts carry neither link; only product and price attribute them.
     """
     return (
         select(StockValuationLayer)
@@ -305,9 +267,8 @@ def _carve_layer(
 ) -> StockValuationLayer:
     """Take *remaining* units off an open layer, as a layer of record *item_id*.
 
-    Quantity and value go in the same proportion, so the two layers together
-    hold what the one did. Everything else is the receipt's own and is copied:
-    ``created_at`` places both in the same spot of the FIFO queue and is what
+    Quantity and value go in proportion. The rest is copied: the shared
+    ``created_at`` keeps both at one place in the FIFO queue and is what
     :func:`_layers_of_one_receipt` knows them by.
     """
     quantity = quantise(layer.quantity * remaining / layer.remaining_qty, 3)
@@ -342,8 +303,7 @@ def _layers_of_one_receipt(
 ) -> Select[tuple[StockValuationLayer]]:
     """The layer and every layer carved from the same receipt, locked.
 
-    The drained ones are among them: what the receipt brought in is the sum of
-    all their quantities.
+    Drained ones too: the received quantity is the sum over them all.
     """
     return (
         select(StockValuationLayer)
@@ -374,15 +334,14 @@ async def _layers_of_record(
 ) -> tuple[list[StockValuationLayer], bool]:
     """The open receipt layers of one record, including older unlinked ones.
 
-    A layer opened before receipts named their record has no item id and no
-    document line. All of them belong to the product's only live record. Where
-    the product has several, the record claims those opened at its *price*, up
-    to the *held* quantity its own layers do not cover: a sibling bought at the
-    same price keeps the rest. Claiming writes the record id onto the layer, so
-    the next correction finds it directly.
+    Layers with no item id and no document line all go to a product's only live
+    record. Among several, the record claims those opened at its *price* and
+    currency, up to the part of *held* its own layers do not cover; a sibling
+    bought at that price keeps the rest. Claiming writes the record id onto the
+    layer. Also answers whether any was claimed.
 
-    *remainder_item_id* is the record being split off this one. It holds none
-    of the stock yet, so it is no sibling.
+    *remainder_item_id*, the record being split off this one, holds no stock
+    yet, so it is no sibling.
     """
     linked = list(
         (
@@ -487,11 +446,11 @@ def _drain_order(
     reverses_line_id: UUID | None,
     reverses_layer_id: UUID | None,
 ) -> list[StockValuationLayer]:
-    """What is left of a product's prefetched layers, in the order a delivery drains them.
+    """A product's prefetched layers still open, in the order a delivery drains them.
 
-    The same order the statement gives: the named layer first, then the layer
-    of the line being reversed, then FIFO. A layer with no line behind it
-    sorts last, as ``NULL`` does there.
+    The order of the :func:`_open_layers` statement: the named layer, then the
+    reversed line's, then FIFO. A layer with no line sorts last, as ``NULL``
+    does there.
     """
     left = [layer for layer in queue if layer.remaining_qty > 0]
     if reverses_line_id is None and reverses_layer_id is None:
@@ -534,14 +493,10 @@ class ValuationService:
     ) -> StockValuationLayer | None:
         """Async: record receipt by template_id (Public API helper).
 
-        The template lookup is org-scoped: global templates
-        (``organization_id IS NULL``) stay usable, anything else must
-        belong to ``organization_id``. Without this the method happily
-        valued another organization's template.
-
-        *item_id* names the record whose stock this receipt holds, so a later
-        correction of that record's purchase price reaches its layer and no
-        sibling record's of the same product.
+        Returns ``None`` for a template that is neither global nor the
+        organization's own. *item_id* names the record whose stock this is, so a
+        later correction of its purchase price reaches this layer and no
+        sibling's.
         """
         template = await _template_for_organization(
             db, organization_id, product_template_id
@@ -573,11 +528,8 @@ class ValuationService:
     ) -> StockValuationLayer | None:
         """The outflow layer *reverses_line_id* posted, if it posted one.
 
-        ``None`` when that line posted no outflow -- it is a receipt line, and
-        the caller's stated price stands. The layer itself, rather than only
-        its cost, so the receipt that gives the goods back can also carry the
-        record and the reason they left: a report that nets a disposal against
-        its reversal reads both.
+        ``None`` for a receipt line, whose stated price stands. The whole layer,
+        as the returning receipt also takes its record and reason.
         """
         return cast(
             StockValuationLayer | None,
@@ -612,52 +564,29 @@ class ValuationService:
     ) -> StockValuationLayer | None:
         """Post a receipt layer. ``unit_cost=None`` means nobody named a price.
 
-        A priceless inflow — a surplus off a count, a quantity raised by hand,
-        a correction or a receipt line with no price — is valued at this
-        organization's own current rate. Posting it at zero would dilute
-        the average and understate the assets on every surplus, and posting
-        nothing at all would break the equality between the shelf and the
-        sum of the layers. When there is no rate to fall back on the layer is
-        still posted, marked ``unknown``: the quantity is real even where the
-        value is not known, and "unknown" is an answer a report can act on
-        where "0.00" is not.
+        A priceless inflow is valued at the organization's current rate: zero
+        would dilute the average, and no layer would leave the shelf and the
+        layers unequal. With no rate the layer is still posted, ``unknown``.
 
-        *unpriced_stays_unknown* is for a caller that will state the cost
-        itself later (a revaluation of this layer): the layer is then posted
-        ``unknown`` whatever the rate of the older stock is, because that rate
-        is not what these goods cost and a cost added on top of it would
-        double-count.
+        *unpriced_stays_unknown* posts it ``unknown`` whatever the rate, for a
+        caller that will add the cost by revaluing this layer and would
+        otherwise count it twice.
 
-        *extra_unit_cost* is the line's share of the freight, duty and
-        insurance the delivery arrived with, per unit. It rides on whatever
-        cost the line has and decides nothing about where that cost came
-        from: a priced line stays ``stated``, a priceless one stays
-        ``average`` or ``unknown`` and carries the share on top. A return
-        (*reverses_line_id*) takes no share; it comes back at what it cost.
+        *extra_unit_cost* is the line's per-unit share of freight, duty and
+        insurance. It is added to whatever cost the line has and leaves the cost
+        basis alone. A return takes none.
 
-        *reverses_line_id* names the outflow line whose goods are coming back
-        -- a customer's return, a dispatch corrected downwards. Those goods
-        left the books at what the layers they consumed cost, and they come
-        back at that same figure: the price on the return line is what the
-        customer paid, and a return is not a purchase at that price. Posting
-        it as one put the margin on the shelf, once per return. Odoo prices
-        a return from the original move and ERPNext from the original
-        rate, for the same reason. A line that posted no outflow -- a receipt
-        being corrected upwards -- is not a reversal, and its stated price
-        stands.
+        *reverses_line_id* names the outflow line whose goods are coming back (a
+        customer return, a dispatch corrected down). They come back at what they
+        left the books at, not at the return line's price, which is what the
+        customer paid. The layer takes the outflow's record and reason, so
+        reports net it against them. A line that posted no outflow is not a
+        reversal, and its price stands.
 
-        A receipt that reverses an outflow also takes that outflow's record
-        and reason. What came back is the same goods that left, and a report
-        that counts an outflow as a use or a disposal nets the receipt that
-        reverses it against that same record and reason instead of leaving
-        the original in the total alone.
-
-        *internal* marks goods that come from the organization's own books --
-        a production run's output, ingredients put back -- and a receipt that
-        corrects a record rather than buying from outside (a quantity raised
-        by hand or by a count), so that what was spent is not counted a second
-        time or counted for goods nobody bought. A return
-        (*reverses_line_id*) is always one.
+        *internal* marks goods from the organization's own books (production
+        output, ingredients put back) and receipts correcting a record (a
+        quantity raised by hand or by a count), so that nothing is counted as
+        bought. A reversal is always internal.
         """
         if quantity <= 0:
             return None
@@ -671,8 +600,8 @@ class ValuationService:
         )
         if reversed_outflow is not None:
             if reversed_outflow.carries_a_cost and reversed_outflow.quantity > 0:
-                # The exact per-unit figure, off the value the layers actually
-                # gave up; ``unit_cost`` on the row is that figure rounded.
+                # The exact per-unit figure, off what the layers gave up; that
+                # row's ``unit_cost`` is rounded.
                 unit_cost = reversed_outflow.total_value / reversed_outflow.quantity
                 currency = reversed_outflow.currency
             else:
@@ -682,15 +611,13 @@ class ValuationService:
                 currency = None
 
         if reversed_outflow is not None and unit_cost is not None:
-            # Valued at what the outflow it undoes took off the books: the
-            # one formula, applied on the way back in as on the way out.
+            # Valued at what the outflow it undoes took off the books.
             cost_basis = CostBasis.FIFO
         elif unit_cost is not None:
             cost_basis = CostBasis.STATED
         else:
-            # No stated price means no foreign amount to preserve either: the
-            # fallback rate is the organization's own, kept in its own money,
-            # whatever currency the document happened to be written in.
+            # The fallback rate is in the organization's own money, whatever
+            # currency the document was written in.
             currency = None
             unit_cost = (
                 None
@@ -708,26 +635,12 @@ class ValuationService:
         if extra_unit_cost and reversed_outflow is None:
             unit_cost += extra_unit_cost
 
-        # Resolved here rather than left NULL. A layer that does not say what
-        # its cost is in leaves the next reader with the same guess this whole
-        # column exists to remove — and one write path saying 'USD' while
-        # another says nothing would read as two currencies.
+        # Resolved here, so no reader has to guess what a NULL meant.
         currency = currency or await _organization_currency(db, organization_id)
 
-        # Rounded here, in the code, and rounded once. A cost that comes out
-        # of an allocation — the freight spread over a delivery — carries as
-        # many digits as the division produced, and the two columns hold
-        # different widths. Left raw, Postgres rounded each on its own:
-        # ``unit_cost`` to six decimals and ``total_value`` to two, off the
-        # unrounded figure. The row then disagreed with its own arithmetic,
-        # and a reconciliation reading both found a difference nothing in the
-        # code had made.
-        # The total first, off the exact cost, then the per-unit figure. A
-        # freight allocation of 100.00 over three units is 33.333333... each:
-        # rounding that first and multiplying loses a hundredth of the bill,
-        # and the sum of the layers has to equal what was actually paid. It
-        # is the same order the outflow side already keeps — the value is the
-        # truth and the unit cost is the per-unit view of it.
+        # Rounded here, not by the columns, and the total first, off the exact
+        # cost: rounding 33.333... and then multiplying by 3 loses a cent of a
+        # 100.00 bill, and the layers must add up to what was paid.
         total_value = quantise(quantity * unit_cost)
         unit_cost = quantise(unit_cost, COST_PLACES)
         _refuse_a_cost_past_its_column(
@@ -742,9 +655,6 @@ class ValuationService:
             unit_cost=unit_cost,
             total_value=total_value,
             direction='IN',
-            # The goods that come back are the goods that left: a receipt
-            # reversing an outflow names the record and the reason, so the
-            # outflow value can take this layer back off that record's total.
             reason=(reversed_outflow.reason if reversed_outflow is not None else None),
             item_id=(
                 reversed_outflow.item_id
@@ -760,9 +670,8 @@ class ValuationService:
         if batch is not None:
             # A layer the prefetched queue lacks: the next delivery reads again.
             batch.open_layers.pop((organization_id, template.id), None)
-            # Written with the rest of the posting's rows. Nothing reads this
-            # layer back before then: a reader of the layers asks for the
-            # batch to be written first.
+            # Written with the posting's other rows: a reader of the layers
+            # asks for the batch to be written first.
             svl.id = uuid.uuid4()
             batch.add(svl)
             return svl
@@ -780,19 +689,16 @@ class ValuationService:
     ) -> tuple[Decimal, UUID | None]:
         """Change the cost of what is left of a receipt layer by its share of *amount*.
 
-        *amount* is for the whole receipt. The units already drained left at
-        the cost they had; the units still there carry their share, spread on
-        the layer's per-unit cost. A negative *amount* is a cost found lower:
-        the units still there give up their share, never more than they carry.
-        Answers what was placed (cents, negative when taken off), zero when
-        the layer is empty, was already revalued, or is not found in this
-        organization, with the product the layer belongs to. A receipt whose
-        layer was split between records takes the cost on every part of it.
+        *amount*, negative for a cost found lower, is for the whole receipt,
+        layers split off it included. Units already drained keep their cost;
+        those left carry their share on the per-unit cost, never giving up more
+        than they carry. Answers the value placed and the layer's product, or
+        ``(0, None)`` when nothing was: the layer is empty, already revalued or
+        not in this organization.
 
-        The cost of a receipt is closed once: the layer keeps what it read
-        before and the moment it was revalued, and a report about an earlier
-        instant reads the layer as it was. A layer nobody priced
-        (``unknown``) that takes a cost has a stated one from then on.
+        A receipt's cost is closed once: the layer keeps what it read before and
+        when it changed, for reports about an earlier instant. An ``unknown``
+        layer that takes a cost is ``stated`` from then on.
         """
         layer = await db.scalar(
             select(StockValuationLayer)
@@ -839,24 +745,17 @@ class ValuationService:
     ) -> Decimal:
         """Move the open receipt layers of one record by a purchase-price change.
 
-        A record's purchase price is the rate its own stock was priced at; a
-        correction afterwards moves that record's open layers by the same
-        difference, so stock value and every estimate read from the layers
-        (recipes, batches, production) follow the correction while freight
-        or other cost already added to a layer stays on it. Other records of
-        the same product — two purchases at different prices — keep their
-        own layers and their own value. A layer opened when the record had no
-        price — *old_price* is None — takes *new_price* itself. The units
-        that already left keep what their outgoing layer took, and the change
-        is dated from now, the way a cost added after the receipt is
-        (``add_value_to_layer_async``): a report about an earlier instant
-        reads the layer as it was, and the layer remembers the first cost it
-        replaced. Layers priced in another currency are left alone — there
-        is no rate to convert into. *held* is the quantity the record holds,
-        which bounds the older layers it may claim (``_layers_of_record``).
+        The layers move by the difference between the prices, so value and the
+        estimates read from layers follow while freight or other added cost
+        stays; with no *old_price* they take *new_price*. Only this record's
+        layers move, and it may claim older unlinked ones up to *held*
+        (``_layers_of_record``). Units already gone keep their cost, and layers
+        in another currency are left alone. The change is dated now, as in
+        ``add_value_to_layer_async``: the layer remembers the first cost it
+        replaced, for reports about an earlier instant.
 
-        Answers the value placed on the open layers: positive when the
-        price was raised, negative when lowered.
+        Answers the value placed on the open layers, negative when the price was
+        lowered.
         """
         template = await _template_for_organization(
             db, organization_id, product_template_id
@@ -933,16 +832,12 @@ class ValuationService:
     ) -> bool:
         """Divide one record's open receipt layers between it and its remainder.
 
-        Splitting a record — part of its stock moving to another shelf while
-        the rest stays, as a partial transfer does, or one package opened out
-        of several — leaves two records of the same product holding what one
-        receipt brought in. Each keeps its share of the open layers, so
-        correcting either record's purchase price restates only that record's
-        stock. Quantity, remaining quantity and value keep the same
-        proportion, and the two layers together still hold what the one did.
-        A layer that gives back an outflow stays whole with the record it came
-        back to: the waste and consumption reports net it against that record.
-        Answers whether any layer was split.
+        For a split record (a partial transfer, one package opened out of
+        several), so that correcting either price restates only its own stock.
+        Quantity, remaining quantity and value are divided in proportion. A
+        layer that gives back an outflow stays whole with its record, which the
+        waste and consumption reports net it against. Answers whether any layer
+        was split.
         """
         if not 0 < kept_quantity < whole_quantity:
             return False
@@ -994,36 +889,17 @@ class ValuationService:
     ) -> Decimal | None:
         """This organization's average cost for *template*, or None.
 
-        Stock value is FIFO — layers leave first-in-first-out — and this
-        rate is the average cost of the layers still on hand: an indicative
-        figure that steps when a layer empties, not a true running average
-        (AVCO). The ``avco`` name in identifiers is historical; this
-        docstring is the formula's honest label.
+        Stock leaves FIFO; this is the average of the layers still on hand, an
+        indicative figure, not the running average the ``avco`` name suggests.
 
-        The only place this arithmetic lives. It is not cached on
-        ``ProductTemplate.current_valuation_rate`` and read from there: that column
-        sits on a row a global template shares with every organization, so the
-        figure would belong to whichever one wrote
-        last. Two organizations stocking the same catalogue product at
-        different prices valued each other's stock and read each other's
-        purchase costs. The cache is gone; this is computed per read.
+        Computed per read, not cached on
+        ``ProductTemplate.current_valuation_rate``: organizations share a global
+        template's row.
 
-        A rate is one number, so it exists only while the layers behind it
-        agree on a currency — the same answer ``cost_service`` gives a mixed
-        batch of supplier prices — and while that currency is the
-        organization's own. Every reader takes the bare number for the
-        house's money, so stock bought in one foreign currency is refused
-        exactly like a mixed batch: 100 × 40.10 złoty does not become a
-        dollar rate because it is unanimous. Adding złoty to dollars would
-        produce a number, and the number would be a fiction nobody could
-        detect later.
-
-        Only layers that carry a cost are averaged. Stock nobody priced sits
-        on the books at 0.00 marked ``unknown``, and averaging it in handed
-        the next priceless receipt that zero as the organization's own rate
-        — the receipt then wrote it down as ``average``, a cost somebody
-        knew. Where nothing on hand carries a cost there is no rate, and the
-        receipt says ``unknown`` too.
+        ``None`` when the layers disagree on a currency or agree on a foreign
+        one: readers take the bare number for the organization's money. Layers
+        with no cost are left out, or their 0.00 would be averaged and written
+        down as ``average``.
         """
         result = await db.scalars(
             select(StockValuationLayer).where(
@@ -1041,21 +917,14 @@ class ValuationService:
         house = await _organization_currency(db, organization_id)
         currencies = {layer.currency for layer in layers}
         if len(currencies) > 1 and None in currencies:
-            # NULL means the organization's own currency — what every reader
-            # assumed before the column existed, and what the backfill wrote
-            # wherever it could. Resolve it only here, where it is the
-            # difference between a real disagreement and a bookkeeping one.
+            # NULL means the organization's own currency; resolved only where it
+            # decides whether the layers disagree.
             currencies = {house if c is None else c for c in currencies}
         if len(currencies) > 1:
             return None
 
-        # Even a unanimous currency must be the house's own. The rate leaves
-        # this function bare and every reader takes it for the organization's
-        # money — the recipe cost labels it with the org currency, the
-        # outgoing layer is written beside it — so a unanimous foreign
-        # currency must not slip past the refusal above and come out as
-        # dollars. A rate that lies about its currency is worth less than no
-        # rate, and no rate is what a mixed batch already gets.
+        # A unanimous foreign currency is refused too: the rate leaves here bare
+        # and is read as the organization's money.
         (currency,) = currencies
         if currency is not None and currency != house:
             return None
@@ -1076,11 +945,9 @@ class ValuationService:
     ) -> None:
         """Lock and read the layers of these products once, for a posting's deliveries.
 
-        Each delivery inside the posting then drains these objects instead of
-        asking for its product's layers. A layer written for the product
-        afterwards (a receipt line) drops the product's queue, and a rollback
-        drops them all, so a delivery never drains a queue that is not the
-        database's. Outside a posting nothing is read.
+        The posting's deliveries then drain these objects. A later receipt of a
+        product drops its queue and a rollback drops them all, so no delivery
+        drains a stale one. Outside a posting nothing is read.
         """
         batch = current_batch(db)
         if batch is None:
@@ -1112,14 +979,10 @@ class ValuationService:
     ) -> DeliveryPosting:
         """Async: record delivery by template_id (Public API helper).
 
-        The template lookup is org-scoped exactly like the receipt path;
-        a foreign template returns no consumed layers and never touches
-        its owner's stock.
-
-        *reason* is why the stock left, where the caller knows — a use, a
-        disposal. It travels onto the outgoing layer so the consumption and
-        waste reports can tell those apart. A dispatch against a document
-        passes nothing: goods leaving for a customer are neither.
+        A foreign template returns no consumed layers and touches no stock.
+        *reason* (a use, a disposal) goes onto the outgoing layer, for the
+        consumption and waste reports; a dispatch against a document passes
+        none.
         """
         template = await _template_for_organization(
             db, organization_id, product_template_id
@@ -1146,22 +1009,9 @@ class ValuationService:
     ) -> Decimal | None:
         """Return *organization_id*'s AVCO rate for a template, or None.
 
-        Cheap read used by recipes picking undo to fall back to the
-        current rate when ``consumed_valuation_rate`` is not snapshotted
-        on legacy PickingSessionItem rows. Returns ``None`` when the
-        template is missing or this organization has no layers for it.
-
-        Computed from the organization's own layers rather than read off
-        ``template.current_valuation_rate``. That column lives on the template
-        row, and a global template — the whole default catalogue — is shared by
-        every organization, so the figure there belonged to whichever one wrote
-        last: an organization could read a competitor's purchase cost off a
-        catalogue product, and value its own stock with it. An org filter on this method
-        does not help while the number itself is shared.
-
-        ``None`` also when the layers cannot back a rate in the organization's
-        own money — they mix currencies, or all of the stock was bought in one
-        foreign one (see :meth:`_avco_rate_async`).
+        ``None`` when the template is not visible or nothing backs a rate: no
+        priced layers, or money other than the organization's (see
+        :meth:`_avco_rate_async`).
         """
         template = await db.scalar(
             select(ProductTemplate).where(
@@ -1182,27 +1032,10 @@ class ValuationService:
     ) -> dict[UUID, Decimal | None]:
         """Return ``{template_id: this organization's AVCO rate}``.
 
-        Batch counterpart of :meth:`get_current_valuation_rate_async`:
-        one query instead of N for multi-level BoM cost rollups.
-        Templates this organization has no layers for map to ``None``.
-        Duplicate ids are de-duplicated.
-
-        Aggregated over the organization's layers rather than read off
-        ``ProductTemplate.current_valuation_rate``: that column is one number
-        on a row a global template shares with every organization, so reading
-        it here handed a BoM rollup somebody else's purchase cost — and which
-        somebody else depended on who had last taken a delivery.
-
-        The currency rule is the one :meth:`_avco_rate_async` applies row by
-        row: a rate is one number, so it exists only while the layers behind it
-        agree on a currency, and only while that currency is the house's own —
-        every reader takes the bare rate for the organization's money, so
-        stock bought in one foreign currency is refused like a mixed batch.
-        ``NULL`` means the organization's own, so it is
-        resolved to the house currency before the comparison rather than
-        counted as a disagreement. And only layers that carry a cost are
-        averaged, for the reason :meth:`_avco_rate_async` gives: a bill of
-        materials costed off stock nobody priced read its 0.00 as a price.
+        :meth:`get_current_valuation_rate_async` for many templates in one
+        query, with the rules of :meth:`_avco_rate_async`: priced layers only,
+        ``NULL`` currency read as the organization's, no rate for mixed or
+        foreign money. A template without a rate maps to ``None``.
         """
         if not product_template_ids:
             return {}
@@ -1219,10 +1052,8 @@ class ValuationService:
                     ).label('total_value'),
                     func.sum(StockValuationLayer.remaining_qty).label('total_qty'),
                     func.count(distinct(currency)).label('currencies'),
-                    # The single currency behind the rate when ``currencies``
-                    # is 1 — NULL where the layers never said, which an
-                    # organization with no currency of its own reads as
-                    # itself.
+                    # The one currency behind the rate when ``currencies`` is 1;
+                    # NULL where neither layers nor organization name one.
                     func.min(currency).label('currency'),
                 )
                 .where(
@@ -1244,10 +1075,7 @@ class ValuationService:
         for row in rows:
             if row.currencies > 1 or not row.total_qty or row.total_qty <= 0:
                 continue
-            # The same house-currency rule :meth:`_avco_rate_async` applies
-            # row by row: the rate is handed out only in the organization's
-            # own money, so a unanimous foreign currency is refused like a
-            # mixed batch.
+            # A unanimous foreign currency is refused too.
             if row.currency is not None and row.currency != house:
                 continue
             rates[row.product_template_id] = quantise(
@@ -1264,12 +1092,9 @@ class ValuationService:
     ) -> dict[UUID, Decimal]:
         """Return ``{template_id: what the latest priced purchase cost}``.
 
-        A rate for goods none of which is left: the newest receipt somebody
-        priced and paid for, whether or not any of it remains. Goods the
-        organization put on its own books (``internal``) and priceless
-        arrivals are not purchases. Only the organization's own money, as
-        :meth:`get_valuation_rates_batch_async` hands out; a product with no
-        such receipt is absent.
+        Whether or not any of those goods remain. ``internal`` and priceless
+        arrivals are not purchases, and only the organization's own money
+        counts. A product with no such receipt is absent.
         """
         if not product_template_ids:
             return {}
@@ -1356,57 +1181,29 @@ class ValuationService:
     ) -> DeliveryPosting:
         """Take *quantity* off the receipt layers and post what it was worth.
 
-        ``direction`` has been on this table since it was created and only
-        ever held ``'IN'``. An outflow drained the receipt layers, recomputed
-        the average, and left no record of its own value — so the reports
-        that exist to say what was consumed and what was thrown away had no
-        source, and read the figure out of a JSON blob nothing writes.
+        The outgoing layer is posted at what the consumed layers cost, so cost
+        in and cost out follow one formula (FIFO) and the books reconcile with
+        purchases. It is never recomputed: a report about March reads the same
+        in December.
 
-        The outgoing layer is posted at what the layers it consumes actually
-        cost, and is never recomputed: a report about March has to say the
-        same thing in December.
+        *reverses_line_id* names the receipt line whose goods go back (a
+        corrected delivery, a return to the supplier): its layer is drained
+        first, or strict FIFO would take a cheaper delivery off the books.
 
-        *reverses_line_id* names the receipt line whose goods are going back
-        — a correction of a delivery, a return to the supplier. Those goods
-        arrived on one identifiable layer at one identifiable price, so that
-        layer is drained first and the rest of the queue only covers what it
-        cannot cover itself. Draining strict FIFO instead took the
-        cheapest delivery in the warehouse off the books and left the
-        expensive one that is actually being sent back standing on them.
-
-        *reverses_layer_id* names the exact layer the goods came in on, where
-        no document line names it — a production run's output, whose layer
-        the run opened for itself. Undoing that run takes the goods off at
-        what the run put in, not at whichever layer of the product is
-        oldest; the two differ as soon as the product was made more than
-        once at different costs.
-
-        It is not posted at the average of the layers still on hand, read
-        before the drain: the drain is FIFO, so one move carries two
-        formulas: ten units bought at 1.00 and ten at 3.00, then ten
-        delivered, took a 10.00 layer off the shelf and wrote a 20.00 row.
-        The books then held 40.00 bought, 20.00 gone and 30.00 standing, and
-        the ten that came from nowhere made stock value and consumption
-        impossible to reconcile against purchases. IAS 2 asks for one formula
-        applied consistently; the balance sheet side was already FIFO, so this
-        is the number that moves.
+        *reverses_layer_id* does the same for a layer no document line names: a
+        production run's output, undone at what the run put in.
         """
         if quantity <= 0:
             return DeliveryPosting([], None)
 
         remaining_to_deliver = quantity
         consumed_layers = []
-        # What the goods cost where they were bought, accumulated as the
-        # layers are drained. Full precision: it is divided by the quantity
-        # below, and rounding the parts before summing them is how a total
-        # stops matching its own lines.
+        # Full precision: rounding the parts before summing makes a total miss
+        # its lines.
         consumed_value = Decimal('0')
-        # The currencies behind that sum. Layers are drained by age, not by
-        # what they were bought in, so a template with a foreign receipt in
-        # its history can hand this loop two currencies that do not add.
+        # Layers drain by age, so they may be in different currencies.
         consumed_currencies: set[str | None] = set()
-        # Whether every layer drained knew what its stock cost. A layer that
-        # did not gives up 0.00, and 0.00 is not what the goods cost.
+        # The 0.00 of a layer nobody priced is not what the goods cost.
         consumed_only_costs = True
 
         batch = current_batch(db)
@@ -1416,9 +1213,8 @@ class ValuationService:
             else None
         )
         if queue is not None:
-            # Read and locked ahead of the posting (``lock_open_layers_async``):
-            # the lines before this one have drained what they took from the
-            # objects, and the queue is in FIFO order already.
+            # Read and locked by ``lock_open_layers_async``: earlier lines have
+            # drained these objects, and they are in FIFO order.
             layers = _drain_order(queue, reverses_line_id, reverses_layer_id)
         else:
             layers = list(
@@ -1447,20 +1243,14 @@ class ValuationService:
             consumed_layers.append(layer)
 
         if batch is None:
-            # Inside a posting the changed layers are written with the next
-            # statement that reads, or with the end of the posting, as one
-            # set of updates rather than one after each line.
+            # Inside a posting the changed layers are written by its next read
+            # or its end, as one set of updates.
             await db.flush()
 
         if remaining_to_deliver > 0:
-            # The layers did not cover the move. This does not end here in
-            # silence: no exception, no log line, and the average does not fall to
-            # None while stock still stands on the shelf, which would quietly push
-            # recipe costs onto the supplier price. Refusing the move
-            # is not an option: the goods have already left, and legacy stock
-            # that predates the cost history is a real and blameless case.
-            # So it is said out loud, and the layer below records it as
-            # unknown rather than as nothing.
+            # Not refused: the goods have already left, and stock older than the
+            # cost history is a blameless case. Logged, and the outgoing layer
+            # below says unknown.
             logger.warning(
                 'Outflow of %s for template %s in organization %s is not '
                 'covered by the cost history: %s without a layer behind it',
@@ -1470,31 +1260,14 @@ class ValuationService:
                 remaining_to_deliver,
             )
 
-        # ``remaining_qty`` is zero because an outgoing layer is not stock
-        # anybody can draw on later, and every rate query filters
-        # ``direction == 'IN'`` — so this row cannot reach the average.
+        # ``remaining_qty`` is zero: an outgoing layer is not stock, and rate
+        # queries read ``direction == 'IN'`` only. It is posted even when the
+        # layers held nothing, or the move would leave no trace in the books.
         #
-        # It is posted even when the layers held nothing. Skipping it lost the
-        # move from the ledger entirely: the stock left the shelf and the books
-        # held nothing about it, which is the same silence in a new place.
-        #
-        # ``total_value`` is what the layers actually gave up, so the equation
-        # holds by construction: what the books lose is exactly what the shelf
-        # loses.
-        #
-        # Two cases where it is not the whole cost, and both say so rather
-        # than putting a confident figure over a short one:
-        #
-        # * the layers did not cover the move — the value is exact for the
-        #   part they covered and silent about the rest;
-        # * some of the layers consumed carry no cost — stock nobody priced,
-        #   the opening balance of a shelf older than the ledger. They cover
-        #   the quantity and give up 0.00, and writing that down as ``fifo``
-        #   told every report the goods had cost nothing;
-        # * the layers consumed do not agree on a currency, or agree on one
-        #   that is not the organization's. Amounts in different money do not
-        #   add, and the rate posted here refuses a mixed batch
-        #   for the same reason. There is no sum to write, so there is none.
+        # The value is what the layers gave up. Where that is not the whole cost
+        # (the move not covered, a layer with no cost) the basis is ``unknown``.
+        # Layers not all in the organization's currency have no sum to write, so
+        # the value is zero.
         house = await _organization_currency(db, organization_id)
         priced_in_house = {house if c is None else c for c in consumed_currencies} <= {
             house
@@ -1520,19 +1293,16 @@ class ValuationService:
             direction='OUT',
             reason=reason,
             item_id=item_id,
-            # The house's own sign, and it cannot be mislabelled: a cost
-            # is only summed above while every layer behind it is in this
-            # currency. Where it is not, the amount is zero and
-            # ``cost_basis`` says the cost is unknown.
+            # A sum is kept only when every layer behind it is in this currency;
+            # otherwise the amount is zero and the basis unknown.
             currency=house,
             cost_basis=CostBasis.FIFO if covered else CostBasis.UNKNOWN,
         )
         batch = current_batch(db)
         if batch is not None:
-            # Written with the rest of the posting's rows, at its end: it is
-            # added unread, so no statement calls for it early. Nothing in a
-            # posting reads an outgoing layer; one that came to would have to
-            # be added without ``unread``.
+            # Added unread, so no statement writes it early: nothing in a
+            # posting reads an outgoing layer. One that came to would have to
+            # add it without ``unread``.
             outgoing.id = uuid.uuid4()
             batch.add(outgoing, unread=True)
         else:

@@ -1,17 +1,8 @@
-"""Removal-strategy resolution.
+"""Removal-strategy ('FIFO' or 'FEFO') resolution.
 
-Pure function: given a ProductTemplate-like object (anything with
-``removal_strategy`` attribute) and an optional caller override,
-return the strategy string ('FIFO' or 'FEFO').
-
-Priority chain:
-  1. ``override`` (caller-supplied; '' or None is treated as "no override")
-  2. ``template.removal_strategy`` (if set and valid)
-  3. 'FIFO' (default)
-
-Future extension: category-level and
-location-level fallback for org-wide policies like 'anything with an
-expiry date uses FEFO'.
+Order: the caller's ``override`` ('' or None is none), then
+``template.removal_strategy``, then 'FIFO'. There is no category or location
+fallback yet.
 """
 
 from __future__ import annotations
@@ -34,8 +25,8 @@ def resolve_removal_strategy(
 ) -> str:
     """Pick FIFO/FEFO for a (template, override) pair.
 
-    Raises ``ContractViolationError`` (a caller's mistake, never shown to a reader) if the chosen value is not in
-    :data:`SUPPORTED_STRATEGIES` — catches typos in caller code.
+    Raises ``ContractViolationError`` (a caller's mistake, never shown to a
+    reader) for a value outside :data:`SUPPORTED_STRATEGIES`.
     """
     candidate = override if override else _read_template_strategy(template)
     if candidate not in SUPPORTED_STRATEGIES:

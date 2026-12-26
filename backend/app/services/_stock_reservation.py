@@ -1,9 +1,7 @@
 """Stock reservation operations, under the groups' anchors.
 
-Extracted from ``stock_service.py`` — handles atomic stock reservation,
-per-document reservation tracking, and release operations. A reservation is
-its rows: each names the grain it holds (the group's anchor, the batch, the
-owner) and how much, and what a grain has promised is the sum of its rows.
+A reservation is its rows: each names a grain (the group's anchor, batch,
+owner) and a quantity, and a grain has promised the sum of its rows.
 """
 
 from __future__ import annotations
@@ -61,51 +59,28 @@ async def reserve_for_document_async(
 ) -> ReservationResult:
     """Atomically reserve stock for one document, under the groups' anchors.
 
-    Returns a ReservationResult whose slices name a lot, an owner, a
-    quantity and the reservation row that records them.
+    The result's slices name lot, owner, quantity and reservation row. Nothing
+    is held unless the whole quantity can be.
 
-    The owner scope is the line's, the one rule every door answers by
-    (``docs/subsystems/STOCK.md`` — the owner comes from the document
-    line): a line that names no owner does not restrict, so the hold plans
-    across every owner standing there, and the draw at completion takes
-    the same scope — the two sides of one promise. Each row then names the
-    owner of the grain it holds, whose goods the promise is about.
+    A line naming no owner does not restrict: the hold plans across every owner
+    standing there, as the draw at completion does
+    (``docs/subsystems/STOCK.md``).
 
-    What is held is planned from the records (``plan_draw_async``): in the
-    removal strategy's order, only what each (shelf, batch, owner) has free
-    of the rows already holding it, and only in a batch that may be
-    dispatched — a reservation is a promise that the stock can later leave,
-    and a held batch is exactly the stock that cannot. Nothing is held
-    unless the whole quantity can be.
+    Planned from the records (``plan_draw_async``): removal strategy order, only
+    what each grain has free, only in batches that may be dispatched.
+    *removal_strategy* None follows the product's own, or the hold would not
+    cover the batches the draw takes.
 
-    *lot_id* narrows the hold to the batch a line names, and
-    *require_active_lot* False is for the door that takes that batch out
-    whatever its state — a write-off of a quarantined batch, a move of it
-    into a quarantine area — the same terms the take at completion runs on
-    (``plan_draw_async``).
-
-    A ``StockReservation`` row is written for each grain drawn on, so the
-    reservation can later be released per document without touching other
-    documents' holds. The row names its grain — the group's anchor, the
-    batch, the owner — and that is all a hold is: the records' view counts
-    it by those.
-
-    There is no reservation without a document: a hold is a row, and a row
-    names the document it is for.
-
-    *removal_strategy* None follows the product's own, as ``plan_draw_async``
-    does when the stock leaves: the hold has to cover the batches the draw
-    will take, and a first-expired-first-out product held in FIFO order
-    promises the wrong stock.
+    *lot_id* narrows to the line's batch; *require_active_lot* False is for a
+    door taking that batch out whatever its state (a write-off, a move into
+    quarantine).
     """
     if document_id is None:
         raise TypeError('A reservation belongs to a document; none was named.')
     if needed_qty <= 0:
         return ReservationResult(success=True, message='No quantity to reserve')
     if lot_id is not None and require_active_lot:
-        # The question the draw asks of a named batch at completion, asked
-        # when the hold is made: a held batch is refused by its status, not
-        # as stock that is merely short.
+        # So a held batch is refused by its status, not as stock that is short.
         await assert_lot_consumable_async(db, lot_id, organization_id)
 
     if removal_strategy is None:
@@ -146,8 +121,7 @@ async def reserve_for_document_async(
         organization_id,
         ((product_template_id, shelf) for shelf, _lot, _owner in taken),
     )
-    # The rows first: each slice is named by the reservation row that records
-    # it, so the ids have to exist before the answer is built.
+    # Rows first: each slice is named by its row's id.
     rows = [
         StockReservation(
             id=uuid4(),
@@ -185,14 +159,11 @@ async def release_for_document_async(
 ) -> None:
     """Release all reservations for a specific document.
 
-    Deletes the document's ``StockReservation`` rows and nothing else, so it
-    is safe for multi-document scenarios — only the target document's holds
-    are released.
+    Deletes only that document's ``StockReservation`` rows.
     """
     from app.models.stock_reservation import StockReservation
 
-    # The anchors first, in the shared order, then the rows that hold them:
-    # the order every other release and every reservation takes them in.
+    # Anchors first, then the rows: the order of every release and reservation.
     await lock_stock_async(db, organization_id, reserved_for_document_id=document_id)
     stmt = (
         select(StockReservation)
@@ -224,15 +195,13 @@ async def release_for_document_line_async(
 ) -> Decimal:
     """Release one document line's hold down to *keep*, newest rows first.
 
-    *keep* is in the product's stock unit, as the rows are. The line's rows
-    beyond it are deleted or reduced, and every other line's and every other
-    document's rows stand. A line holding *keep* or less keeps what it holds:
-    nothing is reserved here. Returns how much was released.
+    *keep* is in the product's stock unit. Only this line's rows are deleted or
+    reduced; a line holding *keep* or less is left as is. Returns how much was
+    released.
     """
     from app.models.stock_reservation import StockReservation
 
-    # The same order as a whole document's release: the anchors first, then
-    # the rows that hold them.
+    # Anchors first, then rows, as for a whole document.
     await lock_stock_async(db, organization_id, reserved_for_document_id=document_id)
     rows = list(
         (
@@ -279,23 +248,12 @@ async def release_unbacked_async(
 ) -> Decimal:
     """Release only the hold the remaining stock cannot cover.
 
-    A group of stock is shared by every record of one product at one place,
-    and the reservations on it belong to documents. So stock leaving is not
-    a reason to release anything on its own: what stays behind usually
-    still covers every hold. Only the part that ends up without stock behind
-    it has to go — the newest holds first.
+    Stock leaving releases only what ends up with nothing behind it, newest
+    holds first. Cover is the records of the held (batch, owner) grains.
 
-    What is held is the reservation rows of the product at the place; what
-    covers them is the records of the (batch, owner) they hold, as the
-    records' view counts both.
-
-    *document_ids* narrows the rows that may be released to the holds those
-    documents own. The goods on a shelf are fungible, the promises on them
-    are not: a door that releases one kind of hold (a receipt's quarantine
-    hold) must leave every other document's reservation standing, even when
-    the stock behind both is the same record. What is free of every hold
-    still decides how much of the named documents' share the leaving
-    quantity uncovers — the other promises come off the top first.
+    *document_ids* narrows which rows may be released (e.g. a receipt's
+    quarantine hold only). Other documents' holds still come off what is free
+    first.
 
     Returns how much was released.
     """
@@ -371,11 +329,8 @@ async def held_quantity_async(
 ) -> Decimal:
     """How much of this product on this shelf the named documents hold.
 
-    The holds of a group are its reservation rows; this sums them, narrowed
-    to one shelf and — when *document_ids* is given — to the holds those
-    documents own. It reads and changes nothing: a door asking how much of a
-    shelf's stock is one kind of hold (a receipt's quarantine hold) can tell
-    it apart from the promises other documents made on the same goods.
+    Sums reservation rows, on one shelf or all (*location_id* None), for all
+    documents or *document_ids*. Reads only.
     """
     from app.models.stock_reservation import StockReservation
 
@@ -405,9 +360,8 @@ async def list_reservations_async(
 ) -> list[StockReservation]:
     """List per-document stock reservations, newest first.
 
-    Returns ORM ``StockReservation`` rows; the caller maps to DTOs. The
-    product and the shelf a row holds are its anchor's, which the filters
-    read.
+    Returns ORM rows; the caller maps to DTOs. Product and shelf filters read
+    the row's anchor.
     """
     from app.models.stock_reservation import StockReservation
 
@@ -435,10 +389,8 @@ async def document_reservations_async(
 ) -> list[ReservationDTO]:
     """Every reservation row one document holds, with its grain named.
 
-    Unlike :func:`reservation_holds_by_documents_async`, which sums a
-    document's rows per product and shelf for a queue, this keeps each row's
-    line and quantity so a read can tell what one document line still holds.
-    Product and shelf come from the row's anchor in the same statement.
+    Unlike :func:`reservation_holds_by_documents_async`, which sums per product
+    and shelf, this keeps each row's line and quantity.
     """
     rows = (
         await db.execute(
@@ -482,16 +434,9 @@ async def reservation_holds_by_documents_async(
 ) -> list[DocumentReservationHoldDTO]:
     """What each of these documents holds, per product and shelf.
 
-    One row per (document, product, shelf) — the grain a screen shows a
-    hold at — carrying the sum of that document's reservation rows on the
-    group. The product's name, its unit and the shelf's name come with
-    the row, read in the same statement: resolving them per row would be
-    three lookups per hold across a screen of held documents. A document
-    named twice is answered once.
-
-    The document's own number and date are not read here; the document
-    table belongs to the module that owns the documents, which already
-    has them when it asks.
+    Summed, with product, unit and shelf names, in one statement. A document
+    named twice is answered once. The document's number and date are not read:
+    they belong to the owning module.
     """
     from app.models.stock_reservation import StockReservation
 

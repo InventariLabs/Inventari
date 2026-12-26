@@ -1,8 +1,4 @@
-"""Storage query helpers — complex counting and summary queries for storage endpoints.
-
-These functions are kept separate from storage_service.py (CRUD operations) to avoid
-bloating that file with read-only analytics logic.
-"""
+"""Storage query helpers: counting and summary reads, apart from the CRUD service."""
 
 from collections.abc import Sequence
 from datetime import datetime
@@ -60,15 +56,9 @@ def _inherited_fields(
 ) -> dict[str, list[Any]]:
     """The product fields a location takes from the locations above it.
 
-    Walks up from the parent, nearest level first; the first level that sets
-    a key gives it, so a rack's definition of a field wins over the
-    warehouse's. The location's own lists are left out of the walk — the
-    effective fields are the own ones plus these, and the own definition wins
-    a clash (the form merges them). That clash is also why the own keys seed
-    the seen sets below: a field the location defines itself is not one it
-    takes from above, and listing the ancestor's shadowed copy of it showed
-    one field twice on the settings screen — own and "Set on a level above".
-    Cycle-guarded for legacy data.
+    Walks up from the parent; the nearest level that sets a key gives it. A key
+    the location defines itself is left out, as its own definition wins (the
+    form merges own and inherited). Cycle-guarded.
     """
     tracked: list[InheritedTrackedField] = []
     custom: list[InheritedFieldDefinition] = []
@@ -114,10 +104,8 @@ async def _backfill_filtered_ancestors_async(
 ) -> None:
     """Extend the naming maps with ancestors the listing filter dropped.
 
-    A location whose parent is hidden by the module-data policy would
-    otherwise present itself as a root — nameable, but homeless. Walk the
-    missing links upward until the chain closes; cycle-guarded for legacy
-    data, org-scoped like every read in this module.
+    A parent hidden by the module-data policy must not make its child look like
+    a root. Cycle-guarded, org-scoped.
     """
     missing = {p for p in id_to_parent.values() if p and p not in id_to_name}
     while missing:
@@ -146,8 +134,7 @@ async def location_paths_async(
 ) -> dict[UUID, str]:
     """Each location's path as the storages list writes it, root first.
 
-    The names of the locations given are the starting point; the ancestors
-    above them are read in as many round trips as the tree is deep.
+    Missing ancestors are read in as many round trips as the tree is deep.
     """
     id_to_name = {loc.id: loc.name for loc in locations}
     id_to_parent = {loc.id: loc.parent_id for loc in locations}
@@ -163,20 +150,12 @@ async def location_paths_async(
 def _belongs_to_module(module_name: str, organization_id: UUID) -> ColumnElement[bool]:
     """Locations one vertical module may call its own.
 
-    Two answers, not one. A location tagged for the module is obviously its
-    own; so is an untagged location with the module's records standing in it,
-    and leaving those out is what makes a tag-only filter wrong. The equipment
-    form has never required a tagged location, so most of an installation's
-    assets stand in ordinary ones.
+    Those tagged for it, and untagged ones where its records stand: the
+    equipment form never required a tagged location. An unregistered module
+    claims nothing, so a mistyped scope lists nothing rather than everything.
 
-    A module nobody registered claims nothing — a mistyped scope narrows to an
-    empty list rather than quietly handing back the whole organization, which
-    is the failure the parameter exists to end.
-
-    A record holds both its home and the place it stands in now
-    (``standing_location``): a place the module put one in for a while is
-    listed with the count its link opens, and the home stays listed, since
-    the record still belongs there and keeps it from being deleted.
+    Both a record's home and where it stands now (``standing_location``) are
+    listed.
     """
     from app.core.module_ownership import claimed_by_module, standing_location
     from app.core.module_scope import get_context_tags_of
@@ -204,8 +183,7 @@ def _descendants_of(
 ) -> list[UUID]:
     """The given locations and everything below them, each once.
 
-    The ``seen`` set is what keeps a cycle in legacy data from looping: the
-    walk runs on whatever is in the table.
+    Cycle-guarded against legacy data.
     """
     seen: set[UUID] = set()
     stack = list(roots)
@@ -231,8 +209,8 @@ def _listing_conditions(
     module_owned_only: bool = False,
 ) -> list[ColumnElement[bool]]:
     conditions = [StorageLocation.organization_id == organization_id]
-    # Archived rows stay hidden unless the ask names them: a listing that
-    # names what records stand in reaches them, a picker never does.
+    # Archived rows only when asked for: a listing naming where records stand
+    # reaches them, a picker never does.
     if not include_archived:
         conditions.append(not_archived_condition())
     if usage:
@@ -242,9 +220,8 @@ def _listing_conditions(
     if module_scope is not None:
         scope_clause = _belongs_to_module(module_scope, organization_id)
         if include_universal:
-            # Untagged places are shared by every module. A module's records
-            # may be moved onto one so a warehouse document can take them
-            # from it; the module's pickers need those places beside its own.
+            # Untagged places are shared: module records may be moved onto one
+            # for a warehouse document, so the module's pickers need them.
             scope_clause = or_(scope_clause, StorageLocation.context_tag.is_(None))
         conditions.append(scope_clause)
     elif context_tag == '__none__':
@@ -298,10 +275,8 @@ def _matching_rows(
     selected = [row for row in listed if matches(row)]
 
     def rank(row: Any) -> int:
-        # What was typed names a place by its own name or code first; a place
-        # that matches only through the path of its ancestors comes after
-        # them. In walk order the shelves of a warehouse would fill a page
-        # before the warehouse typed in full did.
+        # A place named by what was typed comes before one matching only through
+        # its ancestors' path, or shelves would fill the page first.
         if not needle:
             return 0
         own = (row.name.casefold(), (row.short_code or '').casefold())
@@ -331,9 +306,8 @@ async def _at_partner_names_async(
 ) -> dict[UUID, str]:
     """Place -> the partner it stands at, for the places of a page that stand at one.
 
-    Its own partner, else that of the nearest place above that names one —
-    the rule ``services/storage/_partners.py`` keeps — walked over the tree
-    the listing has already read, with the names asked in one read.
+    The rule of ``services/storage/_partners.py``, walked over the tree already
+    read; names in one read.
     """
     partner_of: dict[UUID, UUID] = {}
     for location_id in page_ids:
@@ -402,19 +376,15 @@ async def _page_counts_async(
 ) -> _PageCounts:
     """Count the records the page shows, and what stands below its places.
 
-    Only the page's places and their descendants are asked of the records, so
-    a page of shelves costs a page of shelves; the root of a warehouse costs
-    the warehouse, which is why a caller that prints no number does not ask.
+    Only the page's places and their descendants are counted; a warehouse root
+    still costs the whole warehouse.
     """
     counts = _PageCounts()
-    # Subtree counts fold over the rows the listing shows on purpose: a
-    # narrowed listing counts what it can open.
+    # Over the listed rows: a narrowed listing counts what it can open.
     below = _descendants_of(page_ids, _children_index(listed_parents))
-    # The delete consequence travels with the SUBTREE, so its all-modules
-    # count rides every listing, scoped or not, and folds over the full
-    # organization tree below the page's rows, never over this listing's:
-    # a fold over the rows would undersell the consequence by exactly the
-    # records the filter removed.
+    # The delete consequence travels with the subtree, so its all-modules count
+    # folds over the whole organization tree, scoped listing or not, or it would
+    # undersell by the records filtered out.
     below_all = _descendants_of(page_ids, _children_index(all_parents))
     narrowed = module_scope is not None or narrowed_to_general
     if narrowed:
@@ -426,13 +396,9 @@ async def _page_counts_async(
             claimed_tags=claimed_tags if narrowed_to_general else None,
         )
         all_direct = await item_counts_by_location_async(db, organization_id, below_all)
-        # When the counts were narrowed to a module, the all-modules total
-        # travels alongside: deleting a location is refused while any
-        # module's record names it DIRECTLY — its home, or the place it is
-        # checked out to — so a screen showing narrowed numbers would enable
-        # a delete the server refuses, justified by a number it never showed.
-        # Direct on purpose: children are reparented on delete, not asked
-        # first.
+        # A delete is refused while any module's record names the location
+        # directly (home or checkout), so narrowed screens get that total too.
+        # Direct only: children are reparented on delete.
         named = await item_counts_naming_locations_async(db, organization_id, page_ids)
         counts.total_direct = {i: named.get(i, 0) for i in page_ids}
     else:
@@ -480,35 +446,17 @@ async def list_storages_with_counts_async(
 ) -> tuple[list[StorageLocationSummary], int]:
     """One page of the organization's locations, and how many match in all.
 
-    The selection (filters, ``query``, ``ids``, ``parent_id``, ``top_level``)
-    and the order are settled on a light read of the matching rows, so a page
-    costs what the page holds: only its rows are loaded whole, and the record
-    counts are asked of the locations the page shows (and what stands below
-    them) instead of of the whole organization. A screen that shows a place
-    asks for that place; it never reads the catalogue to find it.
+    Selection and order are settled on a light read; only the page's rows are
+    loaded whole and counted.
 
     ``with_counts=False`` leaves every record count at zero and skips the
-    aggregate over the records: a picker offering places does not print a
-    number beside them, and a root's subtree count is a scan of everything in
-    the warehouse.
-
-    ``exclude_ids`` takes those locations off the listing, as a filter does:
-    a picker that must not offer places goods are held back in names them here.
+    aggregate, which for a root is a scan of the warehouse. ``exclude_ids``
+    takes those locations off the listing (places a picker must not offer).
     """
-    # One read answers both what the listing matches and the organization's
-    # whole tree, because the children a delete lifts are a number no listing
-    # carries on its rows: a module scope drops the locations its filter
-    # leaves out, and an unscoped listing still hides archived rows and
-    # whatever the usage and context filters take away. A child the listing
-    # dropped is still a child the delete reparents. Light query (links,
-    # names and the two field lists, no relations). The fields a location
-    # inherits come from the same rows: an ancestor the listing's filter
-    # drops still applies its fields to everything inside it, and a row the
-    # filter still shows can say where it lives even when the module-data
-    # policy keeps its parent off the list. One statement rather than two so
-    # both are one picture of the table: a location deleted between a
-    # listing read and a tree read was on the first and missing from the
-    # second, and looking it up in the tree answered 500.
+    # One light read gives both what matches and the whole tree: a delete
+    # reparents children the listing drops, ancestors it drops still pass their
+    # fields down and name the path. One statement, or a location deleted
+    # between two reads would be listed but missing from the tree (a 500).
     tree_rows = (
         await db.execute(
             select(
@@ -563,8 +511,7 @@ async def list_storages_with_counts_async(
         selected = [row for row in selected if row.field_definitions]
     if tracks_price:
         # A location tracks Price when its own fields say so, and everything
-        # below it takes after it; ask of the whole tree and keep the page's
-        # rows that the answer names.
+        # below takes after it.
         priced = set(
             _descendants_of(
                 [
@@ -603,9 +550,8 @@ async def list_storages_with_counts_async(
         if parent is not None:
             listed_children_map[parent] = listed_children_map.get(parent, 0) + 1
 
-    # The general screens' filter narrows the counts as well as the rows: the
-    # locations it keeps still hold module records, and a row counting them
-    # disagrees with the list it opens, asked with the same flag.
+    # The general screens' filter narrows counts too, or a row would disagree
+    # with the list it opens.
     narrowed_to_general = (
         module_scope is None
         and not context_tag
@@ -669,11 +615,8 @@ async def _archived_dates_async(
 ) -> dict[UUID, datetime]:
     """When each location left the lists — the organization journal's account.
 
-    ``archive_storage`` records a ``SOFT_DELETE`` / ``storage`` entry and
-    writes no date of its own (the flag lives in ``settings``), so the journal
-    is where that moment lives. The latest entry wins: a location that was
-    restored and archived again is dated by the archive that holds now. A row
-    flagged outside the API has no entry and is simply absent here.
+    ``archive_storage`` writes a ``SOFT_DELETE`` entry and no date of its own;
+    the latest entry wins. A row flagged outside the API is absent.
     """
     if not storage_ids:
         return {}
@@ -702,12 +645,8 @@ async def list_archived_with_details_async(
 ) -> list[ArchivedStorageLocation]:
     """``GET /locations/archived``: where each location stood, and when it left.
 
-    The screen's job is choosing between rows that may share a name, so the
-    row carries the path — the identity every other screen uses (the active
-    listing's ``full_path``, the cards' parent overline) and the archive used
-    to drop. The parent chain is backfilled past archived and filtered-out
-    ancestors alike: a "Shelf 1" under a parent that is itself archived is
-    still that parent's shelf.
+    Rows may share a name, so each carries its path, through archived and
+    filtered-out ancestors alike.
     """
     storages = await list_archived_async(db, organization_id, claimed_tags)
     if not storages:
