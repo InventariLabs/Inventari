@@ -28,6 +28,7 @@ from ._document_workflow_crud import (
     _apply_execution_quantities,
     _build_partner_snapshot,
     _check_document_period_open,
+    _date_no_later_than_today_async,
     _freeze_print_details,
     _get_doc_for_update,
     _release_quants_for_doc,
@@ -513,6 +514,8 @@ async def _post_the_stock_of(
     # A held document is not posted until the module releases it, as in scanning
     # sessions.
     await refuse_while_held_async(db, org_id, doc)
+    # Before the checks and the stock, which read the document's date.
+    await _date_no_later_than_today_async(db, org_id, doc)
 
     # Ahead of the stock in one transaction, so a failed posting records no shipment.
     shipment = (

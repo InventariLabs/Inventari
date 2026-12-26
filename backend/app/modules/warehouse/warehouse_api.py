@@ -399,7 +399,9 @@ class WarehouseAPI:
         """Complete a confirmed dispatch your module created, shipping what it holds.
 
         Every line ships the quantity held at confirmation, through the same stock
-        posting as completing it in the warehouse. Refused with
+        posting as completing it in the warehouse. A dispatch dated after today is
+        dated today, and takes a new number if that moves it to another numbering
+        period. Refused with
         ``DocumentChangeRefusedError``, nothing changed: a document your module
         did not create, one not confirmed (draft, waiting for approval, completed,
         cancelled), one with an open scanning session or packages, one in a closed
