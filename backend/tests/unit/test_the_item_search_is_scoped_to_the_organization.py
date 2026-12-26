@@ -1,4 +1,4 @@
-"""Both branches of the item search start from the asking organization.
+"""Every carrier of the item search starts from the asking organization.
 
 The search is a set of record ids with one branch per carrier of the text.
 The product-code branch was scoped to the organization, the own-fields
@@ -30,11 +30,18 @@ def _branches(sql: str) -> list[str]:
 
 
 def test_every_branch_of_the_search_filters_on_the_organization() -> None:
-    branches = _branches(_statement_text(uuid.uuid4()))
+    """The further barcodes are a union inside the product-code branch.
 
-    assert len(branches) == 2
-    for branch in branches:
-        assert 'organization_id' in branch, branch
+    The main codes include shared products, so it is the branch's records that
+    are filtered there; the further codes name the organization themselves.
+    """
+    own_fields, main_codes, further_codes = _branches(_statement_text(uuid.uuid4()))
+
+    assert 'items_1.organization_id' in own_fields, own_fields
+    assert 'FROM product_templates' in main_codes, main_codes
+    assert 'product_barcodes.organization_id' in further_codes, further_codes
+    # The product-code branch closes after its inner union.
+    assert 'items_1.organization_id' in further_codes, further_codes
 
 
 def test_the_organization_is_one_bound_value_per_branch() -> None:
