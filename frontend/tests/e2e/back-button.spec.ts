@@ -12,9 +12,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 test.describe("Back button on a phone", () => {
   test.beforeAll(async ({ playwright, baseURL }) => {
-    const api = new ApiHelper(
-      await playwright.request.newContext({ baseURL }),
-    );
+    const api = new ApiHelper(await playwright.request.newContext({ baseURL }));
     const { access_token } = await api.login(ADMIN_EMAIL, ADMIN_PASSWORD);
     await api.enableAllModules(access_token);
   });
@@ -31,7 +29,7 @@ test.describe("Back button on a phone", () => {
     authenticatedPage,
   }) => {
     await openPartners(page);
-    await page.getByRole("button", { name: "New partner" }).click();
+    await page.getByRole("button", { name: "New", exact: true }).click();
     const sheet = page.getByRole("dialog", { name: "New partner" });
     const name = sheet.getByRole("textbox", { name: /^Name/ });
     await name.fill("Testing Bakery");
