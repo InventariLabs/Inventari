@@ -78084,7 +78084,7 @@
           "url_fetch"
         ],
         "title": "LlmCapability",
-        "description": "Tags describing what a connection can do.\n\nStored as ``list[str]`` JSONB on ``AiConnection``, so adding a new\ncapability tag is a no-op at the schema layer. The registry resolver\nrefuses connections whose ``capabilities`` list does not include the\npurpose's required capability."
+        "description": "What an AI connection can do.\n\nA purpose is served only by a connection that declares its required\ncapability."
       },
       "LlmProvider": {
         "type": "string",

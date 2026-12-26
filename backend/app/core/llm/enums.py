@@ -90,10 +90,10 @@ def protocol_for(provider: str) -> LlmProtocol | None:
 
 
 class LlmCapability(StrEnum):
-    """What a connection can do, stored as a JSONB list on ``AiConnection``.
+    """What an AI connection can do.
 
-    The registry resolver refuses a connection that lacks the purpose's
-    required capability.
+    A purpose is served only by a connection that declares its required
+    capability.
     """
 
     VISION = 'vision'

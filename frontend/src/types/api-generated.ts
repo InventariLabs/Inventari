@@ -22765,12 +22765,10 @@ export interface components {
         };
         /**
          * LlmCapability
-         * @description Tags describing what a connection can do.
+         * @description What an AI connection can do.
          *
-         *     Stored as ``list[str]`` JSONB on ``AiConnection``, so adding a new
-         *     capability tag is a no-op at the schema layer. The registry resolver
-         *     refuses connections whose ``capabilities`` list does not include the
-         *     purpose's required capability.
+         *     A purpose is served only by a connection that declares its required
+         *     capability.
          * @enum {string}
          */
         LlmCapability: "vision" | "text" | "url_fetch";
