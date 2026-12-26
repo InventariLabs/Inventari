@@ -555,6 +555,8 @@ under each release's tag:
   recipe label's `unchecked` has no `template_id` for one. A production recipe
   made before this update does not list what it left out: compare it with its
   kitchen recipe.
+- A recipe imported from a web address is asked for in Brazilian Portuguese when
+  the interface is in Portuguese, not in English.
 
 
 ### Removed
