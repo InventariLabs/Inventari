@@ -358,6 +358,39 @@ test.describe("Phone lists: six ordinary records on one screen", () => {
     });
   }
 
+  test("/recipes/ingredient-data: 6 whole rows in every tab", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    await page.route("**/api/v1/recipes/meal-plans/exclusions*", (route) =>
+      route.fulfill({
+        json: listOf(
+          HOW_MANY.map((n) => ({
+            id: id(n),
+            name: `Salt ${n}`,
+            template_barcode: `590000000001${n}`,
+          })),
+        ),
+      }),
+    );
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto("/recipes/ingredient-data");
+    const listed = page
+      .getByRole("tabpanel")
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { level: 3 }) });
+    // The first two tabs hold the dictionary the system comes with.
+    for (const tab of [
+      "Ingredient Defaults",
+      "Unit Conversions",
+      "Always at Home",
+    ]) {
+      await page.getByRole("tab", { name: tab }).click();
+      await expect(listed.nth(6)).toBeVisible({ timeout: 15000 });
+      await expectRowsAboveFold(page, tab, listed, 6);
+    }
+  });
+
   test("/apps: 6 whole rows", async ({ page, authenticatedPage }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto("/apps");

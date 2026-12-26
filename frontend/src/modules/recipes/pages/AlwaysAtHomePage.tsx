@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Home, Plus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -14,11 +14,25 @@ import {
   useDeleteShoppingExclusion,
 } from "@/modules/recipes/hooks/useMealPlans";
 import { extractApiError } from "@/lib/errors";
+import {
+  PHONE_QUERY,
+  PhoneList,
+  PhoneListRow,
+  PhoneListTop,
+  useMediaQuery,
+} from "@/module-sdk";
+import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 
 export default function AlwaysAtHomePage() {
   const { t } = useTranslation("recipes");
   const canWrite = useCanWrite("recipes");
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const { setHeader } = useModulePageHeader();
   const [addName, setAddName] = useState("");
+
+  useEffect(() => {
+    setHeader({ title: t("settings.page_title") });
+  }, [t, setHeader]);
 
   const exclusionsQuery = useShoppingExclusions();
   const createExclusion = useCreateShoppingExclusion();
@@ -60,8 +74,23 @@ export default function AlwaysAtHomePage() {
     });
   }
 
+  const removeButton = (id: string) =>
+    canWrite && (
+      <Button
+        type="button"
+        size="iconSm"
+        variant="ghost"
+        onClick={() => handleRemove(id)}
+        className="rounded-lg text-on-muted hover:text-on-danger hover:bg-red-50 active:bg-red-50"
+        aria-label={t("common:remove")}
+        title={t("common:remove")}
+      >
+        <X size={16} />
+      </Button>
+    );
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 motion-reduce:animate-none">
+    <div className="space-y-3 md:space-y-6 animate-in fade-in duration-300 motion-reduce:animate-none">
       <ReadOnlyNotice module="recipes" />
       <p className="text-sm text-on-muted">
         {t("meal_planner.exclusions_desc")}
@@ -98,6 +127,39 @@ export default function AlwaysAtHomePage() {
               title={t("meal_planner.exclusions_empty")}
               description={t("meal_planner.exclusions_empty_description")}
             />
+          ) : isPhone ? (
+            <div className="space-y-2">
+              <PhoneListTop
+                summary={t("meal_planner.exclusions_count", {
+                  count: exclusions.length,
+                })}
+              />
+              <PhoneList>
+                {exclusions.map((item) => (
+                  <PhoneListRow
+                    key={item.id}
+                    title={item.name}
+                    leading={
+                      item.template_image_url && (
+                        <img
+                          src={item.template_image_url}
+                          alt=""
+                          loading="lazy"
+                          className="h-6 w-6 self-center rounded object-cover"
+                        />
+                      )
+                    }
+                    action={removeButton(item.id)}
+                  >
+                    {item.template_barcode && (
+                      <p className="text-xs text-on-secondary">
+                        {item.template_barcode}
+                      </p>
+                    )}
+                  </PhoneListRow>
+                ))}
+              </PhoneList>
+            </div>
           ) : (
             <>
               <div className="border border-border rounded-xl overflow-hidden">
@@ -140,19 +202,7 @@ export default function AlwaysAtHomePage() {
                           </div>
                         </td>
                         <td className="px-4 py-2.5 text-right">
-                          {canWrite && (
-                            <Button
-                              type="button"
-                              size="iconSm"
-                              variant="ghost"
-                              onClick={() => handleRemove(item.id)}
-                              className="rounded-lg text-on-muted hover:text-on-danger hover:bg-red-50 active:bg-red-50"
-                              aria-label={t("common:remove")}
-                              title={t("common:remove")}
-                            >
-                              <X size={16} />
-                            </Button>
-                          )}
+                          {removeButton(item.id)}
                         </td>
                       </tr>
                     ))}

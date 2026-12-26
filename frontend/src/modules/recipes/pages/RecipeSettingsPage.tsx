@@ -1,24 +1,17 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Database, Scale, Home } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
-import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import IngredientDefaultsPage from "./IngredientDefaultsPage";
 import UnitConversionsPage from "./UnitConversionsPage";
 import AlwaysAtHomePage from "./AlwaysAtHomePage";
 
 type RecipeSettingsTab = "nutrition" | "conversions" | "exclusions";
 
+/** The page header is the open tab's: on a phone it carries its buttons. */
 export default function RecipeSettingsPage() {
   const { t } = useTranslation("recipes");
-  const { setHeader } = useModulePageHeader();
   const [activeTab, setActiveTab] = useState<RecipeSettingsTab>("nutrition");
-
-  useEffect(() => {
-    // The module bar carries a settings entry of its own now, so this screen
-    // no longer needs to link out of itself to reach the real settings.
-    setHeader({ title: t("settings.page_title") });
-  }, [t, setHeader]);
 
   const tabs = [
     {
@@ -53,7 +46,7 @@ export default function RecipeSettingsPage() {
           ))}
         </TabsList>
 
-        <div className="mt-6">
+        <div className="mt-4 md:mt-6">
           <TabsContent value="nutrition">
             <IngredientDefaultsPage />
           </TabsContent>
