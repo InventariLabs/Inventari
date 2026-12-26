@@ -1095,9 +1095,8 @@ export default function WmsReceivingPhone({
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [scannedId, setScannedId] = useState<string | null>(null);
   // The count set on each card, kept while the worker scans another item
-  // and comes back to this one — and, in this tab, across Back and resume:
-  // the header says the sheet saves as it goes, and a count typed but not
-  // yet confirmed lives nowhere else.
+  // and comes back to this one — and, in this tab, across Back and resume.
+  // A typed count reaches the server once confirmed: the header says as much.
   const countsKey = cardCountsKeyOf(session.id);
   const [counts, setCounts] = useState<Record<string, number>>(() =>
     startingCounts(session.id, documentId, lines),
@@ -1264,8 +1263,8 @@ export default function WmsReceivingPhone({
           </Button>
           {/* Before the receipt exists nothing here outlives a reload. */}
           {documentId && (
-            <span className="px-2 text-sm text-on-secondary">
-              {t("receiving.phone.savesAsYouGo")}
+            <span className="px-2 text-right text-sm text-on-secondary">
+              {t("receiving.phone.confirmedSaved")}
             </span>
           )}
         </div>

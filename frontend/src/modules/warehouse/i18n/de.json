@@ -1431,7 +1431,7 @@
         "zone": "Der Lagerort der letzten Lieferung hier"
       },
       "back": "Zurück",
-      "savesAsYouGo": "Speichert laufend",
+      "confirmedSaved": "Bestätigte Positionen sind gespeichert",
       "title": "Lieferung von {{partner}}",
       "progress_one": "{{count}} von {{total}}",
       "progress_other": "{{count}} von {{total}}",
