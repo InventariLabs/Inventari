@@ -258,7 +258,7 @@
         "inactive_locations": "Locais desativados no Grocy",
         "inactive_product_groups": "Grupos de produtos desativados no Grocy",
         "inactive_stores": "Lojas desativadas no Grocy",
-        "extra_barcodes": "Códigos de barras extras (aqui um produto tem um)",
+        "extra_barcodes": "Códigos de barras de pacotes, ou que já são de outro produto",
         "unit_conversions": "Conversões de unidades como um pacote de seis",
         "units_as_pieces": "Unidades contadas em peças",
         "prices_below_a_cent": "Preços abaixo de um centésimo de centavo por unidade (um preço é guardado com quatro casas decimais)",
@@ -706,6 +706,13 @@
   "addStorage": "Adicionar novo local",
   "restoreItemNamed": "Restaurar {{name}}",
   "purgeItemNamed": "Excluir {{name}} permanentemente",
+  "otherBarcodes": {
+    "label": "Outros códigos de barras",
+    "hint": "O mesmo produto de outro fornecedor ou em uma nova embalagem. A leitura de qualquer um desses códigos o encontra.",
+    "add": "Adicionar",
+    "scan": "Escanear outro código de barras",
+    "remove": "Remover o código de barras {{code}}"
+  },
   "shelfLife": {
     "title": "Conservação",
     "hint": "Quanto tempo o produto dura. Cada número propõe uma data — ao adicionar ou receber, ao abrir e ao congelar — e a data pode sempre ser alterada.",

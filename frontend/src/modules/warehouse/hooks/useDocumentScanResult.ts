@@ -31,6 +31,7 @@ function lineHoldsScannedProduct(
   const productCodes = [
     result.item?.barcode,
     result.item?.template?.barcode,
+    ...(result.item?.template?.extra_barcodes ?? []),
   ].map((code) => code?.trim().toLowerCase());
   return !!lineCode && productCodes.includes(lineCode);
 }

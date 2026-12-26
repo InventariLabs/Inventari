@@ -27,6 +27,7 @@ export function buildItemTemplate(
   return {
     id: "tpl-1",
     name: "Product",
+    extra_barcodes: [],
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
     ...overrides,

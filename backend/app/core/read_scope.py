@@ -30,6 +30,7 @@ _REFERENCE_TABLES: frozenset[str] = frozenset(
         'storage_types',
         'storage_locations',
         'product_templates',
+        'product_barcodes',
         'categories',
         'inventory_periods',
     }

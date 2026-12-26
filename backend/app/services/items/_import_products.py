@@ -89,7 +89,7 @@ async def match_product(
     )
     if card is None or not sku or not _keeps_its_own_sku(card, org_id, sku):
         return card, sku, False
-    if barcode and card.barcode == barcode:
+    if barcode and card.carries_barcode(barcode):
         return card, None, False
     return None, sku, True
 
@@ -100,7 +100,7 @@ def _matched_by(
     """What of the row named *card*, in the order ``match_product`` asks."""
     if sku and card.sku == sku:
         return 'sku'
-    if barcode and card.barcode == barcode:
+    if barcode and card.carries_barcode(barcode):
         return 'barcode'
     return 'name'
 

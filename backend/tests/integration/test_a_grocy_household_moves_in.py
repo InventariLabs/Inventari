@@ -75,6 +75,7 @@ def _household(soon: date | None = None) -> tuple[GrocyDb, dict[str, int]]:
     )
     g.barcode(ids['cookies'], '5901234123457')
     g.barcode(ids['cookies'], '5901234123464')
+    g.barcode(ids['cookies'], '5901234123471', amount=6, unit=ids['piece'])
     g.conversion(ids['cookies'], ids['pack'], ids['piece'], 6)
     g.stock(
         ids['cookies'],
@@ -191,8 +192,45 @@ class TestAHouseholdMovesIn:
         assert sealed.category is not None and sealed.category.name == 'Grocy sweets'
         assert sealed.partner is not None and sealed.partner.name == 'Grocy corner shop'
         assert sealed.template.min_quantity == 4
-        # The first barcode is the product's; a product keeps one.
+        # A code Grocy counts as six would scan here as one, so it stays.
         assert sealed.template.barcode == '5901234123457'
+        assert sealed.template.extra_barcodes == ['5901234123464']
+
+    async def test_the_barcodes_join_the_product_one_of_them_names(
+        self, real_async_db_session, async_test_user, async_test_storage_location
+    ) -> None:
+        """The code another product here has stays behind and is counted."""
+        db = real_async_db_session
+        org_id = async_test_user.organization_id
+        here = ProductTemplate(
+            organization_id=org_id, name='Biscuits', barcode='5901234123464'
+        )
+        other = ProductTemplate(
+            organization_id=org_id, name='Wafers', barcode='5901234123488'
+        )
+        db.add_all([here, other])
+        await db.flush()
+        g, ids = _household()
+        g.barcode(ids['cookies'], '5901234123488')
+        g.barcode(ids['saffron'], '5901234123495')
+        g.barcode(ids['saffron'], '5901234123501')
+
+        result = await import_grocy_file_async(
+            db, read_grocy_file(g.content()), _ctx(async_test_user)
+        )
+
+        await db.refresh(here)
+        assert here.barcode == '5901234123464'
+        assert here.extra_barcodes == ['5901234123457']
+        assert {r.template_id for r in await _records(db, 'Grocy cookies')} == {here.id}
+        left = {entry['what']: entry['count'] for entry in result['left_behind']}
+        assert left['extra_barcodes'] == 2
+        saffron = await db.scalar(
+            select(ProductTemplate).where(ProductTemplate.name == 'Grocy saffron')
+        )
+        assert saffron is not None
+        assert saffron.barcode == '5901234123495'
+        assert saffron.extra_barcodes == ['5901234123501']
 
     async def test_a_unit_is_matched_by_its_word_and_an_unknown_one_counts_pieces(
         self, real_async_db_session, async_test_user, async_test_storage_location

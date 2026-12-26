@@ -162,6 +162,9 @@ class ProductTemplateClone(BaseModel):
 class ProductTemplate(ProductTemplateBase):
     id: UUID
     organization_id: UUID | None = None
+    #: The further barcodes the product scans by, beside ``barcode``. Written
+    #: through the item payload, like the threshold (ADR-015).
+    extra_barcodes: list[str] = []
     # Module-owned enrichment data (namespaced per module, e.g. meta_data['nutrition']).
     meta_data: dict[str, Any] | None = None
     # This organization's AVCO rate. Not a column: it is filled per request

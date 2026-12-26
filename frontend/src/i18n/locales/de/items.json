@@ -257,7 +257,7 @@
         "inactive_locations": "In Grocy deaktivierte Orte",
         "inactive_product_groups": "In Grocy deaktivierte Produktgruppen",
         "inactive_stores": "In Grocy deaktivierte Geschäfte",
-        "extra_barcodes": "Zusätzliche Barcodes (ein Produkt hat hier einen)",
+        "extra_barcodes": "Barcodes von Gebinden oder solche, die schon ein anderes Produkt hat",
         "unit_conversions": "Einheitenumrechnungen wie eine Packung zu sechs",
         "units_as_pieces": "In Stück gezählte Einheiten",
         "prices_below_a_cent": "Preise unter einem Hundertstel Cent pro Einheit (ein Preis wird auf vier Nachkommastellen genau gespeichert)",
@@ -703,6 +703,13 @@
   "addStorage": "Neuen Lagerort hinzufügen",
   "restoreItemNamed": "{{name}} wiederherstellen",
   "purgeItemNamed": "{{name}} endgültig löschen",
+  "otherBarcodes": {
+    "label": "Weitere Barcodes",
+    "hint": "Dasselbe Produkt von einem anderen Lieferanten oder in neuer Verpackung. Ein Scan jedes dieser Codes findet es.",
+    "add": "Hinzufügen",
+    "scan": "Weiteren Barcode scannen",
+    "remove": "Barcode {{code}} entfernen"
+  },
   "shelfLife": {
     "title": "Haltbarkeit",
     "hint": "Wie lange das Produkt hält. Jede Zahl schlägt ein Datum vor — beim Hinzufügen oder Wareneingang, beim Öffnen und beim Einfrieren — und das Datum bleibt änderbar.",

@@ -46,6 +46,9 @@ under each release's tag:
   is recorded. Recording several as passed names, before you save, the assets
   that come back into use. Administrators are reminded ahead of a date and when
   it is overdue.
+- A product can have several barcodes: add the codes of another supplier or a
+  new package under **Other barcodes** on the product's **Edit**, and each of
+  them scans as the same product. A move from Grocy brings them too.
 - A shipment with Hermes links to the parcel's tracking page without any setup.
 - Assistants: an account for an AI agent or an automation, with its own name,
   what it may do and its own keys, and no e-mail or password. With the API Keys

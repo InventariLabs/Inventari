@@ -27,6 +27,7 @@ from app.models.category import Category
 from app.models.product_template import ProductTemplate
 from app.schemas.item import ItemCreate
 from app.services.items.nutrition import extract_nutrition_info_from_off_metadata
+from app.services.product_barcodes import names_product
 
 #: How long the product keeps in days (sealed, opened, frozen): the card's
 #: numbers, written through the item payload like the threshold.
@@ -272,9 +273,12 @@ async def find_template_async(
             .where(
                 (ProductTemplate.organization_id == org_id)
                 | (ProductTemplate.organization_id.is_(None)),
-                ProductTemplate.barcode == barcode,
+                names_product(org_id, barcode),
             )
-            .order_by(ProductTemplate.organization_id.desc().nullslast())
+            .order_by(
+                ProductTemplate.organization_id.desc().nullslast(),
+                ProductTemplate.barcode.is_distinct_from(barcode),
+            )
         )
         result = await db.execute(stmt)
         template = result.scalars().first()

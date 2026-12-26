@@ -340,6 +340,7 @@ optional.
 | **Serial Number**, **Description / Notes** | |
 | **SKU** | The product's own stock-keeping number, letters, digits, dashes, underscores and slashes, up to 50 characters, kept in upper case. Leave it empty and the organization's numbering gives one, where it is switched on. It belongs to the product: changing it on **Edit** changes it for every record of it, and the change is in the audit log |
 | **Product code** | The barcode. Shown by default (a location that lists the fields it tracks decides for itself), and filled in for you when you add a product by scanning. A product that came without one gets one from **Generate code** (chapter 5) |
+| **Other barcodes** | On **Edit** only: the further barcodes of the same product, from another supplier or in a new package. Type or scan one and press **Add**; a scan, an import and a search then find the product by any of them. Labels print the product code. A code another product already has is refused, and so is a carton's |
 
 Some fields appear only where they make sense: a location can limit the
 product form to its own tracked fields, and a category can add fields of its
@@ -400,8 +401,9 @@ would have your browser tell that server what you scanned — so add your own in
   folder (in Docker, the volume mounted at `/config/data` or
   `/var/www/data`); Grocy itself writes no export. Before anything is written
   it shows what the file holds, what it would create and what stays in Grocy
-  — recipes, chores, pictures, extra barcodes, whatever is switched off in
-  Grocy and the like. Every batch of stock becomes a record with its
+  — recipes, chores, pictures, barcodes Grocy counts as a whole pack, whatever
+  is switched off in Grocy and the like. A product keeps all its other
+  barcodes, except one that a different product here already has. Every batch of stock becomes a record with its
   best-before date, price, purchase date, shelf, store and opened mark, and
   each product keeps Grocy's default days sealed, after opening and frozen
   (only the days after thawing stay behind);

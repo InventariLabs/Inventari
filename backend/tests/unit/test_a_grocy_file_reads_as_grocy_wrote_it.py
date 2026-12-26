@@ -109,6 +109,26 @@ class TestTheRowsAMoveNeeds:
         assert product.store_id == ids['shop']
         assert product.active is True
 
+    def test_a_code_grocy_counts_as_several_is_a_packs_not_the_products(self) -> None:
+        g = GrocyDb()
+        shelf = g.location('Shelf')
+        piece, pack = g.unit('Piece', 'Pieces'), g.unit('Pack', 'Packs')
+        cola = g.product('Cola', location=shelf, unit=piece)
+        g.barcode(cola, 'SIX', amount=6, unit=piece)
+        g.barcode(cola, 'ONE', amount=1, unit=piece)
+        g.barcode(cola, 'PACK', amount=1, unit=pack)
+        g.barcode(cola, 'BARE')
+        water = g.product('Water', location=shelf, unit=piece)
+        g.barcode(water, 'TRAY', amount=12, unit=piece)
+
+        products = read_grocy_file(g.content()).products
+
+        assert products[cola].barcodes == ('ONE', 'BARE')
+        assert products[cola].pack_barcodes == ('SIX', 'PACK')
+        # The only code a product has is still what it is found by.
+        assert products[water].barcodes == ('TRAY',)
+        assert products[water].pack_barcodes == ()
+
     def test_places_groups_stores_and_units_read_by_id(self) -> None:
         g, ids = _pantry()
 

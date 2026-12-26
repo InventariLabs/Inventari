@@ -163,6 +163,7 @@ describe("ItemsEmptyState", () => {
       {
         id: "t1",
         name: "Wosk sojowy",
+        extra_barcodes: [],
         created_at: "2026-11-29T08:00:00Z",
         updated_at: "2026-11-29T08:00:00Z",
       },
@@ -189,6 +190,7 @@ describe("ItemsEmptyState", () => {
       {
         id: "t1",
         name: "Wosk sojowy",
+        extra_barcodes: [],
         created_at: "2026-11-29T08:00:00Z",
         updated_at: "2026-11-29T08:00:00Z",
       },

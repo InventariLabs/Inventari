@@ -14,6 +14,7 @@ import { ManageLocationsLink } from "./ManageLocationsLink";
 import { PhotoTile } from "./PhotoTile";
 import HomeProductForm from "./HomeProductForm";
 import type { StoredShelfLife } from "./ShelfLifeSection";
+import { OtherBarcodes } from "./OtherBarcodes";
 
 export interface CategoriesFailure {
   error: unknown;
@@ -63,8 +64,8 @@ export interface ProductFormContentProps {
    * link (a way into a write screen) are drawn plain or left out here.
    */
   readOnly?: boolean;
-  /** An existing product's own numbers are edited; `shared` marks one from the
-   * shared catalogue, `stored` is what it keeps. Read by the home form only. */
+  /** An existing product's own facts are edited; `shared` marks one from the
+   * shared catalogue, `stored` is what it keeps. */
   product?: { shared: boolean; stored?: StoredShelfLife };
   /** What a module adds, under the home form's "More details". */
   moreExtra?: ReactNode;
@@ -108,6 +109,7 @@ function FullProductForm({
   unitLocked,
   suggestExistingProducts = false,
   readOnly = false,
+  product,
 }: ProductFormContentProps) {
   const { t } = useTranslation(["items", "categories", "common"]);
 
@@ -320,6 +322,13 @@ function FullProductForm({
             categories={categories}
             className="grid-cols-1 lg:grid-cols-2"
             onAddCategory={onAddCategory}
+          />
+          <OtherBarcodes
+            product={product}
+            formData={formData}
+            fieldDefinitions={fieldDefinitions}
+            onChange={onChange}
+            readOnly={readOnly}
           />
         </div>
       )}

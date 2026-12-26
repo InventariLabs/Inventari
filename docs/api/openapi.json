@@ -74994,6 +74994,22 @@
             ],
             "title": "Removal Strategy"
           },
+          "extra_barcodes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 50,
+                  "minLength": 1
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Barcodes"
+          },
           "sku": {
             "anyOf": [
               {
@@ -93791,6 +93807,14 @@
               }
             ],
             "title": "Organization Id"
+          },
+          "extra_barcodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Extra Barcodes",
+            "default": []
           },
           "meta_data": {
             "anyOf": [

@@ -22,6 +22,7 @@ from app.schemas.product_template import ProductTemplate
 from app.schemas.uom import UomInfoWithCategory
 from app.schemas.validators import (
     QUANTITY_MAX,
+    ProductBarcode,
     ProductMeasure,
     RemovalStrategy,
     ShelfLifeDays,
@@ -276,6 +277,9 @@ class ItemUpdate(_QuantityAsNamed):
     weight_value: ProductMeasure | None = None
     weight_uom_id: UUID | None = None
     removal_strategy: RemovalStrategy | None = None
+    #: The further barcodes the product scans by, beside its own: the whole
+    #: list, changed on its card. An empty one (or ``None``) clears them.
+    extra_barcodes: list[ProductBarcode] | None = None
     #: The product's SKU, changed on its card. ``None`` (or blank) clears it.
     sku: str | None = None
     #: How long the product keeps sealed, opened and frozen, changed on its

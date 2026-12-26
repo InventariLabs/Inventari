@@ -20,6 +20,7 @@ import UnifiedFieldRenderer from "../UnifiedFieldRenderer";
 import ExistingProductSuggestions from "./ExistingProductSuggestions";
 import { ManageLocationsLink } from "./ManageLocationsLink";
 import { PhotoTile } from "./PhotoTile";
+import { OtherBarcodes } from "./OtherBarcodes";
 import type { ProductFormContentProps } from "./ProductFormContent";
 import { asksShelfLife } from "./ShelfLifeSection";
 
@@ -530,6 +531,13 @@ export default function HomeProductForm({
               : f,
           ),
         )}
+        <OtherBarcodes
+          product={product}
+          formData={formData}
+          fieldDefinitions={fieldDefinitions}
+          onChange={onChange}
+          readOnly={readOnly}
+        />
         <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
           {shown("sku") && (
             <Field name="sku">

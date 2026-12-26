@@ -21754,6 +21754,8 @@ export interface components {
             weight_uom_id?: string | null;
             /** Removal Strategy */
             removal_strategy?: ("FIFO" | "FEFO") | null;
+            /** Extra Barcodes */
+            extra_barcodes?: string[] | null;
             /** Sku */
             sku?: string | null;
             /** Shelf Life Days */
@@ -28450,6 +28452,11 @@ export interface components {
             id: string;
             /** Organization Id */
             organization_id?: string | null;
+            /**
+             * Extra Barcodes
+             * @default []
+             */
+            extra_barcodes: string[];
             /** Meta Data */
             meta_data?: {
                 [key: string]: unknown;

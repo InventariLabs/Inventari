@@ -1324,6 +1324,7 @@ ERRORS_ES: ErrorMessages = {
     'stock_insufficient_for_template': 'No hay existencias suficientes de «{product}»: se necesitan {requested}, disponible {available}',
     'stock_lot_not_consumable': 'El lote {lot} está {status} y no se puede consumir ni reservar',
     'barcode_in_use': 'Código de barras ya en uso: {barcode}',
+    'barcode_is_a_carton_code': '{barcode} es un código de caja: identifica un envase colectivo, no una unidad de este producto, así que contaría como una sola.',
     'serial_number_exists': 'El número de serie ya existe: {serial_number}',
     'item_currency_mismatch': 'La moneda del artículo ({item_currency}) debe coincidir con la de la organización ({organization_currency})',
     'organization_currency_missing': 'La moneda de la organización no está configurada',

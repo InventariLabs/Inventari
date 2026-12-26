@@ -22,6 +22,7 @@ from app.models.module_installation import ModuleInstallation  # noqa: F401
 from app.models.notification import Notification
 from app.models.organization import Organization, OrganizationInvitation
 from app.models.partner import Partner
+from app.models.product_barcode import ProductBarcode
 from app.models.product_template import ProductTemplate
 from app.models.role import Role, UserRole
 from app.models.stock_anchor import StockAnchor
@@ -58,6 +59,7 @@ __all__ = [
     'SystemSetting',
     'UomCategory',
     'Uom',
+    'ProductBarcode',
     'ProductTemplate',
     'Role',
     'UserRole',

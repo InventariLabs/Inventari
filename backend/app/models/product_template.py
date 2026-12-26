@@ -11,14 +11,24 @@ from sqlalchemy import (
     Integer,
     Numeric,
     String,
+    func,
+    select,
     text,
 )
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.hybrid import hybrid_property
-from sqlalchemy.orm import InstrumentedAttribute, Mapped, mapped_column, relationship
+from sqlalchemy.orm import (
+    InstrumentedAttribute,
+    Mapped,
+    column_property,
+    mapped_column,
+    relationship,
+)
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.file_reference import served_url, stored_reference
 from app.database import Base
+from app.models.product_barcode import ProductBarcode
 
 if TYPE_CHECKING:
     from app.models.item import Item
@@ -151,9 +161,33 @@ class ProductTemplate(Base):
     )
     volume_uom: Mapped['Uom | None'] = relationship(foreign_keys=[volume_uom_id])
     items: Mapped[list['Item']] = relationship(back_populates='template')
+    # The codes the product scans by beside ``barcode``, written by
+    # ``app.services.product_barcodes``. Read inside the product's own SELECT:
+    # a relationship would add a statement to every read of a product. The
+    # writer keeps the loaded value right, so a flush need not expire it.
+    extra_barcodes: Mapped[list[str]] = column_property(
+        func.array(
+            select(ProductBarcode.barcode)
+            .where(ProductBarcode.template_id == id)
+            .order_by(ProductBarcode.created_at, ProductBarcode.barcode)
+            .correlate_except(ProductBarcode)
+            .scalar_subquery(),
+            type_=postgresql.ARRAY(String),
+        ),
+        expire_on_flush=False,
+    )
+
+    def __init__(self, **values: object) -> None:
+        super().__init__(**values)
+        # A new product has no further codes, and says so without a read.
+        set_committed_value(self, 'extra_barcodes', [])
 
     def __repr__(self) -> str:
         return f'<ProductTemplate(name="{self.name}", barcode="{self.barcode}")>'
+
+    def carries_barcode(self, code: str) -> bool:
+        """Whether *code* is one of the product's barcodes, main or further."""
+        return code == self.barcode or code in self.extra_barcodes
 
     @hybrid_property
     def image_url(self) -> str | None:

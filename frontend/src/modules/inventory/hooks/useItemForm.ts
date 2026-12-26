@@ -101,6 +101,9 @@ export interface ItemFormData {
   shelf_life_days?: string;
   opened_shelf_life_days?: string;
   frozen_shelf_life_days?: string;
+  /** The further barcodes the product scans by — the template's. Unset on a
+   * form that creates a product, which has none yet. */
+  extra_barcodes?: string[];
   image_url?: string;
 }
 
@@ -148,6 +151,7 @@ interface UseItemFormProps {
       shelf_life_days?: number | null;
       opened_shelf_life_days?: number | null;
       frozen_shelf_life_days?: number | null;
+      extra_barcodes?: string[];
     };
   };
   // The categories endpoints answer CategoryDTO; the form narrows its
@@ -322,6 +326,7 @@ function initialFormState(
         initialData?.min_quantity ?? initialData?.template?.min_quantity ?? "",
       removal_strategy: templateStrategy(initialData),
       ...templateShelfLife(initialData),
+      extra_barcodes: initialData.template?.extra_barcodes,
     };
   }
 
@@ -466,6 +471,7 @@ function useRefillFromRecord(
         "",
       removal_strategy: templateStrategy(initialData),
       ...templateShelfLife(initialData),
+      extra_barcodes: initialData.template?.extra_barcodes,
     };
     pristineRef.current = filled;
     // The record is refetched under an open form whenever something else
