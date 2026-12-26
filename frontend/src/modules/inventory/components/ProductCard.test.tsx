@@ -415,6 +415,7 @@ describe("ProductCard", () => {
         1,
         expect.any(String),
         undefined,
+        undefined,
       );
     });
   });
@@ -454,6 +455,7 @@ describe("ProductCard", () => {
         "item-1",
         expect.closeTo(0.5),
         expect.any(String),
+        undefined,
         undefined,
       );
     });

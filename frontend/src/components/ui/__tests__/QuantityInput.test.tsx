@@ -450,3 +450,34 @@ describe("QuantityInput (committed values through onQuantityChange)", () => {
     expect(getInput()).toHaveValue(2);
   });
 });
+
+describe("QuantityInput (the unit in the field)", () => {
+  const show = (props: Partial<Parameters<typeof QuantityInput>[0]>) =>
+    render(
+      <QuantityInput value={5} onChange={() => {}} label="Qty" {...props} />,
+    );
+
+  it("prints the unit and reads it with the field", () => {
+    show({ uomSymbol: "kg" });
+
+    expect(getInput()).toHaveAccessibleDescription("kg");
+  });
+
+  it("agrees a word unit with the number in the field", () => {
+    show({ uomSymbol: "bottle" });
+
+    expect(getInput()).toHaveAccessibleDescription("bottles");
+  });
+
+  it("leaves no mark when there is no unit", () => {
+    show({});
+
+    expect(getInput()).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("does not repeat a unit named beside the field", () => {
+    show({ uomSymbol: "kg", unitShownBeside: true });
+
+    expect(screen.queryByText("kg")).toBeNull();
+  });
+});

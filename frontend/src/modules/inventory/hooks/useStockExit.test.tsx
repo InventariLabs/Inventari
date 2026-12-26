@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { http, HttpResponse } from "msw";
@@ -37,5 +37,60 @@ describe("useStockExit", () => {
 
     const [message] = vi.mocked(toast.success).mock.calls.at(-1) as [string];
     expect(message).toBe("Removed 5 pcs. — 20 pcs. left");
+  });
+});
+
+describe("useStockExit with a unit other than the record's", () => {
+  it("says what left as it was asked and undoes it in the record's unit", async () => {
+    const sent: unknown[] = [];
+    const answer = (quantity: number) =>
+      HttpResponse.json({
+        id: "item-1",
+        quantity,
+        uom: { symbol: "kg", rounding: "0.001000" },
+      });
+    server.use(
+      http.patch("/api/v1/items/:id/consume", async ({ request }) => {
+        sent.push(await request.json());
+        return answer(9.77);
+      }),
+      http.patch("/api/v1/items/:id/add", async ({ request }) => {
+        sent.push(await request.json());
+        return answer(10.07);
+      }),
+    );
+    const client = new QueryClient({
+      defaultOptions: { mutations: { retry: false } },
+    });
+    const { result } = renderHook(() => useStockExit(), {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <QueryClientProvider client={client}>
+          <MemoryRouter>{children}</MemoryRouter>
+        </QueryClientProvider>
+      ),
+    });
+
+    await act(() =>
+      result.current.mutateAsync("item-1", 0.3, "USED", undefined, {
+        quantity: 300,
+        uomId: "uom-g",
+        symbol: "g",
+        rounding: "0.001000",
+      }),
+    );
+
+    const [message, options] = vi
+      .mocked(toast.success)
+      .mock.calls.at(-1) as unknown as [
+      string,
+      { action: { onClick: () => void } },
+    ];
+    expect(message).toBe("Removed 300 g — 9.77 kg left");
+    await act(async () => options.action.onClick());
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent).toEqual([
+      { quantity: 300, reason: "USED", uom_id: "uom-g" },
+      { quantity: 0.3 },
+    ]);
   });
 });

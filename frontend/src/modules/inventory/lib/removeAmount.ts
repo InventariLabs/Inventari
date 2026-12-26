@@ -2,6 +2,14 @@ import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { TranslateFn } from "@/types/i18n";
 import type { Item } from "@/types";
 
+/** An amount as the reader said it, in a unit other than the record's. */
+export interface SaidAmount {
+  quantity: number;
+  uomId: string;
+  symbol: string;
+  rounding: string;
+}
+
 /** The units so small that one of them is nobody's portion. */
 const SMALL_MEASURES = new Set(["mg", "g", "ml"]);
 

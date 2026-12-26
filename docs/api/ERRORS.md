@@ -1021,6 +1021,7 @@ apart.
 | `UOM_QUANTITY_NON_NEGATIVE` | Quantity must be non-negative |
 | `UOM_QUANTITY_REQUIRES_WHOLE_NUMBER` | The unit {unit} takes whole numbers only, so {quantity} cannot be saved. Round the quantity to a whole number. |
 | `UOM_QUANTITY_TOO_MANY_DECIMAL_PLACES` | The unit {unit} takes at most {places} decimal place(s), so {quantity} cannot be saved. Round the quantity to that precision. |
+| `UOM_RECORD_HAS_NO_UNIT` | This record has no unit, so an amount in {unit} cannot be taken off it |
 | `URL_MUST_BE_PUBLIC` | URL must point to a public host |
 | `USER_BLOCKED` | Your account has been blocked. Reason: {reason} |
 | `USER_EMAIL_REQUIRED` | This account has no email address, so it has no assets to show. |

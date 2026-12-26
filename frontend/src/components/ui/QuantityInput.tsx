@@ -5,7 +5,9 @@ import {
   quantityStepMessage,
   useUomPrecision,
   useUomPrecisionBySymbol,
+  useUomSymbol,
 } from "@/hooks/useUomPrecision";
+import { unitLabel } from "@/lib/i18nHelpers";
 
 export interface QuantityInputProps extends Omit<
   InputProps,
@@ -40,6 +42,11 @@ export interface QuantityInputProps extends Omit<
    * a whole piece plus a fraction is still refused. Defaults to false.
    */
   allowOpenRemainder?: boolean;
+  /**
+   * A picker or a caption right beside the field names the unit, so the field
+   * does not say it a second time.
+   */
+  unitShownBeside?: boolean;
   value: number | string;
   onChange?: React.ChangeEventHandler<HTMLInputElement>;
   /**
@@ -59,6 +66,7 @@ export interface QuantityInputProps extends Omit<
 /**
  * Number input that enforces UoM quantity precision rules.
  *
+ * - Prints the unit inside the field, unless `unitShownBeside`.
  * - Sets `step` and `min` attributes based on `uom.rounding`.
  * - Shows an inline validation error for fractional values when the UoM
  *   requires whole numbers (rounding >= 1), except the part below one for a
@@ -74,6 +82,8 @@ export function QuantityInput({
   uomSymbol,
   min,
   allowOpenRemainder = false,
+  unitShownBeside = false,
+  suffix,
   value,
   onChange,
   onQuantityChange,
@@ -85,6 +95,7 @@ export function QuantityInput({
   const byId = useUomPrecision(uomId);
   const bySymbol = useUomPrecisionBySymbol(uomSymbol);
   const unitPrecision = uomId ? byId : bySymbol;
+  const symbol = useUomSymbol(uomId, uomSymbol);
   // The caller's floor wins where it is given, and the step and the
   // decimals stay the unit's.
   const precision = useMemo(
@@ -100,6 +111,13 @@ export function QuantityInput({
   const [draft, setDraft] = useState<string | null>(null);
   const ownsTyping = onQuantityChange !== undefined;
   const displayed = ownsTyping ? (draft ?? value) : value;
+  // A word unit agrees with the number beside it; a record with no unit
+  // leaves no mark at all.
+  const printed =
+    suffix ??
+    (unitShownBeside
+      ? undefined
+      : unitLabel(t, symbol, countOf(displayed)) || undefined);
 
   const valueError = useMemo(
     () => quantityStepMessage(displayed, precision, t, allowOpenRemainder),
@@ -157,9 +175,16 @@ export function QuantityInput({
       onChange={handleChange}
       onBlur={handleBlur}
       error={error || typedError || valueError}
+      suffix={printed}
+      keepRoomForFigure
       {...props}
     />
   );
+}
+
+/** The number a unit's word agrees with, none while the field holds none. */
+function countOf(value: number | string): number | undefined {
+  return parseDraftedQuantity(String(value)) ?? undefined;
 }
 
 /**

@@ -506,6 +506,7 @@ export const LineItemRow = memo(function LineItemRow({
           <QuantityInput
             id={ids.quantityFieldId}
             uomId={line.uom_id}
+            unitShownBeside
             required
             label={labels.quantity}
             value={line.quantity}

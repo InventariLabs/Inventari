@@ -692,6 +692,9 @@ class Item(ItemBase):
 # New schemas for consume/discard actions
 class ItemConsumeRequest(BaseModel):
     quantity: Decimal = Field(default=Decimal('1.0'), gt=0)
+    #: The unit ``quantity`` is said in, one of the same kind as the record's.
+    #: Left out, the number is in the record's own unit.
+    uom_id: UUID | None = None
     reason: str | None = 'USED'
     notes: str | None = None
 
@@ -729,6 +732,8 @@ class ItemUseByRequest(BaseModel):
 
 class ItemDiscardRequest(BaseModel):
     quantity: Decimal = Field(default=Decimal('1.0'), gt=0)
+    #: As on :class:`ItemConsumeRequest`.
+    uom_id: UUID | None = None
     reason: str  # 'expired', 'damaged', 'lost'
     notes: str | None = None
 

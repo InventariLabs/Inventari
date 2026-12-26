@@ -51,8 +51,20 @@ from app.services.items._open_package import (
     use_partially_async,
 )
 from app.services.items._query_special import get_item_or_404_async
+from app.services.uom_service import convert_exactly_async
 
 router = APIRouter()
+
+
+async def _in_the_record_unit(
+    db: AsyncSession, item: Any, quantity: Decimal, uom_id: UUID | None
+) -> Decimal:
+    """An amount to take off, said in *uom_id*, in the unit the record is kept in."""
+    if uom_id is None or uom_id == item.uom_id:
+        return quantity
+    return await convert_exactly_async(
+        db, item.organization_id, quantity, uom_id, item.uom_id
+    )
 
 
 async def _refuse_a_part_the_unit_cannot_hold(
@@ -235,6 +247,9 @@ async def consume_item(
 
     async def consume() -> Any:
         item = await get_item_or_404_async(db, item_id, user_storage_ids)
+        consume_data.quantity = await _in_the_record_unit(
+            db, item, consume_data.quantity, consume_data.uom_id
+        )
         # The same door the quantity endpoint keeps: a number a person typed
         # is asked against the unit's smallest step here, while the service
         # stays open to the conversions inside that may legitimately produce
@@ -316,6 +331,9 @@ async def discard_item(
 
     async def discard() -> Any:
         item = await get_item_or_404_async(db, item_id, user_storage_ids)
+        discard_data.quantity = await _in_the_record_unit(
+            db, item, discard_data.quantity, discard_data.uom_id
+        )
         await _refuse_a_part_the_unit_cannot_hold(db, item, discard_data.quantity)
         return await discard_item_service(
             db=db,
