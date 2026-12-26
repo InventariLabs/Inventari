@@ -1,7 +1,12 @@
 import { type MutableRefObject, type Ref, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Card, extractApiErrorCode, useDebounce } from "@/module-public-sdk";
+import {
+  Card,
+  cn,
+  extractApiErrorCode,
+  useDebounce,
+} from "@/module-public-sdk";
 
 import type { PageContent, PageOrder, SentOrder } from "../../api/publicOrder";
 import { useBasket, useSendOrder } from "../../hooks/usePublicOrder";
@@ -113,6 +118,7 @@ export function OrderForm({
     };
   }, [unsent, replaces, send.isSuccess, typed, day, reference, note, orderKey]);
 
+  const offered = content.products.length > 0;
   const lines = wantedLines(content.products, typed);
   const wanted = JSON.stringify(lines);
   const settled = useDebounce(wanted, PRICING_DELAY_MS);
@@ -196,7 +202,7 @@ export function OrderForm({
           }}
         />
       ) : null}
-      {passed || dayRefused ? (
+      {offered && (passed || dayRefused) ? (
         <DayNotice
           day={day}
           earliest={content.earliest_day}
@@ -205,8 +211,13 @@ export function OrderForm({
         />
       ) : null}
 
-      <div className="flex min-w-0 flex-col gap-4">
-        {content.delivery_address ? (
+      <div
+        className={cn(
+          "flex min-w-0 flex-col gap-4",
+          !offered && "lg:col-span-2",
+        )}
+      >
+        {offered && content.delivery_address ? (
           <Card className="flex flex-col gap-1 p-4 lg:hidden">
             <h2 className="m-0 text-base font-semibold">
               {t("public.delivery")}
@@ -236,40 +247,42 @@ export function OrderForm({
         />
       </div>
 
-      <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4">
-        <Terms
-          content={content}
-          days={days}
-          day={day}
-          passed={passed}
-          onDay={(next) => {
-            setDay(next);
-            send.reset();
-          }}
-          reference={reference}
-          onReference={(text) => {
-            setReference(text);
-            clearOrderRefusal();
-          }}
-          note={note}
-          onNote={(text) => {
-            setNote(text);
-            clearOrderRefusal();
-          }}
-        />
-        <OrderSummary
-          count={lines.length}
-          priced={priced}
-          taxed={taxed}
-          priceError={settled === wanted ? basket.error : null}
-          canEmail={content.can_email}
-          waiting={waiting}
-          sendError={dayRefused || stale ? null : send.error}
-          sending={send.isPending}
-          blocked={invalid || passed || stale}
-          changing={replaces !== null && !stale}
-        />
-      </div>
+      {offered ? (
+        <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4">
+          <Terms
+            content={content}
+            days={days}
+            day={day}
+            passed={passed}
+            onDay={(next) => {
+              setDay(next);
+              send.reset();
+            }}
+            reference={reference}
+            onReference={(text) => {
+              setReference(text);
+              clearOrderRefusal();
+            }}
+            note={note}
+            onNote={(text) => {
+              setNote(text);
+              clearOrderRefusal();
+            }}
+          />
+          <OrderSummary
+            count={lines.length}
+            priced={priced}
+            taxed={taxed}
+            priceError={settled === wanted ? basket.error : null}
+            canEmail={content.can_email}
+            waiting={waiting}
+            sendError={dayRefused || stale ? null : send.error}
+            sending={send.isPending}
+            blocked={invalid || passed || stale}
+            changing={replaces !== null && !stale}
+          />
+        </div>
+      ) : null}
     </form>
   );
 }

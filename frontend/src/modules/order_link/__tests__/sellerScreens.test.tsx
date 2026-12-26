@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
@@ -74,6 +75,7 @@ const none: PartnerLink = {
   link: null,
   send_blocked: null,
   partner_active: true,
+  offer_empty: false,
   orders: [],
   history: [],
 };
@@ -92,7 +94,33 @@ const link: NonNullable<PartnerLink["link"]> = {
   waiting: 1,
 };
 
+const NOTHING_TO_ORDER = /This customer has nothing to order/;
+
 describe("the customer's order link tab", () => {
+  it.each([
+    ["before a link is issued", none],
+    ["beside a working link", { ...none, link }],
+  ])("warns of an empty offer %s and leads to the prices", async (_, state) => {
+    tab({ ...state, offer_empty: true });
+
+    expect(await screen.findByText(NOTHING_TO_ORDER)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Set prices" })).toHaveAttribute(
+      "href",
+      "/sales/prices",
+    );
+  });
+
+  it("warns of no empty offer with something to order, or a customer switched off", async () => {
+    const { unmount } = tab({ ...none, link });
+    await screen.findByText(link.masked_url);
+    expect(screen.queryByText(NOTHING_TO_ORDER)).not.toBeInTheDocument();
+    unmount();
+
+    tab({ ...none, link, partner_active: false, offer_empty: true });
+    await screen.findByText(/so their link does not work/);
+    expect(screen.queryByText(NOTHING_TO_ORDER)).not.toBeInTheDocument();
+  });
+
   it("is on the partner page for who may manage links", () => {
     const tabs = moduleRegistry.getSlotContributions("partner_tab", [
       "order_link",
@@ -102,6 +130,34 @@ describe("the customer's order link tab", () => {
       label: "order_link:tab.title",
       permission: "order_link:manage",
     });
+  });
+
+  it("drops the warning when the seller comes back from setting prices", async () => {
+    // As the application's client: an answer stays fresh for five minutes.
+    // Set afterwards, because the test setup drops it from the constructor.
+    const client = new QueryClient();
+    client.setDefaultOptions({ queries: { retry: false, staleTime: 300_000 } });
+    const visit = (offer_empty: boolean) => {
+      server.use(
+        http.get("*/order-link/partners/partner-1/link", () =>
+          HttpResponse.json({ ...none, link, offer_empty }),
+        ),
+      );
+      return renderRouted(
+        <QueryClientProvider client={client}>
+          <PartnerOrderLink data={{ partner }} />
+        </QueryClientProvider>,
+      );
+    };
+    const { unmount } = visit(true);
+    await screen.findByText(NOTHING_TO_ORDER);
+    unmount();
+
+    visit(false);
+    await waitFor(() =>
+      expect(screen.queryByText(NOTHING_TO_ORDER)).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText(link.masked_url)).toBeInTheDocument();
   });
 
   it("says why a link cannot be sent to a customer without an address", async () => {
@@ -257,6 +313,44 @@ describe("the order links screen", () => {
     );
     expect(issued).toEqual([{ send: false }]);
     expect(search()).toContain("tab=");
+  });
+
+  it("warns in the dialog, before issuing, that the customer has nothing to order", async () => {
+    server.use(
+      http.get("*/order-link/links", () => HttpResponse.json(onePage([]))),
+      http.get("*/partners", () => HttpResponse.json(onePage([partner]))),
+      http.get("*/order-link/partners/partner-1/link", () =>
+        HttpResponse.json({ ...none, offer_empty: true }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderRouted(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <LinksPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Issue a link" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Issue a link" });
+    expect(
+      within(dialog).queryByText(NOTHING_TO_ORDER),
+    ).not.toBeInTheDocument();
+    await user.click(
+      within(dialog).getByRole("combobox", { name: "Customer" }),
+    );
+    await user.click(await screen.findByText("Corner Cafe"));
+
+    expect(
+      await within(dialog).findByText(NOTHING_TO_ORDER),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("link", { name: "Set prices" }),
+    ).toHaveAttribute("href", "/sales/prices");
+    expect(
+      within(dialog).getByRole("button", { name: "Issue and copy" }),
+    ).toBeEnabled();
   });
 
   it("adds a customer in the dialog, then issues and copies their link there", async () => {

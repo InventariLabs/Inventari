@@ -27064,6 +27064,8 @@ export interface components {
             send_blocked: ("no_email" | "no_mail") | null;
             /** Partner Active */
             partner_active: boolean;
+            /** Offer Empty */
+            offer_empty: boolean;
             /** Orders */
             orders: components["schemas"]["LinkOrder"][];
             /** History */

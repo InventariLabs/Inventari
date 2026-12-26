@@ -39,6 +39,7 @@ export function LivePage({
     setSent(null);
     setForm(({ version }) => ({ version: version + 1, replaces }));
   };
+  const change = content.products.length ? openForm : undefined;
   // An order stays on top once it waited there, so that what was pressed, and
   // why it was refused, does not move to the foot of the page.
   const [onTop, setOnTop] = useState<ReadonlySet<string>>(new Set());
@@ -137,7 +138,7 @@ export function LivePage({
                 mailed={sent.mailed}
                 replaced={sent.replaced}
                 headingRef={headingRef}
-                onChange={openForm}
+                onChange={change}
                 onAnother={() => {
                   setSent(null);
                   setOnTop(new Set());
@@ -149,7 +150,7 @@ export function LivePage({
                   orders={content.orders}
                   taxed={taxed}
                   shownAbove={sentOrder.id}
-                  onChange={openForm}
+                  onChange={change}
                 />
               </div>
             </>
@@ -159,7 +160,7 @@ export function LivePage({
                 token={token}
                 orders={top}
                 taxed={taxed}
-                onChange={openForm}
+                onChange={change}
                 changing={form.replaces?.id}
               />
               <OrderForm
@@ -188,7 +189,7 @@ export function LivePage({
                 orders={others}
                 taxed={taxed}
                 title={top.length ? t("orders.other") : undefined}
-                onChange={openForm}
+                onChange={change}
               />
             </>
           )}

@@ -170,6 +170,8 @@
     "title": "Link de pedidos",
     "intro": "Com um link, o cliente faz os pedidos numa página com os seus preços e você confirma-os. Cada cliente tem um só link.",
     "partnerInactive": "Este cliente está desativado, por isso o seu link não funciona.",
+    "nothingToOrder": "Este cliente não tem nada para pedir: nenhum produto tem ainda preço de venda para ele.",
+    "setPrices": "Definir preços",
     "seenBy": "Quem tiver este link vê os preços e pedidos do cliente e pode fazer pedidos em nome dele. «Novo link» anula o atual de imediato.",
     "noEmail": "Não é possível enviar: o cliente não tem e-mail. Acrescente-o no separador Dados ou copie o link para um SMS ou uma aplicação de mensagens.",
     "noMail": "Não é possível enviar: esta instalação não envia e-mail. Copie o link para um SMS ou uma mensagem; um administrador pode configurar o e-mail.",

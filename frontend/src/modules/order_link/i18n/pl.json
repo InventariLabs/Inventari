@@ -171,6 +171,8 @@
     "title": "Link do zamówień",
     "intro": "Z linkiem klient sam składa zamówienia na stronie ze swoimi cenami, a Ty je potwierdzasz. Każdy klient ma jeden link.",
     "partnerInactive": "Ten klient jest wyłączony, więc jego link nie działa.",
+    "nothingToOrder": "Ten klient nie ma czego zamówić: żaden produkt nie ma jeszcze dla niego ceny sprzedaży.",
+    "setPrices": "Ustaw ceny",
     "seenBy": "Kto ma ten link, widzi ceny i zamówienia klienta i może zamawiać w jego imieniu. „Nowy link” od razu unieważnia obecny.",
     "noEmail": "Wysłać nie można: klient nie ma adresu e-mail. Dopisz go w zakładce Dane albo skopiuj link do SMS-a lub komunikatora.",
     "noMail": "Wysłać nie można: z tej instalacji nie wychodzi poczta. Skopiuj link do SMS-a albo komunikatora, a pocztę ustawi administrator.",

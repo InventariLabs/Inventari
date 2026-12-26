@@ -169,6 +169,8 @@
     "title": "Bestelllink",
     "intro": "Mit einem Link bestellt der Kunde selbst auf einer Seite mit seinen Preisen, und Sie bestätigen. Jeder Kunde hat einen Link.",
     "partnerInactive": "Dieser Kunde ist deaktiviert, sein Link funktioniert daher nicht.",
+    "nothingToOrder": "Dieser Kunde kann nichts bestellen: Noch kein Produkt hat einen Verkaufspreis für ihn.",
+    "setPrices": "Preise festlegen",
     "seenBy": "Wer diesen Link hat, sieht die Preise und Bestellungen des Kunden und kann in dessen Namen bestellen. „Neuer Link“ macht den jetzigen sofort ungültig.",
     "noEmail": "Senden nicht möglich: Der Kunde hat keine E-Mail-Adresse. Tragen Sie sie im Reiter Daten ein oder kopieren Sie den Link in eine SMS oder einen Messenger.",
     "noMail": "Senden nicht möglich: Diese Installation versendet keine E-Mails. Kopieren Sie den Link in eine SMS oder einen Messenger; die E-Mail richtet ein Administrator ein.",

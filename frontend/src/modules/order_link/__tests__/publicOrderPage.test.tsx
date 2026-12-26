@@ -137,6 +137,43 @@ const refused = () =>
   );
 
 describe("the customer's order page", () => {
+  it("shows no order form when there is nothing to order, and keeps the orders", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            products: [],
+            orders: [order],
+            delivery_address: "Harbour Street 4",
+          }),
+        ),
+      ),
+    );
+    open();
+
+    expect(
+      await screen.findByText(
+        "There is nothing to order yet. Contact the seller.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Send order" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/A different address this time/),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("ZK/1")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Withdraw order" }),
+    ).toBeInTheDocument();
+    // Changing an order would open the form again.
+    expect(
+      screen.queryByRole("button", { name: "Change order" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("names a seeded category in the reader's language through its code", async () => {
     server.use(
       http.get(`${ROOT}/page`, () =>

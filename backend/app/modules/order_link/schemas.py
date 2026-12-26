@@ -136,6 +136,8 @@ class PartnerLink(BaseModel):
     #: Why "send" cannot work; none when it can.
     send_blocked: Literal['no_email', 'no_mail'] | None
     partner_active: bool
+    #: No product has a price for this customer, so their page offers none.
+    offer_empty: bool
     orders: list[LinkOrder]
     history: list[LinkHistoryEntry]
 

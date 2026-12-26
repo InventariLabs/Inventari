@@ -3115,7 +3115,8 @@ under **Address in links** which address the links carry.
 ### 17.1 Giving a customer their link
 
 The page offers every product that has a selling price for the customer, so set
-prices first (16.9).
+prices first (16.9). While no product has one, the tab and **Issue a link** say
+that this customer has nothing to order, and **Set prices** opens the prices.
 
 1. Open the customer under **Partners** and choose the **Order link** tab.
 2. Press **Issue and copy** and paste the link into a message to them, or
@@ -3158,7 +3159,8 @@ can:
   can come from when a planned batch or an open purchase still has some that
   nobody was promised. The customer types quantities, chooses a **Wanted day**,
   may add **Your order number** (not asked of a private person) and **Notes**,
-  and presses **Send order**. The page answers with the order's number.
+  and presses **Send order**. The page answers with the order's number. With
+  nothing on offer the page says so and shows no order form.
 - **Repeat an order** with **Same as last time**, which fills in the products
   still on offer, at today's prices.
 - **Follow it** under **Your orders**: whether it waits, was confirmed, sent
