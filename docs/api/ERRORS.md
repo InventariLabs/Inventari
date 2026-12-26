@@ -643,6 +643,7 @@ apart.
 | `ORDER_LINK_UNKNOWN` | We do not know this link |
 | `ORGANIZATION_CURRENCY_MISSING` | Organization currency not configured |
 | `ORGANIZATION_INVITE_INVALID` | This invitation can't be used. Check that you are registering with the e-mail address it was sent to, or ask for a new one. |
+| `ORGANIZATION_MEMBER_LIMIT` | Organization member limit reached. Upgrade to Inventari Cloud for more slots. |
 | `ORGANIZATION_NAME_REQUIRED` | Organization name cannot be empty. |
 | `ORGANIZATION_NOT_FOUND` | Organization not found |
 | `ORGANIZATION_REQUIRED` | Organization required |
@@ -675,6 +676,7 @@ apart.
 | `PARTNER_SETTLEMENT_NOTHING_SOLD` | Nothing sold: every product is still all there, so there is nothing to settle |
 | `PARTNER_SETTLEMENT_PLACE_NOT_AT_PARTNER` | "{place}" does not stand at {partner} |
 | `PARTNER_SETTLEMENT_SOLD_OR_LEFT` | Give either what sold or what is left for each product, not both |
+| `PASSWORDS_TURNED_OFF` | Signing in with a password is turned off here. Use the sign-in provider’s button on the sign-in screen. |
 | `PASSWORD_NEEDS_DIGIT` | Password must contain at least one digit |
 | `PASSWORD_NEEDS_LOWERCASE` | Password must contain at least one lowercase letter |
 | `PASSWORD_NEEDS_UPPERCASE` | Password must contain at least one uppercase letter |
@@ -941,6 +943,18 @@ apart.
 | `SHORT_CODES_TAKEN` | These short codes are already in use in this organization: {codes} |
 | `SHORT_CODE_DUPLICATE_IN_REQUEST` | Duplicate short code in request: {short_code} |
 | `SHORT_CODE_INVALID_FORMAT` | Invalid code format |
+| `SIGN_IN_ANSWER_INVALID` | The sign-in provider’s answer could not be accepted. Try again; if it keeps happening, tell an administrator. |
+| `SIGN_IN_CLIENT_REFUSED` | The provider does not accept this client ID and secret. Copy both from the provider again. |
+| `SIGN_IN_DOMAINS_REQUIRED` | Name at least one email domain, so that strangers do not become members. |
+| `SIGN_IN_DOMAIN_INVALID` | “{domain}” is not an email domain. Write it like example.com. |
+| `SIGN_IN_ISSUER_INSECURE` | The provider’s address has to start with https://. Plain http:// is accepted only for a server on your own network. |
+| `SIGN_IN_ISSUER_MISMATCH` | The provider names itself {issuer}. Enter exactly that address, including a slash at the end if it has one. |
+| `SIGN_IN_ISSUER_NEEDS_TENANT` | This is Microsoft’s address for every organization. Enter your own: https://login.microsoftonline.com/, your tenant ID, then /v2.0. |
+| `SIGN_IN_ISSUER_UNREACHABLE` | The sign-in provider did not answer as expected. Check its address, or try again in a moment. |
+| `SIGN_IN_ISSUER_UNSUITABLE` | This provider does not offer the kind of sign-in Inventari uses (OpenID Connect with an authorization code). |
+| `SIGN_IN_PROOF_REQUIRED` | Sign in through the provider yourself first. Passwords can be turned off once that has worked with this connection. |
+| `SIGN_IN_SECRET_REQUIRED` | Enter the client secret from the provider. |
+| `SIGN_IN_SECRET_UNREADABLE` | The stored client secret cannot be read with this installation’s encryption key. An administrator has to enter it again. |
 | `SKU_FORMAT_INVALID` | SKU may contain only letters, digits, dashes, underscores and slashes |
 | `SKU_IN_USE` | SKU {sku} already belongs to another product |
 | `SMTP_CONFIG_INVALID` | The email server settings are not valid: {reason} |

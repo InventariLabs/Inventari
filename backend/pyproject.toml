@@ -80,6 +80,8 @@ dev = [
     # One frozen clock for the tests that read today or now (the `frozen_clock`
     # fixture): it patches the C-level clock, so the code under test sees it too.
     "time-machine>=3.6.0",
+    # A real OpenID Connect provider (Canaille) in the test process.
+    "pytest-iam>=0.4.0",
 ]
 
 # On demand only: the stock posting mutation run (`make mutate-stock`).
@@ -789,10 +791,6 @@ ignore_names = [
     "get_settings_schema",
     # Pydantic reads this class attribute itself.
     "model_config",
-    # The session entry for a verified outside identity
-    # (app/api/auth/_tokens.py): no route calls it yet. Drop this name with
-    # the first one that does.
-    "start_session_for_outside_identity",
     # ItemTotals field filled by _counted_units and serialized through asdict
     # into the totals response that the products list footer reads; nothing
     # in app/ reads it by attribute.

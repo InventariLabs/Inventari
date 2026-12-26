@@ -4,9 +4,12 @@
 app/api/admin.py::get_activity_stats
 app/api/admin.py::get_ai_usage_stats
 app/api/admin.py::get_system_summary
+app/api/admin.py::test_sign_in_provider
 app/api/announcements.py::delete_announcement
 app/api/announcements.py::get_active_announcements
 app/api/announcements.py::get_all_announcements
+app/api/auth/_provider.py::finish_provider_sign_in
+app/api/auth/_provider.py::start_provider_sign_in
 app/api/auth/_registration.py::create_registration_request
 app/api/auth/_registration.py::get_init_status
 app/api/auth/_registration.py::list_registration_requests

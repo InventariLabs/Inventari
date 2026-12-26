@@ -337,6 +337,8 @@ class AuditTargetType(StrEnum):
     #: Where organization data is sent and with whose key. Which purpose uses which
     #: connection is an ``ORGANIZATION`` update.
     AI_CONNECTION = 'ai_connection'
+    #: Who vouches for the people signing in, and whether passwords still work.
+    SIGN_IN_PROVIDER = 'sign_in_provider'
     PRODUCT_PROFILE = 'product_profile'
 
 

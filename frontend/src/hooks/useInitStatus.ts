@@ -21,3 +21,7 @@ export function useInitStatus(enabled = true) {
     staleTime: Infinity,
   });
 }
+
+/** Whether the installation has turned signing in with a password off. */
+export const passwordsAreOff = (status: InitStatus | undefined) =>
+  status?.passwords_enabled === false;

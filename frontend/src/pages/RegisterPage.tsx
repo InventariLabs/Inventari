@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useAuthStore } from "@/store/authStore";
@@ -9,8 +9,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { ProviderSignIn } from "@/components/signIn/ProviderSignIn";
 import { queryKeys } from "@/hooks/queries/keys";
-import { useInitStatus } from "@/hooks/useInitStatus";
+import { passwordsAreOff, useInitStatus } from "@/hooks/useInitStatus";
 import { AuthLayout } from "./AuthLayout";
 import { SignedInNotice } from "./SignedInNotice";
 import { PasswordRules } from "./PasswordRules";
@@ -183,6 +184,7 @@ export default function RegisterPage() {
   const signedIn = useAuthStore((state) => state.user);
 
   const isFirstUser = initStatus?.is_initialized === false;
+  const passwordsOff = passwordsAreOff(initStatus);
   const showFullForm = showsPasswordForm(token, isFirstUser, inviteCode);
   // A link for somebody else's account is meant to be opened on a device
   // where nobody is signed in, but the person can be logged in as someone
@@ -390,6 +392,9 @@ export default function RegisterPage() {
 
   if (linkSpent) return <SpentLinkCard />;
 
+  // An account without a password starts at the provider, on the sign-in screen.
+  if (passwordsOff && !inviteCode) return <Navigate to="/login" replace />;
+
   // The notice is the whole page for a signed-in visitor: with no link to
   // follow, a request form has nothing to offer an account that already
   // exists.
@@ -443,95 +448,100 @@ export default function RegisterPage() {
           )}
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-5">
-          {!token && (
+        {!passwordsOff && (
+          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+            {!token && (
+              <Input
+                id="email"
+                label={t("register.emailLabel")}
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                readOnly={Boolean(invitedEmail)}
+                description={
+                  invitedEmail ? t("register.invitedEmailNote") : undefined
+                }
+                error={emailError ?? undefined}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setEmailError(null);
+                }}
+                placeholder="jan@example.com"
+                leftIcon={<Mail size={16} />}
+                className="h-12 font-semibold"
+              />
+            )}
+
             <Input
-              id="email"
-              label={t("register.emailLabel")}
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              readOnly={Boolean(invitedEmail)}
-              description={
-                invitedEmail ? t("register.invitedEmailNote") : undefined
-              }
-              error={emailError ?? undefined}
+              id="fullName"
+              label={t("register.nameLabel")}
+              type="text"
+              value={fullName}
+              error={nameError ?? undefined}
               onChange={(e) => {
-                setEmail(e.target.value);
-                setEmailError(null);
+                setFullName(e.target.value);
+                setNameError(null);
               }}
-              placeholder="jan@example.com"
-              leftIcon={<Mail size={16} />}
+              placeholder={t("register.namePlaceholder")}
+              leftIcon={<User size={16} />}
               className="h-12 font-semibold"
             />
-          )}
 
-          <Input
-            id="fullName"
-            label={t("register.nameLabel")}
-            type="text"
-            value={fullName}
-            error={nameError ?? undefined}
-            onChange={(e) => {
-              setFullName(e.target.value);
-              setNameError(null);
-            }}
-            placeholder={t("register.namePlaceholder")}
-            leftIcon={<User size={16} />}
-            className="h-12 font-semibold"
-          />
+            {showFullForm && (
+              <Input
+                id="password"
+                label={t("register.passwordLabel")}
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                leftIcon={<Lock size={16} />}
+                className="h-12 font-semibold"
+              />
+            )}
 
-          {showFullForm && (
-            <Input
-              id="password"
-              label={t("register.passwordLabel")}
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              leftIcon={<Lock size={16} />}
-              className="h-12 font-semibold"
-            />
-          )}
+            {showFullForm && <PasswordRules value={password} />}
 
-          {showFullForm && <PasswordRules value={password} />}
+            {showFullForm && (
+              <Input
+                id="confirmPassword"
+                label={t("reset.confirmPasswordLabel", {
+                  defaultValue: "Confirm password",
+                })}
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder={t("register.confirmPasswordPlaceholder", {
+                  defaultValue: "Repeat your password",
+                })}
+                leftIcon={<Lock size={16} />}
+                className="h-12 font-semibold"
+              />
+            )}
 
-          {showFullForm && (
-            <Input
-              id="confirmPassword"
-              label={t("reset.confirmPasswordLabel", {
-                defaultValue: "Confirm password",
-              })}
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder={t("register.confirmPasswordPlaceholder", {
-                defaultValue: "Repeat your password",
-              })}
-              leftIcon={<Lock size={16} />}
-              className="h-12 font-semibold"
-            />
-          )}
-
-          <div className="pt-2">
-            <Button
-              size="content"
-              type="submit"
-              disabled={isLoading}
-              isLoading={isLoading}
-              className="w-full h-12 text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
-            >
-              {getButtonLabel()}
-            </Button>
-          </div>
-        </form>
+            <div className="pt-2">
+              <Button
+                size="content"
+                type="submit"
+                disabled={isLoading}
+                isLoading={isLoading}
+                className="w-full h-12 text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
+              >
+                {getButtonLabel()}
+              </Button>
+            </div>
+          </form>
+        )}
+        {inviteCode && (
+          <ProviderSignIn status={initStatus} invite={inviteCode} />
+        )}
       </Card>
     </AuthLayout>
   );

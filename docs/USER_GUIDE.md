@@ -67,6 +67,11 @@ What you see depends on two things:
   address it was sent to. Inviting an address that has not joined yet renews
   its invitation: the link stays the same, with the role you chose last and
   another 7 days.
+- **You may already have an account to sign in with.** When the installation is
+  connected to Google, Microsoft, Keycloak, authentik or another OpenID Connect
+  provider, the sign-in page has a button for it, and an invited person needs no
+  password here. The instance's superuser sets it up under **Settings →
+  Sign-in**; see [SIGN_IN_PROVIDER.md](SIGN_IN_PROVIDER.md).
 
 The sign-in page also offers **Request access**. A request is decided by the
 instance's superuser — the first account created on the instance, unless the

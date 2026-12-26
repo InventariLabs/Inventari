@@ -35,6 +35,11 @@ from app.schemas.user import (
     User as UserSchema,
 )
 from app.services.auth_service import AuthService
+from app.services.sign_in_provider_service import (
+    passwords_are_off_async,
+    refuse_while_passwords_are_off_async,
+    sign_in_option_async,
+)
 
 logger = get_logger(__name__)
 
@@ -71,6 +76,8 @@ async def register(
     is_bootstrap = (
         await AuthService.get_user_count_async(db) == 0 and not settings.INVENTARI_DEMO
     )
+    if not is_bootstrap:
+        await refuse_while_passwords_are_off_async(db)
     if not is_bootstrap and (
         not user_in.invite_code
         or not await AuthService.find_usable_invitation_async(
@@ -114,6 +121,8 @@ async def get_init_status(
         'operator_name': settings.OPERATOR_NAME.strip() or None,
         'operator_contact': settings.OPERATOR_CONTACT.strip() or None,
         'log_retention_days': settings.LOG_RETENTION_DAYS,
+        'sign_in_provider': await sign_in_option_async(db),
+        'passwords_enabled': not await passwords_are_off_async(db),
     }
 
 
@@ -140,6 +149,8 @@ async def create_registration_request(
     # answer.
     if settings.INVENTARI_DEMO:
         raise catalogue_refusal('demo_registration_locked')
+    # An approved request ends in choosing a password.
+    await refuse_while_passwords_are_off_async(db)
 
     already_known = await AuthService.email_exists_async(
         db, request_in.email
@@ -321,6 +332,7 @@ async def register_complete(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
     """Complete registration using a token."""
+    await refuse_while_passwords_are_off_async(db)
     req = await AuthService.get_request_by_token_async(db, user_in.token)
     if not req:
         raise catalogue_refusal('token_invalid', lang=user_in.preferred_language)

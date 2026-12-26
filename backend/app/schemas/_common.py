@@ -3,6 +3,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from app.schemas.auth import EmailDeliveryCoverage
+from app.schemas.sign_in_provider import SignInOption
 
 #: A request field and the column it is written to, where the two names
 #: differ: a client meets a location, the tables keep their storage spelling.
@@ -83,6 +84,10 @@ class InitStatusResponse(BaseModel):
     #: page. It repeats the operator's journald retention (DEPLOYMENT.md, "Keeping the
     #: server's logs"); the application does not enforce it.
     log_retention_days: int = 30
+    #: The outside provider people may sign in with, when one is turned on.
+    sign_in_provider: SignInOption | None = None
+    #: False when people sign in only through that provider.
+    passwords_enabled: bool = True
 
 
 class BulkUpdateResponse(BaseModel):

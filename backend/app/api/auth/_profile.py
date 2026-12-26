@@ -17,6 +17,9 @@ from app.schemas.user import (
     UserUpdate,
 )
 from app.services.auth_service import AuthService
+from app.services.sign_in_provider_service import (
+    refuse_while_passwords_are_off_async,
+)
 
 logger = get_logger(__name__)
 
@@ -60,6 +63,8 @@ async def update_me(
 ) -> Any:
     """Update current user's profile."""
     update_data = user_update.model_dump(exclude_unset=True)
+    if 'password' in update_data:
+        await refuse_while_passwords_are_off_async(db)
     return await AuthService.update_user_profile_async(db, current_user.id, update_data)
 
 

@@ -28,6 +28,11 @@ under each release's tag:
   switches it off.
 - An assistant connected over MCP prepares a goods receipt from a supplier's
   delivery note or invoice, and a person approves, corrects or rejects it.
+- **Signing in with Google, Microsoft Entra ID, Keycloak, authentik** or another
+  OpenID Connect provider, set up in **Settings → Sign-in**. Passwords keep
+  working beside it until they are turned off, and
+  [the guide](docs/SIGN_IN_PROVIDER.md) says how to get back in if the provider
+  fails.
 - For a module: `@/modules/inventory/moduleApi` exports `useCountsAsFood`
   and, for many products at once, `useFoodRule`, which answer whether a product
   counts as food by the rule the product form asks an expiry date by;

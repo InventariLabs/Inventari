@@ -58,6 +58,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/sign-in-provider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sign In Provider
+         * @description The installation's sign-in provider; its secret is never returned.
+         */
+        get: operations["get_sign_in_provider_api_v1_admin_sign_in_provider_get"];
+        /**
+         * Save Sign In Provider
+         * @description Save the sign-in provider.
+         *
+         *     A connection that is turned on is tested first, and refused if the test
+         *     fails. Turning passwords off needs a superuser who has already signed in
+         *     through this connection.
+         */
+        put: operations["save_sign_in_provider_api_v1_admin_sign_in_provider_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sign-in-provider/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Sign In Provider
+         * @description Try a connection without saving it.
+         */
+        post: operations["test_sign_in_provider_api_v1_admin_sign_in_provider_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/stats/activity": {
         parameters: {
             query?: never;
@@ -1043,6 +1091,69 @@ export interface paths {
          *     user.
          */
         post: operations["request_password_reset_api_v1_auth_password_reset_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/provider/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finish Provider Sign In
+         * @description Check the provider's answer and open a session for the person it names.
+         */
+        get: operations["finish_provider_sign_in_api_v1_auth_provider_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/provider/refusal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Sign In Refusal
+         * @description The sentence for a refusal code the sign-in screen was opened with.
+         *
+         *     The address carries a code, not the sentence, so a crafted link cannot put
+         *     words of its own on the sign-in screen.
+         */
+        get: operations["read_sign_in_refusal_api_v1_auth_provider_refusal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/provider/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start Provider Sign In
+         * @description Send the browser to the sign-in provider.
+         */
+        get: operations["start_provider_sign_in_api_v1_auth_provider_start_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -20376,6 +20487,12 @@ export interface components {
              * @default 30
              */
             log_retention_days: number;
+            sign_in_provider?: components["schemas"]["SignInOption"] | null;
+            /**
+             * Passwords Enabled
+             * @default true
+             */
+            passwords_enabled: boolean;
         };
         /** InspectionEntryError */
         InspectionEntryError: {
@@ -33182,6 +33299,105 @@ export interface components {
             /** Shortage */
             shortage: string;
         };
+        /**
+         * SignInConnection
+         * @description What the connection test needs.
+         */
+        SignInConnection: {
+            /**
+             * Issuer
+             * @description The provider's address, exactly as its discovery document names it.
+             */
+            issuer: string;
+            /** Client Id */
+            client_id: string;
+            /**
+             * Client Secret
+             * @description Left out, the stored secret is used.
+             */
+            client_secret?: string | null;
+        };
+        /**
+         * SignInOption
+         * @description The button on the sign-in screen.
+         */
+        SignInOption: {
+            /** Name */
+            name: string;
+            /** Start Url */
+            start_url: string;
+        };
+        /** SignInProviderIn */
+        SignInProviderIn: {
+            /**
+             * Issuer
+             * @description The provider's address, exactly as its discovery document names it.
+             */
+            issuer: string;
+            /** Client Id */
+            client_id: string;
+            /**
+             * Client Secret
+             * @description Left out, the stored secret is used.
+             */
+            client_secret?: string | null;
+            /** Name */
+            name: string;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /** Passwords Enabled */
+            passwords_enabled?: boolean;
+            /** Creates Members */
+            creates_members?: boolean;
+            /**
+             * Member Role
+             * @enum {string}
+             */
+            member_role?: "user" | "viewer";
+            /** Member Domains */
+            member_domains?: string[];
+        };
+        /**
+         * SignInProviderOut
+         * @description ``is_configured`` is False while nothing has been saved yet.
+         */
+        SignInProviderOut: {
+            /** Is Configured */
+            is_configured: boolean;
+            /** Name */
+            name: string;
+            /** Issuer */
+            issuer: string;
+            /** Client Id */
+            client_id: string;
+            /** Has Client Secret */
+            has_client_secret: boolean;
+            /** Is Enabled */
+            is_enabled: boolean;
+            /** Passwords Enabled */
+            passwords_enabled: boolean;
+            /** Is Proved */
+            is_proved: boolean;
+            /** Creates Members */
+            creates_members: boolean;
+            /** Member Role */
+            member_role: string;
+            /** Member Domains */
+            member_domains: string[];
+            /** Organization Name */
+            organization_name: string | null;
+            /** Redirect Uri */
+            redirect_uri: string;
+            /** People Not Connected */
+            people_not_connected: number;
+            /** Start Url */
+            start_url: string;
+        };
+        /** SignInRefusal */
+        SignInRefusal: {
+            /** Message */
+            message: string;
+        };
         /** SkuSchemaResponse */
         SkuSchemaResponse: {
             /** Sku Schema */
@@ -35972,6 +36188,8 @@ export interface components {
              * @default []
              */
             permissions: string[];
+            /** Has Password */
+            has_password?: boolean | null;
         };
         /**
          * UserCreate
@@ -37765,6 +37983,90 @@ export interface operations {
             };
         };
     };
+    get_sign_in_provider_api_v1_admin_sign_in_provider_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInProviderOut"];
+                };
+            };
+        };
+    };
+    save_sign_in_provider_api_v1_admin_sign_in_provider_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInProviderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInProviderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_sign_in_provider_api_v1_admin_sign_in_provider_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInConnection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_activity_stats_api_v1_admin_stats_activity_get: {
         parameters: {
             query?: {
@@ -39508,6 +39810,101 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PasswordResetRequestOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finish_provider_sign_in_api_v1_auth_provider_callback_get: {
+        parameters: {
+            query?: {
+                code?: string | null;
+                state?: string | null;
+                error?: string | null;
+                iss?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                sign_in_flow?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_sign_in_refusal_api_v1_auth_provider_refusal_get: {
+        parameters: {
+            query: {
+                code: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInRefusal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_provider_sign_in_api_v1_auth_provider_start_get: {
+        parameters: {
+            query?: {
+                next?: string;
+                invite?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

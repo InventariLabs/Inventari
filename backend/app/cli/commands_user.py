@@ -11,7 +11,9 @@ from rich.console import Console
 from rich.markup import escape
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
+from app.cli import bootstrap_db
 from app.core.currencies import default_currency_for
 
 if TYPE_CHECKING:
@@ -159,7 +161,6 @@ def erase(
     its sessions, in one transaction: when a step fails, nothing is erased. The
     records erasure does not reach are listed in docs/GDPR_MANUAL_PROCEDURE.md.
     """
-    from app.cli import bootstrap_db
 
     # Every module's models, so the mappers the account touches resolve.
     bootstrap_db()
@@ -192,6 +193,72 @@ def erase(
         'Records outside the account can still name the person: see "Records '
         'that keep the address" in docs/GDPR_MANUAL_PROCEDURE.md.'
     )
+
+
+def _say_when_passwords_are_off(db: Session) -> None:
+    from app.models.sign_in_provider import SignInProvider
+
+    if db.scalar(
+        select(SignInProvider.id).where(SignInProvider.passwords_disabled.is_(True))
+    ):
+        console.print(
+            '[yellow]⚠ Signing in with a password is turned off on this '
+            'installation. To turn it back on: manage.py user allow-passwords[/]'
+        )
+
+
+@user_app.command('allow-passwords')
+def allow_passwords() -> None:
+    """Let people sign in with a password again.
+
+    The way back in when the sign-in provider is out of reach and passwords
+    were turned off in Settings. Changes no password and leaves the provider on.
+    """
+    bootstrap_db()
+
+    from app.database import SessionLocal
+    from app.models.sign_in_provider import SignInProvider
+
+    with SessionLocal() as db:
+        provider = db.scalar(
+            select(SignInProvider).where(SignInProvider.passwords_disabled.is_(True))
+        )
+        if provider is None:
+            console.print('Signing in with a password is already allowed.')
+            return
+        provider.passwords_disabled = False
+        db.commit()
+    console.print('[green]✔ People can sign in with a password again.[/]')
+
+
+@user_app.command('disconnect-sign-in')
+def disconnect_sign_in(
+    email: str = typer.Option(..., help="The account's email address"),
+) -> None:
+    """Forget which account at the sign-in provider an account here belongs to.
+
+    For a person whose account there was created again: their next sign-in
+    connects them by their verified address.
+    """
+    bootstrap_db()
+
+    from app.database import SessionLocal
+    from app.models.user import User
+    from app.models.user_identity import UserIdentity
+
+    with SessionLocal() as db:
+        links = db.scalars(
+            select(UserIdentity)
+            .join(User, User.id == UserIdentity.user_id)
+            .where(func.lower(User.email) == email.lower())
+        ).all()
+        for link in links:
+            db.delete(link)
+        db.commit()
+    if not links:
+        console.print(f'[red]✘ Nothing is connected to {escape(email)}.[/]')
+        raise typer.Exit(code=1)
+    console.print(f'[green]✔ Disconnected {escape(email)}.[/]')
 
 
 @user_app.command('create-admin')
@@ -283,6 +350,7 @@ def provision_admin(
                 )
                 sys.exit(1)
             console.print('[green]✔ Earlier sessions invalidated.[/]')
+            _say_when_passwords_are_off(db)
             return
 
         # As at sign-up, the instance's first account is its superuser, who decides
@@ -325,6 +393,7 @@ def provision_admin(
         user.organization_id = organization.id
         db.commit()
         console.print(f'[green]✔ Successfully created admin user: {email}[/]')
+        _say_when_passwords_are_off(db)
 
     except Exception as e:  # noqa: BLE001 — CLI tool must handle unexpected errors gracefully with user feedback
         db.rollback()

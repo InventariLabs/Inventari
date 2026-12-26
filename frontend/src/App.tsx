@@ -27,6 +27,7 @@ import { useModulePageHeader } from "./hooks/useModulePageHeader";
 import { AccessRefused } from "./components/ui/AccessRefused";
 import { loadModuleCatalogs } from "./i18n/config";
 import { FocusLockGate } from "./components/FocusLockGate";
+import { SignInRefusal } from "./components/signIn/SignInRefusal";
 import {
   moduleRegistry,
   type FrontendModule,
@@ -87,6 +88,9 @@ const SettingsAiSection = lazy(
 );
 const SettingsEmailSection = lazy(
   () => import("./modules/settings/pages/SettingsEmailSection"),
+);
+const SettingsSignInSection = lazy(
+  () => import("./modules/settings/pages/SettingsSignInSection"),
 );
 const AuditLogPage = lazy(
   () => import("./modules/settings/pages/AuditLogPage"),
@@ -515,6 +519,15 @@ export function appRouteTree(
           <Route path="modules/:name" element={<ModuleSettingsPage />} />
           <Route path="ai" element={<SettingsAiSection />} />
           <Route path="email" element={<SettingsEmailSection />} />
+          <Route
+            path="sign-in"
+            element={
+              <>
+                <SignInRefusal />
+                <SettingsSignInSection />
+              </>
+            }
+          />
           <Route path="audit-log" element={<AuditLogPage />} />
           {/* Access & Roles — the RBAC matrix; admin-only by default
                 (settingsAccess.ts denies what is not explicitly member-listed). */}

@@ -1,11 +1,11 @@
 """Stored secrets: rewrite them under the current encryption key.
 
-Secrets (SMTP password, AI keys, ``format: secret`` module settings, webhook
-signing secrets) are sealed with a key derived from ``ENCRYPTION_KEY`` (else
-``SECRET_KEY``) and ``FERNET_SALT``. After a key change they stay readable while the
-old key is ``PREVIOUS_ENCRYPTION_KEY`` or ``SECRET_KEY``; this command rewrites
-them so it can be dropped. Order of steps: DEPLOYMENT.md, "Rotating the encryption
-key".
+Secrets (SMTP password, AI keys, the sign-in provider's client secret, ``format:
+secret`` module settings, webhook signing secrets) are sealed with a key derived
+from ``ENCRYPTION_KEY`` (else ``SECRET_KEY``) and ``FERNET_SALT``. After a key
+change they stay readable while the old key is ``PREVIOUS_ENCRYPTION_KEY`` or
+``SECRET_KEY``; this command rewrites them so it can be dropped. Order of steps:
+DEPLOYMENT.md, "Rotating the encryption key".
 """
 
 import copy
@@ -129,6 +129,7 @@ def reencrypt_secrets_impl(db: Session) -> ReencryptReport:
     from app.core.module_registry import module_registry
     from app.models.ai_connection import AiConnection
     from app.models.email_job import EmailJob
+    from app.models.sign_in_provider import SignInProvider
     from app.services.crypto_service import (
         reencrypt_app_secret,
         reencrypt_module_secret,
@@ -138,6 +139,7 @@ def reencrypt_secrets_impl(db: Session) -> ReencryptReport:
     _organization_settings(db, report)
     for column in (
         AiConnection.api_key_enc,
+        SignInProvider.client_secret_enc,
         EmailJob.smtp_config_enc,
         EmailJob.failure_notice_enc,
     ):
@@ -161,9 +163,9 @@ def reencrypt_secrets(
 
     Run it after changing ENCRYPTION_KEY (or SECRET_KEY on an install without
     one), with the old key in PREVIOUS_ENCRYPTION_KEY. Walks organization
-    settings, module settings, AI connections, queued mail and every secret
-    column a module declares. A value no known key opens is reported and left
-    as it is; exit code 1 says there was one.
+    settings, module settings, AI connections, the sign-in provider, queued
+    mail and every secret column a module declares. A value no known key opens
+    is reported and left as it is; exit code 1 says there was one.
     """
     bootstrap_db()
 

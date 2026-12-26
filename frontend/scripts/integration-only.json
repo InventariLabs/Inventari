@@ -17,6 +17,16 @@
     "undated one of the other three."
   ],
   "routes": {
+    "/api/v1/auth/provider/start": {
+      "owner": "maintainers",
+      "verdict": "integration-only",
+      "reason": "The sign-in button is a link the browser follows, at the address the server names in init-status, so no request is made from code."
+    },
+    "/api/v1/auth/provider/callback": {
+      "owner": "maintainers",
+      "verdict": "integration-only",
+      "reason": "The address the sign-in provider sends the browser back to; nothing in the app calls it."
+    },
     "/api/v1/sales/invoice-records": {
       "owner": "maintainers",
       "verdict": "integration-only",

@@ -282,6 +282,7 @@ says.
 | `email_jobs` | `docs/SCALING.md` — the outgoing mail queue |
 | `event_deliveries` | `docs/subsystems/EVENTS.md` — delivery state of an event to one subscriber |
 | `event_outbox` | `backend/app/models/event_outbox.py` — events written in the transaction that raised them, published after commit (`docs/subsystems/EVENTS.md` describes the emit calls) |
+| `sign_in_providers` | `docs/SIGN_IN_PROVIDER.md` — the installation's one sign-in provider (no organization) |
 | `system_settings` | `docs/subsystems/MIGRATION_OWNERSHIP.md` — installation-wide key/value settings |
 | `module_installations` | `docs/MODULE_VERSIONING.md` — the installed version of each module, one row per module for the whole installation (no organization); which modules an organization has switched on is `Organization.enabled_modules` |
 | `item_import_jobs` | `backend/app/models/item_import_job.py` — progress of a spreadsheet import that runs in the background |

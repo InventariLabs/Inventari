@@ -114,6 +114,16 @@ export const authApi = {
     return response.data;
   },
 
+  /** The sentence for a refusal code the provider's flow came back with. */
+  getSignInRefusal: async (
+    code: string,
+  ): Promise<components["schemas"]["SignInRefusal"]> => {
+    const response = await api.get("/auth/provider/refusal", {
+      params: { code },
+    });
+    return response.data;
+  },
+
   updateLanguage: async (language: string): Promise<User> => {
     const response = await api.post<User>("/auth/me/language", { language });
     return response.data;
