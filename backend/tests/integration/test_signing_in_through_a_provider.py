@@ -23,7 +23,7 @@ from app.api.auth._provider import _SAID_AS_IS
 from app.cli.commands_user import user_app
 from app.config import settings
 from app.core.contributions import contribution_registry
-from app.core.testing import auth_headers_for
+from app.core.testing import auth_headers_for, bearer
 from app.core.token_blacklist import token_blacklist
 from app.models.audit_log import AuditLog
 from app.models.organization import OrganizationInvitation
@@ -148,9 +148,8 @@ class Browser:
         answer = self.client.post(f'{AUTH}/refresh')
         if answer.status_code != 200:
             return None
-        token = answer.json()['access_token']
         return self.client.get(
-            f'{AUTH}/me', headers={'Authorization': f'Bearer {token}'}
+            f'{AUTH}/me', headers=bearer(answer.json()['access_token'])
         ).json()
 
 

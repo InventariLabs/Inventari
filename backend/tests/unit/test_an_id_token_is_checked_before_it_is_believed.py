@@ -316,6 +316,13 @@ class TestTheConnection:
             'sign_in_issuer_needs_tenant',
         )
 
+    async def test_a_list_that_is_no_list_counts_as_left_out(self, provider):
+        provider.metadata['response_types_supported'] = 7
+        provider.metadata['token_endpoint_auth_methods_supported'] = 7
+        provider.token = httpx.Response(400, json={'error': 'invalid_grant'})
+        await oidc_client.check_connection_async(provider.client, REDIRECT)
+        assert provider.asked[-1].headers['Authorization'].startswith('Basic ')
+
     async def test_a_redirecting_provider_is_not_followed(self, monkeypatch):
         _served(
             monkeypatch,

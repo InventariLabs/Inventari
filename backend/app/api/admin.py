@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_superuser
-from app.core.deps import get_async_db
+from app.core.contracts import UserContextDTO
+from app.core.deps import get_async_db, get_current_user_context
 from app.schemas.sign_in_provider import (
     SignInConnection,
     SignInProviderIn,
@@ -52,19 +53,27 @@ async def get_activity_stats(
     return await admin_service.get_activity_stats(db, days)
 
 
-@router.get('/sign-in-provider', response_model=SignInProviderOut)
+@router.get(
+    '/sign-in-provider',
+    response_model=SignInProviderOut,
+    dependencies=[Depends(get_superuser)],
+)
 async def get_sign_in_provider(
-    current_user: Any = Depends(get_superuser),
+    current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> SignInProviderOut:
     """The installation's sign-in provider; its secret is never returned."""
     return await sign_in_provider_service.read_async(db, current_user.organization_id)
 
 
-@router.put('/sign-in-provider', response_model=SignInProviderOut)
+@router.put(
+    '/sign-in-provider',
+    response_model=SignInProviderOut,
+    dependencies=[Depends(get_superuser)],
+)
 async def save_sign_in_provider(
     given: SignInProviderIn,
-    current_user: Any = Depends(get_superuser),
+    current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> SignInProviderOut:
     """Save the sign-in provider.

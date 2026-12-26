@@ -15,6 +15,9 @@ from sqlalchemy.orm import Session
 
 from app.cli import bootstrap_db
 from app.core.currencies import default_currency_for
+from app.models.sign_in_provider import SignInProvider
+from app.models.user import User, get_default_language
+from app.models.user_identity import UserIdentity
 
 if TYPE_CHECKING:
     from app.core.token_blacklist import TokenBlacklist
@@ -123,7 +126,6 @@ async def _erase_account(user_id: UUID, *, ask: bool) -> bool:
     from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
     from app import database
-    from app.models.user import User
     from app.services.gdpr_service import anonymize_user_async
 
     async with _own_token_blacklist() as blacklist:
@@ -161,7 +163,6 @@ def erase(
     its sessions, in one transaction: when a step fails, nothing is erased. The
     records erasure does not reach are listed in docs/GDPR_MANUAL_PROCEDURE.md.
     """
-
     # Every module's models, so the mappers the account touches resolve.
     bootstrap_db()
     try:
@@ -196,8 +197,6 @@ def erase(
 
 
 def _say_when_passwords_are_off(db: Session) -> None:
-    from app.models.sign_in_provider import SignInProvider
-
     if db.scalar(
         select(SignInProvider.id).where(SignInProvider.passwords_disabled.is_(True))
     ):
@@ -217,7 +216,6 @@ def allow_passwords() -> None:
     bootstrap_db()
 
     from app.database import SessionLocal
-    from app.models.sign_in_provider import SignInProvider
 
     with SessionLocal() as db:
         provider = db.scalar(
@@ -243,8 +241,6 @@ def disconnect_sign_in(
     bootstrap_db()
 
     from app.database import SessionLocal
-    from app.models.user import User
-    from app.models.user_identity import UserIdentity
 
     with SessionLocal() as db:
         links = db.scalars(
@@ -315,7 +311,6 @@ def provision_admin(
     import app.modules.warehouse.models  # noqa: F401 - resolve Document mapper
     from app.database import SessionLocal
     from app.models.organization import Organization
-    from app.models.user import User, get_default_language
     from app.services.auth_service import (
         default_organization_name,
         get_password_hash,

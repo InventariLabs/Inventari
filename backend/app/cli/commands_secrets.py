@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.cli import bootstrap_db, console
+from app.models.sign_in_provider import SignInProvider
 
 secrets_app = typer.Typer(no_args_is_help=True)
 
@@ -129,7 +130,6 @@ def reencrypt_secrets_impl(db: Session) -> ReencryptReport:
     from app.core.module_registry import module_registry
     from app.models.ai_connection import AiConnection
     from app.models.email_job import EmailJob
-    from app.models.sign_in_provider import SignInProvider
     from app.services.crypto_service import (
         reencrypt_app_secret,
         reencrypt_module_secret,

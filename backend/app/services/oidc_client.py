@@ -12,7 +12,7 @@ import secrets
 import socket
 from dataclasses import dataclass
 from functools import partial
-from typing import Any, Self
+from typing import Self
 from urllib.parse import quote, urlencode, urlsplit
 
 import httpx
@@ -111,15 +111,23 @@ async def _refuse_open_transport(url: object) -> str:
 
 
 async def _ask(
-    method: str, url: str, **request: Any
-) -> tuple[int, dict[str, Any] | None]:
+    method: str,
+    url: str,
+    *,
+    form: dict[str, str] | None = None,
+    login: httpx.Auth | None = None,
+) -> tuple[int, dict[str, object] | None]:
     """Status and JSON object of an answer; None where the body is no object."""
     body = b''
     try:
         async with (
             httpx.AsyncClient(timeout=_TIMEOUT, follow_redirects=False) as http,
             http.stream(
-                method, url, headers={'Accept': 'application/json'}, **request
+                method,
+                url,
+                headers={'Accept': 'application/json'},
+                data=form,
+                auth=login,
             ) as response,
         ):
             async for chunk in response.aiter_bytes():
@@ -136,6 +144,10 @@ async def _ask(
     return response.status_code, parsed if isinstance(parsed, dict) else None
 
 
+def _listed(value: object) -> list[object]:
+    return value if isinstance(value, list) else []
+
+
 async def _discover(issuer: str) -> _Metadata:
     await _refuse_open_transport(issuer)
     status, found = await _ask(
@@ -149,9 +161,9 @@ async def _discover(issuer: str) -> _Metadata:
         if isinstance(named, str) and '{tenantid}' in named:
             raise ServiceRejectionError('sign_in_issuer_needs_tenant')
         raise ServiceRejectionError('sign_in_issuer_mismatch', issuer=str(named)[:255])
-    if 'code' not in (found.get('response_types_supported') or ['code']):
+    if 'code' not in (_listed(found.get('response_types_supported')) or ['code']):
         raise ServiceRejectionError('sign_in_issuer_unsuitable')
-    methods = found.get('token_endpoint_auth_methods_supported') or []
+    methods = _listed(found.get('token_endpoint_auth_methods_supported'))
     return _Metadata(
         authorization_endpoint=await _refuse_open_transport(
             found.get('authorization_endpoint')
@@ -177,7 +189,7 @@ async def _signing_keys(jwks_uri: str) -> list[jwt.PyJWK]:
 
 async def _exchange(
     client: Client, metadata: _Metadata, code: str, verifier: str, redirect_uri: str
-) -> tuple[int, dict[str, Any] | None]:
+) -> tuple[int, dict[str, object] | None]:
     form = {
         'grant_type': 'authorization_code',
         'code': code,
@@ -186,12 +198,12 @@ async def _exchange(
     }
     if metadata.secret_in_body:
         form |= {'client_id': client.client_id, 'client_secret': client.client_secret}
-        return await _ask('POST', metadata.token_endpoint, data=form)
+        return await _ask('POST', metadata.token_endpoint, form=form)
     # RFC 6749 §2.3.1: both halves are form-encoded before they are joined.
     login = httpx.BasicAuth(
         quote(client.client_id, safe=''), quote(client.client_secret, safe='')
     )
-    return await _ask('POST', metadata.token_endpoint, data=form, auth=login)
+    return await _ask('POST', metadata.token_endpoint, form=form, login=login)
 
 
 async def check_connection_async(client: Client, redirect_uri: str) -> None:
@@ -240,7 +252,7 @@ async def authorization_url_async(client: Client, flow: Flow, redirect_uri: str)
 
 def _claims(
     id_token: str, keys: list[jwt.PyJWK], client: Client, nonce: str
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """The ID token's claims, after signature, issuer, audience, expiry and nonce."""
     header = jwt.get_unverified_header(id_token)
     algorithm = header.get('alg')
@@ -250,7 +262,7 @@ def _claims(
     candidates = [key for key in keys if kid is None or key.key_id == kid]
     if len(candidates) != 1:
         raise jwt.InvalidKeyError('no single key signs this token')
-    claims: dict[str, Any] = jwt.decode(
+    claims: dict[str, object] = jwt.decode(
         id_token,
         candidates[0].key,
         algorithms=[algorithm],
@@ -260,7 +272,7 @@ def _claims(
         options={'require': ['iss', 'aud', 'sub', 'exp', 'iat']},
     )
     party = claims.get('azp')
-    several = isinstance(claims['aud'], list) and len(claims['aud']) > 1
+    several = len(_listed(claims['aud'])) > 1
     if (party is not None or several) and party != client.client_id:
         raise jwt.InvalidAudienceError('issued to another client')
     given = claims.get('nonce')
@@ -271,7 +283,7 @@ def _claims(
     return claims
 
 
-def _vouches_for_address(issuer: str, claims: dict[str, Any]) -> bool:
+def _vouches_for_address(issuer: str, claims: dict[str, object]) -> bool:
     """Whether the provider says the address is the person's own.
 
     Microsoft's ``email`` is whatever a tenant's administrator typed; there only
@@ -283,7 +295,7 @@ def _vouches_for_address(issuer: str, claims: dict[str, Any]) -> bool:
     return claims.get('email_verified') is True
 
 
-def _domain(issuer: str, email: str | None, claims: dict[str, Any]) -> str | None:
+def _domain(issuer: str, email: str | None, claims: dict[str, object]) -> str | None:
     """Google's ``hd``, because a personal Google account can carry any address;
     elsewhere the domain of the address."""
     if issuer == _GOOGLE:
@@ -315,15 +327,15 @@ async def read_answer_async(
         # A key of another kind than the algorithm's is a TypeError.
         logger.warning('ID token refused: %s', exc)
         raise ServiceRejectionError('sign_in_answer_invalid') from exc
-    email = claims.get('email') if isinstance(claims.get('email'), str) else None
-    name = claims.get('name') if isinstance(claims.get('name'), str) else None
+    email, name = claims.get('email'), claims.get('name')
+    email = email if isinstance(email, str) else None
     return Answer(
         identity=OutsideIdentity(
             issuer=client.issuer,
-            subject=claims['sub'],
+            subject=str(claims['sub']),
             email=email,
             email_verified=_vouches_for_address(client.issuer, claims),
-            full_name=name,
+            full_name=name if isinstance(name, str) else None,
         ),
         domain=_domain(client.issuer, email, claims),
     )
