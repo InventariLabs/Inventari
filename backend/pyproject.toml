@@ -789,6 +789,10 @@ ignore_names = [
     "get_settings_schema",
     # Pydantic reads this class attribute itself.
     "model_config",
+    # The session entry for a verified outside identity
+    # (app/api/auth/_tokens.py): no route calls it yet. Drop this name with
+    # the first one that does.
+    "start_session_for_outside_identity",
     # ItemTotals field filled by _counted_units and serialized through asdict
     # into the totals response that the products list footer reads; nothing
     # in app/ reads it by attribute.

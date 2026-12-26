@@ -1,13 +1,13 @@
 """GDPR data-subject erasure: in-place user anonymization.
 
-The user row is kept, so audit FKs stay intact, but email, name and password
-are destroyed. The account is deactivated, which rejects JWT and API-key auth
-at once (``identity_service`` checks ``is_active`` on every request), and the
-token family is blacklisted as defense in depth. RegistrationRequest rows and
-the invitations for that address are anonymized too. What the organization
-writes about a person (an asset's holder, an attestation answer, a partner
-card) is left on purpose: it is the organization's custody record, and the
-person may still hold the asset.
+The user row is kept, so audit FKs stay intact, but email, name, password and
+linked outside identities are destroyed. The account is deactivated, which
+rejects JWT and API-key auth at once (``identity_service`` checks ``is_active``
+on every request), and the token family is blacklisted as defense in depth.
+RegistrationRequest rows and the invitations for that address are anonymized
+too. What the organization writes about a person (an asset's holder, an
+attestation answer, a partner card) is left on purpose: it is the
+organization's custody record, and the person may still hold the asset.
 
 Rows with audit value (ItemHistory, AuditLog, StockMove.created_by, ...) keep
 pointing at the user's UUID. That is pseudonymised, not anonymous: it stays
@@ -19,10 +19,9 @@ is the controller's decision on a legal ground. The procedure and the records
 that keep the address are in docs/GDPR_MANUAL_PROCEDURE.md.
 """
 
-import secrets
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ServiceRejectionError
@@ -30,6 +29,7 @@ from app.core.logging import get_logger
 from app.core.token_blacklist import TokenBlacklist, token_blacklist
 from app.models.organization import OrganizationInvitation
 from app.models.user import UNUSABLE_HASH, RegistrationRequest, User
+from app.models.user_identity import UserIdentity
 from app.services.assistant_service import switch_off_stranded_assistants_async
 
 logger = get_logger(__name__)
@@ -60,7 +60,8 @@ async def anonymize_user_async(
 
     user.email = f'deleted-{user_id.hex}@{ANONYMIZED_EMAIL_DOMAIN}'
     user.full_name = 'Deleted User'
-    user.hashed_password = UNUSABLE_HASH if user.is_assistant else secrets.token_hex(32)
+    user.hashed_password = UNUSABLE_HASH
+    await db.execute(delete(UserIdentity).where(UserIdentity.user_id == user.id))
     user.is_active = False
     # An operator's free text that can name the person.
     user.blocking_reason = None

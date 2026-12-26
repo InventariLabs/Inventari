@@ -600,6 +600,7 @@
         "short_code": "Kürzel",
         "short_id": "Kurz-ID",
         "show_module_data": "Moduldaten in allgemeinen Listen anzeigen",
+        "sign_in_provider": "Anmeldeanbieter",
         "skipped_no_email": "Übersprungen, keine Adresse",
         "sku": "SKU",
         "smtp": "E‑Mail‑Server (SMTP)",

@@ -55,12 +55,12 @@ chain (including incremental changes); do not infer the current schema from
 |--------|-------|------------|--------|
 | `nutrition` | `off_products_local` | `OFFBase.metadata.create_all(bind=products_engine)` at startup | Uses a separate `DeclarativeBase` (`OFFBase`) and separate database (`PRODUCTS_DATABASE_URL`). Alembic only tracks Core `Base.metadata`. |
 
-### Core-owned tables (36 tables at the current head)
+### Core-owned tables (37 tables at the current head)
 
 Core tables are owned by `backend/migrations/versions/`: the baseline plus
 incremental revisions, not the baseline alone.
 
-`ai_connections`, `ai_usage_logs`, `announcements`, `audit_log`, `categories`, `document_templates`, `email_jobs`, `event_deliveries`, `event_outbox`, `item_attachments`, `item_history`, `item_import_jobs`, `items`, `label_pool`, `location_relocations`, `module_installations`, `notifications`, `organization_invitations`, `organizations`, `partners`, `product_templates`, `registration_requests`, `roles`, `stock_anchors`, `stock_ledger_totals`, `stock_lots`, `stock_moves`, `stock_reservations`, `stock_valuation_layers`, `storage_locations`, `storage_types`, `system_settings`, `uom_categories`, `uoms`, `user_roles`, `users`.
+`ai_connections`, `ai_usage_logs`, `announcements`, `audit_log`, `categories`, `document_templates`, `email_jobs`, `event_deliveries`, `event_outbox`, `item_attachments`, `item_history`, `item_import_jobs`, `items`, `label_pool`, `location_relocations`, `module_installations`, `notifications`, `organization_invitations`, `organizations`, `partners`, `product_templates`, `registration_requests`, `roles`, `stock_anchors`, `stock_ledger_totals`, `stock_lots`, `stock_moves`, `stock_reservations`, `stock_valuation_layers`, `storage_locations`, `storage_types`, `system_settings`, `uom_categories`, `uoms`, `user_identities`, `user_roles`, `users`.
 
 The retired `stock_quants` table is not part of the current schema
 (the archived `quantdrop01` dropped it); the `stock_quants_from_records` read view is
