@@ -38,7 +38,7 @@ export function RecipePhoneRow({
       size={16}
       aria-hidden="true"
       className={cn(
-        recipe.is_favorite ? "fill-amber-500 text-amber-500" : "text-on-muted",
+        recipe.is_favorite ? "fill-current text-on-warning" : "text-on-muted",
       )}
     />
   );

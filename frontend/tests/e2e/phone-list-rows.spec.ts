@@ -30,6 +30,10 @@ const LISTS = [
 const id = (n: number, kind = 0) =>
   `0000000${n}-0000-4000-8000-00000000000${kind}`;
 const day = (n: number) => `2026-12-1${n}T10:00:00Z`;
+// Ahead of the clock, so that an open order is never drawn as late.
+const inTwoWeeks = new Date(Date.now() + 14 * 86_400_000)
+  .toISOString()
+  .slice(0, 10);
 const listOf = (items: unknown[]) => ({
   items,
   total: items.length,
@@ -163,7 +167,7 @@ const ANSWERED: { path: string; url: string; json: unknown }[] = [
           origin: "typed",
           partner_id: id(n, 1),
           partner_name: `Photo club ${n}`,
-          promised_date: "2027-01-08",
+          promised_date: inTwoWeeks,
           fulfillment: "delivery",
           customer_reference: `PO/${n}`,
           currency: null,
