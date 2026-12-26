@@ -33,10 +33,10 @@ else:
     #
     # Per gunicorn worker: sync pool 20+10=30, async pool 10+10=20 (see
     # init_async_engine) → 50. Total demand = WEB_CONCURRENCY × 50 × replicas; it must
-    # stay below PgBouncer's MAX_CLIENT_CONN, whose DEFAULT_POOL_SIZE caps the server
-    # side and must leave headroom under Postgres max_connections. Prod (4x gunicorn, 1
-    # replica): 200 client conn → DEFAULT_POOL_SIZE=30 → PG max=50. See docs/SCALING.md
-    # before adding a second replica.
+    # stay below PgBouncer's MAX_CLIENT_CONN. PgBouncer's DEFAULT_POOL_SIZE caps the
+    # server side and must leave headroom under Postgres max_connections. Prod (4x
+    # gunicorn, 1 replica): 200 client conn → DEFAULT_POOL_SIZE=30 → PG max=50. See
+    # docs/SCALING.md before adding a second replica.
     engine = create_engine(
         settings.DATABASE_URL,
         echo=settings.SQL_ECHO,
