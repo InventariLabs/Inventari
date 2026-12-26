@@ -1263,7 +1263,7 @@ What the field does depends on one setting, `ALLOW_UNRELEASED_MODULES`, whose de
 
 Changes the module needs in the core (a new door, a warehouse rule) are ordinary core changes: they carry no mark and ship in the release that contains them.
 
-The module's **last step removes the field**, in its own branch, and moves the module's entries from *Not yet released* into *Added*, *Changed* or *Fixed* (see *Changelog* in `AGENTS.md`). Until then a release cut leaves those entries under `## Unreleased`, so the release notes name nothing the release does not offer.
+The module's **last step removes the field**, in its own branch, and moves the module's changelog entry from *Not yet released* into *Added* (see *Changelog* in `AGENTS.md`). The module has that one entry however many steps it takes, and a fix to it before then gets none. Until the last step a release cut leaves the entry under `## Unreleased`, so the release notes name nothing the release does not offer.
 
 ### Icons
 

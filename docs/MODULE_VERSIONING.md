@@ -44,7 +44,7 @@ check from the repository and its issue tracker:
    that was only fixed, because somebody went back and confirmed the fix held.
    What a stranger can check is what such a cycle leaves behind: tests that pin
    each defect that was found and, for fixes made after the first public
-   release, their entries in `CHANGELOG.md`.
+   release, the commits that made them.
 2. **Defects still open** — how much is known not to work, as reported in the
    issue tracker. A module with a list of open defects is not mature, however
    many cycles it has been through.
@@ -88,9 +88,9 @@ How each signal was read, so it can be repeated:
   since November, before 0.14.0 and before 0.15.0. The defects found were fixed
   and then checked again, apart from those a row lists as open. A walk counts as
   a closed cycle for a module when three or more of the fixed defects were the
-  module's own; one or two are too few to say it was looked through. The fixes stand under "Fixed" in the 0.14.0 and
-  0.15.0 sections of `CHANGELOG.md`. Cycles that the November record counted
-  are carried forward.
+  module's own; one or two are too few to say it was looked through. The fixes
+  stand under "Fixed" in `CHANGELOG.md` as the tags `v0.14.0` and `v0.15.0` hold
+  it. Cycles that the November record counted are carried forward.
 - **Open** — what the issue tracker holds against the module that day, defects
   only. Plus the counts from the tree. The refusal ledger
   (`backend/app/core/refusal_sentences_baseline.txt`) and the
