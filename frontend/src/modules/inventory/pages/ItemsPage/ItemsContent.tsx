@@ -11,7 +11,9 @@ import { groupItemsByCategory } from "@/modules/inventory/components/items/group
 import ItemsPagination from "@/modules/inventory/components/items/ItemsPagination";
 import ItemsTotalsFooter from "@/modules/inventory/components/items/ItemsTotalsFooter";
 import type { ListRow } from "@/modules/inventory/lib/packs";
-import ItemsEmptyState from "@/modules/inventory/components/items/ItemsEmptyState";
+import ItemsEmptyState, {
+  type OutOfStockMatches,
+} from "@/modules/inventory/components/items/ItemsEmptyState";
 import { HiddenRecordsNotice } from "@/modules/shared/components/HiddenRecordsNotice";
 import { QueryError } from "@/components/ui/QueryResult";
 import type {
@@ -35,6 +37,7 @@ interface ItemsContentProps {
   groupByCategory?: boolean;
   /** Rows the module filter keeps off the list; 0 until a probe says more. */
   hiddenCount?: number;
+  outOfStock?: OutOfStockMatches;
   /** A filter or chip is on — the empty answer below belongs to it. */
   hasFilters: boolean;
   /** Widens the list back to every row the account has. */
@@ -87,6 +90,7 @@ export default function ItemsContent({
   aggregates,
   groupByCategory = false,
   hiddenCount,
+  outOfStock,
   hasFilters,
   onClearFilters,
   isPlaceholderData,
@@ -159,6 +163,7 @@ export default function ItemsContent({
         onClearSearch={searchTerm ? onClear : undefined}
         onClearFilters={onClearFilters}
         hiddenCount={hiddenCount}
+        outOfStock={outOfStock}
       />
     );
   }

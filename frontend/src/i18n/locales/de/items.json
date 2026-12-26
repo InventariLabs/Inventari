@@ -686,6 +686,13 @@
     "keepTemplate": "{{unit}} behalten"
   },
   "showUsedUp": "Nicht vorrätige anzeigen",
+  "outOfStock": {
+    "title_one": "{{count}} Produkt ist nicht vorrätig",
+    "title_other": "{{count}} Produkte sind nicht vorrätig",
+    "description": "Nicht vorrätige Produkte erscheinen erst in dieser Liste, wenn Sie sie anzeigen lassen.",
+    "descriptionSearch": "Kein vorrätiges Produkt passt zu „{{term}}“.",
+    "showCount": "Nicht vorrätige anzeigen ({{number}})"
+  },
   "removalStrategy": {
     "label": "Was zuerst ausgegeben wird",
     "sharedProduct": "Dieses Produkt stammt aus dem gemeinsamen Katalog, daher gehört die Ausgabereihenfolge seines Bestands dem Katalog und lässt sich hier nicht ändern.",

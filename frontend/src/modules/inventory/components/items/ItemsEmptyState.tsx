@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useQuery } from "@tanstack/react-query";
@@ -20,6 +20,14 @@ import { itemsApi } from "@/lib/api/items";
 import { productTemplatesApi } from "@/lib/api/productTemplates";
 import { ProductDefinitionSheet } from "@/modules/shared/components/ProductDefinitionSheet";
 
+/** The products an empty list leaves out because they are out of stock. */
+export interface OutOfStockMatches {
+  /** Null until the count is in. */
+  count: number | null;
+  /** Lists them. */
+  show: () => void;
+}
+
 interface ItemsEmptyStateProps {
   hasFilters: boolean;
   searchTerm?: string;
@@ -28,6 +36,7 @@ interface ItemsEmptyStateProps {
   onClearFilters?: () => void;
   /** Rows the module filter keeps off the list; 0 until a probe says more. */
   hiddenCount?: number;
+  outOfStock?: OutOfStockMatches;
   /** Whether to offer the first product — the form asks for `items:write`. */
   canWrite?: boolean;
   /** Adding also needs the locations read, so it can be missing beside a write. */
@@ -171,8 +180,83 @@ function emptyListText(
 }
 
 /**
- * The three empties of the product list, told apart: a filter that found
- * nothing offers the way back, an organization without products yet is
+ * Nothing to list, but products that are out of stock match: "no results"
+ * would say they do not exist.
+ */
+function OutOfStockEmptyState({
+  count,
+  onShow,
+  searchTerm,
+  otherAction,
+}: {
+  count: number;
+  onShow: () => void;
+  searchTerm?: string;
+  otherAction?: ReactNode;
+}) {
+  const { t } = useTranslation("items");
+  return (
+    <EmptyState
+      icon={Package}
+      title={t("outOfStock.title", { count })}
+      description={
+        searchTerm
+          ? t("outOfStock.descriptionSearch", { term: searchTerm })
+          : t("outOfStock.description")
+      }
+      primaryAction={
+        <Button size="lg" onClick={onShow}>
+          {t("showUsedUp")}
+        </Button>
+      }
+      secondaryAction={otherAction}
+    />
+  );
+}
+
+/** The way out other than showing what is out of stock. */
+function OtherWayOut({
+  searchTerm,
+  onClearSearch,
+  onClearFilters,
+  isFiltered,
+  canAddProduct,
+}: {
+  searchTerm?: string;
+  onClearSearch?: () => void;
+  onClearFilters?: () => void;
+  isFiltered: boolean;
+  canAddProduct: boolean;
+}) {
+  const { t } = useTranslation("items");
+  const clear =
+    searchTerm && onClearSearch
+      ? { label: t("empty.clearSearch"), run: onClearSearch }
+      : isFiltered && onClearFilters
+        ? { label: t("empty.clearFilters"), run: onClearFilters }
+        : null;
+  if (clear) {
+    return (
+      <Button size="lg" variant="outline" onClick={clear.run}>
+        {clear.label}
+      </Button>
+    );
+  }
+  return canAddProduct ? (
+    <Link
+      to="/inventory/items/add"
+      className={buttonVariants({ size: "lg", variant: "outline" })}
+    >
+      <Plus size={20} />
+      {t("addProduct")}
+    </Link>
+  ) : null;
+}
+
+/**
+ * The empties of the product list, told apart: products that are out of
+ * stock are counted and offered, a filter that found nothing offers the way
+ * back, an organization without products yet is
  * offered its first one, and a list the module-data policy narrowed to zero
  * names the switch. Asking to add a product to a filter was the old single
  * answer to all three — over an account that had products.
@@ -183,6 +267,7 @@ export default function ItemsEmptyState({
   onClearSearch,
   onClearFilters,
   hiddenCount = 0,
+  outOfStock,
   canWrite = true,
   canAddProduct = canWrite,
 }: ItemsEmptyStateProps) {
@@ -194,6 +279,7 @@ export default function ItemsEmptyState({
   // Only an un-narrowed empty list may speak for the module filter: "no
   // results" for a search the reader typed is a different answer.
   const isHidden = !hasFilters && hiddenCount > 0;
+  const outOfStockCount = outOfStock ? outOfStock.count : 0;
   // The list is of what is held, so a product that so far exists only as a
   // definition — one created inside a recipe — is not on it. An empty list
   // over such products says where they are, instead of "no products" and an
@@ -202,8 +288,10 @@ export default function ItemsEmptyState({
     queryKey: queryKeys.productTemplates.count,
     queryFn: productTemplatesApi.count,
     staleTime: 30_000,
-    enabled: !hasFilters && !isHidden,
+    enabled: !hasFilters && !isHidden && outOfStockCount === 0,
   });
+
+  if (outOfStockCount === null) return null;
 
   if (isHidden) {
     return (
@@ -219,6 +307,32 @@ export default function ItemsEmptyState({
           >
             {t("hidden.openSettings")}
           </Button>
+        }
+        secondaryAction={
+          outOfStock && outOfStockCount > 0 ? (
+            <Button size="lg" variant="outline" onClick={outOfStock.show}>
+              {t("outOfStock.showCount", { number: outOfStockCount })}
+            </Button>
+          ) : undefined
+        }
+      />
+    );
+  }
+
+  if (outOfStock && outOfStockCount > 0) {
+    return (
+      <OutOfStockEmptyState
+        count={outOfStockCount}
+        onShow={outOfStock.show}
+        searchTerm={searchTerm}
+        otherAction={
+          <OtherWayOut
+            searchTerm={searchTerm}
+            onClearSearch={onClearSearch}
+            onClearFilters={onClearFilters}
+            isFiltered={isFiltered}
+            canAddProduct={canAddProduct}
+          />
         }
       />
     );
