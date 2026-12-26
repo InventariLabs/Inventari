@@ -163,5 +163,15 @@
   "picker": {
     "noCustomersYet": "Aucun client pour l’instant — seuls les partenaires actifs de type Client ou Fournisseur & Client apparaissent dans cette liste.",
     "noSuchCustomer": "Aucun client de ce nom — seuls les partenaires actifs de type Client ou Fournisseur & Client apparaissent dans cette liste."
+  },
+  "newShort": "Nouveau",
+  "searchPlaceholderShort": "Nom, code, ID fiscal, e-mail…",
+  "count": {
+    "all_one": "{{count}} partenaire",
+    "all_other": "{{count}} partenaires",
+    "active_one": "{{count}} actif",
+    "active_other": "{{count}} actifs",
+    "inactive_one": "{{count}} inactif",
+    "inactive_other": "{{count}} inactifs"
   }
 }

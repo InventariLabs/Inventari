@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, renderHook } from "@testing-library/react";
 import { addDays, format } from "date-fns";
 import { RunPortions } from "./RunPortions";
 import { RunSteps } from "./RunSteps";
@@ -8,6 +8,8 @@ import { signInWith } from "@/test/auth";
 import { formatDate, formatLocale, todayIso } from "@/utils/formatters";
 import { useFormGuardStore } from "@/store/formGuardStore";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
+import { mockResizableViewport } from "@/test/viewport";
+import { useRecordOnPhone } from "@/hooks/useRecordOnPhone";
 
 const mocks = vi.hoisted(() => ({
   addPortion: vi.fn(),
@@ -304,5 +306,22 @@ describe("RunPortions — an account without items:write", () => {
     render(<RunPortions order={order()} canWrite />);
     expect(screen.getByText("Output so far")).toBeInTheDocument();
     expect(screen.queryByTestId("maker-portion-add-button")).toBeNull();
+  });
+});
+
+describe("a portion typed when the phone is turned", () => {
+  afterEach(() => useFormGuardStore.getState().setDirtyForm(null));
+
+  it("keeps the screen's shape", () => {
+    const resize = mockResizableViewport();
+    render(<RunPortions order={order()} canWrite />);
+    const layout = renderHook(() => useRecordOnPhone());
+    fireEvent.change(screen.getByTestId("maker-portion-qty-input"), {
+      target: { value: "2.5" },
+    });
+
+    resize(true);
+
+    expect(layout.result.current).toBe(false);
   });
 });

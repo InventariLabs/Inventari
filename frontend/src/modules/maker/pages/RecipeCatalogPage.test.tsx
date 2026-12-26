@@ -10,6 +10,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { writeJson } from "@/lib/localStorage";
+import { mockPhoneViewport } from "@/test/viewport";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import RecipeCatalogPage from "./RecipeCatalogPage";
 import type { RecipeCatalogItem } from "@/modules/maker/types/maker";
@@ -494,5 +495,28 @@ describe("RecipeCatalogPage — the list lives in the address", () => {
     } finally {
       window.localStorage.removeItem("maker:catalog-view");
     }
+  });
+});
+
+describe("RecipeCatalogPage on a phone", () => {
+  it("lists rows whatever view a wide screen remembers, with the order in the sheet", async () => {
+    mockPhoneViewport();
+    writeJson("maker:catalog-view", "list");
+    catalogCalls.length = 0;
+    catalogData = { ...catalogData, items: [recipe], total: 1 };
+    renderPage();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByRole("listitem")).toHaveTextContent("Granola Bars");
+    expect(screen.getByText("1 recipe")).toBeInTheDocument();
+    expect(screen.getByText("Newest")).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Filters and sorting" }),
+    );
+    const sheet = within(await screen.findByRole("dialog"));
+    fireEvent.change(sheet.getByLabelText("Order"), {
+      target: { value: "name" },
+    });
+    expect(catalogCalls.at(-1)?.[1]).toBe("name");
   });
 });

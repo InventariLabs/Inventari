@@ -101,7 +101,10 @@ export function ExpectedLossEditor({ recipe }: { recipe: MakerRecipe }) {
   }
 
   return (
-    <div className="flex max-w-full flex-col items-start gap-1">
+    <div
+      className="flex max-w-full flex-col items-start gap-1"
+      data-holds-input
+    >
       <div className="flex max-w-full flex-wrap items-center gap-1.5">
         <span className="text-xs text-on-muted">
           {t("processingLoss.label")}

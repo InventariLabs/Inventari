@@ -165,5 +165,15 @@
   "picker": {
     "noCustomersYet": "No customers yet — only active partners of type Customer or Supplier & Customer appear in this list.",
     "noSuchCustomer": "No such customer — only active partners of type Customer or Supplier & Customer appear in this list."
+  },
+  "newShort": "New",
+  "searchPlaceholderShort": "Name, code, tax ID, email…",
+  "count": {
+    "all_one": "{{count}} partner",
+    "all_other": "{{count}} partners",
+    "active_one": "{{count}} active",
+    "active_other": "{{count}} active",
+    "inactive_one": "{{count}} inactive",
+    "inactive_other": "{{count}} inactive"
   }
 }

@@ -17,6 +17,7 @@ import {
 } from "@/hooks/useModulePageHeader";
 import { onePage } from "@/test/mocks/page";
 
+import { mockPhoneViewport } from "@/test/viewport";
 import MyAssetsPage from "./MyAssetsPage";
 
 vi.mock("sonner", () => ({
@@ -197,5 +198,37 @@ describe("MyAssetsPage", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe("My equipment on a phone", () => {
+  it("finds an asset by its serial number and returns it from the row", async () => {
+    mockPhoneViewport();
+    server.use(
+      http.get("/api/v1/equipment/my-assets", () =>
+        HttpResponse.json(
+          onePage([
+            ASSET,
+            {
+              ...ASSET,
+              assignment_id: "as-2",
+              item_id: "item-2",
+              item_name: "Monitor",
+              serial_number: "MX-1",
+            },
+          ]),
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    expect(await screen.findByText("2 assets")).toBeInTheDocument();
+
+    await user.type(screen.getByRole("textbox"), "mx-1");
+    expect(screen.getByText("1 asset")).toBeInTheDocument();
+    expect(screen.queryByText("ThinkPad T14")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Return Monitor" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Monitor");
   });
 });

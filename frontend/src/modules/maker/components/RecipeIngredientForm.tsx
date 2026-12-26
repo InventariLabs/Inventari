@@ -126,6 +126,8 @@ export function RecipeIngredientForm({
   const submitLabel = saving ? t("bom.adding") : start.submit;
 
   const [child, setChild] = useState<ProductOption | null>(null);
+  // What stands in the search box while nothing is picked.
+  const [query, setQuery] = useState("");
   const [qty, setQty] = useState(start.qty);
   const [uomId, setUomId] = useState(presetUomId);
   // Yield loss and notes were only reachable from the legacy /maker/bom form,
@@ -148,6 +150,17 @@ export function RecipeIngredientForm({
     child !== null || group.trim() !== "" || notes.trim() !== "",
     t("composition.ingredientGuard"),
   );
+
+  // Everything as the form opens, so a rebuilt one would lose nothing.
+  const untouched = [
+    child === null,
+    query.trim() === "",
+    qty === start.qty,
+    uomId === presetUomId,
+    yieldLoss === "0",
+    notes.trim() === "",
+    group.trim() === "",
+  ].every(Boolean);
 
   // The unit is the person's to name, for every product: preset to the stock
   // unit, a "400" meant as grams is saved as 400 packs or kilograms. A missing
@@ -211,7 +224,10 @@ export function RecipeIngredientForm({
   }
 
   return (
-    <div className={cn("border-t border-border pt-3 space-y-3", className)}>
+    <div
+      className={cn("border-t border-border pt-3 space-y-3", className)}
+      data-holds-input={!untouched || undefined}
+    >
       <h4 className="text-xs uppercase tracking-widest text-on-muted font-medium">
         {start.title}
       </h4>
@@ -249,7 +265,9 @@ export function RecipeIngredientForm({
               placeholder={t("bom.childPlaceholder")}
               testId={`${testId}-child-search`}
               excludeTemplateId={outputTemplateId}
+              onQueryChange={setQuery}
               onSelect={(picked) => {
+                setQuery("");
                 setChild(picked);
                 setError(null);
               }}

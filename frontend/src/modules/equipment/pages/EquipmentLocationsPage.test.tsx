@@ -16,6 +16,7 @@ import {
 } from "@/hooks/useModulePageHeader";
 import { onePage } from "@/test/mocks/page";
 import { gate } from "@/test/time";
+import { mockPhoneViewport } from "@/test/viewport";
 import { queryKeys } from "@/hooks/queries/keys";
 
 import EquipmentLocationsPage from "./EquipmentLocationsPage";
@@ -297,54 +298,66 @@ describe("EquipmentLocationsPage — finding and deleting", () => {
     ).toBeInTheDocument();
   });
 
-  it("does not say nothing matches while the next search is still being answered", async () => {
-    const nextAnswer = gate();
-    const asked: (string | null)[] = [];
-    server.use(
-      http.get("/api/v1/locations", async ({ request }) => {
-        const needle = new URL(request.url).searchParams.get("q");
-        asked.push(needle);
-        if (needle === "server") await nextAnswer.promise;
-        return HttpResponse.json(
-          onePage(needle === "serverless" ? [] : LOCATIONS),
-        );
-      }),
-    );
-    const { user } = renderPage();
-    await screen.findByText("Warsaw office");
-    const search = screen.getByPlaceholderText("Search locations…");
-    await user.type(search, "serverless");
-    await screen.findByText("No locations match your search");
+  it.each(["desktop", "phone"])(
+    "does not say nothing matches while the next search is still being answered, on a %s",
+    async (screenKind) => {
+      if (screenKind === "phone") mockPhoneViewport();
+      const nextAnswer = gate();
+      const asked: (string | null)[] = [];
+      server.use(
+        http.get("/api/v1/locations", async ({ request }) => {
+          const needle = new URL(request.url).searchParams.get("q");
+          asked.push(needle);
+          if (needle === "server") await nextAnswer.promise;
+          return HttpResponse.json(
+            onePage(needle === "serverless" ? [] : LOCATIONS),
+          );
+        }),
+      );
+      const { user } = renderPage();
+      await screen.findByText("Warsaw office");
+      const search = screen.getByPlaceholderText("Search locations…");
+      await user.type(search, "serverless");
+      await screen.findByText("No locations match your search");
 
-    await user.type(search, "{Backspace>4/}");
-    await waitFor(() => expect(asked).toContain("server"));
+      await user.type(search, "{Backspace>4/}");
+      await waitFor(() => expect(asked).toContain("server"));
 
-    expect(
-      screen.queryByText("No locations match your search"),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toBeInTheDocument();
-    expect(screen.queryByText("0 results")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("No locations match your search"),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole("status")).toBeInTheDocument();
+      expect(
+        screen.queryByText(/^0 (results|locations)$/),
+      ).not.toBeInTheDocument();
 
-    nextAnswer.open();
-    expect(await screen.findByText("Server room")).toBeInTheDocument();
-  });
+      nextAnswer.open();
+      expect(await screen.findByText("Server room")).toBeInTheDocument();
+    },
+  );
 
-  it("counts no results for a search that failed", async () => {
-    server.use(
-      http.get("/api/v1/locations", ({ request }) =>
-        new URL(request.url).searchParams.get("q")
-          ? HttpResponse.json({ detail: "Unavailable" }, { status: 503 })
-          : undefined,
-      ),
-    );
-    const { user } = renderPage();
-    await screen.findByText("Warsaw office");
+  it.each(["desktop", "phone"])(
+    "counts no results for a search that failed, on a %s",
+    async (screenKind) => {
+      if (screenKind === "phone") mockPhoneViewport();
+      server.use(
+        http.get("/api/v1/locations", ({ request }) =>
+          new URL(request.url).searchParams.get("q")
+            ? HttpResponse.json({ detail: "Unavailable" }, { status: 503 })
+            : undefined,
+        ),
+      );
+      const { user } = renderPage();
+      await screen.findByText("Warsaw office");
 
-    await user.type(screen.getByPlaceholderText("Search locations…"), "zzz");
+      await user.type(screen.getByPlaceholderText("Search locations…"), "zzz");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Try again");
-    expect(screen.queryByText("0 results")).not.toBeInTheDocument();
-  });
+      expect(await screen.findByRole("alert")).toHaveTextContent("Try again");
+      expect(
+        screen.queryByText(/^0 (results|locations)$/),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it("deletes an empty location after the confirmation", async () => {
     const deleted = vi.fn();

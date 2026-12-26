@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, renderHook } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import RecipeCookingHistory from "./RecipeCookingHistory";
+import { mockResizableViewport } from "@/test/viewport";
+import { useRecordOnPhone } from "@/hooks/useRecordOnPhone";
 
 const mockHistory = vi.fn();
 const mockPatch = vi.fn();
@@ -141,5 +143,23 @@ describe("RecipeCookingHistory — leftovers", () => {
     expect(
       screen.queryByRole("button", { name: /put leftovers away/i }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("RecipeCookingHistory when the phone is turned", () => {
+  it("keeps the screen's shape while a session is being edited", () => {
+    const resize = mockResizableViewport();
+    render(
+      <MemoryRouter>
+        <RecipeCookingHistory recipeId="r1" />
+      </MemoryRouter>,
+    );
+    const layout = renderHook(() => useRecordOnPhone());
+    fireEvent.click(screen.getByText("Cooking history"));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    resize(true);
+
+    expect(layout.result.current).toBe(false);
   });
 });

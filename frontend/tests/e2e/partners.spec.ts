@@ -8,7 +8,7 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  * partners that sort before this file's: a partner is looked up by its name.
  */
 async function searchFor(page: Page, name: string) {
-  await page.getByPlaceholder(/^Search by name/).fill(name);
+  await page.getByPlaceholder(/^(Search by name|Name, code)/).fill(name);
 }
 
 test.describe("Partners — CRUD flow", () => {

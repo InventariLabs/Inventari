@@ -5,7 +5,14 @@ import { toast } from "sonner";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
-import { PageActions, type PageAction } from "@/module-sdk";
+import {
+  PHONE_QUERY,
+  PageActions,
+  type PageAction,
+  PhoneList,
+  PhoneListTop,
+  useMediaQuery,
+} from "@/module-sdk";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryError } from "@/components/ui/QueryResult";
 import { useConfirm } from "@/hooks/useConfirm";
@@ -26,8 +33,13 @@ import {
   useRefreshTemplateCopy,
 } from "@/modules/shared/hooks/useDocumentTemplates";
 import { TemplatesEmptyState } from "@/modules/shared/components/TemplatesEmptyState";
-import { TemplateCard } from "@/modules/shared/components/TemplateCard";
+import {
+  TemplateCard,
+  type TemplateCardProps,
+} from "@/modules/shared/components/TemplateCard";
+import { TemplatePhoneRow } from "@/modules/shared/components/TemplatePhoneRow";
 import { TemplateEditorModal } from "@/modules/shared/components/TemplateEditorModal";
+import { matchesSearch } from "@/modules/equipment/lib/matchesSearch";
 import { ModelCatalog } from "@/modules/equipment/components/ModelCatalog";
 import ModelEditModal from "@/modules/equipment/components/ModelEditModal";
 import type { EquipmentModel } from "@/modules/equipment/api/equipment";
@@ -121,10 +133,59 @@ const PLACEHOLDER_DESCRIPTIONS = [
   },
 ];
 
+/** The document templates: cards, or searched and framed rows on a phone. */
+function DocumentTemplateList({
+  templates,
+  cardProps,
+}: {
+  templates: DocumentTemplate[];
+  cardProps: Omit<TemplateCardProps, "template">;
+}) {
+  const { t } = useTranslation(["equipment", "common"]);
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const [search, setSearch] = useState("");
+
+  if (!isPhone) {
+    return (
+      <div className="space-y-2">
+        {templates.map((tpl) => (
+          <TemplateCard key={tpl.id} template={tpl} {...cardProps} />
+        ))}
+      </div>
+    );
+  }
+  const shown = templates.filter((tpl) => matchesSearch(search, tpl.name));
+  return (
+    <div className="space-y-2">
+      <PhoneListTop
+        search={{
+          value: search,
+          onChange: setSearch,
+          placeholder: t("common:search"),
+        }}
+        summary={t("common:templates.count", { count: shown.length })}
+        sortLabel={t("list.sort.newest")}
+      />
+      {shown.length === 0 ? (
+        <p className="py-8 text-center text-sm text-on-muted">
+          {t("common:noResults")}
+        </p>
+      ) : (
+        <PhoneList>
+          {shown.map((tpl) => (
+            <TemplatePhoneRow key={tpl.id} template={tpl} {...cardProps} />
+          ))}
+        </PhoneList>
+      )}
+    </div>
+  );
+}
+
 export default function TemplatesPage() {
   const { t } = useTranslation(["equipment", "common"]);
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("equipment");
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const {
     data: templates,
     isLoading,
@@ -196,7 +257,9 @@ export default function TemplatesPage() {
                 seedAction,
                 {
                   id: "new",
-                  label: t("common:templates.add", "Add template"),
+                  label: isPhone
+                    ? t("common:actions.add")
+                    : t("common:templates.add", "Add template"),
                   icon: <Plus size={16} aria-hidden="true" />,
                   role: "create",
                   onSelect: () => {
@@ -218,7 +281,9 @@ export default function TemplatesPage() {
             actions={[
               {
                 id: "new",
-                label: t("models.create", "Create Model"),
+                label: isPhone
+                  ? t("common:actions.add")
+                  : t("models.create", "Create Model"),
                 icon: <Plus size={16} aria-hidden="true" />,
                 role: "create",
                 onSelect: () => {
@@ -231,7 +296,7 @@ export default function TemplatesPage() {
         ) : undefined,
       });
     }
-  }, [t, setHeader, activeTab, seedAction, canWrite, hasTemplates]);
+  }, [t, setHeader, activeTab, seedAction, canWrite, hasTemplates, isPhone]);
 
   const handleDelete = async (tpl: DocumentTemplate) => {
     const ok = await confirm({
@@ -380,23 +445,20 @@ export default function TemplatesPage() {
               )}
             />
           ) : (
-            <div className="space-y-2">
-              {templates.map((tpl) => (
-                <TemplateCard
-                  key={tpl.id}
-                  template={tpl}
-                  typeLabels={TYPE_LABELS}
-                  onEdit={handleEdit}
-                  onDelete={handleDelete}
-                  defaultLabel={t("common:templates.default", "Default")}
-                  onRefreshCopy={handleRefreshCopy}
-                  isRefreshPending={refreshCopyMutation.isPending}
-                  onReset={handleReset}
-                  isResetPending={isResetPending}
-                  readOnly={!canWrite}
-                />
-              ))}
-            </div>
+            <DocumentTemplateList
+              templates={templates}
+              cardProps={{
+                typeLabels: TYPE_LABELS,
+                onEdit: handleEdit,
+                onDelete: handleDelete,
+                defaultLabel: t("common:templates.default", "Default"),
+                onRefreshCopy: handleRefreshCopy,
+                isRefreshPending: refreshCopyMutation.isPending,
+                onReset: handleReset,
+                isResetPending,
+                readOnly: !canWrite,
+              }}
+            />
           )}
         </TabsContent>
 

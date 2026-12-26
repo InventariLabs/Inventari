@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { mockPhoneViewport } from "@/test/viewport";
 import { render, screen, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import { PartnerList } from "./PartnerList";
@@ -98,44 +99,46 @@ describe("PartnerList", () => {
 });
 
 describe("PartnerList on a phone", () => {
-  const original = window.matchMedia;
-  afterEach(() => {
-    window.matchMedia = original;
-  });
-
-  it("keeps the card stack, with no table", () => {
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: query.includes("max-width"),
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
-    render(<PartnerList partners={[partner]} {...handlers} />);
+  it("is rows that open the partner, with no table and no buttons of their own", async () => {
+    mockPhoneViewport();
+    const onOpen = vi.fn();
+    render(<PartnerList partners={[partner]} {...handlers} onOpen={onOpen} />);
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Acme Foods" }),
-    ).toBeInTheDocument();
+    const row = screen.getByRole("listitem");
+    expect(row).toHaveTextContent("Supplier · a@acme.test");
+    expect(row).toHaveTextContent("120.50");
+    expect(row).toHaveTextContent("4 documents");
+    await userEvent.click(within(row).getByRole("button"));
+    expect(onOpen).toHaveBeenCalledWith(partner);
   });
 
-  it("keeps the type badge whole and lets a long e-mail move to its own line", () => {
-    const both: Partner = {
-      ...partner,
-      type: "BOTH",
-      email: "very.long.borrower.address@example.com",
-    };
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: query.includes("max-width"),
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
-    render(<PartnerList partners={[both]} {...handlers} />);
-
-    expect(screen.getByText("Supplier & Customer")).toHaveClass(
-      "whitespace-nowrap",
+  it("leaves out what a partner without documents does not have", () => {
+    mockPhoneViewport();
+    render(
+      <PartnerList
+        partners={[
+          {
+            ...partner,
+            email: null,
+            document_count: 0,
+            total_amount: "0",
+            turnover_currency: null,
+          },
+        ]}
+        {...handlers}
+      />,
     );
-    expect(
-      screen.getByText("very.long.borrower.address@example.com"),
-    ).toHaveClass("break-words");
+    expect(screen.getByRole("listitem").textContent).toBe("Acme FoodsSupplier");
+  });
+
+  it("says that a partner is inactive", () => {
+    mockPhoneViewport();
+    render(
+      <PartnerList
+        partners={[{ ...partner, is_active: false }]}
+        {...handlers}
+      />,
+    );
+    expect(screen.getByRole("listitem")).toHaveTextContent("Inactive");
   });
 });

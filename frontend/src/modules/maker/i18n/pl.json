@@ -36,7 +36,11 @@
       "batch": "Partia {{batch}}",
       "plannedFor": "Zaplanowano na {{date}}",
       "startedOn": "Rozpoczęto {{date}}",
-      "made": "Wyprodukowano"
+      "made": "Wyprodukowano",
+      "shortageBrief_one": "Brakuje {{count}} składnika, nie da się zamknąć",
+      "shortageBrief_few": "Brakuje {{count}} składników, nie da się zamknąć",
+      "shortageBrief_many": "Brakuje {{count}} składników, nie da się zamknąć",
+      "shortageBrief_other": "Brakuje {{count}} składników, nie da się zamknąć"
     },
     "sortLabel": "Sortuj",
     "sort": {
@@ -63,7 +67,13 @@
       "date": "Data",
       "actions": "Akcje",
       "qty": "Ilość"
-    }
+    },
+    "newShort": "Nowa",
+    "count_one": "{{count}} partia",
+    "count_few": "{{count}} partie",
+    "count_many": "{{count}} partii",
+    "count_other": "{{count}} partii",
+    "foundOnPage": "Znalezione na tej stronie: {{found}}"
   },
   "preview": {
     "title": "Podgląd produkcji",
@@ -565,7 +575,20 @@
     "unitCostMissingStockPrices_one": "Brak ceny zużytego zapasu 1 składnika",
     "unitCostMissingStockPrices_few": "Brak ceny zużytego zapasu {{count}} składników",
     "unitCostMissingStockPrices_many": "Brak ceny zużytego zapasu {{count}} składników",
-    "unitCostMissingStockPrices_other": "Brak ceny zużytego zapasu {{count}} składnika"
+    "unitCostMissingStockPrices_other": "Brak ceny zużytego zapasu {{count}} składnika",
+    "newShort": "Nowa",
+    "count_one": "{{count}} receptura",
+    "count_few": "{{count}} receptury",
+    "count_many": "{{count}} receptur",
+    "count_other": "{{count}} receptur",
+    "inStock": "Na stanie {{qty}}",
+    "ingredientsShort": "Składniki: {{available}} z {{total}}, nie starczy na partię",
+    "ingredientsEnough_one": "Składniki: {{available}} z {{total}}, starczy na {{count}} partię",
+    "ingredientsEnough_few": "Składniki: {{available}} z {{total}}, starczy na {{count}} partie",
+    "ingredientsEnough_many": "Składniki: {{available}} z {{total}}, starczy na {{count}} partii",
+    "ingredientsEnough_other": "Składniki: {{available}} z {{total}}, starczy na {{count}} partii",
+    "produceNamed": "Produkuj: {{name}}",
+    "addIngredientsNamed": "Dodaj składniki: {{name}}"
   },
   "settings": {
     "title": "Ustawienia produkcji",

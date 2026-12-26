@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { addDays, format } from "date-fns";
@@ -26,8 +26,9 @@ vi.mock("@/modules/maker/api/planning", () => ({
 /** The header the page hands the shell. */
 let header: PageHeaderData = {};
 
-function renderPlan() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function renderPlan(
+  qc = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   render(
     <PageHeaderContext.Provider
       value={{
@@ -107,6 +108,37 @@ describe("ProductionPlanPage", () => {
 
     expect(await screen.findByText("Raspberry syrup")).toBeInTheDocument();
     expect(screen.getByText(/Café Aroma/)).toBeInTheDocument();
+  });
+
+  it("reads the coming demand afresh on every visit", async () => {
+    comingDemand.mockResolvedValueOnce({
+      items: [
+        {
+          template_id: "syrup",
+          name: "Raspberry syrup",
+          day: format(addDays(new Date(), 8), "yyyy-MM-dd"),
+          quantity: "12.000",
+          uom_symbol: "pcs",
+          note: "Café Aroma",
+        },
+      ],
+    });
+    // Kept and fresh for good, as the application's five minutes are to a
+    // quick return. Set afterwards: the test client's constructor keeps none.
+    const client = new QueryClient();
+    client.setDefaultOptions({
+      queries: { retry: false, staleTime: Infinity, gcTime: Infinity },
+    });
+    renderPlan(client);
+    expect(await screen.findByText(/Café Aroma/)).toBeInTheDocument();
+
+    // The customer is deactivated on the partner's page meanwhile.
+    cleanup();
+    renderPlan(client);
+    await waitFor(() =>
+      expect(screen.queryByText(/Café Aroma/)).not.toBeInTheDocument(),
+    );
+    expect(comingDemand).toHaveBeenCalledTimes(2);
   });
 
   // The empty list's button goes with the first batch; this one stays.

@@ -125,7 +125,9 @@
     "preview_unavailable": "The preview could not be rendered because of a server problem. The layout itself may be fine.",
     "noneTitle": "No templates yet",
     "preview_full_size": "Show at full size",
-    "preview_fit_width": "Fit to width"
+    "preview_fit_width": "Fit to width",
+    "count_one": "{{count}} template",
+    "count_other": "{{count}} templates"
   },
   "navigation": {
     "allModules": "All modules",
@@ -1548,6 +1550,7 @@
     "cloneNamed": "Clone {{name}}",
     "closeToast": "Close notification",
     "toastsRegion": "Notifications",
+    "actionsNamed": "Actions for {{name}}",
     "whatIs": "What does {{field}} mean?"
   },
   "dnd": {

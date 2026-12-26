@@ -10,7 +10,13 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ListControlBar } from "@/components/ui/ListControlBar";
-import { Pagination, PageActions } from "@/module-sdk";
+import {
+  PHONE_QUERY,
+  PageActions,
+  Pagination,
+  PhoneList,
+  useMediaQuery,
+} from "@/module-sdk";
 import { useProductionOrders } from "@/modules/maker/hooks/useProduction";
 import { useDuplicateOrderNavigation } from "@/modules/maker/hooks/useDuplicateOrderNavigation";
 import { DuplicateOrderButton } from "@/modules/maker/components/DuplicateOrderButton";
@@ -19,6 +25,8 @@ import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { usePlanFromLink } from "@/modules/maker/hooks/usePlanFromLink";
 import { ProductionCreateSheet } from "@/modules/maker/components/ProductionCreateSheet";
 import { ProductionListFilters } from "@/modules/maker/components/ProductionListFilters";
+import { ProductionPhoneRow } from "@/modules/maker/components/ProductionPhoneRow";
+import { ProductionPhoneTop } from "@/modules/maker/components/ProductionPhoneTop";
 import { ProductionStatusBadge } from "@/modules/maker/components/ProductionStatusBadge";
 import { ProductionTable } from "@/modules/maker/components/ProductionTable";
 import type {
@@ -63,12 +71,6 @@ function listStateOf(
   if (isError) return "error";
   if (isLoading) return "loading";
   return count === 0 ? "empty" : "ready";
-}
-
-/** A list with no answer yet has no count to give. */
-function searchCount(search: string, state: ListState, count: number) {
-  const answered = state === "empty" || state === "ready";
-  return search && answered ? count : undefined;
 }
 
 /**
@@ -224,12 +226,115 @@ function useRunListAddress() {
   return { list, statusFilter };
 }
 
+function activeFilterCountOf(values: {
+  sort: string;
+  dateFrom: string;
+  dateTo: string;
+}) {
+  return [values.sort !== "newest", values.dateFrom, values.dateTo].filter(
+    Boolean,
+  ).length;
+}
+
+/** What narrows and orders the list: a bar and a drawer, or a phone's top. */
+function RunListTop({
+  address: { list, statusFilter },
+  total,
+  onPage,
+  found,
+  unanswered,
+  viewMode,
+  onViewMode,
+}: {
+  address: ReturnType<typeof useRunListAddress>;
+  /** Every batch the filters leave, on all pages. */
+  total: number;
+  /** The batches of this page, and those of them the search leaves. */
+  onPage: number;
+  found: number;
+  /** The list is loading or failed, so there is nothing to count. */
+  unanswered: boolean;
+  viewMode: "grid" | "list";
+  onViewMode: (mode: "grid" | "list") => void;
+}) {
+  const { t } = useTranslation("maker");
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const [showFilters, setShowFilters] = useState(false);
+  const { sort, dateFrom, dateTo } = list.values;
+  const activeFilterCount = activeFilterCountOf(list.values);
+  const searchField = {
+    value: list.searchInput,
+    onChange: list.setSearchInput,
+    placeholder: t("productionList.searchPlaceholder"),
+  };
+  const statusTabs = {
+    value: statusFilter,
+    onChange: (value: string) => list.setFilter("status", value),
+    options: STATUS_FILTERS.map((status) => ({
+      value: status,
+      label: t(`productionList.status.${status.toLowerCase()}`, {
+        defaultValue: status,
+      }),
+    })),
+  };
+  const filterFields = {
+    sort,
+    dateFrom,
+    dateTo,
+    onSortChange: (value: string) => list.setFilter("sort", value),
+    onDateFromChange: (value: string) => list.setFilter("dateFrom", value),
+    onDateToChange: (value: string) => list.setFilter("dateTo", value),
+  };
+  const resetFilters = () => {
+    list.setFilter("sort", "newest");
+    list.setFilter("dateFrom", "");
+    list.setFilter("dateTo", "");
+  };
+
+  if (isPhone) {
+    return (
+      <ProductionPhoneTop
+        search={searchField}
+        statusTabs={statusTabs}
+        total={total}
+        onPage={onPage}
+        found={found}
+        unanswered={unanswered}
+        onReset={resetFilters}
+        {...filterFields}
+      />
+    );
+  }
+  return (
+    <>
+      <ListControlBar
+        search={searchField}
+        resultCount={list.searchInput && !unanswered ? found : undefined}
+        primaryTabs={statusTabs}
+        filterButton={{
+          activeCount: activeFilterCount,
+          onClick: () => setShowFilters((prev) => !prev),
+        }}
+        viewToggle={{ mode: viewMode, onChange: onViewMode }}
+      />
+      {showFilters && (
+        <ProductionListFilters
+          {...filterFields}
+          hasActiveFilters={activeFilterCount > 0}
+          onReset={resetFilters}
+        />
+      )}
+    </>
+  );
+}
+
 export default function ProductionListPage() {
   const currency = useOrganizationCurrency();
   const { t, i18n } = useTranslation("maker");
   const navigate = useNavigate();
   const { setHeader } = useModulePageHeader();
 
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const { list, statusFilter } = useRunListAddress();
   const { sort, dateFrom, dateTo } = list.values;
   const setSort = (value: string) => list.setFilter("sort", value);
@@ -237,15 +342,10 @@ export default function ProductionListPage() {
   const search = list.searchInput;
   const [showCreate, setShowCreate] = useState(false);
   const { planned, clearPlan } = usePlanFromLink();
-  const [showFilters, setShowFilters] = useState(false);
   const [viewMode, setViewMode] = useLocalStorage<"grid" | "list">(
     VIEW_STORAGE_KEY,
     "grid",
   );
-
-  const activeFilterCount =
-    (sort !== "newest" ? 1 : 0) + (dateFrom ? 1 : 0) + (dateTo ? 1 : 0);
-  const hasActiveFilters = activeFilterCount > 0;
 
   const statusParam =
     statusFilter === "ALL" ? undefined : (statusFilter as ProductionStatus);
@@ -267,7 +367,9 @@ export default function ProductionListPage() {
   const orders = useMemo(() => listResponse?.items ?? [], [listResponse]);
   const total = listResponse?.total ?? 0;
   const isNarrowed =
-    search.trim().length > 0 || statusFilter !== "ALL" || hasActiveFilters;
+    search.trim().length > 0 ||
+    statusFilter !== "ALL" ||
+    activeFilterCountOf(list.values) > 0;
   const controlsVisible = showListControls({ isLoading, total, isNarrowed });
 
   const { duplicate, isDuplicating } = useDuplicateOrderNavigation();
@@ -299,7 +401,9 @@ export default function ProductionListPage() {
           actions={[
             {
               id: "new",
-              label: t("productionList.newProduction"),
+              label: isPhone
+                ? t("productionList.newShort")
+                : t("productionList.newProduction"),
               icon: <Plus size={16} aria-hidden="true" />,
               role: "create",
               variant: "primary",
@@ -309,51 +413,20 @@ export default function ProductionListPage() {
         />
       ) : undefined,
     });
-  }, [t, setHeader, canWrite]);
+  }, [t, setHeader, canWrite, isPhone]);
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="space-y-2 md:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <ReadOnlyNotice module="maker" />
       {controlsVisible && (
-        <ListControlBar
-          search={{
-            value: search,
-            onChange: list.setSearchInput,
-            placeholder: t("productionList.searchPlaceholder"),
-          }}
-          resultCount={searchCount(search, listState, filteredOrders.length)}
-          primaryTabs={{
-            value: statusFilter,
-            onChange: (value) => list.setFilter("status", value),
-            options: STATUS_FILTERS.map((status) => ({
-              value: status,
-              label: t(`productionList.status.${status.toLowerCase()}`, {
-                defaultValue: status,
-              }),
-            })),
-          }}
-          filterButton={{
-            activeCount: activeFilterCount,
-            onClick: () => setShowFilters((prev) => !prev),
-          }}
-          viewToggle={{ mode: viewMode, onChange: setViewMode }}
-        />
-      )}
-
-      {controlsVisible && showFilters && (
-        <ProductionListFilters
-          sort={sort}
-          dateFrom={dateFrom}
-          dateTo={dateTo}
-          hasActiveFilters={hasActiveFilters}
-          onSortChange={setSort}
-          onDateFromChange={(value) => list.setFilter("dateFrom", value)}
-          onDateToChange={(value) => list.setFilter("dateTo", value)}
-          onReset={() => {
-            setSort("newest");
-            list.setFilter("dateFrom", "");
-            list.setFilter("dateTo", "");
-          }}
+        <RunListTop
+          address={{ list, statusFilter }}
+          total={total}
+          onPage={orders.length}
+          found={filteredOrders.length}
+          unanswered={listState === "error" || listState === "loading"}
+          viewMode={viewMode}
+          onViewMode={setViewMode}
         />
       )}
 
@@ -404,7 +477,13 @@ export default function ProductionListPage() {
       {/* An empty table is a header over nothing — the empty state above
           already speaks for a list with no rows. */}
       {listState === "ready" &&
-        (viewMode === "list" ? (
+        (isPhone ? (
+          <PhoneList>
+            {filteredOrders.map((order) => (
+              <ProductionPhoneRow key={order.id} order={order} />
+            ))}
+          </PhoneList>
+        ) : viewMode === "list" ? (
           <ProductionTable
             orders={filteredOrders}
             onDuplicate={canWrite ? duplicate : undefined}

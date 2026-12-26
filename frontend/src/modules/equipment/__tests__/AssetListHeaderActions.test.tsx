@@ -1,4 +1,11 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, afterEach } from "vitest";
@@ -11,10 +18,17 @@ function renderActions(
   canWrite: boolean,
   canExport = true,
   registerEmpty = false,
+  selecting = false,
 ) {
   signInWith(canExport ? ["items:read"] : []);
   const onExport = vi.fn();
   const onImport = vi.fn();
+  const selection = {
+    offered: true,
+    active: selecting,
+    onStart: vi.fn(),
+    onStop: vi.fn(),
+  };
   render(
     <MemoryRouter>
       <AssetListHeaderActions
@@ -22,10 +36,11 @@ function renderActions(
         registerEmpty={registerEmpty}
         onExport={onExport}
         onImport={onImport}
+        selection={selection}
       />
     </MemoryRouter>,
   );
-  return { onExport, onImport };
+  return { onExport, onImport, selection };
 }
 
 describe("AssetListHeaderActions", () => {
@@ -106,9 +121,24 @@ describe("AssetListHeaderActions", () => {
     expect(
       screen.queryByRole("button", { name: "Import" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Add Asset" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
+  });
+
+  it("starts selecting from a phone's menu, and has Cancel alone meanwhile", async () => {
+    mockPhoneViewport();
+    const user = userEvent.setup();
+    const { selection } = renderActions(true);
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    const sheet = await screen.findByRole("dialog");
+    await user.click(within(sheet).getByRole("button", { name: "Select" }));
+    expect(selection.onStart).toHaveBeenCalledTimes(1);
+
+    cleanup();
+    const running = renderActions(true, true, false, true);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(running.selection.onStop).toHaveBeenCalledTimes(1);
   });
 
   it("offers a reader Export alone", () => {

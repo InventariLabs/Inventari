@@ -57,7 +57,7 @@ export function RunNotesCard({ order, canWrite }: RunNotesCardProps) {
           <p className="text-sm text-on whitespace-pre-wrap">{order.notes}</p>
         )
       ) : (
-        <form onSubmit={save} className="space-y-2">
+        <form onSubmit={save} className="space-y-2" data-holds-input>
           <Textarea
             label={t("detail.notes")}
             value={draft}

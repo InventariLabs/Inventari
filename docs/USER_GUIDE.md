@@ -1114,7 +1114,8 @@ their book value. The **Rentals** module on top of it books assets ahead (9.6).
   **Import** (CSV or XLSX), **Export** and **Add Asset**. Select several to
   change their
   **Status** or **Location**, **Assign** them, **Return Selected**, **Retire
-  Selected**, **Archive Selected** or **Print labels**.
+  Selected**, **Archive Selected** or **Print labels**; on a phone, choose
+  **Select** behind the three dots first.
 - **My Assets** — what is checked out to you.
 - **Inspections** — what is due again and when (9.7).
 - **Locations** and **Categories** — where equipment stands, and the kinds of

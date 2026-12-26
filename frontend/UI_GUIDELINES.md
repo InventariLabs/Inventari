@@ -1120,9 +1120,10 @@ listener, while Radix listens for the same key in the capture phase and register
 first, so one press would take down both layers. `Sheet` therefore announces itself through `components/ui/overlayStack.ts` while
 open, and **only the highest sheet acts on the key**: one standing under another
 stands idle, and `DialogContent` prevents the Escape it is handed while a sheet is
-stacked above. Any new overlay shell that can be opened from inside a dialog must
-register the same way — and one opened from inside a sheet closes under the same
-rule.
+the highest layer. `ModalShell` holds a layer of its own there, so a sheet it was
+opened over stands idle too, while a dialog opened from its form still closes. Any
+new overlay shell that can be opened from inside a dialog or over a sheet must
+register the same way.
 
 **A question hands the focus back where it came from.** `ConfirmDialog` is Radix's
 alertdialog, whose default returns focus to whatever had it when the question
@@ -1748,6 +1749,8 @@ card per figure or per line spend the screen on frames.
 - From `md` up the screen keeps its cards and tables.
 - **Which of the two to draw** comes from `useRecordOnPhone`, not from the media query: a phone turned
   on its side crosses `md`, and a rebuilt screen would close an open dialog and drop what was typed.
+  The hook sees an open dialog and a focused field by itself. A form or an inline editor that is part
+  of the page marks its root `data-holds-input` while it holds input, as the focus may have left it.
 
 ---
 
@@ -1990,8 +1993,9 @@ they do.
 ### 14.7 A record list on a phone — one top, one row
 
 Below `md` a record list is `PhoneListTop`, then `PhoneList` holding one `PhoneListRow` per record
-(`@/components/ui/PhoneList`, also in the module SDK). The product list and the document list use
-them; a list that still draws a card per record moves to them.
+(`@/components/ui/PhoneList`, also in the module SDK). The lists of products, documents,
+partners, equipment and production use them; a list that still draws a card per record moves to
+them.
 
 **The header** stays one row: the title, `⋯`, the create button (§11.4). Actions that are not the
 next step, "select" among them, are in the menu.
@@ -2001,6 +2005,7 @@ next step, "select" among them, are in the menu.
 - The search field with the filter button joined to its end. The button opens one sheet holding
   **every** filter and the sorting, with "Clear" and "Show" at the bottom; `activeCount` puts the
   number of filters that are on onto the button. The order is not a filter and is not counted.
+  A list with nothing to filter or sort leaves `sheet` out and has the search field alone.
 - `chips` — only the few filters worth one tap, with "All" first. The rest are fields and
   `Switch`es in the sheet.
 - One count line: `summary`, then `hidden` (what the list leaves out, as words to tap for the
@@ -2008,7 +2013,10 @@ next step, "select" among them, are in the menu.
 
 **The row** (`PhoneListRow`), inside one frame with dividers:
 
-- Left: the name, which is the row's button (§2.3a) and its heading, then one or two quiet lines.
+- Left: the name, which is the row's heading and what a tap on the row opens (§2.3a): a link with
+  `to` where the record has a page, a button with `onOpen` where it opens a sheet or a form, plain
+  words where there is nothing to open. The name wraps whole and is never cut: similar names must
+  stay apart in the list. Then one or two quiet lines, each fact only where it has a value.
   A state worth a word (`badges`) stands beside the name, in sentence case.
   What a record in progress adds, such as how far a receipt got, goes in `footer`: one more line,
   as wide as the lines and the value together, cut short rather than wrapped.
@@ -2023,7 +2031,6 @@ next step, "select" among them, are in the menu.
 counting a stock take, and for a record with no page of its own, such as a reorder rule:
 
 - One row is open at a time, and what is typed in it survives opening another.
-- A closed row cuts a long name after two lines; the open one says it whole.
 - Where the rows are worked through in order, saving closes the row and opens the next one with the
   cursor in its field, so the keyboard stays up and nothing has to be scrolled back to.
 - A value edited on most visits is a field in the row (`action`), and why it was refused stands in

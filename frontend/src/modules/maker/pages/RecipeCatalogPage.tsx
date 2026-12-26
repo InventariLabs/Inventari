@@ -9,12 +9,21 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListControlBar } from "@/components/ui/ListControlBar";
-import { Pagination, PageActions } from "@/module-sdk";
+import { NativeSelect } from "@/components/ui/NativeSelect";
+import {
+  PHONE_QUERY,
+  PageActions,
+  Pagination,
+  PhoneList,
+  PhoneListTop,
+  useMediaQuery,
+} from "@/module-sdk";
 import { QueryResult } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { useMakerRecipeCatalog } from "@/modules/maker/hooks/useRecipes";
 import { MakerResultWidget } from "@/modules/maker/components/MakerResultWidget";
 import { RecipeCard } from "@/modules/maker/components/RecipeCard";
+import { RecipePhoneRow } from "@/modules/maker/components/RecipePhoneRow";
 import { RecipeTable } from "@/modules/maker/components/RecipeTable";
 import { productsWithSeveralRecipes } from "@/modules/maker/lib/mainRecipe";
 import { ProductionCreateSheet } from "@/modules/maker/components/ProductionCreateSheet";
@@ -45,6 +54,7 @@ export default function RecipeCatalogPage() {
   // completed. Without it the catalog is the read both views show.
   const canWrite = useCanWrite("maker");
 
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const list = useFilteredList(
     { sort: { default: "newest", narrows: false } },
     { searchDebounceMs: 300, limit: PAGE_LIMIT },
@@ -92,7 +102,9 @@ export default function RecipeCatalogPage() {
               ? [
                   {
                     id: "new",
-                    label: t("catalog.newRecipe"),
+                    label: isPhone
+                      ? t("catalog.newShort")
+                      : t("catalog.newRecipe"),
                     icon: <Plus size={16} aria-hidden="true" />,
                     role: "create" as const,
                     variant: "primary" as const,
@@ -104,7 +116,7 @@ export default function RecipeCatalogPage() {
         />
       ),
     });
-  }, [t, setHeader, navigate, canManage]);
+  }, [t, setHeader, navigate, canManage, isPhone]);
 
   // One literal t() per key: a template literal hides all three from the
   // i18n scanner, which then reports them as orphans.
@@ -113,6 +125,13 @@ export default function RecipeCatalogPage() {
     oldest: t("catalog.sort.oldest"),
     name: t("catalog.sort.name"),
   };
+
+  const searchField = {
+    value: list.searchInput,
+    onChange: list.setSearchInput,
+    placeholder: t("catalog.searchPlaceholder"),
+  };
+  const produce = canWrite ? setProduceRecipe : undefined;
 
   const newRecipeButton = canManage ? (
     <Button
@@ -124,16 +143,36 @@ export default function RecipeCatalogPage() {
   ) : undefined;
 
   return (
-    <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="flex flex-col gap-2 md:gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <ReadOnlyNotice module="maker" />
 
-      {controlsVisible && (
-        <ListControlBar
-          search={{
-            value: list.searchInput,
-            onChange: list.setSearchInput,
-            placeholder: t("catalog.searchPlaceholder"),
+      {controlsVisible && isPhone && (
+        <PhoneListTop
+          search={searchField}
+          summary={query.data && t("catalog.count", { count: total })}
+          sortLabel={sortLabels[sort]}
+          sheet={{
+            activeCount: 0,
+            onClear: () => list.setFilter("sort", "newest"),
+            children: (
+              <NativeSelect
+                label={t("common:phoneList.order")}
+                value={sort}
+                onChange={(e) => list.setFilter("sort", e.target.value)}
+              >
+                {SORTS.map((key) => (
+                  <option key={key} value={key}>
+                    {sortLabels[key]}
+                  </option>
+                ))}
+              </NativeSelect>
+            ),
           }}
+        />
+      )}
+      {controlsVisible && !isPhone && (
+        <ListControlBar
+          search={searchField}
           // Search was the only tool on a catalog that can hold hundreds of
           // BOMs; the endpoint has always accepted these three orderings.
           secondaryFiltersLabel={t("catalog.sortLabel")}
@@ -151,7 +190,7 @@ export default function RecipeCatalogPage() {
       {/* The month's production result, on production's start. On a phone it
           sits after the recipes: above them it would fill the first screen and
           push the first recipe below the fold. */}
-      <div className="order-last sm:order-none">
+      <div className="order-last md:order-none">
         <MakerResultWidget />
       </div>
 
@@ -175,6 +214,19 @@ export default function RecipeCatalogPage() {
               }
               primaryAction={search ? undefined : newRecipeButton}
             />
+          ) : isPhone ? (
+            <PhoneList>
+              {data.items.map((recipe) => (
+                <RecipePhoneRow
+                  key={recipe.id}
+                  recipe={recipe}
+                  showMain={productsWithSeveralRecipes(data.items).has(
+                    recipe.output_template_id,
+                  )}
+                  onProduce={produce}
+                />
+              ))}
+            </PhoneList>
           ) : viewMode === "list" ? (
             <RecipeTable
               recipes={data.items}
@@ -182,7 +234,7 @@ export default function RecipeCatalogPage() {
               onSortByName={() =>
                 list.setFilter("sort", sort === "name" ? "newest" : "name")
               }
-              onProduce={canWrite ? (r) => setProduceRecipe(r) : undefined}
+              onProduce={produce}
             />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -193,7 +245,7 @@ export default function RecipeCatalogPage() {
                   showMain={productsWithSeveralRecipes(all).has(
                     recipe.output_template_id,
                   )}
-                  onProduce={canWrite ? (r) => setProduceRecipe(r) : undefined}
+                  onProduce={produce}
                 />
               ))}
             </div>

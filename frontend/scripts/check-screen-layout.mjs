@@ -244,17 +244,18 @@ async function visit(worker, job) {
   await setLanguage(page, "en");
   await settle(page, pending);
   const fieldsBefore = await countFields(page);
-  if (job.button) await openForm(page, job.button);
-  if (job.button) await settle(page, pending);
+  const button = (device.isMobile && job.phoneButton) || job.button;
+  if (button) await openForm(page, button);
+  if (button) await settle(page, pending);
   const faults = new Map();
   for (const [i, width] of device.widths.entries()) {
     if (i > 0) {
       await resize(worker, width);
       await settle(page, pending);
       // A table that becomes cards takes the form its row had opened with it.
-      if (job.button && !(await formIsOpen(page, fieldsBefore))) {
+      if (button && !(await formIsOpen(page, fieldsBefore))) {
         await setLanguage(page, "en");
-        await openForm(page, job.button);
+        await openForm(page, button);
       }
     }
     const languages = i === 0 ? LANGUAGES : ["de"];
@@ -307,9 +308,7 @@ async function sweep(workers, jobs, found, broken) {
           const faults = await visitWithRetry(worker, job, visit);
           faults.forEach((detail, key) => found.set(key, detail));
         } catch (error) {
-          broken.push(
-            unopenedLine(job.screen, worker.device.widths[0], error),
-          );
+          broken.push(unopenedLine(job.screen, worker.device.widths[0], error));
         }
       }
     }),
@@ -339,10 +338,11 @@ const orderHash = await orderLinkFragment({ api: API, token });
 
 const jobs = [
   ...SCREENS.map((path) => ({ screen: path, path })),
-  ...DIALOGS.map(([path, button]) => ({
+  ...DIALOGS.map(([path, button, phoneButton]) => ({
     screen: `${path} + ${button}`,
     path,
     button,
+    phoneButton,
   })),
 ];
 const signedOutJobs = [

@@ -8,7 +8,13 @@ import { ListControlBar } from "@/components/ui/ListControlBar";
 import { QueryResult } from "@/components/ui/QueryResult";
 import Pagination from "@/components/ui/Pagination";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
-import { useFilteredList, PageActions } from "@/module-sdk";
+import {
+  PHONE_QUERY,
+  PageActions,
+  PhoneListTop,
+  useFilteredList,
+  useMediaQuery,
+} from "@/module-sdk";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { usePartners, usePartner } from "@/modules/partners/hooks/usePartners";
@@ -83,6 +89,7 @@ export default function PartnersPage() {
     { status: { default: "active" } },
     { searchDebounceMs: 400, limit: PAGE_LIMIT },
   );
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const filter = FILTERS.find((f) => f === list.values.status) ?? "active";
   const [editingPartner, setEditingPartner] = useState<Partner | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -129,7 +136,7 @@ export default function PartnersPage() {
             },
             {
               id: "new",
-              label: t("newPartner"),
+              label: isPhone ? t("newShort") : t("newPartner"),
               icon: <Plus size={16} aria-hidden="true" />,
               role: "create",
               variant: "primary",
@@ -139,29 +146,53 @@ export default function PartnersPage() {
         />
       ) : undefined,
     });
-  }, [t, setHeader, canWrite]);
+  }, [t, setHeader, canWrite, isPhone]);
 
   const partners = data?.items ?? [];
+  const count = data?.total ?? 0;
+  const countLabels: Record<Filter, string> = {
+    active: t("count.active", { count }),
+    inactive: t("count.inactive", { count }),
+    all: t("count.all", { count }),
+  };
+  const statusTabs = {
+    value: filter,
+    onChange: (v: string) => list.setFilter("status", v),
+    options: FILTERS.map((f) => ({
+      value: f,
+      label: t(`filter${f.charAt(0).toUpperCase() + f.slice(1)}`),
+    })),
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-2 md:space-y-6">
       <ReadOnlyNotice module="partners" />
-      <ListControlBar
-        search={{
-          value: list.searchInput,
-          onChange: list.setSearchInput,
-          placeholder: t("searchPlaceholder"),
-        }}
-        resultCount={data?.total}
-        primaryTabs={{
-          value: filter,
-          onChange: (v) => list.setFilter("status", v),
-          options: FILTERS.map((f) => ({
-            value: f,
-            label: t(`filter${f.charAt(0).toUpperCase() + f.slice(1)}`),
-          })),
-        }}
-      />
+      {isPhone ? (
+        <PhoneListTop
+          search={{
+            value: list.searchInput,
+            onChange: list.setSearchInput,
+            placeholder: t("searchPlaceholderShort"),
+          }}
+          summary={data && countLabels[filter]}
+          sortLabel={t("columns.name")}
+          sheet={{
+            activeCount: filter === "active" ? 0 : 1,
+            onClear: () => list.setFilter("status", "active"),
+            children: <ListControlBar primaryTabs={statusTabs} />,
+          }}
+        />
+      ) : (
+        <ListControlBar
+          search={{
+            value: list.searchInput,
+            onChange: list.setSearchInput,
+            placeholder: t("searchPlaceholder"),
+          }}
+          resultCount={data?.total}
+          primaryTabs={statusTabs}
+        />
+      )}
 
       {/* Partner list */}
       <QueryResult query={partnersQuery}>

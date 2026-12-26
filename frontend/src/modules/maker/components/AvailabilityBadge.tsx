@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useMakerRecipeAvailability } from "@/modules/maker/hooks/useRecipes";
+import { availabilityCounts } from "@/modules/maker/lib/availabilityCounts";
 import { formatQuantityValue } from "@/utils/formatters";
 import {
   StockCoverage,
@@ -32,12 +33,12 @@ export function AvailabilityBadge({
     return null;
   }
 
-  const shortCount = data.ingredients.filter(
-    (i) => i.shortage !== null && Number(i.shortage) > 0,
-  ).length;
-  const unknownCount = data.ingredients.filter(
-    (i) => i.convertible === false,
-  ).length;
+  const {
+    total,
+    short: shortCount,
+    unknown: unknownCount,
+    inStock,
+  } = availabilityCounts(data);
 
   // The batch count only exists when every ingredient could be measured
   // against the requirement; otherwise there is no bottleneck to report.
@@ -69,8 +70,7 @@ export function AvailabilityBadge({
     );
   }
 
-  const inStock = data.ingredients.length - shortCount;
-  const tone = toneForCoverage(inStock, data.ingredients.length);
+  const tone = toneForCoverage(inStock, total);
 
   return (
     <span
@@ -89,7 +89,7 @@ export function AvailabilityBadge({
     >
       <StockCoverage
         available={inStock}
-        total={data.ingredients.length}
+        total={total}
         tone={tone}
         iconSize={14}
       />

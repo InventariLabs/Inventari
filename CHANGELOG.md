@@ -248,6 +248,19 @@ under each release's tag:
   list, selecting and opening stock are under the three dots. For a module:
   `PhoneListTop`, `PhoneList`, `PhoneListRow` and `Switch` in `@/module-sdk`
   draw its lists the same way.
+- On a phone, partners, equipment and production have the same list as products
+  and documents: one search with the filters and the order behind the button at
+  its end, the number of records above them, and rows in one frame, so six or
+  more fit where two or three cards did. This covers partners, production
+  recipes and batches, and in Equipment Tracking the assets, places,
+  categories, your own equipment, attestations, templates and models. A tap
+  opens the record. Edit, delete and the like are behind the three dots of a
+  row or on the record's page. **Select** for several assets, and import and
+  export, are behind the three dots at the top. `@/module-sdk` exports
+  `ActionMenu`, the menu a row carries.
+- On a phone, a long name in a list row wraps whole instead of ending in an
+  ellipsis after two lines, so similar names can be told apart. Products and
+  documents included, and rows that open in place, as in counting and prices.
 - The button that takes stock off has a plain minus, on a phone and on a
   computer. The minus in a circle read as "not allowed" or "delete".
 - On an iPhone the top bar, the bar at the bottom, sheets and full screens
@@ -323,6 +336,20 @@ under each release's tag:
   the phone's scanning bar, adding a customer from a field, tape label sizes
   and reading a supplier's GS1 code while receiving.
 
+- An equipment protocol for an asset an assistant issued names the assistant and
+  prints no address. It showed the placeholder address an assistant account has
+  in place of an e-mail.
+- **Escape** in the product edit form leaves the product card it was opened from
+  open. It closed the card under the form; now the form answers the key, and
+  asks before it discards a change.
+- A phone turned on its side, or back, keeps what was typed into a form that is
+  part of the page: a new ingredient of a recipe, its yield, loss, costs and
+  prices, a run's notes and portions, a cooking session's notes and a price
+  list. A module's own form is kept the same way while its root carries
+  `data-holds-input`.
+- The production plan lists what customers' standing orders will ask for as it
+  stands when you open it. After a customer was deactivated or a standing order
+  changed, it could show the earlier list for up to five minutes.
 - A thing that is not food is no longer asked about food. The product form
   showed **Shelf life** on a printer, and a screw used in the recipe of a shelf
   got **On the label** with *Allergens not checked yet*. Both now follow the

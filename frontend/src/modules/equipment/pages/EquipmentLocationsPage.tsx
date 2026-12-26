@@ -14,7 +14,11 @@ import {
   LocationCombobox,
   useDebounce,
   useLocationPages,
+  PHONE_QUERY,
   PageActions,
+  PhoneList,
+  PhoneListTop,
+  useMediaQuery,
 } from "@/module-sdk";
 import { Card, CardContent } from "@/components/ui/Card";
 import { useConfirm } from "@/hooks/useConfirm";
@@ -22,7 +26,10 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { QueryError } from "@/components/ui/QueryResult";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { ListControlBar } from "@/components/ui/ListControlBar";
+import {
+  ListControlBar,
+  type ListControlBarSearchProps,
+} from "@/components/ui/ListControlBar";
 import {
   useCreateStorageHierarchy,
   useUpdateStorage,
@@ -30,6 +37,12 @@ import {
   useArchiveStorage,
 } from "@/modules/shared/hooks/useStorageMutations";
 import { locationDeleteConsequences } from "@/modules/shared/lib/locationDelete";
+import { LocationPhoneRow } from "@/modules/equipment/components/LocationPhoneRow";
+import {
+  equipmentHere,
+  equipmentSubtree,
+  recordsBlockingDelete,
+} from "@/modules/equipment/lib/locationCounts";
 import { queryKeys } from "@/hooks/queries/keys";
 import type { StorageLocationSummary } from "@/types";
 
@@ -205,6 +218,41 @@ function ArchivedLocationsLink() {
   );
 }
 
+/** The search above the locations: the phone's list top or the desktop bar. */
+function LocationListControls({
+  search,
+  isPhone,
+  unanswered,
+  needle,
+  found,
+}: {
+  search: ListControlBarSearchProps;
+  isPhone: boolean;
+  /** The list is loading or failed, so there is nothing to count. */
+  unanswered: boolean;
+  needle: string;
+  found: number;
+}) {
+  const { t } = useTranslation(["equipment", "locations", "common"]);
+  if (!isPhone) {
+    return (
+      <ListControlBar
+        search={search}
+        resultCount={needle && !unanswered ? found : undefined}
+      />
+    );
+  }
+  return (
+    <PhoneListTop
+      search={search}
+      summary={
+        unanswered ? undefined : t("locationsPage.count", { count: found })
+      }
+      sortLabel={t("list.sort.name")}
+    />
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
@@ -215,6 +263,7 @@ export default function EquipmentLocationsPage() {
   // Locations are Core storages, and `locations:write` is the key the API
   // checks on the other end of these buttons.
   const canWrite = useCanWrite("locations");
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const queryClient = useQueryClient();
 
   // The screen is called "Equipment Locations", so that is what it lists.
@@ -259,7 +308,9 @@ export default function EquipmentLocationsPage() {
           actions={[
             {
               id: "new",
-              label: t("locations.addTitle"),
+              label: isPhone
+                ? t("common:actions.add")
+                : t("locations.addTitle"),
               icon: <Plus size={16} aria-hidden="true" />,
               role: "create",
               variant: "primary",
@@ -269,7 +320,7 @@ export default function EquipmentLocationsPage() {
         />
       ) : undefined,
     });
-  }, [t, setHeader, showAddForm, canWrite]);
+  }, [t, setHeader, showAddForm, canWrite, isPhone]);
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: queryKeys.storages.all });
@@ -288,23 +339,8 @@ export default function EquipmentLocationsPage() {
 
   // Location is a required field of every record standing in one, so the API
   // refuses to delete a location that holds anything. The screen does not ask
-  // anyway: it says so before the click, which is how the rest of the application refuses.
+  // anyway: it says so before the click (`recordsBlockingDelete`).
   //
-  // Two questions live on a row, and folding them into one number is how the
-  // count under an IT screen's title came to include the organization's
-  // groceries. The headline count is the module's own — the backend narrows
-  // the listing's counts to it. The delete button answers to a different
-  // number: the server refuses while any module's record stands HERE, and
-  // only here — children are reparented on delete, not asked first — so the
-  // guard reads the all-modules direct total, and the row shows it whenever
-  // it is not already the same as the equipment count. The fallback chain
-  // only keeps payloads from before each field existed refusing on the
-  // conservative side.
-  const equipmentHere = (loc: StorageLocationSummary) => loc.items_count ?? 0;
-  const equipmentSubtree = (loc: StorageLocationSummary) =>
-    loc.subtree_items_count ?? loc.items_count ?? 0;
-  const recordsBlockingDelete = (loc: StorageLocationSummary) =>
-    loc.total_items_count ?? loc.subtree_items_count ?? loc.items_count ?? 0;
   // Decision, vs the spaces module answering the same rows: spaces serves
   // the SAME core delete — reachable from its settings tab — and adds an
   // archive beside it, while its dialog names the child locations that move
@@ -373,8 +409,46 @@ export default function EquipmentLocationsPage() {
     });
   };
 
+  const searchField = {
+    value: search,
+    onChange: setSearch,
+    placeholder: t("locationsPage.search"),
+  };
+
+  const editForm = (loc: StorageLocationSummary) => (
+    <LocationForm
+      key={loc.id}
+      initial={{
+        name: loc.name,
+        description: loc.description ?? "",
+        parentId: loc.parent_id,
+      }}
+      onSave={(name, description, parentId) =>
+        updateMutation.mutate(
+          {
+            id: loc.id,
+            data: {
+              name,
+              description: description || null,
+              parent_id: parentId || null,
+            },
+          },
+          {
+            onSuccess: () => {
+              toast.success(t("locations.updated"));
+              setEditingId(null);
+              invalidate();
+            },
+          },
+        )
+      }
+      onCancel={() => setEditingId(null)}
+      isSaving={updateMutation.isPending}
+    />
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-2 md:space-y-6">
       <ReadOnlyNotice module="locations" permission="locations:write" />
       {/* Add form */}
       {showAddForm && canWrite && (
@@ -406,13 +480,12 @@ export default function EquipmentLocationsPage() {
 
       {/* List */}
       {(locations.length > 0 || needle) && (
-        <ListControlBar
-          search={{
-            value: search,
-            onChange: setSearch,
-            placeholder: t("locationsPage.search"),
-          }}
-          resultCount={needle && !isError && !awaiting ? found : undefined}
+        <LocationListControls
+          search={searchField}
+          isPhone={isPhone}
+          unanswered={isError || awaiting}
+          needle={needle}
+          found={found}
         />
       )}
 
@@ -445,147 +518,132 @@ export default function EquipmentLocationsPage() {
         </p>
       ) : (
         <div className="space-y-2">
-          {locations.map((loc) =>
-            editingId === loc.id ? (
-              <LocationForm
-                key={loc.id}
-                initial={{
-                  name: loc.name,
-                  description: loc.description ?? "",
-                  parentId: loc.parent_id,
-                }}
-                onSave={(name, description, parentId) =>
-                  updateMutation.mutate(
-                    {
-                      id: loc.id,
-                      data: {
-                        name,
-                        description: description || null,
-                        parent_id: parentId || null,
-                      },
-                    },
-                    {
-                      onSuccess: () => {
-                        toast.success(t("locations.updated"));
-                        setEditingId(null);
-                        invalidate();
-                      },
-                    },
-                  )
-                }
-                onCancel={() => setEditingId(null)}
-                isSaving={updateMutation.isPending}
-              />
-            ) : (
-              // tighter rows on phones (85 px → ~69 px) so more
-              // locations fit the first screen; desktop keeps p-4.
-              <Card
-                key={loc.id}
-                data-testid="location-row"
-                className="p-3 sm:p-4"
-              >
-                <CardContent className="p-0">
-                  <div className="flex items-center gap-4">
-                    <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-primary-50 dark:bg-primary-900/30 flex items-center justify-center">
-                      <MapPin size={18} className="text-primary-500" />
-                    </div>
-                    {/* flex container so name and code stack with a gap
+          {isPhone && (
+            <PhoneList>
+              {locations.map((loc) =>
+                editingId === loc.id ? (
+                  <li key={loc.id} className="p-3">
+                    {editForm(loc)}
+                  </li>
+                ) : (
+                  <LocationPhoneRow
+                    key={loc.id}
+                    location={loc}
+                    canWrite={canWrite}
+                    isDeletePending={deleteMutation.isPending}
+                    isArchivePending={archiveMutation.isPending}
+                    onEdit={() => setEditingId(loc.id)}
+                    onArchive={() => void handleArchive(loc)}
+                    onDelete={() => void handleDelete(loc)}
+                  />
+                ),
+              )}
+            </PhoneList>
+          )}
+          {!isPhone &&
+            locations.map((loc) =>
+              editingId === loc.id ? (
+                editForm(loc)
+              ) : (
+                <Card key={loc.id} data-testid="location-row" className="p-4">
+                  <CardContent className="p-0">
+                    <div className="flex items-center gap-4">
+                      <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-primary-50 dark:bg-primary-900/30 flex items-center justify-center">
+                        <MapPin size={18} className="text-primary-500" />
+                      </div>
+                      {/* flex container so name and code stack with a gap
                         instead of gluing into "Office BuildingSEED-SPH2". */}
-                    <div className="flex-1 min-w-0 flex flex-col">
-                      {/* The count the row already shows is the promise:
+                      <div className="flex-1 min-w-0 flex flex-col">
+                        {/* The count the row already shows is the promise:
                           "N assets here" has to lead somewhere — and the
                           gate is the HERE count, the same one the asset
                           list answers for, so the link never promises more
                           than the list delivers. Locations holding nothing
                           themselves keep a plain name. */}
-                      {equipmentHere(loc) > 0 ? (
-                        <Link
-                          to={`/equipment/assets?location=${loc.id}`}
-                          className="flex items-center min-h-11 md:min-h-8 font-medium text-sm text-on hover:text-primary-600 hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
-                          title={t("locations.view_assets")}
-                          aria-label={`${loc.name} — ${t("locations.view_assets")}`}
-                        >
-                          {loc.name}
-                        </Link>
-                      ) : (
-                        <span className="flex items-center min-h-11 md:min-h-8 font-medium text-sm text-on">
-                          {loc.name}
-                        </span>
-                      )}
-                      {/* One per line on a phone, so a long count does not
-                          move on one card and stay put on the next. */}
-                      <span className="flex flex-col items-start gap-x-2 sm:flex-row sm:flex-wrap sm:items-center">
-                        {loc.context_tag === "equipment" && (
-                          <span className="inline-flex items-center px-1.5 py-px rounded-md bg-accent-50 text-accent-700 border border-accent-200 dark:bg-accent-900/40 dark:text-accent-200 dark:border-accent-800 text-[10px] font-medium uppercase tracking-wide">
-                            {t("locationsPage.equipmentTag", "Equipment")}
+                        {equipmentHere(loc) > 0 ? (
+                          <Link
+                            to={`/equipment/assets?location=${loc.id}`}
+                            className="flex items-center min-h-8 font-medium text-sm text-on hover:text-primary-600 hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                            title={t("locations.view_assets")}
+                            aria-label={`${loc.name} — ${t("locations.view_assets")}`}
+                          >
+                            {loc.name}
+                          </Link>
+                        ) : (
+                          <span className="flex items-center min-h-8 font-medium text-sm text-on">
+                            {loc.name}
                           </span>
                         )}
-                        {/* The counts speak for what the screen lists. When
+                        <span className="flex flex-wrap items-center gap-x-2">
+                          {loc.context_tag === "equipment" && (
+                            <span className="inline-flex items-center px-1.5 py-px rounded-md bg-accent-50 text-accent-700 border border-accent-200 dark:bg-accent-900/40 dark:text-accent-200 dark:border-accent-800 text-[10px] font-medium uppercase tracking-wide">
+                              {t("locationsPage.equipmentTag", "Equipment")}
+                            </span>
+                          )}
+                          {/* The counts speak for what the screen lists. When
                             "here" and "in the subtree" differ, both are
                             named — a parent row is where the two numbers
                             drift apart and the reader should see it. */}
-                        {equipmentSubtree(loc) > 0 &&
-                          (equipmentHere(loc) === equipmentSubtree(loc) ? (
+                          {equipmentSubtree(loc) > 0 &&
+                            (equipmentHere(loc) === equipmentSubtree(loc) ? (
+                              <span className="text-[10px] text-on-muted">
+                                {t("locations.holding", {
+                                  count: equipmentSubtree(loc),
+                                })}
+                              </span>
+                            ) : (
+                              <span className="text-[10px] text-on-muted">
+                                {t("locations.holdingHereAndBelow", {
+                                  here: equipmentHere(loc),
+                                  below: equipmentSubtree(loc),
+                                })}
+                              </span>
+                            ))}
+                          {recordsBlockingDelete(loc) > equipmentHere(loc) && (
                             <span className="text-[10px] text-on-muted">
-                              {t("locations.holding", {
-                                count: equipmentSubtree(loc),
+                              {t("locations.holdingTotal", {
+                                count: recordsBlockingDelete(loc),
                               })}
                             </span>
-                          ) : (
-                            <span className="text-[10px] text-on-muted">
-                              {t("locations.holdingHereAndBelow", {
-                                here: equipmentHere(loc),
-                                below: equipmentSubtree(loc),
-                              })}
-                            </span>
-                          ))}
-                        {recordsBlockingDelete(loc) > equipmentHere(loc) && (
-                          <span className="text-[10px] text-on-muted">
-                            {t("locations.holdingTotal", {
-                              count: recordsBlockingDelete(loc),
-                            })}
-                          </span>
-                        )}
-                      </span>
+                          )}
+                        </span>
+                      </div>
+                      {canWrite && (
+                        <LocationActions
+                          name={loc.name}
+                          blocking={recordsBlockingDelete(loc)}
+                          assetsOnly={
+                            recordsBlockingDelete(loc) === equipmentHere(loc)
+                          }
+                          deleting={deleteMutation.isPending}
+                          archiving={archiveMutation.isPending}
+                          onEdit={() => setEditingId(loc.id)}
+                          onArchive={() => handleArchive(loc)}
+                          onDelete={() => handleDelete(loc)}
+                        />
+                      )}
                     </div>
-                    {canWrite && (
-                      <LocationActions
-                        name={loc.name}
-                        blocking={recordsBlockingDelete(loc)}
-                        assetsOnly={
-                          recordsBlockingDelete(loc) === equipmentHere(loc)
-                        }
-                        deleting={deleteMutation.isPending}
-                        archiving={archiveMutation.isPending}
-                        onEdit={() => setEditingId(loc.id)}
-                        onArchive={() => handleArchive(loc)}
-                        onDelete={() => handleDelete(loc)}
-                      />
-                    )}
-                  </div>
-                  {/* Under the whole row, indented to the name: beside the
-                      buttons a phone has room for half a path. */}
-                  <div className="flex flex-col pl-[3.25rem]">
-                    {loc.description && (
-                      <p className="row-name text-xs text-on mt-0.5">
-                        {loc.description}
-                      </p>
-                    )}
-                    {locationPathBelowName(loc) && (
-                      <p className="row-name text-xs text-on-muted mt-0.5">
-                        {locationPathBelowName(loc)}
-                      </p>
-                    )}
-                    {loc.short_code && (
-                      <span className="text-xs font-mono text-on-muted">
-                        {loc.short_code}
-                      </span>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            ),
-          )}
+                    <div className="flex flex-col pl-[3.25rem]">
+                      {loc.description && (
+                        <p className="row-name text-xs text-on mt-0.5">
+                          {loc.description}
+                        </p>
+                      )}
+                      {locationPathBelowName(loc) && (
+                        <p className="row-name text-xs text-on-muted mt-0.5">
+                          {locationPathBelowName(loc)}
+                        </p>
+                      )}
+                      {loc.short_code && (
+                        <span className="text-xs font-mono text-on-muted">
+                          {loc.short_code}
+                        </span>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ),
+            )}
           {hasNextPage && (
             <div className="flex justify-center pt-2">
               <Button

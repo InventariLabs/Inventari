@@ -125,7 +125,9 @@
     "preview_unavailable": "Não foi possível exibir a prévia por causa de um problema no servidor. O layout em si pode estar correto.",
     "noneTitle": "Ainda não há modelos",
     "preview_full_size": "Ver em tamanho real",
-    "preview_fit_width": "Ajustar à largura"
+    "preview_fit_width": "Ajustar à largura",
+    "count_one": "{{count}} modelo",
+    "count_other": "{{count}} modelos"
   },
   "navigation": {
     "allModules": "Todos os módulos",
@@ -1552,6 +1554,7 @@
     "cloneNamed": "Duplicar {{name}}",
     "closeToast": "Fechar notificação",
     "toastsRegion": "Notificações",
+    "actionsNamed": "Ações para {{name}}",
     "whatIs": "O que significa “{{field}}”?"
   },
   "dnd": {

@@ -125,7 +125,9 @@
     "preview_unavailable": "Die Vorschau konnte wegen eines Serverproblems nicht erstellt werden. Das Layout selbst ist möglicherweise in Ordnung.",
     "noneTitle": "Noch keine Vorlagen",
     "preview_full_size": "In voller Größe anzeigen",
-    "preview_fit_width": "An die Breite anpassen"
+    "preview_fit_width": "An die Breite anpassen",
+    "count_one": "{{count}} Vorlage",
+    "count_other": "{{count}} Vorlagen"
   },
   "navigation": {
     "allModules": "Alle Module",
@@ -1548,6 +1550,7 @@
     "cloneNamed": "{{name}} duplizieren",
     "closeToast": "Benachrichtigung schließen",
     "toastsRegion": "Benachrichtigungen",
+    "actionsNamed": "Aktionen für {{name}}",
     "whatIs": "Was bedeutet „{{field}}“?"
   },
   "dnd": {

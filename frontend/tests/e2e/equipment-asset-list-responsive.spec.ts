@@ -4,11 +4,10 @@ import { expectApiOk } from "./helpers/page-load";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
 /**
- * responsive smoke: table at desktop width, enriched cards at mobile.
+ * responsive smoke: table at desktop width, rows on a phone.
  *
  * Unit tests cannot catch these regressions — JSDOM has zero-width viewports,
- * so both the table and the card trees are always in the DOM there. Only a
- * real browser applies the `md:` breakpoints that pick one or the other.
+ * so only a real browser shows which of the two a width picks.
  */
 
 test.describe("Equipment — asset list responsive smoke", () => {
@@ -144,7 +143,7 @@ test.describe("Equipment — asset list responsive smoke", () => {
     );
   });
 
-  test("mobile (390px): cards carry location and assignee", async ({
+  test("mobile (390px): rows carry location and assignee", async ({
     page,
     authenticatedPage,
   }) => {
@@ -184,6 +183,14 @@ test.describe("Equipment — asset list responsive smoke", () => {
     await page.goto("/equipment/assets");
     await page.getByRole("textbox", { name: "Search assets…" }).fill(tag);
     await searched;
+    // The checkboxes are there only while selecting.
+    await page
+      .getByRole("button", { name: "More actions", exact: true })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Select" })
+      .click();
     // `.first()`: kept from when workers shared one tag; the search now lists
     // this worker's pair alone, so the match is unique either way.
     await page
