@@ -266,16 +266,19 @@ class StockMoveState(StrEnum):
 class StockMoveReferenceType(StrEnum):
     """Values written to ``StockMoveDTO.reference_type``.
 
-    The column is free-form (no DB enum, no FK); this enum is the full list. Unless said
-    otherwise, ``reference_id`` is the record.
+    The column is free-form (no DB enum, no FK); these are the values Inventari itself
+    writes.
 
       - ``document``        — document execution (receipt/delivery lines)
       - ``item``            — a record's stock changed by hand through its
         own door: opening stock, a step added, a use, a disposal, a move
+        (``reference_id`` is the record)
       - ``correction``      — a quantity corrected by hand in the record's
-        edit form: it corrects the shelf, no goods arrived or left
+        edit form (``reference_id`` is the record): it corrects the shelf, no
+        goods arrived or left
       - ``item_deletion``   — what a record held, leaving as it is deleted
       - ``item_restore``    — the same stock coming back as it is restored
+        (for both, ``reference_id`` is the record)
       - ``adjustment``      — stock-take correction
       - ``maker_production``— maker production consumption and output
       - ``recipe_picking``  — ingredients taken for cooking, and put back when
@@ -284,9 +287,9 @@ class StockMoveReferenceType(StrEnum):
       - ``item_history``    — one-time backfill from ItemHistory rows
       - ``opening_balance`` — the stock a shelf held before the register knew
         it: posted once by a migration, and since by every door that adopts a
-        card for a record that predates one
+        card for a record that predates one (``reference_id`` is then that record)
       - ``import``          — the stock a record brought in from a file arrived
-        with
+        with (``reference_id`` is that record)
       - ``location_relocation`` — a location that physically moved with the
         stock inside it: one movement per product, the shelf on both ends,
         quantity unchanged (``reference_id`` is the ``LocationRelocation``,
