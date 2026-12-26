@@ -780,6 +780,14 @@ class ErrorMessages(TypedDict):
     onboarding_modules_not_offered: str
     location_chain_step_incomplete: str
     current_password_incorrect: str
+    account_has_no_password: str
+    account_inactive: str
+    outside_email_unverified: str
+    outside_email_ambiguous: str
+    outside_identity_incomplete: str
+    outside_identity_not_invited: str
+    outside_identity_several_invitations: str
+    outside_identity_other_subject: str
     storage_own_parent: str
     storage_short_code_in_use: str
     storage_would_cycle: str

@@ -24,7 +24,7 @@ def get_default_language() -> str:
     return os.getenv('DEFAULT_LANGUAGE', 'en')
 
 
-#: Stored in place of a password hash on an account nobody signs in as.
+#: Stored in place of a password hash on an account that has no password.
 UNUSABLE_HASH = '!'
 #: The domain of the placeholder that fills an assistant's unique e-mail
 #: column: nothing is delivered there (RFC 2606), and no screen shows it.

@@ -30,6 +30,7 @@ erDiagram
     ORGANIZATION ||--o{ ROLE : defines
     ROLE ||--o{ USER_ROLE : granted_as
     USER ||--o{ USER_ROLE : holds
+    USER ||--o{ USER_IDENTITY : signs_in_as
     ORGANIZATION ||--o{ ITEM : contains
     ORGANIZATION ||--o{ STORAGE_LOCATION : contains
     ORGANIZATION |o--o{ STORAGE_TYPE : defines
@@ -201,6 +202,7 @@ owner the quant key names.
 |---|---|---|
 | **ORGANIZATION** | `organizations` | Top-level tenant container |
 | **USER** | `users` | System user, belongs to organization |
+| **USER_IDENTITY** | `user_identities` | An outside account (issuer and subject) that signs in as a user |
 | **ROLE** | `roles` | Named set of permissions in an organization (see `docs/subsystems/ROLES.md`) |
 | **USER_ROLE** | `user_roles` | Grant of a role to a user |
 | **ITEM** | `items` | Unique instance (SKU-tracked) or stock item (barcode); one record is one batch of one owner on one shelf — the stock itself |

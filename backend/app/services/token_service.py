@@ -15,8 +15,11 @@ from app.core.exceptions import (
     UnauthenticatedRejectionError,
 )
 from app.i18n.service import get_current_lang, get_error_message
-from app.models.user import User
+from app.models.user import UNUSABLE_HASH, User
 from app.schemas.user import PASSWORD_MAX_BYTES, TokenData
+
+#: A well-formed hash to spend a bcrypt round on where there is none to check.
+DUMMY_HASH = '$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWrn96pzvCpJQ7Z3tilM9UAVhQ.qAA'
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -26,6 +29,10 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     still pays a bcrypt round so timing does not tell them apart.
     """
     password_bytes = plain_password.encode('utf-8')
+    if hashed_password == UNUSABLE_HASH:
+        # No password on the account: refused like a wrong one, at the same cost.
+        bcrypt.checkpw(b'no-password', DUMMY_HASH.encode('utf-8'))
+        return False
     if len(password_bytes) > PASSWORD_MAX_BYTES:
         bcrypt.checkpw(b'past-the-bcrypt-ceiling', hashed_password.encode('utf-8'))
         return False

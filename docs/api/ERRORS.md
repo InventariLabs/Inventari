@@ -252,6 +252,8 @@ apart.
 <!-- BEGIN GENERATED REFUSAL CODES (scripts/generate_error_codes.py) -->
 | Code | English message |
 |---|---|
+| `ACCOUNT_HAS_NO_PASSWORD` | This account has no password yet. Set one with “Forgot your password?” on the sign-in screen. |
+| `ACCOUNT_INACTIVE` | This account is switched off. Ask an administrator to switch it on. |
 | `AI_CONNECTION_TARGET_REQUIRED` | Choose a saved connection or a provider to test. |
 | `AI_PROVIDER_INVALID` | Invalid provider. Allowed: {allowed} |
 | `AI_PURPOSE_UNKNOWN` | Unknown AI purpose '{purpose}' |
@@ -643,6 +645,12 @@ apart.
 | `ORGANIZATION_NAME_REQUIRED` | Organization name cannot be empty. |
 | `ORGANIZATION_NOT_FOUND` | Organization not found |
 | `ORGANIZATION_REQUIRED` | Organization required |
+| `OUTSIDE_EMAIL_AMBIGUOUS` | More than one account uses this email address. Sign in with your password. |
+| `OUTSIDE_EMAIL_UNVERIFIED` | The sign-in provider has not verified your email address, so it cannot be connected to an account here. |
+| `OUTSIDE_IDENTITY_INCOMPLETE` | The sign-in provider did not say who you are, so you cannot be signed in with it. |
+| `OUTSIDE_IDENTITY_NOT_INVITED` | There is no account or invitation for this email address. Ask an administrator to invite you. |
+| `OUTSIDE_IDENTITY_OTHER_SUBJECT` | This account is already connected to another account at this sign-in provider. Sign in with your password, or set one with “Forgot your password?”. |
+| `OUTSIDE_IDENTITY_SEVERAL_INVITATIONS` | More than one organization has invited this email address. Open the invitation link you want to use and create your account there. |
 | `OVER_RECEIPT_PAST_CEILING` | Receiving {quantity} against {basis} goes past the {ceiling}% over-receipt ceiling — nobody may receive that much |
 | `OVER_RECEIPT_TOLERANCE_ABOVE_CEILING` | The over-receipt tolerance ({tolerance}%) is above the ceiling ({ceiling}%), so it could never apply. Lower the tolerance or raise the ceiling. |
 | `PACKING_DOCUMENT_NOT_OPEN` | Packages can be changed only while the dispatch is confirmed and not yet completed. A completed dispatch keeps its packages as they were shipped. |
