@@ -160,7 +160,7 @@
     "differs": "Si la respuesta es distinta según el producto, cancele y responda en cada fila."
   },
   "actions": {
-    "cancel": "Cancelar",
+    "cancel": "Cancelar inventario",
     "complete": "Completar inventario",
     "completing": "Completando…"
   },
@@ -225,8 +225,8 @@
     "unitDecimals_other": "{{unit}} se cuenta con {{count}} decimales — no más fino.",
     "unexplainedDifferences_one": "Una cantidad contada difiere más que la tolerancia y no indica el motivo. Dale un motivo y luego finaliza el inventario.",
     "unexplainedDifferences_other": "{{count}} cantidades contadas difieren más que la tolerancia y no indican el motivo. Da un motivo a cada una y luego finaliza el inventario.",
-    "uncountedRemaining_one": "Queda un producto sin contar. Cuéntalo y luego finaliza el inventario.",
-    "uncountedRemaining_other": "Quedan {{count}} productos sin contar. Cuéntalos y luego finaliza el inventario.",
+    "uncountedRemaining_one": "Queda una línea sin contar. Cuéntala y luego finaliza el inventario.",
+    "uncountedRemaining_other": "Quedan {{count}} líneas sin contar. Cuéntalas y luego finaliza el inventario.",
     "loadFailed": "No se pudo cargar el recuento",
     "loadFailedHint": "El servidor no respondió a la solicitud de este recuento."
   },

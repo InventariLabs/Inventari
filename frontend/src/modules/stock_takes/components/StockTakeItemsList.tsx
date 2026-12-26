@@ -12,6 +12,7 @@ import StockTakeItemCard, { type StockTakeRowProps } from "./StockTakeItemCard";
 import StockTakePhoneRow from "./StockTakePhoneRow";
 
 interface Props extends CountRowsQuery {
+  countedPlace?: string;
   countedQuantities: Record<string, string>;
   notes: Record<string, string>;
   reasons: Record<
@@ -54,6 +55,7 @@ export default function StockTakeItemsList({
   isUpdatePending,
   locationLevelFilter,
   shelfId,
+  countedPlace,
   getItemById,
   getStockTakeItem,
   hasDiscrepancy,
@@ -114,6 +116,7 @@ export default function StockTakeItemsList({
       itemId,
       item,
       stockTakeItem,
+      countedPlace,
       counted,
       savedCount,
       discrepancy,

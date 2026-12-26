@@ -14,6 +14,7 @@ import { useStockTakeCounting } from "../hooks/useStockTakeCounting";
 import { useScanCounting } from "../hooks/useScanCounting";
 import { usePhoneCounting } from "../hooks/usePhoneCounting";
 import { countRows } from "../countRows";
+import { countedPaths } from "../recordMarks";
 import StockTakeReadOnlyView from "../components/StockTakeReadOnlyView";
 import StockTakeScanAnswer from "../components/StockTakeScanAnswer";
 import StockTakeScanChooser from "../components/StockTakeScanChooser";
@@ -145,6 +146,7 @@ export default function StockTakeCountingPage() {
   const lines = stockTake?.items ?? [];
   const inProgress = stockTake?.status === "in_progress";
   const { shelf } = shelfCounting;
+  const { countPath, countedPlace } = countedPaths(stockTake, shelf);
   const [levelSheetOpen, setLevelSheetOpen] = useState(false);
   const { visibleIds } = countRows(t, {
     allItemIds,
@@ -262,6 +264,7 @@ export default function StockTakeCountingPage() {
 
   useCountingHeader({
     stockTake,
+    countPath,
     canWrite,
     isCompleting: completeMutation.isPending,
     hasSaveErrors,
@@ -408,6 +411,7 @@ export default function StockTakeCountingPage() {
         isUpdatePending={countMutation.isPending}
         locationLevelFilter={locationLevelFilter}
         shelfId={shelf?.id ?? null}
+        countedPlace={countedPlace}
         getItemById={getItemById}
         getStockTakeItem={getStockTakeItem}
         hasDiscrepancy={hasDiscrepancy}

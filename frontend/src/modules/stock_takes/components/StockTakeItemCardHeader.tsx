@@ -3,12 +3,17 @@ import type { Item } from "@/types";
 import type { StockTakeItem } from "@/modules/stock_takes/types/stock-takes";
 import { Badge } from "@/components/ui/Badge";
 import { categoryLabel } from "@/lib/i18nHelpers";
-import { recordMarks, type Twin } from "@/modules/stock_takes/recordMarks";
+import {
+  recordMarks,
+  rowPlace,
+  type Twin,
+} from "@/modules/stock_takes/recordMarks";
 
 interface Props {
   itemId: string;
   item: Item | undefined;
   stockTakeItem: StockTakeItem | undefined;
+  countedPlace?: string;
   savedCount: number | null;
   discrepancy: "missing" | "surplus" | null;
   twin?: Twin | null;
@@ -34,6 +39,7 @@ export default function StockTakeItemCardHeader({
   itemId,
   item,
   stockTakeItem,
+  countedPlace,
   savedCount,
   discrepancy,
   twin,
@@ -42,15 +48,16 @@ export default function StockTakeItemCardHeader({
   awaitingRecount,
 }: Props) {
   const { t } = useTranslation(["stock_takes"]);
+  const place = rowPlace(stockTakeItem, countedPlace);
   return (
     <div>
       <div className="flex items-center gap-2 flex-wrap">
         <h3 className="font-semibold text-on">
           {item?.name ?? stockTakeItem?.item_name ?? `Item ${itemId}`}
         </h3>
-        {stockTakeItem?.shelf_location && (
+        {place && (
           <span className="text-xs text-on-secondary font-mono bg-surface-raised px-1.5 py-0.5 rounded">
-            {stockTakeItem.shelf_location}
+            {place}
           </span>
         )}
         {recordMarks(t, item, stockTakeItem, twin).map((mark) => (

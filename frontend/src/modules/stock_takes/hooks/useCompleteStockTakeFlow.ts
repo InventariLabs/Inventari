@@ -75,7 +75,7 @@ export function useCompleteStockTakeFlow(
     }
     // A unit counted away from where its record stands is moved there even
     // when the number agrees — the same rows the server's report counts.
-    // The sentences name products, and one product can stand as several
+    // The sentence names products, and one product can stand as several
     // records (two receipts into one place): those are one product to the
     // reader, told by the name and brand every row of the count shows.
     const productsIn = (rows: StockTakeItem[]) =>
@@ -102,12 +102,11 @@ export function useCompleteStockTakeFlow(
     // without a number. Said before the confirmation, because that dialog
     // offers Complete and a refusal after it takes the offer back. A number
     // still in its box has already been saved above; whatever is left open is
-    // a line nobody counted.
-    const uncounted = productsIn(
-      (activeLines ?? []).filter(
-        (line) => line.counted_quantity == null && !isOut(line),
-      ),
-    );
+    // a line nobody counted. Lines, not products: the progress over the list
+    // counts lines, and the two numbers have to add up.
+    const uncounted = (activeLines ?? []).filter(
+      (line) => line.counted_quantity == null && !isOut(line),
+    ).length;
     if (requireFullCount && uncounted > 0) {
       toast.error(
         [t("errors.uncountedRemaining", { count: uncounted }), unsavedSentence]

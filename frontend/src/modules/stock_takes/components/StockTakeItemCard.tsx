@@ -32,6 +32,8 @@ export interface StockTakeRowProps {
   itemId: string;
   item: Item | undefined;
   stockTakeItem: StockTakeItem | undefined;
+  /** The path of the place being counted, which a row does not repeat. */
+  countedPlace?: string;
   /** What the box holds, as typed — see `useCountingDrafts`. */
   counted: string;
   savedCount: number | null;
@@ -71,6 +73,7 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
   itemId,
   item,
   stockTakeItem,
+  countedPlace,
   counted,
   savedCount,
   discrepancy,
@@ -122,6 +125,7 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
             itemId={itemId}
             item={item}
             stockTakeItem={stockTakeItem}
+            countedPlace={countedPlace}
             savedCount={savedCount}
             discrepancy={discrepancy}
             twin={twin}

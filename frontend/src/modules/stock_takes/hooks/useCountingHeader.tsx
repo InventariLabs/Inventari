@@ -7,6 +7,8 @@ import type { StockTake } from "@/modules/stock_takes/types/stock-takes";
 
 interface Options {
   stockTake: Pick<StockTake, "name" | "location_name" | "status"> | undefined;
+  /** The whole path of the place the count was started on. */
+  countPath: string | undefined;
   canWrite: boolean;
   isCompleting: boolean;
   hasSaveErrors: boolean;
@@ -21,6 +23,7 @@ interface Options {
 /** The counting screen's title and what it offers beside it. */
 export function useCountingHeader({
   stockTake,
+  countPath,
   canWrite,
   isCompleting,
   hasSaveErrors,
@@ -46,6 +49,9 @@ export function useCountingHeader({
     setHeader({
       title: stockTake.name,
       subtitle: stockTake.location_name ?? undefined,
+      // The rows leave the counted place out, so a count whose name does not
+      // say it says it here.
+      subtitleOnPhone: !countPath || !stockTake.name.includes(countPath),
       backTo: "/inventory/stock-takes",
       // Both end the count, so only an account that may write is offered them.
       actions:
@@ -104,6 +110,7 @@ export function useCountingHeader({
     });
   }, [
     stockTake,
+    countPath,
     canWrite,
     setHeader,
     onCancel,

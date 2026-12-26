@@ -94,7 +94,10 @@ function Screen() {
   const [data, setHeader] = useState<PageHeaderData>({ title: "" });
   return (
     <PageHeaderContext.Provider value={{ data, setHeader }}>
-      <header>{data.actions}</header>
+      <header>
+        {data.subtitleOnPhone && <p>{data.subtitle}</p>}
+        {data.actions}
+      </header>
       <Routes>
         <Route path="/stock-takes/:id" element={<StockTakeCountingPage />} />
       </Routes>
@@ -326,6 +329,66 @@ describe("counting on a phone", () => {
     await waitFor(() => expect(boxes()).toEqual([boxOf("03")]));
   });
 
+  it("names a row's place only where it is not the place being counted", async () => {
+    const line = (id: string, location: string, place: string) => ({
+      id: `line-${id}`,
+      item_id: `item-${id}`,
+      item_name: `Product ${id}`,
+      system_quantity: 8,
+      counted_quantity: null,
+      is_discrepancy: 0,
+      location_id: location,
+      shelf_location: place,
+    });
+    serve(4, {
+      closed_locations: [],
+      counted_locations: [
+        { id: "loc-1", path: "Kitchen › Fridge" },
+        { id: "loc-2", path: "Kitchen › Fridge › Drawer" },
+      ],
+      items: [
+        line("01", "loc-1", "Kitchen › Fridge"),
+        line("02", "loc-1", "A-1-01"),
+        line("03", "loc-2", "Kitchen › Fridge › Drawer"),
+        line("04", "loc-2", "Kitchen › Fridge › Drawer"),
+      ],
+    });
+    vi.mocked(labelsApi.scan).mockResolvedValue({
+      status: "storage_context",
+      label_code: "AB12CD",
+      action: "set_storage_context",
+      location: { id: "loc-2", name: "Drawer" },
+    } as Awaited<ReturnType<typeof labelsApi.scan>>);
+    await renderPage();
+
+    expect(row("01")).not.toHaveTextContent("Kitchen");
+    expect(row("02")).toHaveTextContent("A-1-01");
+    expect(row("03")).toHaveTextContent("Kitchen › Fridge › Drawer");
+
+    await act(async () => cameraOnCode("AB12CD"));
+
+    expect(await screen.findByTestId("stock-take-shelf")).toHaveTextContent(
+      "Kitchen › Fridge › Drawer",
+    );
+    expect(row("03")).not.toHaveTextContent("Kitchen");
+  });
+
+  it.each([
+    ["Door count", true],
+    ["Count: Kitchen › Fridge — 12/26/2026", false],
+  ])(
+    "a count named %s has its place under the title: %s",
+    async (name, shown) => {
+      serve(1, {
+        name,
+        counted_locations: [{ id: "loc-1", path: "Kitchen › Fridge" }],
+      });
+      await renderPage();
+
+      expect(screen.queryAllByText("Fridge")).toHaveLength(shown ? 1 : 0);
+    },
+  );
+
   it("asks for a note only when it is wanted, and sends it with the amount", async () => {
     serve(2);
     const user = userEvent.setup();
@@ -373,7 +436,9 @@ describe("counting on a phone", () => {
     ).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: "More actions" }));
     const menu = within(await screen.findByRole("dialog"));
-    expect(menu.getByRole("button", { name: /Cancel/ })).toBeInTheDocument();
+    expect(
+      menu.getByRole("button", { name: "Cancel stock take" }),
+    ).toBeInTheDocument();
     fireEvent.click(menu.getByRole("button", { name: /Add new/ }));
 
     expect(

@@ -1,6 +1,10 @@
 import type { TranslateFn } from "@/types/i18n";
 import type { Item } from "@/types";
-import type { StockTakeItem } from "@/modules/stock_takes/types/stock-takes";
+import type {
+  CountedLocation,
+  StockTake,
+  StockTakeItem,
+} from "@/modules/stock_takes/types/stock-takes";
 import { formatDate, formatDateTime } from "@/utils/formatters";
 
 /** Which of several otherwise identical records a row is, and when it was
@@ -46,6 +50,28 @@ export function recordMarks(
       );
   }
   return marks;
+}
+
+/** The path of the place the count was started on, and of the one being
+ * counted now: the scanned shelf, or the whole place while there is none. */
+export function countedPaths(
+  stockTake: StockTake | undefined,
+  shelf: CountedLocation | null,
+) {
+  const countPath = stockTake?.counted_locations?.find(
+    (location) => location.id === stockTake.location_id,
+  )?.path;
+  return { countPath, countedPlace: shelf?.path ?? countPath };
+}
+
+/** Where a row stands, unless that is the place being counted: the screen
+ * names that one over the list. A shelf code typed on the record stays. */
+export function rowPlace(
+  line: Pick<StockTakeItem, "shelf_location"> | undefined,
+  countedPlace: string | undefined,
+): string | null {
+  const place = line?.shelf_location;
+  return place && place !== countedPlace ? place : null;
 }
 
 /**
