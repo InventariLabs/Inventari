@@ -1,9 +1,7 @@
-"""Which carrier keeps a product code — the record, or its catalogue row.
+"""Which carrier keeps a product code: the record, or its catalogue row.
 
-One question, asked by every door that creates a record: the scan, the
-quick-add form, and the resolver that mints a catalogue row for a product
-nobody entered yet. It is answered in one place, so every door applies the
-same rule.
+One answer for the doors that create a record: the scan, the quick-add form,
+and the resolver that mints a catalogue row for a product nobody entered yet.
 """
 
 from __future__ import annotations
@@ -26,17 +24,13 @@ def code_belongs_to_the_record(
 ) -> bool:
     """Whether the payload's code describes *this record* rather than its card.
 
-    Two things in a create payload say so, and both are the payload already
-    naming what the record is. A card the caller pinned by ``template_id``
-    was identified before the code arrived, so the code cannot be what chose
-    it — it says nothing about the product. A ``meta_data`` namespace a
-    vertical module claims makes the record a *unit* of something, and a code
-    on a unit is that unit's own tag: the asset tag of one laptop, not the
-    number of the model the fleet buys.
+    True in two cases. A card pinned by ``template_id`` was identified before
+    the code, so the code says nothing about the product. A ``meta_data``
+    namespace a vertical module claims makes the record a *unit*, and its code
+    that unit's own tag: the asset tag of one laptop, not the model's number.
 
-    What is left is the core stock record created without a card pinned to
-    it, which still offers its code to the catalogue row — the scan and the
-    quick-add form, where the code is a product's EAN.
+    Otherwise (the scan, the quick-add form) the code is a product's EAN and
+    is offered to the catalogue row.
     """
     if card_named:
         return True
@@ -50,9 +44,8 @@ async def live_record_wearing_async(
 ) -> Item | None:
     """The live record that already wears *barcode*, if there is one.
 
-    Records made before the code moved to the catalogue keep it on the row,
-    which is the state of every existing installation — so this is not an
-    edge case, it is what most databases look like.
+    Not an edge case: records older than the catalogue code keep theirs on the
+    row, in every installation that has them.
     """
     return cast(
         Item | None,
@@ -76,31 +69,19 @@ async def place_product_code_async(
 ) -> dict[str, tuple[Any, Any]]:
     """Decide which carrier keeps a scanned code, for every door that creates.
 
-    A code that arrived from a scan is the *product's* code: the template
-    matched by it — or minted carrying it — is where receipts write it and
-    where a scan reads it. Copying it onto the record as well made the
-    second record of the same product a blind refusal on
-    ``uq_items_org_barcode_active`` (the form has no code field to recover
-    with), so the record stays bare whenever the catalogue row holds the
-    code. Only a template matched by name while carrying a *different* code
-    leaves the scanned one on the record — the one-off case the column's
-    own docstring keeps it for.
+    A product's code belongs on its template, where receipts write it and
+    scans read it. Copied onto the record as well, it would make the second
+    record of the product collide on ``uq_items_org_barcode_active``. The code
+    stays on the record when:
 
-    That is the rule for a product's code. The code the payload may be
-    carrying about a *unit* instead never leaves the record:
-    :func:`code_belongs_to_the_record` decides, and ``card_named`` is how
-    this caller says it named the card itself. The card wearing the very
-    same code is the one case that still pops it — a code keeps one carrier,
-    and the card got there first.
-
-    A code already worn by a live record of a *different* product is not
-    written onto this template at all. Scanning such a code under a changed
-    name must not mint a second carrier: the scan would answer with the new
-    product, and the older record holding the same code would drop out of
-    the answer. The code stays where it is and the
-    refusal below names it, exactly as the manual form answers the same
-    collision. A record of the *same* product is no conflict: that is the
-    code moving to where it belongs.
+    * the template carries a *different* code;
+    * it is a *unit's* code (:func:`code_belongs_to_the_record`;
+      ``card_named`` says the caller named the card itself), unless the card
+      wears the very same code, since a code keeps one carrier;
+    * a live record of a *different* product already wears it: a second carrier
+      would take over the scan's answer and hide the older record, so the
+      uniqueness check below refuses it by name. A record of the *same*
+      product is no conflict.
 
     Returns the card's change, so the create path moves the version of the
     records already on the card, as it does for the card's other fields.
@@ -128,9 +109,9 @@ async def place_product_code_async(
             changes['barcode'] = (None, scanned_barcode)
 
     if item_data.get('barcode'):
-        # The one-off case is the only one that can collide on the record
-        # level; the refusal runs after the resolver, so nothing was minted
-        # for a request that ends here.
+        # Only a code left on the record can collide with another record's.
+        # The refusal runs after the resolver, so a request that ends here has
+        # minted nothing.
         from ._create import _ensure_barcode_unique_async
 
         await _ensure_barcode_unique_async(db, org_id, item_data['barcode'])
@@ -145,22 +126,16 @@ async def place_edited_product_code_async(
 ) -> dict[str, tuple[Any, Any]]:
     """The edit form's door to :func:`place_product_code_async`.
 
-    A receiving or picking scan reads the catalogue row and nothing else, so
-    a code typed into the form for a record that has one is the product's
-    code: it goes to the row when the row has none, and the row's own code
-    sent back unchanged — the form posts its whole state — is no change at
-    all, rather than a copy on the record the next record would collide
-    with. A code another product's row already carries is refused with the
-    sentence every door uses. What stays on the record is what stayed there
-    before: the unit tag of a module-owned record, and a code that differs
-    from the one the row already has.
+    Receiving and picking scans read only the catalogue row, so a code typed
+    for a record that has one goes to the row when the row has none. The row's
+    own code sent back unchanged (the form posts its whole state) is no change.
+    A code another product's row carries is refused. A module-owned record's
+    unit tag, and a code that differs from the row's, stay on the record.
 
-    An emptied field says the same thing in the other direction. The form
-    shows the record's code or, failing that, its product's, so clearing it
-    clears the product's code as well — left on the row, the save would report
-    success and the page would still show the cleared code. A module-owned
-    record is the exception: what it wears is its unit's tag, and emptying that
-    must not take the product's code from the catalogue.
+    An emptied field clears the product's code too, because the form shows it
+    when the record has none and would go on showing it after the save. A
+    module-owned record is the exception: emptying its unit tag must not take
+    the product's code from the catalogue.
 
     Returns the row's change, for the audit entry the record's edit writes.
     """

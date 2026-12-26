@@ -35,9 +35,8 @@ async def _place_reference_async(
 ) -> dict[str, str | None]:
     """A place as one side of a move's journal entry: its id and its name.
 
-    The name is what the place was called when the goods moved; the id is what
-    tells two places of one name apart on the screen. A place that is gone
-    keeps the id alone.
+    The name is the place's at the time of the move; the id tells two places
+    of one name apart. A place that is gone keeps the id alone.
     """
     storage = None if storage_id is None else await db.get(StorageLocation, storage_id)
     return {
@@ -63,10 +62,8 @@ async def _reduce_quantity(
     from app.core.period_guard import check_period_not_closed
     from app.services.analytics._common import org_today_async
 
-    # Real-time item mutations are guarded by the inventory period, and
-    # which day it is decides membership — so it is the organization's day,
-    # not the server's (no scheduled_date context: these are ad-hoc actions,
-    # not document-driven).
+    # Guarded by the inventory period, on the organization's day and not the
+    # server's.
     if user.organization_id is not None:
         await check_period_not_closed(
             db, user.organization_id, await org_today_async(db, user.organization_id)
@@ -75,8 +72,7 @@ async def _reduce_quantity(
     from app.services.items._stock_quant import lock_record_stock_async
 
     # The new number is worked out from the old one, so the old one is read
-    # under the lock: two hands taking three off the same five each read
-    # five before anybody locked, and both went through.
+    # under the lock, or two takes from the same five would both go through.
     await lock_record_stock_async(db, item, filed_under=virtual_usage)
     if item.quantity < quantity:
         raise ServiceRejectionError('insufficient_quantity')
@@ -92,10 +88,9 @@ async def _reduce_quantity(
         apply_quantity_change_async as _apply_async,
     )
 
-    # The action is the reason, and this is the only place that knows it:
-    # further down, the ledger sees a quantity going away and nothing else.
-    # Accidental damage carries its own layer reason so the savings advice
-    # leaves it out; the movement still says the generic disposal.
+    # Only this place knows the reason; further down, the ledger just sees a
+    # quantity going away. Accidental damage carries its own layer reason so
+    # the savings advice leaves it out.
     outflow_reason = (
         DAMAGE_REASON
         if action == ItemAction.DISPOSED and reason == DAMAGE_REASON
@@ -125,12 +120,7 @@ async def _reduce_quantity(
     await db.flush()
     await db.refresh(item)
     item_id = item.id
-    # The caller asked why, so record why. Both request schemas carry a
-    # reason and a note; without this they travelled as far as the endpoint
-    # and stopped there, and the history entry could not answer the one
-    # question it is kept for.
-    # The exact digits, as every quantity in the history (AUDIT.md): a float
-    # here is less precise than the data it describes.
+    # The exact digits, as every quantity in the history (AUDIT.md).
     details: dict[str, object] = {'qty': str(quantity), 'old': str(old_q)}
     if reason:
         details['reason'] = reason
@@ -144,8 +134,8 @@ async def _reduce_quantity(
         user_id=user.id,
         source_document_id=source_document_id,
     )
-    # The journal's verb says why the shelf shrank: a use is not a dispose
-    # is not a correction, and "quantity: 10 → 8" alone answers none of it.
+    # The verb says why the shelf shrank: a use is not a dispose, nor a
+    # correction.
     audit_action = AuditAction.USE if action == ItemAction.USED else AuditAction.DISPOSE
     await log_action_async(
         db,
@@ -207,9 +197,7 @@ async def move_item(
 ) -> Item:
     from app.core.period_guard import check_period_not_closed
 
-    # Block moves during closed inventory periods. The guard runs
-    # after target_storage lookup so 404 vs 409 are unambiguous, and the
-    # day that decides membership is the organization's, not the server's.
+    # Closed is decided on the organization's day, not the server's.
     if user.organization_id is not None:
         from app.services.analytics._common import org_today_async
 
@@ -232,9 +220,8 @@ async def move_item(
 
     old_storage_id = item.storage_location_id
 
-    # A move to the same location is a no-op. Otherwise the code below would
-    # decrement the source and re-increment the destination, which for a
-    # reserved source quant would silently erode reserved_quantity.
+    # A move to the same location is a no-op: decrementing and re-incrementing
+    # a reserved source quant would silently erode reserved_quantity.
     if old_storage_id == move_data.to_location_id:
         await db.flush()
         await log_history_async(
@@ -257,8 +244,8 @@ async def move_item(
     item.storage_location_id = move_data.to_location_id
     if target_storage.usage == LocationUsage.INTERNAL:
         clear_emptied_from(item)
-    # A move may change how long the goods keep — into a freezer, say — and
-    # then names the new date. The record's own date is the one it changes.
+    # A move may change how long the goods keep (into a freezer, say) and then
+    # names the new date, which is written on the record itself.
     expiry_before = item.expiry_date
     redated = (
         move_data.expiry_date is not None and move_data.expiry_date != expiry_before
@@ -267,9 +254,7 @@ async def move_item(
         item.expiry_date = move_data.expiry_date
 
     if post_the_change:
-        # Refuses when the source quant still holds reservations, and
-        # carries the lots across — the same call every door that writes a
-        # record's shelf makes.
+        # Refuses when the source holds reservations; carries the lots across.
         await carry_record_stock_async(
             db,
             item,
@@ -293,10 +278,8 @@ async def move_item(
         user_id=user.id,
         source_document_id=source_document_id,
     )
-    # The caller's ``history_changes`` already says why the move happened and
-    # what it came from — the document's number among it. The journal row
-    # took only the note, so a move a document executed read as a hand move
-    # and answered nothing about which document the goods followed.
+    # The journal row takes the caller's ``history_changes`` too, so a move a
+    # document executed names that document and does not read as a hand move.
     audit_extras = dict(history_changes or {})
     audit_reason = audit_extras.pop('reason', None)
     if source_document_id is not None:

@@ -1,9 +1,8 @@
-"""Bulk item import — XLSX/CSV parsing, row resolution, per-row processing.
+"""Bulk item import: XLSX/CSV parsing, row resolution, per-row processing.
 
-Every row goes through ``create_item_async``, the same door the form and a
-document use: that is where a product gets its template, its unit and its
-stock entry. An importer that built ``Item(**data)`` itself produced
-products the products list counted and the stock screen had never heard of.
+Every new record goes through ``create_item_async``, the door the form and a
+document use, because that is where a product gets its template, its unit and
+its stock entry.
 """
 
 from collections.abc import Awaitable, Callable
@@ -68,16 +67,14 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-#: What a row does when its Position ID, Label Code, SKU or barcode names stock
-#: the organization already has, or — when it names none — its name and brand
-#: name stock already here. 'overwrite' writes the row's columns onto the
-#: record it names; 'skip' leaves what is there alone; 'add' adds the row
-#: whatever it names.
+#: What a row does when it names stock the organization already has, by
+#: Position ID, Label Code, SKU or barcode, else by name and brand.
+#: 'overwrite' writes the row's columns onto the record it names; 'skip'
+#: leaves what is there alone; 'add' adds the row whatever it names.
 LabelMatch = Literal['add', 'skip', 'overwrite']
 
-#: Plain-text fields an overwrite writes back. Quantity travels too, through
-#: ``update_item``, so the change posts its correction movement and cost layer
-#: beside the record instead of overwriting the stock number alone.
+#: Plain-text fields an overwrite writes back. The quantity goes through
+#: ``update_item`` too, which posts its correction movement and cost layer.
 _OVERWRITABLE_TEXT = ('brand', 'barcode', 'serial_number')
 
 #: A mapping key naming a product field a location sets ("field:supplier"),
@@ -113,23 +110,20 @@ async def import_items(
     location_slash: LocationSlash = 'path',
     count_as_one: bool = False,
 ) -> dict[str, Any]:
-    """Import items from XLSX or CSV file based on column mapping.
+    """Import items from an XLSX or CSV file based on a column mapping.
 
     ``on_batch`` is told how many rows have been read each time a batch is
-    done, for a caller that shows the import's progress. Nothing here
-    commits: a caller that holds a session of its own (the background job)
-    commits the batch there, a request commits the import with its response.
+    done. Nothing here commits: the background job commits each batch there,
+    a request commits the import with its response.
 
     ``on_label_match`` decides what happens to a row naming stock the
-    organization had before the upload — by Position ID (the record's id, as
-    the export writes it), else Label Code, else SKU, else barcode, else name and
-    brand: the record is written onto ('overwrite', the default), left alone
-    ('skip') or the row is added anyway ('add'). A row that names none of it
-    is added.
+    organization had before the upload, by Position ID (the record's id, as
+    the export writes it), else Label Code, else SKU, else barcode, else name
+    and brand: see :data:`LabelMatch`. A row that names none of it is added.
 
     A sheet with no quantity column adds products without stock, unless
-    ``count_as_one`` asks for a record of one per row. ``location_slash``
-    says how a "/" in a location cell reads.
+    ``count_as_one`` asks for a record of one per row. ``location_slash`` says
+    how a "/" in a location cell reads.
     """
     df = read_rows(file_content, filename)
 
@@ -181,8 +175,8 @@ async def import_items(
             )
 
     return {
-        # A row holding stock at several locations is several records, and
-        # the counts below it add up to this one.
+        # A row holding stock at several locations is several records, and the
+        # counts below add up to this one.
         'total': len(df) + extra_records,
         'imported': run.created,
         'joined_existing': joined_existing,
@@ -253,19 +247,18 @@ async def preview_overwrite_async(
     location_slash: LocationSlash = 'path',
     count_as_one: bool = False,
 ) -> dict[str, object]:
-    """The stock an 'overwrite' import of this file would change, writing nothing.
+    """The stock an 'overwrite' import of this file would change.
 
     The rows are matched and read by the import's own code, up to the point
-    where it would write a record. That includes founding the places and
-    categories a row names, so all of it happens in a savepoint that is rolled
-    back. What only the write itself refuses (a serial number already taken)
-    is not foreseen.
+    where it would write a record. That founds the places and categories a row
+    names, so all of it happens in a savepoint that is rolled back. What only
+    the write itself refuses (a serial number already taken) is not foreseen.
     """
     changes: list[StockChange] = []
     if not mapping.get('quantity'):
         return _told_changes(changes)
     df = read_rows(file_content, filename)
-    # Left by an exception, so the savepoint takes back everything read on the way.
+    # Left by an exception, so the savepoint rolls back.
     with suppress(_PreviewReadError):
         async with db.begin_nested():
             ctx = await _load_context(
@@ -305,13 +298,10 @@ async def _preload_category_cache(
 ) -> dict[str, UUID]:
     """Return a folded-name -> id map of the categories visible to the org.
 
-    The organization's own rows and the installation-wide ones are both
-    visible to a product; the organization's own row wins where a name
-    appears in both, so a row naming it files under its own copy and creates
-    no duplicate beside a shared one.
-
-    A seeded category also answers to the names the screens show for it, in
-    every language, where no category is stored under that name.
+    The organization's own row wins over an installation-wide one of the same
+    name, so no duplicate is made beside a shared one. A seeded category also
+    answers to the names the screens show for it, in every language, where no
+    category is stored under that name.
     """
     cache: dict[str, UUID] = {}
     if org_id is None:
@@ -339,8 +329,8 @@ async def _category_change(
 ) -> UUID | None:
     """The category an overwriting row moves *item* to, or ``None``.
 
-    The record's own category, by any of its names, is no change: another
-    category may be stored under the name the screens show for this one.
+    The record's own category, by any of the names the screens show for it, is
+    no change, even where another category is stored under that name.
     """
     cell = _cell_text(_row_get(row, ctx.mapping, 'category'))
     if cell is not None and item.category is not None:
@@ -355,12 +345,9 @@ async def _preload_category_fields(
 ) -> dict[UUID, dict[str, dict[str, Any]]]:
     """Each category's own product fields, by category id and field key.
 
-    A category asks for fields of its own ("Thread size" on Fasteners), and
-    the writer refuses a product of that category that leaves a required one
-    empty — so the import has to be able to fill them. Platform fields (the
-    ones with a column of their own) are not metadata and stay out; so do
-    money and file fields, which a cell cannot carry — the writer's own
-    refusal of a value that does not fit them still applies.
+    The import has to fill them, because the writer refuses a product that
+    leaves a required one empty. Platform fields have a column of their own
+    and stay out; so do money and file fields, which a cell cannot carry.
     """
     fields: dict[UUID, dict[str, dict[str, Any]]] = {}
     if org_id is None:
@@ -387,13 +374,10 @@ async def _preload_category_fields(
 async def _resolve_or_create_category(
     ctx: '_ImportContext', row: pd.Series
 ) -> UUID | None:
-    """The category_id for a row, founding one when allowed — else refusing.
+    """The category_id for a row, founding one when allowed, else refusing.
 
-    An unknown category with founding off is refused: ``None`` would import the
-    row with no category at all and count it a success, while a sheet naming
-    an unknown shelf is refused. One question,
-    one answer — the refusal names the column and the cell, as the
-    location's does.
+    With founding off an unknown category refuses the row, naming the column
+    and the cell; ``None`` is only for a row that names no category.
     """
     cat_col = ctx.mapping.get('category')
     c_name = _cell_text(row.get(cat_col)) if cat_col and cat_col in row else None
@@ -434,12 +418,10 @@ def _number_from_cell(
 ) -> Decimal | None:
     """Parse a mapped numeric cell, or fall back to ``default`` when empty.
 
-    An empty cell in a numeric column reads as ``float('nan')`` — not None:
-    pandas keeps numeric columns numeric, so the ``df.where(pd.notnull(df),
-    None)`` at the top of import_items never reaches them. A None-only gate
-    let ``Decimal('NaN')`` reach the column, where Postgres stored it and
-    every Pydantic read of the row then refused the whole result page.
-    Anything unparseable refuses the row and names the column and the cell.
+    An empty cell in a numeric column is ``float('nan')``, not None, and must
+    not reach the database: Postgres would store it, and every read of the row
+    would then refuse the whole result page. Anything unparseable refuses the
+    row and names the column and the cell.
     """
     text = _cell_text(_row_get(row, mapping, key))
     if text is None:
@@ -457,9 +439,8 @@ def _quantity_from_cell(
 ) -> Decimal:
     """The row's quantity: 1 when the sheet has no quantity column at all.
 
-    A column the reader mapped to quantity and left blank in this row is a
-    gap, not an answer: it does not import as 1 with no word in the result,
-    a stock figure nobody typed. The row is refused and says so.
+    A blank cell in a mapped quantity column refuses the row, rather than
+    import a stock figure nobody typed.
     """
     if not mapping.get('quantity'):
         return Decimal('1.0')
@@ -542,15 +523,12 @@ def _parse_date_cell(
 ) -> date | None:
     """Read and parse a mapped date column (expiry, freeze), or refuse the cell.
 
-    Not app.core.datetimes.parse_iso_date: the input is a spreadsheet cell,
-    which may already be a datetime and otherwise is read the way its
-    column writes dates (``sheet`` decides day-first or month-first from the
-    whole column).
+    Not app.core.datetimes.parse_iso_date: a spreadsheet cell may already be a
+    datetime, and otherwise is read the way its column writes dates (``sheet``
+    decides day-first or month-first from the whole column).
 
-    A cell the parser cannot read refuses the row with the column and the
-    cell, the way quantity and location word theirs: a cell logged and dropped
-    would let the term the reader had typed vanish under a report of zero
-    failures, and the product would stay off every expiring-soon screen.
+    An unreadable cell refuses the row with the column and the cell, or the
+    product would be missing from the expiring-soon screens unnoticed.
     """
     raw = _row_get(row, mapping, key)
     text = _cell_text(raw)
@@ -576,11 +554,10 @@ def _field_value(
 ) -> object:
     """One field cell as the form stores the value, or refuse the cell.
 
-    Text, choices and dates go in as text — a date in ISO form, as the date
-    picker writes it; a number as its digits with a decimal point; a yes/no
-    as a boolean; a multiple choice as the list of its comma-separated
-    entries. A choice outside the field's options refuses the row the way
-    the form would never have offered it.
+    Text, choices and dates go in as text, a date in ISO form; a number as its
+    digits with a decimal point; a yes/no as a boolean; a multiple choice as
+    the list of its comma-separated entries. A choice outside the field's
+    options refuses the row.
     """
     kind = definition.get('type') or 'text'
     column = mapping[key]
@@ -626,9 +603,8 @@ def _field_value_refusal(
     """A refused field value, worded for the reader in the session language.
 
     The shared field contract raises English sentences meant for a log or an
-    API client; the writer applies it again, against the row's category,
-    after the importer's own check, so a category that narrows the choices
-    a location offers arrives here too.
+    API client. The writer applies it again after the importer's own check, so
+    a category that narrows a location's choices arrives here too.
     """
     column = mapping.get(_FIELD_PREFIX + exc.field_key) or exc.field_key
     if exc.options is not None:
@@ -651,24 +627,16 @@ def _field_values(
 ) -> dict[str, Any]:
     """The mapped field columns the row's location and category ask for, typed.
 
-    A field set on a warehouse applies to every shelf inside it, so the
-    fields come from the location and every level above; the row's category
-    adds its own, and where both define a key the category's definition wins,
-    as it does when the writer checks the product. A mapped column
-    for a field the row's location does not have is not this product's: a
-    sheet spanning two warehouses carries the columns of both. Money and
-    file fields are not offered for mapping — a cell has no currency or
-    upload to give them.
+    The fields come from the location and every level above it, plus the row's
+    category, whose definition wins where both define a key, as it does in the
+    writer. A mapped column for a field the row's location does not have is
+    ignored: a sheet spanning two warehouses carries the columns of both.
+    Money and file fields are not offered for mapping.
 
-    ``require_filled`` is what a new product owes the form that would have
-    created it: a field left empty refuses the row rather than import a
-    product the form's own required check refuses. That check asks for the
-    fields the form shows and requires both — a hidden field is never
-    offered, so no product can be asked for it — and the definition here is
-    the effective one (the nearest level that sets the key), the same list
-    the form reads. An update writes the columns it is given and leaves the
-    rest as they stand, so it leaves the requirement off — a half sheet is
-    a half update, not a wipe the form would have refused row by row.
+    ``require_filled`` is for a new product: a required field left empty
+    refuses the row, as the form does. Only fields the form shows are asked
+    for. An update leaves it off, because it writes only the columns it is
+    given.
     """
     mapped = {
         key.removeprefix(_FIELD_PREFIX): key
@@ -690,11 +658,8 @@ def _field_values(
                     definition, row, ctx.mapping, mapping_key, text, ctx.sheet
                 )
                 continue
-        # What the row owes is what the form asks for: the form's own
-        # required check runs over shown and required together, so a field
-        # the definition hides is never offered and no row can leave it
-        # empty. `visible` reads as shown where a definition never set it —
-        # the wire fills it so.
+        # Shown and required together, as in the form's own check. A
+        # definition that never set `visible` reads as shown.
         if (
             require_filled
             and definition.get('required')
@@ -738,9 +703,9 @@ def _location_cells(ctx: '_ImportContext', row: pd.Series) -> list[tuple[str, st
 def _shelves(ctx: '_ImportContext', row: pd.Series) -> list[_Shelf]:
     """The records a row asks for; none when it names a product without stock.
 
-    A sheet with a quantity column per location gives one record for every
-    column that holds some. Otherwise the row is one record, unless the sheet
-    has no quantity column and the reader did not ask for one of each.
+    With a quantity column per location, one record for every column that holds
+    some. Otherwise one, unless the sheet has no quantity column and the reader
+    did not ask for one of each.
     """
     per_location = [
         (key.removeprefix(STOCK_AT_PREFIX), column)
@@ -817,8 +782,7 @@ async def _build_item(
         uom_id=uom_id,
         expiry_date=_parse_date_cell(row, mapping, 'expiry_date', ctx.sheet),
         freeze_date=_parse_date_cell(row, mapping, 'freeze_date', ctx.sheet),
-        # A new product owes the form's required check: a row that leaves a
-        # field its location requires empty is refused, not imported.
+        # A row that leaves a field its location requires empty is refused.
         metadata=_field_values(ctx, row, storage_id, category_id, require_filled=True)
         or None,
     )
@@ -855,9 +819,9 @@ class _ImportContext:
     uom_cache: dict[str, UUID | None] = field(default_factory=dict)
     uom_resolver: 'UomResolverAsync | None' = None
     created_categories: list[str] = field(default_factory=list)
-    # What the row in progress added to the shared caches. The savepoint
-    # rolls back its INSERTs, not these in-memory maps — a stale id would
-    # FK-fail every later row reusing the same name.
+    # What the row in progress added to the shared caches. The savepoint does
+    # not roll these maps back, and a stale id would fail the foreign key of
+    # every later row using the name.
     row_categories: list[str] = field(default_factory=list)
     #: Records of the store already claimed by a row of this sheet, so two
     #: rows about one product update a record each instead of both the same.
@@ -963,9 +927,8 @@ async def _plan_overwrite(ctx: _ImportContext, df: pd.DataFrame) -> None:
     """Read each row's identity once and note what its overwrite will meet.
 
     A sheet listing one product on several rows pairs them by position, so
-    each product counts its rows. A row carrying a Label Code or the export's
-    Position ID names one physical record: it claims that record before any
-    unlabelled row of the sheet pairs by position.
+    each product counts its rows. A row carrying a Label Code or Position ID
+    names one physical record and claims it before any unlabelled row pairs.
     """
     for index, row in df.iterrows():
         row_num = int(index) + 1
@@ -992,9 +955,9 @@ async def _shelves_new_to(
 ) -> list[_Shelf]:
     """The shelves a row names where the product it names has no record.
 
-    In Leave alone mode a corrected sheet is uploaded whole: the shelf the
-    product already sits on is left alone while a shelf new to that product
-    still arrives. A shelf the row does not name is none of them.
+    When existing stock is left alone, a corrected sheet can be uploaded
+    whole: only the shelves new to the product arrive. A shelf the row does
+    not name is none of them.
     """
     held = {record.location_id for record in found}
     return [
@@ -1010,8 +973,7 @@ def _candidates_for_row(
     """The records of those the row names that its own cells can tell apart.
 
     An empty (used-up) record is set aside while a stocked one stands beside
-    it, as a count corrects the shelf's stock rather than the empty slot. When
-    still several records fit, the row's expiry date picks the batch it names.
+    it. When several still fit, the row's expiry date picks the batch.
     """
     if len(candidates) <= 1:
         return candidates
@@ -1037,8 +999,8 @@ def _choose_record(
     """One record the row writes onto, or a refusal when it cannot say which.
 
     A full sheet listing the product on as many rows as it has records pairs
-    them by position in the product's id order; a lone row facing records it
-    cannot tell apart is refused instead of overwriting an arbitrary one.
+    them by position in the product's id order. A lone row facing records it
+    cannot tell apart is refused.
     """
     narrowed = _candidates_for_row(ctx, row, candidates)
     if not narrowed:
@@ -1061,19 +1023,18 @@ async def _record_to_overwrite(
 ) -> UUID | None:
     """The one unclaimed record of those the row names that it is written onto.
 
-    The location the row names says which records of the product are meant,
-    and a sheet may hold several rows about one product: each row claims a
-    record of its own, in the order the records were written, so two batches
-    on one shelf are written one each instead of both onto the same one. A row
-    that finds every record of its product already claimed by an earlier row
-    returns ``None``: the row is another state and becomes a new record. A
-    row that names no location and fits several unclaimed records across
-    shelves is refused. A SKU or a barcode naming a location where the product
-    has no record is refused too: Overwrite neither moves a record there nor
-    adds one. A Label Code or the export's Position ID names one physical record,
-    so an identified row claims it wherever the sheet puts it, and its record
-    stays reserved for it while unlabelled rows of the same sheet pair by
-    position.
+    The row's location says which records of the product are meant, and each
+    row claims one of its own in the order the records were written, so two
+    batches on one shelf are written one each. Where earlier rows have claimed
+    them all, ``None`` is returned and the row becomes a new record.
+
+    Refused are a row that names no location and fits several unclaimed
+    records, and a SKU, barcode or name row naming a location where the product
+    has no record: Overwrite neither moves a record there nor adds one.
+
+    An *identified* row (Label Code or Position ID) names one physical record
+    and claims it wherever the sheet puts it. That record stays reserved for it
+    while unlabelled rows pair by position.
     """
     unclaimed = [
         record
@@ -1129,11 +1090,11 @@ async def _restate_in_pieces(
 ) -> bool:
     """A weight or volume written for a record kept in pieces, in its pieces.
 
-    The sheet shows a partly used package the way the screen does, "225 g" for
-    4.5 packets of 50 g, so the row's quantity and price are turned back into
-    the record's own unit. A cell that still reads as the export wrote it is
-    dropped: it says nothing new, and rounding it back could move the stored
-    number. ``True`` when a quantity measured this way is left to write.
+    The sheet shows a partly used package as the screen does, "225 g" for 4.5
+    packets of 50 g, so the quantity and price are turned back into the
+    record's unit. A cell that still reads as the export wrote it is dropped,
+    because rounding it back could move the stored number. ``True`` when a
+    quantity measured this way is left to write.
     """
     card, uom_id = item.template, changes.get('uom_id')
     if (
@@ -1175,12 +1136,9 @@ async def _overwrite_existing(
 ) -> bool:
     """Write the row's columns onto the record the row names.
 
-    Only mapped columns carrying a value are written — an unmapped or empty
-    cell leaves the field as it was, so a sheet holding half the columns is
-    a half update rather than a wipe. The quantity column sets the record's
-    quantity through ``update_item``, which posts the correction movement and
-    cost layer; a location or unit travels the same way, and ``update_item``
-    moves the stock or refuses the swap the same as it would for the form.
+    An unmapped or empty cell leaves its field as it was. ``update_item`` posts
+    a changed quantity as a correction, moves the stock to another location and
+    refuses a unit swap as it would for the form.
 
     ``False`` when the record is gone and nothing was written.
     """
@@ -1277,19 +1235,14 @@ async def _process_import_row(
     ctx: _ImportContext, row: pd.Series, index: int
 ) -> _RowResult:
     """Process one import row. Captures per-row errors so the batch can continue."""
-    # Data rows from 1, the header not counted — the way the preview above
-    # the result numbers them, so "row 3" names the same row on both screens.
+    # Data rows from 1, the header not counted, as the preview numbers them.
     row_num = index + 1
     ctx.begin_row(row_num)
     try:
-        # Wrap the whole row in a savepoint (pattern: _bulk_update.py).
-        # A failure after the item was flushed rolls the flushed row back: left
-        # in the session, the batch commit would persist it while the per-row
-        # ``except`` reports the row as failed — a phantom item with no
-        # StockQuant. A failed row rolls back its item; storage and
-        # category rows founded by it persist only on the refusal paths
-        # inside (by design — they are shared org data), never on the
-        # exception path.
+        # A failure after the item was flushed has to roll it back, or the
+        # batch commit would persist a row reported as failed. The locations
+        # and categories the row founded go with it; a refusal that is returned
+        # and not raised keeps them.
         async with ctx.db.begin_nested():
             result = await _import_one_row(ctx, row, row_num)
     except Exception as e:  # noqa: BLE001 — per-row import errors are captured so the batch can continue
@@ -1340,9 +1293,8 @@ async def _import_one_row(
                     product=record.name,
                     matched_by=matched_by,
                 )
-            # Every record this row names is already written by an earlier
-            # row of the sheet: this row is another state of the product and
-            # joins it as a new record through the create path.
+            # Earlier rows of the sheet have written every record this row
+            # names, so it joins the product as a new record.
             shelves = _shelves(ctx, row)
             added_because = 'records_written'
         else:
@@ -1380,12 +1332,11 @@ async def _import_one_row(
             ctx.made_by_sheet.add(filed.template_id)
         products.append(product)
     # A new product's second shelf joins the one its first shelf made, so the
-    # first says whether the row met a product that was here before it.
+    # first says whether the product was here before the row.
     met = products[0]
     # A product an earlier row of the sheet made was not here before the file,
-    # so the row is listed as added. Under its own name there is nothing to
-    # say; under another name (a barcode the earlier row wore) the record went
-    # under that product, and the row says which and why.
+    # so the row is listed as added. Under another name (a barcode the earlier
+    # row wore) it says which product it joined and why.
     matched = None if met.made_by_sheet and met.name == name else met.matched_by
     return _RowResult(
         outcome='imported',
@@ -1437,16 +1388,10 @@ async def _file_the_record(ctx: _ImportContext, item_in: ItemCreate) -> Item:
     from app.core.period_guard import check_period_not_closed
     from app.services.analytics._common import org_today_async
 
-    # A code names the product, not the row: two rows may carry one code and
-    # become two states of the shared template, at two shelves or one. The
-    # shared door below refuses the real collision — a code worn by another
-    # product's live record — by name, the same refusal the form gives.
-    #
-    # Import adds new stock — block when the current period is closed so
-    # month-end reconciliation isn't undermined by late CSV imports. Closed
-    # is decided on the organization's day, not the server's. The check
-    # runs BEFORE the item exists — a closed period must reject the row
-    # before anything is written.
+    # Import adds stock, so a period closed on the organization's own day
+    # refuses the row before anything is written. Two rows may carry one code
+    # and share a template; a code worn by another product's live record is
+    # refused by the create below.
     if ctx.user.organization_id is not None:
         await check_period_not_closed(
             ctx.db,
@@ -1454,11 +1399,9 @@ async def _file_the_record(ctx: _ImportContext, item_in: ItemCreate) -> Item:
             await org_today_async(ctx.db, ctx.user.organization_id),
         )
 
-    # A sheet column that names a unit is the importer's own explicit choice,
-    # not a field nobody filled: it is the same deliberate answer the form
-    # collects a confirmation for. The create path records it in the record's
-    # history only where it actually differs from the matched template's unit —
-    # a flag spent on a row that agrees is not a choice and writes no row.
+    # A sheet column that names a unit is a deliberate choice, as the form's
+    # confirmation is. The create path records it in the history only where it
+    # differs from the matched template's unit.
     return await create_item_async(
         ctx.db,
         item_in,

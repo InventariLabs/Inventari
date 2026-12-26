@@ -1,19 +1,14 @@
 """Use a package partially: open one unit as a record of its own.
 
-A bag of flour on a shelf is one record of three bags. Once somebody opens
-one, that bag is a different thing from the two beside it — it has a date it
-was opened, it will be used up first, and what is left of it is a fraction of
-a piece. Putting that on the record that holds all three would make every
-quantity ambiguous, so the opened unit is split off as a record of its own
-(the same split a partial transfer makes), the opening time goes into its
-``meta_data`` and its history, and the amount used is an ordinary USED
-movement.
+An opened bag differs from the sealed ones beside it: it has an opening date,
+is used up first, and holds a fraction of a piece. So the unit is split off as
+its own record, the opening time goes into its ``meta_data`` and history, and
+the amount used is an ordinary USED movement.
 
-The remainder stays in the card's unit: the stock view and the ledger sum
-quantities without a unit, so 1.5 kg left of a 2 kg bag is 0.75 of a piece.
-The person says what is LEFT, in the weight or volume they see on the bag —
-that cannot take the amount off twice when the button is pressed twice, and
-it is what looking at the bag tells them.
+The remainder stays in the card's unit, because the stock view and the ledger
+sum quantities without a unit: 1.5 kg left of a 2 kg bag is 0.75 of a piece.
+The person says what is LEFT, so pressing the button twice cannot take the
+amount off twice.
 
 Everything runs under the record's stock lock, in the caller's transaction.
 """
@@ -60,17 +55,17 @@ from ._stock_quant import (
 from ._unit_choice import PIECE_CATEGORY, _card_units_per_chosen_unit_async
 from .history import log_history_async
 
-#: Categories a product is counted in. A piece is what the card's weight or
-#: volume describes; a pack, can, bottle, box or bag holds a number of pieces
-#: nobody wrote down, so it can be opened and finished but not measured.
+#: Categories a product is counted in. A pack, can, bottle, box or bag holds
+#: an unrecorded number of pieces, so it can be opened and finished but not
+#: measured.
 _COUNTED_CATEGORIES = frozenset({PIECE_CATEGORY, 'Pack', 'Can', 'Bottle', 'Box', 'Bag'})
 
 
 def is_open(item: Item) -> bool:
     """Whether the record is an opened package.
 
-    A record that predates the mark and holds a fraction of a piece is read
-    the same way: it can only be what is left of one.
+    A record without the mark that holds a fraction of a piece counts too: it
+    can only be what is left of one.
     """
     if opened_at(item.meta_data) is not None:
         return True
@@ -97,13 +92,11 @@ async def _split_one_unit_async(
 ) -> Item:
     """Take one unit out of a record that holds several, as a record of its own.
 
-    The stock on the shelf does not change — a unit moves from one record to
-    another beside it — so the ledger is not written, and the cost layers only
-    pass the unit's share on: correcting one record's price then leaves the
-    other's stock alone. The new record is the same goods: card, batch, owner,
-    expiry, price and the date it was received all ride along. The identity
-    fields (barcode, serial number) name the record, not the stock in it, and
-    stay where they were.
+    The stock on the shelf does not change, so the ledger is not written; the
+    cost layers pass on the unit's share, so correcting one record's price
+    leaves the other's stock alone. Card, batch, owner, expiry, price and
+    received date ride along. The barcode and serial number name the record,
+    not the stock in it, and stay where they were.
     """
     from ._create import create_item_async
 
@@ -133,17 +126,17 @@ async def _split_one_unit_async(
             image_url=item.image_url,
             added_date=item.added_date,
         ).model_copy(
-            # A stored price is carried as it is: the schema's bounds are for
-            # a price a request names.
+            # Carried as it is: the schema's bounds are for a price a request
+            # names.
             update={'purchase_price': item.purchase_price}
         ),
         user,
-        # The unit was already here: the record's birth says so, and a report
-        # of what was bought leaves it out.
+        # The unit was already here, so a report of what was bought leaves it
+        # out by this reason.
         history_changes={'reason': 'package_opened'},
         post_the_change=False,
-        # The opened unit is the same goods at the price the record was
-        # written with, whichever currency the organization uses today.
+        # The price stays in the currency the record was written with,
+        # whichever one the organization uses today.
         currency_carried_from_record=True,
         lot_id=item.lot_id,
         owner_id=item.owner_id,
@@ -170,9 +163,8 @@ async def _pieces_left_async(
 ) -> Decimal:
     """What is left, restated in the card's unit (pieces).
 
-    No unit named means the quantity is already in the card's — 0.75 of a
-    piece. A weight or volume converts through what one piece measures, the
-    way every other door restates an entry in the card's unit.
+    With no unit named, the quantity is already in the card's. A weight or
+    volume converts through what one piece measures.
     """
     if left_uom_id is None or left_uom_id == item.uom_id:
         return quantise(left, STOCK_PLACES)
@@ -207,19 +199,16 @@ async def use_partially_async(
 ) -> Item:
     """Open a package, or record how much of an open one is left.
 
-    ``left`` is what remains of the package — in the unit named by
-    ``left_uom_id``, or in the card's own when none is named. ``None`` only
-    marks the package as opened and changes no quantity; zero says it is
-    finished. Returns the record that is now the open package.
+    ``left`` is what remains, in the unit named by ``left_uom_id`` or else in
+    the card's own. ``None`` only marks the package as opened and changes no
+    quantity; zero says it is finished. Saying the same ``left`` twice takes
+    nothing off the second time. Returns the record that is now the open
+    package.
 
-    Saying the same ``left`` twice takes nothing off the second time: the
-    record already holds that much.
-
-    ``set_use_by`` says a use-by date was given (``use_by`` may then be
-    ``None`` to clear it); the date is kept beside the opening time and never
-    replaces the batch's own. A pack opened now with none given, and with
-    something left in it, takes the one its card's days after opening
-    propose; a card without them proposes none.
+    ``set_use_by`` says a use-by date was given (a ``use_by`` of ``None``
+    clears it); it never replaces the batch's own date. A pack opened now with
+    none given, and with something left in it, takes the one its card's days
+    after opening propose, if any.
     """
     from .move_service import consume_item
 
@@ -256,8 +245,6 @@ async def use_partially_async(
     already_open = is_open(item)
     marked = opened_at(item.meta_data) is not None
 
-    # "Opened" with nothing said about the amount: the flag and the time, and
-    # the quantity as it was.
     if left is None and already_open:
         if set_use_by:
             await _apply_use_by_async(db, item, user, use_by)
@@ -281,8 +268,8 @@ async def use_partially_async(
         )
 
     used = available - remainder if left is not None else Decimal('0')
-    # One unit of several is split off; a record that is the one unit (or the
-    # open remainder already) is the package itself.
+    # A record that is the one unit, or already open, is the package itself;
+    # otherwise one unit is split off.
     if already_open or not counted or item.quantity == 1:
         target = item
         if not marked:
@@ -291,15 +278,14 @@ async def use_partially_async(
     else:
         if used > 0:
             # The use is booked on the record split off below, which nothing
-            # refers to yet: whoever may refuse it is asked about the record
-            # the unit comes off.
+            # refers to yet, so whoever may refuse it is asked about the
+            # record the unit comes off.
             await interceptor_pipeline.run_before_item_consume(
                 item.id, used, build_module_context(db, user.organization_id, user)
             )
         before = item.quantity
         target = await _split_one_unit_async(db, item, user, when)
-        # The record the person scanned lost a unit: say so on its own
-        # history, as the other half of the note the new record carries.
+        # The other half of the note the new record carries.
         await log_history_async(
             db,
             item,
@@ -307,9 +293,8 @@ async def use_partially_async(
             {'old': str(before), 'new': str(item.quantity)},
             user_id=user.id,
         )
-        # The organization journal gets the same line: the new record's
-        # creation and its use are there, and without this one they add up
-        # to more than the shelf holds.
+        # Without this line the journal's creation and use of the new record
+        # add up to more than the shelf holds.
         await log_action_async(
             db,
             organization_id=item.organization_id,
@@ -345,8 +330,7 @@ async def use_partially_async(
     if set_use_by:
         await _apply_use_by_async(db, target, user, use_by)
     elif not already_open and (left is None or remainder > 0):
-        # Nobody said a use-by, and the pack has just been opened with
-        # something left in it: the card's days after opening propose one.
+        # Opened just now with something left and no use-by given: propose one.
         proposed = await _proposed_use_by_async(db, target)
         if proposed is not None:
             await _apply_use_by_async(db, target, user, proposed)
@@ -358,9 +342,9 @@ async def use_partially_async(
 
 
 async def _proposed_use_by_async(db: AsyncSession, item: Item) -> date | None:
-    """The use-by the card proposes for a pack opened today, if it names one.
+    """The use-by the card's days after opening propose for a pack opened today.
 
-    Today is the organization's day; the days are the card's after opening.
+    Today is the organization's day.
     """
     if item.template_id is None:
         return None
@@ -402,10 +386,9 @@ async def open_to_take_part_async(
     """The record a part of a package is taken from, opened if it was sealed.
 
     Cooking takes 200 g from a 2 kg bag: that bag is open from then on, and
-    the bag beside it is not. The same opening Use partially makes, without
-    saying how much is left — the amount taken is the movement that follows.
-    A record that is already open, kept in a measured unit or carrying a
-    serial number is not a package to open and comes back as it was.
+    the amount taken is the movement that follows. A record that is already
+    open, kept in a measured unit or carrying a serial number comes back as it
+    was.
     """
     if item.serial_number or is_open(item):
         return item
@@ -464,8 +447,7 @@ async def set_use_by_async(
 ) -> Item:
     """Edit, or with ``None`` clear, the use-by of an opened package.
 
-    A sealed package has no use-by to give: it is judged by the batch's date
-    until somebody opens it.
+    A sealed package is refused: it is judged by the batch's date.
     """
     await lock_record_stock_async(db, item)
     if opened_at(item.meta_data) is None:

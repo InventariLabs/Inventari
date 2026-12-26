@@ -33,9 +33,8 @@ from ._import_products import read_reference
 def _brands_agree(record_brand: str | None, row_brand: str | None) -> bool:
     """Whether a record's brand and a row's brand name one product.
 
-    A brand either side leaves empty agrees with any: a row fills the gap or
-    leaves the product's brand as it stands. Two different brands name two
-    products, so a code-less row does not overwrite the other brand's stock.
+    An empty brand on either side agrees with any. Two different brands are
+    two products, so a code-less row does not overwrite the other's stock.
     """
     return not row_brand or not record_brand or record_brand == row_brand
 
@@ -120,7 +119,7 @@ class ExistingStock:
 
     @classmethod
     async def load(cls, db: AsyncSession, org_id: UUID | None) -> ExistingStock:
-        """Read once, so a thousand-row sheet asks the database once."""
+        """Read every live record in one query, before the first row."""
         stock = cls()
         if org_id is None:
             return stock
@@ -197,11 +196,10 @@ class ExistingStock:
         """The records the row's Position ID, Label Code, SKU or barcode names,
         and which of them did.
 
-        A barcode carried by the product's catalogue row names its records;
-        one worn by a record itself names that record only when the row speaks
-        of the same product. A row of another product may not take a code a
-        live record already wears: it names no record here and the create door
-        answers the collision with its own refusal.
+        A barcode on the product's catalogue row names its records; one worn
+        by a record itself names that record only when the row speaks of the
+        same product. Otherwise the row names no record here and the create
+        door refuses the collision.
         """
         if found := self.named_by_record_id(row):
             return 'record_id', found
@@ -234,14 +232,12 @@ class ExistingStock:
     def match(
         self, row: RowIdentity
     ) -> tuple[ImportMatchedBy | None, list[StockRecord]]:
-        """The records of the product a row names, and what of the row named them.
+        """The records of the product a row names, and what named them.
 
         By a Position ID or code, else by name and brand, as the import itself
-        matches; a product carrying another SKU than the row's is a variant,
-        not this one. A row with another brand than the product of that name
-        names a product of its own. Skip and overwrite rows speak for these
-        records, and a repeat warning counts them before an add-mode import
-        runs.
+        matches. A product carrying another SKU than the row's is a variant,
+        and one of another brand a product of its own. Skip and overwrite act
+        on these records; a repeat warning counts them.
         """
         matched_by, found = self.named_by_code(row)
         if found or not row.name:

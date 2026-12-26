@@ -49,25 +49,19 @@ async def delete_item(
 
     old_quantity = item.quantity
 
-    # The quant this record stands on is shared with every other record of
-    # the same product in the same place, and the reservations on it belong
-    # to documents. Releasing this record's whole quantity therefore handed
-    # away holds that other records still backed -- scrapping one bottle of
-    # six freed the picking document's claim on the other five.
-    #
-    # Zeroing the record still has to be possible, and it is refused while
-    # more is held than the remaining stock covers, so what goes is exactly
-    # the part left without stock behind it, rows and all.
+    # The shelf's stock is shared with other records of the same product, and
+    # the reservations on it belong to documents. So only the part left
+    # without stock behind it is released, not this record's whole quantity.
+    # Zeroing the record is refused while more is held than remains, hence the
+    # release first.
     if item.template_id and item.storage_location_id and old_quantity:
         from sqlalchemy import func, select
 
         from app.models.stock_quants_from_records import stock_quants_from_records
         from app.services._stock_reservation import release_unbacked_async
 
-        # One indexed SELECT to skip the locking read in the common case,
-        # where nothing on this shelf is reserved at all. The promises come
-        # from the reservation rows through the records' view: they are what
-        # a release acts on, and nothing else keeps a total of them.
+        # An indexed SELECT that skips the locking read in the common case,
+        # where nothing on this shelf is reserved.
         reserved_total = await db.scalar(
             select(
                 func.coalesce(
@@ -90,18 +84,12 @@ async def delete_item(
                 leaving_quantity=old_quantity,
             )
 
-    # The label stays bound. A sticker outlives the thing it was stuck to, and
-    # the question a warehouse actually asks is "what was under this one" —
-    # scanning it opens the archived-item sheet, which reports the history and
-    # frees the slot on request (unassign_label_async clears both sides). The
-    # label pool lists these under "Consumed (Archived)", so a label released
-    # this way is never lost, only waiting for someone to say it is free.
+    # The label stays bound: scanning the sticker of an archived item opens
+    # its sheet, which shows the history and can free the slot
+    # (unassign_label_async clears both sides).
     #
-    # The hand that emptied the record travels onto the movement: without it
-    # the Movements journal reads "Kto: —" for an archive, while the
-    # consumption and disposal beside it name their author.
-    # Named for what it is: nothing else tells a deletion in the journal from
-    # goods used or issued.
+    # The movement names the user and that this is a deletion, so the journal
+    # shows its author and does not read it as goods used or issued.
     await apply_quantity_change(
         db,
         item,
@@ -188,8 +176,7 @@ async def restore_item(
             user_id=user.id,
         )
 
-    # Read the pre-deletion quantity from the DELETED history entry.
-    # delete_item stores old_quantity there.
+    # delete_item stores the pre-deletion quantity in the DELETED entry.
     deleted_entry = await db.execute(
         select(ItemHistory.changes)
         .where(
@@ -202,11 +189,9 @@ async def restore_item(
     changes_row = deleted_entry.first()
     changes = changes_row[0] if changes_row else None
 
-    # A number in rows written before the history kept its digits as
-    # text, a string since; Decimal reads both the same. Zero is the
-    # quantity a used-up record held when it was archived, and it comes
-    # back as that quantity: only a history that does not name one is
-    # refused.
+    # Older rows hold a number, newer ones a string; Decimal reads both alike.
+    # Zero is a valid quantity (a used-up record comes back as one); only a
+    # history that names none is refused.
     old_qty = changes.get('old_quantity') if changes else None
     if old_qty is None:
         raise ServiceRejectionError('item_restore_quantity_unknown')
@@ -228,9 +213,8 @@ async def restore_item(
     )
     await db.flush()
 
-    # The SOFT_DELETE entry above it is not the last word: reading the journal
-    # alone would say the product is gone. A restore is the pair that entry
-    # lacks.
+    # Pairs with the SOFT_DELETE entry, which alone would say the product is
+    # gone.
     await log_action_async(
         db,
         organization_id=item.organization_id,
@@ -243,8 +227,7 @@ async def restore_item(
             'before': {'is_deleted': True, 'deletion_reason': deleted_reason},
             'after': {
                 'is_deleted': False,
-                # The restored number was read back from the history as a float;
-                # the journal records the digits the column keeps.
+                # The digits the column keeps, not the history's.
                 'quantity': quantise(item.quantity, 3),
             },
         },
@@ -276,18 +259,17 @@ async def purge_item(
 ) -> None:
     """Permanently remove a soft-deleted item from the database.
 
-       Only items with is_deleted=True can be purged.
-       Logs the full item snapshot to the immutable audit_log before deletion.
-       In production (DEBUG=False), requires a non-trivial reason string.
+    Only items with is_deleted=True can be purged, and only when the
+    organization allows permanent deletion. Outside DEBUG and TESTING a reason
+    of at least three characters is required. The ``before_purge`` interceptor
+    hook lets modules veto first (e.g. posted document lines, stock-take
+    evidence).
 
-       ``user`` may be ``None`` for system-initiated purges (archive retention):
-       the audit entry then carries a null ``user_id`` with the reason marking
-       the actor (e.g. ``RETENTION``).
+    The item snapshot and its full ``ItemHistory``, which the FK CASCADE
+    wipes, are written to the immutable audit_log before the deletion.
 
-    before deleting, the ``before_purge`` interceptor hook runs so
-       modules can veto the irreversible path (e.g. posted document lines,
-       stock-take evidence); the item's full ``ItemHistory`` is captured into
-       the PURGE audit entry because the FK CASCADE wipes those rows.
+    ``user`` is ``None`` for system purges (archive retention): the entry then
+    has a null ``user_id`` and the reason marks the actor (``RETENTION``).
     """
     from app.config import settings
     from app.core.events import SystemEvent, TenantEventPayload, event_bus
@@ -319,10 +301,8 @@ async def purge_item(
     # Modules may veto the purge before anything is written or deleted.
     await interceptor_pipeline.run_before_item_purge(item_id, context)
 
-    # The row is about to stop existing and this entry is the only place its
-    # references survive, so the organization, the shelf, the category and
-    # the template it stood for are named here — a purge row that says
-    # `Location: 67d57628` outlives even the id's usefulness.
+    # This entry is the only place the row's references survive, so they are
+    # stored by name: an id alone would mean nothing later.
     snapshot = item_to_snapshot(item) | await _reference_names(
         db,
         {
@@ -372,10 +352,8 @@ async def _capture_item_history(
 ) -> list[dict[str, Any]]:
     """Serialise the item's full history before purge destroys it.
 
-       ``item_history.item_id`` has ``ondelete='CASCADE'``, so purging an item
-       silently wipes every movement/quantity/location change. Capturing the
-       rows here and attaching them to the PURGE audit entry keeps that evidence
-    readable in the immutable ``audit_log`` (variant 2 — no FK change).
+    ``item_history.item_id`` has ``ondelete='CASCADE'``; the PURGE entry of
+    the immutable ``audit_log`` keeps the rows readable.
     """
     from sqlalchemy import select
 
@@ -402,8 +380,8 @@ async def _capture_item_history(
     ]
 
 
-# Business profiles that start with permanent deletion locked — the org can
-# still switch the explicit setting on knowingly.
+# Business profiles that start with permanent deletion locked; the org can
+# still switch the setting on.
 _PURGE_LOCKED_PROFILES = frozenset({'equipment_wms', 'clean_core'})
 
 
@@ -412,10 +390,9 @@ def resolve_allow_permanent_delete(
 ) -> bool:
     """Effective ``allow_permanent_delete`` value for an organization.
 
-    The explicit ``settings['allow_permanent_delete']`` wins. When unset,
-    the product profile decides: home profiles keep the convenience, audited
-    business profiles start locked; legacy orgs without a profile keep the
-    historical behaviour (allowed).
+    The explicit setting wins. When unset, the product profile decides:
+    audited business profiles start locked; home profiles and orgs without a
+    profile are allowed.
     """
     if settings and 'allow_permanent_delete' in settings:
         return bool(settings['allow_permanent_delete'])
@@ -425,11 +402,10 @@ def resolve_allow_permanent_delete(
 async def _org_allows_permanent_delete(db: AsyncSession, organization_id: UUID) -> bool:
     """Load the org and resolve the purge flag.
 
-    ``active_profile_id`` is deferred on the model — select the two columns
-    explicitly. A plain ``db.get(... options=[undefer(...)])`` is not enough:
-    when the org is already in the identity map (as in the retention run)
-    the options are ignored and touching the attribute would lazy-load on an
-    async session.
+    The two columns are selected explicitly because ``active_profile_id`` is
+    deferred: for an org already in the identity map (the retention run),
+    ``db.get`` ignores ``undefer``, and touching the attribute would lazy-load
+    on an async session.
     """
     from sqlalchemy import select
 

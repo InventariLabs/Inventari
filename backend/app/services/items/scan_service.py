@@ -44,12 +44,8 @@ async def _resolve_short_code(
 ) -> tuple[LabelPool | None, str | None]:
     """Classify ``short_code`` as a label (locked for update) or a product code.
 
-    A code a label owns is that label. Any other code is the product's own —
-    a package barcode, a printed SKU, an internal code — because the scanner
-    accepts every shape a product may be named by, and a product added from
-    an unrecognized scan saves the code it was found by. A label-shaped code
-    with no label of that name is still no label here: it stays a product
-    code, as the scan that offered to add it had already answered.
+    A code a label owns is that label; any other, a label-shaped one included,
+    is the product's own: a package barcode, a printed SKU, an internal code.
     """
     code = normalize_product_code(short_code)
     if code is None:
@@ -75,15 +71,11 @@ async def _resolve_short_code(
 async def _validate_storage_location(
     db: AsyncSession, storage_id: UUID, org_id: UUID
 ) -> None:
-    """Raise ValueError when the storage location is missing or not in this org,
-    and refuse an archived one.
+    """Refuse a storage location that is missing, foreign or archived.
 
-    The archived gate is the manual create's own rule (it refuses with the
-    same translated message): an archived shelf is off every picker, and a
-    scan must not reopen it as a back door. The tenancy miss keeps this
-    endpoint's 400 rather than the manual path's 404 — the scan code in the
-    URL is already the secret being presented, so the response gains
-    nothing by playing coy about the location.
+    An archived shelf is off every picker, and a scan must not be a back door
+    to it, so it is refused as on the manual create. A location of another
+    organization is this endpoint's 400, not the manual path's 404.
     """
     location = (
         await db.scalars(
@@ -117,9 +109,9 @@ async def _settle_known_lot_async(
 ) -> tuple[UUID | None, date | None]:
     """The batch the goods name, if it is on record, and the date they get.
 
-    The rule every receipt follows: goods that state no date take the batch's,
-    and a date other than the batch's is a person's to settle. The answer is
-    written on the batch, which moves its other records with it.
+    As on every receipt: goods that state no date take the batch's, and a date
+    other than the batch's is a person's to settle. The answer is written on
+    the batch, which moves its other records with it.
     """
     if not data.lot_name:
         return None, stated
@@ -163,24 +155,16 @@ async def _find_existing_item_by_barcode(
     expiry_date_obj: date | None,
     lot_id: UUID | None,
 ) -> Item | None:
-    """The non-deleted item matching (code, location, expiry, batch) — if any.
+    """The non-deleted item matching (code, location, expiry, batch), if any.
 
-    Goods that name no batch do not land in a record of one.
+    Goods that name no batch do not land in a record of one. The code may be
+    on the record or, as after a scan, only on its catalogue row, so both are
+    asked.
 
-    The code a scan carries lives on the product's catalogue row while the
-    record stays bare (``_product_code`` owns that decision), so asking
-    ``Item.barcode`` alone missed the very record a rescan should bump and
-    minted a duplicate instead. Both carriers are asked, the same or_ the
-    typed search asks (_search_terms).
-
-    The order is the increment target, and it has three keys: the row
-    wearing the *scanned* code first, then the bare rows — the ones a scan
-    creates — and a row wearing some other code of the same product only
-    after both; ``created_at`` decides what is left, so repeated scans of
-    one code keep bumping one record instead of drifting with page order.
-    Asking "wears a code" instead of "wears this code" put a rescan of one
-    code onto a row wearing another, and an order with no tiebreaker moved
-    the target between rows from one request to the next.
+    The order picks the increment target: a row wearing the *scanned* code
+    first, then the bare rows a scan creates, then a row wearing another code
+    of the same product. ``created_at`` breaks ties, so repeated scans of one
+    code keep bumping one record.
     """
     return (
         await db.scalars(
@@ -217,11 +201,8 @@ async def _increment_existing_item(
     from app.services.analytics._common import org_today_async
     from app.services.uom_service import validate_quantity_precision_async
 
-    # Block inventory increments via barcode scan when the current
-    # period is closed — closed by the organization's own day, not the
-    # server's. Creating a new item (no existing row) is NOT
-    # blocked — see _create_new_item; only mutations to existing stock
-    # fall under the period lock.
+    # Blocked when the period is closed on the organization's own day, not the
+    # server's. Creating a new item is NOT blocked (see _create_new_item).
     if item.organization_id is not None:
         await check_period_not_closed(
             db,
@@ -229,15 +210,14 @@ async def _increment_existing_item(
             await org_today_async(db, item.organization_id),
         )
 
-    # The rescan is one more door that takes a number a person named, and
-    # the unit it lands in is the record's: the same gate as a new record.
+    # The same precision gate as a new record, in the record's own unit.
     if item.uom_id is not None:
         await validate_quantity_precision_async(
             db, item.uom_id, Decimal(str(data.quantity)), org_id
         )
 
-    # The bump is worked out from the record's number, so that number is
-    # read under the lock, not from the lookup that found the record.
+    # The bump is worked out from the record's number, so read it under the
+    # lock, not from the lookup that found the record.
     await lock_record_stock_async(db, item)
     old_qty = item.quantity
     await apply_quantity_change_async(
@@ -289,11 +269,9 @@ async def _create_new_item(
 ) -> Item:
     """Create a new item from the scan, through the door the form uses.
 
-    A scan is one more door into the same warehouse. It runs the create sequence
-    the form uses rather than a second copy of it, so a rule added to one door
-    is a rule the other has: the unit-vs-template confirmation reaches this side
-    at all. What stays here is what is genuinely scan-shaped: which label
-    the record is born wearing, and how its birth reads in the history.
+    A rule added to the create sequence therefore holds for the scan too, the
+    unit-vs-template confirmation included. Only the label the record is born
+    wearing and how its birth reads in the history are the scan's own.
     """
     from app.schemas.item import ItemCreate
     from app.services.items._create import create_item_async
@@ -391,13 +369,11 @@ async def assign_label_or_barcode(
             current_user,
         )
 
-    # Flush only — the router owns the transaction (get_async_db commits on
-    # endpoint success / rolls back on error). A service-level commit here
-    # would prevent the caller from rolling back on a later failure.
+    # Flush only: the caller owns the transaction, and a commit here would
+    # prevent it from rolling back on a later failure.
     await db.flush()
-    # `template` joins the eager-loaded set: the response serialises
-    # `min_quantity`, which reads it, and a lazy load there fails outside the
-    # greenlet.
+    # `template` too: the response's `min_quantity` reads it, and a lazy load
+    # while serialising fails outside the greenlet.
     await db.refresh(item, ['category', 'uom', 'template'])
 
     return item

@@ -1,27 +1,24 @@
 """Moving in from Grocy: its database file through the doors the form uses.
 
-Grocy writes no export of its own; :mod:`app.core.grocy_file` reads its
-SQLite file, and this module files what the file holds into the
-organization:
+:mod:`app.core.grocy_file` reads Grocy's SQLite file, and this module files
+what it holds into the organization:
 
 - every active location, product group and store becomes a location, a
   category and a supplier, reusing one of the same name;
-- every batch of stock becomes a record through ``create_item_async`` — the
-  door the form and the sheet import use — with its amount in the product's
-  stock unit, its best-before date, price, purchase date, shelf, store and
-  the opened mark;
+- every batch of stock becomes a record through ``create_item_async``, with
+  its amount in the product's stock unit, best-before date, price, purchase
+  date, shelf, store and opened mark;
 - how long each product keeps sealed, opened and frozen lands on its card;
 - a product without stock becomes a product of the catalogue only.
 
-Each product and each record keeps where it came from in
-``meta_data['import']`` (``{'source': 'grocy', 'id': <Grocy's id>}``): a
-second run of the same file adds nothing twice, and a module reading the
-same file — the shopping lists — finds the products by Grocy's id
-(:func:`imported_product_ids_async`).
+Each product and record keeps its origin in ``meta_data['import']``
+(``{'source': 'grocy', 'id': <Grocy's id>}``), so a second run of the file adds
+nothing twice, and a module reading the same file finds the products by
+Grocy's id (:func:`imported_product_ids_async`).
 
-What the file holds that has no place here is counted, never dropped in
-silence (:func:`left_behind`). Prices are read in the organization's
-currency: Grocy keeps its own in its configuration, not in the file.
+What has no place here is counted, not dropped in silence
+(:func:`left_behind`). Prices are read in the organization's currency: Grocy
+keeps its own in its configuration, not in the file.
 """
 
 from __future__ import annotations
@@ -146,11 +143,10 @@ def left_behind(
 ) -> list[dict[str, Any]]:
     """What the file holds that a move does not bring, by kind and count.
 
-    ``units_as_pieces`` names the units no unit here matched, which the
-    imported stock is counted in as pieces. ``taken`` names the kinds a
-    switched-on module brings (:mod:`app.core.move_contributors`);
-    ``failed`` the kinds whose module's part failed, listed as staying and
-    marked so.
+    ``units_as_pieces`` names the units nothing here matched, whose stock is
+    counted in pieces. ``taken`` names the kinds a switched-on module brings
+    (:mod:`app.core.move_contributors`); ``failed`` the kinds whose module's
+    part failed, listed as staying and marked so.
     """
     products = _active_products(grocy)
     counts: dict[str, int] = {
@@ -193,9 +189,9 @@ _SMALLEST_PRICE = Decimal(1).scaleb(-PRICE_SCALE)
 def _price_held(price: Decimal | None) -> Decimal | None:
     """A batch's price as a record keeps it, or ``None`` when it cannot.
 
-    A record keeps its unit price to six places, so Grocy's price per gram
-    (0.0035 for flour) moves in as it is. A price that rounds to nothing at
-    six places is left behind and counted, not written as zero.
+    A record's unit price has six places, so a price per gram (0.0035) moves in
+    as it is. One that rounds to nothing is left behind and counted, not
+    written as zero.
     """
     if price is None or price <= 0:
         return None
@@ -216,8 +212,8 @@ def _name_key(name: str) -> str:
 class GrocyPlan:
     """What a run of the file would found, and the units it cannot match.
 
-    Read before anything is written: the route weighs the founding against
-    the caller's permissions, and the step before the import shows it.
+    Read before anything is written: the route weighs it against the caller's
+    permissions, and the step before the import shows it.
     """
 
     new_locations: list[str]
@@ -228,12 +224,10 @@ class GrocyPlan:
     units_as_pieces: list[str]
     #: The units here that hold whole numbers only (a piece, a pack).
     whole_units: set[UUID] = field(default_factory=set)
-    #: A Grocy group's name (lower case) → the category here it is, when the
-    #: reader's screen matched it by the name it shows (see
-    #: :func:`plan_grocy_import_async`).
+    #: A Grocy group's name (lower case) → the category here that the reader's
+    #: screen matched it to (see :func:`plan_grocy_import_async`).
     category_matches: dict[str, UUID] = field(default_factory=dict)
-    #: The modules switched on for the organization; those that registered
-    #: for Grocy bring their part, and the kinds they take stop staying behind.
+    #: The organization's modules; those registered for Grocy bring their part.
     enabled_modules: list[str] = field(default_factory=list)
 
     @property
@@ -249,12 +243,10 @@ async def plan_grocy_import_async(
 ) -> GrocyPlan:
     """What the move would found, read before anything is written.
 
-    A category the platform seeded is stored under its English name and
-    shown under its code's translation, so "Nabiał" in a Polish Grocy is
-    the seeded "Dairy" only by the name the screen shows. The screen knows
-    those names; ``category_matches`` is what it matched (a Grocy group's
-    name → a category id), and an id that is not this organization's is
-    ignored.
+    A seeded category is stored under its English name and shown under its
+    code's translation, so only the screen knows that "Nabiał" is the seeded
+    "Dairy". ``category_matches`` is what it matched (a Grocy group's name → a
+    category id); an id that is not this organization's is ignored.
     """
     org_id = _org_of(user)
     locations = {
@@ -321,12 +313,9 @@ async def _match_units_async(
 ) -> tuple[dict[int, UUID], list[int], set[UUID]]:
     """Each Grocy unit's unit here, by its name or plural in any language.
 
-    Answers the matches, the Grocy units nothing matched, and the units here
-    that hold whole numbers only.
-
-    Grocy units are free words ("Piece", "Packung", "Tin"); a word the shared
-    resolver matches to no unit counts the stock in pieces, and is named in
-    the summary.
+    Returns the matches, the Grocy units nothing matched, and the units here
+    that hold whole numbers only. Grocy units are free words ("Packung",
+    "Tin"); an unmatched one counts its stock in pieces.
     """
     from app.core.uom_resolver import UomResolverAsync
     from app.services.uom_service import list_uoms_for_org_async
@@ -533,9 +522,9 @@ class _Run:
     ) -> tuple[UUID | None, bool]:
         """The product this Grocy product already is, and whether it existed.
 
-        One an earlier run stamped wins; else the one the form would match
-        — by the first barcode, then by name — which is stamped now. ``None``
-        when there is none, and the first batch mints it.
+        One an earlier run stamped wins; else the one the form would match, by
+        the first barcode, then by name, which is stamped now. ``None`` when
+        there is none, and the first batch mints it.
         """
         known = self.templates.get(str(product.id))
         if known is not None:
@@ -556,10 +545,9 @@ class _Run:
         template.meta_data = {**(template.meta_data or {}), **import_stamp(product.id)}
 
     async def catalogue_only_async(self, product: GrocyProduct, step: int) -> None:
-        """A product with no stock: a product of the catalogue, nothing on a shelf.
+        """A product with no stock: a product of the catalogue only.
 
-        One that is here already — stamped by an earlier run, or the product
-        the form would match — is left as it is, and counted as skipped.
+        One that is here already is left as it is and counted as skipped.
         """
         if str(product.id) in self.templates:
             self.skipped += 1
@@ -639,9 +627,8 @@ class _Run:
     ) -> T | None:
         """Run one step in a savepoint; a refused step is reported, not fatal.
 
-        ``None`` when the step was refused: its writes are rolled back, and
-        a product it minted is forgotten, so the next batch of the same
-        product mints it again rather than naming a row that is gone.
+        ``None`` when the step was refused: its writes are rolled back, and a
+        product it minted is forgotten, so the next batch mints it again.
         """
         known = dict(self.templates)
         try:
@@ -660,9 +647,9 @@ class _Run:
     ) -> tuple[Decimal, Decimal]:
         """The whole units of a batch, and the fraction an opened one has left.
 
-        A unit that holds whole numbers only (a piece) cannot hold 2.5; Grocy
-        writes that for two sealed pieces and half of an opened one, so the
-        half comes across the way an opened package is kept here.
+        Grocy writes 2.5 for two sealed pieces and half of an opened one, but a
+        piece here holds whole numbers only: the half is kept as an opened
+        package.
         """
         if self._unit_of(product) not in self.plan.whole_units:
             return amount, Decimal(0)
@@ -701,19 +688,18 @@ class _Run:
         template_id: UUID | None,
         part: Decimal,
     ) -> None:
-        """What is left of an opened piece: one piece, opened, used down to *part*.
+        """What is left of an opened piece: one piece, used down to *part*.
 
-        The same door the "opened" action uses, so the fraction is held the
-        way any opened package is — and the part already used is a use, as
-        it was in Grocy. The opening keeps Grocy's date.
+        The same door as the "opened" action, so the part already used is
+        posted as a use. The opening keeps Grocy's date.
         """
         from ._open_package import use_partially_async
 
         piece = await self._record_async(
             product, entry, template_id, Decimal(1), mark_opened=False
         )
-        # Grocy already moved the entry's best-before when it was opened, and
-        # the record carries that date: no use-by is proposed on top of it.
+        # Grocy moved the best-before when the entry was opened, and the record
+        # carries that date, so no use-by is proposed on top of it.
         opened = await use_partially_async(
             self.db, piece, self.user, left=part, use_by=None, set_use_by=True
         )
@@ -767,7 +753,7 @@ class _Run:
     async def _adopt_async(self, template_id: UUID, product: GrocyProduct) -> None:
         """The product the first batch minted takes Grocy's id and description."""
         template = await self.db.get(ProductTemplate, template_id)
-        # A product of the shared catalogue the batch matched is not this
+        # A shared catalogue product the batch matched is not this
         # organization's to stamp.
         if template is None or template.organization_id != self.org_id:
             return
@@ -815,19 +801,19 @@ async def import_grocy_file_async(
     category_matches: dict[str, UUID] | None = None,
     filename: str = 'grocy.db',
 ) -> dict[str, Any]:
-    """File the Grocy database into the organization; the summary of what it did.
+    """File the Grocy database into the organization and return a summary.
 
-    Nothing here commits: the request commits a short file with its answer,
-    the background job each batch (``on_batch``, told how many steps are
-    done — a product without stock or a batch of stock is one step).
+    Nothing here commits: the request commits a short file with its answer, the
+    background job each batch. ``on_batch`` is told how many steps are done; a
+    product without stock or a batch of stock is one step.
     """
     from app.core.period_guard import check_period_not_closed
     from app.services.analytics._common import org_today_async
 
     org_id = _org_of(user)
     today = await org_today_async(db, org_id)
-    # The move adds stock: a closed period refuses it before anything is
-    # written, on the organization's day.
+    # The move adds stock, so a period closed on the organization's day refuses
+    # it before anything is written.
     await check_period_not_closed(db, org_id, today)
 
     with import_run(filename, 'add') as tally:

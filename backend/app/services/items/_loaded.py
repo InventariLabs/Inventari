@@ -21,12 +21,10 @@ _EAGER = frozenset({'category', 'uom', 'template', 'storage_location'})
 async def settle_category(db: AsyncSession, item: Item) -> None:
     """Make ``item.category`` the category ``item.category_id`` names.
 
-    Read again, as it always was. Inside a posting, a record whose
-    relationships were all loaded with it and whose category still agrees
-    with its ``category_id`` is settled already, and reading it again cost a
-    statement per write, which a document of two hundred lines paid two
-    hundred times. A response that reads further into the record (a product
-    card's weight unit) needs the read, so only the posting skips it.
+    Inside a posting, a record whose relationships are all loaded and whose
+    category already agrees is not read again: that would cost a statement per
+    line. Elsewhere it is, since a response may read further into the record
+    (a product card's weight unit).
     """
     if current_batch(db) is not None:
         state = inspect(item)
@@ -45,14 +43,11 @@ async def read_back_a_new_record(
     category: Any,
     template: Any,
 ) -> None:
-    """Make a record just written ready to be read: its relationships loaded.
+    """Load the relationships of a record just written, ready to be read.
 
-    Read back from the database, as a request creating one record does. A
-    posting opening a record per line has the rows its relationships would
-    load in hand already, and reading the record back to fetch them again was
-    three statements a line; it gives them to the record instead. The columns
-    carry Python-side defaults only, so nothing else in the record was waiting
-    for the database.
+    A posting opening a record per line already has those rows, so it hands
+    them over instead of paying three statements a line. The columns carry
+    Python-side defaults only, so nothing else waits for the database.
     """
     if current_batch(db) is None:
         await db.refresh(item)
@@ -72,9 +67,8 @@ async def load_weight_unit(db: AsyncSession, item: Item) -> None:
     """Load the unit the product's weight is in, which a record's weight reads.
 
     A product this request minted or gave another weight unit does not have it
-    loaded, and reading the record back leaves a product the session already
-    holds as it is. Nothing else is sure to load it: a record with no quantity
-    posts no stock, and the response cannot load it while being serialised.
+    loaded, refreshing the record does not reload the product, and the
+    response cannot load it while being serialised.
     """
     card = item.template
     if (
@@ -88,9 +82,8 @@ async def load_weight_unit(db: AsyncSession, item: Item) -> None:
 async def give_the_card_and_category(db: AsyncSession, record: Item) -> None:
     """Load a record's product and category by identity, as its loaders would.
 
-    For a record read with those two relationships left unloaded: a posting
-    has the product in hand already, and a statement per record is what it is
-    built not to send.
+    For a record read with the two left unloaded: a posting has the product in
+    the session already and must not send a statement per record.
     """
     set_committed_value(
         record,

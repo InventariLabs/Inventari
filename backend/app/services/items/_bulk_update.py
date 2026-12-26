@@ -1,8 +1,4 @@
-"""Bulk item update — multi-item field updates with per-row savepoints.
-
-Extracted from bulk_service.py to keep the aggregator under the 400-LOC
-module guideline.
-"""
+"""Bulk item update: multi-item field updates with per-row savepoints."""
 
 from decimal import Decimal
 from typing import Any
@@ -68,16 +64,10 @@ async def _ensure_referenced_ids_are_own(
 ) -> None:
     """Refuse ids in the payload that belong to another organization.
 
-    The batch reaches the same ``setattr`` as the single update, so it needs
-    the same guards: a re-categorisation must not point at another
-    organization's category, a relocation must not park fifty records on
-    another organization's shelf — where the list and the detail fetch,
-    both scoped by the locations the caller owns, would hand them over —
-    and a unit change must not read another organization's unit definition.
-
-    Checked once before the per-item savepoint loop: each id is one value for
-    the whole batch, so either it suits every record or the request is
-    incoherent, and callers expect all-or-nothing semantics.
+    The batch needs the single update's guards on the category, the shelf
+    (records parked on another organization's would be handed over to it) and
+    the units. Checked once before the per-item loop: each id is one value for
+    the whole batch, and callers expect all-or-nothing.
     """
     if org_id is None:
         return
@@ -109,15 +99,10 @@ async def _ensure_barcode_names_one_record_async(
 ) -> None:
     """The single edit's barcode rule, stated for a whole batch.
 
-    ``ItemUpdate`` carries ``barcode``, so the batch reached the same
-    ``setattr`` as the single edit — and the unique index behind it — with
-    no check of its own: a taken code answered a raw 500 where the very
-    same collision on the edit path was a clean refusal. One code names one
-    record, and a batch of more than one record asking for one code is
-    self-contradictory whatever the database holds, so it is refused
-    before anything is written. A batch of one is the single edit's own
-    shape and runs the single edit's own check, so the two doors speak one
-    sentence.
+    One code names one record, so a batch of several asking for one code is
+    refused before anything is written, whatever the database holds. A batch
+    of one runs the single edit's own check, and gets its refusal rather than
+    a 500 from the unique index.
     """
     barcode = update_dict.get('barcode')
     if not barcode or not items:
@@ -142,12 +127,7 @@ async def _ensure_serial_names_one_record_async(
 ) -> None:
     """The single edit's serial rule, stated for a whole batch.
 
-    A serial number names one live record, so a batch of more than one
-    record asking for one serial is self-contradictory whatever the
-    database holds, and is refused before anything is written. A batch of
-    one is the single edit's own shape and runs the single edit's own
-    check, so a taken serial answers with the same refusal on both doors
-    instead of reaching the unique index as a raw 500.
+    Works as :func:`_ensure_barcode_names_one_record_async` does for a code.
     """
     serial = update_dict.get('serial_number')
     if not serial or not serial.strip() or not items:
@@ -170,26 +150,17 @@ async def _lock_the_batch_stock_async(
 ) -> None:
     """Lock every group this batch writes, in one call, before the loop.
 
-    The batch reaches the same writes as fifty single edits: a number per
-    record and its movement, and the shelf a relocated record leaves and
-    joins. Each record took its group when the loop got to it, so two
-    batches crossing the same shelves each held what the other wanted and
-    the database aborted one of them. The groups are collected first — the
-    shelf every record stands on when its number moves, and the shelves
-    each relocated record leaves and the one the batch joins — and locked
-    in a single call: ``lock_stock_async`` orders them, so the batch queues
-    with every other multi-group writer instead of closing a circle with it.
+    The groups are the shelf every record stands on when its number moves, and
+    the shelves each relocated record leaves and joins. ``lock_stock_async``
+    orders them, so batches crossing the same shelves queue instead of
+    deadlocking.
 
-    Each record's number, grain and shelf are then read again under the
-    lock. The records were read into the session before it, and another
-    transaction's committed write is invisible to that snapshot: a delta
-    measured from it is the number the batch saw before it waited, and a
-    holding carried off it is the shelf the record has already left.
-    Without the read again, two batches of one selection both posted the
-    difference from the same old number — or carried the same holding off
-    one shelf twice — and the record and the ledger parted. The read is per
-    record, in ``id`` order, so batches meet on the records that have no
-    card — no group, no anchor to queue on — in the same order too.
+    Each record's number, grain and shelf are then read again under the lock:
+    the values read before the wait may be stale, and two batches of one
+    selection would both post the difference from the same old number, or carry
+    the same holding off one shelf twice. The read goes in ``id`` order, so
+    batches also meet in one order on records that have no card and so no
+    group to queue on.
     """
     quantity_changed = 'quantity' in update_dict
     location_changed = 'storage_location_id' in update_dict
@@ -225,16 +196,12 @@ async def bulk_update_items(
     update_dict = keyed_by_column(bulk_data.update_data.model_dump(exclude_unset=True))
     if 'metadata' in update_dict:
         update_dict['meta_data'] = update_dict.pop('metadata')
-    # The confirmation has no column to land in. It is spent on the unit
-    # guard below, as the single edit spends it; the batch does not set it on
-    # the record, where ``hasattr`` would drop it, so the batch takes a unit on
-    # the same confirmation as the single edit. The flag is read here from a
-    # copy, so each record keeps it for its own opening steps.
+    # The confirmation has no column to land in; the unit guard below spends
+    # it. Read from a copy, so each record keeps it for its own opening steps.
     confirmed_unit = _take_unit_confirmation(dict(update_dict))
-    # The quantity the caller typed, before the schema cuts it to the store's
-    # three places. The unit's precision gate measures this number, as the
-    # single edit's does, so 2.5 entered against a counted unit is refused
-    # rather than written as the rounded value.
+    # The quantity as typed, before the schema cuts it to the store's three
+    # places: the unit's precision gate measures this number, so 2.5 of a
+    # counted unit is refused rather than rounded.
     quantity_as_named = bulk_data.update_data.quantity_as_named
 
     if not update_dict:
@@ -242,10 +209,7 @@ async def bulk_update_items(
 
     await _ensure_referenced_ids_are_own(db, update_dict, user.organization_id)
 
-    # The same barcode and serial rules the single edit runs, once for the
-    # whole batch: one code names one record, so a batch of many asking for
-    # one code is refused as incoherent before the loop — the same
-    # fail-fast place the category, location and unit gates take.
+    # Before the loop, as for the ids above.
     await _ensure_barcode_names_one_record_async(
         db, update_dict, items, user.organization_id
     )
@@ -253,19 +217,10 @@ async def bulk_update_items(
         db, update_dict, items, user.organization_id
     )
 
-    # The rules the single update enforces before it touches anything: a
-    # record holding stock does not get its unit swapped (the number on the
-    # shelf did not change, so the label under it must not either), a
-    # quantity has to fit the precision its unit allows, and a currency has
-    # to be the organization's. The batch reached the same ``setattr`` past
-    # all three, so the same edit was refused one at a time and accepted
-    # fifty at a time.
-    #
-    # Before the loop, like the category check and the period gate above:
-    # the payload is one value for the whole batch, so either it suits every
-    # record or the request is incoherent — and nothing in the loop catches,
-    # so a refusal halfway would answer 400 for one row after committing the
-    # rows before it.
+    # The single update's rules: no unit swap on a record holding stock, a
+    # quantity that fits its unit's precision, the organization's currency.
+    # Before the loop, because the payload is one value for the whole batch
+    # and callers expect all-or-nothing.
     for item in items:
         await _validate_quantity_and_currency(
             db,
@@ -279,11 +234,8 @@ async def bulk_update_items(
     quantity_changed = 'quantity' in update_dict
     location_changed = 'storage_location_id' in update_dict
 
-    # When the bulk update touches quantity or location, block the
-    # whole batch if the current period is closed — closed is decided on
-    # the organization's day, not the server's. The check runs once
-    # before the per-item savepoint loop — fail-fast beats partial
-    # rejection because callers expect all-or-nothing semantics.
+    # A closed period, decided on the organization's day and not the server's,
+    # blocks the whole batch.
     if (quantity_changed or location_changed) and items:
         from app.core.period_guard import check_period_not_closed
         from app.services.analytics._common import org_today_async
@@ -298,8 +250,7 @@ async def bulk_update_items(
     context = _build_context(db, user)
     updated_count = 0
     for item in items:
-        # Wrap each item in a savepoint so a single bad row rolls back
-        # only itself instead of poisoning the whole batch.
+        # A savepoint, so a bad row takes back only its own writes.
         async with db.begin_nested():
             await _update_one_async(
                 db,
@@ -312,9 +263,8 @@ async def bulk_update_items(
             updated_count += 1
 
     await db.flush()
-    # log_action_async invalidates the analytics read-models per entry, but a
-    # batch that matched nothing writes none of them — and the quantity path
-    # below it can still have moved stock. Cheap and unconditional.
+    # Unconditional: log_action_async invalidates the analytics read-models
+    # per entry, but a batch may move stock without writing one.
     if user.organization_id is not None:
         await cache_invalidate_org_queries(user.organization_id)
     return updated_count
@@ -331,17 +281,13 @@ async def _update_one_async(
 ) -> None:
     """One record of the batch, taken through the single edit's own steps.
 
-    The opening steps — the before hooks, the metadata, the custom fields and
-    the unit and currency rules — run through ``_prepare_update_async``,
-    which the single edit calls too, so both doors answer the same request
-    the same way. *quantity_as_named* is the number the caller typed, before
-    the schema rounded it to the store's places, so the precision gate
-    measures what was asked for. The batch does not ``setattr`` every field
-    ``hasattr`` lets through: four fields of the schema are not the record's
-    columns: the low-stock threshold (a read-only property), the unit weight,
-    and a freeze date. The single edit routes each of them by name, and the
-    batch calls the same helpers. They take the fields they route off *data*,
-    which is this record's own copy of the payload.
+    ``_prepare_update_async`` runs the opening steps (the before hooks, the
+    metadata, the custom fields, the unit and currency rules) for both doors.
+    *quantity_as_named* is the number the caller typed, before the schema
+    rounded it, for the precision gate. Schema fields that are not the
+    record's columns (the low-stock threshold, the unit weight, a freeze date)
+    are routed by the single edit's helpers, which take them off *data*, this
+    record's own copy of the payload.
     """
     version_read = item.version
     dates_before = {
@@ -364,11 +310,9 @@ async def _update_one_async(
         target = await db.get(StorageLocation, item.storage_location_id)
         if target is not None and target.usage == LocationUsage.INTERNAL:
             clear_emptied_from(item)
-    # The stock follows the record to its new shelf — the same call the
-    # single move and the single edit make, so fifty records moved at once
-    # are the same operation as fifty moved one by one. It sits outside the
-    # ``elif`` of the quantity change below, so a batch that changes both takes
-    # the stock off the old shelf as well.
+    # The stock follows the record to its new shelf. Apart from the quantity
+    # change below, so a batch that changes both takes the stock off the old
+    # shelf as well.
     if 'storage_location_id' in data:
         await carry_record_stock_async(
             db,
@@ -395,9 +339,8 @@ async def _update_one_async(
             internal=True,
             move_reference_type=StockMoveReferenceType.CORRECTION,
         )
-    # Ownership follows the namespaces the record actually carries, as the
-    # single edit resolves it, so a module namespace added through the batch
-    # is reflected on the record rather than frozen at its creation answer.
+    # Ownership follows the namespaces the record carries now, so one added
+    # through the batch is reflected.
     item.module_name = resolve_module_owner(item.meta_data)
     if confirmed_unit:
         await log_unit_chosen_over_template_async(
@@ -435,19 +378,12 @@ async def _trace_async(
     """The record's history and the organization journal, naming what moved.
 
     Both are built from what the record, its card and its dates took, not from
-    the payload: a batch that posts a name the record already has writes no
-    row for it, and a field the record cannot take is not named as taken.
-    Nothing is written when that is nothing — the single edit skips its
-    journal row the same way.
+    the payload: a name the record already has writes no row, and a field it
+    cannot take is not named. The caller skips this when nothing moved.
     """
-    # The history keeps a record column in its own value, as the single
-    # edit's does; what the record keeps elsewhere — the card's threshold, a
-    # date in ``meta_data`` — has left *data* and reads as the change says.
-    # Named as the single edit names them, on both sides of every pair: a
-    # batch wrote the ids alone, so `Location: 405d91ba → 134990cc` was the
-    # same symptom this naming was introduced to cure, on the same fields,
-    # reached by the other button — and the card the batch writes for read
-    # it too, not only the journal.
+    # A record column keeps its own value; what the record keeps elsewhere
+    # (the card's threshold, a date in ``meta_data``) has left *data* and reads
+    # as the change says. Ids are named on both sides, as the single edit does.
     old = {f: old_values[f] if f in data else was for f, (was, _) in changed.items()}
     new = {f: data[f] if f in data else now for f, (_, now) in changed.items()}
     before_names = await _reference_names(
@@ -470,10 +406,7 @@ async def _trace_async(
         },
         user_id=user.id,
     )
-    # And the organization journal. A batch leaves the same trace as fifty
-    # single edits: the journal is not supposed to depend on which button was
-    # pressed. The `bulk` flag is what tells the reader it
-    # was one batch.
+    # The `bulk` flag tells the reader it was one batch.
     if user.organization_id is None:
         return
     await log_action_async(
@@ -485,9 +418,8 @@ async def _trace_async(
         target_id=item.id,
         snapshot={
             'name': item.name,
-            # The audited values are the change pairs, not the record's raw
-            # columns: a Decimal is not JSON, and the pair has already been
-            # read for the log. The names ride the same sides the history got.
+            # The change pairs, not the record's raw columns: a Decimal is not
+            # JSON, and the pair has already been read for the log.
             'before': {f: was for f, (was, _) in changed.items()} | before_names,
             'after': {f: now for f, (_, now) in changed.items()} | after_names,
         },
@@ -495,14 +427,14 @@ async def _trace_async(
     )
 
 
-# The pair this module's journal keys come from: this writer builds both
-# sides of its snapshot from the update payload, so every key it can write is
-# a field the schema and the model share. The snapshot-key exporter reads
-# this declaration (backend/scripts/export_audit_snapshot_keys.py); a writer
-# of the same shape declares its own pair beside its own loop.
+# This writer builds both sides of its snapshot from the update payload, so
+# every key it can write is a field the schema and the model share. The
+# snapshot-key exporter reads this declaration
+# (backend/scripts/export_audit_snapshot_keys.py); a writer of the same shape
+# declares its own pair beside its own loop.
 AUDIT_PAYLOAD_SCHEMA = ('ItemUpdate', 'Item')
 
-# The payload fields the record keeps in ``meta_data``, which the journal
-# names by the word the API reads them by. The card's fields a batch names
-# (``min_quantity``, ``weight_value``) are declared by the card's own writer.
+# The payload fields the record keeps in ``meta_data``, by the word the API
+# reads them by. The card's fields a batch names (``min_quantity``,
+# ``weight_value``) are declared by the card's own writer.
 _AUDITED_LEGACY_DATES = ('freeze_date',)
