@@ -1098,8 +1098,13 @@ function useLineEntry(args: {
   const latestLines = useRef(lines);
   latestLines.current = lines;
   const addProduct = useCallback(
-    (product: ProductSearchResult, lot?: ScannedLot) => {
-      const result = withScannedProduct(latestLines.current, product, lot);
+    (product: ProductSearchResult, lot?: ScannedLot, oneMore?: boolean) => {
+      const result = withScannedProduct(
+        latestLines.current,
+        product,
+        lot,
+        oneMore,
+      );
       latestLines.current = result.lines;
       setLines(result.lines);
       setFocusLineKey(result.focusKey);

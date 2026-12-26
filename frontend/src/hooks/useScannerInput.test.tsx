@@ -215,6 +215,26 @@ describe("useScannerInput", () => {
     expect(onScan).not.toHaveBeenCalled();
   });
 
+  it.each(["ctrlKey", "metaKey"] as const)(
+    "leaves an Enter pressed with %s to the screen's shortcut",
+    (modifier) => {
+      const onScan = vi.fn();
+      renderHook(() => useScannerInput(onScan));
+
+      burst("23456");
+      const enter = new KeyboardEvent("keydown", {
+        key: "Enter",
+        [modifier]: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.body.dispatchEvent(enter);
+
+      expect(onScan).not.toHaveBeenCalled();
+      expect(enter.defaultPrevented).toBe(false);
+    },
+  );
+
   it("emits nothing for a burst while a plain text field has focus", () => {
     const onScan = vi.fn();
     const field = document.createElement("input");

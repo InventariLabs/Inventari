@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Input, type InputProps } from "@/components/ui/Input";
 import {
@@ -50,8 +50,9 @@ export interface QuantityInputProps extends Omit<
    * string, and the caller that answered `onChange` with
    * `Number("") === 0` rewrote the field to "0" mid-typing, destroying the
    * dot the reader was still holding. While this prop is given
-   * the field keeps the typed text itself and shows `value` again on blur,
-   * so `onChange` is not called. The two props are mutually exclusive.
+   * the field keeps the typed text itself and shows `value` again on blur —
+   * or sooner, when the value moves while the text only repeats it — so
+   * `onChange` is not called. The two props are mutually exclusive.
    */
   onQuantityChange?: (quantity: number | null) => void;
 }
@@ -100,6 +101,21 @@ export function QuantityInput({
   const [draft, setDraft] = useState<string | null>(null);
   const ownsTyping = onQuantityChange !== undefined;
   const displayed = ownsTyping ? (draft ?? value) : value;
+
+  // A value moved from outside while the text only repeated the old one (a
+  // reader's code counting one more onto the focused line) is shown at once.
+  const lastValue = useRef(value);
+  useEffect(() => {
+    const before = Number(lastValue.current);
+    lastValue.current = value;
+    setDraft((text) =>
+      text !== null &&
+      Number(value) !== before &&
+      parseDraftedQuantity(text) === before
+        ? null
+        : text,
+    );
+  }, [value]);
 
   const valueError = useMemo(
     () => quantityStepMessage(displayed, precision, t, allowOpenRemainder),

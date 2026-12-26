@@ -449,4 +449,26 @@ describe("QuantityInput (committed values through onQuantityChange)", () => {
     expect(screen.queryByText(/whole numbers only/i)).not.toBeInTheDocument();
     expect(getInput()).toHaveValue(2);
   });
+
+  it("shows a value counted up from outside, but not over text still being typed", () => {
+    const field = (value: number) => (
+      <QuantityInput
+        uomId="uom-1"
+        value={value}
+        onQuantityChange={() => {}}
+        label="Qty"
+      />
+    );
+    const { rerender } = render(field(1));
+
+    // The text repeats the value: what a reader's code leaves behind.
+    fireEvent.change(getInput(), { target: { value: "1.0" } });
+    rerender(field(2));
+    expect(getInput()).toHaveValue(2);
+
+    // Text of the person's own, which the value has not caught up with.
+    fireEvent.change(getInput(), { target: { value: "" } });
+    rerender(field(3));
+    expect(getInput()).toHaveValue(null);
+  });
 });

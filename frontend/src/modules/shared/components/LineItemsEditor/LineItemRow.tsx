@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
+import { SCANNER_KEEP_ATTRIBUTE } from "@/module-sdk";
 import { formatDate } from "@/utils/formatters";
 import { OnHandNote } from "@/modules/shared/components/OnHandNote";
 import { LineItemSearchDropdown } from "./LineItemSearchDropdown";
@@ -344,6 +345,7 @@ export const LineItemRow = memo(function LineItemRow({
 
   return (
     <div
+      {...(features.hearsScanner && { [SCANNER_KEEP_ATTRIBUTE]: "" })}
       className={cn(
         "rounded-xl border border-border bg-surface p-3 sm:p-4 xl:rounded-none xl:border-x-0 xl:border-b-0 xl:border-t-0 xl:bg-transparent xl:px-4 xl:py-3 transition-all",
         picker.isFocused &&

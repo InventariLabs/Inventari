@@ -303,6 +303,10 @@ under each release's tag:
 
 ### Fixed
 
+- On a computer, a barcode reader on **Receive goods**, **Issue goods** and
+  **Move goods** adds a product or counts one more wherever the cursor is.
+  Before, a code read into a quantity became part of the number. A quantity
+  too large to store is now refused with the line named, not a server error.
 - A line of a shopping list ticked by mistake and unticked again returns to its
   place instead of moving to another one, also after a reload. The API reads
   the lines in the same order, most urgent first and then oldest first, and a

@@ -166,3 +166,15 @@ export function hasListboxOpen(): boolean {
 export function hasAlertDialogOpen(): boolean {
   return document.querySelector('[role="alertdialog"]') !== null;
 }
+
+/**
+ * Whether anything modal stands over the page: a question, a sheet or a
+ * dialog. What the page hears from the whole document, such as a barcode
+ * reader, is not meant for it meanwhile.
+ */
+export function hasModalLayerOpen(): boolean {
+  return (
+    hasAlertDialogOpen() ||
+    document.querySelector('[aria-modal="true"]') !== null
+  );
+}

@@ -35,7 +35,11 @@ interface Props {
   /** Rows whose typed values the server refused, by row key. */
   refusals: ReadonlyMap<string, RowRefusal>;
   scanRef: RefObject<HTMLInputElement>;
-  onSelectProduct: (product: ProductSearchResult, lot?: ScannedLot) => void;
+  onSelectProduct: (
+    product: ProductSearchResult,
+    lot?: ScannedLot,
+    oneMore?: boolean,
+  ) => void;
   onFocusHandled: () => void;
   onUpdate: (key: string, patch: RowPatch) => void;
   onRemove: (key: string) => void;
@@ -89,6 +93,7 @@ export function ReceiveLinesCard({
           disabled={!canWrite}
           onSelect={selectProduct}
           onCarton={keepCarton}
+          hearsScanner
         />
         <Button
           type="button"

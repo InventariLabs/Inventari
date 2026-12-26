@@ -412,6 +412,7 @@ apart.
 | `DOCUMENT_LINES_QUANTITY_NOT_POSITIVE` | Lines {lines} have a quantity of zero or less. Correct them before confirming. |
 | `DOCUMENT_LINE_NEEDS_IDENTITY` | The document line must name a record, a product or a name. |
 | `DOCUMENT_LINE_NOT_FOUND` | Document line not found |
+| `DOCUMENT_LINE_QUANTITY_ABOVE_CEILING` | The quantity of {product} is past what can be stored — the largest value is {ceiling} |
 | `DOCUMENT_NOT_FOUND` | Document not found |
 | `DOCUMENT_ORIGINAL_LINE_MISSING` | Line {line} does not exist in document {number} |
 | `DOCUMENT_PARTIAL_NEEDS_DISCREPANCY_CODE` | A partial execution needs a discrepancy code. |

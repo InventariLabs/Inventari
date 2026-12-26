@@ -248,11 +248,16 @@ function rowForLot(
  * seen opens a row holding one unit. A code that names a lot or a date fills
  * them into the product's row; goods of another lot than every row holds are
  * a further lot, on a row of their own.
+ *
+ * `oneMore` is a code a reader took off one more unit: it raises the count of
+ * a row that has no order. An ordered row starts at what was ordered, so a
+ * scan there only selects it.
  */
 export function withScannedProduct(
   lines: ReceiveDraftLine[],
   product: ProductSearchResult,
   lot?: ScannedLot,
+  oneMore = false,
 ): { lines: ReceiveDraftLine[]; focusKey: string; added: boolean } {
   const rows = lines.filter((line) => isRowOf(line, product));
   const read = lot && (lot.batchNumber || lot.expiryDate) ? lot : undefined;
@@ -272,9 +277,10 @@ export function withScannedProduct(
   const held = read ? rowForLot(rows, read) : rows[0];
   const split = held ? null : withAnotherLot(lines, rows[rows.length - 1].key);
   const key = held?.key ?? split!.focusKey!;
+  const tallied = oneMore ? countedOneMore(lines, held, lot) : lines;
   return {
     lines: lot
-      ? (split?.lines ?? lines).map((line) =>
+      ? (split?.lines ?? tallied).map((line) =>
           line.key === key
             ? {
                 ...line,
@@ -289,10 +295,28 @@ export function withScannedProduct(
               }
             : line,
         )
-      : lines,
+      : tallied,
     focusKey: key,
     added: Boolean(split),
   };
+}
+
+/**
+ * The rows with one unit more on `row`. An ordered row and a carton's code
+ * add none, and a count that is no number stays as it is.
+ */
+function countedOneMore(
+  lines: ReceiveDraftLine[],
+  row: ReceiveDraftLine | undefined,
+  lot: ScannedLot | undefined,
+): ReceiveDraftLine[] {
+  if (row?.ordered !== null || lot?.countUnknown) return lines;
+  return lines.map((line) => {
+    const counted = typedAmount(line.quantity);
+    return line.key === row.key && Number.isFinite(counted)
+      ? { ...line, quantity: decimalForInput(counted + 1, 3) }
+      : line;
+  });
 }
 
 /**

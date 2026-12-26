@@ -105,6 +105,8 @@ interface DocumentLinesEditorProps {
    * typed name the search does not find is offered as a new product.
    */
   onCreateProduct?: (lineKey: string, name: string) => void;
+  /** The screen listens to a hardware scanner: see LineItemsEditorFeatures. */
+  hearsScanner?: boolean;
 }
 
 const NULLABLE_FIELDS = [
@@ -292,6 +294,7 @@ export function DocumentLinesEditor({
   renderLineExtra,
   onPriceHintResult,
   onCreateProduct,
+  hearsScanner,
 }: DocumentLinesEditorProps) {
   const { t, i18n } = useTranslation(["warehouse", "scan"]);
   const hasTorch = useTorchAvailable();
@@ -539,6 +542,7 @@ export function DocumentLinesEditor({
         valueFields: showValueFields,
         taxField: showTaxField,
         totals: showValueFields,
+        hearsScanner,
       }}
       labels={labels}
       search={{
