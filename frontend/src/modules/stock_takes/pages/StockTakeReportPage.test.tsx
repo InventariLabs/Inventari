@@ -223,7 +223,7 @@ describe("StockTakeReportPage", () => {
     // Another place than the one counted stays, in the same run as the rest.
     expect(
       within(list).getByText(
-        `A-1-01 · expires ${formatDate(expiry)} · Damaged`,
+        `expected 4 · A-1-01 · expires ${formatDate(expiry)} · Damaged`,
       ),
     ).toBeInTheDocument();
     // The counted place is named once, over the list.
@@ -249,7 +249,9 @@ describe("StockTakeReportPage", () => {
     renderPage();
 
     const list = await screen.findByTestId("report-phone-list");
-    expect(within(list).getByText(/^Drawer › Tray( ·|$)/)).toBeInTheDocument();
+    expect(
+      within(list).getByText(/^expected \d+ · Drawer › Tray( ·|$)/),
+    ).toBeInTheDocument();
     expect(within(list).queryByText(/Kitchen/)).not.toBeInTheDocument();
   });
 

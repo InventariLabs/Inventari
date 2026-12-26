@@ -173,7 +173,11 @@ function placeWithin(
   return names.slice(counted + 1).join(LOCATION_PATH_SEPARATOR) || null;
 }
 
-/** The same line on a phone: what was counted, over what was expected. */
+/**
+ * The same line on a phone: what was counted beside the name, what was expected
+ * first in the grey text under it. An amount in a column of its own would leave
+ * that text too narrow for six lines to fit a screen.
+ */
 export function ReportLineRow({
   item,
   marks,
@@ -189,6 +193,7 @@ export function ReportLineRow({
   // One run of words: a line each for the place, the marks and the reason
   // makes the row too tall for six of them to fit a screen.
   const quiet = [
+    t("item.expectedAmount", { amount: amount(item.system_quantity) }),
     placeWithin(item.shelf_location, countedPlace),
     ...marks,
     explanationOf(item, reason),
@@ -198,17 +203,18 @@ export function ReportLineRow({
   return (
     <PhoneListRow
       title={item.item_name}
-      badges={<ReportLineBadges item={item} />}
-      value={amount(item.counted_quantity)}
-      subValue={t("item.expectedAmount", {
-        amount: amount(item.system_quantity),
-      })}
+      badges={
+        <>
+          <ReportLineBadges item={item} />
+          <span className="ml-auto text-base font-medium leading-snug tabular-nums text-on">
+            {amount(item.counted_quantity)}
+          </span>
+        </>
+      }
     >
-      {quiet && (
-        <p className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-tight text-on-muted">
-          {quiet}
-        </p>
-      )}
+      <p className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-tight text-on-muted">
+        {quiet}
+      </p>
       <ReportLineChecks item={item} />
     </PhoneListRow>
   );

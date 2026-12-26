@@ -285,13 +285,23 @@ export default function StockTakeReportPage() {
   return (
     <div className="space-y-2 md:space-y-6">
       <StaleRecordNotice error={error} onRetry={refetch} />
-      {/* A phone keeps only the place and the figures over the rows, so that
-          six of them fit; when and what came of it follow the list. */}
-      <div className={facts}>
-        {place}
-        {!isPhone && <ReportTimes report={report} />}
-      </div>
-      {isPhone ? <ReportFigures items={stats} /> : <StatStrip items={stats} />}
+      {/* A phone keeps only the place and the figures over the rows, as one
+          block, so that six rows fit; when and what came of it follow the
+          list. */}
+      {isPhone ? (
+        <div>
+          <div className={facts}>{place}</div>
+          <ReportFigures items={stats} />
+        </div>
+      ) : (
+        <>
+          <div className={facts}>
+            {place}
+            <ReportTimes report={report} />
+          </div>
+          <StatStrip items={stats} />
+        </>
+      )}
 
       {!isPhone && outcome}
 

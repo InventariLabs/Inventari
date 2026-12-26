@@ -226,7 +226,7 @@ interface Seeded {
   depot: string;
   /** The stock take whose lines were all counted. */
   finished: string;
-  /** The same, of a place whose stock lies on the shelves below it. */
+  /** The same, of a place whose stock lies two levels of shelves below it. */
   overShelves: string;
 }
 
@@ -290,11 +290,16 @@ test.describe("Phone lists of stock: six ordinary records on one screen", () => 
       name: `Dry goods store ${tag}`,
     });
     cleanup.push(() => api.deleteStorage(token, store.id));
+    const rack = await api.createStorage(token, {
+      name: `Dry goods rack by the door ${tag}`,
+      parent_id: store.id,
+    });
+    cleanup.push(() => api.deleteStorage(token, rack.id));
     await Promise.all(
       HOW_MANY.map(async (n) => {
         const bin = await api.createStorage(token, {
-          name: `Shelf ${tag} B${n}`,
-          parent_id: store.id,
+          name: `Upper shelf ${tag} B${n}`,
+          parent_id: rack.id,
         });
         const rye = await api.createItem(token, {
           name: `Rye ${tag} ${n}`,
