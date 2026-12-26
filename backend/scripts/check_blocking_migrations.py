@@ -1,34 +1,30 @@
 #!/usr/bin/env python3
 """Gate: a new revision does not hold a large table up.
 
-A revision runs on installations whose tables hold millions of rows, and the
-deploy waits for it. What ``upgrade()`` of each core and module revision does
-is read from its source, and two things are refused:
+Revisions run on tables with millions of rows while the deploy waits. The source
+of each core and module ``upgrade()`` is read, and two things are refused:
 
-* **index** -- an index built without ``CONCURRENTLY``, a unique or primary
-  key constraint included, which builds one;
+* **index** -- an index built without ``CONCURRENTLY``, including the one a
+  unique or primary key constraint builds;
 * **rows** -- an ``UPDATE`` or ``DELETE`` that is not batched: outside an
-  ``autocommit_block()``, or with neither a ``LIMIT`` of its own nor the ids
-  of a page read with one.
+  ``autocommit_block()``, or with neither a ``LIMIT`` of its own nor the ids of a
+  page read with one.
 
-A table the same revision creates is exempt: nobody else sees it yet. A
-statement the reader cannot follow back to its text is refused as well
-(**sql**); write it as a literal, a constant or an f-string over them. The
-documented forms, and why, are in docs/subsystems/MIGRATION_OWNERSHIP.md.
+A table the same revision creates is exempt. A statement whose text the reader
+cannot follow is refused too (**sql**); write it as a literal, a constant or an
+f-string over them. See docs/subsystems/MIGRATION_OWNERSHIP.md.
 
-A legitimate exception is a line of the revision's docstring that names the
-table and gives the reason, which may run on to the lines below it:
+A legitimate exception is a line of the revision's docstring naming the table and
+giving the reason, which may run on to the lines below:
 
     Blocks writes to widget_settings: one row per organization.
 
-``blocking-migrations-baseline.json`` freezes the revisions older than this
-gate. It only shrinks: ``--write-baseline`` refuses to add an entry, and an
-entry that matches nothing fails, because either a frozen revision changed or
-this reader stopped seeing it.
+``blocking-migrations-baseline.json`` freezes the revisions older than this gate
+and only shrinks: ``--write-baseline`` refuses to add an entry, and an entry that
+matches nothing fails.
 
-Known limit: any ``LIMIT`` above 1 in a statement counts as its batch, a
-``LIMIT`` in the subquery of a ``SET`` too. Standard library only: it runs on
-the host, where ``make lint`` lives.
+Known limit: any ``LIMIT`` above 1 counts as a batch, one in a ``SET`` subquery
+too. Standard library only, as it runs on the host from ``make lint``.
 
     python3 backend/scripts/check_blocking_migrations.py [--write-baseline]
 """

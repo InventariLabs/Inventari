@@ -1,13 +1,8 @@
 """Fixtures a screen-by-screen pass needs before it can reach half its states.
 
-An empty list, a list with one row and a list long enough to paginate are three
-different screens, and one database cannot hold all three at once — so the
-fixture is three organizations, not three seed levels in one. Without them a
-pass quietly shrinks to the happy path, which is the part that has already been
-clicked.
-
-Every account here has a known password, so the command refuses to run anywhere
-that is not development or staging.
+An empty, a one-row and a paginated list are different screens, so the fixture is
+several organizations, not seed levels in one. Every account has a known password,
+so the command refuses to run outside development and staging.
 
     python manage.py qa fixture              all four, equipment_wms profile
     python manage.py qa fixture --variant blank --profile equipment_wms
@@ -16,18 +11,12 @@ that is not development or staging.
 
     python manage.py qa fixture --variant many --reset --yes
 
-The three filled organizations have every module on: ``one`` holds one of each
-record a screen lists, ``many`` several, and ``blank`` nothing at all, its
-locations archived. ``empty`` keeps what its profile switched on.
-
-Running it twice leaves the same state: organizations are looked up by their
-admin's address, and volume is topped up to the target rather than added to.
-
-Topping up is not the same as starting over, and a pass that leaves state the
-application refuses to remove — a completed stock take, an archived location,
-a row a bad import made unreadable — has no way back through the product. That
-is what ``--reset`` is for: it deletes the organization and its accounts first,
-so ``fresh`` in a corpus header stays true.
+``one``, ``many`` and ``blank`` have every module on and hold one, several and no
+records (``blank`` with its locations archived); ``empty`` keeps what its profile
+switched on. A second run changes nothing: organizations are looked up by their
+admin's address and volume is topped up to the target. ``--reset`` deletes the
+organization and its accounts first, for state the product cannot undo (a completed
+stock take, an archived location).
 """
 
 from __future__ import annotations
@@ -61,11 +50,10 @@ if TYPE_CHECKING:
 qa_app = typer.Typer(no_args_is_help=True)
 console = Console()
 
-#: Enough rows that every list which paginates has a second page.
+#: Enough rows that every paginated list has a second page.
 DEFAULT_MANY = 150
 
-#: Satisfies the same policy the API enforces — an account the CLI can create
-#: but the login screen refuses is not a fixture, it is a bug report.
+#: Must satisfy the API's password policy, or the login screen refuses the account.
 DEFAULT_PASSWORD = 'QaFixture123'  # noqa: S105 — a fixture account, refused outside dev
 
 VARIANT_VOLUMES = {'empty': 0, 'blank': 0, 'one': 1, 'many': DEFAULT_MANY}
@@ -160,8 +148,8 @@ async def _apply_profile(db: Any, org: Any, user: Any, profile_id: str) -> None:
     from app.models.organization import Organization
     from app.services.onboarding_service import apply_onboarding_profile_async
 
-    # Read the column rather than the attribute: it is deferred, and touching
-    # it on a loaded instance would be lazy IO in an async session.
+    # The column, not the attribute: it is deferred, and loading it lazily fails in an
+    # async session.
     active = await db.scalar(
         select(Organization.active_profile_id).where(Organization.id == org.id)
     )
@@ -210,12 +198,9 @@ async def _seed_one(db: Any, org: Any, user: Any) -> dict[str, int]:
             .where(model.organization_id == org.id)
         )
 
-    # Core rows only. An organization provisioned on a module profile
-    # already has that module's categories and shelves, and a record filed
-    # under one of them is the module's record: the core list hides it, and
-    # the "one row" variant showed an empty list. The shared rule also leaves
-    # out virtual, archived and quarantine places: stock on a held-back place
-    # is refused as a production output and never offered to dispatch.
+    # Ordinary places only: a record on a module profile's shelf or category is the
+    # module's and hidden from the core list, and stock on a held-back place is
+    # refused as production output and never offered to dispatch.
     ordinary = await list_ordinary_locations_async(db, org.id)
     location = ordinary[0] if ordinary else None
     if location is None:
@@ -241,10 +226,8 @@ async def _seed_one(db: Any, org: Any, user: Any) -> dict[str, int]:
         created['category'] = 1
 
     if await _count(Partner) == 0:
-        # One of each side of the trade: a supplier to receive from and a
-        # customer to dispatch to. With suppliers alone the partner picker on
-        # a delivery document is empty, and the outbound half of the app
-        # cannot be reached from the fixture at all.
+        # A supplier and a customer: without a customer the outbound half of the app
+        # cannot be reached.
         db.add(
             Partner(
                 organization_id=org.id,
@@ -269,9 +252,8 @@ async def _seed_one(db: Any, org: Any, user: Any) -> dict[str, int]:
         )
     ).first()
     if template is None:
-        # The unit every other door gives a product nobody chose one for:
-        # the organization's pieces, and a refusal when the catalogue has
-        # none — never the first row of anyone's catalogue, or no unit.
+        # The unit every other door defaults to: the organization's pieces, refused
+        # when the catalogue has none.
         template = ProductTemplate(
             organization_id=org.id,
             name='QA Product',
@@ -287,9 +269,8 @@ async def _seed_one(db: Any, org: Any, user: Any) -> dict[str, int]:
         await create_item_async(
             db,
             ItemCreate(
-                # The template's name: the record is matched to its template
-                # by name, and a different one minted a second template —
-                # two catalogue rows in the variant that promises one.
+                # The record matches its template by name; another name would mint a
+                # second template.
                 name=template.name,
                 quantity=1,
                 location_id=location.id,
@@ -399,14 +380,9 @@ async def _seed_ai_stub(db: AsyncSession, org: Organization, user: User) -> bool
 def _seed_many(org_id: Any, created_by: Any, items: int) -> dict[str, int]:
     """Volume, through the demo seeder — the path that writes the ledger too.
 
-    Synchronous, and deliberately so: the seeder is a sync script and rewriting
-    it to be called from here would put a second copy of item creation in the
-    tree, which is how a record and its ledger drift apart.
-
-    What gets seeded follows the organization's own modules, so the fixture
-    stops depending on which profile it was provisioned with: a warehouse
-    organization gets its equipment, documents and orders, a food one gets
-    neither the rows nor a crash over the categories it never declared.
+    Synchronous because the seeder is; a second copy of item creation here would let
+    records and ledger drift apart. What gets seeded follows the organization's own
+    modules, not the profile it was provisioned with.
     """
     import seed_demo_data as demo  # backend root, not a package
     from app.database import SessionLocal
@@ -431,8 +407,7 @@ async def _seed_screens(
 ) -> dict[str, int]:
     """What each module screen of *variant* needs on top of the volume.
 
-    ``blank`` is the other way round: its profile's locations are archived, so
-    the warehouse screens have their empty states.
+    ``blank`` has its profile's locations archived, for the warehouse empty states.
     """
     from app.cli._qa_screen_seed import seed_variant
 
@@ -444,25 +419,15 @@ async def _seed_screens(
 # ---------------------------------------------------------------------------
 
 
-#: Rows a wipe must not take with it. ``organizations`` goes last and by hand;
-#: ``users`` carries the accounts, which are tenant rows here even though the
-#: table is shared with other organizations.
+#: Tables the wipe skips. ``organizations`` goes last and by hand.
 _WIPE_SKIP_TABLES = frozenset({'organizations', 'alembic_version'})
 
 
 def _import_module_tables() -> None:
     """Put every module's tables into ``Base.metadata``.
 
-    A table joins the metadata when the module that declares it is imported,
-    and a CLI process has imported none of them. The wipe below walks the
-    metadata, so what it has not imported it does not delete: it would leave
-    an organization's documents and orders standing, and the next statement —
-    the accounts — would walk into the foreign key an order holds on its
-    author.
-
-    Importing each module's ``models`` rather than its package: whether a
-    package pulls its own models in is a per-module habit, and the one that
-    did not was the one that broke this.
+    A CLI process has imported no module, and the wipe deletes only tables in the
+    metadata. Import each module's ``models``: not every package imports its own.
     """
     import importlib
     from pathlib import Path
@@ -477,8 +442,7 @@ def _import_module_tables() -> None:
         try:
             importlib.import_module(name)
         except ModuleNotFoundError as exc:
-            # A module with no tables of its own. Anything deeper failing to
-            # import is a real problem and is left to raise.
+            # A module with no tables of its own; a deeper import failure is raised.
             if exc.name != name:
                 raise
 
@@ -486,29 +450,16 @@ def _import_module_tables() -> None:
 async def wipe_organization_async(db: Any, organization_id: Any) -> dict[str, int]:
     """Delete one organization and everything that belongs to it.
 
-    Deleting an organization is not an operation the application offers, and a
-    hand-written ``DELETE`` walks straight into two walls: a foreign key with
-    ``ON DELETE SET NULL`` into ``stock_moves``, whose CHECK then refuses the
-    null, and half a dozen ``NO ACTION`` keys from line tables that have no
-    ``organization_id`` of their own.
+    A plain ``DELETE`` fails on an ``ON DELETE SET NULL`` key into ``stock_moves``
+    (its CHECK refuses the null) and on ``NO ACTION`` keys from line tables with no
+    ``organization_id``. So tables are walked in reverse ``metadata.sorted_tables``
+    order, children before parents; line tables go by their parents' ``CASCADE``.
 
-    Both walls come from deleting in the wrong order, so the order is the whole
-    method: children before parents. ``metadata.sorted_tables`` lists a table
-    after everything it references; walking it backwards means a row is always
-    gone before the row it points at, and the line tables ride along on their
-    parents' ``ON DELETE CASCADE``.
+    The ``audit_log`` trigger refuses every UPDATE and DELETE; this command alone
+    disables it, for this transaction only, and says so. It refuses to run outside
+    development and staging.
 
-    There is a third wall, and it is one we put there on purpose: ``audit_log``
-    carries a trigger that refuses every UPDATE and DELETE, so the log is
-    append-only for the application and for anyone at a psql prompt. This
-    command is the one place that is allowed past it — unmaking a QA
-    organization is its entire job, it refuses to run outside development and
-    staging, and it says out loud which table it lifted the guard for. The
-    trigger is disabled for this transaction only; a rollback or a crash leaves
-    it exactly as it was.
-
-    Returns the row count removed per table — the caller prints it, and a
-    silent reset is indistinguishable from one that missed.
+    Returns the row count removed per table.
     """
     from sqlalchemy import delete, func, select, text
 
@@ -522,19 +473,15 @@ async def wipe_organization_async(db: Any, organization_id: Any) -> dict[str, in
     _import_module_tables()
 
     await db.execute(
-        # `USER` rather than the trigger's name: naming it fails on a database
-        # that does not have it, and the test databases are built with
-        # `create_all`, which makes tables and no triggers.
+        # `USER`, not the trigger's name: the test databases (`create_all`) have no
+        # triggers, and naming a missing one fails.
         text('ALTER TABLE audit_log DISABLE TRIGGER USER')
     )
 
     removed: dict[str, int] = {}
 
-    # Two walls the walk below cannot see. The organization points at the user
-    # who made it, and the users are deleted before the organization row.
-    # `user_roles` has no `organization_id` of its own, so the walk skips it,
-    # and the foreign keys it holds on the users and on the roles would refuse
-    # both deletes.
+    # The organization points at its creator, deleted before it; `user_roles` has no
+    # `organization_id`, so the walk skips it and its keys would block users and roles.
     org.created_by = None
     from app.models.role import UserRole
     from app.models.user import User
@@ -569,11 +516,9 @@ async def wipe_organization_async(db: Any, organization_id: Any) -> dict[str, in
 async def reset_variant_async(db: Any, variant: str) -> dict[str, int]:
     """Return one QA variant to the state it had before it was ever provisioned.
 
-    Wipes the organization each of the variant's three accounts points at, then
-    removes the accounts themselves. The second half is not tidiness: an account
-    left pointing at a deleted organization makes the next provisioning run
-    adopt the wreck (``_ensure_org`` looks the organization up *through* the
-    admin) instead of building a clean one.
+    Wipes the organization of each of the variant's accounts, then the accounts: one
+    left pointing at a deleted organization would be adopted by the next run
+    (``_ensure_org`` finds the organization through the admin).
     """
     from sqlalchemy import delete, select
 
@@ -587,7 +532,7 @@ async def reset_variant_async(db: Any, variant: str) -> dict[str, int]:
         for table, count in (await wipe_organization_async(db, org_id)).items():
             removed[table] = removed.get(table, 0) + count
 
-    # Accounts of an organization that was already gone: no wipe reached them.
+    # Accounts whose organization was already gone.
     leftovers = await db.execute(delete(User).where(User.email.in_(emails)))
     if leftovers.rowcount:
         removed['users'] = removed.get('users', 0) + leftovers.rowcount
@@ -620,9 +565,8 @@ async def _provision(variant: str, password: str, profile_id: str) -> dict[str, 
 
     from app.core._require_module import invalidate_org_module_caches
 
-    # The session factory is a module global the initialiser rebinds, so it has
-    # to be read through the module and after the call — and it is declared as
-    # None until then, which is why the cast is here rather than an assertion.
+    # A module global the initialiser rebinds and types as optional: read it after
+    # the call, hence the cast.
     database.init_async_engine()
     factory = cast(
         'async_sessionmaker[AsyncSession]',
@@ -634,8 +578,7 @@ async def _provision(variant: str, password: str, profile_id: str) -> dict[str, 
         await _apply_profile(db, org, admin, profile_id)
         await _ensure_member(db, org, variant, 'viewer', password)
         await _ensure_member(db, org, variant, 'user', password)
-        # Every module on in the organizations a screen pass walks through;
-        # ``empty`` keeps what its profile switched on.
+        # ``empty`` keeps only what its profile switched on.
         if variant != 'empty':
             module_registry.discover_modules()
             await _enable_qa_modules(
@@ -648,8 +591,7 @@ async def _provision(variant: str, password: str, profile_id: str) -> dict[str, 
         if variant == 'many':
             counts['ai_connection'] = 1 if await _seed_ai_stub(db, org, admin) else 0
         await db.commit()
-        # A CLI has no app lifespan, so the cache client is unset here: clear
-        # the running app's module caches through a connection of our own.
+        # No app lifespan in a CLI: clear the module caches over our own connection.
         await invalidate_org_module_caches(org.id, standalone=True)
         return {
             'organization': org.name,
@@ -780,11 +722,8 @@ def reset(
 ):
     """Clear one QA organization without rebuilding it.
 
-    ``fixture --reset`` wipes and provisions in one go, which only works for the
-    variants the fixture knows how to build. The organizations a pass dirties are
-    not always those three — ``qa-food@example.com`` follows the same convention
-    and is not one of them — so this command is keyed to the address rather than
-    to the provisioner's list, and stops after the wipe.
+    Unlike ``fixture --reset`` it is keyed to the address, so it also reaches
+    organizations the fixture does not build (``qa-food@example.com``).
     """
     _guard_environment()
 

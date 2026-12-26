@@ -20,10 +20,9 @@ if TYPE_CHECKING:
 user_app = typer.Typer(no_args_is_help=True)
 console = Console()
 
-# Known-weak bootstrap passwords — the Makefile's DEV_ADMIN_PASSWORD default
-# ('Admin123') heads the list. Harmless on a throwaway dev stack, a standing
-# credential on anything else, so a production-shaped environment refuses them.
-# Exact-match membership, same as the SECRET_KEY blocklist in app.config.
+# Known-weak bootstrap passwords ('Admin123' is the Makefile's DEV_ADMIN_PASSWORD),
+# refused on a production-shaped install. Exact match, like the SECRET_KEY blocklist
+# in app.config.
 _WEAK_ADMIN_PASSWORDS = frozenset(
     {'Admin123', 'admin', 'password', 'Password123', 'admin123', 'changeme'}
 )
@@ -32,11 +31,9 @@ _WEAK_ADMIN_PASSWORDS = frozenset(
 def _refuse_known_weak_password(password: str, allow_weak: bool) -> None:
     """Refuse the seed passwords on a production-shaped install.
 
-    Runs ahead of the complexity policy: on a deployed install the operator
-    should hear "this is the known-weak seed password", not "add an uppercase
-    letter". The dev signal is the one the SECRET_KEY gate uses (app.config)
-    — DEBUG or TESTING on means the stack is not serving people. Tests patch
-    the attributes, so read them here and not os.environ, which conftest pins.
+    Runs before the complexity policy, so the operator hears the real reason. Dev
+    means DEBUG or TESTING, as for SECRET_KEY (app.config); read from ``settings``,
+    which tests patch, not os.environ.
     """
     from app.config import settings
 
@@ -70,9 +67,7 @@ def _refuse_unusable_input(password: str, lang: str | None, allow_weak: bool) ->
         )
         sys.exit(1)
 
-    # The CLI hashed whatever it was given, so it could create an account with
-    # a password the API itself would refuse — and `make dev-up` then printed
-    # that password as the login. Same policy in both places.
+    # The API's policy, so the CLI cannot create an account the API would refuse.
     try:
         validate_password_policy(password)
     except ValueError as exc:
@@ -84,18 +79,11 @@ def _refuse_unusable_input(password: str, lang: str | None, allow_weak: bool) ->
 async def _own_token_blacklist() -> AsyncIterator['TokenBlacklist']:
     """A token blacklist on a Redis connection this command opens and closes.
 
-    The HTTP paths get theirs for free — the app lifespan hands the blacklist
-    a Redis connection at startup. The CLI has no lifespan, so it opens its
-    own connection, mirroring the instance choice made there: the dedicated
-    noeviction instance when one is configured, otherwise the main one.
-    Getting that wrong would write the marker where nobody reads it, which
-    looks exactly like success. The ping comes first, so an unreachable Redis
-    is reported before the command has changed anything.
-
-    Its own :class:`TokenBlacklist` rather than the module singleton: the key
-    layout is class-level, so what it writes lands in the same place, and the
-    connection closed here cannot be left behind on an object the rest of the
-    process shares.
+    A CLI has no lifespan, so this picks the instance as the app does (the
+    noeviction one when configured, else the main one); elsewhere the marker would
+    be written where nobody reads it. Pings first, so an unreachable Redis is
+    reported before anything changes. Not the module singleton, so no closed
+    connection stays on a shared object.
     """
     import redis.asyncio as aioredis
 
@@ -126,11 +114,9 @@ class _ErasureStoppedError(Exception):
 async def _erase_account(user_id: UUID, *, ask: bool) -> bool:
     """Erase the account in one transaction; False when the operator declines.
 
-    The async engine is built inside the API's lifespan, which a CLI never
-    enters, so it is bound to this loop here. The token revocation goes
-    through a blacklist of the command's own, connected before anything is
-    read — production refuses to drop a revocation, and the shared blacklist
-    of a process with no lifespan has no Redis to write it to.
+    The CLI binds the async engine itself. The revocation uses the command's own
+    blacklist, connected before anything is read: production refuses to drop a
+    revocation, and the shared blacklist has no Redis here.
     """
     from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
@@ -152,8 +138,7 @@ async def _erase_account(user_id: UUID, *, ask: bool) -> bool:
                     f'Erase the account of {whose}? This cannot be undone.'
                 ):
                     return False
-                # Leaving the block without a commit rolls the session back,
-                # so a revocation that fails takes the rewrite with it.
+                # No commit means rollback, so a failed revocation undoes the rewrite.
                 await anonymize_user_async(db, user_id, blacklist=blacklist)
                 await db.commit()
                 return True
@@ -170,10 +155,9 @@ def erase(
 ):
     """Erase one person's account on a GDPR erasure request. Irreversible.
 
-    Replaces the account's email address, name and password, closes it and
-    revokes its sessions, in one transaction: when a step fails, nothing is
-    erased. The records erasure does not reach are listed in
-    docs/GDPR_MANUAL_PROCEDURE.md.
+    Replaces the account's email address, name and password, closes it and revokes
+    its sessions, in one transaction: when a step fails, nothing is erased. The
+    records erasure does not reach are listed in docs/GDPR_MANUAL_PROCEDURE.md.
     """
     from app.cli import bootstrap_db
 
@@ -257,9 +241,8 @@ def provision_admin(
 ) -> None:
     """Create an admin user or reset an existing admin's password.
 
-    The body of ``create-admin`` with plain Python defaults. A typer command
-    called as a function receives ``typer.Option`` objects for the parameters
-    it was not given, so code that creates an admin calls this instead.
+    For code: a typer command called as a function gets ``typer.Option`` objects
+    for omitted parameters.
     """
     import app.modules.stock_takes.models  # resolve StockTakeItem/StockTake mapper
     import app.modules.warehouse.models  # noqa: F401 - resolve Document mapper
@@ -288,8 +271,7 @@ def provision_admin(
             db.commit()
             user_id = str(user.id)
             console.print('[green]✔ Updated successfully.[/]')
-            # A reset from the CLI is an incident-response move as much as
-            # the HTTP one; leaving the old sessions alive would defeat it.
+            # As after an HTTP reset, old sessions must not survive.
             try:
                 asyncio.run(_mark_credentials_changed(user_id))
             except Exception as exc:  # noqa: BLE001 — reported, not swallowed
@@ -303,10 +285,8 @@ def provision_admin(
             console.print('[green]✔ Earlier sessions invalidated.[/]')
             return
 
-        # The first account on the instance is its superuser, by the rule the
-        # sign-up applies to the first person who registers. The requests for
-        # access are decided by a superuser, and an instance set up from the
-        # command line had none until the backend's next start promoted one.
+        # As at sign-up, the instance's first account is its superuser, who decides
+        # access requests.
         first_account = (
             instance_superuser and db.scalar(select(func.count(User.id))) == 0
         )
@@ -322,14 +302,12 @@ def provision_admin(
             user.preferred_language = lang
         db.add(user)
         db.flush()
-        # `en` is what DEFAULT_LANGUAGE holds when nobody set it, so it names
-        # no choice. Cleared after the insert, which fills a None from the
-        # column's default.
+        # `en` is the unset DEFAULT_LANGUAGE, so no choice. Cleared after the insert,
+        # which would fill a None from the column default.
         if lang is None and get_default_language() == 'en':
             user.preferred_language = None
 
-        # Named in the account's language, as a self-registered one is: the
-        # first screen of a Polish install read "My Organization".
+        # Named in the account's language, as on self-registration.
         organization = Organization(
             name=default_organization_name(None, lang),
             currency=default_currency_for(language=user.preferred_language),
@@ -338,8 +316,8 @@ def provision_admin(
         db.add(organization)
         db.flush()
 
-        # Storage types belong to a tenant; without SYSTEM the
-        # organization cannot book consumption, loss or production.
+        # Without the SYSTEM storage types the organization cannot book consumption,
+        # loss or production.
         from app.seed_profiles.base import seed_neutral_storage_types
 
         seed_neutral_storage_types(db, organization_id=organization.id, commit=False)

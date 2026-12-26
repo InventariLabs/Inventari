@@ -7,8 +7,8 @@ from rich.console import Console
 
 console = Console()
 
-#: Names an operator can give ``INVENTARI_ENV`` to say "this install is for
-#: testing" when it runs with ``DEBUG`` off, as a staging copy does.
+#: ``INVENTARI_ENV`` values that mark a ``DEBUG``-off install as disposable (e.g. a
+#: staging copy).
 DISPOSABLE_ENVIRONMENTS = ('development', 'staging')
 
 
@@ -21,19 +21,14 @@ def check_disposable_install(
 ) -> None:
     """Raise unless the install says its data may be thrown away.
 
-    Production is the install that says nothing: its compose sets ``DEBUG`` off
-    and no ``INVENTARI_ENV``, so the guard asks for a positive answer — ``DEBUG``
-    or ``TESTING`` on, or ``INVENTARI_ENV`` naming one of *allowed*, with
-    ``ENVIRONMENT`` read as its alias — instead of looking for the word
-    "production". An install that does say production, on either name, is
-    refused whatever else is on. *action* finishes the sentence "This command
-    …" in the refusal.
+    Production says nothing (``DEBUG`` off, no ``INVENTARI_ENV``), so this needs a
+    positive answer: ``DEBUG`` or ``TESTING`` on, or ``INVENTARI_ENV`` (alias
+    ``ENVIRONMENT``) naming one of *allowed*. Either name saying production refuses
+    regardless. *action* finishes "This command …" in the refusal.
     """
     from app.config import settings
 
-    # INVENTARI_ENV is the name (.env.example documents it); ENVIRONMENT is an
-    # alias kept for a stack that already carries that word. Both decisions
-    # below read this one resolved value, and the name wins when both are set.
+    # ENVIRONMENT is an alias; INVENTARI_ENV (documented in .env.example) wins.
     env = os.environ.get('INVENTARI_ENV')
     said = env if env is not None else os.environ.get('ENVIRONMENT', '')
     if said.lower() in ('production', 'prod'):

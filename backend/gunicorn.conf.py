@@ -1,19 +1,13 @@
 """Gunicorn configuration — logging only.
 
-Everything else (workers, binds, timeouts) stays on the command line so the
-deployment knobs remain visible where they are set.
+Workers, binds and timeouts stay on the command line, where they are set.
 
-Gunicorn is the one process group that cannot be fixed from inside the app:
-the arbiter boots, logs, and forks workers before any worker imports
-``app.main``.  Pointing it at the same ``log_config.yaml`` the dev server uses
-gives the whole stream one timestamp format.
+The gunicorn arbiter logs and forks before any worker imports ``app.main``, so
+only this file can give it the dev server's ``log_config.yaml``.
 
-``errorlog``/``accesslog`` are ``None`` because gunicorn's ``Logger.setup()``
-attaches a handler of its own for each of them, *in addition* to whatever
-``logconfig_dict`` installed — every line would print twice, once in
-gunicorn's format and once in ours.  Access logging itself is unaffected:
-``Logger.access()`` still emits because ``logconfig_dict`` is set, and the
-record now travels through the root handler.
+``errorlog``/``accesslog`` are ``None`` because ``Logger.setup()`` would attach
+its own handler for each on top of ``logconfig_dict``, printing every line
+twice. Access logging still works through the root handler.
 """
 
 from pathlib import Path

@@ -1,8 +1,7 @@
 """The order and order link the QA one-row organization holds.
 
-Kept out of ``commands_qa`` so importing the command module does not pull a
-module's tables into ``Base.metadata`` before the reset wipe walks it: this
-module is imported only when the one-row fixture seeds the rows.
+Kept out of ``commands_qa``: importing the command module must not pull a module's
+tables into ``Base.metadata`` before the reset wipe walks it.
 """
 
 from __future__ import annotations

@@ -1,11 +1,9 @@
 """The words of the exported item workbook, per language.
 
-``workbook_words/<lang>.json`` holds what the sheet says: its names, column
-headers and notes, and the name the screen gives each seeded category. A
-seeded category is stored in English with a ``code``, and every screen shows
-``categories:codes.<code>`` instead; the sheet writes that same word and the
-import reads it back. The frontend's tests hold the category names to its own
-catalogue and check that the import dialog maps every header.
+``workbook_words/<lang>.json`` holds sheet names, headers, notes and category
+names. A seeded category is stored in English with a ``code``; the sheet writes the
+screen's ``categories:codes.<code>`` word and the import reads it back. Frontend
+tests check these against its catalogue and the import dialog's header mapping.
 """
 
 import functools

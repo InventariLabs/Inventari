@@ -1,25 +1,16 @@
 """Upgrading an installed community module in place.
 
-Uninstall-then-install is no route from v0.1 to v0.2: the uninstall
-downgrades the module's migrations to base, so that route runs through
-``DROP TABLE``.
+Not an uninstall and install: with ``--drop-data`` that drops the module's tables.
+An upgrade is:
 
-What an upgrade is, concretely:
+- the same verification as an install: being an upgrade earns no trust;
+- a replacement of the files, so one that v0.2 dropped does not keep running;
+- the module's own migrations, from the new files;
+- ``on_upgrade`` at the next boot, not here: it belongs to the new code, which
+  this process has not imported.
 
-- the same verification an install does — a package whose signature does
-  not check out does not become trusted by being an upgrade of something
-  that was;
-- a replacement of the module's files rather than a copy over them, so a
-  file that v0.2 dropped does not keep running from v0.1;
-- the module's own migrations, run from the newly landed files;
-- ``on_upgrade``, which runs at the next boot rather than here — it
-  belongs to the new code, and the new code is not the code this process
-  imported at startup. Running it now would run v0.1's idea of how to
-  migrate from v0.1.
-
-The version in ``module_installations`` is deliberately left alone: it is
-what tells the next boot that a bump happened, and thus what makes the
-hook run.
+``module_installations`` keeps the installed version on purpose: the difference is
+what makes the next boot run the hook.
 """
 
 from __future__ import annotations
@@ -126,19 +117,14 @@ def _check_version_direction(
 ) -> None:
     """Refuse an upgrade that is not one, unless the operator insists.
 
-    Reinstalling the same version is a legitimate thing to want (a
-    re-deploy of a rebuilt package), and so is going back to the previous
-    one after a bad release. Neither should happen by accident, because
-    both run the new package's migrations forward and neither is what the
-    word "upgrade" led the operator to expect.
+    Reinstalling the same version or going back is legitimate but must not happen
+    by accident: both run the new package's migrations forward.
     """
     try:
         going_forward = parse_version(incoming) > parse_version(installed)
         same = parse_version(incoming) == parse_version(installed)
     except ValueError:
-        # A version string this command cannot compare is not a reason to
-        # refuse — the module names its own versions — but it is a reason
-        # to say the check did not happen.
+        # Module versions are free-form: do not refuse, but say the check was skipped.
         console.print(
             f'[yellow]⚠ Cannot compare versions {installed!r} → {incoming!r}; '
             f'proceeding without a direction check.[/]'
@@ -167,20 +153,16 @@ def _swap_module_files(
 ) -> tuple[bool, bool]:
     """Replace the installed files with the package's, or leave them be.
 
-    The old tree moves aside before the new one lands, so v0.2 does not
-    inherit files v0.1 shipped and v0.2 deleted — a stale router or model
-    left behind still imports, still registers, still runs. If anything
-    about the new copy fails (AST validation included), the old tree moves
-    back and the installation is exactly as it was.
+    The old tree moves aside first, so a file v0.2 deleted does not survive to
+    import and register. If anything fails (AST validation included) the old tree
+    moves back.
     """
     from .module_packaging import _copy_module_files, _refuse_unwritable_module_trees
 
     dest_backend = BACKEND_MODULES_DIR / name
     dest_frontend = FRONTEND_MODULES_DIR / name
-    # Moving a tree aside needs write access to the directory that holds it,
-    # exactly like copying into it does; check before the first move so a
-    # deployment whose checkout ownership changed gets the remedy instead of
-    # EACCES with the installed tree already half-moved.
+    # Moving needs write access to the parent: check before the first move, so no
+    # EACCES leaves the tree half moved.
     _refuse_unwritable_module_trees(
         backend=dest_backend.exists(), frontend=dest_frontend.exists()
     )
@@ -218,12 +200,9 @@ def _swap_module_files(
 def _run_module_migrations_after_upgrade(name: str) -> None:
     """Bring the module's schema to the new package's head.
 
-    The hook that runs at boot (``on_upgrade``) defaults to ``pass`` and no
-    module in the tree overrides it, so nothing else in the upgrade path
-    would apply a migration the new version shipped. The entrypoint's
-    ``db upgrade-modules`` does it on the next container start; doing it
-    here means the restart finds the schema already where the new code
-    expects it.
+    ``on_upgrade`` defaults to ``pass``, so it applies no migration. The
+    entrypoint's ``db upgrade-modules`` would at the next start; doing it here
+    means the restart finds the schema ready.
     """
     from app.core.module_migrations import module_migrations_dir, run_module_migrations
 
@@ -283,20 +262,13 @@ def _do_upgrade(
 
     copied_backend, copied_frontend = _swap_module_files(name, source_dir, meta)
 
-    # The record is written only after the new files' migrations succeed:
-    # "v0.2.0 installed" must not be true on any surface an operator reads
-    # while the schema is still at 0.1.0. Until the record moves, it keeps
-    # naming the installed version — the one the schema can answer for — and a
-    # retry of the same package walks the forward path, so a failed or
-    # killed migration leaves nothing to flag and nothing to undo.
+    # Record only after the migrations succeed, so nothing says v0.2.0 while the
+    # schema is at 0.1.0; a retry then takes the forward path.
     _run_module_migrations_after_upgrade(name)
 
     declares_frontend = meta['components'].get('frontend', True)
-    # Written out in full rather than merged into the old entry: every
-    # field here describes the package that just landed, and a field the
-    # new source does not have (a --rev that is gone because this install
-    # came from a directory) must not be inherited from the old one.
-    # ``installed_at`` is the exception -- this installation began then.
+    # Written in full, not merged: a field the new source lacks (``--rev``) must not
+    # be inherited. ``installed_at`` is the exception.
     tracking[name] = TrackingEntry(
         version=meta['version'],
         source=original_source,
@@ -324,8 +296,7 @@ def _do_upgrade(
     )
     console.print('')
     console.print('[yellow]Next steps:[/]')
-    # Same split as the install: the production frontend is an image to
-    # rebuild, the development one is a dev server to restart.
+    # As for install: rebuild the production frontend, restart the dev server.
     for command in deployment_steps(backend=True, frontend=copied_frontend):
         console.print(f'  {command}', soft_wrap=True)
     console.print(

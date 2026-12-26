@@ -25,8 +25,8 @@ def backfill_stock_moves_impl(
 ) -> tuple[int, int]:
     """Core implementation.  Returns (translated, skipped).
 
-    Kept as a plain function (not a typer command) so tests can pass in
-    a session bound to the right engine without going through pgbouncer.
+    A plain function, so tests can pass a session that does not go through
+    pgbouncer.
     """
     from sqlalchemy import func, select
     from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -92,7 +92,7 @@ def backfill_stock_moves_impl(
                 index_where=StockMove.reference_type == 'item_history',
             )
             result = db.execute(insert_stmt)
-            # rowcount = actual rows inserted (after ON CONFLICT skip)
+            # Rows actually inserted, after ON CONFLICT skips
             batch_translated = (
                 result.rowcount if isinstance(result, CursorResult) else 0
             ) or 0
@@ -164,8 +164,7 @@ def backfill_stock_moves(
 def _collect_wms_org_ids(db) -> list:
     """Return ids of orgs that have at least one consumes_stock_quant module.
 
-    ``enabled_modules`` is a JSON column (not a PG array), so we filter
-    in Python after a small fetch.  Org counts are tiny.
+    ``enabled_modules`` is JSON (not a PG array), so the filter is in Python.
     """
     from sqlalchemy import select
 
@@ -197,16 +196,9 @@ def backfill_category_emoji_impl(
     """Populate ``Category.emoji`` for rows where the cascade produces a
     high-confidence (layer 2 = keyword match) result.
 
-    Only writes layer-2 matches. Layer-3 (vertical default) and layer-4
-    (last resort) are intentionally NOT written: a future ``context_tag``
-    change should still be reflected at render time, and a generic 📦
-    in the DB would be a worse signal than letting the cascade resolve
-    on demand.
-
-    Idempotent: re-runs are no-ops because the query filters on
-    ``emoji IS NULL``.
-
-    Returns a counter dict suitable for printing in a summary line.
+    Vertical defaults (layer 3) and the last resort (layer 4) are not written, so a
+    later ``context_tag`` change still shows at render time. Idempotent: only rows
+    with ``emoji IS NULL`` are read. Returns counters for the summary line.
     """
     from sqlalchemy import select
 
@@ -236,9 +228,7 @@ def backfill_category_emoji_impl(
             context_tag=cat.context_tag,
         )
         if layer == 2:
-            # Only mutate the SQLAlchemy object when actually applying;
-            # otherwise the change would be visible inside the same
-            # session even without ``db.commit()``.
+            # Not on a dry run: the change would be visible in this session.
             if not dry_run:
                 cat.emoji = glyph
             counts['updated'] += 1
@@ -270,10 +260,9 @@ def backfill_category_emoji(
 ) -> None:
     """Populate Category.emoji for high-confidence keyword matches.
 
-    Only writes layer-2 (keyword-guess) results. Vertical defaults and
-    last-resort fallbacks are NOT persisted so a future ``context_tag``
-    change still propagates via the cascade. Idempotent: re-runs are
-    no-ops because rows with non-NULL ``emoji`` are skipped.
+    Only keyword matches are written; defaults and fallbacks are left so a later
+    ``context_tag`` change still propagates. Idempotent: rows with an emoji are
+    skipped.
 
     Examples:
         uv run python manage.py backfill category-emoji            # dry-run
@@ -314,9 +303,8 @@ def _secret_leaf_parent(values: dict, path: tuple[str, ...]) -> dict | None:
 def _rebind_namespace(values: dict, module_name: str) -> tuple[int, int, list[str]]:
     """Bind one module namespace's secrets in place.
 
-    Returns ``(rebound, already_bound, unreadable_paths)``. A value that
-    cannot be read is left exactly as it is — rewriting it would store an
-    empty secret over one that a key rotation might still recover.
+    Returns ``(rebound, already_bound, unreadable_paths)``. An unreadable value is
+    left as is: a key rotation might still recover it.
     """
     from app.core.module_registry import module_registry
     from app.core.settings_validator import iter_secret_paths
@@ -347,8 +335,7 @@ def _rebind_namespace(values: dict, module_name: str) -> tuple[int, int, list[st
         except PermissionError:
             plain = ''
         except UndecryptableSecretError:
-            # A rotation killed this value too; it lands in the same
-            # unreadable report and stays stored exactly as it is.
+            # Killed by a rotation too: reported as unreadable, stored unchanged.
             plain = ''
         if not plain:
             unreadable.append(f'{module_name}.{".".join(path)}')
@@ -369,17 +356,12 @@ def rebind_module_secrets(
 ) -> None:
     """One-time: bind module settings secrets to the module that owns them.
 
-    Values written before binding existed carry no owner, so they read
-    back under any module's name. Nothing breaks while they sit there —
-    the reader accepts the legacy shape on purpose — but they are not
-    isolated, and they will not become isolated on their own: a value is
-    only rewritten when somebody happens to re-save that settings form.
+    Older values carry no owner and read back under any module's name (accepted on
+    purpose), until someone re-saves the form.
 
-    This walks ``organizations.settings``, and for every namespace of the
-    shape ``module:<name>`` rewrites each secret leaf the module's schema
-    declares, bound to ``<name>``. Idempotent: an already-bound value is
-    recognised and left alone. Values it cannot read are left untouched
-    and reported, never overwritten with an empty string.
+    Rewrites each secret leaf the schema declares in every ``module:<name>``
+    namespace of ``organizations.settings``. Idempotent. Unreadable values are left
+    untouched and reported, never overwritten with an empty string.
     """
     bootstrap_db()
 

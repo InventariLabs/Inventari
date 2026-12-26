@@ -1,7 +1,4 @@
-"""Community module package scaffolding — generates a starter package.
-
-Extracted from module_packaging.py to keep file sizes manageable.
-"""
+"""Community module package scaffolding — generates a starter package."""
 
 import json
 from collections.abc import Iterable
@@ -15,20 +12,16 @@ from ._module_meta import _VALID_NAME_RE, _reserved_name_refusal, compose_comman
 
 console = Console()
 
-# The repository's own address, spelled once: every link the scaffold writes
-# into a generated package must name the same organisation the remote does.
-# It drifted once — the README shipped a wrong organisation name while the
-# remote, the clone URL in the deploy docs and twenty markdown files all said
-# InventariLabs — and the false one was the address handed to authors.
+# Spelled once: every link written into a generated package must name the same
+# organisation as the remote.
 GITHUB_REPO_URL = 'https://github.com/InventariLabs/Inventari'
 
 # ---------------------------------------------------------------------------
 # Scaffold community module package
 # ---------------------------------------------------------------------------
 
-# English is the one catalog a module must ship: every other language falls
-# back to it key by key. The scaffold writes English alone and adds the others
-# when the author asks for them. `{title}` is the module's display name.
+# A module must ship English (others fall back to it key by key), so the others are
+# added only on request. `{title}` is the module's display name.
 _FRONTEND_CATALOGS = {
     'en': '{title} module.',
     'pl': 'Moduł {title}.',
@@ -50,8 +43,8 @@ _PERMISSION_LABELS = {
     'ru': {'read': 'Просмотр', 'write': 'Изменение'},
 }
 
-# Keys sit at the top level of the file: that is where get_module_error_message
-# reads them, and a message nested under "errors" falls through to Core.
+# Keys sit at the top level, where get_module_error_message reads them; nested under
+# "errors" they fall through to Core.
 _BACKEND_CATALOGS = {
     'en': {'item_not_found': 'Item not found'},
     'pl': {'item_not_found': 'Nie znaleziono pozycji'},
@@ -156,9 +149,8 @@ moduleRegistry.register({{
 }});
 """
 
-# The shell renders a module page's title (FRONTEND_MODULE_GUIDE): the page
-# hands it over through useModulePageHeader instead of drawing a heading of
-# its own, so the screen opens on its h1.
+# The shell renders the title (FRONTEND_MODULE_GUIDE): the page hands it over through
+# useModulePageHeader and draws no heading of its own.
 _INDEX_PAGE_TSX_TEMPLATE = """import {{ useEffect }} from 'react';
 import {{ useTranslation }} from 'react-i18next';
 import {{ useModulePageHeader }} from '@/module-sdk';
@@ -366,11 +358,10 @@ def test_a_record_is_kept_for_its_organization(db_session, test_household):
 '''
 
 
-# What an AI coding agent started inside the package needs. The package sits in
-# its own repository, so the repository's AGENTS.md files are out of its sight;
-# this carries the rules an agent breaks first and links the full documents at
-# the version that wrote it, instead of copying them to drift. `{docs}` is that
-# versioned address, `{module}` the module's name.
+# For an AI coding agent inside the package, which cannot see the repository's
+# AGENTS.md files: the rules an agent breaks first, and links (not copies) to the
+# docs of the writing version. `{docs}` is that versioned address, `{module}` the
+# module's name.
 _AGENT_INSTRUCTIONS = """\
 # Instructions for AI coding agents — {module}
 
@@ -491,7 +482,7 @@ def scaffold_community_module(
     """Generate a standalone community module package in *output_dir*/<module_name>/.
 
     Only the English catalogs are written unless *languages* names more of the
-    languages the core ships.
+    core's languages.
     """
     unknown = sorted(set(languages) - set(SUPPORTED_LANGUAGES))
     if unknown:
@@ -535,14 +526,12 @@ def scaffold_community_module(
     )
 
     # module.yaml
-    # inventari_min_version tracks the CURRENT platform version — a
-    # freshly scaffolded module must install on the platform that built it.
+    # inventari_min_version is the current platform version: a fresh scaffold must
+    # install on the platform that built it.
     from app.core.version import get_platform_version
 
-    # 0.1.0, not 1.0.0: docs/MODULE_VERSIONING.md heads a section with "no
-    # 1.0.0 while the platform is on 0.x" and then declines to police it. A
-    # tool that hands every author the one number its own document argues
-    # against makes the argument for nothing.
+    # 0.1.0, not 1.0.0: docs/MODULE_VERSIONING.md says "no 1.0.0 while the platform
+    # is on 0.x".
     write(
         out / 'module.yaml',
         f'name: {module_name}\n'
@@ -563,12 +552,9 @@ def scaffold_community_module(
         out / 'backend' / '__init__.py',
         'from .module import module  # noqa: F401\n',
     )
-    # `capabilities` is the import allow-list checked by the AST safety scan
-    # (database / filesystem / network / process). The generated model and its
-    # migration import SQLAlchemy, so the package declares `database`; a module
-    # that drops them drops the capability with them. An import of a
-    # restricted library the manifest does not declare is refused on install,
-    # so declare only what the module actually needs.
+    # `capabilities` is the import allow-list of the AST safety scan; an undeclared
+    # restricted import is refused on install. The model and migration import
+    # SQLAlchemy, hence `database`; drop it together with them.
     manifest_content = (
         json.dumps(
             {
@@ -578,8 +564,7 @@ def scaffold_community_module(
                 'display_name': human,
                 'module_type': 'community',
                 'capabilities': ['database'],
-                # The roles that had the access keep it, as in example_widgets:
-                # a viewer reads, a member with no role row of its own writes.
+                # As in example_widgets: a viewer reads, a member with no role row writes.
                 'permissions': [
                     {
                         'key': f'{module_name}:read',
@@ -622,8 +607,7 @@ def scaffold_community_module(
             out / 'backend' / 'i18n' / f'{lang}.json',
             json.dumps(messages, indent=2, ensure_ascii=False) + '\n',
         )
-    # Tests live in the author's tree only: the installer drops backend/tests/
-    # before copying, so this directory never reaches an installed module.
+    # backend/tests/ exists only in the author's tree: the installer drops it.
     touch(out / 'backend' / 'tests' / '__init__.py')
     write(
         out / 'backend' / 'tests' / 'test_records.py',
@@ -675,8 +659,7 @@ def scaffold_community_module(
         f'See [MODULES_GUIDE.md]({GITHUB_REPO_URL}/blob/main/MODULES_GUIDE.md).\n',
     )
 
-    # For an AI coding agent started inside the package; CLAUDE.md only points
-    # at AGENTS.md so the two readers get one set of rules.
+    # CLAUDE.md only points at AGENTS.md, so both readers get one set of rules.
     version = get_platform_version()
     write(
         out / 'AGENTS.md',
@@ -697,13 +680,9 @@ def scaffold_community_module(
     )
     console.print(f'  2. Implement [cyan]{module_name}/backend/router.py[/]')
     console.print(f'  3. Implement [cyan]{module_name}/frontend/pages/IndexPage.tsx[/]')
-    # The path, not a name relative to a working directory the reader may not
-    # be standing in: with --output the two differ, and the Makefile always
-    # passes one. The commands are the host's — the quickstart's form, with
-    # the compose invocation and the container prefix — because the reader
-    # stands at the checkout root, where there is no manage.py. The path and
-    # the key are the container's: its working directory is /app, and the
-    # quickstart writes the key to /modules-workspace.
+    # Full paths, since with --output (the Makefile always passes it) a relative
+    # name misleads. Commands are the host's, at the checkout root (no manage.py
+    # there); the path and key are the container's (/app, /modules-workspace).
     compose = compose_command()
     console.print(
         f'  4. Sign the package:  [bold]{compose} exec backend uv run python manage.py module sign {out} --key /modules-workspace/my-ed25519.key --key-id my-releases[/]'

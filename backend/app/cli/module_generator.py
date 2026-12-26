@@ -1,8 +1,7 @@
 """Module scaffold generator.
 
-Generates a new module by copying the reference module (example_widgets)
-and replacing names. This ensures new modules start with working patterns
-instead of empty skeletons.
+Copies the reference module (example_widgets) and replaces names, so a new module
+starts from working patterns.
 """
 
 import json
@@ -12,8 +11,7 @@ from pathlib import Path
 
 MODULES_DIR = Path(__file__).resolve().parent.parent / 'modules'
 REFERENCE_MODULE = 'example_widgets'
-#: What the reference demonstrates and a new module does not start with: a
-#: route a stranger can call is added on purpose, never by scaffolding.
+#: Not scaffolded: a route a stranger can call is added on purpose.
 _NOT_SCAFFOLDED = frozenset({'router_public.py', 'test_widgets_public_link.py'})
 #: The reference's ``module.py`` without that route.
 _SCAFFOLDED_MODULE_PY = """from app.core.module_sdk import define_module
@@ -35,13 +33,7 @@ def _to_class_name(module_name: str) -> str:
 
 
 def _to_title(module_name: str) -> str:
-    """Convert module_name to Title Case (e.g. 'warranty_tracker' -> 'Warranty Tracker').
-
-    Every word, not just the first: the store sits next to Equipment Tracking,
-    Purchase Orders and Stock Takes, and `str.capitalize()` produced 'Warranty
-    tracker' — every module written this way stood out from every module that
-    was not.
-    """
+    """Convert module_name to Title Case (e.g. 'warranty_tracker' -> 'Warranty Tracker')."""
     return module_name.replace('_', ' ').title()
 
 
@@ -63,10 +55,8 @@ def create_module(module_name: str) -> None:
     class_name = _to_class_name(module_name)
     title = _to_title(module_name)
 
-    # Copy directory tree
     _copy_tree(src_dir, dst_dir, module_name, class_name, title)
 
-    # Rename model file references
     _process_copied_files(dst_dir, module_name, class_name, title)
 
     _register_as_shipped(module_name)
@@ -83,12 +73,10 @@ _SHIPPED_ENTRY = re.compile(r"^    '([a-z][a-z0-9_]*)',$")
 def _register_as_shipped(module_name: str) -> None:
     """Put the new module on REPO_SHIPPED_MODULES, where an in-tree module belongs.
 
-    The registry lets a manifest claim ``official`` only for a directory that
-    list names, and the copied manifest claims it: left off the list, the
-    module is refused at the next backend start. The list lives next to the
-    modules being generated into, so a generation into a scratch tree edits
-    that tree's copy. A block holding anything but plain entries is left to
-    the author rather than rewritten.
+    The copied manifest claims ``official``, which the registry allows only for a
+    listed directory; unlisted, the module is refused at the next start. The list
+    sits beside the target directory, so a scratch tree edits its own copy. A block
+    with anything but plain entries is left to the author.
     """
     safety_file = MODULES_DIR.parent / 'core' / 'module_safety.py'
     hint = f"add '{module_name}' to REPO_SHIPPED_MODULES in {safety_file} yourself"
@@ -104,9 +92,7 @@ def _register_as_shipped(module_name: str) -> None:
         return
     if module_name in names:
         return
-    # In front of the first name that sorts after it, every other line where
-    # it was: re-sorting the list moved entries nobody asked to move (the
-    # list is not in order), and the diff of a new module carried them.
+    # Insert only: the list is not sorted, and re-sorting would move other entries.
     at = next((i for i, name in enumerate(names) if name > module_name), len(names))
     names.insert(at, module_name)
     body = ''.join(f"    '{name}',\n" for name in names)
@@ -168,8 +154,7 @@ def _process_copied_files(
 ) -> None:
     """Post-processing: rename files, fix specific patterns."""
 
-    # The Widget model class should be singular
-    # Widget -> <ClassName> in model file
+    # The model class is singular
     model_file = dst_dir / 'models.py'
     if model_file.exists():
         content = model_file.read_text(encoding='utf-8')
@@ -241,13 +226,8 @@ def _process_copied_files(
 def _reset_manifest_identity(dst_dir: Path, title: str) -> None:
     """Strip the reference module's identity out of the copied manifest.
 
-    Only `name` and `display_name` were substituted, so a new module inherited
-    the reference's description — a sentence about widgets, shown verbatim in
-    the App Store as the first thing anyone read about it — along with its
-    icon, its `system` category and the template's own version number.
-
-    `is_reference` goes too: the store never offers a reference module, and a
-    scaffold that kept the flag would be registered, working and unfindable.
+    Otherwise the store shows the reference's description, icon, category and
+    version, and ``is_reference`` would keep the new module out of the store.
     """
     manifest_file = dst_dir / 'manifest.json'
     if not manifest_file.exists():
@@ -265,14 +245,9 @@ def _reset_manifest_identity(dst_dir: Path, title: str) -> None:
 def _reset_module_catalogs(dst_dir: Path) -> None:
     """Replace the copied translation catalogs with empty ones.
 
-    The reference's catalogs describe widgets in every maintained language, and only the
-    two English strings carrying the words 'Example Widgets' were substituted —
-    the Polish page title stayed 'Widgety'. Nothing reads these values anyway:
-    a module's user-facing text lives in its frontend catalog, and the backend
-    one is for server-generated messages the scaffold has none of yet. An empty
-    catalog per language is the honest starting point. Messages sit at the top
-    level of the file, where get_module_error_message reads them, so the empty
-    catalog is `{}` and not an `errors` wrapper that nothing reads.
+    The reference's describe widgets, and nothing reads them for a new module: its
+    UI text lives in the frontend catalog. The empty file is `{}`, with no `errors`
+    wrapper, because get_module_error_message reads top-level keys.
     """
     i18n_dir = dst_dir / 'i18n'
     if not i18n_dir.exists():

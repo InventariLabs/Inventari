@@ -89,10 +89,7 @@ from app.services.profile_switch_planner import ProfileSwitchPlan
 # --- Used as types/keys in files excluded from the scan (*schemas*.py) ------
 # TargetType: Pydantic field type in approvals/schemas.py; members are used
 # as string literals ('document', 'purchase_order', 'equipment_checkout')
-# across modules. EQUIPMENT_CHECKOUT belonged in this list from the start and
-# was missing from it until 2026-09-21: vulture matches bare names, so the
-# unrelated SystemEvent.EQUIPMENT_CHECKOUT entry further down was covering it
-# by coincidence. That alias left with the vertical events; this did not.
+# across modules.
 TargetType  # noqa: B018
 TargetType.DOCUMENT  # noqa: B018
 TargetType.EQUIPMENT_CHECKOUT  # noqa: B018
@@ -116,8 +113,7 @@ _collect_public_api_missing_org_keys  # noqa: B018
 isolated_db_url  # noqa: B018
 # The run-scoped database helpers are consumed by backend/conftest.py, which
 # vulture does not scan: the controller mints the run id and names its
-# databases with it (run_scoped_db_name), and the controller's sessionfinish
-# drops the run's databases through drop_run_databases.
+# databases with it, and drops them at sessionfinish.
 controller_run_id  # noqa: B018
 run_scoped_db_name  # noqa: B018
 drop_run_databases  # noqa: B018
@@ -130,20 +126,13 @@ clear_api_key_resolver  # noqa: B018
 # Same registry-reset role for the period guards; the caller is the
 # autouse fixture in tests/unit/test_core_isolation_lint.py.
 clear_period_guard  # noqa: B018
-# Undoing a registration is public by design (see the method's docstring:
-# tests used to reach into _item_interceptors to take a blocker back out).
-# Both callers are teardowns — equipment/tests/integration/test_bulk_purge.py
-# and tests/integration/test_purge_blockers.py, under the excluded */tests/*.
-# NB: the import above must come from the defining module (_interceptor_pipeline),
-# not the app.core.interceptors re-export — vulture only credits an
-# Attribute.attribute usage when the name resolves to its definition, and a
-# re-export chain leaves the reference unresolvable (gate went red exactly this
-# way in 2026-08).
+# Public by design; both callers are test teardowns, under the excluded */tests/*.
+# NB: the import above must come from the defining module (_interceptor_pipeline):
+# the scan cannot credit an Attribute.attribute usage through a re-export.
 InterceptorPipeline.unregister_item_interceptor  # noqa: B018
 
 # --- Test-only usages: every caller lives under */tests/*, which the scan ----
-# excludes. Each name verified by grep 2026-08-19 ( triage) — no
-# production caller exists, but the tests pin real subsystem behavior:
+# excludes. No production caller exists, but the tests pin real behavior:
 # event-bus introspection, registry reset/surface, barcode checksums,
 # cache invalidation, permission checks, the field preset registry, the
 # reservations listing, the vision service entry and DTO fields.
@@ -161,15 +150,12 @@ IngredientParseOutcome.fallback_reason  # noqa: B018
 ModuleManifest.has_settings_schema  # noqa: B018
 
 # --- Framework hooks ---------------------------------------------------------
-# Starlette calls dispatch() on every request; the override exists precisely
-# because the parent's handler lookup cannot be replaced any other way.
+# Starlette calls dispatch() on every request.
 RouterAwareSlowAPIMiddleware.dispatch  # noqa: B018
-# openpyxl reads both attributes back when it writes the sheet: data_type
-# selects the inlineStr encoding and quotePrefix records the literal-text
-# style. Set in export_hygiene.defuse_worksheet, round-trip pinned by
-# tests/unit/test_export_hygiene.py — a path the scan excludes. Typed Any
-# because quotePrefix is an instance attribute openpyxl adds, not a
-# descriptor on Cell.
+# openpyxl reads both attributes back when writing the sheet (data_type picks
+# inlineStr, quotePrefix the literal-text style). Set in
+# export_hygiene.defuse_worksheet. Typed Any because quotePrefix is an instance
+# attribute openpyxl adds, not a descriptor on Cell.
 _openpyxl_cell: Any = None
 _openpyxl_cell.data_type  # noqa: B018
 _openpyxl_cell.quotePrefix  # noqa: B018
@@ -214,20 +200,17 @@ SystemEvent.LABEL_ASSIGNED  # noqa: B018
 
 # --- CoreAPI documented contract (docs/subsystems/CORE_API.md, drift-pinned -
 # by test_core_api_docs_drift.py; reserved for cloud-module consumption).
-# The reservation is real: the cloud/SaaS module is developed outside this
-# repository and imports these methods through ``core_api`` (see
-# app/core/public_api/admin.py), so a grep of this tree finding no caller does
-# not make a method here dead — for the methods the cloud module calls
-# (verified against it); the ones it does not call sit in the reserved section. Removing one takes the owner's word that the
-# cloud module no longer uses it, not a repo-wide search.
+# The cloud/SaaS module lives outside this repository and imports these through
+# ``core_api`` (see app/core/public_api/admin.py), so no caller here does not
+# make a method dead; the ones it does not call sit in the reserved section.
+# Removing one takes the owner's word that the cloud module no longer uses it.
 core_api.admin.get_global_stats_async  # noqa: B018
 core_api.ai_usage.get_global_stats_async  # noqa: B018
 core_api.ai_usage.get_org_stats_async  # noqa: B018
 core_api.settings.list_system_settings_async  # noqa: B018
 core_api.settings.set_system_setting_async  # noqa: B018
-# Org-scoped file-storage and secrets helpers for module consumers; the
-# contract is documented, the callers may live in community modules
-# ( triage 2026-08-19).
+# Org-scoped file-storage and secrets helpers: a documented contract whose
+# callers may live in community modules.
 core_api.file_storage.save_for_org_async  # noqa: B018
 core_api.file_storage.get_for_org_async  # noqa: B018
 core_api.file_storage.get_url_for_org_async  # noqa: B018
@@ -235,29 +218,25 @@ core_api.file_storage.delete_for_org_async  # noqa: B018
 core_api.file_storage.exists_for_org_async  # noqa: B018
 core_api.secrets.encrypt_for_module  # noqa: B018
 core_api.secrets.decrypt_for_module  # noqa: B018
-# Documented facade methods that core services used to reach themselves until
-# they went to the services directly; the contract stays (docs/subsystems/
-# CORE_API.md), and modules and their tests still call the settings write.
+# Documented facade methods (docs/subsystems/CORE_API.md) core no longer calls;
+# modules and their tests still call the settings write.
 core_api.organizations.list_missing_short_id_async  # noqa: B018
 core_api.settings.set_bulk_async  # noqa: B018
 core_api.users.get_by_email_async  # noqa: B018
 core_api.users.get_first_system_user_async  # noqa: B018
 
 # --- Callers the scan reaches, kept for a documented reason ------------------
-# Permission catalog handed to admins by GET /auth/me, which lives in a file
-# the scan reaches — kept because the registry is also the documented lookup
-# for module-declared keys (backend/AGENTS.md §4 "Module Extensibility Patterns").
+# Behind the permission catalog of GET /auth/me; also the documented lookup for
+# module-declared keys (backend/AGENTS.md §4 "Module Extensibility Patterns").
 ModuleRegistry.get_all_permissions  # noqa: B018
 # Registered as a click command in manage.py: app.command(name='shell').
 shell_command  # noqa: B018
 
 # --- begin reserved surface -------------------------------------------------
-# Everything above says "the caller exists, the scanner cannot see it" — a
-# claim a grep settles. Everything here says something else: "there is no
-# caller, and there is not meant to be one yet". That cannot be grepped, so
-# each line carries an owner and a date, checked by the architecture lint,
-# which warns once the date passes and refuses nothing. A silenced name with
-# no caller and no deadline is how a dead API goes on being reported as alive.
+# Above: a caller exists that the scanner cannot see. Here: there is no caller,
+# and none is meant to exist yet. That cannot be grepped, so each line carries an
+# owner and a date, checked by the architecture lint, which warns once the date
+# passes and refuses nothing.
 #
 # Format: <name>, then the B018 suppression comment, then
 # "# owner=<who> expires=<YYYY-MM-DD> <reason>" as the lines below show.
@@ -300,26 +279,19 @@ QuotaProvider.get_limit_value  # noqa: B018
 # SettingsConfigDict extra='forbid' for .env files carrying these vars.
 settings.LOG_LEVEL  # noqa: B018
 settings.LOG_DIR  # noqa: B018
-# Read by the inline Python in entrypoint.sh, which holds the migration
-# advisory lock. The scan only reads .py files, so the shell script is
-# invisible to it — the property must not be "cleaned up".
+# Read by the inline Python in entrypoint.sh, which holds the migration advisory
+# lock; the scan reads only .py files, so do not "clean up" the property.
 settings.migration_database_url  # noqa: B018
 # ManifestCapability members are matched by VALUE when pydantic parses
-# manifest.json, never referenced by member name. The enum itself is no longer
-# listed here: `ModuleManifest.capabilities` is typed `list[ManifestCapability]`,
-# so the type has a real consumer now.
+# manifest.json, never referenced by member name.
 ManifestCapability.NETWORK  # noqa: B018
 ManifestCapability.FILESYSTEM  # noqa: B018
 ManifestCapability.PROCESS  # noqa: B018
 ManifestCapability.DATABASE  # noqa: B018
-# previous_version / upgraded_at / installed_at are
-# written by `module upgrade` (app/cli/_module_upgrade.py) and read back by
-# `module list` and its --json export (app/cli/commands_module.py) — all
-# through string keys, which is what vulture cannot follow. ModuleTrackingEntry
-# is a TypedDict (total=False), so its keys are pinned in ignore_names, not
-# here: a TypedDict key is not an attribute, and mypy rightly refuses to read
-# it as one. `inventari_min_version` needs no pin of either kind: the manifest
-# validator reads it as an attribute (app/core/module_validator.py).
+# previous_version / upgraded_at / installed_at are written by `module upgrade`
+# and read by `module list` through string keys, which the scan cannot follow.
+# ModuleTrackingEntry is a TypedDict (total=False), so its keys are pinned in
+# ignore_names instead: a key is not an attribute, and mypy refuses the read.
 
 # --- ProductProfile fields: serialized via GET /api/v1/profiles, consumed by -
 # frontend (useProfileTheme, AppShell, useProfileCategories);
@@ -398,10 +370,8 @@ IssuerContext.logo  # noqa: B018
 # through DocumentLineSchema and rendered on the document, so vulture —
 # which skips the models — sees only the assignment.
 DocumentLine.executed_location_id  # noqa: B018
-# A recount corrects the pass it belongs to, so who counted it and when are
-# written on the existing row. Both are read back through StockTakeCountRead
-# on the counting screen and the report; models are excluded from the scan,
-# so the assignment looks like the only use.
+# Written on the existing row when a recount corrects a pass; read back through
+# StockTakeCountRead (models are excluded from the scan).
 StockTakeCount.counted_by  # noqa: B018
 StockTakeCount.counted_at  # noqa: B018
 # The lot trail names the batch's decisions; the service writes the entries

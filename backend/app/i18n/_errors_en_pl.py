@@ -100,12 +100,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'reg_link_undelivered_content': 'The email with the registration link could not be delivered to {email}. Pass this link on yourself: {link}',
         'reg_request_rejected_title': 'Access request rejected',
         'reg_request_rejected_content': 'Access for {email} has been rejected by {admin}.',
-        # The scheduled reconciliation warns each admin in the language that
-        # admin reads. A notification row is stored as text and read months
-        # later, so the language it is written in is the language it keeps —
-        # and the sentence names the tabs exactly as the interface does,
-        # because "Stats → Reconciliation" points at no label a Polish reader
-        # can find on the screen it sends them to.
+        # A notification is stored as text and keeps the admin's language it was
+        # written in, so it names the tabs exactly as that interface does.
         'reconciliation_drift_title': 'Stock drift detected',
         'reconciliation_drift_content': (
             'The scheduled stock check found numbers that do not agree — '

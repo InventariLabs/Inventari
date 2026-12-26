@@ -1,57 +1,40 @@
 #!/usr/bin/env python
 """Export the field names the backend writes into audit snapshots.
 
-The organisation journal reads every snapshot key through the frontend
-catalogue (`settings.audit.fields.*`). Nothing compared the two sets, so a
-new field entered the journal in English and nobody found out — the same
-shape of gap `check:i18n:sync-backend` closes for the keys the module
-manifests declare.
+The organisation journal reads every snapshot key through the frontend catalogue
+(`settings.audit.fields.*`). This script writes the keys the writers *declare* to
+`frontend/scripts/audit-snapshot-keys.json`, and
+`frontend/scripts/check-audit-fields.mjs` compares that file with the six
+catalogues.
 
-This script is the backend half: it reads the writers that *declare* their
-keys and writes them to `frontend/scripts/audit-snapshot-keys.json`. The
-frontend half (`frontend/scripts/check-audit-fields.mjs`) compares that file
-with the six catalogues.
+What it reads
+-------------
+The keys a writer puts into `snapshot=`, `before=` or `after=`, as a dict literal
+at the call site or inside a builder function (`item_to_snapshot`,
+`_recipe_shape`, …), plus `_AUDITED`-style tuples.
 
-What it reads, and what it deliberately does not
-------------------------------------------------
-A snapshot key is a string the backend puts into `snapshot=`, `before=` or
-`after=` — either as a dict literal at the call site or inside a builder
-function (`item_to_snapshot`, `_recipe_shape`, …). Those shapes are read here,
-plus the `_AUDITED`-style tuples that name a writer's fields outright.
-
-A third shape writes no literal at all: a writer whose `before`/`after` are
-built *from an update payload* (`for f in update_data if hasattr(row, f)`),
-so its keys are the update schema's field names and appear nowhere as
-literals. Such a writer declares the pair it draws from beside its own code,
+A writer that builds `before`/`after` *from an update payload*
+(`for f in update_data if hasattr(row, f)`) has no literal, so it declares beside
+its own code
 
     AUDIT_PAYLOAD_SCHEMA = ('ItemUpdate', 'Item')
 
-and this script adds the intersection — the schema's fields the model
-actually carries, which is exactly the set `hasattr` lets through: a field
-the schema knows but the model does not is stripped by the writer, and a
-field only the model knows never arrives in a payload. The declaration sits
-in the writer, not in a list here, because the writer is where a reader of
-that code asks "which fields can this journal show?". The names resolve the
-way Python resolves them — through the declaring file's own imports — so a
-name that means two classes in two modules (`Item` is both the model and
-the read schema) lands on the one the writer meant.
+and this script adds the schema's fields the model carries, which is what
+`hasattr` lets through. The names resolve through the declaring file's imports
+(`Item` is both the model and the read schema).
 
-The configuration funnel is read directly. Every module-owned
-configuration write goes through `core.settings_diff.journal_config_change`,
-which takes the writer's key universe as its `keys=` argument. When that
-set is a literal it is read exactly like a snapshot dict; when it is cut
-from a payload (`keys=set(data.model_fields_set)`), the file has to carry
-the declaration above — and one whose names resolve to nothing covers
-nothing. A funnel writer with dynamic keys and no effective declaration
-lands in the artefact's `uncovered-writer-files`, which the frontend half
-of the gate refuses: green must not mean "read everything that happened to
-declare itself".
+Module configuration writes go through
+`core.settings_diff.journal_config_change`, whose `keys=` argument is read like a
+snapshot dict when it is a literal. When it is cut from a payload
+(`keys=set(data.model_fields_set)`), the file needs the declaration above; with
+no declaration that resolves it lands in `uncovered-writer-files`, which the
+frontend half refuses.
 
-What this artefact still cannot see, it says so. A payload writer outside
-the funnel (a service building `before`/`after` straight from a payload)
-has no mechanical signature, and is covered only by the declaration
-convention — whose count the artefact saves as `declarations-read`, so a
-writer losing its declaration shows as a fall instead of as no writer.
+What it cannot see
+------------------
+A payload writer outside that funnel is covered only by the declaration
+convention, so the artefact saves `declarations-read`: a writer losing its
+declaration shows as a fall.
 
 Refresh: `make sync-audit-fields` (or, from the repo root,
 `docker compose exec -T backend python scripts/export_audit_snapshot_keys.py`).
@@ -66,16 +49,14 @@ import sys
 from pathlib import Path
 from typing import TypedDict
 
-# The container mounts the repository at /app and the tree beside it nowhere,
-# so the artefact goes to stdout by default and the caller decides where it
-# lands: `make sync-audit-fields` redirects it into frontend/scripts/.
+# The container mounts the repository at /app and not the tree beside it, so the
+# artefact goes to stdout and `make sync-audit-fields` redirects it.
 SCRIPT_DIR = Path(__file__).resolve().parent
 BACKEND_ROOT = SCRIPT_DIR.parent
 APP_ROOT = BACKEND_ROOT / 'app'
 
-# A keyword whose value is written into the journal. `snapshot=` carries a
-# create's or a delete's fields; `before=`/`after=` carry the two sides of an
-# update; the funnel's `context=` names the record an entry is about.
+# Keywords whose values are journalled: `snapshot=` (create/delete),
+# `before=`/`after=` (update), `context=` (the record an entry is about).
 SNAPSHOT_KEYWORDS = {'snapshot', 'before', 'after', 'context', 'act'}
 
 # The enum whose values are the journal's target types.
@@ -95,9 +76,8 @@ PAYLOAD_SCHEMA_DECLARATION = 'AUDIT_PAYLOAD_SCHEMA'
 # column of another name.
 COLUMN_TABLE = '_COLUMN_FOR_FIELD'
 
-# The funnel every module-owned configuration write goes through. Its `keys=`
-# argument is the writer's key universe, so the call site is where that
-# universe is readable — as a literal, or as a declaration in the same file.
+# The funnel for module configuration writes; its `keys=` is the writer's key
+# universe.
 CONFIG_FUNNEL = 'journal_config_change'
 
 
@@ -113,11 +93,8 @@ def _call_name(node: ast.Call) -> str:
 def _literal_keys_argument(node: ast.Call) -> list[str] | None:
     """The `keys=` universe when it is written out, `None` when it is not.
 
-    A set/tuple/list of string literals is the writer naming its fields
-    outright — as readable as a snapshot dict. Anything else (a call like
-    `set(data.model_fields_set)`, a bare name, a missing argument) is the
-    universe arriving from a payload, which only the file's declaration
-    can speak for.
+    Only a set/tuple/list of string literals counts; anything else comes from a
+    payload, which only the file's declaration can speak for.
     """
     for keyword in node.keywords:
         if keyword.arg == 'keys':
@@ -131,11 +108,9 @@ def _literal_keys_argument(node: ast.Call) -> list[str] | None:
 def string_keys(node: ast.AST) -> list[str]:
     """The literal string keys of a dict expression, in source order.
 
-    A `X_name` (or `X_code`) written beside its own `X_id` is not a field of
-    the record — it is how that id reads, which the reader prints on the id's
-    own line (`isReferenceLabel` in `frontend/src/modules/settings/utils/
-    auditChanges.ts` drops exactly this shape). Exporting it would ask the
-    catalogs to translate a word the journal never shows.
+    A `X_name` (or `X_code`) beside its own `X_id` is skipped: the reader prints
+    it on the id's line (`isReferenceLabel` in
+    `frontend/src/modules/settings/utils/auditChanges.ts`).
     """
     if not isinstance(node, ast.Dict):
         return []
@@ -162,21 +137,14 @@ def _without_reference_labels(present: list[str]) -> list[str]:
 def returned_dict_keys(func: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
     """Every literal key in a dict the function builds, at any depth.
 
-    `item_to_snapshot` assigns its dict to a local and returns the name, so
-    reading only `return {…}` would miss the twelve fields of the item
-    snapshot — including three that matter most (`id`, `organization_id`,
-    `is_deleted`).
+    Not only `return {…}`: `item_to_snapshot` returns its dict through a local.
     """
     return nested_dict_keys(func)
 
 
 def nested_dict_keys(node: ast.AST) -> list[str]:
-    """Literal keys of every dict inside *node*, one level of nesting included.
-
-    A snapshot is a dict of dicts: `{'name': …, 'before': {'enabled': False}}`
-    writes `enabled` into the journal, and reading only the top level is how
-    the module toggle's row read `enabled: false → true` after this gate was
-    already green. Recursing costs one line and closes that shape.
+    """Literal keys of every dict inside *node*, nested ones included: a nested
+    key such as `enabled` reaches the journal too.
     """
     found: list[str] = []
     for child in ast.walk(node):
@@ -203,11 +171,8 @@ def _assign_targets(node: ast.Assign) -> list[str]:
 def _imports_of(tree: ast.AST, package: str) -> dict[str, str]:
     """The file's from-imports, as local name -> qualified name.
 
-    Absolute imports qualify directly. Relative ones qualify the way Python
-    does: one dot means the declaring file's own package, two its parent —
-    and a router that imports its model with `from .models.profile import
-    DocumentProfile` has to resolve through that, or its declaration names
-    a class nothing in the tree defines and covers nothing.
+    Relative imports resolve against the declaring file's package, so a
+    declaration naming a class from `.models.profile` resolves.
     """
     imports: dict[str, str] = {}
     for node in ast.walk(tree):
@@ -252,12 +217,9 @@ def _forwards_kwargs(
 ) -> bool:
     """Whether this function writes its own ``**kwargs`` into the journal.
 
-    Two shapes in the tree do that: a helper that hands the keyword mapping
-    straight to ``log_action_async(snapshot={...})`` (``_journal.journal``)
-    and a helper that forwards ``**extra`` to another such helper
-    (``_journal.journal_order``). Either one makes every keyword the caller
-    passes a snapshot key, which no literal at the wrapper's own call site
-    shows.
+    Either directly (``log_action_async(snapshot={...})``, as
+    ``_journal.journal``) or by forwarding ``**extra`` to such a helper
+    (``_journal.journal_order``): every keyword a caller passes is a snapshot key.
     """
     for node in ast.walk(func):
         if isinstance(node, ast.Call):
@@ -290,10 +252,8 @@ def journal_wrappers(
 ) -> dict[str, tuple[set[str], str]]:
     """The helpers that pass their own ``**kwargs`` into the audit journal.
 
-    Keys reach the writer as keyword arguments at call sites such as
-    ``journal(..., scope='base')`` or ``journal_order(..., payload`` —
-    the wrapper signature never names them. Resolving the wrappers first
-    (direct writers, then forwarders) lets the walk read those call sites.
+    Direct writers are resolved first, then forwarders, so the walk can read keys
+    from their call sites (``journal(..., scope='base')``).
     """
     wrappers: dict[str, tuple[set[str], str]] = {}
     functions = []
@@ -332,10 +292,8 @@ def _read_call(
 ) -> bool:
     """One call site's contribution to the artefact.
 
-    Snapshot keywords are harvested into `keys`; a funnel call answers
-    whether it cuts its `keys=` from something no literal names (the
-    state that makes the declaring file uncovered). A call to a journal
-    wrapper contributes the keyword names its caller hands the wrapper.
+    Harvests snapshot keywords and journal-wrapper keyword names into `keys`;
+    returns True for a funnel call whose `keys=` no literal names.
     """
     dynamic_funnel_keys = False
     for keyword in node.keywords:
@@ -366,12 +324,11 @@ def collect(
     package: str,
     wrappers: dict[str, tuple[set[str], str]] | None = None,
 ) -> tuple[set[str], list[tuple[str, str]], bool, dict[str, str]]:
-    """The literal keys of one file, its payload declarations, its funnel,
-    its imports.
+    """The literal keys of one file, its payload declarations, its funnel, its
+    imports.
 
-    The boolean answers whether this file cuts a funnel writer's `keys=`
-    from something no literal names — the state that makes the file
-    uncovered unless one of its declarations resolves.
+    The boolean says the file cuts a funnel writer's `keys=` from no literal, so
+    it is uncovered unless one of its declarations resolves.
     """
     keys: set[str] = set()
     declarations: list[tuple[str, str]] = []
@@ -407,11 +364,8 @@ def collect(
 
 
 def audit_target_types(tree: ast.AST) -> set[str]:
-    """The values of ``AuditTargetType`` when this file defines it.
-
-    Every ``target_type`` the journal can be filtered by is a member of that
-    enum, so its string members are the set the frontend catalogue
-    (``settings.audit.targetTypes``) has to name.
+    """The values of ``AuditTargetType`` when this file defines it: the set the
+    frontend catalogue (``settings.audit.targetTypes``) has to name.
     """
     found: set[str] = set()
     for node in ast.walk(tree):
@@ -426,13 +380,11 @@ def audit_target_types(tree: ast.AST) -> set[str]:
 
 
 def annotated_class_fields(tree: ast.AST, module: str) -> dict[str, set[str]]:
-    """The annotated class-body fields of every class in one file.
+    """The annotated class-body fields of every class in one file, so one reader
+    serves Pydantic schemas and SQLAlchemy models.
 
-    Pydantic schemas and SQLAlchemy models declare their fields the same way
-    — a class-level ``name: Type = …`` — so one reader serves both sides of
-    the intersection a payload writer's ``hasattr`` performs. Keys are
-    qualified (``app.models.item.Item``), because one name can carry two
-    classes in two modules.
+    Keys are qualified (``app.models.item.Item``), as one name can carry two
+    classes.
     """
     fields: dict[str, set[str]] = {}
     for node in ast.walk(tree):
@@ -607,8 +559,8 @@ def field_value_sources(tree: ast.AST) -> dict[str, dict[str, FieldSource]]:
     return found
 
 
-# The artefact's key names carry dashes (they are the JSON contract with the
-# frontend half of the gate), so the functional TypedDict syntax it is.
+# Functional TypedDict syntax because the key names carry dashes (the JSON
+# contract with the frontend half).
 CollectedKeys = TypedDict(
     'CollectedKeys',
     {
@@ -626,9 +578,8 @@ def column_for_field(root: Path) -> dict[str, str]:
     """The request fields a payload writer journals under another name.
 
     A payload is dumped keyed by column (``keyed_by_column`` in
-    ``schemas/_common.py``): the API's ``location_id`` is written, and
-    journalled, as the ``storage_location_id`` column. The table is read from
-    source like everything else here.
+    ``schemas/_common.py``): ``location_id`` is journalled as
+    ``storage_location_id``.
     """
     source = root / 'schemas' / '_common.py'
     if not source.exists():
@@ -651,10 +602,9 @@ def values_written(
 ) -> set[str]:
     """``field:value`` for each value a journalled field can hold.
 
-    The schema side and the model side both name them: the update schema may
-    type a field loosely (``type: str`` with an allowed-set validator) where
-    the model's column carries the enum. Only fields the writer journals
-    count, and only a writer that journals values (see ``writes_values``).
+    Both sides name them (a schema may type a field ``str`` where the column has
+    the enum). Only fields the writer journals count, and only for a writer that
+    journals values (see ``writes_values``).
     """
     found: set[str] = set()
     for qualified in pair:
@@ -670,11 +620,8 @@ def values_written(
 
 
 def writes_values(tree: ast.AST) -> bool:
-    """Whether this file hands the journal a ``before`` side.
-
-    A payload writer journalling ``'fields': changed`` names what moved and
-    shows no value; only one that writes ``before``/``after`` puts a stored
-    value in front of the reader.
+    """Whether this file hands the journal a ``before`` side; a writer journalling
+    ``'fields': changed`` shows no value.
     """
     for node in ast.walk(tree):
         if isinstance(node, ast.Dict) and any(
@@ -825,12 +772,10 @@ def package_values(
 ) -> set[str]:
     """The codes the classes beside a writer declare for ``field``.
 
-    A status column typed as a plain string declares no set, and a writer that
-    journals ``obj.status`` through a variable names no code; the set its own
-    package declares for the field (a ``Literal`` alias or enum on its
-    schemas) is the enumeration there is. A package may declare several sets
-    for one field name, so only the one the writer's file spells the most codes
-    of is the writer's own.
+    For a plain-string status column journalled through a variable, the set the
+    writer's own package declares (a ``Literal`` alias or enum on its schemas) is
+    the only enumeration. Of several for one field name, the one the writer's
+    file spells the most codes of wins.
     """
     candidates: list[set[str]] = []
     for qualified, fields in sources.items():
@@ -853,15 +798,13 @@ def module_values(
     sets: dict[str, set[str]],
     resolve,
 ) -> set[str]:
-    """The codes of the status set a writer's own application module declares
-    for the classes and names it imports.
+    """The codes of the status set a writer's own application module declares for
+    the classes and names it imports.
 
-    A writer journals ``doc.status`` through a variable; the set of the
-    ``Document`` it imports is the enum named for it (``DocumentStatus``) in
-    the module that declares the class. Failing that, a collection named for
-    a status (``VALID_STATUSES``, ``OPEN_STATUSES``) in a module it imports
-    from. Only a status field is read this way, only inside the writer's own
-    application module, and a lone constant (a sentinel) is no set.
+    The enum named for an imported class (``Document`` -> ``DocumentStatus``) in
+    the module declaring it, else a status collection (``VALID_STATUSES``,
+    ``OPEN_STATUSES``) in an imported module. Status fields only, within the
+    writer's application module, and a lone constant is no set.
     """
     if field != 'status' and not field.endswith('_status'):
         return set()
@@ -1022,13 +965,9 @@ def collect_keys(root: Path) -> CollectedKeys:
     for path in sorted(root.rglob('*.py')):
         if 'tests' in path.parts or '__pycache__' in path.parts:
             continue
-        # architecture_lint writes gate artefacts, never journal records, and
-        # its snapshot builders are named `build_snapshot` — which is exactly
-        # what BUILDER_NAME_PARTS looks for. Their returned dicts describe the
-        # shape of a JSON file (`namespaces`, `methods`, `params`, `class`),
-        # so every key harvested from them arrives here demanding five
-        # catalogue entries for a name no reader will ever see. Same reasoning
-        # as the `before`/`after` subtraction below: structure, not record.
+        # architecture_lint writes gate artefacts, not journal records, and its
+        # `build_snapshot` builders match BUILDER_NAME_PARTS: their keys describe
+        # a JSON file.
         if 'architecture_lint' in path.parts:
             continue
         relative = path.relative_to(root)
@@ -1069,20 +1008,15 @@ def collect_keys(root: Path) -> CollectedKeys:
         )
         if dynamic_funnel_keys:
             funnel_files.append((module, file_declarations))
-        # Every from-import is also a public name of its own module pointing
-        # at the imported one — the shape of a re-export (`schemas.py`
-        # re-exporting a class from `_schemas_profile`). Chasing these is
-        # how a writer importing from the public path resolves to the same
-        # class a direct import would.
+        # Every from-import is also a public name of its module (a re-export);
+        # following these resolves an import through the public path.
         for local, qualified in file_imports.items():
             aliases[f'{module}.{local}'] = qualified
         files += 1
 
-    # A payload writer's keys are the fields its update schema and its model
-    # share — the writer's `hasattr` drops the rest. Resolved after the walk,
-    # because the declaration and the classes it names live in different
-    # files. Resolution follows re-exports: a name that is not a class
-    # itself may be a module's public alias for one.
+    # A payload writer's keys are the fields its update schema and model share.
+    # Resolved after the walk, as declaration and classes live in different files,
+    # and following re-exports.
     def resolve(name: str) -> str:
         seen: set[str] = set()
         while (
@@ -1095,10 +1029,8 @@ def collect_keys(root: Path) -> CollectedKeys:
             name = aliases[name]
         return name
 
-    # The schema's side is translated to the columns first: a field the API
-    # names apart from its column reaches the model under the column's name
-    # (the model's synonym for it is how a client's name gets there, not a
-    # key the journal shows).
+    # Schema fields are translated to column names first, which is what the
+    # journal shows.
     journalled, values = payload_fields(
         declarations,
         value_declarations,
@@ -1110,10 +1042,8 @@ def collect_keys(root: Path) -> CollectedKeys:
     keys.update(journalled)
     values.update(transition_values(transitions, sources, sets, resolve))
 
-    # A funnel writer with dynamic keys is covered only by a declaration
-    # whose two names both resolve to classes the tree defines — a typo in
-    # the pair would otherwise read as cover while the writer's universe
-    # went unread.
+    # A funnel writer with dynamic keys is covered only when both declared names
+    # resolve to classes in the tree, so a typo does not count as cover.
     uncovered = sorted(
         module
         for module, pairs in funnel_files
@@ -1123,10 +1053,8 @@ def collect_keys(root: Path) -> CollectedKeys:
         )
     )
 
-    # The two sides are the envelope's own names, not a field of the record.
-    # They are excluded here because no catalogue entry could ever be right
-    # for them: the reader is being shown the journal's structure, not the
-    # record's.
+    # The envelope's own two names, not record fields: no catalogue entry could
+    # be right for them.
     keys -= {'before', 'after'}
 
     return {
@@ -1153,27 +1081,18 @@ def artefact_payload(collected: dict) -> dict:
             'a writer that journals before/after can show. Refresh with make '
             'sync-audit-fields; do not edit by hand.'
         ),
-        # How many files were read is left out: it grows with every new file
-        # in app/, which no gate compares, so the saved artefact would go
-        # stale on its own. The --out message still prints it.
-        # Saved, not only counted: a green gate has to say how many writers
-        # it read declarations from, so a writer without a declaration is
-        # visible as a fall in this number instead of indistinguishable from
-        # no writer at all.
+        # The count of files read is left out: it grows with every new file and
+        # would stale the artefact. --out still prints it. The declarations count
+        # is saved, so a writer losing its declaration shows as a fall.
         'declarations-read': collected['declarations-read'],
-        # The funnel writers the artefact could not read: the frontend half of
-        # the gate refuses this list, so an undeclared payload writer is a red
-        # gate rather than a silent gap.
+        # Writers the artefact could not read; the frontend half refuses the list.
         'uncovered-writer-files': collected['uncovered-writer-files'],
         'key-count': len(keys),
         'keys': keys,
-        # The values of AuditTargetType: the frontend half checks each one has
-        # a name in settings.audit.targetTypes, so a new target type cannot
-        # reach the filter as a raw identifier.
+        # AuditTargetType values, each needing a name in settings.audit.targetTypes.
         'target-types': collected['target-types'],
-        # The string values an enum-typed audited field can hold: the journal
-        # prints a stored value, so the frontend half checks each one has a
-        # word in settings.audit.values and no code reaches the reader raw.
+        # Values an audited field can hold, each needing a word in
+        # settings.audit.values so no raw code reaches the reader.
         'values': collected['values'],
     }
 

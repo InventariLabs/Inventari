@@ -1,19 +1,14 @@
 """What the public demo shows that the shared seed does not.
 
-``seed_demo_data`` is written for every stack — developers, the QA fixture and
-the test suite run it, and ``--clean`` finds its rows again by the ``SEED-``
-marker they carry. The public demo is never cleaned: ``demo reset`` drops the
-schema and rebuilds it. There the marker was the first thing a visitor read,
-on every shelf's code, on the stock take and in the notes of every purchase
-order, and seven screens opened on their empty state because nothing in the
-shared seed fills them.
+``seed_demo_data`` serves every stack, and ``--clean`` finds its rows by the
+``SEED-`` marker. The public demo is never cleaned (``demo reset`` rebuilds the
+schema), and a visitor read the marker everywhere and found seven screens empty.
 
-This is the step only ``demo reset`` runs, after the shared seed: it takes the
-marker off the rows a visitor reads, names the organization, adds the two
-colleagues an approval needs, gives each of the seven screens the smallest
-amount of work that makes it legible, and puts a photograph on every recipe.
-Every step leaves rows it already wrote alone, so a reset that runs it twice
-ends in the same demo.
+This step, which only ``demo reset`` runs after the shared seed, takes the marker
+off the rows a visitor reads, names the organization, adds the two colleagues an
+approval needs, gives the empty screens a little work and puts a photograph on
+every recipe. Rows it already wrote are left alone, so running it twice ends in
+the same demo.
 """
 
 from __future__ import annotations
@@ -50,27 +45,24 @@ from seed_demo_data import (
     _resolve_category_ids,
 )
 
-#: The demo's own name. "My Organization" is what ``create-admin`` calls the
-#: organization it opens, and it is printed on every PDF the demo produces.
+#: The demo organization's name, printed on every PDF (``create-admin`` calls it
+#: "My Organization").
 DEMO_ORGANIZATION_NAME = 'Larkspur Trading Co.'
 
-#: The colleagues an approval needs: one asks, one signs off the first stage,
-#: and the administrator — the visitor — is asked for the second. They are
-#: two of the people the shared seed already issued laptops to, and nobody
-#: can sign in as them: their passwords are drawn and thrown away.
+#: One asks for an approval, one signs its first stage, the visitor (the
+#: administrator) the second. Two assignees of the shared seed; their passwords
+#: are drawn and thrown away, so nobody can sign in as them.
 DEMO_TEAM = DEMO_ASSIGNEES[:2]
 
-#: Replaces the shared seed's marker in each purchase order's notes, in the
-#: order the orders are numbered.
+#: Replaces the seed marker in each purchase order's notes, in order number order.
 DEMO_PO_NOTES = [
     'Laptops for the two November starters and two for the loan pool.',
     'Quarterly refresh of the support desk.',
     'Partly delivered; the rest is on back order with the supplier.',
 ]
 
-#: The purchase-order approval: above the threshold, an order goes to a team
-#: lead and then to finance. Documents are deliberately left without a
-#: workflow — one would hold every receipt a visitor confirms for approval.
+#: Orders above the threshold go to a team lead, then finance. Documents have no
+#: workflow: one would hold every receipt a visitor confirms.
 DEMO_APPROVAL_THRESHOLD = Decimal('10000')
 DEMO_APPROVAL_WORKFLOW = 'Purchase orders over 10,000'
 DEMO_APPROVAL_STAGES = [
@@ -88,23 +80,21 @@ DEMO_CAMPAIGN_NAME = 'Autumn equipment check'
 DEMO_CAMPAIGN_DESCRIPTION = 'Confirm you still hold the equipment issued to you.'
 DEMO_DISPUTE_REASON = 'The hinge on the lid is cracked and the screen flickers.'
 
-#: Labels printed in one batch: some already stuck on assets, the rest on the
-#: roll waiting for one. ``STM`` is the prefix the label screen offers.
+#: Labels printed in one batch: some on assets, the rest waiting on the roll.
+#: ``STM`` is the prefix the label screen offers.
 DEMO_LABEL_PREFIX = 'STM'
 DEMO_LABELS_ON_ASSETS = 6
 DEMO_LABELS_ON_THE_ROLL = 6
 
-#: (rule match, zone the goods go to, priority). A category is matched by its
-#: code, a product by its name.
+#: (rule match, zone, priority). A category matches by code, a product by name.
 DEMO_PUTAWAY_RULES = [
     ({'category': 'dairy'}, 'Cold Storage', 50),
     ({'category': 'frozen_meals'}, 'Freezer Zone', 50),
     ({'product': 'Damson Plums'}, 'Cold Storage', 10),
 ]
 
-#: (supplier code, product name, price per unit). The workshop's ingredients
-#: come from the wholesalers, the laptops from the IT distributors — two of
-#: them for the same model, so the price list has something to compare.
+#: (supplier code, product name, price per unit). Two IT distributors sell the
+#: same laptop, so the price list has something to compare.
 DEMO_SUPPLIER_PRICES = [
     ('FFD-004', 'Damson Plums', Decimal('3.20')),
     ('MCC-005', 'White Sugar', Decimal('1.05')),
@@ -114,10 +104,9 @@ DEMO_SUPPLIER_PRICES = [
     ('ITD-002', 'ThinkPad T14s Gen 4', Decimal('5650.00')),
 ]
 
-#: (ingredient, minimum, maximum, safety stock). The runs leave 101.6 kg of
-#: plums against a minimum of 120, so the replenishment screen has a
-#: suggestion to make; sugar and cinnamon are above theirs. Each is bought from
-#: the supplier whose price list names it.
+#: (ingredient, minimum, maximum, safety stock). The runs leave 101.6 kg of plums
+#: against a minimum of 120, so replenishment has a suggestion; sugar and cinnamon
+#: stay above theirs. The price list names each supplier.
 DEMO_REORDER_POINTS = [
     ('Damson Plums', Decimal('120'), Decimal('200'), Decimal('20')),
     ('White Sugar', Decimal('5'), Decimal('25'), Decimal('2')),
@@ -125,8 +114,8 @@ DEMO_REORDER_POINTS = [
 ]
 
 
-#: The recipe photographs and ``sources.json``, which names each one's page,
-#: author and licence. Only licences that ask nothing of a copier are shipped
+#: The recipe photographs and ``sources.json`` (page, author, licence of each).
+#: Only licences that ask nothing of a copier are shipped
 #: (``tests/unit/test_the_demo_recipe_photos_are_free_to_ship.py``).
 DEMO_RECIPE_PHOTOS = Path(__file__).resolve().parent / 'seed_assets' / 'demo_recipes'
 
@@ -152,21 +141,13 @@ def _location_codes(db, org_id) -> set[str]:
 def _number_the_warehouses(db, org_id) -> dict[str, str]:
     """Give each warehouse's inside the codes its template numbers it with.
 
-    Every sandbox is built from the same seed rows in the same order, so
-    both trees walk the same way and take the same codes — which is what
-    makes a shelf's sticker worth printing: the demo's label sheet carries
-    codes that resolve in whichever sandbox a visitor was handed, and two
-    sandboxes print the same sheet. The codes are the business format a
-    warehouse already names itself with (``A-01``, ``A-01-01``, through
-    ``default_template_for`` on this organization's profile).
+    Sandboxes are built from the same rows in the same order, so they get the same
+    codes and the demo's printed label sheet resolves in any of them.
 
-    A warehouse's own code is left alone — outside the tree a warehouse
-    keeps whatever prefix gave it, like a real business's own racks do
-    below. An organization whose profile does not number with a tree keeps
-    ``LOC-`` codes everywhere, which the marker drop below still hands out.
+    A warehouse keeps its own code. A profile that does not number with a tree
+    keeps ``LOC-`` codes, handed out by the marker drop.
 
-    Returns the codes the numbering replaced, old -> new, so a picking line
-    that quotes a shelf's code follows it there.
+    Returns old -> new codes, so a picking line quoting a shelf's code follows.
     """
     from app.core.exceptions import ValidationException
     from app.models.label_pool import LabelPool
@@ -198,13 +179,11 @@ def _number_the_warehouses(db, org_id) -> dict[str, str]:
         try:
             template = parse_template(raw)
         except ValidationException:
-            # A template written into settings that no longer parses: the
-            # profile's answer rather than no code at all — the same fall
-            # ``template_of_async`` makes for one numbered by hand.
+            # A template in settings that no longer parses: fall back to the
+            # profile's, as ``template_of_async`` does.
             template = parse_template(default)
         if not template.is_tree:
-            # A prefix template (a household's ``LOC``): nothing to number
-            # with here, and the marker drop below gives the LOC- codes.
+            # A household's prefix template (``LOC``): the marker drop codes these.
             continue
         given = plan_branch_codes(rows, template, root.id, in_use, renumber=False)
         for location_id, code in given.items():
@@ -220,14 +199,10 @@ def _number_the_warehouses(db, org_id) -> dict[str, str]:
 def _drop_the_seed_marker(db, org_id) -> int:
     """Take ``SEED-`` off every row a visitor reads.
 
-    A shelf inside a warehouse takes the code its template numbers it with
-    (``A-01-01``, the same one in every sandbox — see
-    ``_number_the_warehouses``); what the numbering does not reach — a
-    warehouse's own code, a place outside the tree — keeps its four
-    characters under the prefix the application gives locations
-    (``LOC-``), and a body another code already holds draws a fresh one. A
-    picking line keeps its shelf's code as text — the row the
-    picker reads — so it follows its shelf to whatever code the shelf took.
+    A shelf inside a warehouse takes its template code (see
+    ``_number_the_warehouses``). Other locations keep their four characters under
+    the ``LOC-`` prefix, drawing a fresh body if it is taken. A picking line
+    stores its shelf's code as text, so it is rewritten too.
     """
     from app.modules.purchase_orders.models import PurchaseOrder
     from app.modules.stock_takes.models import StockTake
@@ -241,10 +216,8 @@ def _drop_the_seed_marker(db, org_id) -> int:
         renamed[was] = now
         taken.add(now)
         changed += 1
-    # The numbering wrote codes the query below must not find under the
-    # marker: without the flush it matches rows as the database still has
-    # them — the seed's ``SEED-`` — and would rename a numbered shelf a
-    # second time, under the prefix, on top of its template code.
+    # Flush first: the query below would otherwise still match the old ``SEED-``
+    # codes in the database and rename numbered shelves again.
     db.flush()
     for location in db.query(StorageLocation).filter(
         StorageLocation.organization_id == org_id,
@@ -302,11 +275,10 @@ def _drop_the_seed_marker(db, org_id) -> int:
 def _hire_the_team(db, org_id) -> list[User]:
     """The two colleagues, as members nobody can sign in as.
 
-    An address is unique across the instance, and on the public demo every
-    visitor's organization hires the same two people. The first organization
-    keeps their plain addresses; a later one hires them under its own tag
-    (``ava.brennan+<org>@example.com``). Reusing the account another
-    organization already had made its colleagues decide this one's orders.
+    An address is unique across the instance and every demo visitor hires the same
+    two people: the first organization takes the plain address, a later one a
+    tagged one (``ava.brennan+<org>@example.com``). Reusing the account made one
+    organization's colleagues decide another's orders.
     """
     team = []
     for name, plain in DEMO_TEAM:
@@ -335,11 +307,9 @@ def _hire_the_team(db, org_id) -> list[User]:
 def _hand_the_history_to_the_team(db, org_id, team) -> int:
     """Let the colleagues have written, confirmed and closed the seeded documents.
 
-    The shared seed signs everything it writes with the account it seeds for,
-    and in a visitor's sandbox that account is the visitor: History opened on
-    a fortnight of work "by Demo Visitor", done before they arrived. The two
-    colleagues take the documents in turn, with the stock movements and the
-    record history those documents wrote. Returns how many documents moved.
+    Otherwise History shows the visitor's account doing a fortnight of work before
+    they arrived. The two take the documents in turn, with their stock movements
+    and record history. Returns how many documents moved.
     """
     from app.models.item_history import ItemHistory
     from app.models.stock_move import StockMove, StockMoveReferenceType
@@ -376,10 +346,8 @@ def _hand_the_history_to_the_team(db, org_id, team) -> int:
 def _queue_an_approval(db, org_id, admin, team) -> int:
     """An order over the threshold, half-way through its approval.
 
-    Ava asked for it, Marcus signed the team-lead stage, and the finance stage
-    waits for the administrator — a request the visitor can decide. The order
-    after it went through both stages, so the dashboard has a history as well
-    as a queue.
+    Ava asked, Marcus signed the team-lead stage, and finance waits for the
+    visitor. The order after it passed both stages, so the dashboard has history.
     """
     from app.modules.approvals.models import ApprovalWorkflow
     from app.modules.purchase_orders.models import POSettings, PurchaseOrder
@@ -438,11 +406,8 @@ def _queue_an_approval(db, org_id, admin, team) -> int:
 def _let_the_visitor_decide_their_own_orders(org) -> None:
     """An order the visitor confirms into approval is theirs to approve.
 
-    The colleagues are names on a page: the visitor is the only person who can
-    sign in, and the door refuses a self-decision, so every order they sent to
-    approval waited for good. This is the switch a small organization whose
-    administrator is the only approver turns on, and refusing such an order
-    instead would keep the approval itself out of a visitor's reach.
+    Nobody else can sign in and self-decision is refused, so it would wait for
+    good; this is the setting for an organization with one approver.
     """
     from app.modules.approvals._settings import SELF_APPROVE_SETTING
 
@@ -542,8 +507,7 @@ def _issue_the_administrator_a_kit(db, org_id, admin) -> int:
             checkout_notes=DEMO_ADMIN_ASSET_NOTES,
         )
     )
-    # The check-out service sets this too; an asset in somebody's hands that
-    # still reads AVAILABLE is a contradiction the demo cannot explain.
+    # As the check-out service does: a held asset must not read AVAILABLE.
     meta = dict(phone.meta_data or {})
     meta['equipment'] = {
         **(meta.get('equipment') or {}),
@@ -557,9 +521,8 @@ def _issue_the_administrator_a_kit(db, org_id, admin) -> int:
 def _run_an_attestation(db, org_id, admin) -> int:
     """A campaign launched four days ago: one confirmed, one disputed, the rest due.
 
-    Built the way launching one builds it — one response per person, an item
-    row per asset they hold — without the invitation email: the addresses are
-    in the documentation domain, and no visitor reads that mail anyway.
+    Built as a launch builds it (one response per person, an item row per asset
+    held) but sends no invitation email.
     """
     from app.modules.equipment.models import AuditCampaign, EquipmentAssignment
 
@@ -585,8 +548,7 @@ def _run_an_attestation(db, org_id, admin) -> int:
         description=DEMO_CAMPAIGN_DESCRIPTION,
         scope_type='ALL',
         launched_at=launched,
-        # Far enough out that the reminder scheduler has nothing to send
-        # before the next reset.
+        # Far enough that no reminder is sent before the next reset.
         deadline=datetime.combine(TODAY + timedelta(days=17), time(23, 59), UTC),
         status='ACTIVE',
         created_by=admin.id,
@@ -659,8 +621,7 @@ def _print_labels(db, org_id, admin) -> int:
         .order_by(Item.name, Item.id)
         .all()
     )
-    # One asset of each product first: the first six by name were six of
-    # the same UPS, and the Labels list read as one row copied six times.
+    # One asset of each product first: by name alone the first six were one UPS.
     firsts: dict[uuid.UUID | None, Item] = {}
     for item in candidates:
         firsts.setdefault(item.template_id, item)
@@ -854,14 +815,10 @@ def _record_supplier_prices(db, org_id) -> int:
 def _photograph_the_recipes(db, org_id) -> int:
     """Give each demo recipe its photograph, stored the way an upload is.
 
-    Through ``store_cover``, the call the recipe page's own "Add photo" makes:
-    the file is re-encoded and kept in the app's storage, so the demo shows
-    nothing it fetches from another host.
-
-    On a demo that storage admits a write only while the instance total has
-    room (``DEMO_UPLOAD_TOTAL_MB``), and every visitor's organization stores
-    its own copies. Once the room is spent the recipes stay without their
-    photographs: a sandbox without them beats no sandbox at all.
+    ``store_cover`` re-encodes it into the app's storage, so nothing is fetched
+    from another host. Demo storage takes writes only under the instance total
+    (``DEMO_UPLOAD_TOTAL_MB``); once spent, recipes stay without photographs
+    rather than failing the sandbox.
     """
     import asyncio
     import json
@@ -911,8 +868,8 @@ def dress_for_visitors(db, org_id, admin_id, *, report=None) -> dict:
     admin = db.get(User, admin_id)
     org = db.get(Organization, org_id)
     org.name = DEMO_ORGANIZATION_NAME
-    # The seed is mostly module-made rows; with this off the Products list
-    # opens on "N products are hidden" for every visitor.
+    # Most seed rows are module-made; with this off Products opens on "N
+    # products are hidden".
     org.settings = {**(org.settings or {}), 'show_module_data': True}
     _let_the_visitor_decide_their_own_orders(org)
     unmarked = _drop_the_seed_marker(db, org_id)

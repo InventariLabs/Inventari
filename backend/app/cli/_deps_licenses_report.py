@@ -1,9 +1,8 @@
 """Rendering side of the dependency licence gate.
 
-The manual tables below carry what no manifest can: the system packages baked
-into the backend image and the third-party images the stack pulls. Both are
-redistributed with a self-hosted deployment, so a due-diligence request covers
-them too — and neither shows up in ``uv export`` or ``npm ls``.
+The manual tables list what ``uv export`` and ``npm ls`` cannot: system packages in
+the backend image and third-party images the stack pulls. A self-hosted deployment
+redistributes both.
 """
 
 from __future__ import annotations
@@ -33,10 +32,9 @@ SYSTEM_COMPONENTS: tuple[Dependency, ...] = (
 )
 
 # Static assets under frontend/public that ship inside the frontend bundle.
-# Every directory there needs an entry: check_licences_fresh.py lists the
-# directory and refuses one the report does not cover, and refuses a row that
-# names no directory. None of these has a manifest — the licence travels in
-# the directory itself.
+# Static assets under frontend/public that ship in the bundle, licensed in their own
+# directory. check_licences_fresh.py refuses a directory without a row and a row
+# without a directory.
 ASSET_COMPONENTS: tuple[Dependency, ...] = (
     Dependency(
         name='frontend/public/emoji',
@@ -89,8 +87,8 @@ ASSET_COMPONENTS: tuple[Dependency, ...] = (
     ),
 )
 
-# Images the stack pulls. Anything with a non-permissive licence has to be
-# named here, because compose files are not scanned by anything else.
+# Images the stack pulls. Nothing else scans compose files, so every non-permissive
+# one must be named here.
 IMAGE_COMPONENTS: tuple[Dependency, ...] = (
     Dependency(
         name='postgres:17-alpine',

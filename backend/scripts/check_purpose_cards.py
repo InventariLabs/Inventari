@@ -1,22 +1,16 @@
 """Fail when a module has no purpose card, or a card has lost its boundary.
 
-A purpose card (``docs/purpose/``) is the outside source a screen review reads
-before it looks at a screen, so that the goal is not inferred from the fields in
-front of it. Without one the review grades each field on whether it is labelled
-and constrained, and never asks the question that matters — whether the person
-doing this job has any business answering it.
+A screen review reads the card (``docs/purpose/``) before the screen, so that the
+goal is not inferred from the fields in front of it. Without one the review never
+asks whether the person doing this job has any business answering a field.
 
 Two failures this catches:
 
-* a module added without a card, which reads to a reviewer as "no boundary
-  stated" and quietly turns the review back into a field-by-field pass;
-* a card that has kept its headings but emptied out the one that earns it.
-  "Deliberately not done" is what separates a boundary from a summary: without
-  it every absence looks like a gap, and the review becomes a feature list.
+* a module added without a card;
+* a card that has kept its headings but emptied out "Deliberately not done",
+  without which every absence looks like a gap.
 
-What it deliberately does not check: whether a card is *true*. Nothing here can
-tell a boundary that has moved from one that never held. That is what the
-review is for.
+It does not check that a card is *true*; that is for the review.
 
 Runs on the host with the standard library only — ``docs/`` lives above the
 backend directory the container mounts.
@@ -45,8 +39,8 @@ HEADINGS = (
 )
 EARNS_THE_CARD = 'Deliberately not done'
 
-# A frontend directory that is neither a module nor a Core area with a job of its own: shared
-# components and hooks, no screen to review. docs/purpose/README.md says so.
+# A frontend directory that is neither a module nor a Core area with a job of its
+# own: shared components and hooks. docs/purpose/README.md says so.
 NOT_AN_AREA = ('shared',)
 
 WRITE_ONE = (
