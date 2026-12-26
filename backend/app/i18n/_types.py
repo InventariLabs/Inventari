@@ -163,6 +163,7 @@ class ErrorMessages(TypedDict):
     uom_not_found: str
     import_job_not_found: str
     export_job_not_found: str
+    data_export_not_found: str
     user_not_found: str
     user_email_required: str
     item_not_found: str
@@ -429,6 +430,8 @@ class ErrorMessages(TypedDict):
     import_job_interrupted: str
     export_job_failed: str
     export_job_interrupted: str
+    data_export_failed: str
+    data_export_interrupted: str
     import_column_not_a_number: str
     import_quantity_not_positive: str
     import_column_location_not_found: str

@@ -31,6 +31,7 @@ from app.api.attachments import router as attachments_router
 from app.api.audit_log import router as audit_log_router
 from app.api.auth import router as auth_router
 from app.api.categories import router as categories_router
+from app.api.data_export import router as data_export_router
 from app.api.demo import router as demo_router
 from app.api.invitations_public import (
     router_public as invitation_public_router,
@@ -549,6 +550,11 @@ api_v1_router.include_router(
 )
 api_v1_router.include_router(
     organizations_router, prefix='/organizations', tags=['Organizations']
+)
+api_v1_router.include_router(
+    data_export_router,
+    prefix='/organizations/data-export',
+    tags=['Organizations'],
 )
 api_v1_router.include_router(labels_router, prefix='/labels', tags=['Labels'])
 api_v1_router.include_router(admin_router, prefix='/admin', tags=['Admin'])

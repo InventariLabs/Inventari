@@ -299,6 +299,8 @@ def test_the_skip_list_is_a_decision_and_is_pinned() -> None:
     assert audit_service._ANALYTICS_NEUTRAL_TARGETS == frozenset(
         {
             AuditTargetType.ORG_MEMBER.value,
+            # Asking for or downloading a copy of the data only reads the records.
+            AuditTargetType.DATA_EXPORT.value,
             AuditTargetType.ROLE.value,
             AuditTargetType.INVITATION.value,
             AuditTargetType.API_KEY.value,

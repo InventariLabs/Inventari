@@ -20,6 +20,10 @@ under each release's tag:
 
 ### Added
 
+- **Copy of all data**: an administrator takes everything the organization has,
+  records and uploaded files, as one ZIP from **Settings → General**, without
+  asking whoever runs the server. Passwords, keys and stored secrets are left
+  out.
 - **Inspections** in Equipment: plans that repeat every few months for one asset
   or a whole category, a list of what is overdue and coming up, and a record of
   each inspection. An asset that fails cannot be handed out until it passes.

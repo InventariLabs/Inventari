@@ -412,7 +412,8 @@
         "SOFT_DELETE": "Soft delete",
         "PURGE": "Purge",
         "HARD_DELETE": "Hard delete",
-        "IMPORT": "Import"
+        "IMPORT": "Import",
+        "DOWNLOAD": "Download"
       },
       "revoked": "Revoked",
       "invitationAccepted": "Accepted",
@@ -886,7 +887,8 @@
         "ai_connection": "AI connection",
         "rental_kit": "Kit",
         "order_link": "Order link",
-        "import": "Import"
+        "import": "Import",
+        "data_export": "Copy of all data"
       },
       "columns": {
         "timestamp": "When",
@@ -1112,7 +1114,14 @@
     },
     "data": {
       "exportDesc": "Download a copy of your products",
-      "importDesc": "Add products in bulk"
+      "importDesc": "Add products in bulk",
+      "copyTitle": "Copy of all data",
+      "copyDesc": "Every record and uploaded file in one ZIP, without passwords or keys",
+      "copyPreparing": "Preparing the copy: {{percent}}%",
+      "copyDownload": "Download the copy",
+      "copyReady": "{{size}} · available until {{date}}",
+      "copyAgain": "New copy",
+      "copyUnread": "Could not check for a copy of the data."
     },
     "appearance": "Appearance",
     "language": "Language",

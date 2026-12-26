@@ -412,7 +412,8 @@
         "SOFT_DELETE": "Archivierung",
         "PURGE": "Endgültige Löschung",
         "HARD_DELETE": "Physische Löschung",
-        "IMPORT": "Import"
+        "IMPORT": "Import",
+        "DOWNLOAD": "Download"
       },
       "revoked": "Widerruf",
       "invitationAccepted": "Annahme",
@@ -886,7 +887,8 @@
         "ai_connection": "KI-Verbindung",
         "rental_kit": "Set",
         "order_link": "Bestelllink",
-        "import": "Import"
+        "import": "Import",
+        "data_export": "Kopie aller Daten"
       },
       "columns": {
         "timestamp": "Wann",
@@ -1112,7 +1114,14 @@
     },
     "data": {
       "exportDesc": "Eine Kopie Ihrer Produkte herunterladen",
-      "importDesc": "Produkte in großen Mengen hinzufügen"
+      "importDesc": "Produkte in großen Mengen hinzufügen",
+      "copyTitle": "Kopie aller Daten",
+      "copyDesc": "Alle Einträge und hochgeladenen Dateien in einer ZIP-Datei, ohne Passwörter und Schlüssel",
+      "copyPreparing": "Kopie wird vorbereitet: {{percent}} %",
+      "copyDownload": "Kopie herunterladen",
+      "copyReady": "{{size}} · verfügbar bis {{date}}",
+      "copyAgain": "Neue Kopie",
+      "copyUnread": "Ob eine Datenkopie vorliegt, konnte nicht geprüft werden."
     },
     "appearance": "Darstellung",
     "language": "Sprache",

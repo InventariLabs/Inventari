@@ -412,7 +412,8 @@
         "SOFT_DELETE": "Archivado",
         "PURGE": "Purga",
         "HARD_DELETE": "Eliminación física",
-        "IMPORT": "Importación"
+        "IMPORT": "Importación",
+        "DOWNLOAD": "Descarga"
       },
       "revoked": "Revocación",
       "invitationAccepted": "Aceptación",
@@ -886,7 +887,8 @@
         "ai_connection": "Conexión de IA",
         "rental_kit": "Kit",
         "order_link": "Enlace de pedidos",
-        "import": "Importación"
+        "import": "Importación",
+        "data_export": "Copia de todos los datos"
       },
       "columns": {
         "timestamp": "Cuándo",
@@ -1112,7 +1114,14 @@
     },
     "data": {
       "exportDesc": "Descargar una copia de sus productos",
-      "importDesc": "Añadir productos en lote"
+      "importDesc": "Añadir productos en lote",
+      "copyTitle": "Copia de todos los datos",
+      "copyDesc": "Todos los registros y archivos subidos en un solo ZIP, sin contraseñas ni claves",
+      "copyPreparing": "Preparando la copia: {{percent}} %",
+      "copyDownload": "Descargar la copia",
+      "copyReady": "{{size}} · disponible hasta el {{date}}",
+      "copyAgain": "Nueva copia",
+      "copyUnread": "No se pudo comprobar si hay una copia de los datos."
     },
     "appearance": "Apariencia",
     "language": "Idioma",

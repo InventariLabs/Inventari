@@ -416,7 +416,8 @@
         "SOFT_DELETE": "Archiwizacja",
         "PURGE": "Trwałe usunięcie",
         "HARD_DELETE": "Fizyczne usunięcie",
-        "IMPORT": "Import"
+        "IMPORT": "Import",
+        "DOWNLOAD": "Pobranie"
       },
       "revoked": "Odwołanie",
       "invitationAccepted": "Przyjęcie",
@@ -890,7 +891,8 @@
         "ai_connection": "Połączenie AI",
         "rental_kit": "Zestaw",
         "order_link": "Link do zamówień",
-        "import": "Import"
+        "import": "Import",
+        "data_export": "Kopia wszystkich danych"
       },
       "columns": {
         "timestamp": "Kiedy",
@@ -1118,7 +1120,14 @@
     },
     "data": {
       "exportDesc": "Pobierz kopię swoich produktów",
-      "importDesc": "Dodaj produkty hurtowo"
+      "importDesc": "Dodaj produkty hurtowo",
+      "copyTitle": "Kopia wszystkich danych",
+      "copyDesc": "Wszystkie wpisy i przesłane pliki w jednym ZIP-ie, bez haseł i kluczy",
+      "copyPreparing": "Przygotowywanie kopii: {{percent}}%",
+      "copyDownload": "Pobierz kopię",
+      "copyReady": "{{size}} · dostępna do {{date}}",
+      "copyAgain": "Nowa kopia",
+      "copyUnread": "Nie udało się sprawdzić, czy jest kopia danych."
     },
     "appearance": "Wygląd",
     "language": "Język",

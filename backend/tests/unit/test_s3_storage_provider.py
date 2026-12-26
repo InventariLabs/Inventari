@@ -277,3 +277,60 @@ class TestGetUrl:
         ):
             url = await aws_provider.get_url('uploads/x')
         assert url == 'https://bucket.s3.us-east-1.amazonaws.com/uploads/x'
+
+
+@pytest.mark.unit
+class TestLargeFiles:
+    async def test_list_files_reads_every_page(
+        self, provider: S3StorageProvider
+    ) -> None:
+        async def pages(**kwargs: object):
+            assert kwargs == {'Bucket': 'inventari-bucket', 'Prefix': 'org/'}
+            yield {'Contents': [{'Key': 'org/b'}]}
+            yield {'Contents': [{'Key': 'org/a'}]}
+            yield {}
+
+        client = MagicMock()
+        client.get_paginator.return_value.paginate = pages
+        provider.session.client = MagicMock(return_value=_async_cm(client))  # type: ignore[attr-defined]
+
+        assert await provider.list_files('org/') == ['org/a', 'org/b']
+        client.get_paginator.assert_called_once_with('list_objects_v2')
+
+    async def test_iter_chunks_reads_the_body_to_its_end(
+        self, provider: S3StorageProvider
+    ) -> None:
+        body = MagicMock()
+        body.read = AsyncMock(side_effect=[b'ab', b'c', b''])
+        client = MagicMock()
+        client.get_object = AsyncMock(return_value={'Body': body})
+        provider.session.client = MagicMock(return_value=_async_cm(client))  # type: ignore[attr-defined]
+
+        assert [chunk async for chunk in provider.iter_chunks('k')] == [b'ab', b'c']
+
+    async def test_iter_chunks_of_a_missing_key_raises_file_not_found(
+        self, provider: S3StorageProvider
+    ) -> None:
+        client = MagicMock()
+        client.exceptions.NoSuchKey = _NoSuchKeyError
+        client.get_object = AsyncMock(side_effect=_NoSuchKeyError())
+        provider.session.client = MagicMock(return_value=_async_cm(client))  # type: ignore[attr-defined]
+
+        with pytest.raises(FileNotFoundError):
+            await anext(provider.iter_chunks('k'))
+
+    async def test_save_path_hands_the_file_to_the_managed_upload(
+        self, provider: S3StorageProvider, tmp_path
+    ) -> None:
+        client = MagicMock()
+        client.upload_file = AsyncMock()
+        provider.session.client = MagicMock(return_value=_async_cm(client))  # type: ignore[attr-defined]
+
+        await provider.save_path('org/big.zip', tmp_path / 'big', 'application/zip')
+
+        client.upload_file.assert_awaited_once_with(
+            str(tmp_path / 'big'),
+            'inventari-bucket',
+            'org/big.zip',
+            ExtraArgs={'ContentType': 'application/zip'},
+        )

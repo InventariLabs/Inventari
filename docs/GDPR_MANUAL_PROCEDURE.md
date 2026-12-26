@@ -17,8 +17,8 @@ server logs, for seven days (see [DEMO.md](DEMO.md#logs)).
 Accounts on a real instance come from an operator's approval of a
 `RegistrationRequest`, from an invitation issued by an organization
 administrator, or as the first account of an empty installation. There is no
-open self-serve signup and no self-serve export or erasure, so every data
-subject request is handled by hand. This document is the manual procedure for
+open self-serve signup and no self-serve export or erasure of one person's
+data, so every data subject request is handled by hand. This document is the manual procedure for
 that.
 
 > **When this procedure applies:** it covers deployments without a
@@ -70,6 +70,7 @@ organization owns*.
 | `audit_responses` (equipment attestation campaigns) | `assignee_name`, `assignee_email`, and from the person's answer on the public link `response_ip`, `response_user_agent`, `dispute_reason` | yes, by query | **not touched** — organization record |
 | `audit_response_items` (one row per asset in an attestation answer) | `dispute_reason` — the holder's own words when they dispute one asset on the public link; the row has no address of its own and belongs to a person through its `audit_responses` row | yes, by query (through `response_id`) | **not touched** — organization record, scrubbed with its `audit_responses` row |
 | `equipment_maintenance_logs` | `performed_by` — who did the maintenance, typed by hand, so it can be a technician or an employee without an account | yes, by query (by name) | **not touched** — organization record of the asset's maintenance |
+| `organization_export_jobs` | `user_id` (FK only); the ZIP it stored holds every record of the organization, personal data included | no | FK kept; the job and the ZIP are deleted within a day |
 | `organizations` | `name`, `address`, `tax_id` — the organization's own business details; a sole trader's identify a person | no | **not touched** — edited by the organization |
 | Refresh/access tokens | JWT in HttpOnly cookie / memory | n/a | revoked by erasure (the token blacklist) |
 | Technical logs — `LOG_DIR/app.log` (10 MB × 5 backups) and the container stdout | addresses and client IPs: failed-login and lockout lines write the account's address and the IP that tried it (`app.services.auth_service`), the mail lines write the recipient (`app.services.email_service`) | no | **kept** — erasure never writes a log file; see *Records that keep the address* |
@@ -119,7 +120,10 @@ FROM ai_usage_logs WHERE user_id = '<USER_ID>' ORDER BY created_at;
 
 Organization-scoped content (items, documents, attachments) belongs to
 the organization, not the individual; include it only when the requesting
-user is the organization owner and asks for an org export.
+user is the organization owner and asks for an org export. An administrator
+takes that one themselves under **Settings → General → Copy of all data**. The
+ZIP holds the personal data of everybody the organization records, so it is not
+an answer to one person's request.
 
 The organization's records that name the person by address or by name —
 equipment holders, attestation answers, partner contacts — are not reached by

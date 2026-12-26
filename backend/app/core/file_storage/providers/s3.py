@@ -2,8 +2,10 @@
 S3-compatible storage provider (AWS S3, Cloudflare R2, OVH Object Storage).
 """
 
+from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
 from io import BytesIO
+from pathlib import Path
 from typing import Any
 
 import aioboto3  # type: ignore[import-untyped]
@@ -15,7 +17,7 @@ from botocore.exceptions import (  # type: ignore[import-untyped]
 from app.core.logging import get_logger
 
 from ..errors import StorageError, StoredFileNotFoundError
-from .base import FileInfo, StorageProvider
+from .base import CHUNK_SIZE, FileInfo, StorageProvider
 
 logger = get_logger(__name__)
 
@@ -237,6 +239,41 @@ class S3StorageProvider(StorageProvider):
                 return False
             logger.error('S3 exists() check failed for %s: %s', file_path, e)
             raise
+
+    async def list_files(self, prefix: str) -> list[str]:
+        paths: list[str] = []
+        async with await self._get_s3_client() as client:
+            pages = client.get_paginator('list_objects_v2')
+            async for page in pages.paginate(Bucket=self.bucket_name, Prefix=prefix):
+                paths += [item['Key'] for item in page.get('Contents') or []]
+        return sorted(paths)
+
+    async def iter_chunks(self, file_path: str) -> AsyncGenerator[bytes]:
+        async with await self._get_s3_client() as client:
+            try:
+                response = await client.get_object(
+                    Bucket=self.bucket_name, Key=file_path
+                )
+            except client.exceptions.NoSuchKey:
+                raise StoredFileNotFoundError(f'File not found: {file_path}') from None
+            body = response['Body']
+            while chunk := await body.read(CHUNK_SIZE):
+                yield chunk
+
+    async def save_path(
+        self,
+        file_path: str,
+        source: Path,
+        content_type: str = 'application/octet-stream',
+    ) -> None:
+        """A managed upload: in parts, so past the single-request size limit."""
+        async with await self._get_s3_client() as client:
+            await client.upload_file(
+                str(source),
+                self.bucket_name,
+                file_path,
+                ExtraArgs={'ContentType': content_type},
+            )
 
     async def get_url(
         self,
