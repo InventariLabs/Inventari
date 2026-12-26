@@ -15,6 +15,7 @@ import {
 } from "@/modules/recipes/hooks/useMealPlans";
 import { extractApiError } from "@/lib/errors";
 import {
+  ActionMenu,
   PHONE_QUERY,
   PhoneList,
   PhoneListRow,
@@ -73,21 +74,6 @@ export default function AlwaysAtHomePage() {
       },
     });
   }
-
-  const removeButton = (id: string) =>
-    canWrite && (
-      <Button
-        type="button"
-        size="iconSm"
-        variant="ghost"
-        onClick={() => handleRemove(id)}
-        className="rounded-lg text-on-muted hover:text-on-danger hover:bg-red-50 active:bg-red-50"
-        aria-label={t("common:remove")}
-        title={t("common:remove")}
-      >
-        <X size={16} />
-      </Button>
-    );
 
   return (
     <div className="space-y-3 md:space-y-6 animate-in fade-in duration-300 motion-reduce:animate-none">
@@ -149,7 +135,24 @@ export default function AlwaysAtHomePage() {
                         />
                       )
                     }
-                    action={removeButton(item.id)}
+                    action={
+                      canWrite && (
+                        <ActionMenu
+                          label={t("common:a11y.actionsNamed", {
+                            name: item.name,
+                          })}
+                          actions={[
+                            {
+                              id: "remove",
+                              label: t("common:remove"),
+                              icon: <X size={16} />,
+                              destructive: true,
+                              onSelect: () => handleRemove(item.id),
+                            },
+                          ]}
+                        />
+                      )
+                    }
                   >
                     {item.template_barcode && (
                       <p className="text-xs text-on-secondary">
@@ -202,7 +205,19 @@ export default function AlwaysAtHomePage() {
                           </div>
                         </td>
                         <td className="px-4 py-2.5 text-right">
-                          {removeButton(item.id)}
+                          {canWrite && (
+                            <Button
+                              type="button"
+                              size="iconSm"
+                              variant="ghost"
+                              onClick={() => handleRemove(item.id)}
+                              className="rounded-lg text-on-muted hover:text-on-danger hover:bg-red-50 active:bg-red-50"
+                              aria-label={t("common:remove")}
+                              title={t("common:remove")}
+                            >
+                              <X size={16} />
+                            </Button>
+                          )}
                         </td>
                       </tr>
                     ))}

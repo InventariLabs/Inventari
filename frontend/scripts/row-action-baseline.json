@@ -43,6 +43,7 @@
     "modules/recipes/components/RecipeIngredientRow.tsx :: form.ingredient_more_options :: #1": 1,
     "modules/recipes/components/RecipeIngredientRow.tsx :: form.remove_ingredient :: #1": 1,
     "modules/recipes/components/RecipeIngredientRow.tsx :: form.edit_kcal :: #1": 1,
+    "modules/recipes/pages/AlwaysAtHomePage.tsx :: common:remove :: #1": 1,
     "modules/recipes/pages/UnitConversionsPage.tsx :: common:actions.save :: #1": 1,
     "modules/recipes/pages/UnitConversionsPage.tsx :: common:actions.cancel :: #1": 1,
     "modules/recipes/pages/UnitConversionsPage.tsx :: unit_conversions.tooltip_edit :: #1": 1,

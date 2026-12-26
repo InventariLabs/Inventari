@@ -38,7 +38,7 @@ describe("AlwaysAtHomePage — the empty list explains itself", () => {
 });
 
 describe("AlwaysAtHomePage on a phone", () => {
-  it("draws a row per product, each with its way off the list", () => {
+  it("draws a row per product, with its way off the list in the menu", () => {
     mockPhoneViewport();
     signInWith(["recipes:read", "recipes:write"]);
     exclusions.rows = [
@@ -51,7 +51,15 @@ describe("AlwaysAtHomePage on a phone", () => {
     expect(screen.getByText("2 items excluded")).toBeInTheDocument();
     const salt = screen.getByRole("heading", { name: "Salt" }).closest("li")!;
     expect(salt).toHaveTextContent("5900000000017");
-    fireEvent.click(within(salt).getByRole("button", { name: "Remove" }));
+    // Removing is behind the row's menu: one tap on the row deletes nothing.
+    expect(
+      within(salt).queryByRole("button", { name: "Remove" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      within(salt).getByRole("button", { name: "Actions for Salt" }),
+    );
+    expect(exclusions.remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Remove"));
     expect(exclusions.remove).toHaveBeenCalledWith("e1", expect.anything());
   });
 });
