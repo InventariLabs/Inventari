@@ -64,20 +64,14 @@
 #
 # The counts line below the marker is generated from the entries.
 # BEGIN COUNTS (generated — do not edit by hand)
-# Counts by reachability group: client-400 0, client-422 25, client-guards 1, internal-invariant 0, unclassified 0, keyed-dynamic 0.
+# Counts by reachability group: client-400 0, client-422 15, client-guards 1, internal-invariant 0, unclassified 0, keyed-dynamic 0.
 # END COUNTS (generated)
 app/models/item.py::expected a finite number, got 
-app/modules/equipment/_schemas_equipment.py::name must not contain null bytes
 app/modules/purchase_orders/schemas.py::Provide product_template_id or name
 app/modules/recipes/_schemas_admin.py::. Use #RGB or #RRGGBB format.
 app/modules/recipes/_schemas_admin.py::Invalid hex color 
-app/modules/recipes/_schemas_picking.py::servings must be <= 
-app/modules/recipes/_schemas_picking.py::servings must be >= 1
 app/modules/recipes/_schemas_recipe.py::Unknown allergen keys: 
-app/modules/recipes/_schemas_recipe.py::image_source_url must be an http(s) URL
 app/modules/recipes/_schemas_recipe.py::image_url must be a valid URL or relative path
-app/modules/recipes/_schemas_recipe.py::name must not contain null bytes
-app/modules/recipes/_schemas_recipe.py::source_url must be an http(s) URL
 app/modules/warehouse/_schemas_profile.py::tax_handling must be NONE, SIMPLE_RATE, or PER_LINE_RATE
 app/modules/warehouse/_schemas_profile.py::type_labels keys must be IN, OUT, INT, INTERNAL_IN, INTERNAL_OUT, ADJUSTMENT, CORRECTION, or SCRAP; got 
 app/modules/warehouse/putaway_schemas.py::At least one of product_template_id, category_id, context_tag, storage_type_code must be set.
@@ -88,7 +82,3 @@ app/modules/warehouse/schemas.py::Invalid type. Allowed:
 app/modules/warehouse/schemas.py::Provide item_id, product_template_id, or at least a name
 app/modules/warehouse/schemas.py::Return reason is required
 app/modules/warehouse/schemas.py::Use POST /warehouse/corrections to create correction documents
-app/modules/warehouse/schemas.py::must not contain null bytes
-app/modules/warehouse/schemas.py::notes must not contain null bytes
-app/modules/webhooks/schemas.py::. Valid values: 
-app/modules/webhooks/schemas.py::Unknown event type(s): 

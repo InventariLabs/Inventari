@@ -132,6 +132,8 @@ export interface LineItemCreateNew {
 export interface LineItemSearchState {
   results: LineItemProduct[];
   isLoading: boolean;
+  /** Why the last search could not be answered; null while it could. */
+  error: string | null;
   scope?: LineItemSearchScope;
   createNew?: LineItemCreateNew;
   onQuery: (query: string) => void;

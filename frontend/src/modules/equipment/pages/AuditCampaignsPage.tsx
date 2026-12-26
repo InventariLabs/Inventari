@@ -176,7 +176,11 @@ export default function AuditCampaignsPage() {
       ) : (
         <ListControlBar
           search={searchField}
-          resultCount={search ? filteredCampaigns.length : undefined}
+          resultCount={
+            search && !isError && !isLoading
+              ? filteredCampaigns.length
+              : undefined
+          }
         />
       )}
 

@@ -7,14 +7,14 @@ import { DocumentLinesEditor } from "./DocumentLinesEditor";
 import type { LineItemProduct } from "@/modules/shared/components/LineItemsEditor";
 import type { ReceiptDraftLine, QuickAddLineDraft } from "./documentFormShared";
 
-const { searchResults, elsewhereResults, heldAll, priceHint } = vi.hoisted(
-  () => ({
+const { searchResults, searchError, elsewhereResults, heldAll, priceHint } =
+  vi.hoisted(() => ({
+    searchError: { current: null as string | null },
     heldAll: { current: false },
     searchResults: { current: [] as unknown[] },
     elsewhereResults: { current: [] as unknown[] },
     priceHint: vi.fn(),
-  }),
-);
+  }));
 
 const torch = vi.hoisted(() => ({ available: true }));
 vi.mock("@/hooks/useTorchAvailable", () => ({
@@ -47,6 +47,7 @@ vi.mock("@/modules/warehouse/hooks/useProductSearch", () => ({
     elsewhere: elsewhereResults.current,
     reserved: heldAll.current,
     isLoading: false,
+    error: searchError.current,
     search: vi.fn(),
     clearSearch: vi.fn(),
   }),
@@ -1304,5 +1305,28 @@ describe("DocumentLinesEditor — what a picked stock row tells the server", () 
     expect(cleared?.[1].meta_data).toEqual({
       certs_demo: { number: "C-1" },
     });
+  });
+});
+
+describe("DocumentLinesEditor — a product search that failed", () => {
+  afterEach(() => {
+    searchError.current = null;
+  });
+
+  it("says the search failed instead of that no product was found", async () => {
+    searchResults.current = [];
+    searchError.current = "Product search failed";
+    renderEditor({ onCreateProduct: vi.fn() });
+    await userEvent.click(screen.getByRole("combobox", { name: /item/i }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Product search failed",
+    );
+    expect(
+      screen.getByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("line-item-create-product"),
+    ).not.toBeInTheDocument();
   });
 });

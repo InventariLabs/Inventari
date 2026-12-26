@@ -73,6 +73,7 @@ const makeProps = () => ({
   search: {
     results: [],
     isLoading: false,
+    error: null,
     onQuery: vi.fn(),
     onClear: vi.fn(),
   },
@@ -442,6 +443,7 @@ describe("LineItemsEditor (a chosen product still shows its line's error)", () =
             },
           ],
           isLoading: false,
+          error: null,
           onQuery: vi.fn(),
           onClear: vi.fn(),
         }}
@@ -485,6 +487,7 @@ describe("LineItemsEditor (a chosen product still shows its line's error)", () =
             },
           ],
           isLoading: false,
+          error: null,
           onQuery: vi.fn(),
           onClear: vi.fn(),
         }}

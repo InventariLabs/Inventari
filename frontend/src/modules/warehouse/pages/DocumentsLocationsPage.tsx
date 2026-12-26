@@ -207,11 +207,20 @@ function useWarehouseRows(warehouseId: string | null, search: string) {
       ),
     ];
   }, [head, below.data]);
+  // The rows of the last search stay up until this one is answered; when it
+  // had none, its emptiness says nothing about what is typed now.
+  const searching =
+    below.isPlaceholderData || needle !== search.trim().toLowerCase();
+  const error = root.error ?? below.error;
+  const isLoading =
+    root.isLoading || below.isLoading || (searching && rows.length === 0);
   return {
     rows,
+    /** How many the search found; no count while there is no answer. */
+    count: error || isLoading ? undefined : rows.length,
     warehouse: head.row,
-    isLoading: root.isLoading || below.isLoading,
-    error: root.error ?? below.error,
+    isLoading,
+    error,
     retry: () => {
       if (root.isError) void root.refetch();
       if (below.isError) void below.refetch();
@@ -512,6 +521,7 @@ export default function DocumentsLocationsPage() {
   // same settings this table exists to edit.
   const {
     rows,
+    count,
     warehouse,
     isLoading: rowsLoading,
     error: rowsFailure,
@@ -633,7 +643,7 @@ export default function DocumentsLocationsPage() {
           onChange: setSearch,
           placeholder: t("putaway.locations.searchPlaceholder"),
         }}
-        resultCount={rows.length}
+        resultCount={count}
         primaryAction={
           <WarehouseAndPrint
             warehouseId={warehouseId}

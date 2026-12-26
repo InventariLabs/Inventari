@@ -621,6 +621,32 @@ class TestEventsUnknown:
         assert response.status_code == status.HTTP_200_OK
         assert response.json()['events_unknown'] is True
 
+    def test_saving_a_withdrawn_name_is_refused_in_the_readers_language(
+        self,
+        client: TestClient,
+        admin_headers: dict[str, str],
+        db_session: Session,
+        org_with_webhooks: Organization,
+    ) -> None:
+        """The form sends the subscription back whole, so renaming the endpoint
+        meets a name outside the catalogue."""
+        event_types = ['item.used', 'item.consumed']
+        endpoint = self._seed_endpoint(db_session, org_with_webhooks, event_types)
+        headers = {**admin_headers, 'Accept-Language': 'pl'}
+        url = '/api/v1/webhooks/endpoints'
+        body = {'name': 'Renamed', 'event_types': event_types}
+
+        updated = client.put(f'{url}/{endpoint.id}', json=body, headers=headers)
+        created = client.post(
+            url, json={**body, 'url': 'https://example.com/hook'}, headers=headers
+        )
+
+        for response in (updated, created):
+            assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+            assert response.json()['detail'][0]['msg'] == get_error_message(
+                'webhook_event_types_unknown', 'pl', events='item.consumed'
+            )
+
 
 @pytest.mark.integration
 class TestCreateEndpoint:

@@ -18,6 +18,8 @@ interface ProductionPhoneTopProps extends ProductionFilterFieldsProps {
   /** The batches of this page, and those of them the search leaves. */
   onPage: number;
   found: number;
+  /** The list is loading or failed, so there is nothing to count. */
+  unanswered: boolean;
   onReset: () => void;
 }
 
@@ -28,6 +30,7 @@ export function ProductionPhoneTop({
   total,
   onPage,
   found,
+  unanswered,
   onReset,
   ...fields
 }: ProductionPhoneTopProps) {
@@ -42,7 +45,7 @@ export function ProductionPhoneTop({
   // The search reads the rows of this page alone, so over a longer list its
   // count must not pass for the whole list's.
   const searching = search.value.trim().length > 0;
-  const summary =
+  const counted =
     searching && total > onPage
       ? t("productionList.foundOnPage", { found })
       : t("productionList.count", { count: searching ? found : total });
@@ -51,7 +54,7 @@ export function ProductionPhoneTop({
     <PhoneListTop
       search={search}
       chips={chips}
-      summary={summary}
+      summary={unanswered ? undefined : counted}
       sortLabel={sorts.find((option) => option.value === fields.sort)?.label}
       sheet={{
         activeCount: [fields.dateFrom, fields.dateTo].filter(Boolean).length,

@@ -8,19 +8,8 @@ import type {
   IngredientDefaultListResponse,
   IngredientDefaultLookupResponse,
 } from "@/modules/recipes/types/nutrition-defaults";
+import { queryKeys } from "@/hooks/queries/keys";
 import { useModuleQuery } from "@/hooks/queries/useModuleQuery";
-
-// ---------------------------------------------------------------------------
-// Query keys
-// ---------------------------------------------------------------------------
-
-const ingredientDefaultsKeys = {
-  all: ["ingredientDefaults"] as const,
-  list: (params: { lang?: string; q?: string; page?: number }) =>
-    [...ingredientDefaultsKeys.all, "list", params] as const,
-  lookup: (name: string, lang: string) =>
-    [...ingredientDefaultsKeys.all, "lookup", name, lang] as const,
-};
 
 // ---------------------------------------------------------------------------
 // List hook
@@ -33,7 +22,7 @@ export function useIngredientDefaultsList(params?: {
   offset?: number;
 }) {
   return useModuleQuery<IngredientDefaultListResponse>("recipes", {
-    queryKey: ingredientDefaultsKeys.list(params ?? {}),
+    queryKey: queryKeys.recipes.ingredientDefaultsList(params ?? {}),
     queryFn: () => recipesApi.listIngredientDefaults(params),
     staleTime: 60_000,
   });
@@ -55,7 +44,7 @@ export function useDebouncedIngredientLookup(lang = "en") {
       void (async () => {
         try {
           const result = await queryClient.fetchQuery({
-            queryKey: ingredientDefaultsKeys.lookup(name, lang),
+            queryKey: queryKeys.recipes.ingredientDefaultsLookup(name, lang),
             queryFn: () => recipesApi.lookupIngredientDefault(name, lang),
             staleTime: 5 * 60_000,
           });
@@ -93,7 +82,7 @@ export function useCreateIngredientDefault() {
   return useAppMutation(
     (data: IngredientDefaultCreate) => recipesApi.createIngredientDefault(data),
     (qc) => {
-      qc.invalidateQueries({ queryKey: ingredientDefaultsKeys.all });
+      qc.invalidateQueries({ queryKey: queryKeys.recipes.ingredientDefaults });
     },
   );
 }
@@ -102,7 +91,7 @@ export function useDeleteIngredientDefault() {
   return useAppMutation(
     (id: string) => recipesApi.deleteIngredientDefault(id),
     (qc) => {
-      qc.invalidateQueries({ queryKey: ingredientDefaultsKeys.all });
+      qc.invalidateQueries({ queryKey: queryKeys.recipes.ingredientDefaults });
     },
   );
 }
@@ -112,7 +101,7 @@ export function useImportIngredientDefaults() {
     ({ file, lang }: { file: File; lang?: string }) =>
       recipesApi.importIngredientDefaults(file, lang),
     (qc) => {
-      qc.invalidateQueries({ queryKey: ingredientDefaultsKeys.all });
+      qc.invalidateQueries({ queryKey: queryKeys.recipes.ingredientDefaults });
     },
   );
 }

@@ -579,25 +579,29 @@ class TestPickingValidationGuards:
         r = client.post(RECIPE_URL, json=payload, headers=auth_headers)
         return cast(str, r.json()['id'])
 
-    def test_servings_exceeds_cap_rejected(
+    @pytest.mark.parametrize('servings', [0, 201])
+    def test_servings_out_of_range_rejected(
         self,
         client: TestClient,
         auth_headers: dict[str, str],
         db_session: Session,
         test_user: User,
         test_storage_location: StorageLocation,
+        servings: int,
     ) -> None:
-        """Servings > 200 should be rejected with 422."""
+        """The refusal names the range, in the reader's language."""
         recipe_id = self._create_recipe(
             client, auth_headers, db_session, test_user, test_storage_location
         )
         r = client.post(
             f'{RECIPE_URL}/{recipe_id}/picking/start',
-            json={'servings': 201},
-            headers=auth_headers,
+            json={'servings': servings},
+            headers={**auth_headers, 'Accept-Language': 'pl'},
         )
         assert r.status_code == 422
-        assert 'servings' in r.json()['detail'][0]['loc']
+        detail = r.json()['detail'][0]
+        assert 'servings' in detail['loc']
+        assert detail['msg'] == 'Wybierz od 1 do 200 porcji'
 
     def test_servings_at_cap_accepted(
         self,

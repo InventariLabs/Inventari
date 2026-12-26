@@ -25,11 +25,12 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
-vi.mock("@/components/ui/Button", () => ({
-  default: (props: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+vi.mock("@/components/ui/Button", () => {
+  const Button = (props: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
     <button {...props} />
-  ),
-}));
+  );
+  return { default: Button, Button };
+});
 
 // ── ReplenishSuggestionsModal ─────────────────────────────────────────────────
 
@@ -285,5 +286,64 @@ describe("ReplenishSuggestionsModal — the wire's quantity is a string", () => 
     fireEvent.click(screen.getByLabelText(/^Increase quantity of /));
     expect(screen.getByText("2")).toBeInTheDocument();
     expect(screen.queryByText("11")).not.toBeInTheDocument();
+  });
+
+  it("says the suggestions could not be loaded instead of that there are none", async () => {
+    const refetch = vi.fn();
+    vi.mocked(useShoppingSuggestionsPreview, { partial: true }).mockReturnValue(
+      {
+        data: undefined,
+        isLoading: false,
+        isError: true,
+        error: new Error("boom"),
+        refetch,
+      },
+    );
+
+    render(<ReplenishSuggestionsModal isOpen onClose={onClose} />);
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(
+      screen.queryByText("No new replenishment suggestions."),
+    ).not.toBeInTheDocument();
+    // There is nothing to add from a list that never arrived.
+    expect(screen.getByRole("button", { name: /Add selected/ })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the suggestions it has and says they could not be refreshed", async () => {
+    const refetch = vi.fn();
+    vi.mocked(useShoppingSuggestionsPreview, { partial: true }).mockReturnValue(
+      {
+        data: {
+          suggestions: [
+            {
+              item_id: "i1",
+              template_id: null,
+              name: "Flour 2 kg",
+              quantity: "2",
+              priority: 0,
+              source: "low_stock",
+            },
+          ],
+          already_listed_count: 0,
+        },
+        isLoading: false,
+        isError: true,
+        error: new Error("boom"),
+        refetch,
+      },
+    );
+
+    render(<ReplenishSuggestionsModal isOpen onClose={onClose} />);
+
+    expect(screen.getByText("Flour 2 kg")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not refresh. What you see may be out of date.",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 });

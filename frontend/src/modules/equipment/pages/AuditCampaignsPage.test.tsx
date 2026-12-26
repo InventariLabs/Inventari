@@ -130,6 +130,23 @@ describe("AuditCampaignsPage", () => {
     expect(screen.queryByText("Q3 laptops")).not.toBeInTheDocument();
   });
 
+  it("counts no results in a list that could not be read", async () => {
+    server.use(
+      http.get("/api/v1/equipment/campaigns", () =>
+        HttpResponse.json({ detail: "Unavailable" }, { status: 503 }),
+      ),
+    );
+    const user = renderPage();
+    await screen.findByRole("alert");
+
+    await user.type(
+      screen.getByPlaceholderText("Search attestations…"),
+      "phones",
+    );
+
+    expect(screen.queryByText("0 results")).not.toBeInTheDocument();
+  });
+
   it("opens the creation form from the header and closes it again", async () => {
     const user = renderPage();
     await screen.findByText("Q3 laptops");

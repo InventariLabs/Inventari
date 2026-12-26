@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.core.testing import ShelfRow, auth_headers_for
+from app.i18n.service import get_error_message
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
@@ -464,9 +465,26 @@ class TestRecipesCRUD:
         r = client.post(
             RECIPE_URL,
             json=_recipe_payload(source_url=source_url),
-            headers=auth_headers,
+            headers={**auth_headers, 'Accept-Language': 'pl'},
         )
         assert r.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT, r.text
+        assert r.json()['detail'][0]['msg'] == get_error_message(
+            'invalid_url_scheme', 'pl'
+        )
+
+    def test_create_names_a_picture_address_it_cannot_download(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        """A page can state its picture by a path; the import sends it as it is."""
+        r = client.post(
+            RECIPE_URL,
+            json=_recipe_payload(image_source_url='/images/soup.jpg'),
+            headers={**auth_headers, 'Accept-Language': 'pl'},
+        )
+        assert r.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT, r.text
+        assert r.json()['detail'][0]['msg'] == get_error_message(
+            'recipe_picture_address_invalid', 'pl'
+        )
 
     def test_create_accepts_a_web_source_url(
         self, client: TestClient, auth_headers: dict[str, str]

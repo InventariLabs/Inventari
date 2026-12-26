@@ -262,6 +262,22 @@ const AGREES_WITH_OWN_NOUN = new Map([
     "'Aktywna' is the flaga",
   ],
   [
+    "i18n/locales/pl/common.json settings.audit.values.old_status_completed",
+    "'Zakończona' is the inwentaryzacja",
+  ],
+  [
+    "i18n/locales/pl/common.json settings.audit.values.old_status_cancelled",
+    "'Anulowana' is the inwentaryzacja",
+  ],
+  [
+    "i18n/locales/pl/common.json settings.audit.values.new_status_completed",
+    "'Zakończona' is the inwentaryzacja",
+  ],
+  [
+    "i18n/locales/pl/common.json settings.audit.values.new_status_cancelled",
+    "'Anulowana' is the inwentaryzacja",
+  ],
+  [
     "i18n/locales/pl/common.json settings.audit.values.wms_session_paused",
     "'Wstrzymana' is the sesja skanowania",
   ],

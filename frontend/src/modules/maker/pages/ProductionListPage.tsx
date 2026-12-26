@@ -242,6 +242,7 @@ function RunListTop({
   total,
   onPage,
   found,
+  unanswered,
   viewMode,
   onViewMode,
 }: {
@@ -251,6 +252,8 @@ function RunListTop({
   /** The batches of this page, and those of them the search leaves. */
   onPage: number;
   found: number;
+  /** The list is loading or failed, so there is nothing to count. */
+  unanswered: boolean;
   viewMode: "grid" | "list";
   onViewMode: (mode: "grid" | "list") => void;
 }) {
@@ -296,6 +299,7 @@ function RunListTop({
         total={total}
         onPage={onPage}
         found={found}
+        unanswered={unanswered}
         onReset={resetFilters}
         {...filterFields}
       />
@@ -305,7 +309,7 @@ function RunListTop({
     <>
       <ListControlBar
         search={searchField}
-        resultCount={list.searchInput ? found : undefined}
+        resultCount={list.searchInput && !unanswered ? found : undefined}
         primaryTabs={statusTabs}
         filterButton={{
           activeCount: activeFilterCount,
@@ -420,6 +424,7 @@ export default function ProductionListPage() {
           total={total}
           onPage={orders.length}
           found={filteredOrders.length}
+          unanswered={listState === "error" || listState === "loading"}
           viewMode={viewMode}
           onViewMode={setViewMode}
         />

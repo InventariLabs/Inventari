@@ -113,7 +113,7 @@ export function POLinesSection({
   taxAmountLabel,
   totalLabel,
 }: POLinesSectionProps) {
-  const { results, isLoading, search, clearSearch } = useProductSearch();
+  const { results, isLoading, error, search, clearSearch } = useProductSearch();
   const { i18n } = useTranslation(["purchase_orders", "common", "scan"]);
   const hasTorch = useTorchAvailable();
   const dateLang = i18n.language?.substring(0, 2) ?? "en";
@@ -271,6 +271,7 @@ export function POLinesSection({
       search={{
         results,
         isLoading,
+        error,
         onQuery: search,
         onClear: clearSearch,
       }}

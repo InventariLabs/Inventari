@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import Session
 
 from app.core.testing import bearer
+from app.i18n.service import get_error_message
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.partner import Partner
@@ -349,6 +350,31 @@ class TestDocumentCreation:
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+
+    @pytest.mark.parametrize('field', ['notes', 'name'])
+    def test_a_null_character_is_refused_in_the_readers_language(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        field: str,
+    ) -> None:
+        texts = {'notes': 'Notes', 'name': 'Soap', field: 'a\x00b'}
+        response = client.post(
+            '/api/v1/warehouse/documents',
+            headers={**doc_auth_headers, 'Accept-Language': 'pl'},
+            json={
+                'type': 'IN',
+                'target_location_id': str(doc_target_location.id),
+                'notes': texts['notes'],
+                'lines': [{'name': texts['name'], 'expected_quantity': 1}],
+            },
+        )
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        assert response.json()['detail'][0]['msg'] == get_error_message(
+            'text_has_a_null_character', 'pl'
+        )
 
     def test_create_document_invalid_type_422(
         self,

@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.core.exceptions import ServiceRejectionError
 from app.core.module_sdk import RefusedRowsFile, UnitPrice
 from app.schemas.item import Item
 from app.schemas.pagination import PaginatedResponse
@@ -194,7 +195,7 @@ class EquipmentModelCreate(BaseModel):
     @classmethod
     def validate_name(cls, v: str) -> str:
         if '\x00' in v:
-            raise ValueError('name must not contain null bytes')
+            raise ServiceRejectionError('text_has_a_null_character')
         return v
 
 

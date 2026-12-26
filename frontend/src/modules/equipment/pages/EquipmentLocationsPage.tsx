@@ -238,7 +238,7 @@ function LocationListControls({
     return (
       <ListControlBar
         search={search}
-        resultCount={needle ? found : undefined}
+        resultCount={needle && !unanswered ? found : undefined}
       />
     );
   }
@@ -286,6 +286,7 @@ export default function EquipmentLocationsPage() {
     isError,
     error,
     refetch,
+    isPlaceholderData,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
@@ -295,6 +296,8 @@ export default function EquipmentLocationsPage() {
   );
   const locations = pages?.pages.flatMap((page) => page.items) ?? [];
   const found = pages?.pages[0]?.total ?? 0;
+  // An empty answer to the last search is not the answer to this one.
+  const awaiting = isLoading || (isPlaceholderData && locations.length === 0);
 
   useEffect(() => {
     if (showAddForm) return;
@@ -480,7 +483,7 @@ export default function EquipmentLocationsPage() {
         <LocationListControls
           search={searchField}
           isPhone={isPhone}
-          unanswered={isError || isLoading}
+          unanswered={isError || awaiting}
           needle={needle}
           found={found}
         />
@@ -488,7 +491,7 @@ export default function EquipmentLocationsPage() {
 
       {isError ? (
         <QueryError error={error} onRetry={() => refetch()} />
-      ) : isLoading ? (
+      ) : awaiting ? (
         <LoadingSpinner />
       ) : !needle && locations.length === 0 && !showAddForm ? (
         <EmptyState

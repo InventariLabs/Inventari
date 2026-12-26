@@ -681,6 +681,7 @@ apart.
 | `PICKING_CANCEL_AFTER_LEFTOVERS` | Leftovers of this cooking are already in stock, so its ingredients cannot be put back |
 | `PICKING_LOT_NO_LONGER_AVAILABLE` | Cannot close picking: lot {lot} can no longer give the {quantity} units picked from it |
 | `PICKING_QUANTITY_ABOVE_CEILING` | The scaled amount of ingredient '{ingredient}' is past what a picking holds — the largest is {ceiling}. Choose fewer servings |
+| `PICKING_SERVINGS_OUT_OF_RANGE` | Choose between 1 and {maximum} servings |
 | `PICKING_TERMINATE_REASON_INVALID` | Invalid terminate reason: {reason} |
 | `PIECE_UNIT_MISSING_FROM_CATALOGUE` | This installation's unit catalogue has no piece unit, so 'a quantity of what' has no answer. Name a unit explicitly, or restore the standard unit catalogue. |
 | `PO_ALREADY_CANCELLED` | This purchase order is already cancelled |
@@ -795,6 +796,7 @@ apart.
 | `RECIPE_LOSS_OUTPUT_UNWEIGHED` | A processing loss is read against what a batch weighs, and nothing says what one unit of the product made weighs. Give it a weight per unit, or state the recipe’s yield instead. |
 | `RECIPE_LOSS_UNWEIGHED` | A processing loss is read against what a batch weighs, and nothing says what {ingredient} weighs. Give the product a weight per unit, or state the recipe’s yield instead. |
 | `RECIPE_NOT_FOUND` | Recipe not found |
+| `RECIPE_PICTURE_ADDRESS_INVALID` | The recipe's picture needs a web address that starts with http:// or https:// |
 | `RECIPE_SCRAPE_EMPTY` | Jina Reader returned empty content for {url} |
 | `RECIPE_SCRAPE_ENCODING_UNSUPPORTED` | Jina Reader returned compressed content that cannot be read safely. Try another import method. |
 | `RECIPE_SCRAPE_FAILED` | Failed to scrape recipe from URL |
@@ -1004,6 +1006,7 @@ apart.
 | `TEMPLATE_NOT_BUILTIN_COPY` | This template was not copied from a built-in layout |
 | `TEMPLATE_NOT_SAVED_SYNTAX` | The template was not saved: line {line}: {problem} |
 | `TEMPLATE_OTHER_ORGANIZATION` | Template belongs to a different organization |
+| `TEXT_HAS_A_NULL_CHARACTER` | The text sent contains a null character (U+0000), which can be neither stored nor searched for. Remove it and try again. |
 | `TOKEN_INVALID` | Invalid authentication token |
 | `TRANSFER_CANNOT_SPLIT_SERIALIZED_RECORD` | A transfer cannot split the serialized record {serial_number}; transfer the whole record. |
 | `TRANSFER_MORE_THAN_THE_RECORD_HOLDS` | The record "{item_name}" holds {available} and the line moves {requested}. Lower the line, or move the rest from another record. |
@@ -1032,6 +1035,7 @@ apart.
 | `VALIDATION_EMAIL` | Not a valid e-mail address |
 | `VISION_AI_NOT_CONFIGURED` | No AI connection has been chosen for image recognition yet. Choose one in Settings → AI Connections. |
 | `VISION_UNSUPPORTED_IMAGE_TYPE` | The file "{filename}" is not an accepted image type ({content_type}). Accepted: {accepted}. |
+| `WEBHOOK_EVENT_TYPES_UNKNOWN` | This installation does not send these events: {events}. Remove them from the webhook and save again. |
 | `WEBHOOK_URL_MALFORMED` | This is not a valid web address. Enter a full address such as https://example.com/hook. |
 | `WEBHOOK_URL_NO_HOSTNAME` | The webhook address must include a host name, for example https://example.com/hook. |
 | `WEBHOOK_URL_SCHEME` | Only {schemes} addresses are allowed for webhooks. |

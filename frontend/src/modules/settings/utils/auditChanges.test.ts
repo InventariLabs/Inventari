@@ -10,12 +10,22 @@ import plApprovals from "@/modules/approvals/i18n/pl.json";
 import plEquipment from "@/modules/equipment/i18n/pl.json";
 import plWarehouse from "@/modules/warehouse/i18n/pl.json";
 import plLocations from "@/i18n/locales/pl/locations.json";
+import deItems from "@/i18n/locales/de/items.json";
+import enItems from "@/i18n/locales/en/items.json";
+import esItems from "@/i18n/locales/es/items.json";
+import frItems from "@/i18n/locales/fr/items.json";
 import plItems from "@/i18n/locales/pl/items.json";
+import ptItems from "@/i18n/locales/pt/items.json";
 import plModules from "@/i18n/locales/pl/modules.json";
 import plPartners from "@/modules/partners/i18n/pl.json";
 import plRecipes from "@/modules/recipes/i18n/pl.json";
 import plRentals from "@/modules/rentals/i18n/pl.json";
+import deStockTakes from "@/modules/stock_takes/i18n/de.json";
+import enStockTakes from "@/modules/stock_takes/i18n/en.json";
+import esStockTakes from "@/modules/stock_takes/i18n/es.json";
+import frStockTakes from "@/modules/stock_takes/i18n/fr.json";
 import plStockTakes from "@/modules/stock_takes/i18n/pl.json";
+import ptStockTakes from "@/modules/stock_takes/i18n/pt.json";
 import { buildVolumeUnits } from "@/test/factories/uom";
 import type { TranslateFn } from "@/types/i18n";
 import {
@@ -1501,6 +1511,63 @@ describe("a status an entry writes as its old and new value", () => {
       { path: "status", from: in_progress, to: cancelled },
     ]);
   });
+});
+
+describe("a value the history says in the words of its screen", () => {
+  const languages: Array<
+    [
+      string,
+      unknown,
+      { statuses: Record<string, string> },
+      { removalStrategy: { fifoValue: string; fefoValue: string } },
+    ]
+  > = [
+    ["en", enCommon, enStockTakes, enItems],
+    ["pl", plCommon, plStockTakes, plItems],
+    ["de", deCommon, deStockTakes, deItems],
+    ["fr", frCommon, frStockTakes, frItems],
+    ["es", esCommon, esStockTakes, esItems],
+    ["pt", ptCommon, ptStockTakes, ptItems],
+  ];
+
+  // The catalogue alone, so the words are its own and not the stock take's.
+  it.each(languages)("names every status move in %s", (_, common, takes) => {
+    const t = namespacedT({ common });
+    for (const status of ["draft", "in_progress", "completed", "cancelled"]) {
+      const word = takes.statuses[status];
+      expect(
+        auditChanges(
+          { old_status: status, new_status: status },
+          "UPDATE",
+          undefined,
+          t,
+        ),
+      ).toEqual([{ path: "status", from: word, to: word }]);
+    }
+  });
+
+  it.each(languages)(
+    "names the order of issue in %s",
+    (_, common, __, items) => {
+      expect(
+        auditChanges(
+          {
+            before: { default_removal_strategy: "FIFO" },
+            after: { default_removal_strategy: "FEFO" },
+          },
+          "UPDATE",
+          undefined,
+          namespacedT({ common }),
+        ),
+      ).toEqual([
+        {
+          path: "default_removal_strategy",
+          from: items.removalStrategy.fifoValue,
+          to: items.removalStrategy.fefoValue,
+        },
+      ]);
+    },
+  );
 });
 
 describe("the labels a role change prints", () => {

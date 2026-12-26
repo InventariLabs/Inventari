@@ -126,7 +126,7 @@ class RecipeBase(BaseModel):
     @classmethod
     def validate_name(cls, v: str) -> str:
         if '\x00' in v:
-            raise ValueError('name must not contain null bytes')
+            raise ServiceRejectionError('text_has_a_null_character')
         return v
 
     @field_validator('image_url')
@@ -150,7 +150,7 @@ class RecipeCreate(RecipeBase):
     @classmethod
     def validate_image_source_url(cls, v: str | None) -> str | None:
         if v is not None and not v.startswith(('http://', 'https://')):
-            raise ValueError('image_source_url must be an http(s) URL')
+            raise ServiceRejectionError('recipe_picture_address_invalid')
         return v
 
     @field_validator('source_url')
@@ -162,7 +162,7 @@ class RecipeCreate(RecipeBase):
         loading.
         """
         if v is not None and not v.startswith(('http://', 'https://')):
-            raise ValueError('source_url must be an http(s) URL')
+            raise ServiceRejectionError('invalid_url_scheme')
         return v
 
 
@@ -230,7 +230,7 @@ class RecipeUpdate(BaseModel):
     @classmethod
     def validate_name(cls, v: str | None) -> str | None:
         if v is not None and '\x00' in v:
-            raise ValueError('name must not contain null bytes')
+            raise ServiceRejectionError('text_has_a_null_character')
         return v
 
 

@@ -488,6 +488,10 @@ under each release's tag:
   production order, a document line, a document type's defaults and a label batch
   such a place. An equipment model took such a category, and an attestation such
   a place or category.
+- The search on an order or document line and the window with what to reorder
+  say when they could not load, and offer **Try again**. The search offered to
+  add the product you were looking for as a new one, and the window said there
+  was nothing to reorder.
 - A standing order writes no order for a customer who was deactivated; it wrote
   and confirmed one and reserved its goods. The day stays due, and **Standing
   orders that need you** on the Sales start screen says that the customer is

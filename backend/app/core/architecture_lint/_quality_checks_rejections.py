@@ -362,9 +362,6 @@ REJECTION_GROUP_OVERRIDES: dict[str, str] = {
     **{
         f'{path}::{literal}': 'client-422'
         for path, literals in {
-            'app/modules/equipment/_schemas_equipment.py': (
-                'name must not contain null bytes',
-            ),
             'app/modules/purchase_orders/schemas.py': (
                 'Provide product_template_id or name',
             ),
@@ -372,16 +369,9 @@ REJECTION_GROUP_OVERRIDES: dict[str, str] = {
                 '. Use #RGB or #RRGGBB format.',
                 'Invalid hex color ',
             ),
-            'app/modules/recipes/_schemas_picking.py': (
-                'servings must be <= ',
-                'servings must be >= 1',
-            ),
             'app/modules/recipes/_schemas_recipe.py': (
                 'Unknown allergen keys: ',
-                'image_source_url must be an http(s) URL',
                 'image_url must be a valid URL or relative path',
-                'name must not contain null bytes',
-                'source_url must be an http(s) URL',
             ),
             'app/modules/warehouse/_schemas_profile.py': (
                 'tax_handling must be NONE, SIMPLE_RATE, or PER_LINE_RATE',
@@ -400,12 +390,6 @@ REJECTION_GROUP_OVERRIDES: dict[str, str] = {
                 'Provide item_id, product_template_id, or at least a name',
                 'Return reason is required',
                 'Use POST /warehouse/corrections to create correction documents',
-                'must not contain null bytes',
-                'notes must not contain null bytes',
-            ),
-            'app/modules/webhooks/schemas.py': (
-                '. Valid values: ',
-                'Unknown event type(s): ',
             ),
         }.items()
         for literal in literals

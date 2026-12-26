@@ -193,3 +193,26 @@ describe("RecipesPage — the tag chips count the half on screen", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("RecipesPage — a failed read has no count", () => {
+  it("shows the error with a retry, and no zero beside it", async () => {
+    let failing = true;
+    server.use(
+      http.get("/api/v1/recipes/available", () =>
+        failing
+          ? HttpResponse.json({ detail: "Unavailable" }, { status: 503 })
+          : HttpResponse.json(onePage([cookable, nearlyThere])),
+      ),
+    );
+    await openTheCookTab();
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByText(/\(0\)/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^0 /)).not.toBeInTheDocument();
+
+    failing = false;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Scrambled Eggs")).toBeInTheDocument();
+    expect(screen.getByText("I can cook (1)")).toBeInTheDocument();
+  });
+});

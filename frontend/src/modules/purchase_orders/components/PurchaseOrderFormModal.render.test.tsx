@@ -52,7 +52,10 @@ vi.mock("../hooks/usePurchaseOrders", () => ({
 }));
 
 vi.mock("@/modules/warehouse/api/documents", () => ({
-  documentsApi: { lookupByBarcode: vi.fn() },
+  documentsApi: {
+    lookupByBarcode: vi.fn(),
+    productSearch: vi.fn(async () => []),
+  },
 }));
 
 vi.mock("@/modules/partners/components/PartnerInlineCreate", () => ({
