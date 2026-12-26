@@ -1,14 +1,8 @@
-"""Total weight of a stock line, computed rather than stored.
+"""Total weight of a stock line, computed rather than stored (ADR-015).
 
-The weight of one piece belongs to the product, not to each row in a
-location: the same 500 g milk in three places does not have three different
-unit weights. It lives on ``ProductTemplate.weight_value`` together with its
-unit, and the weight of a line is simply quantity times that — see
-ADR-015.
-
-Storing the total on the item instead would need syncing on every quantity
-change, which is the problem ADR-004 described for ``Item.quantity`` versus
-the quant table it cached.
+The weight of one piece belongs to the product
+(``ProductTemplate.weight_value`` and its unit); a total stored on the item
+would need syncing on every quantity change.
 """
 
 from __future__ import annotations
@@ -30,11 +24,8 @@ REFERENCE_UNITS_PER_STORED_UNIT = Decimal('1000')
 
 
 #: Places a converted weight keeps: one gram of a kilogram, one millilitre
-#: of a litre — the reference unit the conversion divides by. Dividing a
-#: Decimal carries the full precision of the context, so an exact 1.6 kg was
-#: serialised as "1.6000000000000" and the item card printed it verbatim,
-#: claiming ten digits nobody weighed. The rounding belongs here, where the
-#: conversion happens, and not on the column or in the screen that shows it.
+#: of a litre. Unrounded, the Decimal division prints an exact 1.6 kg as
+#: "1.6000000000000".
 STORED_UNIT_PLACES = 3
 
 #: The UoM category counted in litres rather than kilograms.
@@ -48,10 +39,8 @@ def quantity_as_weight(
     quantity: Decimal | float | None,
     uom_factor: Decimal | float | None = None,
 ) -> Decimal | None:
-    """Weight of a line counted in a weight or volume unit.
-
-    There is no per-unit weight to look up in this case: 500 g *is* the
-    weight. Only the unit conversion is left to do.
+    """Weight of a line counted in a weight or volume unit, where the quantity
+    is itself the weight and only needs converting.
     """
     if quantity is None:
         return None
@@ -69,13 +58,9 @@ def total_weight(
 ) -> Decimal | None:
     """Weight of a whole line, in kilograms (or litres for volume units).
 
-    ``weight_value`` is the weight of a single unit as recorded on the
-    product template, expressed in the UoM whose conversion ``factor`` is
-    passed here. With no factor the value is read in the category's
-    reference unit — grams.
-
-    Returns ``None`` when the product has no unit weight, which is the
-    normal case for items nobody weighed.
+    ``weight_value`` is the weight of one unit, in the UoM whose conversion
+    ``factor`` is passed here; without a factor, in the category's reference
+    unit (grams). ``None`` when the product has no unit weight.
     """
     if not weight_value or quantity is None:
         return None
@@ -132,9 +117,9 @@ def partial_package(
 ) -> PartialPackage | None:
     """A fraction of pieces as the weight or volume its card records.
 
-    The same answer the screen gives (``utils/partialPackage.ts``): ``None``
-    for a whole number, a record not counted in pieces and a card with no
-    size per piece; weight wins when a card records both.
+    Must agree with the screen (``utils/partialPackage.ts``): ``None`` for a
+    whole number, a record not counted in pieces and a card with no size per
+    piece; weight wins when a card records both.
     """
     if card is None or uom_category != PIECE_CATEGORY:
         return None

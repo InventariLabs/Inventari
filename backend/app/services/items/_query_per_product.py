@@ -1,8 +1,8 @@
 """The items list read as one row per product.
 
-A product kept as several records (packs of different dates, places) takes one
-row: the record that goes first stands for it, and the sums travel beside it.
-The narrowing is the caller's, so a filtered list sums what the filter kept.
+The record that goes first stands for a product's several records, and the
+sums travel beside it. The caller narrows the records, so a filtered list sums
+only what the filter kept.
 """
 
 from __future__ import annotations

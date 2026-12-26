@@ -1,12 +1,8 @@
 """Bridge legacy top-level date fields to namespaced meta_data locations.
 
-The Core ``Item`` model is domain-neutral (no food/manufacturing columns), but
-the public API still exposes ``freeze_date`` for backward compatibility. These
-helpers route writes/reads through ``meta_data[namespace]`` so the Core model
-stays clean while the API contract is preserved.
-
-Part of keeping the core free of food-specific vocabulary: freeze_date and
-(production_date).
+The public API still exposes ``freeze_date``, while the Core ``Item`` model is
+domain-neutral and has no such column, so reads and writes go through
+``meta_data[namespace]``.
 """
 
 from datetime import date
@@ -22,8 +18,7 @@ LEGACY_DATE_FIELDS: dict[str, str] = {
 def fold_legacy_dates_into_meta(item_data: dict[str, Any]) -> None:
     """Move legacy top-level date fields into ``meta_data[namespace]`` in place.
 
-    ``date`` objects are serialised to ISO strings for JSONB storage. Called on
-    the create/scan write paths where ``item_data`` is a plain dict.
+    ``date`` objects become ISO strings for JSONB.
     """
     meta = dict(item_data.get('meta_data') or {})
     changed = False
@@ -44,9 +39,8 @@ def merge_legacy_date_into_meta(
 ) -> dict[str, Any] | None:
     """Return a new ``meta_data`` dict with ``field`` merged into its namespace.
 
-    Unlike ``fold_legacy_dates_into_meta`` this preserves all existing
-    ``meta_data`` keys (used by the update path where ``meta_data`` must be
-    merged, not replaced).
+    Every other ``meta_data`` key is kept; a ``value`` of None removes the
+    field.
     """
     namespace = LEGACY_DATE_FIELDS.get(field)
     if namespace is None:
@@ -65,11 +59,7 @@ def merge_legacy_date_into_meta(
 
 
 def legacy_date_in_meta(meta: dict[str, Any] | None, field: str) -> str | None:
-    """The legacy date ``field`` as ``meta_data`` holds it, in ISO form.
-
-    The read half of :func:`merge_legacy_date_into_meta`, for a writer that
-    has to say what the date was before it merged a new one.
-    """
+    """The legacy date ``field`` as ``meta_data`` holds it, in ISO form."""
     namespace = LEGACY_DATE_FIELDS.get(field)
     if namespace is None:
         return None

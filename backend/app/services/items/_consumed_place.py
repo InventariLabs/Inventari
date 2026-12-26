@@ -1,16 +1,13 @@
-"""Where a record stands once it has nothing left — and where it comes back to.
+"""Where a record stands once it has nothing left, and where it comes back to.
 
-Taking the last unit of a record files it under the organization's virtual
-Consumed place, so it leaves the products list, the overview's attention list
-and the statistics counters (``_query_get``, ``low_stock``). Every door that
-takes a record to nothing files it the same way through
-:func:`file_under_consumed_async`, and a record that gets stock again while it
-stands there returns to the shelf it left through
-:func:`bring_back_from_consumed_async`: a positive quantity in a place that
-counts no stock is a record no screen shows.
+A record that runs out is filed under the organization's virtual Consumed
+place (:func:`file_under_consumed_async`), so it leaves the products list, the
+attention list and the statistics counters. One that gets stock again there
+returns to the shelf it left (:func:`bring_back_from_consumed_async`): no
+screen shows a positive quantity in a place that counts no stock.
 
-The shelf it left is kept on the record (``meta_data['emptied_from']``) for
-that return, and shown to the reader as the product's last place.
+That shelf is kept in ``meta_data['emptied_from']`` and shown as the product's
+last place.
 """
 
 from __future__ import annotations
@@ -98,9 +95,8 @@ async def bring_back_shelf_async(
 async def bring_back_from_consumed_async(db: AsyncSession, item: Item) -> bool:
     """Return a record that stands in the Consumed place to the shelf it left.
 
-    A no-op for a record on a real shelf, and for one whose shelf is not
-    known (filed there before the shelf was kept) or is gone. Returns whether
-    the record now stands on its shelf.
+    Returns whether it was moved: False for a record on a real shelf, and for
+    one whose shelf is unknown or gone.
     """
     shelf = await bring_back_shelf_async(db, item)
     if shelf is None:

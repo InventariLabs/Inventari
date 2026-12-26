@@ -1,11 +1,5 @@
-"""Specialized view-specific queries.
-
-Groups the ``get_*_or_404``,
-``get_archived_items`` and ``get_product_template_or_404`` families. These
-are the queries backing dashboard widgets, alerts, archive views and
-PO/template lookups. Single-item lookups live in ``_query_get.py``,
-listings in ``_query_listing.py``, and lookups/counts in
-``_query_lookup.py``.
+"""Queries behind single views: the item and template 404 lookups, the
+archive, and what a deletion or a production run left in the history.
 """
 
 from collections.abc import Sequence
@@ -40,24 +34,16 @@ async def get_item_or_404_async(
 ) -> Item:
     """Return an item by id restricted to *user_storage_ids*, or 404.
 
-    ``for_update`` takes the row lock a read-modify-write needs. The edit
-    path computes ``delta = new - old`` from the quantity it read here, so
-    two edits in flight both measured against the same stale ``old``: their
-    deltas both reached the quants and ``Item.quantity`` kept whichever
-    write landed last, leaving the cache and the stock it stands for at two
-    different numbers for good. The scanning paths took this lock through
-    ``get_by_id_for_update_async`` already; this is the same lock — ``FOR NO
-    KEY UPDATE``, which leaves foreign key checks alone — on the door the
-    form uses.
+    ``for_update`` takes the row lock (``FOR NO KEY UPDATE``, which leaves
+    foreign key checks alone) a read-modify-write needs: the edit path computes
+    ``delta = new - old`` from the quantity read here, and two edits measured
+    against one stale ``old`` leave the cache and the stock at different
+    numbers. A row lock cannot ride an outer join, so that read fetches the
+    relations in further queries.
 
-    The eager load changes with it: a row lock cannot ride an outer join, so
-    the locking read fetches the unit in a second query instead.
-
-    ``include_archived`` answers a screen whose record stays reachable after
-    archiving — the archive is a soft delete, and a card linked from
-    assignment history needs the row to render its archived state. The
-    default keeps hiding it behind the archive-pointing 404 the live lists
-    expect.
+    ``include_archived`` answers a screen that still links to an archived
+    record (a card in assignment history); by default an archived record is the
+    archive-pointing 404 the live lists expect.
     """
     query = select(Item).where(
         Item.id == item_id, in_ids(Item.storage_location_id, user_storage_ids)
@@ -73,10 +59,8 @@ async def get_item_or_404_async(
     if not item:
         raise EntityNotFoundError('item')
     if item.is_deleted and not include_archived:
-        # A soft-deleted product is in the archive, not nowhere:
-        # the same 404 status — it is not part of the live lists — but a
-        # code that lets the detail page say so and point at the archive
-        # instead of claiming the record stopped existing.
+        # Its own code, so the detail page can point at the archive instead of
+        # claiming the record stopped existing.
         raise NotFoundRejectionError('item_archived')
     return item
 
@@ -102,9 +86,8 @@ async def production_order_number_for_item_async(
 
 
 def _archived_at() -> ColumnElement[Any]:
-    """The date the archive sorts by: when a record was archived.
+    """When a record was archived, or was made if it carries no archive date.
 
-    A record archived without one sorts by the day it was made.
     ``ix_items_org_archived_at`` is on this exact expression.
     """
     return func.coalesce(Item.deleted_at, Item.created_at)
@@ -125,35 +108,29 @@ async def get_archived_items_async(
     module_scope: str | None = None,
     search: str | None = None,
 ) -> tuple[list[Item], int]:
-    """List soft-deleted items, newest archived first, optionally scoped by module context.
+    """List soft-deleted items, newest archived first, and their total.
 
-    The order is total — the archive date (:func:`_archived_at`), then the id —
-    because records archived in one go share an instant, and a page boundary
-    between them would otherwise show one twice and hide another. The next
-    page is asked for with the last row of this one (``after``: its date and
-    id) rather than with a larger ``offset``, so a page deep in an archive
-    that only grows costs what the first one costs. The count is the whole
-    answer to the filters; a caller holding it from the first page passes it
-    back as ``known_total`` and it is not taken again. ``count_up_to`` stops
-    that count one row past it, so a total above it means the archive holds
-    more (``db_utils.LIST_COUNT_CAP``).
+    The order is the archive date (:func:`_archived_at`), then the id, because
+    records archived in one go share an instant. Ask for the next page with
+    ``after``, the last row's date and id: a larger ``offset`` costs more the
+    deeper it reads. The total covers all the filters; pass it back as
+    ``known_total`` to skip the count. ``count_up_to`` stops the count one row
+    past it, so a total above it means "more" (``db_utils.LIST_COUNT_CAP``).
 
-    context_tag: positive filter — only items whose category has this tag.
-    claimed_tags: negative filter — exclude items whose category tag is in
-        this set (used by the Inventory view via exclude_module_contexts).
-    module_scope: positive filter — everything one named vertical module
-        counts as its own, which is ``context_tag`` plus the records filed
-        under no category at all. A module's own Archive wants this one: the
-        equipment form has never required a category, so an asset saved
-        without one was archived out of the module's sight and could not be
-        restored from inside it. A module nobody registered claims nothing.
-    search: same ILIKE fields as the active list (``get_items``) — the
-        archive is that list in another state, so it narrows the same way.
-    Returns (items, total) so callers can build a paginated envelope.
+    context_tag: only items whose category has this tag.
+    claimed_tags: exclude items whose category tag is in this set (the
+        Inventory view, via exclude_module_contexts).
+    module_scope: everything one vertical module counts as its own, which is
+        ``context_tag`` plus its records filed under no category. A module's
+        own Archive needs this one, or a record saved without a category could
+        not be restored from inside it. An unregistered module claims nothing.
+    search: the same fields as the active list (``get_items``).
+
+    ``module_scope`` wins over ``context_tag``, and that over ``claimed_tags``.
     """
     conditions: list[ColumnElement[bool]] = [
-        # The organization and the archived state are what the index is on;
-        # the shelves keep the list to records that stand on one.
+        # The index is on the organization and the archived state; the shelves
+        # keep the list to records that stand on one.
         Item.organization_id == organization_id,
         Item.is_deleted.is_(True),
         in_ids(Item.storage_location_id, user_storage_ids),
@@ -234,9 +211,8 @@ async def get_deletion_details_async(
 ) -> dict[UUID, DeletionDetails]:
     """The latest deletion entry per archived product.
 
-    ``delete_item`` writes the note and the quantity into the ``DELETED``
-    history entry; a product deleted, restored and deleted again has several,
-    and the latest one is the deletion the archive is showing.
+    A product deleted, restored and deleted again has several ``DELETED``
+    history entries; the latest is the deletion the archive shows.
     """
     if not item_ids:
         return {}

@@ -1,8 +1,8 @@
 """Which product an import row is about.
 
-A sheet names a product by its SKU, by a barcode, by its name, or — the way
-Odoo's stock export writes it — as "[REF] Name". A row of a sheet that
-carries no stock adds the product alone.
+A sheet names a product by its SKU, by a barcode, by its name, or, as Odoo's
+stock export writes it, as "[REF] Name". A row of a sheet that carries no
+stock adds the product alone.
 """
 
 from __future__ import annotations
@@ -38,9 +38,7 @@ async def read_reference(
     """The name and the SKU a name cell holds when it reads "[REF] Name".
 
     The brackets are a reference only when a product already carries it as its
-    SKU: a reading the reader can see in the catalogue. "[2 pcs] Batteries"
-    and "[A4] Paper" are the names their sheet gives them, unless the
-    organization has a product with that very code.
+    SKU: "[2 pcs] Batteries" and "[A4] Paper" are otherwise plain names.
     """
     match = _REFERENCE.match(name)
     if match is None:
@@ -76,11 +74,11 @@ async def match_product(
 ) -> tuple[ProductTemplate | None, str | None, bool]:
     """The product a row is about, the SKU to write on it, and whether it varies.
 
-    A SKU names the product before anything else. Without one found, the
+    A SKU names the product before anything else; without one found, the
     barcode and then the name match as they do for the form. A product that
-    carries another code keeps it: matched by the barcode it is the same
-    product, matched by name alone it is not — variants share a name and
-    differ by code — and the row *varies*: it is a product of its own.
+    carries another code keeps it. Matched by barcode it is the same product;
+    matched by name alone it is not, since variants share a name and differ by
+    code, so the row *varies*: it is a product of its own.
     """
     if sku:
         by_sku = await SkuService.lookup_by_sku_async(db, org_id, sku)
@@ -111,18 +109,17 @@ def _matched_by(
 class RowProduct:
     """What a record of a row takes from the product it belongs to."""
 
-    #: The product's own name where it exists: a record called "Imported
-    #: Tuna" filed under Plum Butter would show the wrong one on every list.
+    #: The product's own name where it exists, so lists do not show a name
+    #: the product does not have.
     name: str
     sku: str | None
-    #: Set only where the form's own matching would not land on the product —
-    #: a record told its product outright keeps a barcode that product lacks.
+    #: Set only where the form's own matching would not land on the product.
+    #: A record told its product outright keeps a barcode that product lacks.
     template_id: UUID | None
     #: What of the row named a product that existed before this record;
     #: ``None`` when the record brings a new one.
     matched_by: ImportMatchedBy | None
-    #: The product is one an earlier row of the same sheet made, not one the
-    #: organization had before the file.
+    #: An earlier row of the same sheet made the product.
     made_by_sheet: bool = False
 
 
@@ -141,8 +138,7 @@ async def product_of_a_record(
 ) -> RowProduct:
     """The product a record of the row joins, founding a variant first.
 
-    *made_by_sheet* holds the products this sheet made so far, so a record
-    joining one is told apart from one joining a product that was here before.
+    *made_by_sheet* holds the products this sheet made so far.
     """
     card, sku, varies = await match_product(
         db, org_id, name=name, barcode=barcode, brand=brand, sku=sku

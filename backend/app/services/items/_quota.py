@@ -1,9 +1,4 @@
-"""The organization's own ceiling on how many items it may hold.
-
-Both doors into the warehouse — the form and the scan — ask this one
-question, so a limit is reached the same way whichever door the product
-arrives through.
-"""
+"""The organization's item limit, asked alike by the form and the scan."""
 
 from uuid import UUID
 

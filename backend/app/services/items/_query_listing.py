@@ -1,11 +1,4 @@
-"""Multi-item listing queries.
-
-Groups functions that return multiple items in a paginated / grouped
-manner. Single-item lookups live in ``_query_get.py``, barcode/serial
-lookups and counting in ``_query_lookup.py``, and view-specific
-specialized queries (expiring, low_stock, archived) in
-``_query_special.py``.
-"""
+"""Queries returning many items: listings and per-product groupings."""
 
 from collections.abc import Iterable
 from datetime import date
@@ -87,11 +80,8 @@ async def list_expiring_by_template_async(
     expiry_after: date,
     expiry_before: date,
 ) -> dict[UUID, list[Item]]:
-    """Load items expiring within a date range, grouped by template_id.
-
-    Surfaces soon-to-expire items for rotation decisions
-    (FEFO picking, planner suggestions, recall queries).
-    Returns a dict mapping template_id → list of matching items.
+    """Items in stock whose effective expiry falls within the two dates, both
+    included, grouped by template_id.
     """
     if not template_ids:
         return {}
@@ -129,32 +119,22 @@ async def list_by_expiry_async(
     limit: int = 500,
     hidden_tags: set[str] | None = None,
 ) -> list[Item]:
-    """List active items sorted by ``expiry_date`` (FEFO picking order).
-
-    Tier 2 CoreAPI extension used by recipes picking, planner suggestions,
-    and any consumer that needs FEFO-sorted item availability.
+    """List items in stock sorted by effective expiry (FEFO picking order).
 
     Args:
-        organization_id: Org scope (mandatory).
-        template_ids: Optional filter — restrict to items bound to these templates.
-        location_id: Optional filter — restrict to one storage location.
-        storage_usage: Optional filter — restrict to storage locations with
-            this ``usage`` value (e.g. ``"INTERNAL"`` for cost estimation
-            that excludes customer-side stock).
-        order: 'asc' (FEFO — earliest expiry first) or 'desc'.
-        include_nulls_last: When True, items with NULL expiry sort last regardless
-            of order direction. Matches the legacy DB-level ``ORDER BY
-            expiry_date ASC NULLS LAST`` behavior used by recipes.
-        expiry_after: Optional inclusive lower bound on the effective expiry
-            date. A caller reading one window filters here, so ``limit`` counts
-            the rows in the window rather than whatever sits before it.
-        expiry_before: Optional inclusive upper bound on the effective expiry
-            date.
-        limit: Safety cap (default 500).
+        template_ids: Restrict to items bound to these templates; an empty
+            collection answers with no items.
+        location_id: Restrict to one storage location.
+        storage_usage: Restrict to storage locations with this ``usage``
+            (e.g. ``"INTERNAL"`` leaves out customer-side stock).
+        order: 'asc' (earliest expiry first) or 'desc'.
+        include_nulls_last: Items with no expiry sort last in either order.
+        expiry_after: Inclusive lower bound on the effective expiry date.
+            Filter a window here, so ``limit`` counts only the rows in it.
+        expiry_before: Inclusive upper bound on the effective expiry date.
+        limit: Safety cap.
 
-    Returns:
-        List of ``Item`` rows with eager-loaded ``uom`` and ``storage_location``
-        (the relations recipes picking reads without further queries).
+    ``uom`` and ``storage_location`` are eager-loaded.
     """
     query = (
         select(Item)
@@ -205,16 +185,10 @@ async def list_with_template_async(
     organization_id: UUID,
     template_ids: Iterable[UUID],
 ) -> dict[UUID, list[Item]]:
-    """Batch-load active items grouped by template_id (with relations).
+    """Batch-load items in stock grouped by template_id, earliest expiry first.
 
-    Tier 2 CoreAPI extension used by recipes availability checks and any
-    consumer that needs an item-by-template lookup map. Avoids N+1
-    queries when callers iterate over a list of templates.
-
-    Returns:
-        Dict mapping template_id → list of items. Templates with no
-        matching items map to ``[]`` (callers can ``.get(tid, [])``
-        safely).
+    ``uom`` and ``storage_location`` are eager-loaded. A template with no
+    matching items maps to ``[]``.
     """
     tids = list(template_ids)
     if not tids:
@@ -250,11 +224,9 @@ async def latest_purchase_prices_async(
 ) -> dict[UUID, Decimal]:
     """The price of each product's newest priced record, whatever it holds now.
 
-    What a product last cost does not depend on how much of it is left: the
-    price is wanted most when the shelf is empty and the product is bought
-    again. A deleted record does not answer; deleting says it should not count,
-    often because it was entered wrong. A template with no priced record has no
-    key in the result.
+    The price is wanted most when the shelf is empty and the product is bought
+    again. A deleted record does not answer, because it was often entered
+    wrong. A template with no priced record has no key in the result.
     """
     tids = list(template_ids)
     if not tids:
@@ -282,10 +254,8 @@ async def distinct_uom_ids_for_template_async(
 ) -> list[UUID | None]:
     """Every distinct unit the items of one product carry, no rows loaded.
 
-    Answers "what unit do this product's shelves actually hold" over the
-    WHOLE set — a paginated sample would let a hundred newest rows outvote
-    an older one and flip the convertibility verdict both ways. A single
-    column, a single query: no relations, no limit.
+    Reads the WHOLE set: in a paginated sample the newest rows would hide an
+    older one's unit and flip the convertibility verdict.
     """
     result = await db.execute(
         select(Item.uom_id)

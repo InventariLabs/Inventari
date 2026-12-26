@@ -1,7 +1,5 @@
-"""Product template resolution and updates.
-
-Every path that creates an item resolves its template here. Keeping a second
-copy of this logic is how items created by a scan ended up without one.
+"""Product template resolution and updates, shared by every path that creates
+an item.
 """
 
 from __future__ import annotations
@@ -30,7 +28,7 @@ from app.models.product_template import ProductTemplate
 from app.schemas.item import ItemCreate
 from app.services.items.nutrition import extract_nutrition_info_from_off_metadata
 
-#: How long the product keeps — sealed, opened, frozen — in days: the card's
+#: How long the product keeps in days (sealed, opened, frozen): the card's
 #: numbers, written through the item payload like the threshold.
 SHELF_LIFE_FIELDS = (
     'shelf_life_days',
@@ -44,13 +42,11 @@ async def resolve_template_by_id_async(
     template_id: UUID,
     org_id: UUID,
 ) -> ProductTemplate:
-    """The card the caller named — this organization's, or a shared one.
+    """The card the caller named: this organization's, or a shared one.
 
-    A caller that passes ``template_id`` is pointing at a card, so no
-    barcode or name matching runs: two cards of one name must not pull the
-    record onto the wrong one. An unknown id and another organization's
-    card are the same refusal — 404, not 403, which would confirm the row
-    exists.
+    No barcode or name matching runs, so two cards of one name cannot be
+    confused. An unknown id and another organization's card are the same 404;
+    a 403 would confirm the row exists.
     """
     template = await db.get(ProductTemplate, template_id)
     if template is None or template.organization_id not in (None, org_id):
@@ -66,20 +62,16 @@ def _write_card_product_fields(
 ) -> dict[str, tuple[Any, Any]]:
     """The payload's product-level fields, written to the card the record joins.
 
-    One writer for both doors — the card the caller *named* and the card the
-    resolver *matched* — because a payload naming a threshold or a unit weight
-    means the same thing whichever way the record arrived at its card.
+    One writer for a card the caller *named* and one the resolver *matched*.
 
-    Only ever an organization's own card: a shared one (``organization_id IS
-    NULL``) is shared by everybody, and changing its threshold or unit weight
-    would change them for everybody. A removal strategy or a unit weight the
-    shared card does not already read is refused rather than dropped
-    (:func:`refuse_a_shared_strategy_change`, :func:`refuse_a_shared_weight_
-    change`).
+    Only an organization's own card is written: a shared one
+    (``organization_id IS NULL``) belongs to everybody. A removal strategy, a
+    unit weight or a shelf life the shared card does not already have is
+    refused; its threshold is silently left as it is.
 
-    Returns the fields that actually moved, so the create path can move the
-    version of the records that were already on the card: a copy of any of
-    them made before this request would write the old value back.
+    Returns the fields that moved, so the create path can move the version of
+    the records already on the card: a copy of one made before this request
+    would otherwise write the old value back.
     """
     named_shelf_life = {
         field: item_data[field]
@@ -98,10 +90,9 @@ def _write_card_product_fields(
         refuse_a_shared_shelf_life_change(template, named_shelf_life)
         return {}
     changed: dict[str, tuple[Any, Any]] = {}
-    # A scan's figures belong to the product too: a recipe reads the product,
-    # not the record. Only a product with none of its own takes them, so a
-    # figure typed on it is never overwritten. A cleared panel is stored as
-    # an empty namespace, which every reader treats as "no figures".
+    # Recipes read nutrition from the product, not the record. Only a product
+    # with none of its own takes a scan's figures, so typed ones are never
+    # overwritten; a cleared panel is an empty namespace, read as "no figures".
     if not get_template_nutrition(template):
         nutrition = extract_nutrition_info_from_off_metadata(
             item_data.get('meta_data') or {}
@@ -149,9 +140,8 @@ async def refuse_sku_in_use_async(
 ) -> None:
     """Refuse a SKU another product of the organization already carries.
 
-    ``uq_templates_org_sku`` keeps a SKU unique per organization; asked in
-    advance, the collision is a refusal that names the SKU rather than the
-    constraint's own error.
+    Asked before the write, so the refusal names the SKU instead of being the
+    ``uq_templates_org_sku`` constraint's own error.
     """
     stmt = select(ProductTemplate.id).where(
         ProductTemplate.organization_id == org_id, ProductTemplate.sku == sku
@@ -170,12 +160,11 @@ async def _write_card_sku_async(
 ) -> dict[str, tuple[Any, Any]]:
     """The payload's SKU, written to the card the record joins.
 
-    Only an organization's own card takes it, and only when it differs: a
-    shared card's SKU is every organization's, the same reason its threshold
-    is not written. A payload that names no SKU leaves the card's as it is.
+    A shared card, whose SKU is every organization's, is left as it is, and so
+    is any card when the payload names no SKU.
 
-    Returns the change, so the create path can move the version of the
-    records already on the card, as it does for the card's other fields.
+    Returns the change, so the create path can move the version of the records
+    already on the card, as it does for the card's other fields.
     """
     sku = item_data.get('sku')
     if not sku or template.organization_id != org_id or template.sku == sku:
@@ -190,11 +179,10 @@ async def _write_card_sku_async(
 def refuse_a_shared_strategy_change(current: str | None, requested: str | None) -> None:
     """Refuse a removal strategy a shared product does not already read.
 
-    The order stock leaves in is the product's, and a shared product is every
-    organization's, so one of them cannot reorder it for all. Dropping the
-    choice the way a threshold is dropped answered "Updated" while dispatches
-    went on drawing FIFO. The strategy the product already reads — unset is
-    FIFO — is no change: the form posts its whole state.
+    A shared product is every organization's, so one cannot reorder its stock
+    for all, and dropping the choice silently would leave dispatches drawing
+    FIFO. The strategy it already reads (unset is FIFO) is no change: the form
+    posts its whole state.
     """
     if (requested or 'FIFO') != (current or 'FIFO'):
         raise ServiceRejectionError('removal_strategy_of_shared_product')
@@ -205,9 +193,9 @@ def refuse_a_shared_shelf_life_change(
 ) -> None:
     """Refuse a shelf life a shared product does not already keep.
 
-    How long the goods keep is the product's, and a shared product is every
-    organization's, so one of them cannot change it for all. A number the
-    card already carries is no change: the form posts its whole state.
+    A shared product is every organization's, so one cannot change it for all.
+    A number the card already carries is no change: the form posts its whole
+    state.
     """
     for field, days in requested.items():
         if days != getattr(card, field):
@@ -219,12 +207,10 @@ def refuse_a_shared_weight_change(
 ) -> None:
     """Refuse a unit weight a shared product does not already record.
 
-    The weight of one piece is the product's (ADR-015), and a shared product
-    is every organization's, so it is never written for one of them. Dropping
-    the weight answered "Updated" while the card — and every line weight read
-    from it — kept the old one. The weight the card already records is no
-    change: the form posts its whole state, and a weight sent without a unit
-    is read in the card's own.
+    A shared product is every organization's, so its weight (ADR-015) is never
+    written for one of them, nor silently dropped. The weight the card already
+    records is no change: the form posts its whole state, and a weight sent
+    without a unit is read in the card's own.
     """
 
     def measure(value: Any, uom_id: UUID | None) -> tuple[Decimal, UUID | None] | None:
@@ -245,20 +231,15 @@ async def resolve_template_for_create_async(
 ) -> tuple[ProductTemplate, bool, dict[str, tuple[Any, Any]]]:
     """The card a new record joins: the one the caller named, else the match.
 
-    A named card binds the record directly — barcode and name matching do
-    not run, so two cards of one name cannot answer instead (:func:`resolve_
-    template_by_id_async` holds the visibility rule and its refusal).
-    Without a named card the resolver matches, and the card it chose is
-    written back onto the payload.
+    A named card binds the record directly; :func:`resolve_template_by_id_async`
+    holds the visibility rule. A matched card is written back onto the payload.
 
-    The third value is what the payload changed on the card. A card the
-    record just minted has no earlier copies to refuse; a card that existed
-    before this request does, so the caller moves their version too.
+    The second value says whether the card was minted here. The third is what
+    the payload changed on a card that already existed, so the caller can move
+    the version of the records on it.
     """
     if item_in.template_id is not None:
         template = await resolve_template_by_id_async(db, item_in.template_id, org_id)
-        # The named card takes the payload's product-level fields exactly as
-        # the matched one does below — one writer, two doors, one answer.
         changes = _write_card_product_fields(db, template, item_data, org_id)
         changes |= await _write_card_sku_async(db, template, item_data, org_id)
         return template, False, changes
@@ -279,12 +260,10 @@ async def find_template_async(
     barcode: str | None = None,
     brand: str | None = None,
 ) -> ProductTemplate | None:
-    """The template these fields match — the same matching the create path does.
+    """The template these fields match, the same way the create path matches.
 
-    One function, so a reader asking "which catalogue row would this record
-    land on" gets the same answer as the write that mints the record. A
-    second copy of the matching is how the form's hint and the unit the row
-    actually landed with came to disagree.
+    One function, so a hint about which catalogue row a record would join
+    agrees with the write that mints the record.
     """
     template = None
     if barcode:
@@ -320,9 +299,7 @@ async def _category_default_strategy_async(
 ) -> str | None:
     """The removal strategy a product minted under *category_id* starts with.
 
-    Read here, where every door mints its card, so a scan, an import and the
-    add form give a new product the same strategy. The caller has already
-    checked the category belongs to the organization.
+    The caller has already checked the category belongs to the organization.
     """
     if category_id is None:
         return None
@@ -338,15 +315,13 @@ async def resolve_template_default_async(
     """Find the template this item belongs to, creating one if none matches.
 
     Matching goes by barcode first, then by name (and brand, when given),
-    preferring the organization's own template over a shared one. The
-    second return value says whether the template was minted by this call:
-    a caller that fills in a unit after the fact may only write it on a
-    template it just created — an older record, and a shared one above
-    all, keeps whatever history gave it.
+    preferring the organization's own template over a shared one. The second
+    value says whether this call minted the template: a caller that fills in a
+    unit after the fact may only write it on one just created.
 
-    The third value is what the payload changed on a card that already
-    existed, for the caller that has to move the version of the records
-    already on it; a minted card moved nothing.
+    The third value is what the payload changed on a card that already existed,
+    for the caller that moves the version of the records on it; a minted card
+    moved nothing.
     """
     from app.services.sku_service import SkuService
 
@@ -359,15 +334,10 @@ async def resolve_template_default_async(
     )
 
     if not template:
-        # A code worn by a live record does not ride into a freshly minted
-        # catalogue row. Records made before the code moved to the product
-        # keep it on the row — the state of every existing installation —
-        # and minting a second carrier is how the older record dropped out
-        # of the scan's answer. Neither does a code the payload is carrying
-        # about this record rather than about a product: a unit's own tag
-        # has no business becoming the catalogue row's name-in-code.
-        # The placement rule downstream decides what happens to the code
-        # itself; here it simply is not copied.
+        # A code worn by a live record is not copied into a new catalogue
+        # row: a second carrier would hide the older record from the scan's
+        # answer. Nor is a code that describes this record, such as a unit's
+        # own tag. The placement rule downstream decides where it stays.
         minted_barcode = barcode
         if barcode and org_id is not None:
             from ._product_code import (
@@ -413,10 +383,9 @@ async def resolve_template_default_async(
         )
         if nutrition:
             set_template_nutrition(template, nutrition)
-        # A savepoint, because two requests that met the same new code both
-        # looked, found nothing and wrote: the second hits the organization's
-        # unique code. It joins the card the first one committed rather than
-        # answering 500, exactly as a request arriving a moment later would.
+        # A savepoint, because two requests may meet the same new code and
+        # both find nothing. The second hits the organization's unique code
+        # and joins the card the first one committed instead of answering 500.
         try:
             async with db.begin_nested():
                 db.add(template)
