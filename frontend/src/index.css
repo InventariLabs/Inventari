@@ -666,20 +666,28 @@ textarea,
   }
 }
 
-/* An iPhone or iPad zooms the page when a field under 16px takes the focus,
-   and does not zoom back. Every field gets the size here, whatever `text-*`
-   class it or its caller carries. The second query is a touch screen wider than
-   `md`: a tablet, or a phone held sideways. A field drawn larger on purpose
-   keeps its size. */
-@media (max-width: 767.98px), (pointer: coarse) {
+/* A field on a phone has the text of the button beside it, whatever `text-*`
+   class it or its caller carries. An iPhone zooms the page on a field under
+   16px; `src/lib/iosFieldZoom.ts` holds that off. A field drawn larger on
+   purpose keeps its size. */
+@media (max-width: 767.98px) {
+  :root
+    :is(input, textarea, select):not(.text-lg, .text-xl, .text-2xl, .text-3xl) {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+}
+
+/* A touch screen wider than `md` is a tablet, or a phone held sideways. Its
+   fields have the size an iPad does not zoom on; a hint is written to fit the
+   field at 14px. */
+@media (min-width: 768px) and (pointer: coarse) {
   :root
     :is(input, textarea, select):not(.text-lg, .text-xl, .text-2xl, .text-3xl) {
     font-size: 1rem;
     line-height: 1.5;
   }
 
-  /* The zoom follows the field's size, not its hint's, and a hint is written
-     to fit the field at 14px. */
   :root
     :is(input, textarea):not(
       .text-lg,
@@ -689,17 +697,11 @@ textarea,
     )::placeholder {
     font-size: 0.875rem;
   }
-
-  :root :is(input, textarea).text-xs::placeholder {
-    font-size: 0.75rem;
-  }
 }
 
-/* The browser sets the hint on the baseline of the 16px text it stands for,
-   which puts its smaller letters below the middle of the field. */
-@media (max-width: 767.98px) {
-  :root input:not(.text-lg, .text-xl, .text-2xl, .text-3xl)::placeholder {
-    transform: translateY(-1px);
+@media (max-width: 767.98px), (pointer: coarse) {
+  :root :is(input, textarea).text-xs::placeholder {
+    font-size: 0.75rem;
   }
 }
 

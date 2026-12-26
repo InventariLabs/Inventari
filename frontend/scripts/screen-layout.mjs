@@ -2,7 +2,7 @@
  * The rules of the screen layout check: what is read off a drawn screen, and
  * which findings an exception lets through.
  *
- * Six faults:
+ * Five faults:
  *
  *   row     — controls of one visual row differ in top or height by over 2px;
  *   wrapped — a button or badge label takes a second line;
@@ -10,9 +10,7 @@
  *   text    — text runs out of its box, is cut without an ellipsis, or is
  *             squeezed into a column a few letters wide;
  *   header  — below 768px, the actions beside a page title take more than one
- *             row (UI_GUIDELINES §11.4);
- *   zoom    — below 768px, field text under 16px, on which an iPhone zooms and
- *             stays zoomed (UI_GUIDELINES §2.10).
+ *             row (UI_GUIDELINES §11.4).
  *
  * Every rule prefers silence to a doubtful report: a control without a box of
  * its own (text button, bare icon) is not compared in a row, side-by-side cards
@@ -275,15 +273,6 @@ export function measureLayout(attribute) {
           [rows[1].first],
           `the page's actions take ${rows.length} rows`,
         );
-    }
-  }
-
-  // ── A field an iPhone zooms on ───────────────────────────────────────────
-  if (viewportWidth < 768) {
-    for (const el of all(FIELDS)) {
-      const size = parseFloat(getComputedStyle(el).fontSize);
-      if (size < 16)
-        report("zoom", [el], `its text is ${px(size)} px, under 16 px`);
     }
   }
 

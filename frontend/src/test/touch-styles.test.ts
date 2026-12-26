@@ -97,23 +97,22 @@ describe("the size of a control", () => {
 
 describe("styles on a touch screen", () => {
   const PHONE_OR_TOUCH = "(max-width: 767.98px), (pointer: coarse)";
+  const TABLET = "(min-width: 768px) and (pointer: coarse)";
 
-  it("gives every field 16px text on a phone and on a tablet", () => {
-    const [rule, ...others] = rules((r) =>
+  it("gives every field the text of a control on a phone, 16px on a tablet", () => {
+    const sized = rules((r) =>
       r.selector.includes(":is(input, textarea, select)"),
     );
 
-    expect(others).toEqual([]);
-    expect(mediaOf(rule)).toEqual([PHONE_OR_TOUCH]);
-    expect(rule.toString()).toContain("font-size: 1rem");
+    expect(sized.map(mediaOf)).toEqual([[PHONE], [TABLET]]);
+    expect(sized[0].toString()).toContain("font-size: 0.875rem");
+    expect(sized[1].toString()).toContain("font-size: 1rem");
   });
 
   it("leaves the button of a list or a date at its own size on a phone", () => {
     const sized = rules((r) => r.selector.includes('button[role="combobox"]'));
 
-    expect(sized.map(mediaOf)).toEqual([
-      ["(min-width: 768px) and (pointer: coarse)"],
-    ]);
+    expect(sized.map(mediaOf)).toEqual([[TABLET]]);
     expect(sized[0].toString()).toContain("font-size: 1rem");
   });
 
@@ -122,16 +121,10 @@ describe("styles on a touch screen", () => {
       // Tailwind's reset colours placeholders too.
       .filter((r) => mediaOf(r).length > 0);
 
-    expect(hints.map(mediaOf)).toEqual([
-      [PHONE_OR_TOUCH],
-      [PHONE_OR_TOUCH],
-      [PHONE],
-    ]);
+    expect(hints.map(mediaOf)).toEqual([[TABLET], [PHONE_OR_TOUCH]]);
     expect(hints[0].toString()).toContain("font-size: 0.875rem");
     expect(hints[1].selector).toContain(".text-xs");
     expect(hints[1].toString()).toContain("font-size: 0.75rem");
-    // Level with the icon beside it.
-    expect(hints[2].toString()).toContain("transform: translateY(-1px)");
   });
 
   it.each([".hover\\:underline", ".group-hover\\:opacity-100"])(
