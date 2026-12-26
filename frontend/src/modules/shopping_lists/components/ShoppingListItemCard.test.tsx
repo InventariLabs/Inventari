@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen } from "@testing-library/react";
 import { render } from "@/test/utils";
 import { ShoppingListItemCard } from "./ShoppingListItemCard";
+import { ShoppingListRows } from "./ShoppingListRows";
 import type { ShoppingListItem } from "@/modules/shopping_lists/types/shopping";
 import { withLanguage } from "@/test/mocks/i18n";
 
@@ -264,11 +265,78 @@ describe("ShoppingListItemCard — row actions name their row", () => {
 
     expect(
       screen.getByRole("button", {
-        name: "Toggle purchased: Ciecierzyca w puszce",
+        name: "Bought: Ciecierzyca w puszce",
       }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Delete Ciecierzyca w puszce" }),
     ).toBeInTheDocument();
   });
+});
+
+describe.each([
+  ["en", "Bought: Milk", "To buy: Milk"],
+  ["pl", "Kupione: Milk", "Do kupienia: Milk"],
+  ["de", "Gekauft: Milk", "Zu kaufen: Milk"],
+  ["fr", "Acheté : Milk", "À acheter : Milk"],
+  ["es", "Comprado: Milk", "Por comprar: Milk"],
+  ["pt", "Comprado: Milk", "A comprar: Milk"],
+] as const)("the tick of a line in %s", (language, bought, toBuy) => {
+  const card = (item: ShoppingListItem, canWrite: boolean) => (
+    <ShoppingListItemCard
+      item={item}
+      canWrite={canWrite}
+      onToggle={noop}
+      onDelete={noop}
+    />
+  );
+  const row = (item: ShoppingListItem, canWrite: boolean) => (
+    <ShoppingListRows
+      pending={item.is_purchased ? [] : [item]}
+      purchased={item.is_purchased ? [item] : []}
+      canWrite={canWrite}
+      recipesEnabled={false}
+      onToggle={noop}
+      onDelete={noop}
+      onAdd={noop}
+    />
+  );
+
+  it.each([
+    ["card", card],
+    ["row", row],
+  ])("keeps one name on a %s and says its state apart", async (_, draw) => {
+    await withLanguage(language, () => {
+      for (const is_purchased of [false, true]) {
+        const { unmount } = render(
+          draw({ ...baseItem, name: "Milk", is_purchased }, true),
+        );
+        expect(screen.getByRole("button", { name: bought })).toHaveAttribute(
+          "aria-pressed",
+          String(is_purchased),
+        );
+        unmount();
+      }
+    });
+  });
+
+  it.each([
+    ["card", card],
+    ["row", row],
+  ])(
+    "says on a %s that cannot be ticked whether it is bought",
+    async (_, draw) => {
+      await withLanguage(language, () => {
+        for (const is_purchased of [false, true]) {
+          const { unmount } = render(
+            draw({ ...baseItem, name: "Milk", is_purchased }, false),
+          );
+          expect(
+            screen.getByRole("img", { name: is_purchased ? bought : toBuy }),
+          ).toBeInTheDocument();
+          unmount();
+        }
+      });
+    },
+  );
 });

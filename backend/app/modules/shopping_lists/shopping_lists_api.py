@@ -502,7 +502,9 @@ class ShoppingListsAPI:
         await self._own_list_or_404_async(db, list_id, org_id)
 
         result = await db.scalars(
-            select(ShoppingListItem).where(ShoppingListItem.shopping_list_id == list_id)
+            select(ShoppingListItem)
+            .where(ShoppingListItem.shopping_list_id == list_id)
+            .order_by(*ShoppingListItem.in_list_order())
         )
         return [ShoppingListItemDTO.model_validate(i) for i in result.all()]
 

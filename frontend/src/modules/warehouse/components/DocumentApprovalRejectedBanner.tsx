@@ -72,6 +72,9 @@ export function DocumentApprovalRejectedBanner({
       {canWrite && (
         <Link
           to={`/warehouse/documents/${documentId}#edit`}
+          // The same page: an entry of its own would cost a press of Back
+          // that changes nothing.
+          replace
           className={cn(
             "inline-flex items-center justify-center gap-1.5 self-start sm:self-auto",
             "h-8 px-3 rounded-lg border border-border bg-surface-card hover:bg-surface-raised",

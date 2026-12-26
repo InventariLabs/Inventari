@@ -56,10 +56,12 @@ async def convert_list_to_po_async(
 
     items = (
         await db.scalars(
-            select(ShoppingListItem).where(
+            select(ShoppingListItem)
+            .where(
                 ShoppingListItem.shopping_list_id == list_id,
                 ShoppingListItem.is_purchased.is_(False),
             )
+            .order_by(*ShoppingListItem.in_list_order())
         )
     ).all()
 

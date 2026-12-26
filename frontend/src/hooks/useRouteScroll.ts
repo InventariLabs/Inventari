@@ -98,8 +98,12 @@ export function useRouteScroll() {
     const first = shownPath.current === null;
     const pathChanged = !first && shownPath.current !== location.pathname;
     shownPath.current = location.pathname;
-    // Leaving a section of the page (`#people`) for the page itself.
-    const leftSection = shownHash.current !== "" && location.hash === "";
+    // Following a link out of a section (`#people`) to the page itself. A hash
+    // taken off in place, as a closed window does, leaves the reader there.
+    const leftSection =
+      navigationType === "PUSH" &&
+      shownHash.current !== "" &&
+      location.hash === "";
     shownHash.current = location.hash;
 
     if (navigationType !== "POP") {

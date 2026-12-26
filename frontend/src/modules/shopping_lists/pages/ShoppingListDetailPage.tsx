@@ -265,9 +265,7 @@ export default function ShoppingListDetailPage() {
     );
   }
 
-  const pendingItems = (list.items?.filter((i) => !i.is_purchased) || []).sort(
-    (a, b) => (b.priority || 0) - (a.priority || 0),
-  );
+  const pendingItems = list.items?.filter((i) => !i.is_purchased) || [];
   const purchasedItems = list.items?.filter((i) => i.is_purchased) || [];
   const convertibleCount = pendingItems.filter((i) => i.template_id).length;
   const poSkippedCount = pendingItems.length - convertibleCount;

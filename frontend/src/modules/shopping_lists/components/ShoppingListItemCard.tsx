@@ -53,7 +53,7 @@ export function ShoppingListItemCard({
             size="icon"
             variant={item.is_purchased ? "default" : "outline"}
             onClick={onToggle}
-            aria-label={t("shopping_lists:detail.markPurchasedNamed", {
+            aria-label={t("shopping_lists:detail.purchasedNamed", {
               name: item.name,
             })}
             aria-pressed={item.is_purchased}
@@ -70,9 +70,12 @@ export function ShoppingListItemCard({
              bought?" — the mark carries the state either way. */
           <span
             className="shrink-0 text-on-muted"
-            aria-label={t("shopping_lists:detail.markPurchasedNamed", {
-              name: item.name,
-            })}
+            role="img"
+            aria-label={
+              item.is_purchased
+                ? t("shopping_lists:detail.purchasedNamed", { name: item.name })
+                : t("shopping_lists:detail.toBuyNamed", { name: item.name })
+            }
           >
             {item.is_purchased ? (
               <CheckCircle size={24} />

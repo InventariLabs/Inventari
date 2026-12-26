@@ -31,7 +31,6 @@ function Tick({
   onToggle: () => void;
 }) {
   const { t } = useTranslation("shopping_lists");
-  const label = t("detail.markPurchasedNamed", { name: item.name });
   const mark = item.is_purchased ? (
     <CheckCircle size={24} className="text-on-success" />
   ) : (
@@ -39,7 +38,15 @@ function Tick({
   );
   if (!canWrite) {
     return (
-      <span className="shrink-0 text-on-muted" role="img" aria-label={label}>
+      <span
+        className="shrink-0 text-on-muted"
+        role="img"
+        aria-label={
+          item.is_purchased
+            ? t("detail.purchasedNamed", { name: item.name })
+            : t("detail.toBuyNamed", { name: item.name })
+        }
+      >
         {mark}
       </span>
     );
@@ -51,7 +58,7 @@ function Tick({
       size="icon"
       variant="ghost"
       onClick={onToggle}
-      aria-label={label}
+      aria-label={t("detail.purchasedNamed", { name: item.name })}
       aria-pressed={item.is_purchased}
       className="-ml-2.5 shrink-0 text-on-muted hover:bg-transparent"
     >

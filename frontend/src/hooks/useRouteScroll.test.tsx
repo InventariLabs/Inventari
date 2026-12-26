@@ -14,6 +14,9 @@ function Shell() {
       <Link to="/list#part">part</Link>
       <Link to="/list">whole</Link>
       <button onClick={() => navigate(-1)}>back</button>
+      <button onClick={() => navigate("/list", { replace: true })}>
+        drop the hash
+      </button>
     </>
   );
 }
@@ -77,6 +80,21 @@ describe("useRouteScroll", () => {
     await user.click(screen.getByRole("link", { name: "whole" }));
 
     await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 0));
+  });
+
+  it("leaves the position alone when the hash is taken off in place", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/list#part"]}>
+        <Shell />
+      </MemoryRouter>,
+    );
+    setScroll(900);
+    scrollTo.mockClear();
+
+    await user.click(screen.getByRole("button", { name: "drop the hash" }));
+
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it("returns to where the earlier screen was left when going back", async () => {

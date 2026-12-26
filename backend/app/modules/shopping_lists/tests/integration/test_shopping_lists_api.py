@@ -568,6 +568,53 @@ class TestShoppingListItemPurchase:
         assert data['is_purchased'] == False
         assert data['purchased_at'] is None
 
+    def test_a_line_ticked_and_unticked_keeps_its_place(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_shopping_list: ShoppingList,
+    ) -> None:
+        """Lines read urgent first, then as added, whatever was ticked since."""
+        list_url = f'/api/v1/shopping-lists/{test_shopping_list.id}'
+        ids: dict[str, str] = {}
+
+        def add(name: str, priority: int = 0) -> None:
+            added = client.post(
+                f'{list_url}/items',
+                headers=auth_headers,
+                json={'name': name, 'quantity': 1, 'priority': priority},
+            )
+            assert added.status_code == status.HTTP_201_CREATED, added.text
+            ids[name] = added.json()['id']
+
+        def tick(name: str, action: str) -> None:
+            response = client.patch(
+                f'{list_url}/items/{ids[name]}/{action}', headers=auth_headers
+            )
+            assert response.status_code == status.HTTP_200_OK, response.text
+
+        def names() -> list[str]:
+            response = client.get(list_url, headers=auth_headers)
+            assert response.status_code == status.HTTP_200_OK, response.text
+            return [line['name'] for line in response.json()['items']]
+
+        for name in ('Milk', 'Bread', 'Butter'):
+            add(name)
+        assert names() == ['Milk', 'Bread', 'Butter']
+
+        tick('Milk', 'purchase')
+        assert names() == ['Milk', 'Bread', 'Butter']
+        tick('Milk', 'unpurchase')
+        assert names() == ['Milk', 'Bread', 'Butter']
+
+        # Bought in another order than listed: the bought lines keep theirs too.
+        for name in ('Butter', 'Bread', 'Milk'):
+            tick(name, 'purchase')
+        assert names() == ['Milk', 'Bread', 'Butter']
+
+        add('Candles', priority=2)
+        assert names() == ['Candles', 'Milk', 'Bread', 'Butter']
+
     def test_unticking_a_row_never_bought_leaves_it_pending(
         self,
         client: TestClient,

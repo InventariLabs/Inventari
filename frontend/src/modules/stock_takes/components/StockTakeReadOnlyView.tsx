@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/Button";
+import { buttonVariants } from "@/components/ui/Button";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import StockTakeProgress from "./StockTakeProgress";
 
@@ -39,11 +39,10 @@ export default function StockTakeReadOnlyView({
       {completed && (
         <Link
           to={`/inventory/stock-takes/${stockTakeId}/report`}
-          className="block"
+          className={buttonVariants({ variant: "outline" })}
         >
-          <Button variant="outline" rightIcon={<ChevronRight size={16} />}>
-            {t("report.title")}
-          </Button>
+          {t("report.title")}
+          <ChevronRight size={16} />
         </Link>
       )}
     </div>

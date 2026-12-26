@@ -12,7 +12,7 @@ import {
   Settings,
   X,
 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useDebounce } from "@/module-sdk";
@@ -119,10 +119,10 @@ function SearchEmptyState({
             canAddProduct ? (
               <Link
                 to={`/inventory/items/add?name=${encodeURIComponent(definedMatch.name)}`}
+                className={buttonVariants({ size: "lg" })}
               >
-                <Button size="lg" leftIcon={<Plus size={20} />}>
-                  {t("addProduct")}
-                </Button>
+                <Plus size={20} />
+                {t("addProduct")}
               </Link>
             ) : undefined
           }
@@ -266,10 +266,12 @@ export default function ItemsEmptyState({
             />
           ) : undefined
         ) : canAddProduct ? (
-          <Link to="/inventory/items/add">
-            <Button size="lg" leftIcon={<Plus size={20} />}>
-              {t("addProduct")}
-            </Button>
+          <Link
+            to="/inventory/items/add"
+            className={buttonVariants({ size: "lg" })}
+          >
+            <Plus size={20} />
+            {t("addProduct")}
           </Link>
         ) : undefined
       }
