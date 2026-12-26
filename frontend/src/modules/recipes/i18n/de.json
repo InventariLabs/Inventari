@@ -17,7 +17,7 @@
     "available": "Ich kann kochen",
     "favorites": "Favoriten",
     "all": "Alle",
-    "clear_tags": "Löschen",
+    "clear_tags": "Zurücksetzen",
     "show_more_tags": "Alle Tags anzeigen",
     "show_less_tags": "Weniger anzeigen",
     "ready_to_cook": "Ich kann kochen ({{total}})",

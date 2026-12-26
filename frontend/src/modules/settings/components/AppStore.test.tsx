@@ -1471,8 +1471,11 @@ describe("AppStore — the way on from a module that is on", () => {
     expect(open).toHaveAttribute("href", "/sales");
     expect(open).toHaveClass("bg-primary-700");
     // The app draws the page anew after a switch: the address keeps the card.
-    expect(screen.getByTestId("address")).toHaveTextContent(
-      "?module=sales#module-sales",
+    // It changes once the switch is answered, which can be after the link shows.
+    await waitFor(() =>
+      expect(screen.getByTestId("address")).toHaveTextContent(
+        "?module=sales#module-sales",
+      ),
     );
   });
 

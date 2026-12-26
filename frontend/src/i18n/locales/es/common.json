@@ -601,6 +601,7 @@
         "short_code": "Código corto",
         "short_id": "ID corto",
         "show_module_data": "Mostrar los datos de módulos en las listas generales",
+        "sign_in_provider": "Proveedor de inicio de sesión",
         "skipped_no_email": "Omitido, sin dirección",
         "sku": "SKU",
         "smtp": "Servidor de correo (SMTP)",

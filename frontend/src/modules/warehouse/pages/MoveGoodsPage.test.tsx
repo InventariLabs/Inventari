@@ -13,10 +13,10 @@ import { onePage } from "@/test/mocks/page";
 import { serveLocations } from "@/test/serveLocations";
 import { makeStorageSummary } from "@/test/factories/storage";
 import { formatDate } from "@/utils/formatters";
-import { fireEvent } from "@testing-library/react";
-import { toast } from "sonner";
 import { labelsApi } from "@/lib/api/labels";
 import { pauseBeforeScan, scanIntoField } from "@/test/scanner";
+import { fireEvent } from "@testing-library/react";
+import { toast } from "sonner";
 
 const soonDate = new Date(Date.now() + 30 * 86_400_000)
   .toISOString()
@@ -875,6 +875,74 @@ describe("MoveGoodsPage", () => {
       expect.objectContaining({ item_id: "rec-1", expected_quantity: 12 }),
       expect.objectContaining({ item_id: "rec-2", expected_quantity: 4 }),
     ]);
+  });
+
+  it("takes each code a barcode reader sends, whatever has the focus", async () => {
+    vi.spyOn(labelsApi, "scan").mockImplementation(
+      async (code): ReturnType<typeof labelsApi.scan> =>
+        code === "SEED-32HU"
+          ? {
+              status: "storage_context",
+              label_code: code,
+              action: "set_storage_context",
+              location: { id: "wh", name: "Main Warehouse", icon: "warehouse" },
+            }
+          : {
+              status: "product_stock",
+              label_code: code,
+              action: "show_stock_actions",
+              stock_summary: {
+                total_quantity: 12,
+                unit: "pcs",
+                template: { id: "pt-rice", name: "Jasmine Rice" },
+                items: [
+                  {
+                    id: "rec-1",
+                    location: "Shelf A",
+                    location_id: "shelf-a",
+                    expiry_date: null,
+                    quantity: 12,
+                  },
+                ],
+              },
+            },
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByRole("option", { name: "Shelf A" });
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "From location" }),
+      "shelf-a",
+    );
+
+    const product = await screen.findByRole<HTMLInputElement>("combobox", {
+      name: /Item/,
+    });
+    await user.click(product);
+    scanIntoField("4001234567890", product);
+    // The blank row's search box gives way to the scanned product.
+    await waitFor(() => expect(product).not.toBeInTheDocument());
+    expect(screen.getByText("Jasmine Rice")).toBeInTheDocument();
+    const quantity = screen.getByRole<HTMLInputElement>("spinbutton", {
+      name: /Quantity/,
+    });
+
+    // Past the window in which the same code is one double read.
+    await user.click(quantity);
+    pauseBeforeScan(400);
+    scanIntoField("4001234567890", quantity);
+    await waitFor(() => expect(quantity).toHaveValue(2));
+    expect(quantity).toHaveFocus();
+
+    pauseBeforeScan();
+    scanIntoField("SEED-32HU", quantity);
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "To location" })).toHaveValue(
+        "wh",
+      ),
+    );
+    expect(quantity).toHaveValue(2);
+    expect(screen.getByText("1 line")).toBeInTheDocument();
   });
 });
 

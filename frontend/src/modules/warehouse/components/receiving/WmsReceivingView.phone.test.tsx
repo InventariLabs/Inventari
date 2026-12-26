@@ -177,6 +177,7 @@ describe("WmsReceivingView on a phone", () => {
     // The header names the document and every expected line, not only the
     // card in hand.
     expect(await screen.findByText("Document PZ/2026/015")).toBeInTheDocument();
+    expect(screen.getByText("Confirmed lines are saved")).toBeInTheDocument();
     const headerLines = screen.getByRole("list", { name: "Lines" });
     const rows = within(headerLines).getAllByRole("listitem");
     expect(rows).toHaveLength(3);
@@ -268,6 +269,108 @@ describe("WmsReceivingView on a phone", () => {
     );
     await settle();
     expect(posted).toHaveLength(1);
+  });
+
+  /**
+   * A receipt whose first count waits behind its location label. `sent` is
+   * what reaches the server, in order: each code, and "count".
+   */
+  function serveFirstCountBehindLabel(
+    answerLabel: (nth: number) => Promise<string>,
+  ) {
+    const sent: string[] = [];
+    let scans = 0;
+    const answered = {
+      line_id: null,
+      product_name: null,
+      received_quantity: 0,
+      expected_quantity: 0,
+      uom_symbol: null,
+      message: "",
+      session_complete: false,
+    };
+    serveDocument();
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(
+          session([
+            line("plums", "Damson Plums"),
+            line("gouda", "Gouda Cheese"),
+          ]),
+        ),
+      ),
+      http.post(`${BASE}/session-1/scan`, async ({ request }) => {
+        const { barcode } = (await request.json()) as { barcode: string };
+        sent.push(barcode);
+        return HttpResponse.json({
+          ...answered,
+          status: await answerLabel(scans++),
+          shelf_id: "loc-a",
+        });
+      }),
+      http.post(`${BASE}/session-1/short-receive`, () => {
+        sent.push("count");
+        return HttpResponse.json({
+          ...answered,
+          status: "short_receive_confirmed",
+          line_id: "plums",
+          received_quantity: 10,
+          expected_quantity: 10,
+        });
+      }),
+    );
+    rememberPendingFirstCount(DOC, {
+      lineIndex: 0,
+      quantity: 10,
+      code: "",
+      replaceScans: false,
+      shelfCode: "LOC-A",
+      shelfId: "loc-a",
+    });
+    return sent;
+  }
+
+  it("holds the worker's scans until the count that opened the receipt has landed", async () => {
+    const label = gate();
+    const sent = serveFirstCountBehindLabel(async (nth) => {
+      if (nth === 0) await label.promise;
+      return "shelf_confirmed";
+    });
+    // Read while the receipt was being made.
+    rememberPendingScan(DOC, "EARLY");
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    await waitFor(() => expect(sent).toEqual(["LOC-A"]));
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Scan any product" }),
+      "LATE{Enter}",
+    );
+    await turns();
+
+    expect(sent).toEqual(["LOC-A"]);
+    expect(screen.getByRole("button", { name: /^Correct/ })).toBeDisabled();
+
+    label.open();
+    await waitFor(() =>
+      expect(sent).toEqual(["LOC-A", "count", "EARLY", "LATE"]),
+    );
+    expect(screen.getByRole("button", { name: /^Correct/ })).toBeEnabled();
+  });
+
+  it("takes the worker's scan when the replayed label was not accepted", async () => {
+    const sent = serveFirstCountBehindLabel(async (nth) =>
+      nth === 0 ? "wrong_shelf" : "shelf_confirmed",
+    );
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    await waitFor(() => expect(sent).toEqual(["LOC-A"]));
+    await settle();
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Scan any product" }),
+      "LOC-A{Enter}",
+    );
+
+    await waitFor(() => expect(sent).toEqual(["LOC-A", "LOC-A", "count"]));
   });
 
   it("keeps saying how much of a counted item went to quarantine, and why", async () => {
@@ -955,6 +1058,8 @@ describe("WmsReceivingView on a phone", () => {
     expect(
       within(card).getByText("8 pcs. missing. It stays expected on the order."),
     ).toBeInTheDocument();
+    // The count is only on this phone, so the header speaks of confirmed lines.
+    expect(screen.getByText("Confirmed lines are saved")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Back" }));
     first.unmount();

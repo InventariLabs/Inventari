@@ -47,13 +47,15 @@ is the date your users have read. Target internal handling time: **7 days**.
 
 The first rows are what the application holds *per account*; erasure
 (`anonymize_user_async`) rewrites only `users`, `registration_requests` and
-`organization_invitations`. The rows after them are records the organization
-writes about people — often people who never had an account — and erasure
-touches none of them: see *Records the organization owns*.
+`organization_invitations`, and deletes the account's `user_identities`. The
+rows after them are records the organization writes about people — often people
+who never had an account — and erasure touches none of them: see *Records the
+organization owns*.
 
 | Table | Personal data | Export | Erasure behaviour |
 |---|---|---|---|
 | `users` | `email`, `full_name`, `hashed_password`; `blocking_reason` — free text an operator may have written when blocking the account | yes | email, name and password anonymized in place by `anonymize_user_async`, `blocking_reason` cleared |
+| `user_identities` | `issuer` and `subject` — which outside account signs in as this one | yes | deleted by `anonymize_user_async` |
 | `registration_requests` | `email` (as the person typed it), `full_name` | yes | anonymized by `anonymize_user_async`, matched on the address without regard to case |
 | `organization_invitations` | `invited_email` — the address the code was issued for; `created_by`, `used_by_user_id` are UUIDs | yes | `invited_email` anonymized by `anonymize_user_async`; UUIDs kept |
 | `audit_log` | `user_id` (UUID); on member and invitation entries the address itself: `snapshot.name` when a member is created, changed or leaves, `snapshot.invited_email` when an invitation is issued, resent, revoked or accepted; on equipment hand-over entries the holder's name (`snapshot.before.assigned_to` / `snapshot.after.assigned_to`); on partner entries the partner's name and, when a field changed, its old and new value (`snapshot.before` / `snapshot.after`, e.g. `email`, `phone`, `contact_person`) | yes for entries by the person and entries naming the address (member and invitation entries); entries that name a holder or a partner only by name are found with the queries under *Records the organization owns* | **not rewritten by erasure**: the database refuses `UPDATE` and `DELETE` on it (`audit_log_immutable` trigger). Kept only on a legal ground, otherwise redacted by hand — see *Records that keep the address* |
@@ -81,6 +83,9 @@ Run per user (replace `<USER_ID>` / `<EMAIL>`):
 SELECT id, email, full_name, created_at, preferred_language, is_active,
        is_blocked, blocking_reason
 FROM users WHERE id = '<USER_ID>';
+
+SELECT issuer, subject, created_at
+FROM user_identities WHERE user_id = '<USER_ID>';
 
 SELECT id, email, full_name, created_at, accepted_at, is_rejected
 FROM registration_requests WHERE lower(email) = lower('<EMAIL>');
@@ -151,10 +156,10 @@ way.
 Effects (verified by `backend/tests/integration/test_gdpr_erasure.py`):
 
 - `users`: email → `deleted-<uuid>@anonymized.invalid`, `full_name` →
-  `Deleted User`, password hash replaced with random bytes,
-  `blocking_reason` cleared, `is_active = false` (all JWT and API-key auth
-  rejected immediately). When no other active person is left in the
+  `Deleted User`, password hash removed, `blocking_reason` cleared,
+  `is_active = false` (all JWT and API-key auth rejected immediately). When no other active person is left in the
   organization, its assistant accounts are switched off too.
+- `user_identities`: the account's rows deleted, so no outside sign-in reaches it.
 - `registration_requests`: every request for the address, in whatever case
   it was typed, anonymized, invite token cleared.
 - `organization_invitations`: every invitation issued for that address has

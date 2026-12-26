@@ -148,9 +148,12 @@ export { useReturnTarget } from "@/hooks/useReturnTarget";
 // Which of a category's stored definitions are fields: what a screen lists and
 // counts, without the visibility flags stored beside them.
 export { listedFields } from "@/components/ui/fieldTypes";
-// A hardware scanner: the mark of a field that gives its scan to the screen's
-// listener, and whether a dialog lies over the page.
-export { SCANNER_KEEP_ATTRIBUTE } from "@/hooks/useScannerInput";
+// A hardware scanner: the page listens for it, the mark of a field that gives
+// its scan to the screen's listener, and whether a dialog lies over the page.
+export {
+  SCANNER_KEEP_ATTRIBUTE,
+  useScannerInput,
+} from "@/hooks/useScannerInput";
 export { hasModalLayerOpen } from "@/components/ui/overlayStack";
 export { placeListPanel, type ListPanelPlace } from "@/lib/listPanelPlacement";
 // The product profile the organization runs, for wording that follows it.

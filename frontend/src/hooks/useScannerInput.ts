@@ -177,7 +177,9 @@ export function useScannerInput(
       // the quantity are not the start of the code that follows in another.
       if (target !== lastTarget) reset();
       lastTarget = target;
-      const now = Date.now();
+      // When the key was pressed: a busy page takes queued keys late, and a
+      // slow render between two would cut the burst by the time of handling.
+      const now = event.timeStamp;
       const fresh = lastAt !== 0 && now - lastAt < MAX_KEY_GAP_MS;
       imeKey = event.key === "Unidentified";
 
@@ -236,7 +238,7 @@ export function useScannerInput(
         (data.length > 1 || imeKey)
       ) {
         buffer = data;
-        lastAt = Date.now();
+        lastAt = event.timeStamp;
         slowestGap = 0;
         // The terminator that follows belongs to this field's scan.
         lastTarget = event.target;

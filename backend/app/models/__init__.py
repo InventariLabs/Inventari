@@ -36,6 +36,7 @@ from app.models.storage_type import StorageType
 from app.models.system_setting import SystemSetting
 from app.models.uom import Uom, UomCategory
 from app.models.user import User
+from app.models.user_identity import UserIdentity
 
 __all__ = [
     'AiConnection',
@@ -62,6 +63,7 @@ __all__ = [
     'Uom',
     'ProductTemplate',
     'Role',
+    'UserIdentity',
     'UserRole',
     'StockAnchor',
     'StockLedgerTotal',

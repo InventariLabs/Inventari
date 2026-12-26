@@ -1459,7 +1459,7 @@
         "zone": "Место последней поставки сюда"
       },
       "back": "Назад",
-      "savesAsYouGo": "Сохраняется автоматически",
+      "confirmedSaved": "Подтверждённые строки сохраняются",
       "title": "Поставка от {{partner}}",
       "progress_one": "{{count}} из {{total}}",
       "progress_few": "{{count}} из {{total}}",

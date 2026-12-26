@@ -23,6 +23,10 @@ from app.i18n.service import (
 from app.schemas._common import LogoutResponse
 from app.schemas.user import Token
 from app.services.auth_service import authenticate_user_async
+from app.services.outside_identity_service import (
+    OutsideIdentity,
+    account_for_outside_identity_async,
+)
 from app.services.token_service import (
     create_access_token,
     create_refresh_token,
@@ -82,7 +86,9 @@ async def login(
 async def start_session(response: Response, user_id: str) -> Token:
     """Sign an authenticated account in: a new session's tokens and its cookie.
 
-    Shared by the password login and the demo's one-click sandbox.
+    Shared by the password login, the sign-in through an outside provider and
+    the demo's one-click sandbox, so all hand the browser the same kind of
+    session.
     """
     session_id = str(uuid4())
 
@@ -107,6 +113,14 @@ async def start_session(response: Response, user_id: str) -> Token:
     )
 
     return Token(access_token=access_token, token_type='bearer')
+
+
+async def start_session_for_outside_identity(
+    response: Response, db: AsyncSession, identity: OutsideIdentity
+) -> Token:
+    """Sign in the person a verified outside identity belongs to."""
+    user = await account_for_outside_identity_async(db, identity)
+    return await start_session(response, str(user.id))
 
 
 @router.post(

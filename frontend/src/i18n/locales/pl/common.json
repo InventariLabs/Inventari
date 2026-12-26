@@ -605,6 +605,7 @@
         "short_code": "Krótki kod",
         "short_id": "Krótki identyfikator",
         "show_module_data": "Pokazuj dane modułów na ogólnych listach",
+        "sign_in_provider": "Dostawca logowania",
         "skipped_no_email": "Pominięto, brak adresu",
         "sku": "SKU",
         "smtp": "Serwer E‑mail (SMTP)",

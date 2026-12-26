@@ -1561,7 +1561,7 @@
         "zone": "Miejsce ostatniej dostawy tutaj"
       },
       "back": "Wróć",
-      "savesAsYouGo": "Zapisuje się na bieżąco",
+      "confirmedSaved": "Potwierdzone pozycje są zapisane",
       "title": "Dostawa: {{partner}}",
       "progress_one": "{{count}} z {{total}}",
       "progress_few": "{{count}} z {{total}}",
