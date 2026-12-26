@@ -2922,7 +2922,8 @@ describe("ReceiveGoodsPage", () => {
 
     const price = screen.getByLabelText("Unit price: Jasmine Rice");
     await waitFor(() => expect(price).toBeInvalid());
-    expect(price).toHaveAccessibleDescription("Price is not a number");
+    // The currency printed in the field is read with it, before the refusal.
+    expect(price).toHaveAccessibleDescription("PLN Price is not a number");
     expect(price).toHaveFocus();
     expect(
       screen.getByLabelText("VAT rate: Jasmine Rice"),
