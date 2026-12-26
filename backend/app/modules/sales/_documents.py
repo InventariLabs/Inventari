@@ -1,4 +1,4 @@
-"""The order confirmation (or offer) as a PDF through the core print path, and sending it by e-mail."""
+"""The order confirmation (or offer) as a PDF, and sending it by e-mail."""
 
 from __future__ import annotations
 
@@ -280,7 +280,7 @@ def _quantity(value: Decimal, lang: str) -> str:
 def confirmation_changes(
     order: SalesOrder, lang: str, country: str | None
 ) -> list[_Change]:
-    """The day and the quantities a confirmed order has other than the customer asked."""
+    """Where the day and quantities of a confirmed order differ from what was asked."""
 
     if not order.asked or order.status not in {'CONFIRMED', 'CLOSED'}:
         return []
@@ -331,9 +331,9 @@ async def order_pdf(
     *,
     for_customer: bool = False,
 ) -> bytes:
-    """The confirmation (an offer prints as an offer) with the lines and the gross total.
+    """The confirmation, or the offer, as a PDF.
 
-    *for_customer* prints the note the customer sent in place of the seller's own.
+    *for_customer* prints the note the customer sent instead of the seller's own.
     """
 
     lang = lang or _customer_language(order) or await _language(db, org_id)
@@ -486,7 +486,7 @@ async def _customer_address(
 
 
 async def mail_reaches(db: AsyncSession, org_id: UUID, address: str | None) -> bool:
-    """Whether a mail to *address* can leave: the address is usable and a server sends."""
+    """Whether a mail can leave: the address is usable and a server sends."""
 
     if not address or not _ADDRESS.match(address):
         return False
@@ -558,7 +558,7 @@ class _OrderMail(TypedDict):
 async def _order_mail(
     db: AsyncSession, org_id: UUID, order: SalesOrder, to: str
 ) -> _OrderMail:
-    """The confirmation, or the offer, as the arguments of the mail that carries it."""
+    """The confirmation, or the offer, as the arguments of its mail."""
 
     lang = await _order_language(db, org_id, order)
     labels = _svc.get_labels(lang)
@@ -590,7 +590,7 @@ async def _order_mail(
 
 
 async def send_order_email(db: AsyncSession, org_id: UUID, order: SalesOrder) -> None:
-    """E-mail the confirmation, or the offer, to the customer, as purchase orders send theirs."""
+    """E-mail the confirmation, or the offer, to the customer."""
 
     if order.status not in {'OFFER', 'CONFIRMED', 'CLOSED'}:
         raise ServiceRejectionError(

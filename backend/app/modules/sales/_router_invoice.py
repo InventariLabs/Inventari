@@ -1,10 +1,9 @@
 """Invoice records: read one, list those still to invoice, report what became of one.
 
-These are the routes an automation tool uses with a key scoped to invoicing, so they
-stand outside the router-wide order permissions: each names who may call it. Reading
-takes ``sales:invoicing`` or ``sales:read``, reporting ``sales:invoicing`` or
-``sales:write``, and reopening, which lets another number replace a recorded one,
-``sales:write`` alone.
+An automation tool uses these routes with a key scoped to invoicing, so they stand
+outside the router-wide order permissions. Reading takes ``sales:invoicing`` or
+``sales:read``, reporting ``sales:invoicing`` or ``sales:write``; reopening, which lets
+another number replace a recorded one, takes ``sales:write`` alone.
 """
 
 from __future__ import annotations

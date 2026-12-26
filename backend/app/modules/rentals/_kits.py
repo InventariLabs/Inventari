@@ -1,9 +1,8 @@
 """Kits: a named set of assets or models a team hands out together.
 
-A kit is not a second stock register. The booking stores one ordinary line
-per member, all carrying the kit's id and name, so availability, pickup and
-return keep working on units; the kit row only says which lines belong
-together and carries the code a scanner reads.
+A kit is not a second stock register. The booking stores one ordinary line per member,
+each carrying the kit's id and name, so availability, pickup and return keep working on
+units.
 """
 
 from __future__ import annotations
@@ -112,8 +111,8 @@ def _kit_shape(
 ) -> dict[str, object]:
     """The kit as the journal records it, each member with the name it has now.
 
-    An edit writes every member row anew, so the order of the rows says
-    nothing: the members are sorted, and the same set reads the same twice.
+    The members are sorted: an edit writes every member row anew, so the order of the
+    rows says nothing.
     """
     members = [
         {

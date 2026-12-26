@@ -18,8 +18,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
-# The quantity columns' shape lives with the validators that police it —
-# the schemas refuse the same ceiling this column holds.
+# The shape of the quantity columns lives with the validators, so the schemas refuse at
+# the same ceiling these columns hold.
 from app.schemas.validators import QUANTITY_MAX_DIGITS, QUANTITY_SCALE
 
 # Core classes are named for the type checker only: SQLAlchemy resolves each
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
 
 class ShoppingListStatus(StrEnum):
-    """explicit state machine for shopping lists."""
+    """The states of a shopping list."""
 
     ACTIVE = 'active'  # accepting new items + purchases
     COMPLETED = 'completed'  # all items purchased; frozen but readable
@@ -60,7 +60,7 @@ class ShoppingList(Base):
         String(255), default='Shopping List'
     )  # "Grocery store", "Online order"
 
-    # The state machine and the only place a list's state lives.
+    # The only place a list's state lives.
     status: Mapped[str] = mapped_column(
         String(20), default=ShoppingListStatus.ACTIVE.value, index=True
     )
@@ -81,7 +81,6 @@ class ShoppingList(Base):
         onupdate=lambda: datetime.now(UTC),
     )
 
-    # Relationships
     organization: Mapped['Organization'] = relationship()
     creator: Mapped['User'] = relationship(foreign_keys=[created_by])
     items: Mapped[list['ShoppingListItem']] = relationship(
@@ -106,20 +105,17 @@ class ShoppingListItem(Base):
         ForeignKey('shopping_lists.id', ondelete='CASCADE'), index=True
     )
 
-    # Link to product (optional - if auto-suggestion)
     item_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('items.id', ondelete='SET NULL')
     )
 
-    # Product template link (optional — enables grouping into purchase orders)
+    # Lets the line be grouped into a purchase order
     template_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('product_templates.id', ondelete='SET NULL')
     )
 
-    # Category (optional - for filtering in store)
     category_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('categories.id'))
 
-    # Item data
     name: Mapped[str] = mapped_column(String(255))  # "Milk 3.2%", "Vanilla ice cream"
     quantity: Mapped[Decimal] = mapped_column(
         Numeric(QUANTITY_MAX_DIGITS, QUANTITY_SCALE), default=1
@@ -131,28 +127,23 @@ class ShoppingListItem(Base):
         Text
     )  # "Best from local store", "If on promotion"
 
-    # Structured note parts for lines a service composed (meal-plan shopping).
-    # The plain `notes` keeps the composed-at-generation text as the fallback
-    # for consumers that cannot re-render; the interface prefers this and
-    # composes the sentence in the reader's language, translating the unit
-    # symbols through its own catalog.
+    # Structured note parts for lines a service composed (meal-plan shopping), from
+    # which the interface composes the sentence in the reader's language. The plain
+    # `notes` keeps the text composed at generation, for consumers that cannot
+    # re-render.
     note_data: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
-    # Estimated price (optional - for budgeting)
     estimated_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
 
-    # Status
     is_purchased: Mapped[bool] = mapped_column(default=False, index=True)
     purchased_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     purchased_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'))
 
-    # Source (suggestion vs. manual)
     source: Mapped[str] = mapped_column(
         String(50), default='manual'
     )  # 'manual', 'auto_low_stock', 'auto_consumption', 'auto_expired',
     # 'auto_expiring', 'grocy'
 
-    # Priority (optional)
     priority: Mapped[int] = mapped_column(
         Integer, default=0
     )  # 0=normal, 1=high, 2=urgent
@@ -166,7 +157,6 @@ class ShoppingListItem(Base):
         onupdate=lambda: datetime.now(UTC),
     )
 
-    # Relationships
     shopping_list: Mapped['ShoppingList'] = relationship(
         'app.modules.shopping_lists.models.ShoppingList', back_populates='items'
     )
@@ -181,17 +171,13 @@ class ShoppingListItem(Base):
     ) -> tuple[ColumnElement[int], ColumnElement[datetime], ColumnElement[uuid.UUID]]:
         """The order the lines of one list are read in: urgent first, then as added.
 
-        Without it PostgreSQL hands back a line that was just ticked last.
+        Without it PostgreSQL returns a line that was just ticked last.
         """
         return cls.priority.desc(), cls.created_at.asc(), cls.id.asc()
 
 
 class ShoppingListHistory(Base):
-    """snapshot of purchased items preserved on list deletion.
-
-    Keeps the "I spent X on groceries in March" history intact even when
-    the original ShoppingList and its items are removed.
-    """
+    """Snapshot of purchased items, kept when the list and its items are removed."""
 
     __tablename__ = 'shopping_list_history'
     __table_args__ = {'extend_existing': True}

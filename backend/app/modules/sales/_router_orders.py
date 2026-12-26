@@ -192,7 +192,7 @@ def register_order_routes(router: APIRouter) -> None:
     ) -> KeysetPaginatedResponse[OrderRow]:
         today = await core_api.organizations.today_async(db, org_id)
         position = decode_keyset_cursor(cursor) if cursor else None
-        # The screens send `search`; `q` stays as the name the route first shipped with.
+        # The screens send `search`; `q` is the route's older name for it.
         conditions = await _queries.order_filters(
             db,
             org_id,
@@ -304,7 +304,7 @@ def register_order_routes(router: APIRouter) -> None:
         file: UploadFile,
         current_user: UserContextDTO = Depends(get_current_user_context),
     ) -> dict[str, object]:
-        """The sheet's headers and a few rows, for the person to say which column is which."""
+        """The sheet's headers and a few rows, to choose which column is which."""
 
         content = await read_import_file(file)
         return dict(await analyze_import_file(content, file.filename or ''))

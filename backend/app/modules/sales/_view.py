@@ -1,4 +1,4 @@
-"""An order as the screens read it: derived states, money and its WZs, read when shown."""
+"""An order as the screens read it: derived states, money and its WZs."""
 
 from __future__ import annotations
 
@@ -125,7 +125,7 @@ def _document_out(read: DocumentRead) -> DocumentOut:
 
 
 async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderOut:
-    """The order with the state of its WZs read now, so a WZ sent back from approval shows."""
+    """The order with its WZs read now, so one sent back from approval shows."""
 
     today = await core_api.organizations.today_async(db, org_id)
     documents = await read_documents(db, org_id, order)

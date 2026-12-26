@@ -1,9 +1,5 @@
-"""Core webhook dispatch service.
-
-Single-delivery mechanics live in _webhook_delivery, retry/cleanup workers
-in _webhook_workers, and constants/payload builders in _webhook_constants.
-This module keeps the public dispatch entry-point, the test-ping helper and
-the secret-encryption helper.
+"""Core webhook dispatch service: the dispatch entry-point, the test ping and the secret
+encryption.
 """
 
 from datetime import UTC, datetime
@@ -55,8 +51,7 @@ async def count_endpoints_that_would_resume(
 ) -> int:
     """Saved endpoints that start receiving the moment the module is switched on.
 
-    Only the active ones: a paused or breaker-disabled endpoint stays quiet
-    after the switch-on, and counting it would promise a send that never comes.
+    A paused or breaker-disabled endpoint stays quiet, so it is not counted.
     """
     stmt = (
         select(func.count())
@@ -76,10 +71,8 @@ async def _flush(db: AsyncSession) -> None:
 def encrypt_secret(plain: str) -> str:
     """Encrypt a webhook signing secret, bound to this module.
 
-    The secret belongs to an organization's endpoint and is read by this
-    module alone, so it is a module secret and binds like one — the
-    deprecated ``core_api.secrets.encrypt`` bound nothing, which made the
-    stored text readable as any module's secret.
+    The deprecated ``core_api.secrets.encrypt`` binds nothing, which leaves the stored
+    text readable as any module's secret.
     """
     return core_api.secrets.encrypt_for_module(MODULE_NAME, plain)
 
@@ -95,11 +88,9 @@ async def dispatch_event(
 ) -> None:
     """Dispatch *event* to all matching active webhook endpoints for the org.
 
-    The subscriber owns its transactions: it opens its own sessions through
-    the module DB facade and closes them itself. It takes no caller's session
-    — a subscriber that rode the request session closed the caller's unit of
-    work from the inside, and a signature that accepts a session invites
-    that shape back.
+    It opens and closes its own sessions through the module DB facade and takes none
+    from the caller: committing on the request's session would close the caller's unit
+    of work.
     """
     organization_id = (
         payload.organization_id
@@ -108,15 +99,11 @@ async def dispatch_event(
     )
 
     async with db_facade.AsyncSessionLocal() as session:
-        # One scope per durability boundary. This one commits the PENDING
-        # rows BEFORE any HTTP attempt: a crash/restart mid-delivery then
-        # leaves a durable row the retry worker requeues — the first attempt
-        # is not fire-and-forget.
+        # Commits the PENDING rows BEFORE any HTTP attempt, so a crash mid-delivery
+        # leaves a row the retry worker requeues.
         async with session.begin():
-            # Switched off means the outside world stops hearing — not that
-            # the panel disappears while the sending carries on. The single
-            # thing it still says is that it went off, so a listener can tell
-            # that from an endpoint that is merely quiet.
+            # Switched off, the module sends nothing but the news that it went off, so a
+            # listener can tell that from a quiet endpoint.
             if not await webhooks_enabled_async(
                 session, organization_id
             ) and not announces_own_switch_off(event_name(event), payload):
@@ -125,15 +112,13 @@ async def dispatch_event(
             stmt = (
                 select(WebhookEndpoint)
                 .where(WebhookEndpoint.organization_id == organization_id)
-                # Lock the matched rows for the short pending-insert
-                # transaction: delivery stats are mutated from this read
-                # later in the dispatch.
+                # Locked for the short pending-insert transaction: delivery stats are
+                # mutated from this read later in the dispatch.
                 .with_for_update()
             )
             endpoints = (await _execute(session, stmt)).scalars().all()
 
-            # Filter by event type (JSONB contains check done in Python to
-            # remain DB-agnostic)
+            # In Python, not as a JSONB contains check, to stay DB-agnostic.
             name = event_name(event)
             subscribed = [wh for wh in endpoints if name in (wh.event_types or [])]
 
@@ -142,8 +127,7 @@ async def dispatch_event(
 
             outbound = _serialize_payload(build_outbound_payload(event, payload))
 
-            # An endpoint that is off hears nothing, and its history says what
-            # it did not hear.
+            # An endpoint that is off hears nothing; its history says what it missed.
             session.add_all(
                 _missed_delivery(wh, outbound) for wh in subscribed if not wh.is_active
             )
@@ -151,11 +135,9 @@ async def dispatch_event(
             if not matching:
                 return
 
-            # Each endpoint gets its own copy of the payload carrying ITS
-            # delivery id: the id is minted once with the delivery row, so
-            # every attempt of that delivery — first probe here, retries in
-            # the worker — sends the same header and the same body id, and a
-            # receiver can dedup instead of double-applying.
+            # Each endpoint gets its own copy of the payload with ITS delivery id,
+            # minted once with the row: every attempt sends the same id, so a receiver
+            # can dedup.
             probes: list[tuple[WebhookEndpoint, bytes, dict[str, Any], str]] = []
             pending_logs: dict[UUID, WebhookDeliveryLog] = {}
             for wh in matching:
@@ -183,14 +165,11 @@ async def dispatch_event(
                 )
             await _flush(session)
 
-        # The probes leave the process and touch no session while they run,
-        # so the fan-out races only the network — never the database. Every
-        # session write (the delivery row, the breaker tally, the cut-off
-        # journal and notification) happens serially after the gather: two
-        # coroutines writing one AsyncSession mid-flight reset each other's
-        # attribute history, and the loser's failure and its pending row
-        # never reach the database — the cut-off endpoint stays active and
-        # the stale-pending requeue sends the event a second time.
+        # The probes touch no session while they run; every session write (the delivery
+        # row, the breaker tally, the cut-off journal and notification) happens serially
+        # after the gather. Two coroutines writing one AsyncSession reset each other's
+        # attribute history: a failure would be lost, the endpoint stay active, and the
+        # event be sent a second time.
         import asyncio
 
         outcomes = await asyncio.gather(
@@ -222,7 +201,7 @@ def _missed_delivery(
 ) -> WebhookDeliveryLog:
     """The history row of an event that was never attempted.
 
-    It carries no delivery id: no receiver ever saw one.
+    No delivery id: no receiver ever saw one.
     """
     return WebhookDeliveryLog(
         webhook_endpoint_id=webhook.id,
@@ -239,12 +218,10 @@ def _apply_delivery_outcome(
     webhook: WebhookEndpoint,
     outcome: tuple[bool, int | None, str | None, str | None],
 ) -> None:
-    """Fold one probe's result into its delivery row — memory only, no I/O.
+    """Fold one probe's result into its delivery row: memory only, no I/O.
 
-    The dispatch calls this serially, one endpoint at a time after the
-    probe gather, so the row's fields can never interleave with a peer's
-    write on the shared session. The breaker tally itself follows through
-    ``_update_stats_after_delivery`` in the same serial pass.
+    Called serially after the probe gather, so no two writes interleave on the shared
+    session.
     """
     is_success, status_code, response_body, error_message = outcome
 
@@ -265,8 +242,7 @@ def _apply_delivery_outcome(
     log.status_code = status_code
     log.response_body = response_body
     log.error_message = error_message
-    # The attempt's own end time: created_at ages away from the outcome by
-    # the whole backoff, and the history reads this when it has it.
+    # created_at is earlier than the outcome by the whole backoff.
     log.last_attempt_at = datetime.now(UTC)
 
 
@@ -280,11 +256,9 @@ def _test_ping_failure(
 ) -> str | None:
     """What the caller of a test ping is told when the receiver did not take it.
 
-    A refusal arrives with the receiver's whole response as its error, and a
-    405 from a web server is a page of HTML. That body is evidence for the
-    delivery log, where it was stored for deliberate reading; the answer to
-    "which side refused, and how" is the status. A failure with no status
-    (a timeout, an unreachable host) already carries a short reason of its own.
+    A refusal's error is the receiver's whole response, often a page of HTML, which
+    belongs in the delivery log; here the status is enough. A failure with no status (a
+    timeout, an unreachable host) has a short reason of its own.
     """
     if error_message is None or status_code is None:
         return error_message
@@ -305,8 +279,8 @@ async def deliver_test_ping(
     Returns (success, status_code, error_message, delivery_id).
     """
     delivery_id = uuid4()
-    # The ping travels in the same envelope as a real event, so a receiver
-    # validated against it accepts the first delivery that follows.
+    # The same envelope as a real event, so a receiver tested with it accepts the first
+    # real delivery.
     ping = TenantEventPayload.model_validate(
         {
             'organization_id': str(user_organization_id),
@@ -326,7 +300,6 @@ async def deliver_test_ping(
         webhook, payload_bytes, outbound, delivery_id=str(delivery_id)
     )
 
-    # Log it
     log = WebhookDeliveryLog(
         webhook_endpoint_id=webhook.id,
         organization_id=webhook.organization_id,
@@ -344,12 +317,9 @@ async def deliver_test_ping(
         last_attempt_at=datetime.now(UTC),
     )
     db.add(log)
-    # One probe, one session — the read can sit beside the tally, but it
-    # goes through the same helper so every path states one policy.
     threshold = await _breaker_threshold_async(db, webhook.organization_id)
     await _update_stats_after_delivery(db, webhook, is_success, status_code, threshold)
-    # The caller owns the commit: flush here and let the request dependency
-    # close the unit of work (this must not commit mid-stack).
+    # Flush only: the request dependency owns the commit.
     await _flush(db)
 
     return (

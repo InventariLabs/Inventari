@@ -21467,7 +21467,7 @@
           "Label Printing"
         ],
         "summary": "Job Image",
-        "description": "The job's labels as one PNG, at the job's label size. Marks nothing.\n\nThe agent may name its printer's raster, and gets the same layout in\nmillimetres drawn at it, so a 180 dpi head prints QR modules on whole\ndots rather than a 300 dpi file resampled to uneven ones.",
+        "description": "The job's labels as one PNG, at the job's label size. Marks nothing.\n\nThe agent may name its printer's raster and gets the same layout in millimetres\ndrawn at it, so QR modules land on whole dots.",
         "operationId": "job_image_api_v1_printing_agent_jobs__job_id__image_get",
         "security": [
           {
@@ -21814,7 +21814,7 @@
           "Label Printing"
         ],
         "summary": "Demo Label Sheet",
-        "description": "The demo's own label sheet as one A4 PNG: its shelves, a few products.\n\nOnly a demo instance answers; anywhere else the route is not there.\nEvery code printed on it is the sandbox's own \u2014 the demo's seed gives\nthe same shelves the same codes in every sandbox \u2014 so one printed sheet\nscans anywhere in the demo, with a phone camera or a 1D scanner.",
+        "description": "The demo's own label sheet as one A4 PNG: its shelves, a few products.\n\nOnly a demo instance answers; elsewhere it is a 404. Every sandbox has the same\ncodes, so one printed sheet scans anywhere in the demo, with a phone camera or a 1D\nscanner.",
         "operationId": "demo_label_sheet_api_v1_printing_demo_label_sheet_get",
         "responses": {
           "200": {
@@ -22011,7 +22011,7 @@
           "Label Printing"
         ],
         "summary": "Location Labels Png",
-        "description": "Shelf labels as one PNG: the code large, in Code 128, a QR if asked.\n\nA location with no code to print is left out; ``X-Labels-Without-Code``\nsays how many were. When none of the chosen locations has a code, the\nrefusal says so and how to give one.",
+        "description": "Shelf labels as one PNG: the code large, in Code 128, a QR if asked.\n\nLocations with no code to print are left out and counted in\n``X-Labels-Without-Code``; when none of the chosen has a code, the request is\nrefused, saying how to give one.",
         "operationId": "location_labels_png_api_v1_printing_location_labels_png_post",
         "requestBody": {
           "content": {
@@ -22109,7 +22109,7 @@
           "Label Printing"
         ],
         "summary": "Product Labels Png",
-        "description": "The products' barcode labels as one PNG, side by side.\n\nA product with no code to print is left out; ``X-Labels-Without-Code``\nsays how many were and ``X-Labels-Without-Code-Names`` which, so the\nscreen can say so.",
+        "description": "The products' barcode labels as one PNG, side by side.\n\nProducts with no code to print are left out; ``X-Labels-Without-Code`` counts them\nand ``X-Labels-Without-Code-Names`` names them.",
         "operationId": "product_labels_png_api_v1_printing_product_labels_png_post",
         "requestBody": {
           "content": {
@@ -32032,7 +32032,7 @@
           "Sales"
         ],
         "summary": "Analyze Import",
-        "description": "The sheet's headers and a few rows, for the person to say which column is which.",
+        "description": "The sheet's headers and a few rows, to choose which column is which.",
         "operationId": "analyze_import_api_v1_sales_orders_import_analyze_post",
         "requestBody": {
           "content": {
@@ -35186,7 +35186,7 @@
           "Shopping Lists"
         ],
         "summary": "Preview Suggestions",
-        "description": "What the app would propose buying. It creates nothing.\n\nThe dashboard reads this answer without creating a list it does not need,\nso opening a preview leaves no empty active list the reader never asked for.\n\nThe three switches are here because the button that opens this hangs\non the tile counting shortages, and the engine returns every source it\nknows unless it is asked otherwise: a low-stock button opened a\nscreenful of expired products.\n\nDeclared above ``GET /{list_id}`` on purpose \u2014 below it, \"suggestions\"\nis parsed as a malformed UUID and answered 422.",
+        "description": "What the app would propose buying. It creates nothing, not even a list.\n\nEvery source is included unless its switch turns it off, so a caller that shows only\nshortages sets ``include_frequent`` and ``include_expiring`` to false.",
         "operationId": "preview_suggestions_api_v1_shopping_lists_suggestions_get",
         "security": [
           {
@@ -36263,7 +36263,7 @@
           "Statistics"
         ],
         "summary": "Get Stats Config Endpoint",
-        "description": "Module toggles the interface needs at the stats:read level.\n\nThe generic module-settings endpoint is admin-only, but the analytics tab\nis visible to viewers too \u2014 so the module serves its own config here.",
+        "description": "Module toggles the interface needs, readable with stats:read.\n\nThe generic module-settings endpoint is admin-only, but the analytics tab is visible\nto viewers too.",
         "operationId": "get_stats_config_endpoint_api_v1_stats_config_get",
         "responses": {
           "200": {
@@ -36484,7 +36484,7 @@
           "Statistics"
         ],
         "summary": "Get Low Stock Products Endpoint",
-        "description": "The products the overview's ``low_stock`` number counts, one row each.\n\n``exclude_module_contexts`` takes the same products out that it takes out\nof ``GET /items/attention-counts``, so a heading and its rows agree; the\npage's ``total`` is that number.",
+        "description": "The products the overview's ``low_stock`` number counts, one row each.\n\n``exclude_module_contexts`` leaves out the same products as in ``GET\n/items/attention-counts``; the page's ``total`` is that number.",
         "operationId": "get_low_stock_products_endpoint_api_v1_stats_low_stock_get",
         "security": [
           {
@@ -39983,7 +39983,7 @@
           "Photo Recognition"
         ],
         "summary": "Extract Nutrition",
-        "description": "Read the nutrition module's field group off a single photograph.\n\nThe shape of the answer belongs to the nutrition module, which declares it\nthrough ``vision_api``; this endpoint only names the module whose group to\nread. It reads a photograph like ``/extract`` does, so it is behind the\nsame permission, ``vision:extract``.",
+        "description": "Read the nutrition values off a single photograph of a nutrition table.\n\nThe fields of the answer are declared by the nutrition module. Requires the same\npermission as ``/extract``, ``vision:extract``.",
         "operationId": "extract_nutrition_api_v1_vision_extract_nutrition_post",
         "requestBody": {
           "content": {
@@ -51922,7 +51922,7 @@
           "header"
         ],
         "title": "ApiKeyCapabilities",
-        "description": "What a key issued here may carry, and how to send it.\n\nRead off the constants and registries the authentication path uses, and\noff the reader's own permissions, so the screen cannot offer what the\nserver would refuse."
+        "description": "What a key issued here may carry, and how to send it.\n\nRead off the constants and registries the authentication path uses, and the reader's\nown permissions."
       },
       "ApiKeyCreate": {
         "properties": {
@@ -51974,7 +51974,7 @@
           "name"
         ],
         "title": "ApiKeyCreate",
-        "description": "Create payload.\n\nA field it does not name is refused with 422 \u2014 the single ``scope``\nstring of earlier releases included; send ``scopes`` instead."
+        "description": "Create payload. A field it does not name is refused with 422."
       },
       "ApiKeyCreatedResponse": {
         "properties": {
@@ -52204,7 +52204,7 @@
           "scopes"
         ],
         "title": "ApiKeyResponse",
-        "description": "Listed key \u2014 NEVER includes raw key or hash.\n\n``permissions`` and ``scopes`` are what the server enforces for this key,\nread off the same row the authentication path reads."
+        "description": "Listed key. NEVER includes the raw key or its hash.\n\n``permissions`` and ``scopes`` are what the server enforces for this key."
       },
       "ApiKeyScope": {
         "properties": {
@@ -69761,7 +69761,7 @@
           "item_name"
         ],
         "title": "InRepairItem",
-        "description": "A unit the register holds in repair, with no date it is back.\n\nA repair is not a service block: it lives in the equipment register and\nends when the register closes it, so it carries no end and no block id."
+        "description": "A unit the register holds in repair, with no date it is back.\n\nIt ends when the register closes it, so unlike a service block it has no end and no\nblock id."
       },
       "IngredientAvailability": {
         "properties": {
@@ -78300,7 +78300,7 @@
           "lot_ids"
         ],
         "title": "LotLabelExport",
-        "description": "Batches whose labels to draw, and how: the preview and download.\n\nA run prints one label per unit it made, so a batch label goes up to\n``LOT_LABEL_MAX_COPIES`` copies of its one batch, where other labels stop\nat 20."
+        "description": "Batches whose labels to draw, and how: the preview and download.\n\nA batch label goes up to ``LOT_LABEL_MAX_COPIES`` copies, one per unit a run made,\nwhere other labels stop at 20."
       },
       "LotLocationDTO": {
         "properties": {
@@ -81889,7 +81889,7 @@
           "refused_file"
         ],
         "title": "OrderImportResult",
-        "description": "What an import made and what it refused, answered once to the person who ran it."
+        "description": "What an import made and what it refused."
       },
       "OrderLineInput-Input": {
         "properties": {
@@ -91924,7 +91924,7 @@
           "layer_quant_drift_total"
         ],
         "title": "PreviousMeasurement",
-        "description": "What the previous scheduled reconciliation pass measured.\n\nThe screen puts a row beside its predecessor with this \u2014 same figure\nnames as the report itself, plus when that pass ran. ``None`` on the\nwire until the scheduled job has measured this organization once."
+        "description": "What the previous scheduled reconciliation pass measured, and when it ran.\n\nThe same figure names as the report, so each stands beside its predecessor."
       },
       "PriceHintResponse": {
         "properties": {
@@ -92539,7 +92539,7 @@
           "printer_type"
         ],
         "title": "PrintAgentRegister",
-        "description": "What an agent says about its printer when it starts.\n\nAn agent from before the label size moved to the job also sends\n``media``, ``width_mm`` and ``height_mm``; they are ignored, not refused.\n``agent_version`` and ``protocol_version`` are the opposite: an agent that\nnames no protocol is refused, because the server cannot tell what it\nspeaks and so cannot tell it from an agent it would refuse."
+        "description": "What an agent says about its printer when it starts.\n\nAn agent that names no protocol is refused. ``media``, ``width_mm`` and\n``height_mm``, which older agents send, are ignored."
       },
       "PrintAgentResponse": {
         "properties": {
@@ -103243,7 +103243,7 @@
           "items_scanned"
         ],
         "title": "ReconciliationResponse",
-        "description": "What the pair comparisons found, as the reader gets to see it.\n\nEvery figure the DTO carries is on the wire, including how much was\nscanned to reach it \u2014 a drift of nought over nothing is not the same\nstatement as a drift of nought over eleven thousand records. The two\npairs that compared the records and their view with the quant table\nended with the table (ADR-022), and their fields with them."
+        "description": "What the pair comparisons found, and how much was scanned to reach it.\n\nNo drift over nothing is not the same statement as no drift over eleven thousand\nrecords."
       },
       "RecordCookingRequest": {
         "properties": {
@@ -107515,7 +107515,7 @@
           "archived"
         ],
         "title": "ShoppingListStatus",
-        "description": "explicit state machine for shopping lists."
+        "description": "The states of a shopping list."
       },
       "ShoppingListUpdate": {
         "properties": {
@@ -107653,7 +107653,7 @@
           "suggestions"
         ],
         "title": "ShoppingSuggestionPreview",
-        "description": "What the app would propose buying \u2014 and nothing it has done.\n\nDeliberately not ``ShoppingSuggestionResponse``: that one carries\n``added``, and a preview adds nothing. Reporting a zero there would be\nthe same shape of untruth as the list this preview exists to stop\ncreating.\n\n``already_listed_count`` counts the proposals an active list already holds.\nAn empty preview is not the same as an empty active list: the door that\nstays shut over a list that holds every suggestion says so, instead of\nblaming a purchasing rule that did not withhold anything."
+        "description": "What the app would propose buying; nothing is added to any list.\n\n``already_listed_count`` counts the proposals an active list already holds, so an\nempty preview can say that everything is on the list."
       },
       "ShoppingSuggestionResponse": {
         "properties": {
@@ -108717,7 +108717,7 @@
           "show_inventory_value"
         ],
         "title": "StatsConfig",
-        "description": "Module-level toggles every stats:read user may see.\n\nServed from the module's own router because the generic settings endpoint\nis admin-only, while the tab this drives is visible to viewers."
+        "description": "Module-level toggles every stats:read user may see, viewers included."
       },
       "StockAsOfReportDTO": {
         "properties": {
@@ -115763,7 +115763,7 @@
         },
         "type": "object",
         "title": "VisionExtractResponse",
-        "description": "The label reading, plus whatever the enabled modules asked for.\n\nEvery contributed group sits under its own key, the way module data sits\nunder its own namespace in ``meta_data`` \u2014 so a reader can tell who owns a\nvalue without a lookup table, and a module that is switched off simply\nleaves its key absent instead of a row of nulls."
+        "description": "The label reading, plus whatever the enabled modules asked for.\n\nEvery contributed group sits under its module's own key in ``extra``; a module that\nis switched off leaves its key absent."
       },
       "WaitingOnTarget": {
         "properties": {

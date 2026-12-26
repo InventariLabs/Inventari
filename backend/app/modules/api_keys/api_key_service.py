@@ -32,9 +32,9 @@ logger = get_logger(__name__)
 
 # Maximum number of active API keys per organisation (prevents abuse)
 MAX_KEYS_PER_ORG = 10
-#: How many of a key's random characters its shown prefix carries: enough to
-#: tell an organization's keys apart, on a screen and in a journal read more
-#: widely than the key settings, and no more of the key than that.
+#: How many of a key's random characters its shown prefix carries: enough to tell an
+#: organization's keys apart, and no more, because the journal is read more widely than
+#: the key settings.
 SHOWN_KEY_CHARACTERS = 6
 
 # Debounce interval for last_used_at updates (seconds)
@@ -50,9 +50,8 @@ async def permission_catalog_async(
 ) -> tuple[list[dict[str, object]], set[str]]:
     """Every installed permission, labelled, and the keys of those in use here.
 
-    The labels cover a module the organization has switched off, because a key
-    issued while it was on still lists its permissions. The keys are the system
-    permissions and those of the modules switched on: what a new key may name.
+    The labels cover a module the organization has switched off, because a key issued
+    while it was on still lists its permissions. The keys are what a new key may name.
     """
     catalog = api_key_permission_catalog()
     system = cast(list[dict[str, Any]], catalog['system'])
@@ -87,11 +86,11 @@ def resolve_key_permissions(
 ) -> list[str]:
     """The permission list a new key gets, or ``ValueError`` saying why not.
 
-    ``grantable`` is what the creator may hand on — their own permissions,
-    minus the ones no key carries. A scoped key may hold only its scopes'
-    permissions. Naming none takes the default: the scopes' permissions for a
-    scoped key, ``API_KEY_DEFAULT_PERMISSIONS`` (read only) for an ordinary one — each limited to
-    what the creator holds, so a default never refuses.
+    ``grantable`` is what the creator may hand on: their own permissions, minus the ones
+    no key carries. A scoped key may hold only its scopes' permissions. Naming none
+    takes the default, limited to what the creator holds so that it never refuses: the
+    scopes' permissions, or ``API_KEY_DEFAULT_PERMISSIONS`` (read only) for an ordinary
+    key.
     """
     registered = api_key_scopes()
     for scope in scopes:
@@ -177,28 +176,22 @@ async def _still_belongs_to_its_owner_async(
 ) -> bool:
     """True while the key's owner is still who and where the key was issued for.
 
-    A key row names an organization *and* a user, but validation used the
-    organization for one thing only — whether the module was enabled — and
-    the request context was then built from the user's *current*
-    organization. So a key issued in organization A kept working after its
-    owner moved to organization B, and worked there as B; leaving an
-    organization or being removed from one revoked nothing.
+    The request context is built from the user's *current* organization, so without this
+    check a key issued in organization A would work in B once its owner moved there.
 
-    A key that outlives its own membership is revoked outright rather than
-    merely refused, so re-inviting the person later does not quietly bring
-    their old credential back with them. The revocation is flushed; the
-    request ends in a 401 that rolls its own session back, so the resolver
-    checks keys in a session of its own and commits that
+    A key that outlives its owner's membership is revoked, not merely refused, so
+    re-inviting the person does not bring the old credential back. The revocation is
+    only flushed, and the 401 that follows rolls the request's session back: the
+    resolver checks keys in a session of its own and commits that
     (``module._resolve_api_key``).
 
-    The credential-change marker is honoured here too. The JWT path has read
-    it since the password-reset work; the key path had not, so a reset ended
-    every session and left the machine credential answering.
+    The credential-change marker is honoured here as in the JWT path, so a password
+    reset stops the user's keys too.
     """
     from app.core.token_blacklist import token_blacklist
 
-    # Scoped to the key's own organization: the profile comes back only while
-    # its owner is still a member of it.
+    # Scoped to the key's own organization: nothing comes back once its owner is no
+    # longer a member of it.
     owner = await core_api.users.get_async(db, key_org_id, cast(UUID, api_key.user_id))
     if owner is None:
         setattr(api_key, 'is_active', False)  # noqa: B010
@@ -225,9 +218,9 @@ async def _still_belongs_to_its_owner_async(
 async def issued_key_check_async(db: AsyncSession) -> Callable[[str], bool]:
     """A check telling an active key from any other raw value, in one query.
 
-    What it passes may still be refused by :func:`validate_api_key` — expired,
-    its owner gone — but nothing outside it can be accepted, which is all the
-    rate limiter asks of it (``app.core.api_key_auth``).
+    What it passes may still be refused by :func:`validate_api_key` (expired, its owner
+    gone), but nothing outside it can be accepted, which is all the rate limiter asks
+    (``app.core.api_key_auth``).
     """
     result = await db.execute(
         select(ApiKey.hashed_key).where(ApiKey.is_active.is_(True))
@@ -239,11 +232,10 @@ async def issued_key_check_async(db: AsyncSession) -> Callable[[str], bool]:
 async def explain_refusal_async(db: AsyncSession, raw_key: str) -> str | None:
     """Why :func:`validate_api_key` turned ``raw_key`` away, when it can say.
 
-    ``'unknown'`` — no key by that value (a typo, or a key that never existed);
-    ``'revoked'`` — it existed and was taken away, which includes a key revoked
-    because its owner left the organization; ``'expired'`` — it is past its
-    date. ``None`` for the rest (the module is off for the organization, the
-    owner's credentials changed): those keep the general sentence.
+    ``'unknown'``: no key by that value. ``'revoked'``: taken away, also because its
+    owner left the organization. ``'expired'``: past its date. ``None`` for the rest
+    (the module is off, the owner's credentials changed), which keep the general
+    sentence.
     """
     api_key = (
         await db.execute(select(ApiKey).where(ApiKey.hashed_key == _hash_key(raw_key)))
@@ -265,16 +257,9 @@ async def validate_api_key(db: AsyncSession, raw_key: str) -> 'ApiKey | None':
     """Look up an API key by its raw value. Updates last_used_at with debounce.
 
     Returns the ApiKey ORM object or None if invalid/expired/revoked, or if the
-    organization does not have the module that issues keys.
-
-    That last one is the point of the check below. The gate lived on the router
-    alone, so switching the module off took away the screen for managing keys
-    and left every issued key authenticating: an admin who suspected a leak
-    reached for the largest lever visible to them and ended up unable to see the
-    key, unable to revoke it, and unable to stop it. The purpose card promises
-    the opposite — "existing keys stop working ... anything depending on a key
-    must fail loudly, not quietly stop" — which is also what removing an app
-    does everywhere else: the token dies with it.
+    organization has the api_keys module switched off. The gate on the router covers
+    only the screen: without the check here, switching the module off would leave every
+    issued key working and nobody able to see or revoke it.
     """
     hashed = _hash_key(raw_key)
     result = await db.execute(
@@ -289,8 +274,8 @@ async def validate_api_key(db: AsyncSession, raw_key: str) -> 'ApiKey | None':
     if api_key is None:
         return None
 
-    # The model predates ``Mapped[...]``, so the column types as Column[UUID]
-    # even though every row carries a real one.
+    # The model predates ``Mapped[...]``: the column types as Column[UUID], the row
+    # carries a real one.
     key_org_id = cast(UUID, api_key.organization_id)
     if not await core_api.organizations.is_module_enabled_async(
         db, key_org_id, 'api_keys'
@@ -302,7 +287,6 @@ async def validate_api_key(db: AsyncSession, raw_key: str) -> 'ApiKey | None':
 
     now = datetime.now(UTC)
 
-    # Check expiry
     if api_key.expires_at is not None:
         expires = api_key.expires_at
         if expires.tzinfo is None:
@@ -310,7 +294,6 @@ async def validate_api_key(db: AsyncSession, raw_key: str) -> 'ApiKey | None':
         if now > expires:
             return None
 
-    # Debounced last_used_at update
     should_update = (
         api_key.last_used_at is None
         or (
@@ -336,9 +319,8 @@ async def list_api_keys(
 ) -> tuple[list['ApiKey'], int]:
     """One page of an organisation's API keys and how many there are.
 
-    Active keys come first, newest first; revoked ones follow, the latest
-    revocation first, so the reader sees what they cut off. The id breaks a
-    tie, so a page boundary cannot repeat or drop a key.
+    Active keys come first, newest first; revoked ones follow, the latest revocation
+    first. The id breaks a tie, so a page boundary cannot repeat or drop a key.
     """
     return await paginate_async(
         db,
@@ -396,10 +378,9 @@ async def revoke_api_key(
 ) -> 'ApiKey | None':
     """Soft-delete an API key by setting is_active=False.
 
-    Returns the key so the caller can record what was revoked, or None when it
-    was revoked already and there is nothing to record.
-
-    Raises NotFoundException if the key does not exist in the given organisation.
+    Returns the key, or None when it was revoked already and there is nothing to
+    journal. Raises NotFoundException if the key does not exist in the given
+    organisation.
     """
     result = await db.execute(
         select(ApiKey)

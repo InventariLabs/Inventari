@@ -1,8 +1,7 @@
-"""The names the order screens give an order's stored status, for sentences the backend writes.
+"""The Orders screen's names for an order's stored status, one entry per language.
 
-A refusal that interpolates ``AWAITING`` or ``CLOSED`` shows the reader the
-stored word; the screens say "From the customer" and "Closed". The table
-carries the Orders screen's own words, one entry per language.
+A refusal the backend writes names a status in these words, not as the stored
+``AWAITING`` or ``CLOSED``.
 """
 
 from __future__ import annotations
@@ -56,7 +55,7 @@ ORDER_STATUS_LABELS: dict[str, dict[str, str]] = {
 
 
 def order_status_label(status: str) -> str:
-    """The Orders screen's name for *status* in the current language, or *status* itself."""
+    """The Orders screen's name for *status* in the current language, else *status*."""
     return ORDER_STATUS_LABELS.get(get_current_lang(), ORDER_STATUS_LABELS['en']).get(
         status, status
     )

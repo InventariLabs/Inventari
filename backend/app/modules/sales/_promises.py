@@ -1,9 +1,9 @@
 """Promises: goods an order line waits for from a planned run or an open purchase.
 
-A promise holds no stock. It gets its WZ when the source's goods arrive, the urgent
-orders first, then by promised date and order date, and only from stock no other WZ
-holds. Production and purchase orders are optional neighbours, asked only while they
-are installed and enabled for the organization.
+A promise holds no stock. It gets its WZ when the source's goods arrive, only from stock
+no other WZ holds: urgent orders first, then by promised date and order date. Production
+and purchase orders are optional neighbours, asked only while installed and enabled for
+the organization.
 """
 
 from __future__ import annotations
@@ -47,8 +47,8 @@ from ._shelf_life import expires_from
 from .models import SalesOrder, SalesOrderLine, SalesPromise
 from .schemas import PromiseInput, SupplyOut, SupplySourceOut
 
-# The neighbours are optional: a tree without one still loads this module, and
-# every call into one is behind ``is_on``.
+# The neighbours are optional: this module loads without them, and every call into one
+# is behind ``is_on``.
 if find_spec('app.modules.maker') is not None:
     from app.modules.maker.maker_api import maker_api
 if find_spec('app.modules.purchase_orders') is not None:
@@ -68,8 +68,8 @@ SOURCE_MODULES = {'run': 'maker', 'purchase': 'purchase_orders'}
 class FillOutcome:
     """What putting a promise's goods on a WZ did.
 
-    ``waiting_for_draft`` is the order's own WZ back in draft: it keeps the
-    promise untouched so the draft's decision can try it again.
+    ``waiting_for_draft``: the order's own WZ is back in draft, so the promise is
+    untouched and the draft's decision can try it again.
     """
 
     held: Decimal = ZERO
@@ -183,7 +183,7 @@ async def supply_for(
 ) -> SupplyOut:
     """The shelf and the dated sources a short line of this product can draw on.
 
-    With a customer, the shelf counts only what has the shelf life that customer asks for.
+    With a customer, the shelf counts only goods with the shelf life they ask for.
     """
 
     place = await dispatch_place(db, org_id, chosen_place)
@@ -233,7 +233,7 @@ def unreserved(line: SalesOrderLine) -> Decimal:
 async def unpromised(
     db: AsyncSession, org_id: UUID, order: SalesOrder, line: SalesOrderLine
 ) -> Decimal:
-    """What the line waits for that no source or sent-back draft answers."""
+    """What the line waits for that no source or sent-back draft covers."""
 
     awaited = sum(
         (
@@ -290,8 +290,8 @@ async def add_promise(
 ) -> None:
     """Promise a confirmed order's line from one source; the order is locked.
 
-    ``clamp`` is for a new order, whose choice was made against a shelf read a
-    moment earlier: what the line turned out to hold at once is not promised.
+    ``clamp`` is for a new order, whose choice was made on an earlier shelf read: what
+    the line already holds is not promised.
     """
 
     if order.status != 'CONFIRMED':
@@ -315,7 +315,7 @@ async def add_promise(
         source_id = await _plan_run(db, org_id, order, line, quantity, data.day, user)
     if source_id is None or not await is_on(db, org_id, SOURCE_MODULES[source_type]):
         raise ServiceRejectionError('sales_promise_source_gone')
-    # Two orders promising from one source are taken one after the other.
+    # Two orders promising from one source take turns.
     await acquire_advisory_lock(db, f'sales-source:{source_id}')
     source = (await _read_sources(db, org_id, source_type, [source_id])).get(source_id)
     if (
@@ -333,7 +333,7 @@ async def add_promise(
             number=source.number or '',
             quantity=f'{free:f}',
         )
-    # A new source answers for what an earlier one did not bring.
+    # A new source replaces what an earlier one did not bring.
     for promise in [p for p in order.promises if p.line_id == line.id]:
         if promise.status == 'lost':
             order.promises.remove(promise)
@@ -383,8 +383,8 @@ async def _plan_run(
             production_date=day,
             output_location_id=place,
             notes=order.number,
-            # Ingredients bought before the day are still missing today; the
-            # production plan is where that is seen.
+            # Ingredients bought before the day are still missing today; the production
+            # plan shows that.
             confirm_shortage=True,
             meta_data={
                 MODULE: {
@@ -554,9 +554,9 @@ async def _fill(
 ) -> FillOutcome:
     """Put the promised quantity on a WZ.
 
-    The goods are taken from the dispatch place, then from where the source put
-    them. Only stock no WZ holds is taken. An order whose own WZ is back in
-    draft waits: the promise stays as it is for the draft's decision to retry.
+    The goods come from the dispatch place, then from where the source put them, and
+    only from stock no WZ holds. While the order's own WZ is back in draft the promise
+    stays as it is, for the draft's decision to retry.
     """
 
     order, line, promise = claim
@@ -604,8 +604,8 @@ async def _follow_rewritten_lines(
 ) -> None:
     """Keep a promise on its purchase order through an edit of the draft.
 
-    Editing a draft gives its lines new ids, and moving its date may renumber it; the
-    promise stays with the order's line of the same product, under the number it has now.
+    An edit gives the draft's lines new ids, and moving its date may renumber it; the
+    promise follows the line of the same product, under the current number.
     """
 
     lines = await purchase_orders_api.line_supply_async(
@@ -632,9 +632,9 @@ async def reread_source(
 ) -> None:
     """Bring the promises on a run or a purchase order up to what it is now.
 
-    A cancelled source loses its promises and a moved one gives them its new day.
-    Goods that arrived go to the promises by priority. What a finished source did
-    not bring is lost to it; a smaller run keeps the first promises whole.
+    A cancelled source loses its promises; a moved one gives them its new day. Goods
+    that arrived go to the promises by priority. What a finished source did not bring is
+    lost; a smaller source keeps the first promises whole.
     """
 
     await acquire_advisory_lock(db, f'sales-group:{group_id}')
@@ -733,12 +733,11 @@ def _cut_to_size(
     waiting: set[UUID],
     credited: dict[UUID, Decimal],
 ) -> None:
-    """A source that now brings less than was promised keeps the first promises whole.
+    """Keep the first promises whole when a source brings less than was promised.
 
-    A promise waiting for the order's own goods issue back in draft keeps the goods
-    that arrived for it while the issue is sent back: those are still its to hold
-    once the draft is confirmed or cancelled, so only the rest is cut to what the
-    source still brings.
+    A promise waiting for the order's own sent-back goods issue keeps the goods that
+    arrived for it, to hold once the draft is confirmed or cancelled; only the rest is
+    cut to what the source still brings.
     """
 
     left: dict[UUID, Decimal] = {}

@@ -1,15 +1,9 @@
-"""Pure analysis helpers for purchase pattern detection.
+"""Pure analysis helpers for purchase pattern detection (no DB access).
 
-Extracted from _purchase_service.py to keep it under the 400 LOC quality
-gate. These functions are pure (no DB access) and shared by both the sync
-and async purchase-pattern entry points.
-
-The sums arrive from SQL as ``Decimal`` and stay that way until the last
-step: every figure leaves through ``rounded``, which rounds half away from
-zero like every document line and cost layer, so a total on this report is
-the total the valuation engine would state for the same rows. Casting to
-float first and calling ``round`` on it loses a cent on exactly the
-halves — 2.275 sits a hair under the half in binary.
+The sums arrive from SQL as ``Decimal`` and stay so until the last step: every figure
+leaves through ``rounded``, which rounds half away from zero like every document line
+and cost layer. Rounding a float instead loses a cent on exactly the halves (2.275 sits
+a hair under the half in binary).
 """
 
 from decimal import Decimal
@@ -25,11 +19,7 @@ BULK_SAVINGS_SHARE = Decimal('0.15')
 
 
 def rounded(value: Decimal | float, places: int = 2) -> float:
-    """A figure for the report: rounded half away from zero, then a float.
-
-    The response fields are floats — estimates for reading — but the float
-    is made from a correctly rounded Decimal, not rounded as a float.
-    """
+    """A figure for the report: rounded half away from zero, then a float."""
     return float(quantise(Decimal(str(value)), places))
 
 
@@ -73,15 +63,13 @@ def analyze_seasonality(
                     if data['purchases'] and total_qty
                     else 0.0
                 )
-                # A season of buying nothing is no season: records whose
-                # quantity sums to zero have purchase dates but no peak, and
-                # were listed with "Peak quantity: 0".
+                # Records whose quantity sums to zero have purchase dates but no peak,
+                # so there is no season to list.
                 if not peak_qty:
                     continue
-                # Seasonality is peak measured against off-season. With every
-                # purchase inside the peak months there is no off-season to
-                # measure against — which is what one month of history looks
-                # like, and its score stays None rather than 100% for everything.
+                # With every purchase inside the peak months, as with one month of
+                # history, there is no off-season to measure against: the score is None,
+                # not 100%.
                 seasonality_score = (
                     rounded((avg_peak - avg_off) / avg_off) if avg_off > 0 else None
                 )
@@ -101,10 +89,8 @@ def analyze_seasonality(
                     }
                 )
 
-    # Ranked before the cut, because the products arrive in the order the
-    # database grouped them, which is none: the most seasonal first, a season
-    # with no off-season to measure against (no score) last, and a tie in the
-    # order of the names, as the report's other rankings settle one.
+    # The products arrive in no order, so they are ranked before the cut: the most
+    # seasonal first, those with no score last, a tie by name.
     return sorted(
         seasonal,
         key=lambda x: (
@@ -166,9 +152,9 @@ def parse_product_purchases(
 ) -> dict[str, Any]:
     """Convert aggregated purchase rows into the product_purchases dict shape.
 
-    ``purchase_dates`` holds the births inside the window; *top_up_dates*
-    holds the deliveries added onto records already standing, keyed by name,
-    so a product's purchase dates are both together.
+    ``purchase_dates`` holds the births inside the window; *top_up_dates*, keyed by
+    name, the deliveries added onto records already standing. A product's purchase dates
+    are both together.
     """
     product_purchases: dict[str, Any] = {}
     for row in rows:

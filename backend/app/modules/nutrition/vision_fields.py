@@ -1,8 +1,7 @@
 """What the nutrition module wants read off a photographed package.
 
-The fields themselves are in :mod:`app.modules.nutrition.schemas`; what is
-here is the asking. Vision learns of them through its public API, so nothing
-outside this module names a nutrient and nothing in Core ever did.
+The fields are in :mod:`app.modules.nutrition.schemas`; vision learns of them through
+its public API.
 """
 
 from __future__ import annotations
@@ -24,9 +23,8 @@ _INSTRUCTIONS = (
 def register_vision_fields() -> None:
     """Ask vision to read a nutrition table alongside a product label.
 
-    Bound to the product intent alone: a label printed for assets gets no
-    nutrition question, so the prompt sent for a rating plate does not mention
-    food at all.
+    Bound to the product intent: the prompt for a label printed for assets does not
+    mention food at all.
     """
     vision_api.register_label_fields(
         module='nutrition',

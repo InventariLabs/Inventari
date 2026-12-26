@@ -6065,9 +6065,8 @@ export interface paths {
          * Job Image
          * @description The job's labels as one PNG, at the job's label size. Marks nothing.
          *
-         *     The agent may name its printer's raster, and gets the same layout in
-         *     millimetres drawn at it, so a 180 dpi head prints QR modules on whole
-         *     dots rather than a 300 dpi file resampled to uneven ones.
+         *     The agent may name its printer's raster and gets the same layout in millimetres
+         *     drawn at it, so QR modules land on whole dots.
          */
         get: operations["job_image_api_v1_printing_agent_jobs__job_id__image_get"];
         put?: never;
@@ -6169,10 +6168,9 @@ export interface paths {
          * Demo Label Sheet
          * @description The demo's own label sheet as one A4 PNG: its shelves, a few products.
          *
-         *     Only a demo instance answers; anywhere else the route is not there.
-         *     Every code printed on it is the sandbox's own — the demo's seed gives
-         *     the same shelves the same codes in every sandbox — so one printed sheet
-         *     scans anywhere in the demo, with a phone camera or a 1D scanner.
+         *     Only a demo instance answers; elsewhere it is a 404. Every sandbox has the same
+         *     codes, so one printed sheet scans anywhere in the demo, with a phone camera or a 1D
+         *     scanner.
          */
         get: operations["demo_label_sheet_api_v1_printing_demo_label_sheet_get"];
         put?: never;
@@ -6240,9 +6238,9 @@ export interface paths {
          * Location Labels Png
          * @description Shelf labels as one PNG: the code large, in Code 128, a QR if asked.
          *
-         *     A location with no code to print is left out; ``X-Labels-Without-Code``
-         *     says how many were. When none of the chosen locations has a code, the
-         *     refusal says so and how to give one.
+         *     Locations with no code to print are left out and counted in
+         *     ``X-Labels-Without-Code``; when none of the chosen has a code, the request is
+         *     refused, saying how to give one.
          */
         post: operations["location_labels_png_api_v1_printing_location_labels_png_post"];
         delete?: never;
@@ -6287,9 +6285,8 @@ export interface paths {
          * Product Labels Png
          * @description The products' barcode labels as one PNG, side by side.
          *
-         *     A product with no code to print is left out; ``X-Labels-Without-Code``
-         *     says how many were and ``X-Labels-Without-Code-Names`` which, so the
-         *     screen can say so.
+         *     Products with no code to print are left out; ``X-Labels-Without-Code`` counts them
+         *     and ``X-Labels-Without-Code-Names`` names them.
          */
         post: operations["product_labels_png_api_v1_printing_product_labels_png_post"];
         delete?: never;
@@ -8615,7 +8612,7 @@ export interface paths {
         put?: never;
         /**
          * Analyze Import
-         * @description The sheet's headers and a few rows, for the person to say which column is which.
+         * @description The sheet's headers and a few rows, to choose which column is which.
          */
         post: operations["analyze_import_api_v1_sales_orders_import_analyze_post"];
         delete?: never;
@@ -9306,18 +9303,10 @@ export interface paths {
         };
         /**
          * Preview Suggestions
-         * @description What the app would propose buying. It creates nothing.
+         * @description What the app would propose buying. It creates nothing, not even a list.
          *
-         *     The dashboard reads this answer without creating a list it does not need,
-         *     so opening a preview leaves no empty active list the reader never asked for.
-         *
-         *     The three switches are here because the button that opens this hangs
-         *     on the tile counting shortages, and the engine returns every source it
-         *     knows unless it is asked otherwise: a low-stock button opened a
-         *     screenful of expired products.
-         *
-         *     Declared above ``GET /{list_id}`` on purpose — below it, "suggestions"
-         *     is parsed as a malformed UUID and answered 422.
+         *     Every source is included unless its switch turns it off, so a caller that shows only
+         *     shortages sets ``include_frequent`` and ``include_expiring`` to false.
          */
         get: operations["preview_suggestions_api_v1_shopping_lists_suggestions_get"];
         put?: never;
@@ -9565,10 +9554,10 @@ export interface paths {
         };
         /**
          * Get Stats Config Endpoint
-         * @description Module toggles the interface needs at the stats:read level.
+         * @description Module toggles the interface needs, readable with stats:read.
          *
-         *     The generic module-settings endpoint is admin-only, but the analytics tab
-         *     is visible to viewers too — so the module serves its own config here.
+         *     The generic module-settings endpoint is admin-only, but the analytics tab is visible
+         *     to viewers too.
          */
         get: operations["get_stats_config_endpoint_api_v1_stats_config_get"];
         put?: never;
@@ -9658,9 +9647,8 @@ export interface paths {
          * Get Low Stock Products Endpoint
          * @description The products the overview's ``low_stock`` number counts, one row each.
          *
-         *     ``exclude_module_contexts`` takes the same products out that it takes out
-         *     of ``GET /items/attention-counts``, so a heading and its rows agree; the
-         *     page's ``total`` is that number.
+         *     ``exclude_module_contexts`` leaves out the same products as in ``GET
+         *     /items/attention-counts``; the page's ``total`` is that number.
          */
         get: operations["get_low_stock_products_endpoint_api_v1_stats_low_stock_get"];
         put?: never;
@@ -10531,12 +10519,10 @@ export interface paths {
         put?: never;
         /**
          * Extract Nutrition
-         * @description Read the nutrition module's field group off a single photograph.
+         * @description Read the nutrition values off a single photograph of a nutrition table.
          *
-         *     The shape of the answer belongs to the nutrition module, which declares it
-         *     through ``vision_api``; this endpoint only names the module whose group to
-         *     read. It reads a photograph like ``/extract`` does, so it is behind the
-         *     same permission, ``vision:extract``.
+         *     The fields of the answer are declared by the nutrition module. Requires the same
+         *     permission as ``/extract``, ``vision:extract``.
          */
         post: operations["extract_nutrition_api_v1_vision_extract_nutrition_post"];
         delete?: never;
@@ -13895,9 +13881,8 @@ export interface components {
          * ApiKeyCapabilities
          * @description What a key issued here may carry, and how to send it.
          *
-         *     Read off the constants and registries the authentication path uses, and
-         *     off the reader's own permissions, so the screen cannot offer what the
-         *     server would refuse.
+         *     Read off the constants and registries the authentication path uses, and the reader's
+         *     own permissions.
          */
         ApiKeyCapabilities: {
             /** Catalog */
@@ -13920,10 +13905,7 @@ export interface components {
         };
         /**
          * ApiKeyCreate
-         * @description Create payload.
-         *
-         *     A field it does not name is refused with 422 — the single ``scope``
-         *     string of earlier releases included; send ``scopes`` instead.
+         * @description Create payload. A field it does not name is refused with 422.
          */
         ApiKeyCreate: {
             /** Name */
@@ -13981,10 +13963,9 @@ export interface components {
         };
         /**
          * ApiKeyResponse
-         * @description Listed key — NEVER includes raw key or hash.
+         * @description Listed key. NEVER includes the raw key or its hash.
          *
-         *     ``permissions`` and ``scopes`` are what the server enforces for this key,
-         *     read off the same row the authentication path reads.
+         *     ``permissions`` and ``scopes`` are what the server enforces for this key.
          */
         ApiKeyResponse: {
             /**
@@ -19996,8 +19977,8 @@ export interface components {
          * InRepairItem
          * @description A unit the register holds in repair, with no date it is back.
          *
-         *     A repair is not a service block: it lives in the equipment register and
-         *     ends when the register closes it, so it carries no end and no block id.
+         *     It ends when the register closes it, so unlike a service block it has no end and no
+         *     block id.
          */
         InRepairItem: {
             /**
@@ -22836,9 +22817,8 @@ export interface components {
          * LotLabelExport
          * @description Batches whose labels to draw, and how: the preview and download.
          *
-         *     A run prints one label per unit it made, so a batch label goes up to
-         *     ``LOT_LABEL_MAX_COPIES`` copies of its one batch, where other labels stop
-         *     at 20.
+         *     A batch label goes up to ``LOT_LABEL_MAX_COPIES`` copies, one per unit a run made,
+         *     where other labels stop at 20.
          */
         LotLabelExport: {
             /** Lot Ids */
@@ -24148,7 +24128,7 @@ export interface components {
         };
         /**
          * OrderImportResult
-         * @description What an import made and what it refused, answered once to the person who ran it.
+         * @description What an import made and what it refused.
          */
         OrderImportResult: {
             /** Created */
@@ -27843,11 +27823,9 @@ export interface components {
         };
         /**
          * PreviousMeasurement
-         * @description What the previous scheduled reconciliation pass measured.
+         * @description What the previous scheduled reconciliation pass measured, and when it ran.
          *
-         *     The screen puts a row beside its predecessor with this — same figure
-         *     names as the report itself, plus when that pass ran. ``None`` on the
-         *     wire until the scheduled job has measured this organization once.
+         *     The same figure names as the report, so each stands beside its predecessor.
          */
         PreviousMeasurement: {
             /**
@@ -28046,11 +28024,8 @@ export interface components {
          * PrintAgentRegister
          * @description What an agent says about its printer when it starts.
          *
-         *     An agent from before the label size moved to the job also sends
-         *     ``media``, ``width_mm`` and ``height_mm``; they are ignored, not refused.
-         *     ``agent_version`` and ``protocol_version`` are the opposite: an agent that
-         *     names no protocol is refused, because the server cannot tell what it
-         *     speaks and so cannot tell it from an agent it would refuse.
+         *     An agent that names no protocol is refused. ``media``, ``width_mm`` and
+         *     ``height_mm``, which older agents send, are ignored.
          */
         PrintAgentRegister: {
             /** Name */
@@ -31585,13 +31560,10 @@ export interface components {
         };
         /**
          * ReconciliationResponse
-         * @description What the pair comparisons found, as the reader gets to see it.
+         * @description What the pair comparisons found, and how much was scanned to reach it.
          *
-         *     Every figure the DTO carries is on the wire, including how much was
-         *     scanned to reach it — a drift of nought over nothing is not the same
-         *     statement as a drift of nought over eleven thousand records. The two
-         *     pairs that compared the records and their view with the quant table
-         *     ended with the table (ADR-022), and their fields with them.
+         *     No drift over nothing is not the same statement as no drift over eleven thousand
+         *     records.
          */
         ReconciliationResponse: {
             /** Items Scanned */
@@ -33211,7 +33183,7 @@ export interface components {
         };
         /**
          * ShoppingListStatus
-         * @description explicit state machine for shopping lists.
+         * @description The states of a shopping list.
          * @enum {string}
          */
         ShoppingListStatus: "active" | "completed" | "archived";
@@ -33268,17 +33240,10 @@ export interface components {
         };
         /**
          * ShoppingSuggestionPreview
-         * @description What the app would propose buying — and nothing it has done.
+         * @description What the app would propose buying; nothing is added to any list.
          *
-         *     Deliberately not ``ShoppingSuggestionResponse``: that one carries
-         *     ``added``, and a preview adds nothing. Reporting a zero there would be
-         *     the same shape of untruth as the list this preview exists to stop
-         *     creating.
-         *
-         *     ``already_listed_count`` counts the proposals an active list already holds.
-         *     An empty preview is not the same as an empty active list: the door that
-         *     stays shut over a list that holds every suggestion says so, instead of
-         *     blaming a purchasing rule that did not withhold anything.
+         *     ``already_listed_count`` counts the proposals an active list already holds, so an
+         *     empty preview can say that everything is on the list.
          */
         ShoppingSuggestionPreview: {
             /** Suggestions */
@@ -33668,10 +33633,7 @@ export interface components {
         };
         /**
          * StatsConfig
-         * @description Module-level toggles every stats:read user may see.
-         *
-         *     Served from the module's own router because the generic settings endpoint
-         *     is admin-only, while the tab this drives is visible to viewers.
+         * @description Module-level toggles every stats:read user may see, viewers included.
          */
         StatsConfig: {
             /** Enable Analytics */
@@ -36286,10 +36248,8 @@ export interface components {
          * VisionExtractResponse
          * @description The label reading, plus whatever the enabled modules asked for.
          *
-         *     Every contributed group sits under its own key, the way module data sits
-         *     under its own namespace in ``meta_data`` — so a reader can tell who owns a
-         *     value without a lookup table, and a module that is switched off simply
-         *     leaves its key absent instead of a row of nulls.
+         *     Every contributed group sits under its module's own key in ``extra``; a module that
+         *     is switched off leaves its key absent.
          */
         VisionExtractResponse: {
             /**

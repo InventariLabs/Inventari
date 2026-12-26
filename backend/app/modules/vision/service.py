@@ -1,17 +1,11 @@
-"""Reading a label — the part that is vision's own.
+"""Reading a label: the part that is vision's own.
 
-Everything generic moved to Core (``core_api.llm.extract_from_images_async``):
-quota, connection resolution, prompt shape, the retry when an answer does not
-fit, the usage row per attempt. What is left here is the question — *this is
-a photograph of a label; read what is printed on it* — plus the folding-in of
-whatever other enabled modules asked to have read at the same time.
+Quota, connection, prompt shape, the retry when an answer does not fit and the usage row
+per attempt are Core's (``core_api.llm.extract_from_images_async``). What is here is the
+question, plus the fields other enabled modules asked to have read at the same time.
 
-Gone with the move: ``storage_type``, which defaulted to ``'PANTRY'`` and
-steered the prompt with sentences about frozen meat and dairy. A shelf's
-temperature is one vertical's furniture, and the label already says what it
-is; the scan's intent now travels as the ``context_tag`` the label was
-printed with, which is a fact about the sticker rather than a guess about the
-room.
+The scan's intent travels as the ``context_tag`` the label was printed with. A shelf's
+temperature is one vertical's concern and has no place in this module.
 """
 
 from __future__ import annotations
@@ -38,10 +32,9 @@ logger = get_logger(__name__)
 
 _PURPOSE = 'vision.extract'
 
-#: The box every photograph is scaled into before a model sees it. A label
-#: is legible far below a phone camera's resolution, and the caller may be an
-#: API client that did not shrink it: a provider bills by the size of an
-#: image, and some refuse one past a few megabytes.
+#: The box every photograph is scaled into before a model sees it. A label is legible
+#: far below a phone camera's resolution, a provider bills by the size of an image, and
+#: some refuse one past a few megabytes.
 _MODEL_IMAGE_BOUND = (1200, 1200)
 
 _INSTRUCTIONS = (
@@ -68,15 +61,12 @@ class VisionService:
         """Read a label off one or more photographs of the same item.
 
         Args:
-            context_tag: What the label was printed for. Decides which
-                modules' extra fields are worth asking about — an asset
-                sticker is never asked for a nutrition table.
-            user: When given, a barcode legible in the photograph is put
-                through the scan registry, so a photographed package is
-                enriched by the same resolvers a scanned one is.
-            disable_reasoning: Passed through to Core. Callers have no reason
-                to change it; the model-comparison harness does, because a
-                default nobody can vary is a default nobody can check.
+            context_tag: What the label was printed for. Decides which modules' extra
+                fields are asked about.
+            user: When given, a barcode legible in the photograph is put through the
+                scan registry, as a scanned one is.
+            disable_reasoning: Passed through to Core. Only the model-comparison
+                harness has a reason to change it.
         """
         org_uuid = (
             organization_id
@@ -116,10 +106,8 @@ class VisionService:
     ) -> dict[str, Any]:
         """Read only *module*'s contributed group off the photographs.
 
-        For a picture that is not a label at all — a nutrition table, a rating
-        plate — where asking for a product name would be noise. Vision still
-        holds no opinion about what the group contains: it is looked up by the
-        contributing module's own key.
+        For a picture that is not a label at all (a nutrition table, a rating plate),
+        where asking for a product name would be noise.
 
         Raises:
             RuntimeError: no enabled module registered fields under *module*.
@@ -157,7 +145,7 @@ class VisionService:
         action_type: str = 'extract_label',
         disable_reasoning: bool = True,
     ) -> VisionExtractResponse:
-        """Base64 variant. Decodes once and delegates (no round-trips)."""
+        """Base64 variant: decodes once and delegates."""
         return await VisionService.extract_from_bytes_list(
             [base64.b64decode(b64) for b64 in images_base64],
             db,
@@ -177,8 +165,8 @@ class VisionService:
 async def _bounded_for_the_model(images: Sequence[bytes]) -> list[bytes]:
     """Every photograph scaled into :data:`_MODEL_IMAGE_BOUND`, as JPEG.
 
-    In a worker thread: decoding a ten-megabyte photograph holds the CPU for
-    a good part of a second, and the event loop has other requests to serve.
+    In a worker thread: decoding a ten-megabyte photograph holds the CPU for a good part
+    of a second, and would block the event loop.
     """
     return await asyncio.to_thread(
         lambda: [compress_image(image, _MODEL_IMAGE_BOUND) for image in images]
@@ -190,9 +178,8 @@ async def _applicable_contributions(
 ) -> list[LabelFieldContribution]:
     """The contributions this particular scan should carry.
 
-    Both gates matter and for different reasons: the module gate keeps a
-    switched-off feature from spending tokens, the intent gate keeps a
-    switched-on one from asking a question the photograph cannot answer.
+    The module gate keeps a switched-off feature from spending tokens; the intent gate
+    keeps a switched-on one from asking what the photograph cannot answer.
     """
     applicable = []
     for contribution in registered_label_fields():
@@ -226,16 +213,9 @@ async def _resolve_barcode(
 ) -> dict[str, Any] | None:
     """Hand a barcode the model read to the same chain a scanner feeds.
 
-    Scanning a barcode has always run it past the registered providers, one of
-    which looks it up in the product database. Reading the *same* barcode off
-    a photograph did not, so the two ways of pointing a camera at one package
-    gave different answers — the scan filled in the manufacturer\'s data and
-    the photo did not.
-
-    Failure is silence on purpose: an unrecognised code, a resolver whose
-    source is unavailable, a provider that raises — the user still gets
-    everything the model read. Enrichment that can block a save is worse than
-    no enrichment.
+    A photographed package gets the same product data as a scanned one. Failure is
+    silent on purpose: whatever the resolvers do, the user still gets everything the
+    model read.
     """
     if not barcode:
         return None

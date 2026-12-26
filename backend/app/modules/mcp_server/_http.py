@@ -1,13 +1,11 @@
 """The MCP server, its HTTP transport, and the session manager it needs.
 
-The SDK's mounted app does not receive an ASGI lifespan, and even stateless
-Streamable HTTP requires ``StreamableHTTPSessionManager.run()`` before the
-first request: the manager raises without its task group, and the 2026-07-28
-single-exchange path still uses the lifespan state the manager holds. So the
-module owns one manager per application lifespan. Production starts it in
-``on_startup_async``; tests, which skip module startup hooks, start it on the
-first request. ``on_shutdown_async`` closes it, and the next lifespan builds a
-fresh server because the SDK forbids reusing a manager after ``run()`` exits.
+The SDK's mounted app does not receive an ASGI lifespan, yet even stateless Streamable
+HTTP raises unless ``StreamableHTTPSessionManager.run()`` was entered before the first
+request. So the module owns one manager per application lifespan: production starts it
+in ``on_startup_async``, tests, which skip module startup hooks, on the first request.
+``on_shutdown_async`` closes it, and the next lifespan builds a fresh server because the
+SDK forbids reusing a manager after ``run()`` exits.
 """
 
 from __future__ import annotations
@@ -63,9 +61,8 @@ _MANIFEST = json.loads(Path(__file__).with_name('manifest.json').read_text('utf-
 def _expected(prop: dict[str, Any], schema: dict[str, Any]) -> str:
     """The type an argument takes, in the words of its published schema.
 
-    ``string (uuid)``, ``integer``, ``"active" | "expired"``: the vocabulary of
-    JSON Schema, which the agent reads in ``tools/list`` beside it, and which
-    no reader's language translates.
+    ``string (uuid)``, ``integer``, ``"active" | "expired"``: JSON Schema's vocabulary,
+    as in ``tools/list``, and never translated.
     """
     kinds: list[str] = []
     for option in prop.get('anyOf') or [prop]:
@@ -85,8 +82,8 @@ def _argument_at(
 ) -> tuple[str, dict[str, Any]]:
     """The argument a problem is about, and what the schema says of it.
 
-    A field of a list's entry is named with the entry: ``lines[0].quantity``.
-    The part of *loc* the schema does not know, a union's member, is dropped.
+    A field of a list's entry is named with the entry: ``lines[0].quantity``. A part of
+    *loc* the schema does not know, a union's member, is dropped.
     """
     name = str(loc[0]) if loc else 'arguments'
     prop = schema.get('properties', {}).get(name, {})
@@ -107,8 +104,7 @@ def _argument_at(
 def _argument_refusal(schema: dict[str, Any], error: ValidationError) -> ToolError:
     """One named refusal for arguments that break a tool's input schema.
 
-    Each argument at fault is named once, with what its schema says it is;
-    the values the caller sent stay out of the answer and out of the log.
+    The values the caller sent stay out of the answer and out of the log.
     """
     lang = get_current_lang()
     codes: list[str] = []
@@ -116,7 +112,7 @@ def _argument_refusal(schema: dict[str, Any], error: ValidationError) -> ToolErr
     named: set[str] = set()
     for problem in error.errors():
         argument, prop = _argument_at(problem['loc'], schema)
-        # A union type fails once per member; the argument is named once.
+        # A union type fails once per member.
         if argument in named:
             continue
         named.add(argument)
@@ -163,8 +159,8 @@ async def _as_written(
 ) -> dict[str, object]:
     """*arguments* with each fractional or exponent number as it was sent.
 
-    The SDK hands a tool parsed JSON, where ``1e3`` is already ``1000.0``; the
-    request keeps its body, and only that still has the literal.
+    The SDK hands a tool parsed JSON, where ``1e3`` is already ``1000.0``; only the
+    request's body still has the literal.
     """
     request = context.request_context.request if context is not None else None
     if request is None or not any(
@@ -186,17 +182,13 @@ async def _as_written(
 class _InventariServer(MCPServer):
     """The SDK's server, answering each caller by their key and language.
 
-    The catalogue is the caller's (``_catalogue``), and a call is checked
-    against the same permissions before its arguments are read.
+    A call is checked against the permissions of the caller's catalogue (``_catalogue``)
+    before its arguments are read.
 
-    Every refusal is worded by this module. The SDK answers arguments that break
-    a tool's input schema with pydantic's own text ("1 validation error for
-    get_itemArguments ... errors.pydantic.dev"), puts "Error executing tool
-    <name>: " in front of every refusal a tool raises, and answers a rule the
-    Core refuses by with that prefix alone. An agent can act on none of them.
-    Here an argument failure is one named refusal from the module's catalog,
-    worded from the schema the agent was given, and a refusal of the tool or of
-    the Core reaches the agent as it was written.
+    Every refusal is worded by this module, because an agent can act on none of the
+    SDK's own: pydantic's text for arguments that break a tool's input schema, "Error
+    executing tool <name>: " in front of a tool's refusal, and that prefix alone for a
+    rule the Core refuses by.
     """
 
     async def list_tools(self) -> list[MCPTool]:
@@ -249,7 +241,7 @@ async def _own_instructions(
 ) -> HandlerResult:
     """Answer the server's instructions for the key and language of the request.
 
-    The SDK holds one text per server, and the server outlives the request.
+    The SDK holds one text per server, which serves every caller.
     """
     result = await call_next(ctx)
     if ctx.method in ('initialize', 'server/discover') and isinstance(result, dict):
@@ -272,7 +264,7 @@ def build_server() -> MCPServer:
             'tools/list': CacheHint(ttl_ms=60_000, scope='private'),
             'resources/list': CacheHint(ttl_ms=60_000, scope='private'),
             'resources/templates/list': CacheHint(ttl_ms=60_000, scope='private'),
-            # A resource read answers from live stock; it is fresh for one call.
+            # A resource read answers from live stock, so it is never cached.
             'resources/read': CacheHint(ttl_ms=0, scope='private'),
         },
     )
@@ -284,18 +276,13 @@ def build_server() -> MCPServer:
 class McpHttpApp:
     """One MCP transport per application lifespan, behind a stable ASGI app.
 
-    The router serves this object once. The SDK server and its session manager
-    are built on the first ``startup()`` and dropped by ``shutdown()``, so a
-    test client that opens and closes the app twice gets two managers; a
-    single manager cannot be run twice.
+    The router serves this object once. The SDK server and its session manager are built
+    on the first ``startup()`` and dropped by ``shutdown()``, because a manager cannot
+    be run twice.
 
-    The manager is entered by a task of its own and closes in that same task.
-    An anyio cancel scope belongs to the task that entered it, and the manager
-    is started in production from the lifespan while the requests that use it
-    run in other tasks; entering it in the first request's task (what a test
-    run without module startup hooks does) made the shutdown exit fail with
-    "cancel scope in a different task". A dedicated owner task is the same
-    task for both halves in either case.
+    The manager is entered and closed by one task of its own: an anyio cancel scope
+    belongs to the task that entered it, and startup, requests and shutdown run in
+    different tasks ("cancel scope in a different task").
     """
 
     def __init__(self, factory: Callable[[], MCPServer] = build_server) -> None:
@@ -309,9 +296,8 @@ class McpHttpApp:
     def _get_lock(self) -> asyncio.Lock:
         loop = asyncio.get_running_loop()
         if self._lock is None or self._loop is not loop:
-            # A lock and an event are bound to the loop that first waits on
-            # them. A new lifespan (a new TestClient in the suite) is a new
-            # loop.
+            # A lock belongs to the loop that first waits on it, and a new lifespan (a
+            # new TestClient) is a new loop.
             self._lock = asyncio.Lock()
             self._loop = loop
         return self._lock
@@ -320,7 +306,6 @@ class McpHttpApp:
     async def _serve(
         server: MCPServer, stop: asyncio.Event, ready: asyncio.Event
     ) -> None:
-        """Own the manager's context in the one task that both enters and exits it."""
         try:
             async with AsyncExitStack() as stack:
                 await stack.enter_async_context(server.session_manager.run())
@@ -340,10 +325,9 @@ class McpHttpApp:
                     streamable_http_path='/',
                     stateless_http=True,
                     json_response=True,
-                    # Host/Origin is checked per request in _auth, where the
-                    # key's organization (and so its configured host list) is
-                    # known; a static list here would refuse every deployment
-                    # host before that point.
+                    # Host/Origin is checked per request in _auth, where the key's
+                    # organization and its host list are known; a static list here would
+                    # refuse every deployment host first.
                     transport_security=TransportSecuritySettings(
                         enable_dns_rebinding_protection=False
                     ),
@@ -380,16 +364,14 @@ mcp_http_app = McpHttpApp()
 class AtRootPath:
     """Serve an app built for ``/`` under the deeper path a Route matched.
 
-    ``streamable_http_app(streamable_http_path='/')`` registers its route at
-    ``/``. A mount rewrites the child scope's path for us; the exact-path
-    Starlette Route that keeps ``/mcp`` redirect-free does not, so this sets
-    the path the SDK app expects before handing the request over.
+    A mount would rewrite the child scope's path; the exact-path Starlette Route that
+    keeps ``/mcp`` redirect-free does not.
     """
 
     def __init__(self, app: Any) -> None:
         self.app = app
-        # The rate limiter names a handler by ``module.name``; this app is the
-        # endpoint, and a class instance has no ``__name__`` of its own.
+        # The rate limiter names a handler by ``module.name``, and a class instance has
+        # no ``__name__`` of its own.
         self.__name__ = 'mcp_endpoint'
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:

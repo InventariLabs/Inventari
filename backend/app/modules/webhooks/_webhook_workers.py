@@ -35,37 +35,30 @@ logger = get_logger(__name__)
 
 
 def _abandon_delivery(log: WebhookDeliveryLog, reason: str) -> None:
-    """Fold an application-side stop into the row — memory only, no I/O.
+    """Fold an application-side stop into the row: memory only, no I/O.
 
-    What the target answered to the last real attempt (status code, body,
-    error text) stays on the row: it is the only record of why the delivery
-    never succeeded, and the reason travels next to it as a stable value the
-    history view translates. ``last_attempt_at`` stays too: it is the time of
-    that answer, and rows abandoned by one stop must not all read as answered
-    at the same second. The scheduled retry goes with it — a delivery we
-    stopped must not keep promising a next attempt to readers of the delivery API (our own view hides the field behind the
-    status; the raw API does not).
+    The target's last answer (status code, body, error text) and its time,
+    ``last_attempt_at``, stay: they are the only record of why the delivery never
+    succeeded. The scheduled retry is cleared, so readers of the delivery API are not
+    promised a next attempt.
     """
     log.delivery_status = _DELIVERY_STATUS_FAILED
     log.next_retry_at = None
     log.abandon_reason = reason
 
 
-# Orphaned first attempts (status 'pending') are requeued after this
-# flat grace period — they have no endpoint row lock context, so a generous
-# constant beats per-endpoint math here.
+# How long a first attempt may stay 'pending' before it counts as orphaned and is
+# requeued; one generous constant for every endpoint.
 _PENDING_STALE_AFTER = timedelta(minutes=5)
 
 
 async def _claim_batch(db: AsyncSession, now: datetime) -> list[uuid.UUID]:
     """Claim a batch of due deliveries in one short transaction.
 
-       Rows become ``retrying`` with ``claimed_at = now`` so other workers skip
-    them — but the lock is released at commit, BEFORE any HTTP call.
-       Zombie claims (``retrying`` with a stale ``claimed_at``) are
-       reclaimed here; a claim is stale once it exceeds 2× the endpoint's own
-       ``timeout_seconds`` — by then any legitimate in-flight attempt has
-       finished or timed out.
+    Rows become ``retrying`` with ``claimed_at = now`` so other workers skip them; the
+    lock is released at commit, BEFORE any HTTP call. A claim older than 2× the
+    endpoint's own ``timeout_seconds`` is reclaimed: by then any live attempt has
+    finished or timed out.
     """
     stmt = (
         select(WebhookDeliveryLog)
@@ -81,8 +74,7 @@ async def _claim_batch(db: AsyncSession, now: datetime) -> list[uuid.UUID]:
                 due_at_col=WebhookDeliveryLog.next_retry_at,
                 claimed_col=WebhookDeliveryLog.claimed_at,
                 now=now,
-                # Stale once older than 2× the endpoint's own timeout_seconds
-                # — any legitimate in-flight attempt has finished by then.
+                # Stale once older than 2× the endpoint's own timeout_seconds.
                 zombie_cutoff=now
                 - func.make_interval(
                     0,
@@ -111,10 +103,9 @@ async def _claim_batch(db: AsyncSession, now: datetime) -> list[uuid.UUID]:
 async def _requeue_stale_pending(db: AsyncSession, now: datetime) -> int:
     """Requeue in-flight first attempts orphaned by a crash.
 
-    dispatch_event commits a ``pending`` row BEFORE the HTTP attempt; a
-    restart mid-flight leaves it pending forever. Rows older than the stale
-    threshold are converted to ``pending_retry`` so the normal claim path
-    delivers them.
+    dispatch_event commits a ``pending`` row BEFORE the HTTP attempt, and a restart
+    mid-flight leaves it so. Rows older than the stale threshold become
+    ``pending_retry``, which the normal claim path delivers.
     """
     stale_cutoff = now - _PENDING_STALE_AFTER
     result = await db.execute(
@@ -138,10 +129,9 @@ async def _requeue_stale_pending(db: AsyncSession, now: datetime) -> int:
 async def retry_failed_deliveries(db: AsyncSession) -> None:
     """Claim-then-deliver retry loop.
 
-    Phase 1 claims a batch in a short transaction; phase 2 performs the HTTP
-    deliveries with NO row locks held and commits each result separately, so
-    a slow endpoint can never pin a minute-long transaction on the hot
-    delivery-log table.
+    The batch is claimed in a short transaction; the HTTP deliveries then run with NO
+    row locks held and each result is committed separately, so a slow endpoint cannot
+    hold a transaction open on the delivery log.
     """
     now = datetime.now(UTC)
     await _requeue_stale_pending(db, now)
@@ -156,11 +146,9 @@ async def retry_failed_deliveries(db: AsyncSession) -> None:
             select(WebhookEndpoint).where(WebhookEndpoint.id == log.webhook_endpoint_id)
         )
 
-        # An abandonment adds why we stopped and erases nothing: the last
-        # attempt's answer stays. The reason travels as a stable value the
-        # view translates, and it says WHICH of the stops this was —
-        # "disabled or deleted" would send administrators looking for the
-        # fault on the receiver's side, but the breaker lives here.
+        # The reason says WHICH stop this was: "disabled or deleted" would send
+        # administrators looking for the fault on the receiver's side when the breaker
+        # is here.
         if not webhook or not webhook.is_active:
             if webhook is None:
                 reason = _ABANDON_WEBHOOK_DELETED
@@ -172,18 +160,15 @@ async def retry_failed_deliveries(db: AsyncSession) -> None:
             await db.commit()
             continue
 
-        # The claim above is blind to modules — it reads two of this module's
-        # own tables. So a row queued before the module was switched off would
-        # otherwise keep being retried afterwards, which is how a delivery log
-        # came to gain attempts 2 and 3 with the module off.
+        # The claim does not look at modules, so a row queued before the module was
+        # switched off would otherwise still be retried.
         if not await webhooks_enabled_async(db, webhook.organization_id):
             _abandon_delivery(log, _ABANDON_MODULE_DISABLED)
             await db.commit()
             continue
 
-        # A row written before delivery ids existed meets the worker with a
-        # NULL — mint one now and keep it, so this delivery still dedups by
-        # one id from here on instead of gaining a new one per attempt.
+        # Older rows have no delivery id; mint one and keep it, so every further attempt
+        # dedups by it.
         delivery_id = log.delivery_id or str(uuid.uuid4())
         log.delivery_id = delivery_id
 
@@ -198,15 +183,9 @@ async def retry_failed_deliveries(db: AsyncSession) -> None:
         log.response_body = response_body
         log.last_attempt_at = datetime.now(UTC)
 
-        # One recorder for both outcomes. The retry is as real an HTTP probe
-        # as the first delivery, so its result must age every marker the
-        # first delivery ages — a success that arrives on the second attempt
-        # passes through this recorder, so last_triggered_at never stays at the
-        # first attempt.
-        #
-        # The loop is sequential, so the threshold read can live here — a
-        # batch may span organizations and the threshold belongs to the
-        # endpoint's own one.
+        # A retry is recorded like a first delivery, so last_triggered_at and the tally
+        # follow it too. The loop is sequential, so the threshold can be read here; a
+        # batch may span organizations, each with its own.
         threshold = await _breaker_threshold_async(db, webhook.organization_id)
         await _update_stats_after_delivery(
             db, webhook, is_success, status_code, threshold
@@ -230,20 +209,12 @@ async def cleanup_logs_per_organization_async(
 ) -> int:
     """Delete each organization's old delivery logs by *its own* retention.
 
-    The loop lives here rather than in the module's task wiring because it is
-    the policy, and the policy was wrong: the worker read `log_retention_days`
-    from `orgs[0]` — whichever organization the installation listed first — and
-    then deleted across every organization at once. Everyone kept their history
-    for as long as that one had chosen.
-
-    One organization failing is logged and skipped: the ones after it in the
-    list are still cleaned in the same run instead of waiting for the next day.
-
-    Returns how many rows were deleted in total.
+    One organization failing is logged and skipped, so the ones after it are still
+    cleaned in the same run. Returns how many rows were deleted in total.
     """
     deleted = 0
-    # Ids up front: a rollback below expires the organization objects, and the
-    # ones still waiting in the list must not reach back to the database.
+    # Ids up front: a rollback below expires the organization objects, and the remaining
+    # ones must not reach back to the database.
     org_ids = [org.id for org in await core_api.organizations.list_all_async(db)]
     for org_id in org_ids:
         try:
@@ -258,10 +229,8 @@ async def cleanup_logs_per_organization_async(
                 db, retention_days=retention_days, organization_id=org_id
             )
         except Exception:  # one organization must not stop the others
-            # The session is shared by the whole loop and a failed statement
-            # leaves its transaction aborted: without this the next organization
-            # fails too, whether the error came from the settings read, the
-            # SELECT or the delete.
+            # The loop shares one session, and a failed statement leaves its transaction
+            # aborted: without this the next organization fails too.
             await db.rollback()
             logger.exception(
                 'Webhook log cleanup failed for organization %s — continuing', org_id
@@ -277,13 +246,8 @@ async def cleanup_old_logs(
 ) -> int:
     """Delete this organization's delivery logs older than *retention_days*.
 
-    The organization is a keyword argument, so the caller applies each
-    organization's own `log_retention_days` (the module's settings promise each
-    organization its own choice between 1 and 365 days) and deletes only that
-    organization's logs.
-
-    ``None`` still means every organization, for a caller that has already
-    decided the window applies to all of them.
+    ``None`` means every organization, for a caller that has already decided the window
+    applies to all of them.
     """
     cutoff = datetime.now(UTC) - timedelta(days=retention_days)
 

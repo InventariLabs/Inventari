@@ -13,8 +13,6 @@ from app.schemas.validators import (
     quantize_quantity,
 )
 
-# === Shopping List Schemas ===
-
 
 class ShoppingListBase(BaseModel):
     name: str | None = None
@@ -26,7 +24,6 @@ class ShoppingListCreate(ShoppingListBase):
 
 class ShoppingListUpdate(BaseModel):
     name: str | None = Field(default=None, max_length=255)
-    # explicit status transitions
     status: str | None = Field(
         default=None,
         pattern='^(active|completed|archived)$',
@@ -37,7 +34,6 @@ class ShoppingList(ShoppingListBase):
     id: UUID
     organization_id: UUID
     created_by: UUID
-    # state machine + timestamps
     status: str = 'active'
     completed_at: datetime | None = None
     archived_at: datetime | None = None
@@ -49,9 +45,6 @@ class ShoppingList(ShoppingListBase):
 
 class ShoppingListWithItems(ShoppingList):
     items: list['ShoppingListItem'] = []
-
-
-# === Shopping List Item Schemas ===
 
 
 class ShoppingListItemBase(BaseModel):
@@ -66,19 +59,17 @@ class ShoppingListItemBase(BaseModel):
     @field_validator('quantity', mode='after')
     @classmethod
     def _to_store_precision(cls, v: Decimal) -> Decimal:
-        # The column holds three places and would round silently, so the
-        # number the client sent and the number the store keeps could
-        # disagree. Cut it here, where the answer can say so. The column's
-        # ceiling rides the field's ``le=`` — a twelve-digit quantity dies
-        # as a 422 sentence instead of an asyncpg overflow.
+        # The column holds three places and would round silently, so the number is cut
+        # here, where the answer shows it. The column's ceiling is the field's ``le=``:
+        # past it the answer is a 422, not an asyncpg overflow.
         quantized: Decimal = quantize_quantity(v)
         return quantized
 
     uom_id: UUID | None = None
     notes: str | None = None
-    # Structured note parts for service-composed lines (meal-plan shopping);
-    # the interface re-renders them in the reader's language. `notes` is the
-    # composed-at-generation fallback.
+    # Structured note parts for service-composed lines (meal-plan shopping), re-rendered
+    # in the reader's language; `notes` is the text composed at generation, the
+    # fallback.
     note_data: dict[str, Any] | None = None
     estimated_price: Decimal | None = None
     priority: int = Field(default=0, ge=0, le=2)
@@ -124,23 +115,19 @@ class ShoppingListItem(ShoppingListItemBase):
     created_at: datetime
     updated_at: datetime
     category: Category | None = None
-    # expose the joined Uom so the FE can render its symbol
-    # (e.g. "200 g" instead of falling back to "200 pcs").
+    # The unit, so a reader can render its symbol ("200 g", not "200 pcs").
     uom: UomInfo | None = None
 
     model_config = ConfigDict(from_attributes=True)
-
-
-# === Shopping Suggestion Schemas ===
 
 
 class ShoppingSuggestionSchema(BaseModel):
     """Schema for a single shopping suggestion."""
 
     item_id: UUID | None = None
-    #: The product template a proposal about a product is about; the low-stock
-    #: and consumption sources fill it and leave ``item_id`` null, and a
-    #: template's name is not unique — the row's identity, not its label.
+    #: The product template the proposal is about, and the row's identity: the low-stock
+    #: and consumption sources leave ``item_id`` null, and a template's name is not
+    #: unique.
     template_id: UUID | None = None
     category_id: UUID | None = None
     name: str
@@ -163,17 +150,10 @@ class ShoppingSuggestionResponse(BaseModel):
 
 
 class ShoppingSuggestionPreview(BaseModel):
-    """What the app would propose buying — and nothing it has done.
+    """What the app would propose buying; nothing is added to any list.
 
-    Deliberately not ``ShoppingSuggestionResponse``: that one carries
-    ``added``, and a preview adds nothing. Reporting a zero there would be
-    the same shape of untruth as the list this preview exists to stop
-    creating.
-
-    ``already_listed_count`` counts the proposals an active list already holds.
-    An empty preview is not the same as an empty active list: the door that
-    stays shut over a list that holds every suggestion says so, instead of
-    blaming a purchasing rule that did not withhold anything.
+    ``already_listed_count`` counts the proposals an active list already holds, so an
+    empty preview can say that everything is on the list.
     """
 
     suggestions: list[ShoppingSuggestionSchema]
@@ -201,5 +181,4 @@ class ConvertToPOResponse(BaseModel):
     skipped_items: list[str]
 
 
-# Update forward references
 ShoppingListWithItems.model_rebuild()

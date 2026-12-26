@@ -1,11 +1,10 @@
 """The print queue: labels clicked in the app, printed by an agent next to the printer.
 
-The server cannot reach a printer in somebody's office — the agent there asks
-for work instead (it works behind a home router with no port opened). A job
-names its printer when it is queued, the agent claims it under a lease, fetches
-the labels' image, fits it to its printer, prints and reports. Labels from the pool
-count as printed only on that report: a jammed printer leaves them unprinted
-and the job can be sent again.
+The server cannot reach a printer in somebody's office, so the agent there asks for
+work. A job names its printer when it is queued; the agent claims it under a lease,
+fetches the labels' image, fits it to its printer, prints and reports. Pool labels count
+as printed only on that report: a jammed printer leaves them unprinted and the job can
+be sent again.
 """
 
 from __future__ import annotations
@@ -43,9 +42,8 @@ if TYPE_CHECKING:
 
 #: An agent asks every few seconds; one silent for this long is offline.
 ONLINE_SECONDS = 30
-#: How long a claimed job is the claimant's. Printing a strip takes seconds; a
-#: lease that runs out means the agent died mid-job, and the job goes back in
-#: line for the next claim.
+#: How long a claimed job is the claimant's. Printing a strip takes seconds; a lease
+#: that runs out means the agent died mid-job, and the job goes back in line.
 LEASE_SECONDS = 120
 #: The longest error text kept from an agent's report.
 MAX_ERROR_LENGTH = 500
@@ -73,9 +71,8 @@ def _refuse(key: str, status_code: int = 400, **fmt: Any) -> AppException:
 def _refuse_no_location_labels(*, without_code: int, missing: int) -> None:
     """Say why no chosen location could make a shelf label.
 
-    A chosen location that does not exist keeps the "nothing was found"
-    sentence. When every chosen location exists and none has a code, the
-    refusal is about the missing code, so it can say where to give one.
+    When every chosen location exists and none has a code, the refusal is about the
+    missing code and can say where to give one.
     """
     if without_code and not missing:
         raise catalogue_refusal('location_label_no_code')
@@ -85,9 +82,8 @@ def _refuse_no_location_labels(*, without_code: int, missing: int) -> None:
 def _visibly_shrunk(scale: float | None) -> bool:
     """Whether the panel would show a shrink: less than 100% once rounded.
 
-    A 24 mm label on a head 170 dots tall prints at 99.95% — a hundredth of
-    a millimetre short. Calling that a shrink would put "printed at 100% of
-    its size" next to the job.
+    A 24 mm label on a head 170 dots tall prints at 99.95%, which would show as "printed
+    at 100% of its size".
     """
     return scale is not None and round(scale * 100) < 100
 
@@ -97,9 +93,6 @@ def is_online(agent: PrintAgent, now: datetime | None = None) -> bool:
     if seen.tzinfo is None:
         seen = seen.replace(tzinfo=UTC)
     return (now or _now()) - seen <= timedelta(seconds=ONLINE_SECONDS)
-
-
-# ── agents ──────────────────────────────────────────────────────────
 
 
 async def register_agent_async(
@@ -113,10 +106,8 @@ async def register_agent_async(
 ) -> PrintAgent:
     """Announce a printer, or say an agent of that name is back.
 
-    The handshake is where the server learns what stands next to the printer:
-    which build it is and which printing protocol it speaks. A protocol the
-    server does not speak — including the silence of an agent from before the
-    handshake carried one — is refused here, in words the agent prints.
+    A protocol the server does not speak, or none named, is refused in words the agent
+    prints.
     """
     if protocol_version is None:
         raise _refuse('print_agent_protocol_missing')
@@ -188,9 +179,6 @@ async def _target_agent_async(
     return agents[0]
 
 
-# ── jobs: the app's side ────────────────────────────────────────────
-
-
 async def _pool_entries_async(
     db: AsyncSession,
     organization_id: UUID,
@@ -200,9 +188,9 @@ async def _pool_entries_async(
 ) -> tuple[list[dict[str, Any]], set[str]]:
     """The label rows to print, and the context tags their products claim.
 
-    The tags are what bounds who may later list or resend the job: a label
-    assigned to an asset prints an asset's name, and a label nobody assigned
-    belongs to the organization rather than to any module.
+    The tags bound who may later list or resend the job: an asset's label prints the
+    asset's name, while an unassigned label belongs to the organization, not to a
+    module.
     """
     if label_ids:
         found = await core_api.labels.list_in_ids_async(
@@ -270,13 +258,11 @@ async def location_labels_async(
 ) -> tuple[list[ProductLabel], int]:
     """Shelf labels with bars, in the order asked, and how many have no code.
 
-    The code goes large where a product's name would, the bars under it
-    carry it for a 1D scanner, and the location's own caption — its
-    description or name, as its QR label prints it — closes the label. A QR
-    beside the bars carries the scan address, or the bare code where this
-    installation's address only resolves on this machine. A chosen location
-    that does not exist is left out of the count; when none of them can make
-    a label, the refusal names the reason.
+    The code goes large where a product's name would, the bars under it carry it for a
+    1D scanner, and the location's description or name closes the label. A QR beside the
+    bars carries the scan address, or the bare code where this installation's address
+    only resolves on this machine. A location that does not exist is not counted; when
+    none can make a label, the refusal names the reason.
     """
     from app.core.scan_links import printable_scan_url
     from app.modules.printing.services.product_label_service import (
@@ -380,14 +366,12 @@ async def lot_labels_async(
 ) -> tuple[list[ProductLabel], int]:
     """The labels of these batches, in the order asked, and a count.
 
-    A batch label names the product, carries the batch's own code in bars —
-    what a scan at the next step looks the batch up by — and says the day
-    the batch was made and its best-before. A batch whose name no barcode
-    can carry, or one of another organization, is left out; none left is
-    the caller's refusal. With ``composition`` a made product's batch also
-    carries its ingredient list and allergens; the count is how many labels
-    have one to carry, whether or not they print it — the screen offers the
-    option only when some do.
+    A batch label carries the batch's own code in bars, by which a scan at the next step
+    finds the batch, with the product, the day it was made and its best-before. A batch
+    whose name no barcode can carry, or one of another organization, is left out;
+    refusing when none is left is the caller's. With ``composition`` a made product's
+    batch also carries its ingredient list and allergens; the count is how many labels
+    have one, printed or not, because the screen offers the option only when some do.
     """
     from app.modules.printing.services.product_label_service import (
         ProductLabel,
@@ -428,9 +412,9 @@ async def lot_labels_async(
 class _CompositionTexts:
     """A made product's ingredient list for its labels, asked once a batch.
 
-    The list is the maker module's, computed from the formula the batch was
-    made by, else the product's default; without that module a label carries
-    none. ``found`` counts the labels asked about that have one.
+    The maker module computes it from the formula the batch was made by, else the
+    product's default; without that module a label carries none. ``found`` counts the
+    labels that have one.
     """
 
     def __init__(self, db: AsyncSession, organization_id: UUID, lang: str) -> None:
@@ -475,16 +459,14 @@ async def product_labels_async(
 ) -> tuple[list[ProductLabel], list[str], int, int]:
     """The labels of these products, the names left out, and two counts.
 
-    The labels come in the order asked. The counts are how many carry a lot
-    or an expiry date and how many a made product's ingredient list, whether
-    or not ``details`` and ``composition`` print them: the screen offers each
-    option only when some labels have it.
+    The labels come in the order asked. The counts are how many have a lot or an expiry
+    date, and how many a made product's ingredient list, whether or not ``details`` and
+    ``composition`` print them: the screen offers each option only when some do.
 
-    The code is the one a scan finds the product by: the record's own, else
-    its product's barcode, else its SKU. A record with none of them, or with
-    one no barcode can carry, is left out and named, so the screen can say
-    which it did not print. The lot and expiry come from the record's
-    batch when it has one — the batch keeps the authoritative date.
+    The code is the one a scan finds the product by: the record's own, else its
+    product's barcode, else its SKU. A record with none, or with one no barcode can
+    carry, is left out and named. The lot and expiry come from the record's batch when
+    it has one, which keeps the authoritative date.
     """
     from app.modules.printing.services.product_label_service import (
         ProductLabel,
@@ -632,11 +614,10 @@ def _reads_of_what_is_printed(
 ) -> list[str]:
     """The job's reads, without the module reads none of its labels answers to.
 
-    A pool job starts with the reads of every screen that may send a pool
-    label — the Core ``items:read`` and the register's ``equipment:read``.
-    Only the module reads whose records the printed labels belong to are
-    kept, so a job of a product's label or one nobody assigned does not
-    answer to the register's read.
+    A pool job starts with the reads of every screen that may send a pool label. A
+    module's read (``equipment:read``) is kept only when a printed label belongs to that
+    module's records, so it does not open a job of a product's label or an unassigned
+    one.
     """
     kept: list[str] = []
     for permission in read_permissions:
@@ -677,17 +658,14 @@ async def queue_job_async(
 ) -> PrintJob:
     """Queue the chosen labels for one printer.
 
-    Exactly one kind of target: pool labels (by id or short code), storage
-    locations, products (their barcode labels), or batches (a batch label:
-    the product, the batch code in bars, made and best-before). Storage locations print
-    their QR label, or with ``bars`` their code as Code 128 (``qr`` adds the
-    square beside it). What each label says, and its size, is resolved now
-    and kept on the job, so the printed strip shows what the person saw when
-    they clicked; ``read_permissions`` are the reads those records answer
-    to, one of which the queue asks of whoever lists or resends the job.
-    ``module_scopes`` bounds pool labels to those assigned to the named
-    modules' records, for a caller who holds a module's read and not the
-    core one; ``None`` is the whole pool.
+    Exactly one kind of target: pool labels (by id or short code), storage locations,
+    products or batches. Storage locations print their QR label, or with ``bars`` their
+    code as Code 128 (``qr`` adds the square beside it). What each label says, and its
+    size, is resolved now and kept on the job, so the strip shows what the person saw at
+    the click. ``read_permissions`` are the reads those records answer to, one of which
+    is asked of whoever lists or resends the job. ``module_scopes`` bounds pool labels
+    to those assigned to the named modules' records, for a caller with a module's read
+    and not the core one; ``None`` is the whole pool.
     """
     kinds = [
         bool(label_ids),
@@ -699,8 +677,7 @@ async def queue_job_async(
     if sum(kinds) != 1:
         raise catalogue_refusal('print_job_one_target')
     if not lot_ids and copies > LABEL_MAX_COPIES:
-        # A batch prints one label per unit a run made; every other kind
-        # stops at twenty copies of each.
+        # A batch prints one label per unit a run made.
         raise catalogue_refusal('print_job_too_many_copies', limit=LABEL_MAX_COPIES)
     agent = await _target_agent_async(db, organization_id, agent_id)
     if item_ids or lot_ids or (storage_ids and bars):
@@ -785,11 +762,9 @@ async def queue_drawn_label_async(
 ) -> PrintJob:
     """Queue one QR label whose words and address another module decided.
 
-    The label a module draws for its own record — a package of a dispatch —
-    with the code printed under the QR, the caption beside it and the QR
-    pointing at ``qr_url`` rather than at a pool label's scan address. One
-    label, so the agent's image of the job is that label as the download
-    draws it. The module names the read its record answers to.
+    The code prints under the QR, the caption beside it, and the QR points at ``qr_url``
+    rather than at a pool label's scan address. The module names the read its record
+    answers to.
     """
     agent = await _target_agent_async(db, organization_id, agent_id)
     job = PrintJob(
@@ -828,10 +803,8 @@ async def list_jobs_async(
 ) -> tuple[list[PrintJob], int]:
     """One page of the jobs the caller ``may_read``, newest first, and their count.
 
-    A job is listed to a holder of one of its ``read_permissions`` only. The queue
-    keeps every job it was handed, so it is paged here rather than read whole;
-    the id breaks a tie on the creation time so a page boundary cannot repeat
-    or drop a job.
+    A job is listed only to a holder of one of its ``read_permissions``. The id breaks a
+    tie on the creation time, so a page boundary cannot repeat or drop a job.
     """
     in_queue = await db.scalars(
         select(PrintJob.read_permissions)
@@ -868,8 +841,8 @@ async def retry_job_async(
     db: AsyncSession, organization_id: UUID, job_id: UUID
 ) -> PrintJob:
     """Send a failed job to its printer again."""
-    # Under the lock the claim and the report take: a second retry waits, and
-    # finds the job queued or already with its agent.
+    # Under the lock the claim and the report take, a second retry finds the job queued
+    # or already with its agent.
     job = await get_job_async(db, organization_id, job_id, for_update=True)
     if job.status != FAILED:
         raise _refuse('print_job_not_retryable', status_code=409)
@@ -883,17 +856,14 @@ async def retry_job_async(
     return job
 
 
-# ── jobs: the agent's side ──────────────────────────────────────────
-
-
 async def claim_next_async(
     db: AsyncSession, organization_id: UUID, agent_id: UUID
 ) -> PrintJob | None:
     """Hand the agent its oldest waiting job, under a lease; also its heartbeat.
 
-    A job whose lease ran out (the agent died mid-print) is waiting again.
-    ``SKIP LOCKED`` keeps two claims racing for the same row from both
-    winning it; the row stays locked until the caller commits.
+    A job whose lease ran out (the agent died mid-print) is waiting again. ``SKIP
+    LOCKED`` keeps two racing claims from both winning a row, which stays locked until
+    the caller commits.
     """
     agent = await get_agent_async(db, organization_id, agent_id)
     now = _now()
@@ -944,14 +914,12 @@ async def job_image_async(
 ) -> bytes:
     """The job's labels as one PNG, at the size they were queued with.
 
-    The same file the label download gives for the same labels and options;
-    the printer it goes to plays no part in drawing it. Its agent may ask for
-    its own raster (``dpi``, ``max_height_px``) and gets the same label drawn
-    at it, scaled down whole when it is taller than the head prints.
+    The same file the label download gives for the same labels and options. The agent
+    may ask for its own raster (``dpi``, ``max_height_px``) and gets the same label
+    drawn at it, scaled down whole when it is taller than the head prints.
 
-    ``index`` asks for the one label at that place in the job (copies are
-    places of their own), drawn as it is in the strip: a printer that cuts
-    after every label prints a job one image at a time.
+    ``index`` asks for the one label at that place in the job (copies are places of
+    their own), for a printer that cuts after every label.
     """
     from app.core.label_rendering import render_label_batch_png, render_label_png
 
@@ -1036,10 +1004,9 @@ async def report_job_async(
 ) -> PrintJob:
     """The agent's word on a job it holds: printed, or failed and why.
 
-    Only the current claim may answer. A claim whose lease ran out and was
-    handed out again is refused by its attempt number, even when the same
-    agent re-registered in between: otherwise its late "failed" would close
-    the job under the claim that is printing it now.
+    Only the current claim may answer, told by its attempt number: an expired claim's
+    late "failed" would otherwise close the job under the claim that is printing it now,
+    even one of the same agent.
     """
     job = (
         await db.execute(
@@ -1061,9 +1028,8 @@ async def report_job_async(
     await db.execute(
         update(PrintAgent).where(PrintAgent.id == agent_id).values(last_seen_at=now)
     )
-    # How much the agent had to shrink the labels to fit its printer, if it
-    # did: the person asked for a size and should learn they did not get it
-    # from the panel, not from the label.
+    # The person asked for a size and should learn from the panel, not from the label,
+    # that they did not get it.
     job.scale = scale if printed and _visibly_shrunk(scale) else None
     if printed:
         job.status = PRINTED

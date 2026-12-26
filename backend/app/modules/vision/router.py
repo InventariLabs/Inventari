@@ -54,12 +54,10 @@ _ALLOWED_IMAGE_MIME_TYPES = frozenset(
     {'image/jpeg', 'image/png', 'image/webp', 'image/gif'}
 )
 
-#: What one photograph may weigh, on a limit of its own below the request
-#: ceiling the middleware enforces. Ten megabytes is above any phone camera's
-#: output and a quarter of the ceiling (pinned by
-#: ``test_a_per_file_limit_is_reachable.py``), and the service scales every
-#: image to 1200x1200 before a model sees it, so nothing larger carries
-#: information that survives the request.
+#: What one photograph may weigh: above any phone camera's output and a quarter of the
+#: request ceiling the middleware enforces (pinned by
+#: ``test_a_per_file_limit_is_reachable.py``). The service scales every image to
+#: 1200x1200 before a model sees it, so a larger file carries nothing more.
 _MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 logger = get_logger(__name__)
@@ -72,9 +70,8 @@ async def _read_images(images: list[UploadFile], lang: Language) -> list[bytes]:
     upload_start = time.perf_counter()
     image_bytes_list: list[bytes] = []
     for image in images:
-        # Whitelist MIME types — startswith('image/') accepts
-        # image/svg+xml (script injection), image/jpg (non-standard),
-        # image/heic (unsupported by Pillow), etc.
+        # A whitelist, because startswith('image/') accepts image/svg+xml (script
+        # injection), image/jpg (non-standard) and image/heic (unsupported by Pillow).
         if (
             not image.content_type
             or image.content_type not in _ALLOWED_IMAGE_MIME_TYPES
@@ -85,21 +82,16 @@ async def _read_images(images: list[UploadFile], lang: Language) -> list[bytes]:
                 content_type=image.content_type or '',
                 accepted=', '.join(sorted(_ALLOWED_IMAGE_MIME_TYPES)),
             )
-        # Capped on the copy, not on the wire: Starlette has already
-        # spooled the whole multipart body before this handler ran, and
-        # `await image.read()` serves bytes from that spool. What this cap
-        # bounds is how much lands in memory — per image, and this
-        # endpoint takes a list of them. The wire itself is bounded by
+        # This bounds what lands in memory, per image. Starlette has already spooled the
+        # whole multipart body before this handler ran; the wire is bounded by
         # MAX_REQUEST_BODY_SIZE in BodySizeLimitMiddleware.
         try:
             content = await read_capped_upload(
                 image, get_current_lang(), _MAX_IMAGE_BYTES
             )
         except ValueError as exc:
-            # Same refusal, same code, as every other image endpoint: a
-            # file too large is 413 no matter which door it came through,
-            # and the message names the ceiling — this endpoint's own,
-            # not the request ceiling the middleware owns.
+            # 413 with the same code as every other image endpoint; the message names
+            # this endpoint's own ceiling, not the middleware's.
             raise AppException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                 code='FILE_TOO_LARGE',
@@ -109,7 +101,6 @@ async def _read_images(images: list[UploadFile], lang: Language) -> list[bytes]:
                     limit=format_size_limit(_MAX_IMAGE_BYTES),
                 ),
             ) from exc
-        # Verify magic bytes match the declared image type
         validate_signature(content, image.content_type)
         image_bytes_list.append(content)
 
@@ -128,9 +119,8 @@ def _with_connection(
 ) -> AppException:
     """The refusal naming the connection, or its placeholder-free twin.
 
-    A structural client and the legacy env-var fallback carry no connection
-    name, and a reader must never be shown a literal ``{name}``. Either way
-    the code is the key's: the twin is a wording, not another reason.
+    A structural client and the env-var fallback carry no connection name, and a reader
+    must never be shown a literal ``{name}``. The code is the key's either way.
     """
     connection_name = getattr(exc, 'connection_name', None)
     model_name = getattr(exc, 'model_name', None)
@@ -151,36 +141,29 @@ def _reraise_llm_failure(
 ) -> AppException:
     """Turn a failed extraction into an answer the photographer can act on."""
     if isinstance(exc, ImageUnreadableError):
-        # The photograph is the problem, and the model never saw it: not a
-        # picture, a broken one, or a canvas too large to decode. Answered as
-        # every other picture upload answers it.
+        # The model never saw the photograph: not a picture, a broken one, or a canvas
+        # too large to decode. Answered as by every other picture upload.
         return catalogue_refusal('image_unreadable', lang=lang)
     if isinstance(exc, LlmPurposeUnboundError):
-        # Nobody has picked a connection for this yet. An administrator fixes
-        # that in a minute; reporting it as a server error sends them to the
-        # logs instead of to Settings.
+        # Nobody has picked a connection yet. An administrator fixes that in Settings; a
+        # server error would send them to the logs.
         logger.warning('[Vision] %s', exc)
         return catalogue_status_refusal(
             'vision_ai_not_configured', status.HTTP_503_SERVICE_UNAVAILABLE, lang=lang
         )
     if isinstance(exc, LlmProviderRefusalError):
-        # The provider read us fine and refused the key, the budget, or
-        # the model name — the three most common first-setup states, all
-        # of them settings a person can fix. "An internal error" sent the
-        # administrator to the logs while the log said 401.
+        # The provider refused the key, the budget or the model name: settings a person
+        # can fix, so the answer names which.
         key = classify_provider_refusal(exc.status_code) or 'llm_provider_unreachable'
-        # ^ provider_refusal builds this type only for codes the classifier
-        # names; the fallback is unreachable, kept so the contract is total.
+        # ^ provider_refusal builds this type only for codes the classifier names; the
+        # fallback is unreachable and keeps the type total.
         logger.warning('[Vision] Provider refused the request (%s): %s', key, exc)
         return _with_connection(status.HTTP_503_SERVICE_UNAVAILABLE, exc, key, lang)
     if isinstance(exc, LlmTransportError):
-        # We never got through — or we did, and the model is still thinking.
-        # Nothing about the photograph would change either, so the answer
-        # must not send the reader back to the camera; and the two are not
-        # the same errand, so they do not share a message. One is an address,
-        # a certificate or a service that is down; the other is a limit
-        # (LLM_LOCAL_REQUEST_TIMEOUT_SECONDS) or a model too big for the
-        # machine it runs on.
+        # Another photograph would change nothing here, so the answer must not send the
+        # reader back to the camera. The two causes have separate messages: an address,
+        # a certificate or a service that is down; or a limit
+        # (LLM_LOCAL_REQUEST_TIMEOUT_SECONDS) or a model too big for its machine.
         timed_out = isinstance(exc, LlmTimeoutError)
         key = 'llm_provider_timeout' if timed_out else 'llm_provider_unreachable'
         logger.warning(
@@ -190,10 +173,8 @@ def _reraise_llm_failure(
         )
         return _with_connection(status.HTTP_503_SERVICE_UNAVAILABLE, exc, key, lang)
     if isinstance(exc, LlmEmptyAnswerError):
-        # The model answered with nothing. "Could not read this label" points
-        # at the photograph, and the photograph is not the problem: either the
-        # model does not read images at all, or it spent its whole token
-        # budget before writing anything.
+        # The photograph is not the problem: the model does not read images at all, or
+        # it spent its whole token budget before writing anything.
         logger.warning('[Vision] The model returned no content: %s', exc)
         return _with_connection(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -202,9 +183,8 @@ def _reraise_llm_failure(
             lang,
         )
     if isinstance(exc, LlmContractError):
-        # The provider answered; the answer is unusable. That is the model's
-        # problem, not the server's — and the parser's own words ("Expecting
-        # value: line 1 column 1") mean nothing to whoever took the photo.
+        # The provider answered, unusably. The parser's own words ("Expecting value:
+        # line 1 column 1") mean nothing to whoever took the photo.
         logger.warning('[Vision] Unusable answer from the model: %s', exc)
         return _with_connection(
             status.HTTP_422_UNPROCESSABLE_CONTENT, exc, unusable_key, lang
@@ -277,12 +257,10 @@ async def extract_nutrition(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> dict[str, Any]:
-    """Read the nutrition module's field group off a single photograph.
+    """Read the nutrition values off a single photograph of a nutrition table.
 
-    The shape of the answer belongs to the nutrition module, which declares it
-    through ``vision_api``; this endpoint only names the module whose group to
-    read. It reads a photograph like ``/extract`` does, so it is behind the
-    same permission, ``vision:extract``.
+    The fields of the answer are declared by the nutrition module. Requires the same
+    permission as ``/extract``, ``vision:extract``.
     """
     lang = get_current_lang()
     org_id = require_org(current_user)

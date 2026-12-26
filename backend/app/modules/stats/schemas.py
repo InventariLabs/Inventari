@@ -14,18 +14,15 @@ class OverviewStats(BaseModel):
     low_stock: int
     #: Stock value over the items themselves — see OverviewDTO.
     total_value: float = 0.0
-    #: The part of ``total_value`` a production run under way holds — see
-    #: OverviewDTO. The tile states it whenever the total includes some.
+    #: The part of ``total_value`` a production run under way holds, which the tile
+    #: states whenever there is some. See OverviewDTO.
     work_in_progress_value: float = 0.0
     #: False when no record carries a price — see OverviewDTO.
     value_known: bool = True
-    #: Where ``total_value`` came from — see OverviewDTO. The domain layer
-    #: has always returned this, and the response model passes it on, so the
-    #: screen can say where the figure came from.
+    #: Where ``total_value`` came from, so the screen can say so. See OverviewDTO.
     value_source: str = 'purchase_price'
-    #: Records left out of ``total_value`` for their currency — see
-    #: OverviewDTO. Cut off here, the tile could only say "0.00" where the
-    #: honest answer was "we cannot add these up, and there are N of them".
+    #: Records left out of ``total_value`` for their currency, so the tile can say that
+    #: N could not be added up instead of "0.00". See OverviewDTO.
     excluded_other_currency_count: int = 0
     #: Whom ``total_value`` is about — see OverviewDTO. The ledger knows
     #: products, not shelves, so a ledger figure is the organization's.
@@ -141,17 +138,16 @@ class WasteReport(BaseModel):
 
 
 class ConsumptionStats(BaseModel):
-    #: The ten products used most, by quantity; equal quantities in the order
-    #: of their names, so a tie at the tenth place names the same product on
-    #: every reading.
+    #: The ten products used most, by quantity; equal ones in the order of their names,
+    #: so a tie at the tenth place reads the same every time.
     most_consumed: list[MostConsumedItem]
     #: The ten products whose disposals cost most, by value; equal values in
     #: the order of their names.
     most_wasted: list[MostConsumedItem]
-    #: Share of outflow events that were waste. Served for API consumers
-    #: only: the cost analysis screen shows the share of *value* wasted
-    #: (``CostAnalysis.waste_value_percentage``), which is the figure a
-    #: reader can act on; an event count says nothing about money lost.
+    #: Share of outflow events that were waste, for API consumers. The cost analysis
+    #: screen shows the share of *value* wasted instead
+    #: (``CostAnalysis.waste_value_percentage``), since an event count says nothing
+    #: about money.
     waste_event_rate: float
     #: ``None`` where the ledger has no outgoing value for the window — see
     #: ``CostAnalysis.total_wasted``.
@@ -191,9 +187,8 @@ class SavingsOpportunity(BaseModel):
 
 class CostAnalysis(BaseModel):
     total_spent: float
-    #: ``None`` when the ledger has no outgoing value for this window — see
-    #: ``CostSummaryDTO.total_wasted``. Zero and "no idea" are different
-    #: answers, and this field keeps them apart.
+    #: ``None`` when the ledger has no outgoing value for this window, which is not the
+    #: same answer as zero. See ``CostSummaryDTO.total_wasted``.
     total_wasted: float | None
     #: ``None`` for the same reason: a percentage of an unknown is unknown.
     waste_value_percentage: float | None
@@ -228,12 +223,12 @@ class CategoryRotation(BaseModel):
 
 
 class RotationAnalysisResponse(BaseModel):
-    #: None when nothing measurable stands on any shelf — the age of no
-    #: stock is not a figure, and 0.0 would read as the best possible age.
+    #: None when nothing measurable stands on any shelf: 0.0 would read as the best
+    #: possible age.
     average_stock_age_days: float | None
     median_stock_age_days: float | None
-    #: How many records the rotation figures were measured over. Zero of them
-    #: makes "0.0 days" the best possible result rather than no result at all.
+    #: How many records the rotation figures were measured over; with zero of them "0.0
+    #: days" is no result, not the best one.
     consumed_items_count: int = 0
     slow_movers: list[RotationItem]
     slow_movers_count: int
@@ -261,8 +256,8 @@ class AlertItem(BaseModel):
     usual_frequency_days: int | None = None
     expiry_date: str | None = None
     days_until_expiry: int | None = None
-    #: Where the record of a dated alert lies, and its batch: what tells two
-    #: alerts of one product with one date apart.
+    #: Where the record of a dated alert lies, and its batch: they tell two alerts of
+    #: one product with one date apart.
     location_name: str | None = None
     lot_name: str | None = None
 
@@ -337,18 +332,15 @@ class PurchasePatternsResponse(BaseModel):
     top_recurring_products: list[RecurringProduct]
     seasonal_products: list[SeasonalProduct]
     bulk_opportunities: list[BulkOpportunity]
-    #: Grouped by name, brand and category — properties of the record the
-    #: cost ledger does not carry — so the amounts are price times quantity
-    #: off the records, and the report says so.
+    #: Grouped by name, brand and category, which the cost ledger does not carry, so the
+    #: amounts are price times quantity off the records.
     value_source: str = 'purchase_price'
 
 
 class PreviousMeasurement(BaseModel):
-    """What the previous scheduled reconciliation pass measured.
+    """What the previous scheduled reconciliation pass measured, and when it ran.
 
-    The screen puts a row beside its predecessor with this — same figure
-    names as the report itself, plus when that pass ran. ``None`` on the
-    wire until the scheduled job has measured this organization once.
+    The same figure names as the report, so each stands beside its predecessor.
     """
 
     measured_at: datetime
@@ -359,39 +351,30 @@ class PreviousMeasurement(BaseModel):
 
 
 class ReconciliationResponse(BaseModel):
-    """What the pair comparisons found, as the reader gets to see it.
+    """What the pair comparisons found, and how much was scanned to reach it.
 
-    Every figure the DTO carries is on the wire, including how much was
-    scanned to reach it — a drift of nought over nothing is not the same
-    statement as a drift of nought over eleven thousand records. The two
-    pairs that compared the records and their view with the quant table
-    ended with the table (ADR-022), and their fields with them.
+    No drift over nothing is not the same statement as no drift over eleven thousand
+    records.
     """
 
     #: How many live records on a product card the shelf was summed from.
     items_scanned: int
-    #: The shelf against the movement ledger. A shelf once hydrated with its
-    #: full quantity while the movement carried only the delta keeps that
-    #: gap from its past (ADR-004, superseded by ADR-022), so the figure is
-    #: measured rather than presumed; the one to watch is a figure that grows.
+    #: The shelf against the movement ledger. A record can carry a gap from the time a
+    #: shelf was hydrated in full while the movement held only the delta (ADR-004,
+    #: superseded by ADR-022), so the figure to watch is one that grows.
     quant_move_drift_count: int | None = None
     quant_move_drift_total: Decimal | None = None
-    #: The cost layers against the shelf — how much of the shelf the cost
-    #: history does not cover.
+    #: The cost layers against the shelf: how much of the shelf the cost history does
+    #: not cover.
     layer_quant_drift_count: int | None = None
     layer_quant_drift_total: Decimal | None = None
-    #: The previous scheduled pass — the pair a reader watches against its
-    #: predecessor, so a standing figure and a growing one stop looking
-    #: alike. ``None`` before the job's first pass.
+    #: The previous scheduled pass, so a standing figure and a growing one can be told
+    #: apart. ``None`` before the job's first pass.
     previous: PreviousMeasurement | None = None
 
 
 class StatsConfig(BaseModel):
-    """Module-level toggles every stats:read user may see.
-
-    Served from the module's own router because the generic settings endpoint
-    is admin-only, while the tab this drives is visible to viewers.
-    """
+    """Module-level toggles every stats:read user may see, viewers included."""
 
     enable_analytics: bool
     show_inventory_value: bool

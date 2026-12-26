@@ -1,11 +1,11 @@
 """Reserving through the warehouse: the WZ an order holds its goods in, and reading it back.
 
-One mechanism holds stock, the warehouse's. The module asks the core draw planner which stock
-records a line's goods come from in the dispatch place, writes those records on a WZ's lines
-and confirms the WZ, which holds them. A plan is a forecast, not a hold: a record taken in
-between makes the confirmation refuse, and the order names the line.
+Only the warehouse holds stock. The core draw planner picks the stock records for each
+line in the dispatch place, and confirming a WZ with those records holds them. A plan is
+a forecast, not a hold: a record taken in between makes the confirmation refuse, naming
+the line.
 
-The dispatch place means what it means on a warehouse delivery: it and every place under it.
+As on a warehouse delivery, the dispatch place includes every place under it.
 """
 
 from __future__ import annotations
@@ -76,10 +76,9 @@ class DocumentRead:
 class ReserveOutcome:
     """What reserving did: how many lines got goods, or why it made no WZ.
 
-    ``waiting_for_draft`` is the order's own WZ back in draft: it can still
-    hold or ship the goods, so no second issue is made for them.
-    ``waiting_for_approval`` is its WZ waiting for approval and already
-    holding what the lines need.
+    ``waiting_for_draft``: the order's own WZ is back in draft and can still hold or
+    ship the goods, so no second issue is made. ``waiting_for_approval``: its WZ waits
+    for approval and already holds what the lines need.
     """
 
     lines: int = 0
@@ -121,8 +120,8 @@ async def dispatch_shelves_many(
 ) -> dict[tuple[UUID, UUID | None], list[UUID]]:
     """The shelves each (dispatch place, customer) takes from: the place and all under it.
 
-    Receiving and quarantine areas under the place are left out; one that is the place
-    itself, or holds it, was chosen and counts.
+    Receiving and quarantine areas under the place are left out, but count when the
+    chosen place is one or lies in one.
     """
 
     if not draws:
@@ -151,7 +150,7 @@ async def dispatch_shelves(
 async def read_documents(
     db: AsyncSession, org_id: UUID, order: SalesOrder
 ) -> list[DocumentRead]:
-    """The order's WZs and returns as the warehouse has them now, read when shown.
+    """The order's WZs and returns as the warehouse has them now.
 
     A document deleted since, a return nobody carried out, is left out.
     """
@@ -217,12 +216,10 @@ def line_quantities(
 async def recompute(db: AsyncSession, org_id: UUID, order: SalesOrder) -> None:
     """Shipped, returned and reserved quantities from the order's documents, from scratch.
 
-    Each completed WZ that has no invoice record yet gets one.
-
-    Called under the order's lock. A completed WZ ships what its lines did; one that
-    still holds reserves what its lines plan; a cancelled or returned-to-draft WZ
-    counts for nothing. A completed return takes what it brought back off what was
-    shipped; one still on its way changes nothing.
+    Called under the order's lock. A completed WZ ships what its lines did, and gets an
+    invoice record if it has none; one that still holds reserves what its lines plan; a
+    cancelled or returned-to-draft WZ counts for nothing. Only a completed return takes
+    what it brought back off what was shipped.
     """
 
     document_ids = [link.document_id for link in order.documents]
@@ -270,7 +267,7 @@ async def available_for(
     *,
     reserved: Decimal | None = None,
 ) -> Decimal:
-    """What the planner finds on the shelf for the line's unreserved rest, now."""
+    """What the planner finds on the shelf now for the line's unreserved rest."""
 
     held = line.quantity_reserved if reserved is None else reserved
     wanted = line.quantity - line.quantity_delivered - held
@@ -353,9 +350,9 @@ async def _allocate_lines(
 ) -> dict[UUID, list[tuple[UUID, Decimal]]]:
     """Plan every line's draw against what the earlier lines in this call already take.
 
-    The warehouse reserves one line after another when it confirms the WZ, so a plan
-    that looked at each line alone promises the same free stock twice. Each record and
-    each grain keeps a running budget; the lines take in order, up to what they wanted.
+    The warehouse reserves line after line when it confirms the WZ, so lines planned
+    alone would be promised the same free stock twice. Each record and each grain keeps
+    a running budget; the lines take in order, up to what they wanted.
     """
 
     shelves = await dispatch_shelves(db, org_id, place, order.partner_id)
@@ -434,14 +431,11 @@ async def reserve(
 ) -> ReserveOutcome:
     """Hold what is on the shelf for the order's unreserved lines, in one new WZ.
 
-    Returns how many lines got goods, or that reserving waits: the order's own WZ
-    back in draft can still hold or ship the goods, and one waiting for approval
-    already holds what the lines need. Lines with nothing on the shelf wait.
-    ``cap`` holds no more than it names for a line; ``place`` takes the goods from
-    another place than the dispatch one. The order's documents are read back first, so
-    a hold whose event has not arrived yet still counts and the stored quantities stay
-    current. Raises ``sales_reservation_refused`` naming the line when a record the
-    plan named is taken before the WZ confirms.
+    Returns how many lines got goods, or why reserving waits (``ReserveOutcome``). Lines
+    with nothing on the shelf wait. ``cap`` limits what is held per line; ``place``
+    replaces the dispatch place. The order's documents are read back first, so a hold
+    whose event has not arrived yet still counts. Raises ``sales_reservation_refused``
+    naming the line when a planned record is taken before the WZ confirms.
     """
 
     documents = await read_documents(db, org_id, order)
@@ -561,15 +555,14 @@ async def release_all(
 ) -> None:
     """Cancel every WZ of the order that has not shipped; what shipped stays shipped.
 
-    A WZ being picked or packed is not changed under the warehouse: the refusal names the
-    reason and the order stays as it was.
+    A WZ being picked or packed refuses with the reason, and the order stays as it was.
     """
 
     for link in order.documents:
         state = await warehouse_api.get_document_state_async(
             db, org_id, link.document_id
         )
-        # A return on its way is the customer's goods coming back, not a hold.
+        # A return on its way is goods coming back, not a hold.
         if (
             state is None
             or state.type == 'IN'

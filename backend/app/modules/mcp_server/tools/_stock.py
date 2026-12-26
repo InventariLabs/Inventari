@@ -105,9 +105,8 @@ def register_stock_tools(server: MCPServer) -> None:
                 storage_location_id=shelf_id,
                 hidden_tags=screens.hidden_tags,
             )
-            # Goods at a partner's place are counted, but offered to nobody
-            # else: the stock list answers nothing available there, and so
-            # does this.
+            # Goods at a partner's place are counted but not available to anybody else,
+            # as in the stock list.
             at_partner = await core_api.locations.partner_by_place_async(
                 db, identity.organization_id
             )
@@ -196,11 +195,10 @@ def register_stock_tools(server: MCPServer) -> None:
                 db, identity.organization_id
             )
             screens = await general_lists(db, identity.organization_id)
-            # Each list is a filter on the query, not a cut of one capped list:
-            # a workspace with many expired rows does not spend the window's
-            # cap on them. Without a shelf it answers the real places, as the
-            # general lists do; a shelf named outright answers its own stock,
-            # a customer's place included.
+            # Each list is its own query, so many expired rows do not use up the
+            # window's cap. Without a shelf it answers the real places, as the general
+            # lists do; a shelf named outright answers its own stock, a customer's place
+            # included.
             window = functools.partial(
                 core_api.items.list_by_expiry_async,
                 db,
@@ -211,9 +209,8 @@ def register_stock_tools(server: MCPServer) -> None:
                 limit=_EXPIRY_LOOKUP_CAP,
                 hidden_tags=screens.hidden_tags,
             )
-            # The window is the effective expiry — the batch date or the
-            # opened package's use-by, whichever is earlier — which the query
-            # filters on and the screens and the forecast report.
+            # The effective expiry: the batch date or the opened package's use-by,
+            # whichever is earlier, as on the screens and in the forecast.
             window_end = today + timedelta(days=days)
             items = _expiring_views(
                 await window(expiry_after=today, expiry_before=window_end), today

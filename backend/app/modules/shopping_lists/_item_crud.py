@@ -1,8 +1,4 @@
-"""ShoppingListItem CRUD operations.
-
-Create, read, update, delete operations on individual ShoppingListItem rows.
-Item purchase-state changes live in _item_state.py.
-"""
+"""ShoppingListItem CRUD operations; purchase-state changes live in _item_state.py."""
 
 from decimal import Decimal
 from typing import Any
@@ -25,26 +21,18 @@ from ._helpers import get_shopping_list_item_or_404
 from .models import ShoppingList, ShoppingListItem
 from .schemas import ShoppingListItemCreate, ShoppingListItemUpdate
 
-# The column holds three places; a value that rounds below its own first
-# digit is a zero the store would keep and the schema would refuse on the
-# way back out — bricking every read of the list. Refuse at the door, in
-# the reader's language, instead.
+# The column holds three places. A smaller quantity would be stored as zero, which the
+# response schema refuses, so every read of the list would fail: refuse it at the write,
+# in the reader's language.
 _ZERO_REFUSAL_KEY = 'shopping_list_item_quantity_rounds_to_zero'
 
-# A uom_id the uoms table does not know is a foreign-key violation the
-# database would answer with a raw 500.  The unit selector in the UI
-# offers only real units, but the API is reachable by integrations,
-# import scripts and external tests — every caller that assembles its
-# own request.  Refuse at the write layer, naming the field, so the
-# class is closed for every door that sets the column.
+# An unknown uom_id would reach the foreign key and answer a raw 500. The UI offers only
+# real units, but integrations and scripts assemble their own requests.
 _UOM_REFUSAL_KEY = 'shopping_list_item_uom_unknown'
 
-# The same class for the three product references: a category_id, item_id
-# or template_id that no visible row answers is refused here, not left to
-# reach the INSERT and die on the foreign key with a bare 500.  The check is scoped the
-# way the uom check is — what the organization can see (its own rows plus
-# the system catalogue) — so an id borrowed from another organization is
-# refused too, not only a missing one.
+# The same for category_id, item_id and template_id. What counts is what the
+# organization can see (its own rows and the system catalogue), so an id of another
+# organization is refused too.
 _CATEGORY_REFUSAL_KEY = 'shopping_list_item_category_unknown'
 _ITEM_REFUSAL_KEY = 'shopping_list_item_item_unknown'
 _TEMPLATE_REFUSAL_KEY = 'shopping_list_item_template_unknown'
@@ -68,9 +56,8 @@ async def _refuse_if_unknown_uom(
 ) -> None:
     """Refuse uom_ids that have no row in the uoms table.
 
-    Validates at the write layer — the one place the column is set —
-    so every door that stores a uom_id gets the same check without
-    each input schema repeating it.
+    Checked at the write layer, so every door that stores a uom_id gets it without each
+    input schema repeating it.
     """
     from app.core.public_api import core_api
 
@@ -109,10 +96,8 @@ async def _refuse_if_unknown_references(
 ) -> None:
     """Refuse product references no visible row answers, naming the field.
 
-    The twin of the uom refusal for the three product reference columns,
-    validated at the same write layer.  Each family is one batched
-    question for the whole payload, so a ten-line add pays three queries,
-    not thirty.
+    Each of the three families is one batched query for the whole payload, so a ten-line
+    add pays three queries, not thirty.
     """
     from app.core.public_api import core_api
 
@@ -184,10 +169,9 @@ async def add_single_item(
     )
     db.add(item)
     await db.flush()
-    # The response schema reads uom (the symbol the row renders with);
-    # nothing loads it on a row that was just built — lazy='joined' only
-    # answers queries — and the lazy read outside the greenlet took the
-    # whole 201 response down.
+    # The response schema reads uom, and nothing loads it on a row just built
+    # (lazy='joined' only answers queries): a lazy read outside the greenlet fails the
+    # response.
     await db.refresh(item, ['category', 'uom'])
     return item
 
@@ -254,9 +238,8 @@ async def update_shopping_list_item(
     for field, value in update_data.items():
         setattr(item, field, value)
     await db.flush()
-    # The unit joins the refresh: after a change of uom_id the loaded
-    # relationship still wears the old unit, and the response would name
-    # the one the row just stopped carrying.
+    # The unit joins the refresh: after a change of uom_id the loaded relationship still
+    # holds the old unit.
     await db.refresh(item, ['category', 'uom'])
     return item
 
@@ -285,9 +268,7 @@ async def delete_shopping_list_item(
     await db.flush()
 
 
-# tri-state filter — PENDING (default), PURCHASED, or ALL.
-# Replaces the old `purchased_only: bool` which conflated "no filter" with
-# "only pending" and made it impossible to fetch both at once.
+# Three states, because a boolean cannot tell "only pending" from "no filter".
 PURCHASED_FILTER_PENDING = 'pending'
 PURCHASED_FILTER_PURCHASED = 'purchased'
 PURCHASED_FILTER_ALL = 'all'
@@ -312,6 +293,5 @@ async def get_list_items_filtered(
         stmt = stmt.where(ShoppingListItem.is_purchased.is_(True))
     elif purchased_filter == PURCHASED_FILTER_PENDING:
         stmt = stmt.where(ShoppingListItem.is_purchased.is_(False))
-    # PURCHASED_FILTER_ALL: no extra where clause
     result = await db.execute(stmt.order_by(*ShoppingListItem.in_list_order()))
     return list(result.scalars().all())
