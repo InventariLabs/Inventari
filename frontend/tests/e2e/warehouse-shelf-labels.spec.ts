@@ -88,7 +88,8 @@ test.describe("Warehouse — shelf labels on the surface", () => {
     // it can land at any point of the sequence below. So the whole sequence is
     // retried from a settled page, not just the tap: open the menu when it is
     // closed, follow the link, and wait for the screen it leads to.
-    const more = page.getByRole("button", { name: "More" });
+    // By its whole name: the header has a "More actions" button on a phone.
+    const more = page.getByRole("button", { name: "More", exact: true });
     const heading = page.getByRole("heading", {
       name: "Codes and labels",
       level: 1,
