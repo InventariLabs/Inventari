@@ -68,40 +68,32 @@ file starts at 0.
 
 ### Changelog
 
-The history in [`CHANGELOG.md`](CHANGELOG.md) starts at `v0.11.0`, the first
-public release; its section describes what that release does, not what changed
-since the versions before it, which were never published. The git history
-records every change; the changelog does not repeat it. An entry is written only
-for:
+Git records every change; [`CHANGELOG.md`](CHANGELOG.md) does not. An entry is
+written only for:
 
-- a new module or a large new function;
+- a new module or large new function;
 - a large change in how something works;
 - a fix of an error that damaged data or blocked work;
-- anything a person must do or know when updating: a breaking change, a
-  deprecation, a step to take, a security fix.
+- anything a person must do or know when updating.
 
-Everything else gets no entry: small fixes, wording, layout, new exports for
-modules, refactors, tests and CI, and any fix to something not yet released. The
-author writes the entry under `## Unreleased`, in the same branch that makes the
-change, and the reviewer checks that it qualifies.
+Nothing else: no small fix, wording or layout, no fix to anything unreleased.
+The author writes it under `## Unreleased` in the same branch.
 
 - Say in plain words what the reader gets, not how it works inside.
-- Group it under *Added*, *Changed* or *Fixed*. What a person must do or know
-  when updating goes once, under *Upgrading from <the last release>*.
-- A breaking contract change (a module-facing API, a manifest field, a
-  configuration variable, a stored format) is always there, marked **Breaking**,
-  and says what the affected party must do.
-- A module marked `"not_released": true` has one entry, in a *Not yet released*
-  group under `## Unreleased`; a release cut leaves it there
-  (`MODULES_GUIDE.md`).
+- An update note says first whom it concerns, then what to do. In *Upgrading
+  from <version>*, standard installations come first; changed Docker
+  configurations, API clients and modules get headings of their own.
+- A breaking contract change (module API, manifest field, configuration
+  variable, stored format) is always there, marked **Breaking**.
+- A module marked `"not_released": true` has one entry, under *Not yet released*
+  in `## Unreleased`; a release cut leaves it there (`MODULES_GUIDE.md`).
 - A branch that ships something the README's *What's next* names removes it
   from that paragraph in the same change.
-- When a release is cut, one sentence names the smaller fixes by area,
-  `## Unreleased` becomes `## v<version> - <date>` and
-  `backend/pyproject.toml`, `frontend/package.json`, `backend/uv.lock`,
-  `frontend/package-lock.json`, `docs/api/openapi.json` and the README's
-  release section carry the same number. `make release-db-snapshot`, run on
-  the release commit before the tag, adds the release's database to the upgrade test (CONTRIBUTING.md,
+- At a release cut, one sentence names the smaller fixes by area, `## Unreleased`
+  becomes `## v<version> - <date>`, and `backend/pyproject.toml`,
+  `frontend/package.json`, `backend/uv.lock`, `frontend/package-lock.json`,
+  `docs/api/openapi.json` and the README's release section carry the same number.
+  Run `make release-db-snapshot` on that commit before the tag (CONTRIBUTING.md,
   *Upgrading from a released database*).
 - At a release the README and every document it links to are read against the
   release's CHANGELOG section. The README's release section and *What's next*

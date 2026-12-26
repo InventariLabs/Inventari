@@ -58,22 +58,34 @@ under each release's tag:
 
 ### Upgrading from 0.15.0
 
-- The CSV files meant for a spreadsheet use semicolons and a decimal comma where
-  the language writes one, such as German or Polish. A script that reads one
-  sends `Accept-Language: en` to keep the former layout. The invoice record's CSV
-  is the same in every language.
-- The printed order confirmation carries the customer's Order link as a QR code.
-  Whoever holds the paper can order in the customer's name.
-- The customer's page behind an Order link says **Paid** once an order is paid in
-  full, and no longer shows the amount owed or the day it is due.
-- `POST /sales/orders` with `"delivery_address": null` saves the order without an
-  address. Leave the key out to take the customer's address.
-- A stock movement written by an import carries `reference_type` `import`, with
-  `reason` `correction` where it overwrote a quantity.
-- `manage.py user create-admin` without `--lang` leaves the language to the
-  browser that first signs in while `DEFAULT_LANGUAGE` is `en`; until then
-  `preferred_language` is `null` in the API. `--lang en` keeps English.
-- For module authors: a control that appears on hover is hidden with
+**Every installation**
+
+- If you use Order link: the printed order confirmation now carries the
+  customer's link as a QR code. Whoever holds the paper can order in the
+  customer's name, so give it to nobody else.
+- If you use Order link: the customer's page says **Paid** once an order is paid
+  in full, and no longer shows the amount owed or the day it is due. There is
+  nothing to do.
+- If you create administrators with `manage.py user create-admin` and want
+  English: add `--lang en`. Without `--lang`, while `DEFAULT_LANGUAGE` is `en`,
+  the browser that first signs in now decides the language, and
+  `preferred_language` is `null` in the API until then.
+
+**If you use the REST API or scripts of your own**
+
+- A script that reads a CSV export meant for a spreadsheet sends
+  `Accept-Language: en` to keep the former layout. Such files now use semicolons
+  and a decimal comma where the language writes one, such as German or Polish.
+  The invoice record's CSV is the same in every language.
+- A client of `POST /sales/orders` that wants the customer's address leaves
+  `delivery_address` out: `"delivery_address": null` now saves the order without
+  an address.
+- A client that reads stock movements finds `reference_type` `import` on one
+  written by an import, with `reason` `correction` where it overwrote a quantity.
+
+**Module authors, and instances that run a community module**
+
+- A module with a control that appears on hover hides it with
   `hoverable:md:opacity-0` instead of `md:opacity-0`, or a tablet never shows it.
 
 ## v0.15.0 - 2026-12-24
@@ -123,75 +135,79 @@ phone screens, translations and the audit log.
 
 ### Upgrading from 0.14.0
 
-Update as DEPLOYMENT.md's *Updating* says, or with `install.sh ... update` on
-an installation that runs the published images. Seven changes break a client, a
-module or a script, and each says what the affected party must do:
+Update as DEPLOYMENT.md's *Updating* says, or with `install.sh ... update` on an
+installation that runs the published images. A note marked **Breaking** changes
+something that a client, a module or a script relies on.
 
-**Module authors, and instances that run a community module**
+**Every installation**
 
-- **Errors from the core.** A module that catches `NotFoundException`,
-  `ConflictException`, `ValidationException` or `HTTPException` around a
-  `core_api` call catches `EntityNotFoundError` or `ServiceRejectionError`
-  instead, and `LimitReachedError` for a spent AI budget. A plain
-  `ValueError('…')` no longer shows its text to the user: raise
-  `ServiceRejectionError`, `ConflictRejectionError` or a `ValueError` subclass
-  of the module's own. All of these come from `app.core.module_sdk`.
-
-**The REST API and its clients**
-
-- **Write-offs.** A client or a module that creates a write-off sends
-  `source_location_id`; it is now required.
-- **The document register.** `GET /warehouse/register`, `/register/summary` and
-  `/register/rows` without a `status` now include confirmed, cancelled and
-  other unfinished documents. Send `status=COMPLETED` for the previous answer.
-  `status=PENDING_APPROVAL` now returns the documents waiting for approval
-  instead of being ignored.
-- **Moves in the audit log.** `GET /audit-log` states each side of a move as
-  `storage_location_id` and `storage_location_name` where it had `location`.
-  Entries already written keep `location`, so a script reads both.
-- **The product import.** `POST /items/import` without `on_label_match` now
-  overwrites the records it matches; send `add` to keep adding new ones.
-- **Item webhooks.** Quantities are strings with three decimal places, and
-  `data.item` and `data.changes` no longer carry `organization_id`,
-  `deleted_by` or `uom_id`. Read quantities as decimal strings and take the
-  organization from the `organization_id` of the envelope.
-- **Refusals.** A name, barcode, SKU or serial number that is already taken
-  answers 409 where some routes answered 400, and so do deleting a location
-  that still has items and a write refused by a closed inventory period, whose
-  `code` is now always `PERIOD_CLOSED`. A client that branched on 400 for these
-  accepts 409. `POST /warehouse/product-search/quick-create` answers 400 rather
-  than 409 to a refusal that is not a conflict.
-
-Not marked **Breaking**, but worth a look before you update:
-
-- **Order link opens addresses to the internet** once an organization switches
-  it on: the page at `/public/order` and the calls under
-  `/public/order-link/`. Read DEPLOYMENT.md's *The order link* first. Sales and
-  Order link are switched off until an organization switches them on.
-- The names `sales` and `order_link` now belong to modules this release ships;
-  rename a community module of either name before you update.
-- Valkey moves from 9.1.3 to 9.1.5 and loads its data in place. Stay on the 9.1
-  line: 9.2 writes data that 9.1 cannot read.
-- The backend's `command` in `docker-compose.prod.yml` now runs gunicorn
-  through `/bin/sh -c "exec …"`. An override file that replaces the command
-  keeps the `exec`, so that Docker's stop signal reaches gunicorn.
 - The update applies **20 database migrations**. The backend runs them when it
   starts, and `db upgrade` shows the result.
-- A script that reads a CSV export of documents gets the type and status in
+- If you are going to switch on Order link: read DEPLOYMENT.md's *The order link*
+  first, because it opens the page at `/public/order` and the calls under
+  `/public/order-link/` to the internet. Sales and Order link are switched off
+  until an organization switches them on.
+- If you saved 0 as the over-receipt ceiling of the warehouse configuration to
+  mean no limit: there is nothing to do, the update turns it into an empty field,
+  which means the same. From now on 0 means no surplus at all.
+
+**If you changed the Docker configuration**
+
+- If you set the Valkey image yourself: use a 9.1 version, not 9.2, which writes
+  data that 9.1 cannot read. The release moves its own Valkey from 9.1.3 to
+  9.1.5, and it loads the existing data in place.
+- If your own Compose file replaces the backend's `command`: start gunicorn
+  through `/bin/sh -c "exec …"`, as `docker-compose.prod.yml` now does. Without
+  `exec`, Docker's stop signal does not reach gunicorn.
+
+**If you use the REST API or scripts of your own**
+
+- **Breaking.** A client or a module that creates a write-off sends
+  `source_location_id`; it is now required.
+- **Breaking.** A client of `GET /warehouse/register`, `/register/summary` or
+  `/register/rows` that wants the previous answer sends `status=COMPLETED`.
+  Without a `status` they now include confirmed, cancelled and other unfinished
+  documents, and `status=PENDING_APPROVAL` returns the documents waiting for
+  approval instead of being ignored.
+- **Breaking.** A script that reads moves from `GET /audit-log` reads both
+  shapes: each side of a move is now `storage_location_id` and
+  `storage_location_name` where it was `location`, and entries already written
+  keep `location`.
+- **Breaking.** A client of `POST /items/import` that means to add new records
+  sends `on_label_match` `add`: without `on_label_match` the import now
+  overwrites the records it matches.
+- **Breaking.** A receiver of item webhooks reads quantities as decimal strings
+  with three decimal places, and takes the organization from the
+  `organization_id` of the envelope: `data.item` and `data.changes` no longer
+  carry `organization_id`, `deleted_by` or `uom_id`.
+- **Breaking.** A client that branches on 400 for a name, barcode, SKU or serial
+  number already taken, for deleting a location that still has items or for a
+  write refused by a closed inventory period accepts 409; the `code` of the last
+  is now always `PERIOD_CLOSED`. `POST /warehouse/product-search/quick-create`
+  answers 400 rather than 409 to a refusal that is not a conflict.
+- A script that reads a CSV export of documents now gets the type and status in
   words, in your language, where it got codes. The movement export gains the
   `API key` and `Note` columns.
-- The over-receipt ceiling of the warehouse configuration reads 0 as no surplus
-  at all. A 0 saved before the update, which meant no limit, is carried over as
-  an empty field, which means the same.
-- A picking completed with nothing taken from stock answers `cancelled` instead of
-  `completed`, for an integration that reads the result.
+- An integration that reads the result of a picking gets `cancelled` instead of
+  `completed` for one completed with nothing taken from stock.
 - A client that posts a receipt whose batch is known under another expiry date is
   refused with `LOT_EXPIRY_CONFLICT`. It sends the call again with the chosen
   `expiry_date` and the other as `rejected_expiry_date`.
-- The equipment attestation endpoints moved to
-  `/public/equipment/attestation/...`. Links already sent keep opening; a
-  script that called the endpoints uses the new address.
-- A module's build and checks are stricter: `ScanCameraPanel` no longer takes
+- A script that calls the equipment attestation endpoints uses their new address,
+  `/public/equipment/attestation/...`. Links already sent keep opening.
+
+**Module authors, and instances that run a community module**
+
+- An instance with a community module named `sales` or `order_link` renames it
+  before the update: the release ships modules of those names.
+- **Breaking.** A module that catches `NotFoundException`, `ConflictException`,
+  `ValidationException` or `HTTPException` around a `core_api` call catches
+  `EntityNotFoundError` or `ServiceRejectionError` instead, and
+  `LimitReachedError` for a spent AI budget. A plain `ValueError('…')` no longer
+  shows its text to the user: raise `ServiceRejectionError`,
+  `ConflictRejectionError` or a `ValueError` subclass of the module's own. All of
+  these come from `app.core.module_sdk`.
+- A module is built and checked more strictly: `ScanCameraPanel` no longer takes
   `pinned`, `arch lint` refuses a stock record's quantity assigned directly,
   ESLint refuses an import that climbs three or more levels, and a translation
   with only some of its language's plural forms is refused.
@@ -253,114 +269,119 @@ equipment, permissions, phone screens and translations.
 
 ### Upgrading from 0.13.0
 
-Update as DEPLOYMENT.md's *Updating* says, or with the new
-`install.sh ... update` on an installation that runs the published images.
-Sixteen changes break a client, a module or a script, and each says what the
-affected party must do:
+Update as DEPLOYMENT.md's *Updating* says, or with the new `install.sh ...
+update` on an installation that runs the published images. A note marked
+**Breaking** changes something that a client, a module or a script relies on.
 
-**Module authors, and instances that run a community module**
+**Every installation**
 
-- **A community module named `rentals`.** The name now belongs to the Rentals
-  module this release ships; rename yours before you update.
-- **i18next 27 and react-i18next 18.** A module frontend that calls the
-  resource store names the language and the namespace apart
-  (`addResourceBundle("en", "my_module", …)`; the dotted `"en.my_module"`
-  throws), and `Trans` always decodes HTML entities.
-- **Translation overrides.** A module's overrides take effect only in the
-  namespace named after the module. A module that renames core wording lists
-  each such key in the new `adoptedI18nKeys` field (MODULES_GUIDE.md); the
-  development console names an ignored key.
-- **The cost of a production batch.** `maker_api.compute_total_cost_async`
-  answers the whole batch cost — ingredients, fixed costs and labour. A module
-  that wants the ingredients alone reads `ingredients_cost` from
-  `maker_api.get_breakdown_async`.
-- **Line prices.** A module that writes stock-document or purchase-order lines
-  passes a unit price from 0 to 99,999,999.99, or none (see *The REST API*).
+- If root's crontab runs the daily log export: change its line to
+  `cd /opt/inventari && ./scripts/export-logs.sh`. The script now reads
+  `AGE_RECIPIENT` and `LOG_RETENTION_DAYS` from `.env` by itself, and the line
+  documented before sourced `.env`, which runs the second word of an unquoted
+  value such as `OPERATOR_NAME=Jane Doe` as a command, as root.
+- If you run the published images: you need Docker Compose 2.24.4 or newer
+  (`docker compose version` shows yours). `make deploy` then pulls and recreates.
+  An installation that builds from source and names its files in `COMPOSE_FILE`
+  is rebuilt as before.
+- The upgrade restarts the database once, because its command gains
+  `plan_cache_mode`. There is nothing to do by hand.
+- If you want a `/.well-known/security.txt`: put the file in `security-txt/`,
+  otherwise the address answers 404. `/robots.txt` now disallows every crawler,
+  and a request for another stack's or a backup's file (`/wp-admin`,
+  `/config.php`, anything under `/vendor/`) gets a plain 404.
+- If you run a reverse proxy of your own: it now sees `private` on stored
+  pictures and files, and `immutable` on a cover whose name carries a digest.
+- If you want to rent out equipment: switch the Rentals module on under the
+  organization's modules. It is off until you do, and needs the equipment
+  register.
+- If you kept shelf lives in Production: they move onto each product's card when
+  the module upgrades (on a shared catalogue product only where every
+  organization named the same number), and the module's own field on the product
+  sheet is gone.
+- If you read the statistics or the statement of the stock's value: deleting a
+  record with the reason **Consumed** counts as use, and **Expired** or
+  **Damaged** as waste, deletions already made included, so past figures can
+  rise.
+- Everybody who takes or reorders stock: an opened pack is taken before a sealed
+  one, a reorder alert nets what open purchase orders and unfinished runs will
+  still bring, so *Create draft POs* orders only the rest, and swiping a product
+  card away asks **Consumed** or **Thrown away** instead of deleting.
+- If you import spreadsheets: a day-first date such as "05.11.2026" is read as 5
+  November, a decimal comma and a currency symbol as numbers, and a date that
+  cannot be read is refused. The **Leave alone** and **Overwrite** modes of the
+  product import also find a product by its SKU or barcode.
+- Everybody who works with shopping lists or print jobs: a completed shopping
+  list refuses writes from a stale tab, and a print job is listed to a module
+  reader only when its labels are assigned to that module's records.
 
-**The REST API and its clients**
+**If you use the REST API or scripts of your own**
 
-- **Finishing a run with portions.** `POST /maker/production/orders/{id}/finish`
-  without `actual_qty` closes a run with portions at what the portions add up
-  to, not at the plan; send `actual_qty` to close at another quantity.
-- **The shelf-life routes.** `GET` and `PUT
-  /maker/production/shelf-lives/{template_id}` are gone: read and write
+- **Breaking.** A client of `POST /maker/production/orders/{id}/finish` that
+  wants a run with portions closed at another quantity than the portions add up
+  to sends `actual_qty`; without it the run no longer closes at the plan.
+- **Breaking.** A client of `GET` or `PUT
+  /maker/production/shelf-lives/{template_id}`, which are gone, reads and writes
   `shelf_life_days` on the product, in the item payload of `POST /items` and
   `PUT /items/{id}`, or on `POST /items/product-templates`. The Grocy import's
   report names `days_after_thawing` where it named `default_best_before_days`.
-- **The product import.** `POST /items/import` with a mapping that names no
-  quantity column adds products without stock; send `count_as_one=true` to keep
-  a record per row. A "/" in a location cell reads as a path unless
+- **Breaking.** A client of `POST /items/import` whose mapping names no quantity
+  column sends `count_as_one=true` to keep a record per row; without it products
+  are added without stock. A "/" in a location cell reads as a path unless
   `location_slash=name` is sent.
-- **Large exports.** Past 5,000 records `GET /items/export/xlsx` answers `202`
-  with a job: read it at `GET /items/export/jobs/{id}` until its `status` is
-  `done`, then fetch the workbook from `GET /items/export/jobs/{id}/file`.
-- **A run's steps.** `steps[].minutes` on a production run is a decimal string;
-  read it as a decimal rather than a number.
-- **The document register by location.** In `GET /warehouse/register/summary`
-  a group's `key` is the location's id; pass that `key`, not a name, as
-  `group_key` to `GET /warehouse/register/rows`.
-- **The equipment import.** Creating missing locations and categories is on
-  unless sent as `false` and takes the `locations:write` and
-  `categories:write` permissions; an account or key without one sends
-  `create_missing_locations=false` or `create_missing_categories=false`.
-- **Ranges.** A unit weight or volume outside 0 to 99,999,999, a purchase price
-  outside 0 to below 100,000,000 and a document or order line's unit price
-  outside 0 to 99,999,999.99 are refused with a validation error; send one in
-  range, or none.
-- **Asset attachments.** A refused attachment answers 415 `FILE_TYPE_NOT_ALLOWED`,
-  413 `FILE_TOO_LARGE` or 400 `FILE_SIGNATURE_MISMATCH` instead of 400
-  `VALIDATION_ERROR`.
-- **Batch traces.** An account or an API key that traces a finished batch needs
-  `partners:read`; give it that permission.
-
-Not marked **Breaking**, but worth a look before you update:
-
-- The daily log export reads `AGE_RECIPIENT` and `LOG_RETENTION_DAYS` from
-  `.env` by itself: change root's crontab line to
-  `cd /opt/inventari && ./scripts/export-logs.sh`. The line documented before
-  sourced `.env`, which runs the second word of an unquoted value such as
-  `OPERATOR_NAME=Jane Doe` as a command, as root.
-- The upgrade restarts the database once, because its command gains
-  `plan_cache_mode`; there is nothing to do by hand.
-- On the published images, `make deploy` pulls and recreates; an installation
-  that builds from source and names its files in `COMPOSE_FILE` is rebuilt as
-  before. The images need Docker Compose 2.24.4 or newer, and `module install`
-  and `module upgrade` refuse on them: a community module still needs the
-  build from source.
-- The instance answers `/robots.txt` with a file that disallows every crawler,
-  `/.well-known/security.txt` with 404 until you put a file in `security-txt/`,
-  and a request for another stack's or a backup's file (`/wp-admin`,
-  `/config.php`, anything under `/vendor/`) with a plain 404. A module page
-  cannot live at those addresses (MODULES_GUIDE.md).
-- A reverse proxy in front of the instance now sees `private` on stored pictures
-  and files, and `immutable` on a cover whose name carries a digest.
-- The Rentals module is switched off on its own and needs the equipment
-  register; switch it on under the organization's modules.
-- The shelf life the production module kept on its own is moved onto each
-  product's card when the module upgrades (on a shared catalogue product only
-  where every organization named the same number), and the module's own field
-  on the product sheet is gone.
-- Deleting a record with the reason **Consumed** counts as use, and **Expired**
-  or **Damaged** as waste, in the statistics and the statement of the stock's
-  value, deletions already made included, so past figures can rise.
-- An opened pack is taken before a sealed one wherever stock is drawn, and a
-  reorder alert nets what open purchase orders and unfinished runs will still
-  bring, so *Create draft POs* orders only the rest. Swiping a product card
-  away asks **Consumed** or **Thrown away** instead of deleting.
-- Spreadsheet imports read a day-first date such as "05.11.2026" as 5 November,
-  a decimal comma and a currency symbol as numbers, and refuse a date they
-  cannot read; the **Leave alone** and **Overwrite** modes of the product
-  import also find a product by its SKU or barcode.
-- A price keeps six decimal places: the API answers a product's
+- **Breaking.** A script that exports more than 5,000 records from
+  `GET /items/export/xlsx` handles the `202` answer with a job: read it at
+  `GET /items/export/jobs/{id}` until its `status` is `done`, then fetch the
+  workbook from `GET /items/export/jobs/{id}/file`.
+- **Breaking.** A client that reads `steps[].minutes` on a production run reads a
+  decimal string rather than a number.
+- **Breaking.** A client that groups the document register by location passes a
+  group's `key` from `GET /warehouse/register/summary`, now the location's id and
+  not its name, as `group_key` to `GET /warehouse/register/rows`.
+- **Breaking.** A client of the equipment import whose account or key lacks
+  `locations:write` or `categories:write` sends `create_missing_locations=false`
+  or `create_missing_categories=false`: creating them is now on unless sent as
+  `false`.
+- **Breaking.** A client that sends a unit weight or volume, a purchase price or
+  a line's unit price sends one in range, or none: from 0 to 99,999,999, from 0
+  to below 100,000,000 and from 0 to 99,999,999.99. Others are refused with a
+  validation error.
+- **Breaking.** A client that reads the refusal of an asset attachment handles
+  415 `FILE_TYPE_NOT_ALLOWED`, 413 `FILE_TOO_LARGE` and 400
+  `FILE_SIGNATURE_MISMATCH` instead of 400 `VALIDATION_ERROR`.
+- **Breaking.** An account or an API key that traces a finished batch needs
+  `partners:read`: give it that permission.
+- A client that reads prices now gets six decimal places: a product's
   `purchase_price` as `"0.125000"` and a recipe ingredient's `price` with four,
   the same number as before for every price already stored.
-- `POST /maker/recipes` takes the recipe's `lines` with it and writes both or
-  neither; a recipe that can be weighed and is left without `batch_yield_qty`
-  makes what its batch weighs, less any `expected_loss_pct`.
-- Permissions hold where only half of them did: a completed shopping list
-  refuses writes from a stale tab, a permission withheld from API keys after a
-  key was issued stops working for that key, and a print job is listed to a
-  module reader only when its labels are assigned to that module's records.
+- A client of `POST /maker/recipes` sends the recipe's `lines` with it, and both
+  are written or neither. A recipe that can be weighed and is left without
+  `batch_yield_qty` makes what its batch weighs, less any `expected_loss_pct`.
+- A permission withheld from API keys after a key was issued now stops working
+  for that key: check what your scripts still need.
+
+**Module authors, and instances that run a community module**
+
+- **Breaking.** An instance with a community module named `rentals` renames it
+  before the update: the name now belongs to the Rentals module of this release.
+- An instance that runs a community module builds from source: `module install`
+  and `module upgrade` refuse on the published images.
+- A module with a page at `/robots.txt`, `/.well-known/security.txt` or one of
+  the addresses that now answer 404 moves it (MODULES_GUIDE.md).
+- **Breaking.** A module frontend that calls the i18next resource store names the
+  language and the namespace apart (`addResourceBundle("en", "my_module", …)`;
+  the dotted `"en.my_module"` throws): the interface runs on i18next 27 and
+  react-i18next 18, where `Trans` also always decodes HTML entities.
+- **Breaking.** A module that renames core wording lists each such key in the new
+  `adoptedI18nKeys` field (MODULES_GUIDE.md): its translation overrides now take
+  effect only in the namespace named after the module. The development console
+  names an ignored key.
+- **Breaking.** A module that wants the ingredients' cost alone reads
+  `ingredients_cost` from `maker_api.get_breakdown_async`:
+  `maker_api.compute_total_cost_async` now answers the whole batch cost —
+  ingredients, fixed costs and labour.
+- **Breaking.** A module that writes stock-document or purchase-order lines
+  passes a unit price from 0 to 99,999,999.99, or none.
 
 ## v0.13.0 - 2026-11-23
 
@@ -403,49 +424,78 @@ corrections, equipment, read-only accounts and the audit log.
 
 ### Upgrading from 0.12.0
 
-Update as DEPLOYMENT.md's *Updating* says. Six changes break an
-installation, a client, a module or a script, and each says what the
-affected party must do:
+Update as DEPLOYMENT.md's *Updating* says. A note marked **Breaking** changes
+something that an installation, a client, a module or a script relies on.
 
-**Instance administrators**
+**Every installation**
 
-- **The offsite copy's destination.** `BACKUP_RCLONE_REMOTE` names the parent
-  of the offsite copy, not the directory the backups land in: the service
-  appends `backups/`, and the server logs go to `logs/` beside it. An
-  installation that has the copy on and sets
-  `<remote>:<bucket>/<path>/backups` sets `<remote>:<bucket>/<path>`, which
-  writes to the same place; one whose backups sit directly at
-  `<remote>:<bucket>/<path>` sets `<remote>:<bucket>`. Until it does, the next
+- **Breaking.** If the offsite backup copy is on: `BACKUP_RCLONE_REMOTE` now
+  names the parent of the copy, not the directory the backups land in; the
+  service appends `backups/`, and the server logs go to `logs/` beside it.
+  Change `<remote>:<bucket>/<path>/backups` to `<remote>:<bucket>/<path>`, which
+  writes to the same place; if your backups sit directly at
+  `<remote>:<bucket>/<path>`, set `<remote>:<bucket>`. Until you do, the next
   sync writes to a new `backups/` below the old value and leaves the files
   already there unsynced — nothing is deleted. DEPLOYMENT.md, *Upgrading with
   the copy already on*, has the steps.
+- Every production installation: the containers now write to the host's journal
+  instead of Docker's per-container log, which a recreate deleted. Make the
+  journal persistent and give it a retention and a size cap as DEPLOYMENT.md,
+  *Keeping the server's logs*, says (a journal kept only in memory is gone on a
+  reboot), set `LOG_RETENTION_DAYS` in `.env` to the same period, which the
+  privacy page states, and put `scripts/export-logs.sh` in root's cron for the
+  daily encrypted copy.
+- If you keep old mail or notifications longer: set
+  `EVENT_OUTBOX_RETENTION_DAYS`, `EMAIL_JOB_RETENTION_DAYS`,
+  `NOTIFICATION_READ_RETENTION_DAYS` or `NOTIFICATION_UNREAD_RETENTION_DAYS` in
+  `.env` before you update. Once a day the backend now deletes outbox events
+  published more than 7 days ago, sent and failed mail queued more than 120 days
+  ago, read notifications older than 90 days and unread ones older than a year;
+  the first run works through the backlog in batches.
+- If you have a long AI history: the migration step takes longer, because it
+  rewrites `ai_usage_logs` as exact numbers and blocks that table while it does.
+  A stored cost that was not a usable number becomes unknown.
+- If you use Production: an ingredient that has a BOM of its own is taken from
+  its own stock first, on BOM lines saved before the upgrade too. Mark a line
+  **Always make fresh** to keep making it every time.
+- If you use Production: a BOM line whose unit cannot be read in the ingredient's
+  stock unit, such as 300 g of a product kept in pieces, is refused when it is
+  saved, and a run refuses one stored earlier. Set a unit on the lines the
+  Composition tab marks as a mismatch.
+- If you use shopping lists: reactivate a completed or archived one before adding
+  to it from a recipe or a meal plan.
+- If you upload pictures of more than 60 million pixels: they are now refused as
+  unreadable, as a cover and by Vision AI.
+- If you made print layouts of your own: one whose template code does not parse
+  or render is refused when saved, and one stored earlier prints with the
+  built-in layout until you correct or reset it.
+- If you want to delete a location that equipment is or ever was checked out to:
+  archive it instead.
 
-**The REST API and its clients**
+**If you use the REST API or scripts of your own**
 
-- **Cook a batch for stock.** `POST /maker/recipes/from-recipe` without
-  `batch_yield_qty`, for an output kept in a weight or volume unit, answers
-  `400 BRIDGE_YIELD_REQUIRED` instead of storing the recipe's servings as the
-  yield (12 servings became a 12 kg yield). A client sends the amount one
-  batch makes; a product counted in pieces still takes the servings. An
-  ingredient line whose unit the ingredient's stock cannot be read in is
-  refused with `400 BOM_LINE_UNIT_NOT_CONVERTIBLE`.
-- **Process steps.** A production formula's `process_steps` are objects,
-  `{text, minutes}`, not bare sentences. A reader of `GET /maker/recipes/{id}`
-  or of the catalogue reads `step.text`; a writer may still send plain
-  strings, which are stored as steps with no duration. Steps stored by 0.12.0
-  are rewritten by the module's upgrade, so nothing is entered again.
-- **The cost breakdown.** `GET /api/v1/maker/breakdown/{template_id}` answers
-  the whole batch cost — ingredients, fixed costs and labour — in
-  `total_cost`, and `maker_api.compute_unit_cost_async` the whole cost per
-  unit; both answered the ingredients alone. A client or a module that wanted
-  the ingredients' part reads the new `ingredients_cost`, and each entry's
-  `percentage_of_total` is now a share of the whole.
-- **The ingredient defaults seed.** `POST /api/v1/recipes/ingredient-defaults/seed`
-  is gone: it seeded the defaults of every organization on the installation,
-  and any member of one organization could call it. A script that called it
-  stops calling it; the recipes module does the same work once at start-up.
-- **Six routes no screen called**, each superseded by one that stays. A script
-  that used one switches to its replacement:
+- **Breaking.** A client of `POST /maker/recipes/from-recipe` whose output is
+  kept in a weight or volume unit sends `batch_yield_qty`, the amount one batch
+  makes; without it the answer is `400 BRIDGE_YIELD_REQUIRED`, where the
+  recipe's servings were stored as the yield (12 servings became a 12 kg yield).
+  A product counted in pieces still takes the servings. An ingredient line whose
+  unit the ingredient's stock cannot be read in is refused with
+  `400 BOM_LINE_UNIT_NOT_CONVERTIBLE`.
+- **Breaking.** A reader of `GET /maker/recipes/{id}` or of the catalogue reads
+  `step.text`: a production formula's `process_steps` are now objects,
+  `{text, minutes}`. A writer may still send plain strings, stored as steps with
+  no duration, and steps stored by 0.12.0 are rewritten by the module's upgrade.
+- **Breaking.** A client or a module that wants the ingredients' part of a cost
+  reads the new `ingredients_cost`: `GET /api/v1/maker/breakdown/{template_id}`
+  in `total_cost`, and `maker_api.compute_unit_cost_async` per unit, now answer
+  the whole cost — ingredients, fixed costs and labour. Each entry's
+  `percentage_of_total` is a share of the whole.
+- **Breaking.** A script that calls
+  `POST /api/v1/recipes/ingredient-defaults/seed` stops calling it: the route is
+  gone, and the recipes module does the same work once at start-up. It seeded the
+  defaults of every organization, and any member of one could call it.
+- **Breaking.** A script that uses one of six removed routes, which no screen
+  called, switches to its replacement:
   - `GET /api/v1/items/expiring` — use `GET /api/v1/items?expiring_days=N`.
   - `GET /api/v1/maker/bom/parents` — use `GET /api/v1/maker/bom/summary` or
     `GET /api/v1/maker/bom/template-ids`.
@@ -460,43 +510,6 @@ affected party must do:
     `PATCH /api/v1/organizations/my/members/{user_id}/role` with a `role_id`.
     That route also refuses a member changing their own role, which the removed
     one did not.
-
-Not marked **Breaking**, but worth a look before you update:
-
-- The production stack's containers write to the host's journal instead of
-  Docker's per-container log, which a recreate deleted. Make the journal
-  persistent and give it a retention and a size cap as DEPLOYMENT.md,
-  *Keeping the server's logs*, says — a journal kept only in memory is gone
-  on a reboot — set `LOG_RETENTION_DAYS` in `.env` to the same period, which
-  the privacy page states, and put `scripts/export-logs.sh` in root's cron for
-  the daily encrypted copy.
-- Once a day the backend deletes finished rows: outbox events published more
-  than 7 days ago, sent and failed mail queued more than 120 days ago, read
-  notifications older than 90 days and unread ones older than a year. An
-  installation that keeps them longer sets `EVENT_OUTBOX_RETENTION_DAYS`,
-  `EMAIL_JOB_RETENTION_DAYS`, `NOTIFICATION_READ_RETENTION_DAYS` or
-  `NOTIFICATION_UNREAD_RETENTION_DAYS` in `.env` before it updates. The first
-  run on an older instance works through the backlog in batches.
-- The upgrade rewrites `ai_usage_logs` as exact numbers and blocks that table
-  while it does, so the migration step takes longer on an installation with a
-  long AI history. A stored cost that was not a usable number becomes
-  unknown.
-- An ingredient that has a BOM of its own is taken from its own stock first,
-  on BOM lines saved before the upgrade too. Mark a line **Always make fresh**
-  to keep making it every time.
-- A BOM line whose unit cannot be read in the ingredient's stock unit — 300 g
-  of a product kept in pieces — is refused when it is saved, and a production
-  run refuses one stored earlier. The Composition tab marks such a line as a
-  unit mismatch until a unit is set.
-- A completed or archived shopping list is no longer written to: adding to it
-  from a recipe or a meal plan is refused until it is reactivated.
-- A picture of more than 60 million pixels is refused as unreadable, as an
-  item's or a recipe's cover and by Vision AI.
-- A print layout whose template code does not parse or render is refused when
-  it is saved; one stored earlier prints with the built-in layout until it is
-  corrected or reset.
-- A location that equipment is or ever was checked out to can no longer be
-  deleted; archive it instead.
 
 ## v0.12.0 - 2026-11-09
 
@@ -526,113 +539,89 @@ equipment, phone screens and wording.
 
 ### Upgrading from 0.11.0
 
-Update as DEPLOYMENT.md's *Updating* says; its migration step also renames
-locations that share a name under one parent: the newer one gets a number, such
-as "Cellar (2)". Fourteen changes break a client, a script or a module, and each
-says what the affected party must do:
+Update as DEPLOYMENT.md's *Updating* says. A note marked **Breaking** changes
+something that a client, a script or a module relies on.
 
-**The REST API and its clients**
+**Every installation**
 
-- **Authentication errors.** A request with no credential at all to an
-  authenticated route answers with the coded error object, `{"detail":
-  {"code": "NOT_AUTHENTICATED", "message": …, "lang": …}}`, in the reader's
-  language, not the bare English `{"detail": "Not authenticated"}`. A client
-  that reads an error body in the documented order (the object, then the list,
-  then the string) needs no change; one that compared the string reads `code`
-  instead. The status and the `WWW-Authenticate: Bearer` header are unchanged.
-- **Invitation refusals.** The refusal code `ORGANIZATION_INVITE_WRONG_EMAIL`
-  is no longer sent: an invitation that is used with another address, or is
-  expired, used, withdrawn or unknown, answers `ORGANIZATION_INVITE_INVALID`
-  with one sentence that says what to try. A client that branched on the old
-  code treats the two alike.
-- **Invitation codes need an address.** `POST /organizations/my/invitation-code`
-  requires `email`, the address the invitation is for, and answers 422 without
-  it. A script that issued bearer codes names the invitee instead. Codes
-  already issued without an address keep working until they expire.
-- **Product search hits.** The document product search returns `added_date`
-  (the day the record was added, a date and not a timestamp) instead of
-  `created_at` on a stock hit; a client that read `created_at` reads
-  `added_date`. A hit that totals several interchangeable records says
-  `merged: true`.
-- **Approval notes.** The approve, reject and request-approval routes of
-  documents and purchase orders read the note from the JSON body as
-  `{"notes": "..."}` and no longer read a `notes` query parameter. A client
-  that still sends one moves it to the body, or the note is not recorded.
-- **Notification socket.** `/api/v1/ws/notifications` takes the access token
-  as a subprotocol, not as a `token` query parameter: the client offers
-  `bearer` and then the token (`Sec-WebSocket-Protocol: bearer, <token>`) and
-  the socket answers with `bearer`. A client that still sends the token in
-  the address is refused with close code 4001.
-- **Recipe cost lines.** A production recipe's fixed cost line takes one of
-  `LABOR`, `PACKAGING`, `OVERHEAD` or `OTHER`; `POST
-  /maker/recipes/{id}/cost-lines` and its `PATCH` answer 422 for any other
-  `kind`. A client that sent another kind sends `OTHER` and puts what it is in
-  the label.
-- **Recipe picking quantities.** The recipe picking answers send
-  `quantity_consumed`, `item_remaining_quantity`,
-  `ingredient_remaining_quantity` (a scan) and `restored_quantity` (an undo)
-  as strings, as every other stock quantity in the API does. A client that
-  read them as numbers parses them as decimals. The
-  `recipe.picking_completed` event keeps numbers, as every event payload does.
-- **Shopping suggestions route removed.** `GET /api/v1/stats/shopping-suggestions`
-  answered with placeholder figures and no screen used it. A client reads
-  `GET /api/v1/shopping-lists/suggestions`, which computes them from the stock
-  and its history.
+- If you enabled the Open Food Facts database or the off-host backup copy with
+  `--profile` on your commands: add the profiles to `COMPOSE_PROFILES` in `.env`
+  before you update.
+- If two locations under one parent share a name: there is nothing to do, the
+  migration step gives the newer one a number, such as "Cellar (2)".
+- If you do not set `BACKEND_MEM_LIMIT` in `.env`: the backend's memory limit
+  becomes `2g`, up from `1536m`, so that its four workers fit the size
+  DEPLOYMENT.md gives a server. A value you set is kept.
+- If you attach old binary Word files (`.doc`): save them in another format,
+  because equipment attachments and product files now refuse them. Equipment
+  also takes `.zip`.
+
+**If you use the REST API, webhooks or scripts of your own**
+
+- **Breaking.** A client that compares the text of an unauthenticated request's
+  error reads `code` instead: the answer is now the coded error object,
+  `{"detail": {"code": "NOT_AUTHENTICATED", "message": …, "lang": …}}`, in the
+  reader's language, not `{"detail": "Not authenticated"}`. The status and the
+  `WWW-Authenticate: Bearer` header are unchanged.
+- **Breaking.** A client that branches on `ORGANIZATION_INVITE_WRONG_EMAIL`
+  treats it like `ORGANIZATION_INVITE_INVALID`, which now also answers an
+  invitation used with another address.
+- **Breaking.** A script that issues invitation codes with
+  `POST /organizations/my/invitation-code` sends `email`, the address the
+  invitation is for, or gets 422. Codes already issued without an address keep
+  working until they expire.
+- **Breaking.** A client of the document product search reads `added_date` (a
+  date, not a timestamp) instead of `created_at` on a stock hit. A hit that
+  totals several interchangeable records says `merged: true`.
+- **Breaking.** A client that approves, rejects or requests approval of a
+  document or purchase order sends the note in the JSON body as
+  `{"notes": "..."}`: the `notes` query parameter is no longer read, and the note
+  is not recorded.
+- **Breaking.** A client of `/api/v1/ws/notifications` offers the access token as
+  a subprotocol (`Sec-WebSocket-Protocol: bearer, <token>`), and the socket
+  answers with `bearer`; a `token` query parameter is refused with close code
+  4001.
+- **Breaking.** A client of `POST /maker/recipes/{id}/cost-lines` or its `PATCH`
+  sends `LABOR`, `PACKAGING`, `OVERHEAD` or `OTHER` as `kind`, or gets 422; one
+  that sent another kind sends `OTHER` and puts what it is in the label.
+- **Breaking.** A client of recipe picking parses `quantity_consumed`,
+  `item_remaining_quantity`, `ingredient_remaining_quantity` (a scan) and
+  `restored_quantity` (an undo) as decimal strings. The
+  `recipe.picking_completed` event keeps numbers.
+- **Breaking.** A client of `GET /api/v1/stats/shopping-suggestions`, which
+  answered with placeholder figures and is gone, reads
+  `GET /api/v1/shopping-lists/suggestions`.
+- A script that creates a key through `POST /api-keys` and reads
+  `/organizations/my/members` names `org:read`: a new key no longer starts with
+  that permission and would get 403.
+- A script that compares API key prefixes compares the start: a prefix is now
+  `inv_live_` and six characters, where it was eleven. Existing keys are
+  shortened on upgrade and keep working; audit entries already written keep the
+  longer prefix.
+- A client of `GET /items/archived` pages with `next_cursor` and `cursor`;
+  `offset` still answers and is deprecated.
+- A client that edits or creates a record with a unit weight for a product from
+  the shared catalogue is refused with `UNIT_WEIGHT_OF_SHARED_PRODUCT`; sending
+  the weight the product already records is not a change.
+- A webhook endpoint subscribed to `item.transferred`, `item.deactivated` or
+  `item.status_changed` shows them as withdrawn; nothing ever sent them.
 
 **Module authors**
 
-- **`CoreModelBase`.** A community module can no longer declare its tables on
-  `CoreModelBase` from the module SDK: `module install`, `module validate`
-  and module discovery refuse it, however the base is reached. A table
-  declared on it lands in Core's metadata, where Core's autogenerate proposes
-  it as a core migration. Declare the tables on `ModuleModelBase` and create
-  them in the module's own migrations (MODULES_GUIDE.md, "Database
-  Migrations").
-- **Validation rules.** The core forms a module can contribute validation
-  rules to are `item_create` and `item_edit`. `storage_create` and
-  `storage_edit` were accepted by the type but no location form ever ran a
-  rule; a module that declares one removes it.
-- **Launcher badge.** A module's `useStatusBadge` hands over `labelKey`, an
-  i18n key in full form, instead of `label`; the tile translates it with
-  `{ count }`, so a plural follows the number. A module that returned
-  `{ count, label: t("...") }` returns `{ count, labelKey: "<module>:..." }`.
-- **Manifest version.** A module manifest's `version` is three numbers and
-  nothing after them (`MAJOR.MINOR.PATCH`). `0.3.0-beta` and `1.0.0.5`
-  validated before and could not be compared by the upgrade check; such a
-  manifest is refused and its module numbers itself as three parts.
-- **Pick-order strategy names.** A pick-order strategy name belongs to the
-  module that registered it first. `warehouse_api.register_pick_order_strategy`
-  raises `ContractViolationError` for a name another module holds, where it
-  used to replace that module's strategy, the default walk included, in
-  silence. A module that reused a name registers its own.
-
-Not marked **Breaking**, but worth a look before you update:
-
-- A new API key no longer starts with the permission to read the
-  organization's details and member list. A script that creates a key through
-  `POST /api-keys` without naming a permission gets a key that answers 403 on
-  `/organizations/my/members`; name `org:read` to keep the old behaviour.
-- An API key's shown prefix is `inv_live_` and six characters, where it was
-  eleven, on the API keys page and in the audit log. Existing keys are
-  shortened on upgrade and keep working. Audit entries already written keep
-  the longer prefix, which still begins with the short one, so a script
-  comparing prefixes compares the start.
-- The backend's memory limit defaults to `2g` instead of `1536m`, so the four
-  workers it starts by default fit the size DEPLOYMENT.md gives one. An
-  installation that sets `BACKEND_MEM_LIMIT` in `.env` keeps its value.
-- An installation that enabled the Open Food Facts database or the off-host
-  backup copy with `--profile` on its commands adds the profiles to
-  `COMPOSE_PROFILES` in `.env` before its next update.
-- `GET /items/archived` answers `next_cursor` and takes `cursor`; `offset`
-  still answers and is deprecated.
-- An item edit or a new record that sends a unit weight for a product from the
-  shared catalogue is refused with `UNIT_WEIGHT_OF_SHARED_PRODUCT`; sending the
-  weight the product already records is not a change.
-- Equipment attachments and product files take one list of file types: the
-  old binary Word format (`.doc`) is refused by both, and Equipment takes
-  `.zip`.
-- Webhook endpoints subscribed to `item.transferred`, `item.deactivated` or
-  `item.status_changed` show them as withdrawn; nothing ever sent them.
+- **Breaking.** A community module declares its tables on `ModuleModelBase` and
+  creates them in its own migrations (MODULES_GUIDE.md, "Database Migrations"):
+  `module install`, `module validate` and discovery refuse one on
+  `CoreModelBase`.
+- **Breaking.** A module that declares `storage_create` or `storage_edit`
+  validation rules removes them; only `item_create` and `item_edit` exist.
+- **Breaking.** A module whose `useStatusBadge` returned
+  `{ count, label: t("...") }` returns `{ count, labelKey: "<module>:..." }`, a
+  full i18n key that the tile translates with `{ count }`.
+- **Breaking.** A module manifest's `version` is three numbers and nothing after
+  them (`MAJOR.MINOR.PATCH`); `0.3.0-beta` and `1.0.0.5` are refused.
+- **Breaking.** A module that reused a pick-order strategy name registers its
+  own: `warehouse_api.register_pick_order_strategy` raises
+  `ContractViolationError` for a name another module holds.
 
 ## v0.11.0 - 2026-11-02
 
