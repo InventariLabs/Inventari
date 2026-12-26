@@ -223,7 +223,6 @@ def _complete(prefix: str, structure: _Structure) -> str | None:
     ``None`` when balanced, or when it ends inside a string: the caller tries
     that case with the closing quote added.
     """
-
     if structure.ends_in_string or not structure.open_stack:
         return None
     return prefix + ''.join(_OPENERS[b] for b in reversed(structure.open_stack))

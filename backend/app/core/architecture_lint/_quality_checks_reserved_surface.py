@@ -1,10 +1,9 @@
 """The dead-code whitelist's reserved section, held to a date.
 
-Elsewhere in ``scripts/vulture_whitelist.py`` an entry's caller exists and grep
-proves it. The reserved section silences names with no caller yet (module
-extension surface), so each needs a trailing
-``owner=<who> expires=<YYYY-MM-DD> <reason>``. A passed date warns; it refuses
-no commit.
+Most whitelist entries name a caller the scanner cannot see, which a grep can
+check. The reserved section silences names with no caller yet (module extension
+surface), so each needs a trailing ``owner=<who> expires=<YYYY-MM-DD> <reason>``.
+A passed date warns; it refuses no commit.
 """
 
 from __future__ import annotations
@@ -68,8 +67,8 @@ def _check_reserved_surface(
             )
             continue
         if deadline < today:
-            # Recheck whether anything needs it; deleting the name lets vulture
-            # speak.
+            # Recheck whether anything needs it; deleting the name lets the
+            # dead-code scan speak.
             errors.append(
                 _expired(
                     rel,

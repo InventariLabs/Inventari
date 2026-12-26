@@ -92,7 +92,7 @@ def _init_signature(obj: type) -> list[dict[str, Any]]:
     """A class's constructor parameters, or nothing when Python cannot say.
 
     ``inspect.signature`` raises for an inherited C-level ``__init__``
-    (``ValueError`` subclasses such as ``PeriodClosedError``).
+    (``ValueError`` subclasses such as ``PeriodClosedError``): nothing to record.
     """
     try:
         return _signature_of(obj)

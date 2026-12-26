@@ -213,7 +213,7 @@ def _check_public_api_missing_org(
     public_api_dir: Path, baseline: set[str], modules_dir: Path | None = None
 ) -> list[str]:
     """Flag cross-module API methods that take ``db`` and an id but no
-    organization.
+    organization: isolation would rest on the caller passing its own org's id.
 
     Scans Core's ``public_api`` and, with *modules_dir*, the modules' ``*_api.py``.
     Not findings: an ``organization_id`` or ``org_id`` parameter; an

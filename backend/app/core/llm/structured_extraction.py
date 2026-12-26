@@ -118,7 +118,6 @@ def build_shape_prompt(schema: type[BaseModel]) -> str:
 
 def _render_field(spec: dict[str, Any]) -> str:
     """One field as "<type>  // <description>", both taken from the schema."""
-
     rendered = _render_type(spec)
     description = spec.get('description')
     return f'{rendered}  // {description}' if description else rendered

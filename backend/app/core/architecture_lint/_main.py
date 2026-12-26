@@ -1240,8 +1240,8 @@ def _run_checks() -> int:
     )
 
     # 24. Every mutating route and CoreAPI write method reaches log_action_async
-    # in its own module or Core; the baseline holds one reasoned entry per path
-    # that does not.
+    # in its own module or Core; each path that does not has a reasoned entry in
+    # the allowlist (by design) or the baseline (debt).
 
     audit_baseline, audit_baseline_errors = _load_audit_coverage_baseline()
     audit_errors, baselined['audit_coverage'] = _emit_baselined(

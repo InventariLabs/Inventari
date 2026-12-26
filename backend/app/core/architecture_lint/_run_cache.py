@@ -61,7 +61,7 @@ def shared_run() -> Iterator[None]:
         source: str, filename: str = '<unknown>', *args: Any, **kwargs: Any
     ) -> ast.Module:
         if args or kwargs:
-            # An outside caller (vulture's scan) with its own options.
+            # An outside caller (the dead-code scan) with its own options.
             foreign: ast.Module = parse(source, filename, *args, **kwargs)
             return foreign
         key = (filename, source)

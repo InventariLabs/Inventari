@@ -1,7 +1,8 @@
 """Core services never import the ``core_api`` facade.
 
 The facade is for modules; a service using it loops back
-(``services → core_api → services``) and hides which service calls which.
+(``services → core_api → services``) and hides which service calls which. Import
+the service directly, inside the function where an import cycle demands it.
 
 A place allowed to import it is keyed ``path::Class::function`` (``<module>`` at
 module level), never by line, in

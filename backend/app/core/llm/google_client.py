@@ -61,8 +61,9 @@ def _http_options(
 ) -> Any:
     """The SDK's ``http_options`` for a call that may take *seconds*.
 
-    Both HTTP clients are ours (module docstring). Returns ``Any`` because the
-    SDK's ``HttpOptionsDict`` omits the two client keys ``HttpOptions`` accepts.
+    The SDK counts in milliseconds. Both HTTP clients are ours (module
+    docstring). Returns ``Any`` because the SDK's ``HttpOptionsDict`` omits the
+    two client keys ``HttpOptions`` accepts.
     """
     return {
         'timeout': int(seconds * 1000),
