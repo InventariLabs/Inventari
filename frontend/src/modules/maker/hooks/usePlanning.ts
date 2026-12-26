@@ -24,6 +24,8 @@ export function useComingDemand() {
   return useQuery({
     queryKey: queryKeys.maker.comingDemand(),
     queryFn: planningApi.comingDemand,
+    // Other modules' screens change the answer: a standing order, its customer.
+    staleTime: 0,
   });
 }
 
