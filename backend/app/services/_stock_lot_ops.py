@@ -1,10 +1,7 @@
-"""StockLot operations: get-or-create / list / quarantine / release.
+"""StockLot operations: get-or-create, list, detail, status and expiry.
 
-Extracted from ``stock_service.py`` — lot lifecycle operations. Kept
-separate from the stock writes (``_stock_quant_ops``) because lots have their
-own state machine (ACTIVE / QUARANTINED / HELD / RECALLED) and their
-lifecycle events drive what a draw may take (quarantined lots block
-consumption).
+A lot has its own states (see ``LotStatus``), which decide
+what a draw may take.
 """
 
 from __future__ import annotations
@@ -58,11 +55,9 @@ async def get_or_create_lot_async(
     if lot:
         return lot
 
-    # Two receipts posting one new batch at once both read nothing above; the
-    # insert settles it. A plain add made the second meet the unique key and
-    # answer 500. ON CONFLICT DO NOTHING waits for the other transaction and
-    # leaves its row alone, and the read after it returns whichever row
-    # stands — with the first writer's dates.
+    # Two receipts posting one new batch at once both read nothing above. ON
+    # CONFLICT DO NOTHING waits for the other transaction, and the read after it
+    # returns whichever row stands, with the first writer's dates.
     await db.execute(
         pg_insert(StockLot)
         .values(
@@ -98,10 +93,8 @@ async def list_lots_async(
 ) -> list[StockLot]:
     """Every batch of the organization, or of the products named; the whole list.
 
-    A caller that knows which batch it needs asks for that one instead —
-    ``get_lot_async`` or ``get_lot_by_name_async`` — and one that knows
-    several ids asks ``get_lots_by_ids_async``; this read grows with the
-    product's batch history and a hot path pays it per line.
+    It grows with batch history: a caller that knows which batches it needs uses
+    ``get_lot_async``, ``get_lot_by_name_async`` or ``get_lots_by_ids_async``.
     """
     stmt = select(StockLot).where(StockLot.organization_id == organization_id)
     if product_template_id:
@@ -137,10 +130,7 @@ async def get_lot_by_name_async(
 ) -> StockLot | None:
     """One batch of a product by the name its label carries.
 
-    The name is the one the (organization, product, name) key holds, so the
-    read is that index's one row rather than the product's batch history. A
-    name that differs only in case is no name it answers: the key does not
-    fold case either.
+    Matched exactly, case included, as the (organization, product, name) key is.
     """
     return cast(
         StockLot | None,
@@ -161,8 +151,7 @@ async def get_lots_by_ids_async(
 ) -> list[StockLot]:
     """The batches those ids name, read in one statement.
 
-    An id of another organization's answers nothing, as if it did not exist;
-    a caller with no ids reads nothing.
+    Another organization's ids are left out; no ids reads nothing.
     """
     if not lot_ids:
         return []
@@ -180,11 +169,9 @@ async def _locked_lot_async(
 ) -> StockLot | None:
     """The batch whose status is about to change, its row locked first.
 
-    The status read here is journalled as the one the change was made over,
-    so a concurrent hold or release is waited for and read, not reported as
-    if it had not happened. ``populate_existing`` because a locking select
-    otherwise hands back the instance already in the session without its
-    columns read again.
+    So a concurrent hold or release is waited for and journalled as the previous
+    state. ``populate_existing``, or a locking select returns the session's
+    instance without re-reading its columns.
     """
     return cast(
         StockLot | None,
@@ -207,9 +194,8 @@ async def _journal_status_async(
 ) -> None:
     """The journal entry for a batch whose fitness to use was decided.
 
-    Every door that sets a status writes it here, the route and the module
-    paths alike: whether a batch may be used is a custody act, and a hold
-    raised by code is as much a hold as one a person typed.
+    Every door that sets a status writes it here, module paths included: a hold
+    raised by code is as much a custody act as one a person typed.
     """
     await log_action_async(
         db,
@@ -237,8 +223,7 @@ async def quarantine_lot_async(
 ) -> StockLot | None:
     """Set a lot's status to QUARANTINED — blocks consumption/reservation/picking.
 
-    Journalled unless it decided nothing: a batch already quarantined, with
-    no new reason given, is left as it was.
+    Journalled unless nothing changes (already quarantined, no new reason).
     """
     lot = await _locked_lot_async(db, organization_id, lot_id)
     if lot is None:
@@ -246,10 +231,7 @@ async def quarantine_lot_async(
     previous_status = lot.status
     lot.status = LotStatus.QUARANTINED
     if reason:
-        # Rebuilt, not patched in place: see ``_meta_with_status_entry``.
-        # ``meta.setdefault('quarantine', {})['reason'] = ...`` wrote through
-        # to the dict the ORM had loaded, so a second quarantine with a new
-        # reason compared equal to the old value and never left the process.
+        # Rebuilt, not patched in place (see ``_meta_with_status_entry``).
         meta = dict(lot.meta_data or {})
         meta['quarantine'] = {**meta.get('quarantine', {}), 'reason': reason}
         lot.meta_data = meta
@@ -270,8 +252,7 @@ async def release_lot_async(
 ) -> StockLot | None:
     """Release a quarantined/held lot back to ACTIVE status.
 
-    Journalled when the batch was held; releasing an active one changes
-    nothing and writes nothing.
+    Releasing an active lot changes nothing and journals nothing.
     """
     lot = await _locked_lot_async(db, organization_id, lot_id)
     if lot is None:
@@ -298,10 +279,9 @@ async def set_lot_expiry_async(
 ) -> StockLot | None:
     """Set or clear the date a batch expires on, and move its records with it.
 
-    A record of the batch carries a copy of the date, which the expiry lists
-    read, so the ones holding the old date are restated here; a record with a
-    date of its own (an opened package) keeps it. The choice is journalled
-    even when the date stays: a delivery claimed otherwise and was overruled.
+    Records holding the old date are restated (the expiry lists read the copy);
+    one with a date of its own (an opened package) keeps it. Journalled even
+    when the date stays, as a delivery claimed otherwise and was overruled.
     """
     lot = await _locked_lot_async(db, organization_id, lot_id)
     if lot is None:
@@ -347,12 +327,8 @@ async def get_lot_detail_async(
 ) -> StockLotDetailDTO | None:
     """One batch, with the product it belongs to and what is left of it.
 
-    Two statements, not one: the shelves are a list and the lot is a row, and
-    joining them would repeat every lot field per shelf. The quantity comes
-    from the records (through ``stock_quants_from_records``), which is where
-    the shelf is recorded — replaying the ledger would produce a second
-    opinion, and the value of showing both is that a reader can see when they
-    differ.
+    Quantities come from the records (``stock_quants_from_records``), not from
+    replaying the ledger, so a reader can see when the two differ.
     """
     row = (
         await db.execute(
@@ -371,9 +347,7 @@ async def get_lot_detail_async(
         return None
     lot, product_name, uom_symbol = row
 
-    # The records' view: what each shelf holds of this batch and what of it
-    # is promised, summed over the records and the reservation rows of the
-    # group.
+    # What each shelf holds of this batch and what of it is promised.
     quants = (
         await db.execute(
             select(
@@ -389,11 +363,8 @@ async def get_lot_detail_async(
             .where(
                 stock_quants_from_records.c.organization_id == organization_id,
                 stock_quants_from_records.c.lot_id == lot_id,
-                # A group drained to zero keeps its shelf, and a shelf that
-                # once held the batch would answer "where is it" with a place
-                # where none of it is — the same rule the stock list applies
-                # (stock_quants_service), here instead keeping the
-                # nothingLeft message reachable for a fully shipped lot.
+                # A drained group keeps its shelf, which would answer "where is
+                # it" with a place holding none.
                 stock_quants_from_records.c.quantity != 0,
             )
             .group_by(
@@ -426,15 +397,10 @@ async def get_lot_detail_async(
 async def _read_status_history_async(
     db: AsyncSession, lot: StockLot
 ) -> list[LotStatusEventDTO]:
-    """The batch's decisions, newest first, with authors named.
+    """The batch's decisions from ``meta_data['status_history']``, newest first.
 
-    The trail section promises everything that happened to the batch, and a
-    quarantine is a decision somebody made for a reason on a day — exactly
-    what ``meta_data['status_history']`` records and the movement ledger
-    never held. The author travels as a bare UUID in the entry; the names
-    come back in one statement for the whole page of history, coalesced to
-    the email the way the ledger names its authors. Entries written by code
-    paths that append nothing (the module paths) simply are not here.
+    Author names are read in one statement, the email where there is no name.
+    Paths that append no entry (the module paths) are not listed.
     """
     entries = (lot.meta_data or {}).get('status_history') or []
     entries = [entry for entry in entries if isinstance(entry, dict)]
@@ -490,32 +456,25 @@ async def list_lot_rows_async(
 ) -> tuple[list[StockLotDetailDTO], int]:
     """One page of batches, with the product they belong to and what is left.
 
-    ``on_hand`` is summed from the records in the same statement — the list is
-    read on a recall day, and "which batches exist" is a far less useful
-    answer than "which batches are still out there". It reads the same view
-    as the batch's own screen (``get_lot_detail_async``), so the two show one
-    number.
-
-    ``locations`` is left empty here: a page of two hundred batches would
-    need two hundred breakdowns, and the batch's own screen already has it.
+    ``on_hand`` is summed from the same view as ``get_lot_detail_async``, so the
+    two show one number. ``locations`` is left empty; the batch's own screen has
+    it.
     """
     today = await org_today_async(db, organization_id)
     conditions = [StockLot.organization_id == organization_id]
     if product_template_id is not None:
         conditions.append(StockLot.product_template_id == product_template_id)
     if status is not None:
-        # The date, not just the column: a status the page can show but not
-        # narrow to is how "Expired" stayed an empty tab over a shelf of
-        # month-old batches.
+        # The effective status (date included), or "Expired" could not be
+        # filtered for.
         conditions.append(effective_status_expression(today) == status)
 
     total = (
         await db.scalar(select(func.count()).select_from(StockLot).where(*conditions))
     ) or 0
 
-    # Summed for the batches on the page only, each by its own product and
-    # name. Summed for every batch of the organization and joined to the
-    # page, it added up 300 000 records to print fifty batches.
+    # Summed per batch on the page only, not for every batch of the organization
+    # and then joined.
     view = stock_quants_from_records
     on_hand = (
         select(func.sum(view.c.quantity))
@@ -528,8 +487,7 @@ async def list_lot_rows_async(
         .scalar_subquery()
     )
 
-    # Not ``paginate_async``: that wraps a single-entity select, and this page
-    # is four columns whose count runs over the batches alone, not the joins.
+    # Not ``paginate_async``, which wraps a single-entity select.
     stmt = (
         select(StockLot, ProductTemplate.name, Uom.symbol, on_hand)
         .outerjoin(ProductTemplate, ProductTemplate.id == StockLot.product_template_id)
@@ -556,12 +514,8 @@ def _meta_with_status_entry(
 ) -> dict[str, Any]:
     """``meta_data`` with one more status entry, sharing nothing with the old.
 
-    ``meta_data`` is a plain JSONB column, so SQLAlchemy notices a change by
-    comparing the new value with the one it loaded. Appending to the list it
-    loaded mutates both sides of that comparison at once: they stay equal, no
-    UPDATE is emitted, and the write disappears without an error. The first
-    reason a batch was ever given survived only because it started from NULL,
-    and every one after it was lost.
+    SQLAlchemy detects a JSONB change by comparing with the loaded value, so
+    appending in place would emit no UPDATE and lose the write silently.
     """
     old = meta_data or {}
     history = [*old.get('status_history', []), entry]
@@ -578,15 +532,9 @@ async def set_lot_status_async(
 ) -> StockLot | None:
     """Put a batch into any of its states, keeping the reason it was given.
 
-    The older ``quarantine_lot_async`` / ``release_lot_async`` pair covers
-    two of the five states and is what the modules call. A person holding a
-    supplier's recall notice needs the other three as well, and needs the
-    notice itself recorded next to the status.
-
-    The entry carries when and by whom as well as why. "Quarantined —
-    supplier notice 41/26" answers the question somebody asks six months
-    later; without a date and a name it only half answers it, and the two
-    cost a line each.
+    ``quarantine_lot_async`` / ``release_lot_async``, which the modules call,
+    cover two of the five states. With a reason, the status history records it
+    with when and by whom.
     """
     lot = await _locked_lot_async(db, organization_id, lot_id)
     if lot is None:

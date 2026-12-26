@@ -1,31 +1,20 @@
 """Location codes that read like the shelf: a template per warehouse.
 
-A warehouse is a top-level location, and the code template it carries says
-how the codes of the places inside it are made. A template with placeholders
-follows the tree: ``{zone}-{rack:02}-{level:02}`` gives the first level under
-the warehouse a letter (``A``), the next a two-digit number after its
-parent's code (``A-02``), and the one after that another (``A-02-01``). A
-person reads the place off the sticker without scanning it. A template with
-no placeholder is a prefix, and codes under it are drawn at random
-(``LOC-7KQ2``) — the household style, where a code is only a code.
-
-The template is kept in the warehouse's ``settings['code_template']``. A
-warehouse that names none follows its organization's profile
-(``ProductProfile.location_codes``), so a household that becomes a business
-gets shelf codes for what it adds next without anything being rewritten.
+A warehouse is a top-level location; its code template
+(``settings['code_template']``) says how codes inside it are made. With
+placeholders it follows the tree: ``{zone}-{rack:02}-{level:02}`` gives
+``A``, ``A-02``, ``A-02-01``. Without one it is a prefix for random codes
+(``LOC-7KQ2``). A warehouse naming none follows its organization's profile
+(``ProductProfile.location_codes``).
 
 Three rules hold everywhere below.
 
-* A code is the physical sticker, not the name. Renaming a zone leaves every
-  code under it as it was; nothing here reads a name.
-* A code never moves to another shelf. When numbering changes a location's
-  code, the old one stays behind as a pool label aimed at the same location
-  (``LabelPool.target_storage_location_id``, which the scan chain resolves),
-  and the location is marked as having a sticker to reprint. A new code is
-  never one that an old sticker somewhere still carries.
-* A number is the next one after the highest among the siblings, not the
-  first gap: a gap is usually a rack that was taken down, and its old sticker
-  may still be lying around.
+* A code is the physical sticker, not the name: nothing here reads a name.
+* A code never moves to another shelf. A replaced code stays as a pool label
+  aimed at the same location (``LabelPool.target_storage_location_id``), the
+  location is marked for reprint, and no new code is one an old sticker carries.
+* A number follows the highest among the siblings, not the first gap, whose
+  old sticker may still be around.
 """
 
 from __future__ import annotations
@@ -69,9 +58,8 @@ REPRINT_KEY = 'label_reprint'
 _MAX_SEGMENTS = 6
 _MAX_WIDTH = 6
 
-#: The level names a template written now may use. A name only labels its
-#: segment, so a typo ({foo}) would be accepted and print as a code nobody
-#: asked for; templates already stored are read as they are.
+#: The level names a template written now may use, so a typo ({foo}) is not
+#: accepted; stored templates are read as they are.
 _LEVEL_NAMES = frozenset(
     {
         'zone',
@@ -164,14 +152,11 @@ def _refuse(key: str, **params: Any) -> FieldRejectionError:
 def parse_template(raw: str, *, known_names_only: bool = False) -> CodeTemplate:
     """Read a template as a person typed it, or refuse it in their words.
 
-    With *known_names_only* a placeholder must be one of the level names
-    (``zone``, ``rack``, ``level``, …); a template saved earlier is read
-    without that check.
+    With *known_names_only* a placeholder must be one of the level names.
 
     Placeholders are ``{name}`` (letters) and ``{name:02}`` (digits padded to
-    two); the text between two of them is the separator and may not be empty,
-    or ``A1`` and ``A11`` could not be told apart. A template without any
-    placeholder is a prefix for random codes, ``LOC`` or ``LOC-`` alike.
+    two); the text between two may not be empty, or ``A1`` and ``A11`` could not
+    be told apart. Without a placeholder it is a prefix, ``LOC`` or ``LOC-``.
     """
     text = raw.strip()
     found = list(_PLACEHOLDER.finditer(text))
@@ -202,9 +187,7 @@ def parse_template(raw: str, *, known_names_only: bool = False) -> CodeTemplate:
 def default_template_for(profile_id: str | None) -> str:
     """The template a profile gives a warehouse naming none.
 
-    Sync on purpose: the demo's seed numbers a freshly seeded sandbox from a
-    session it already holds, and there the organization's row is in hand
-    instead of one query away.
+    Sync for the demo's seed, which already holds the organization's row.
     """
     profile = get_profile(profile_id or DEFAULT_PROFILE_ID)
     if profile is not None and profile.location_codes == 'random':
@@ -234,8 +217,7 @@ async def template_of_async(
     try:
         return parse_template(raw)
     except FieldRejectionError:
-        # A template written by hand into settings that does not parse:
-        # the profile's answer rather than no code at all.
+        # An unparseable hand-written template: use the profile's.
         return parse_template(
             await default_template_async(db, warehouse.organization_id)
         )
@@ -338,10 +320,9 @@ async def new_location_code_async(
 ) -> str | None:
     """The tree code a new location under *parent_id* gets, if it gets one.
 
-    None when the warehouse draws random codes, when the parent does not
-    carry its own template code (a rack still numbered ``LOC-…``), or when
-    the new place is deeper than the template numbers: the caller then draws
-    a random code, as every location got before templates.
+    None when the warehouse draws random codes, the parent does not carry its
+    template code or the place is deeper than the template numbers; the caller
+    then draws a random code.
     """
     if parent_id is None:
         return None
@@ -371,18 +352,14 @@ async def code_for_new_location_async(
 ) -> str:
     """The code a new location gets when nobody typed one.
 
-    A caller that names a prefix of its own gets a random code after it, as
-    every location did before templates. Otherwise the warehouse decides:
-    the next shelf code under a numbered parent, or a random code after the
+    A caller naming a prefix of its own gets a random code after it. Otherwise:
+    the next shelf code under a numbered parent, else a random code after the
     warehouse's prefix.
     """
     from app.services.label_service import generate_short_code_async
 
-    # The next code is read from the siblings that exist, so two requests that
-    # read before either committed would draw the same letter and the second
-    # insert would end on the unique constraint. The lock lives until the
-    # caller's transaction ends, i.e. until the new place is visible to the
-    # request that waits behind it.
+    # Or two requests would draw the same next code from the siblings. The lock
+    # lasts until the caller's transaction ends.
     await acquire_advisory_lock(db, f'storage_codes:{organization_id}')
     if asked_prefix and asked_prefix.upper() != RANDOM_PREFIX:
         return await generate_short_code_async(
@@ -424,9 +401,8 @@ class CodeChange:
 class _Numbering:
     """One pass of numbering over a branch, the codes it gives kept in memory.
 
-    A code may go to a location in the branch unless a sticker outside the
-    branch carries it, another location in the branch carries it today, or
-    this pass already gave it away.
+    A code is free for a branch location unless a sticker outside the branch
+    carries it, another branch location carries it today, or this pass gave it.
     """
 
     def __init__(
@@ -485,9 +461,7 @@ class _Numbering:
             return
         children = self.tree.children.get(parent.id, [])
         base = self.template.base(level, self.code_of(parent) if level > 1 else None)
-        # A code that already is the template's code of this place is right
-        # whichever way the branch is numbered; renumbering only takes the
-        # places that have none, in walk order, from the lowest free number.
+        # A code already the template's for this place is kept either way.
         for row in children:
             if self.template.value(level, base, row.short_code) is not None:
                 self.give(row, row.short_code or '')
@@ -514,15 +488,11 @@ def plan_branch_codes(
 ) -> dict[UUID, str]:
     """The code each location of a branch takes, decided without writing one.
 
-    The whole pass is pure: no query, no row touched. ``number_branch_async``
-    loads the rows and writes what comes back, and the demo's seed numbers a
-    sandbox's shelves straight from the session it seeded them with — a
-    second walker would be a second answer the first has never seen, and two
-    sandboxes only hand out the same code because they take this same path.
+    Pure, so ``number_branch_async`` and the demo's seed number by one path and
+    two sandboxes hand out the same codes.
 
-    Refuses exactly what ``number_branch_async`` refuses, in the same order:
-    a location that is not here, a template that does not number, a parent
-    that does not carry its own code yet.
+    Refuses, in this order: a location that is not here, a template that does
+    not number, a parent that does not carry its own code yet.
     """
     tree = _Tree(rows)
     if location_id not in tree.by_id:
@@ -556,25 +526,20 @@ async def number_branch_async(
 ) -> list[CodeChange]:
     """Give a branch its template codes; returns the codes that changed.
 
-    *location_id* is a warehouse or a place inside one. Its own code is kept
-    when it already is its template code, and given the next one among its
-    siblings otherwise; a warehouse keeps its code either way.
+    *location_id* is a warehouse or a place inside one. Its own code is kept if
+    already its template code, else it takes the next among its siblings; a
+    warehouse keeps its code.
 
-    Both keep every code in the branch that already is its template code.
-    ``renumber=False`` ("Number this rack") numbers the rest after the highest
-    of them. ``renumber=True`` ("Renumber by template") numbers the rest in
-    walk order from the lowest free number, skipping a code an old sticker
-    still carries.
+    Codes in the branch already matching the template are kept.
+    ``renumber=False`` numbers the rest after the highest of them;
+    ``renumber=True`` in walk order from the lowest free number, skipping codes
+    old stickers still carry.
 
-    Either way a code that changes stays behind as a pool label aimed at
-    its location, and the location is marked with a sticker to reprint.
-    Flushes; the caller commits.
+    A changed code stays behind as a pool label aimed at its location, which is
+    marked for reprint. Flushes; the caller commits.
     """
-    # The lock a new location takes before it draws its code
-    # (``code_for_new_location_async``), taken before the branch and the
-    # codes in use are read. Without it a location created meanwhile drew
-    # the code this renumber was about to give, and one of the two ended on
-    # the unique constraint; two renumbers of overlapping branches likewise.
+    # The lock a new location takes (``code_for_new_location_async``), before
+    # reading, or both could take one code; the same for overlapping renumbers.
     await acquire_advisory_lock(db, f'storage_codes:{organization_id}')
     tree = await _tree_async(db, organization_id)
     if location_id not in tree.by_id:
@@ -608,15 +573,14 @@ async def _write_changes_async(
 
     if not changes:
         return
-    # Cleared first: two locations of the branch may trade codes, and the
-    # unique constraint is checked row by row.
+    # Cleared first: locations may trade codes, and uniqueness is checked row
+    # by row.
     for change in changes:
         change.location.short_code = None
     await db.flush()
     new_codes = {change.new_code for change in changes}
-    # A code a location took back from its own alias is a pool label already,
-    # aimed at that location (a location may take only its own alias): it is
-    # kept as it is rather than written twice.
+    # A code a location took back from its own alias is a pool label already:
+    # not written twice.
     aliased = set(
         (
             await db.scalars(
@@ -716,8 +680,7 @@ async def set_template_async(
 ) -> None:
     """Keep *raw* as the warehouse's template, or None to follow the profile.
 
-    Changes no code: the screen offers renumbering after, because rewriting
-    every sticker in a warehouse is a decision of its own. Flushes.
+    Changes no code: renumbering is offered after. Flushes.
     """
     from app.models.audit_log import AuditAction, AuditTargetType
     from app.services.audit_service import log_action_async

@@ -44,10 +44,9 @@ async def ensure_virtual_locations_async(
 ) -> None:
     """Make the organization's virtual places that are missing.
 
-    *align_names* also brings the places nobody renamed into the language of
-    this request, which is for seeding and onboarding: a door that only needs
-    a place to exist passes False, since the next person to come through it
-    may read another language.
+    *align_names* also renames untouched places into this request's language,
+    for seeding and onboarding; a door that only needs a place to exist passes
+    False, as the next reader may use another language.
     """
     system_type = await db.scalar(
         select(StorageType)
@@ -59,9 +58,8 @@ async def ensure_virtual_locations_async(
         .limit(1)
     )
     if not system_type:
-        # Without virtual locations there is nowhere to book consumption, loss
-        # or production, so the organization is broken in a way that shows up
-        # much later and far from here. Seeding is what failed; say so now.
+        # Without virtual locations consumption, loss and production have
+        # nowhere to be booked.
         message = (
             'Storage type SYSTEM is missing — the base seed did not run. '
             'Virtual locations cannot be created for organization '
@@ -70,11 +68,8 @@ async def ensure_virtual_locations_async(
         logger.error(message)
         raise RuntimeError(message)
 
-    # A virtual location's name is written once, in the reader's language,
-    # like every seeded location; the handle in settings['seed'] is what lets
-    # a later pass align an untouched row without ever touching a renamed
-    # one. These rows show up in the moves register and in valuation, which
-    # is where an English-only name on a Polish warehouse was read.
+    # A name is written once, in the reader's language; settings['seed'] lets a
+    # later pass align an untouched row and never a renamed one.
     virtuals: list[dict[str, Any]] = [
         {
             'name': 'Consumed (Virtual)',
@@ -127,9 +122,7 @@ async def ensure_virtual_locations_async(
         if existing:
             if not align_names:
                 continue
-            # An untouched row carries exactly the name the seeder wrote —
-            # recorded in its seed handle. It joins the current language; a
-            # renamed row never does.
+            # An untouched row carries the name its seed handle records.
             seed = (existing.settings or {}).get('seed') or {}
             untouched = (
                 seed.get('code') == v_code and seed.get('name') == existing.name
@@ -157,8 +150,7 @@ async def ensure_virtual_locations_async(
             settings={'seed': {'code': v_code, 'name': target}},
         )
         db.add(loc)
-        # The read above keeps two requests from writing one name; the
-        # savepoint is what settles them when they raced anyway.
+        # The savepoint settles two requests that raced past the read above.
         await flush_under_the_name_rule(db, target)
 
     await db.flush()
@@ -171,16 +163,11 @@ async def create_default_storage_locations_async(
 ) -> list[StorageLocation]:
     """Seed the starting locations the organization's product profile declares.
 
-    Core knows no location names of its own: the set travels with the profile
-    (``ProductProfile.default_storage_locations``), the way storage types
-    already do. An organization that has not picked one yet is treated as
-    neutral — the same default the seeder uses.
+    The names come from the profile (``ProductProfile.default_storage_locations``);
+    an organization without one is treated as neutral.
 
-    An archived place stays archived. When the row a declaration would write
-    is one the organization archived — the main storage the seed falls back to
-    included — nothing is written in its stead, even if that leaves no
-    ordinary place: the archive is the organization's decision, and Restore
-    undoes it.
+    An archived place stays archived: nothing is written in its stead, the
+    main-storage fallback included, even if no ordinary place remains.
     """
     from app.core.product_profiles import (
         DEFAULT_PROFILE_ID,
@@ -228,12 +215,8 @@ async def create_default_storage_locations_async(
         if created is not None:
             created_locations.append(created)
 
-    # Whatever the profile and the modules brought, the first product needs
-    # an ordinary place to go. A business that unticks equipment tracking on
-    # the second onboarding step must not be left with the quarantine shelf
-    # alone — the equipment module is what brought its shared warehouse —
-    # and the product form then sent it to set up a warehouse before
-    # anything else.
+    # The first product needs an ordinary place: without equipment tracking the
+    # quarantine shelf could otherwise be the only one.
     if not await _has_an_ordinary_location_async(db, organization_id):
         created = await _seed_location_async(
             db,
@@ -260,19 +243,16 @@ async def _seed_location_async(
 ) -> StorageLocation | None:
     """Create one declared starting location, or align the row already there.
 
-    Returns the row it created; ``None`` when one was there already, or the
-    type it stands on is missing.
+    Returns the row it created; None when one was there already, or its storage
+    type is missing.
     """
-    # The language the seed runs in decides the names, the way module
-    # declarations already do. A row is recognized as this declaration's by
-    # its seed handle first, then by any declared name — which is what
-    # catches rows written before the handles existed.
+    # A row is recognized by its seed handle first, then by any declared name,
+    # which catches rows older than the handles.
     lang = get_current_lang()
     st_type = storage_type_map.get(default.type_code)
     if st_type is None:
-        # The profile asks for a type its own seed bundle should have
-        # brought. Skipping is never silent: a silent skip would leave the neutral
-        # profile with an empty storage list nobody could explain.
+        # The profile's seed bundle should have brought this type; never skip
+        # silently.
         logger.error(
             'Profile %s declares default location %r on storage type %s, '
             'which organization %s does not have — location not created.',
@@ -352,9 +332,8 @@ async def list_ordinary_locations_async(
 ) -> list[StorageLocation]:
     """The places a product form offers, ordered so a pick is repeatable.
 
-    Ordinary is what the product form offers every organization: a real
-    location (not a virtual counterpart), not archived, owned by no module,
-    and not the quarantine shelf a damaged receipt lands on.
+    A real (not virtual) location, not archived, owned by no module and not the
+    quarantine shelf.
     """
     from app.core.product_profiles import QUARANTINE_LOCATION_CODE
     from app.services.storage._queries import not_archived_condition
@@ -384,8 +363,6 @@ async def _has_an_ordinary_location_async(
 ) -> bool:
     """Whether the organization has somewhere ordinary to put a product.
 
-    Ordinary is what the product form offers every organization: a real
-    location (not a virtual counterpart), not archived, owned by no module,
-    and not the quarantine shelf a damaged receipt lands on.
+    Ordinary as :func:`list_ordinary_locations_async` defines it.
     """
     return bool(await list_ordinary_locations_async(db, organization_id))

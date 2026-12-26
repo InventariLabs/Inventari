@@ -1,20 +1,12 @@
-"""What the stock that left was worth, read from the ledger.
+"""What the stock that left was worth, read from the valuation ledger.
 
-The value of what left comes from the valuation ledger, not from
-``ItemHistory.changes``: the consume and discard path records ``{qty, old,
-reason, notes}`` there, and no cost keys, so a figure read from those keys
-could only be zero. The value comes from where an ERP keeps it. Every outflow posts a
-``StockValuationLayer`` with ``direction='OUT'``, priced at the rate in force
-at that moment and never recomputed, so a report about March says the same
-thing in December.
+``ItemHistory.changes`` carries no cost. Every outflow posts an ``OUT``
+``StockValuationLayer`` at the rate in force then, never recomputed. Two limits:
 
-Two consequences worth stating plainly, because they are the price of a
-figure that does not move:
-
-* Outflows recorded before the ledger's outgoing half existed have no layer.
-  They are unknown, not zero — see ``window_is_valued_async``.
-* A record with no product template has no layer either, since valuation is
-  kept per template. Its quantity still counts; its value cannot.
+* Outflows from before the ledger had ``OUT`` layers are unknown, not zero (see
+  ``window_is_valued_async``).
+* A record with no product template has no layer: its quantity counts, its value
+  cannot.
 """
 
 from __future__ import annotations
@@ -49,17 +41,12 @@ async def outflow_value_by_item_async(
     """``{item_id: value}`` for the outflows since *date_from* that count as
     *reasons*.
 
-    Keyed by the record the stock left rather than by its product template,
-    so a report can name a product without apportioning one template's value
-    across the several records that share it.
+    Keyed by record, not product template, so no value has to be apportioned
+    across records sharing one. Values stay ``Decimal`` until the report is
+    built.
 
-    Exact all the way. The sum comes out of the ledger as a ``Decimal`` and
-    stays one until the edge where the report is built, so
-    every total on top of it is accumulated in decimal, not in binary floats.
-    It becomes a float once, at that edge.
-
-    *hidden_tags* leaves out the records a vertical module claims, for a
-    report that sums the whole answer rather than the records it lists.
+    *hidden_tags* leaves out the records a vertical module claims, for a report
+    that sums the whole answer.
     """
     costs = await outflow_cost_by_item_async(
         db, organization_id, date_from, reasons, hidden_tags
@@ -77,14 +64,10 @@ async def outflow_cost_by_item_async(
     """:func:`outflow_value_by_item_async`, each value with whether it is the
     whole cost: False where a layer of the record carries no known cost.
 
-    A receipt that reverses an outflow names the record and the reason it
-    gave back (see ``ValuationService.record_receipt_by_id_async``). It is
-    subtracted from that record's total, so a use or a disposal taken back
-    leaves the same figure as if it had never happened. The subtraction
-    stands only while the outflow it reverses is in the window too: a credit
-    for an earlier window is not a negative disposal in this one. What the
-    goods came back at is what counts: a cost put on them later is not part of
-    what the outflow took.
+    A receipt reversing an outflow (see
+    ``ValuationService.record_receipt_by_id_async``) is subtracted, at the cost
+    the goods came back at (a later revaluation does not count), and only while
+    the outflow it reverses is in the window too.
     """
     module_records = (
         StockValuationLayer.item_id.not_in(
@@ -184,26 +167,16 @@ async def window_is_valued_async(
 ) -> bool:
     """Whether every outflow in this window has a price beside it.
 
-    "Nothing was thrown away" and "we were not counting yet" are different
-    answers, and an empty sum returns the same figure for both. A report that
-    cannot tell them apart prints a confident 0.00 over a month of waste,
-    which is the defect this module exists to end.
-
-    They are told apart by looking, not by a configured cut-over date: an
-    outflow whose record has a product template but no outgoing layer is one
-    this ledger never priced — it happened before the outgoing half existed,
-    or its product has no cost basis at all. Either way the total would be
-    short by an unknown amount, so there is no total.
-
-    Records with no template are left out of the question entirely: valuation
-    is kept per template, so those were never going to be priced and their
-    absence says nothing about the ledger.
+    An empty sum cannot tell "nothing was thrown away" from "not priced". An
+    outflow of a record with a product template and no priced outgoing layer
+    (older than the ledger's outgoing half, or no cost basis) leaves the total
+    short by an unknown amount. Records with no template are ignored: they are
+    never priced.
     """
     outflow_items = set(
         (
             await db.scalars(
-                # Distinct records, not every event: the question is asked
-                # per record, and the window may hold thousands of events.
+                # Distinct records: the window may hold thousands of events.
                 select(ItemHistory.item_id)
                 .distinct()
                 .join(Item, ItemHistory.item_id == Item.id)
@@ -218,7 +191,7 @@ async def window_is_valued_async(
         ).all()
     )
     if not outflow_items:
-        # Nothing left the shelves, which is a fact, not a gap.
+        # Nothing left the shelves: a fact, not a gap.
         return True
 
     priced = set(
@@ -229,11 +202,8 @@ async def window_is_valued_async(
                     StockValuationLayer.direction == 'OUT',
                     StockValuationLayer.item_id.in_(outflow_items),
                     StockValuationLayer.created_at >= date_from,
-                    # An outflow the layers could not cover posts a layer too,
-                    # so that the move is in the books at all — but its value
-                    # is not known, and counting it as priced would put a
-                    # confident total over a figure that is short. So is one
-                    # that drained stock nobody priced.
+                    # An uncovered outflow, or one draining unpriced stock, also
+                    # posts a layer; its value is not known.
                     StockValuationLayer.carries_a_cost,
                 )
             )

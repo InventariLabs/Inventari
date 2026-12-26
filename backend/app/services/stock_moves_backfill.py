@@ -1,19 +1,7 @@
-"""Translation logic for the StockMove backfill.
+"""Translation logic for the StockMove backfill: an ``ItemHistory`` row to a move.
 
-Pure function: takes an ``ItemHistory`` row + its ``Item`` and returns
-a ``StockMove`` (or ``None`` to skip).  Lives in ``app.services`` so
-it is unit-testable without a DB or CLI.
-
-Translation rules (conservative — skip rather than guess):
-  - CREATED + positive quantity  → external receipt
-  - MOVED + both from/to + qty    → internal transfer
-  - USED + qty                    → external dispatch
-  - DISPOSED + qty                → external dispatch
-  - QUANTITY_CHANGED + old/new    → direction by sign of delta
-  - anything else                 → skip (return None)
-
-Skip reasons logged but not raised — the backfill is a one-time script
-that should not abort on a few weird rows.
+Pure functions, testable without a DB. A row that cannot be translated is
+skipped rather than guessed, and a skip does not abort the one-time script.
 """
 
 from __future__ import annotations
@@ -53,8 +41,7 @@ def _extract_quantity(changes: dict[str, Any] | None) -> Decimal | None:
 def _extract_from_to(changes: dict[str, Any]) -> tuple[UUID | None, UUID | None]:
     """Pull from/to location UUIDs from a free-form ``changes`` dict.
 
-    Tries several common key spellings.  Returns (None, None) if either
-    is missing — caller should skip rather than guess.
+    Tries several key spellings; a missing or unreadable side is None.
     """
     from_loc = (
         changes.get('from_storage_location_id')
@@ -106,11 +93,7 @@ def translate_history_to_move(
     history: ItemHistory,
     item: Item,
 ) -> StockMove | None:
-    """Translate one ``ItemHistory`` row into a ``StockMove``.
-
-    Returns ``None`` when the row cannot be translated (skipped).  The
-    caller logs the skip and continues.
-    """
+    """Translate one ``ItemHistory`` row into a ``StockMove``, or None to skip it."""
     if item.template_id is None:
         return None
 

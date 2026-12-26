@@ -1,9 +1,4 @@
-"""Dashboard breakdown read-models.
-
-Per-storage, per-category, expiry-forecast, and recent-activity
-aggregates. Domain-neutral: identical SQL for food, equipment, or
-warehouse verticals.
-"""
+"""Dashboard breakdown read-models: per storage, per category, expiry, activity."""
 
 from __future__ import annotations
 
@@ -44,17 +39,14 @@ async def get_stats_by_storage_async(
 ) -> list[StorageStatsDTO]:
     """Item counts and expiry aggregates per storage location.
 
-    A vertical module's places and records stay out unless the organization
-    shows module data (:func:`hidden_module_tags_async`), as they stay out of
-    the products list. So does an archived place, as it does from every list
-    of places, and a container with no records of its own: an aisle at 0 says
-    nothing about its racks, and reads as a shelf with room on it.
+    Left out: a vertical module's places and records unless the organization
+    shows module data (:func:`hidden_module_tags_async`), archived places, and
+    containers with no records of their own (an aisle at 0 would read as a shelf
+    with room on it).
     """
     hidden = await hidden_module_tags_async(db, organization_id)
-    # Real shelves only: the system's consumed / loss / production places are
-    # move targets. A used-up product stays there as a row of quantity 0, so
-    # counting them put a phantom place at the head of the chart and made the
-    # breakdown add up to more than the overview's record count.
+    # Internal shelves only: the virtual consumed / loss / production places are
+    # move targets, where a used-up product stays as a row of quantity 0.
     storages_query = select(StorageLocation).where(
         StorageLocation.organization_id == organization_id,
         StorageLocation.usage == LocationUsage.INTERNAL,
@@ -79,10 +71,8 @@ async def get_stats_by_storage_async(
 
     today = await org_today_async(db, organization_id)
 
-    # A place's record total and its expiring count answer different
-    # questions, on purpose: the total is what the products list shows
-    # there, a row left at 0 included, while the expiring count is of stock
-    # still held (see `is_expiring_soon`).
+    # The total counts rows left at 0, as the products list shows them; the
+    # expiring count is of stock still held (see `is_expiring_soon`).
     stats_query = await db.execute(
         select(
             Item.storage_location_id,
@@ -121,13 +111,11 @@ async def get_stats_by_category_async(
 ) -> list[CategoryStatsDTO]:
     """Item counts and stock value aggregated per category.
 
-    The value is an estimate: each record's purchase price times its
-    quantity, with the records that carry no price counted apart. A category
-    belongs to the record and a cost layer knows only the product, so the
-    layers have no figure per category to read (VALUATION.md).
+    The value is an estimate (purchase price times quantity, unpriced records
+    counted apart): cost layers know products, not categories (VALUATION.md).
 
-    A category a vertical module claims stays out unless the organization
-    shows module data, as its records stay out of the products list.
+    A category a vertical module claims stays out unless the organization shows
+    module data.
     """
     hidden = await hidden_module_tags_async(db, organization_id)
     storage_ids = await get_internal_storage_ids_async(db, organization_id, hidden)
@@ -155,9 +143,7 @@ async def get_stats_by_category_async(
             .where(
                 in_ids(Item.storage_location_id, storage_ids),
                 Item.is_deleted.is_(False),
-                # One policy, shared with every other value report: ours or
-                # unstated. Matching the organization exactly made rows with
-                # no currency at all disappear from the total.
+                # The one currency policy of the value reports: ours or unstated.
                 org_currency_filter(Item.currency, org_currency),
                 general_rows(hidden),
             )
@@ -185,10 +171,8 @@ async def get_expiry_forecast_async(
 ) -> list[ExpiryBucketDTO]:
     """Six time-bucketed expiry counts (Expired through This month).
 
-    Only stock still held counts: a record used up or thrown away is a row
-    at quantity 0 in one of the virtual consumption or loss places, and a
-    record at 0 on a shelf holds nothing either. A date on such a row reads
-    as food about to expire that the household does not have.
+    Only stock still held counts: a date on a used-up or discarded row (quantity
+    0) would read as food about to expire.
     """
     hidden = await hidden_module_tags_async(db, organization_id)
     storage_ids = await get_internal_storage_ids_async(db, organization_id, hidden)

@@ -1,18 +1,13 @@
 """Which places stand at a partner, and which partner each one is at.
 
-A place names the partner it is at (``StorageLocation.partner_id``); every
-place below it is at the same partner, down to a place that names a partner
-of its own. The goods there stay the organization's stock and value. What
-the link changes is who may be offered them: a draw that names no place —
-a reservation, a dispatch or a production run with no source, the picking
-suggestion — passes them over, so the stock at a café is not promised to
-the next customer. A door that names the place itself (a transfer back
-home, the partner's own settlement) still reaches it. A door that names a
-zone draws from the zone's own places and from those that stand where the
-zone stands or at the partner the door serves (``zone_shelves_async``).
+A place naming a partner (``StorageLocation.partner_id``) and every place below
+it, down to one naming its own, are at that partner. The goods stay the
+organization's stock and value, but a draw naming no place (reservation,
+dispatch or production run with no source, picking suggestion) passes them
+over. Naming the place itself (a transfer home, the partner's settlement) still
+reaches it; naming a zone is ``zone_shelves_async``.
 
-Every reader asks here, so the rule is one recursive read and not a walk of
-the tree per caller.
+Every reader asks here: one recursive read, not a tree walk per caller.
 """
 
 from __future__ import annotations
@@ -31,10 +26,8 @@ from app.models.storage_location import StorageLocation
 def places_at_partners(organization_id: UUID) -> CTE:
     """Every place of the organization at a partner, with the partner it is at.
 
-    Columns ``location_id`` and ``partner_id``. A place that names a partner
-    is at it, and so is every place below, down to one that names its own:
-    the nearest place up the tree that names a partner decides, so each
-    place appears once.
+    Columns ``location_id`` and ``partner_id``. The nearest place up the tree
+    that names a partner decides, so each place appears once.
     """
     top = (
         select(
@@ -113,12 +106,9 @@ async def zone_shelves_async(
 ) -> list[UUID]:
     """The zone and the places below it that a draw from the zone may take from.
 
-    A place below that stands at a partner is left out, unless the zone
-    itself stands at that partner or the draw serves it: a dispatch to the
-    café from the warehouse above the café's shelf reaches that shelf, and a
-    breakage booked at the café's own place reaches the goods there, but a
-    dispatch to anyone else from the warehouse passes the café's shelf by.
-    The zone comes first.
+    A place below that stands at a partner is left out unless the zone stands at
+    that partner or the draw serves it (*serving_partner_id*). The zone comes
+    first.
     """
     draw = (zone_id, serving_partner_id)
     return (await shelves_of_zones_async(db, organization_id, [draw]))[draw]

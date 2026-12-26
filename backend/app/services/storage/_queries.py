@@ -39,11 +39,8 @@ async def display_names_by_ids_async(
 ) -> dict[UUID, str]:
     """The name of each shelf these ids name, asked in one read.
 
-    A report that prints a shelf beside a stored id must not fetch each
-    location on its own, or list the shelves and filter — and the list hides
-    archived ones, while the document filed there still prints. Only ids of
-    this organization answer; an id of another organization, or one that no
-    longer exists, is absent and the caller keeps its fallback.
+    Archived ones too, as documents filed there still print. An id of another
+    organization or none is absent, and the caller keeps its fallback.
     """
     ids = list(dict.fromkeys(storage_ids))
     if not ids:
@@ -62,11 +59,8 @@ async def locations_holding_stock_async(
 ) -> set[UUID]:
     """The locations among *location_ids* where the register still holds stock.
 
-    Stock on hand and stock promised to a reservation both count: either is
-    something a deletion would take out of the register with no movement to
-    say so. Both numbers come from ``stock_quants_from_records`` — the live
-    records and the reservation rows of each group, which are the stock and
-    what is promised out of it.
+    Stock on hand and stock reserved both count: a deletion would take either
+    out of the register with no movement to say so.
     """
     if not location_ids:
         return set()
@@ -147,30 +141,21 @@ async def item_counts_by_location_async(
 ) -> dict[UUID, int]:
     """Count the organization's own non-deleted items per storage location.
 
-    The org filter is not decoration: the write side does not validate that an
-    item's storage reference stays inside its organization, so without this
-    filter a foreign organization's record parked in one of our locations
-    inflates our count, and counting by storage id alone would let a caller
-    learn the size of another organization's storage.
+    The org filter is required: writes do not check that an item's location is
+    in its organization, so foreign records would inflate a count and a storage
+    id alone would reveal another organization's size.
 
-    With ``module_scope`` the count answers for that module's records only,
-    asking the same two questions in the same order the location filter asks
-    them (category first, ``module_name`` for the uncategorised) — a module
-    screen's numbers must describe what its screen lists, and an
-    "Equipment Locations" row counting the organization's groceries reads as
-    a count of IT assets. A module nobody registered claims nothing, so its
-    count is zero rather than every record.
+    With ``module_scope`` only that module's records count (category first,
+    ``module_name`` for the uncategorised), where they stand now; an
+    unregistered module counts zero.
 
-    ``claimed_tags`` is the general screens' mirror of that: only the records
-    ``GET /items`` shows under ``exclude_module_contexts`` are counted, so a
-    location and the list it opens agree about how much stands in it.
+    ``claimed_tags`` counts only what ``GET /items`` shows under
+    ``exclude_module_contexts``.
     """
     if not storage_ids:
         return {}
-    # A module's records are counted where they stand now — the place the
-    # module put one for a while, not its home — so a module screen's count
-    # and the module's list filtered by the place agree (see
-    # ``standing_location``). Every other count reads the home.
+    # A module's records count where they stand now, to agree with its list
+    # filtered by place (see ``standing_location``); others at home.
     where: ColumnElement[UUID] = Item.storage_location_id.expression
     if module_scope is not None:
         from app.core.module_ownership import (
@@ -192,12 +177,8 @@ async def item_counts_by_location_async(
         tags = get_context_tags_of(module_scope)
         if not tags:
             return {}
-        # The categories this module claims, read once and written into the
-        # statement as values. Asked through the categories table, the
-        # predicate is correlated with the record, and the planner priced a
-        # whole warehouse's count that way — one visit to the table for every
-        # record it weighed. It is the read the general screens' mirror takes,
-        # and it answers the same question.
+        # Read once and written in as values: through the categories table the
+        # predicate is correlated, costing a visit per record.
         category_ids = await claimed_category_ids_async(
             db, organization_id, module_scope
         )
@@ -217,20 +198,15 @@ async def item_counts_naming_locations_async(
 ) -> dict[UUID, int]:
     """Count the organization's records that name each of *storage_ids*.
 
-    A record names its home, and one a module has placed for a while names
-    that place as well: an asset checked out to a place names both the place
-    it stands in and the home it belongs to. The delete guard refuses either,
-    so the count adds a record to every location it names — deleting the home
-    would strand the record, deleting the place would strand the placement —
-    and the home of a record placed elsewhere is one of the numbers.
+    A record placed for a while names that place and its home, and counts in
+    both: the delete guard refuses either.
     """
     if not storage_ids:
         return {}
     counts = dict(await item_counts_by_location_async(db, organization_id, storage_ids))
     from app.core.module_ownership import record_placements
 
-    # Driven from the placements, joined to the records they name, so the work
-    # follows the number of checkouts and not the number of records.
+    # Driven from the placements, so work follows checkouts, not records.
     for select_placed in record_placements(organization_id):
         placed = select_placed.subquery()
         item_id, location_id = placed.c
@@ -241,8 +217,7 @@ async def item_counts_naming_locations_async(
                 Item.organization_id == organization_id,
                 Item.is_deleted.is_(False),
                 in_ids(location_id, storage_ids),
-                # A record checked out to its own home names that place once,
-                # and the home count above already has it.
+                # Checked out to its own home: the home count already has it.
                 Item.storage_location_id.is_distinct_from(location_id),
             )
             .group_by(location_id)
@@ -258,16 +233,9 @@ def subtree_item_counts(
 ) -> dict[UUID, int]:
     """Items in each location's subtree, the location itself included.
 
-    Folded upwards in Python rather than asked of a recursive CTE: the caller
-    already holds the parent map and the direct counts, the tree is small
-    enough that walking it costs nothing next to the queries that produced
-    those two, and a display counter does not earn its own recursive query.
-    ``count_items_in_subtree_async`` is the single-location question asked of
-    the database when the caller holds no maps.
-
-    The walk carries a ``seen`` set. Cycles are refused on write and repaired
-    when found, but this runs on whatever is in the table — and a counter is
-    not the place to discover a cycle by hanging.
+    Folded in Python from maps the caller holds (see
+    ``count_items_in_subtree_async`` otherwise). Cycle-guarded, as it runs on
+    whatever is in the table.
     """
     totals: dict[UUID, int] = dict.fromkeys(parents, 0)
     for node_id, count in direct_counts.items():
@@ -295,17 +263,10 @@ async def list_items_in_location_async(
 ) -> list[Item]:
     """List non-deleted items in *storage_id* ordered by expiry ascending.
 
-    ``claimed_tags`` leaves out the records of a module, the way the general
-    screens do when the organization hides module data, so the list and the
-    count of the same place read one set of records.
-
-    With ``include_inside`` the places standing below *storage_id*, at any
-    depth, are read in the same statement: one ask for the subtree instead of
-    one per place.
-
-    ``limit`` and ``offset`` slice in the database, so a caller paging a
-    subtree hydrates the page it returns, not the subtree once per page. The
-    item id breaks ties in the expiry order, which keeps the pages disjoint.
+    ``claimed_tags`` leaves out a module's records, as the general screens do,
+    so list and count agree. ``include_inside`` reads the places below too, at
+    any depth. The item id breaks expiry ties, keeping ``limit``/``offset``
+    pages disjoint.
     """
     where = [
         Item.organization_id == organization_id,
@@ -342,8 +303,7 @@ async def count_items_in_location_async(
 ) -> int:
     """Count non-deleted items in *storage_id*.
 
-    With ``claimed_tags`` only the records the general list shows are counted
-    (see :func:`list_items_in_location_async`).
+    ``claimed_tags`` as in :func:`list_items_in_location_async`.
     """
     stmt = select(func.count(Item.id)).where(
         Item.organization_id == organization_id,
@@ -386,9 +346,8 @@ async def expiring_counts_by_location_async(
 ) -> dict[UUID, int]:
     """Count non-deleted items expiring within *days*, per storage location.
 
-    The window is ``items.expiry.is_expiring_soon``, the same one the storages
-    list and the dashboard draw. A missing organization owns nothing — zero
-    counts, never another tenant's rows (same drift as the items count).
+    The window is ``items.expiry.is_expiring_soon``. A missing organization
+    gets zero counts, never another tenant's rows.
     """
     if not storage_ids or organization_id is None:
         return {}
@@ -424,8 +383,7 @@ async def count_expiring_soon_async(
 ) -> int:
     """Count non-deleted items in *storage_id* expiring within *days*.
 
-    One location asked of ``expiring_counts_by_location_async``, so the detail
-    screen and the list can never draw different windows.
+    Through ``expiring_counts_by_location_async``, so detail and list agree.
     """
     counts = await expiring_counts_by_location_async(
         db, organization_id, [storage_id], days, hidden_tags
@@ -508,11 +466,7 @@ async def is_descendant_async(
     ancestor_id: UUID,
     node_id: UUID,
 ) -> bool:
-    """Return True if *node_id* is a descendant of *ancestor_id*.
-
-       Walks the parent chain with a recursive CTE instead of loading the
-    whole tree into memory (parent validation).
-    """
+    """Return True if *node_id* is a descendant of *ancestor_id*."""
     cte = (
         select(StorageLocation.id)
         .where(
@@ -569,12 +523,10 @@ async def subtree_and_ancestors_async(
 ) -> tuple[list[StorageLocation], list[StorageLocation]]:
     """The location with everything below it, and the chain above it.
 
-    Returns ``(subtree, ancestors)``: the node followed by its descendants
-    (unordered below the node), and its ancestors nearest first. Archived
-    locations are hidden as the listings hide them, and hide what hangs from
-    them: an archived node answers ``([], [])``, an archived ancestor ends
-    the chain. Two recursive queries, so the cost follows the size of the
-    subtree and the depth of the tree, never the size of the organization.
+    Returns ``(subtree, ancestors)``: the node then its descendants (unordered),
+    and ancestors nearest first. An archived node answers ``([], [])`` and hides
+    what hangs from it; an archived ancestor ends the chain. Two recursive
+    queries, never the size of the organization.
     """
     visible = (
         StorageLocation.organization_id == organization_id,
@@ -625,11 +577,8 @@ async def list_holding_stock_with_ancestors_async(
 ) -> list[StorageLocation]:
     """The locations of *usage* that hold a live record, and the chains above them.
 
-    For a reader that has to speak of every location holding something (a
-    count task per shelf) and show where each stands: the holders and their
-    ancestors come back in one statement, so a warehouse's empty shelves are
-    never read. Archived locations are hidden as the listings hide them, and
-    hide the chain above them.
+    One statement, so empty shelves are never read. Archived locations are
+    hidden and hide the chain above them.
     """
     visible = (
         StorageLocation.organization_id == organization_id,
@@ -683,9 +632,8 @@ async def list_storages_by_ids_async(
 def not_archived_condition() -> ColumnElement[bool]:
     """SQLAlchemy condition: archived rows are hidden from lists.
 
-       The flag lives in the existing JSON ``settings`` (no Core column, per
-    the decision) — ``settings->>'archived' IS DISTINCT FROM 'true'``
-       keeps rows with NULL/missing flags visible.
+    The flag lives in the JSON ``settings`` (no Core column); rows with a NULL
+    or missing flag stay visible.
     """
     return cast(
         ColumnElement[bool],
@@ -700,9 +648,8 @@ async def list_archived_async(
 ) -> list[StorageLocation]:
     """The locations every other listing hides — the screen that restores them.
 
-    ``claimed_tags`` applies the same module-data policy the active tab
-    follows: the two tabs of one screen must describe one population, or a
-    restore is confirmed on a screen the row can never appear on.
+    ``claimed_tags`` applies the active tab's module-data policy, so a restored
+    row appears there.
     """
     stmt = (
         select(StorageLocation)
@@ -755,8 +702,8 @@ def build_tree(
 ) -> list[StorageLocationNode]:
     """Builds a nested tree from a flat list of StorageLocation objects.
 
-    Roots and the children of every node stand in walk order, the order the
-    location lists page in, whatever order the rows were read in.
+    Roots and children stand in walk order, the order the location lists page
+    in.
     """
     locations = sorted(locations, key=walk_order)
     node_map: dict[UUID, StorageLocationNode] = {}
@@ -773,9 +720,8 @@ def build_tree(
             location_type_id=loc.storage_type_id,
             short_code=loc.short_code,
             sequence=loc.sequence,
-            # Module scoping, and NULL means universal -- so a node left at
-            # the default does not omit the tag, it asserts the opposite of
-            # it. The flat list carries it; the tree has to agree.
+            # NULL means universal, so leaving the tag out would assert the
+            # opposite of it.
             context_tag=loc.context_tag,
             partner_name=loc.partner_name,
             items_count=item_counts.get(loc.id, 0),
@@ -791,11 +737,8 @@ def build_tree(
         else:
             roots.append(node)
 
-    # nodes whose parent chain never reaches a root (a cycle, or a
-    # node hanging below one) would be silently dropped here — they existed
-    # in GET /locations but not in GET /locations/tree, making their items
-    # unreachable from the whole UI. Append them as standalone roots instead
-    # and log a warning so pre-existing damage stays visible and repairable.
+    # Nodes reaching no root (a cycle, or below one) would be dropped and their
+    # items unreachable from the UI: attach them as roots and warn.
     reachable: set[UUID] = set()
     stack = list(roots)
     while stack:
@@ -848,10 +791,8 @@ def tree_level(
 ) -> list[StorageLocationNode]:
     """Cut a built tree to ``depth`` levels, starting at the roots or below one.
 
-    With ``parent_id`` the answer is the levels *below* that location (an
-    unknown one has none). The nodes keep their ``children_count`` and
-    subtree counts from the whole tree; only ``children`` is dropped past the
-    last level, so a screen opens a branch by asking for it.
+    With ``parent_id`` the answer is the levels *below* it (none if unknown).
+    Nodes keep the whole tree's counts; only ``children`` is cut.
     """
     start = roots
     if parent_id is not None:
@@ -879,9 +820,7 @@ def tree_level(
 def _fill_subtree_counts(nodes: list[StorageLocationNode]) -> int:
     """Sum each node's own items with everything below it (ADR-018).
 
-    Post-order over the tree that was just built, so it needs no parent map
-    and cannot loop: the loop edges were already broken above, which is why
-    this runs last rather than while the nodes are being made.
+    Run after loop edges are broken, so it cannot loop.
     """
     total = 0
     for node in nodes:
@@ -897,17 +836,13 @@ async def ensure_short_code_async(
 ) -> StorageLocation:
     """Give a location that has no code the one it would get as a new place.
 
-    Journalled the way a renumber journals a code it changes — the same
-    fact, the same entry — under *user_id*. A location that has a code keeps
-    it and writes nothing.
+    Journalled under *user_id* as a renumber journals a changed code. One that
+    has a code keeps it and writes nothing.
     """
     if not storage.short_code:
-        # The organization's code lock first, the order a renumber and a
-        # create take it in, then the row read again under its own lock: a
-        # second request for the same location waited here while the first
-        # gave the code, and finds it given — it returns that code and
-        # journals nothing, instead of drawing another over it and calling
-        # the location uncoded before.
+        # The organization's code lock first, as renumber and create take it,
+        # then the row again under its lock: a second request finds the code
+        # given and journals nothing.
         await acquire_advisory_lock(db, f'storage_codes:{storage.organization_id}')
         await db.refresh(storage, with_for_update=True)
     if not storage.short_code:
@@ -941,9 +876,8 @@ async def scannable_code_async(
 ) -> str | None:
     """The code a worker can scan to name a location, or ``None`` when none exists.
 
-    Its own short code, else the lowest code of a STORAGE pool label printed
-    for it — the two shapes ``find_by_scanned_code_async`` answers to, so a
-    place this names is a place that scan can find.
+    Its own short code, else the lowest STORAGE pool label's — the two shapes
+    ``find_by_scanned_code_async`` answers to.
     """
     own = await db.scalar(
         select(StorageLocation.short_code).where(
@@ -970,10 +904,8 @@ async def find_by_scanned_code_async(
 ) -> StorageLocation | None:
     """The location a scanned code names, without taking a scan's side effects.
 
-    The code is the location's own short code or the code of a pool label
-    printed for it — the two shapes the scan chain's storage providers answer
-    to. Unlike that chain this only reads: a caller that wants to know which
-    shelf a worker is standing at must not count the label as scanned.
+    Its own short code or a pool label's, as the scan chain's storage providers
+    answer. Only reads: the label is not counted as scanned.
     """
     shelf = await db.scalar(
         select(StorageLocation).where(

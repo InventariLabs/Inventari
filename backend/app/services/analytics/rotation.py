@@ -1,9 +1,4 @@
-"""Inventory rotation analysis read-model.
-
-How long items stay in storage, slow-mover detection, and dead-stock
-analysis. Domain-neutral: applies to food freshness, equipment lifecycle,
-and warehouse turnover alike.
-"""
+"""Inventory rotation read-model: stock age, slow movers and dead stock."""
 
 from __future__ import annotations
 
@@ -35,15 +30,12 @@ async def get_rotation_analysis_async(
     """Compute rotation metrics for an organization.
 
     A vertical module's records stay out unless the organization shows module
-    data (:func:`hidden_module_tags_async`): the stock age of a pantry is not
-    the age of the family laptop the products list leaves out.
+    data (:func:`hidden_module_tags_async`).
     """
     today = await org_today_async(db, organization_id)
     scope = general_rows(await hidden_module_tags_async(db, organization_id))
 
-    # Rotation by category. Grouped by the category itself, not by its name:
-    # two categories may share a name, and a group of names has no code to
-    # hand the reader's language.
+    # Grouped by category, not name: two categories may share one.
     rotation_by_cat_rows = (
         await db.execute(
             select(
@@ -56,17 +48,14 @@ async def get_rotation_analysis_async(
             .where(
                 Item.organization_id == organization_id,
                 Item.is_deleted.is_(False),
-                # A used-up record stays behind at quantity 0, on its shelf
-                # or in a virtual place. It holds no stock, so it has no age
-                # to add.
+                # A used-up record stays at quantity 0 and has no age to add.
                 Item.quantity > 0,
                 scope,
                 Item.added_date.isnot(None),
             )
             .group_by(Category.id, Category.name, Category.code)
-            # The cap is a safety valve, so it has to cut the rows nobody
-            # reads rather than an arbitrary five hundred: longest-standing
-            # first, name to break ties so two identical requests agree.
+            # The cap cuts the youngest, not an arbitrary five hundred; name
+            # breaks ties.
             .order_by(
                 func.avg(today - Item.added_date).desc(),
                 func.coalesce(Category.name, 'Uncategorized'),
@@ -89,10 +78,7 @@ async def get_rotation_analysis_async(
         reverse=True,
     )
 
-    # Both statistics are computed in the database. Read as rows they were
-    # capped at five hundred, so an organization past that reported the
-    # average of the five hundred youngest records as its average -- a
-    # figure that is neither the whole nor a sample of it.
+    # Computed in the database: rows are capped, which would skew the figures.
     age = today - Item.added_date
     avg_active_raw, median_active_raw, active_count = _stats_of(
         await db.execute(
@@ -109,11 +95,9 @@ async def get_rotation_analysis_async(
             )
         )
     )
-    # The age of standing stock does not depend on anything having left:
-    # an intake-only organization — every organization's first days — has a
-    # real, computable age. What has no age is an empty shelf set, and None
-    # is how the report says so; 0.0 days would read as the best possible
-    # age. The consumption figures below keep their 0.0 "no rotation yet".
+    # Intake-only stock has a real age; an empty one has none, and None says so
+    # (0.0 days would read as the best age). Consumption figures below use 0.0
+    # for "no rotation yet".
     avg_active: float | None = avg_active_raw if active_count else None
     median_active: float | None = median_active_raw if active_count else None
 
@@ -196,8 +180,7 @@ def _stock_columns(today: date) -> tuple[Any, ...]:
         (today - Item.added_date).label('days_in_storage'),
         func.coalesce(Category.name, 'Uncategorized').label('category'),
         Category.code.label('category_code'),
-        # Price times quantity: the value of what is standing there, not the
-        # price of one of it.
+        # The value of what is standing there, not of one unit.
         (func.coalesce(Item.purchase_price, 0) * Item.quantity).label('value'),
         Item.quantity,
         func.coalesce(StorageLocation.name, 'Unknown').label('storage_location'),
@@ -242,9 +225,8 @@ def _value_stmt(
 ) -> Select[Any]:
     """Value of the records in an age window: price times quantity.
 
-    Off the records, because age belongs to a record on a shelf and the cost
-    ledger does not know shelves. It is price times quantity, not the unit
-    prices alone, so a pallet of a thousand at 1.00 is worth more than one unit.
+    Off the records, as age belongs to a record and the cost ledger does not know
+    shelves.
     """
     stmt = select(
         func.sum(func.coalesce(Item.purchase_price, 0) * Item.quantity)
@@ -299,10 +281,7 @@ def _row_to_dto(row: Row[Any], today: date) -> RotationItemDTO:
 def _stats_of(result: Any) -> tuple[float, float, int]:
     """``(average, median, count)`` from a one-row (avg, median, count) select.
 
-    The first two are NULL when nothing matched, which reads as zero here:
-    the report has a place for "no rotation yet" and it is 0.0, not a
-    missing figure. The count travels with them because it was read off the
-    same rows, and was capped at five hundred along with everything else.
+    NULL average and median (nothing matched) read as 0.0, "no rotation yet".
     """
     row = result.first()
     if row is None:

@@ -1,8 +1,7 @@
 """Cost summary read-model.
 
 Total spent, total wasted, waste percentage, per-category cost breakdown,
-monthly trend, and savings opportunities. Domain-neutral: cost analysis
-applies to any inventory vertical.
+monthly trend, and savings opportunities.
 """
 
 from __future__ import annotations
@@ -66,12 +65,7 @@ def _empty_summary() -> CostSummaryDTO:
 async def _resolve_period_window_async(
     db: AsyncSession, organization_id: UUID, period: str
 ) -> datetime:
-    """When the window opens, as an instant in the organization's own day.
-
-    A bare date compared against a timestamp column is read as midnight UTC,
-    so "the last thirty days" began at a moment with nothing to do with the
-    organization's morning.
-    """
+    """When the window opens, as an instant in the organization's own day."""
     period_map = {'day': 1, 'week': 7, 'year': 365}
     return await org_window_start_async(db, organization_id, period_map.get(period, 30))
 
@@ -85,26 +79,16 @@ async def _compute_total_spent_async(
 ) -> Decimal:
     """What the period's receipts cost, read from the valuation ledger.
 
-    Both figures read the same population: what arrived in the window, priced
-    by the layers, in the organization's money. The denominator is not the
-    purchase value of what the window's receipts had *left*: an item bought
-    and then thrown away would leave the denominator while its disposal stayed
-    in the numerator, and the percentage would cross 100.
+    Counts what arrived in the window, not what is left of it: otherwise goods
+    thrown away would leave the denominator but stay in the waste, and the
+    percentage could cross 100.
 
-    Goods the organization's own books posted to themselves -- a production
-    run's product, ingredients put back -- are not receipts from outside and
-    are left out: the money was spent when the ingredients were bought, and
-    counting the product too counted it twice. A quantity raised by hand or by
-    a count is a correction of the record rather than goods that arrived, so
-    its receipt layer carries the same mark and stays out too.
-
-    That last clause is a filter, not a figure of speech. The query is
-    narrowed by the organization first, in the WHERE clause below: the ledger
-    holds every tenant's layers, and that filter keeps them apart.
+    ``internal`` layers are left out: a production run's product and returned
+    ingredients were paid for when bought, and a quantity raised by hand or by a
+    count is a correction, not goods that arrived.
 
     *hidden_tags* leaves a vertical module's products out
-    (:func:`hidden_module_tags_async`): a household's family laptop is not
-    what its pantry cost.
+    (:func:`hidden_module_tags_async`).
     """
     arrived_from = date_from.date()
     total_spent_row = await db.scalar(
@@ -138,8 +122,7 @@ async def _count_other_currency_items_async(
 ) -> int:
     """Receipts in the window whose currency is not the organization's.
 
-    They are correctly left out of the sum — two currencies do not add — but
-    leaving them out silently turned "we cannot add these up" into "0.00".
+    They are left out of the sum, so the report has to say so.
     """
     arrived_from = date_from.date()
     count = await db.scalar(
@@ -170,23 +153,16 @@ async def _compute_wasted_by_product_async(
 ) -> tuple[Decimal, dict[str, dict[str, Any]]]:
     """What was thrown away, per product, priced by the valuation ledger.
 
-    The figure is read from the valuation ledger, not from
-    ``ItemHistory.changes['wasted_cost']``: no code writes that key, so a
-    figure read from it would be 0.00 whatever had gone in the bin.
+    Not from ``ItemHistory.changes['wasted_cost']``, which no code writes. See
+    ``_outflow_value`` for what stays unknowable.
 
-    An outflow is priced once, when it happens, and the ledger keeps it. See
-    ``_outflow_value`` for what that leaves unknowable: outflows from before
-    the ledger's outgoing half existed, and records with no product template.
-
-    Returns (total_wasted, wasted_by_product) where wasted_by_product maps
-    product name → {name, category_id, category, category_code, wasted_amount,
+    Returns (total_wasted, wasted_by_product); the latter maps product name →
+    {name, category_id, category, category_code, wasted_amount,
     avoidable_amount}. The total includes accidental damage; the advice reads
-    the avoidable part alone, which is what planning could change.
+    the avoidable part alone.
     """
-    # Trusts the filter: a row here says only which records had a disposal,
-    # and what each one is worth comes from the ledger's disposal layers — a
-    # row of another kind could add a product name, never a value. One line
-    # per record, not per event: nothing about the event itself is read.
+    # The history only says which records had a disposal (one row per record);
+    # their worth comes from the ledger's disposal layers.
     discarded_result = await db.execute(
         select(
             ItemHistory.item_id,
@@ -232,9 +208,7 @@ async def _compute_wasted_by_product_async(
                 'avoidable_amount': Decimal('0'),
             },
         )
-        # Once per record: the ledger already summed that record's outflows
-        # over the window, so adding it per history row would multiply it by
-        # the number of times the shelf was visited.
+        # Once per record: the ledger already summed its outflows over the window.
         if record.item_id is not None and record.item_id not in counted:
             counted.add(record.item_id)
             value = wasted_value.get(record.item_id, Decimal('0'))
@@ -256,50 +230,28 @@ async def _compute_category_costs_async(
 ) -> dict[UUID | None, dict[str, Any]]:
     """Per-category spent + items_count, merged with wasted amounts.
 
-    The top-5 by total_spent is applied by the caller.
+    The top-5 by total_spent is applied by the caller. Keyed by category id, not
+    name: two categories may share one.
 
-    Spent is read off the records: a category is a property of the record, and
-    the cost ledger knows only the product template, so there is no ledger
-    figure per category to read. What counts is what was bought, not what a
-    record holds now or where it stands: the quantity a record bought in the
-    window was born with, at the record's purchase price, plus what the
-    window's purchases added to records
-    (:func:`bought_onto_standing_records`) at what each delivery cost. A
-    delivery a document posted is worth its receipt layer; a raise with no
-    document line behind it is worth the record's price. Opening a unit,
-    using part of it, moving it to another shelf or using it up leaves that
-    quantity alone; a split transfer's remainder is a record of its own and
-    not a second purchase. A module's own inflow counts when its history says
-    ``purchase: true``, and the goods it moved or made stay out. It is an
-    estimate, and need not add up to the ledger's total where a receipt's
-    freight or a birth's stated price is not on the record. Each record is
-    rounded to the grosz before the category's sum, the way the ledger rounds
-    a receipt's layer; a raw sum rounded once would state a grosz less than
-    the total and the trend beside it. A quantity raised by hand is a
-    correction of the record, not goods bought, and its receipt layer is
-    internal, so neither this figure nor the total counts it.
+    Spent is read off the records, as the ledger knows products, not categories.
+    It counts what was bought, not what is held now: the quantity a record
+    bought in the window was born with, at its purchase price, plus what the
+    window's purchases added to records (:func:`bought_onto_standing_records`,
+    at each delivery's cost). Using, opening or moving stock does not change it,
+    and neither goods merely moved or made nor a quantity raised by hand count
+    (a module's inflow needs ``purchase: true``). It is an estimate and may
+    differ from the ledger's total, e.g. by freight not on the record.
 
-    The rows say so (``value_source``) and count the records that carried no
-    price, which are counted as well as summed — a category of ten unpriced
-    records reports ten records, not none.
-
-    Keyed by the category's id, not its name: two categories may share a
-    name, and the code that names a seeded category in the reader's
-    language belongs to one of them, not to the spelling.
-
-    A deleted record keeps its spend: deleting it archives the row and posts
-    the movement that empties it, but the money was still spent, and the
-    receipt layer it left in the ledger is what the total and the monthly
-    trend beside this breakdown count. Leaving deleted rows out here would
-    make the categories add up to less than the total on the same screen.
+    Unpriced records are counted as well as summed (``unpriced_count``). Deleted
+    records keep their spend: the money was spent, and the total and the monthly
+    trend beside this count their receipt layers.
     """
     bought_in_window = and_(
         Item.created_at >= date_from, born_as_a_purchase(organization_id)
     )
     added = bought_onto_standing_records(organization_id, date_from, org_currency)
-    # A birth is worth the record's price; a delivery added onto it is worth
-    # what that delivery cost, which the receipt layer holds — see
-    # ``purchases_onto_standing_records``.
+    # A birth is worth the record's price; a top-up is worth what that delivery
+    # cost (``purchases_onto_standing_records``).
     bought_value = case(
         (
             bought_in_window,
@@ -307,10 +259,8 @@ async def _compute_category_costs_async(
         ),
         else_=0,
     ) + func.coalesce(added.c.value, 0)
-    # Each record to the grosz, then the category's sum. The total and the
-    # trend add the ledger's layers, each rounded when it is written; a
-    # category summed raw and rounded once states a grosz less (40.79 beside
-    # a total of 40.80 for three goods at 13.598 each).
+    # Each record to the grosz before the category's sum, as each ledger layer
+    # is rounded; otherwise the categories state a grosz less than the total.
     rounded_per_record = func.round(bought_value, 2)
     category_costs_result = await db.execute(
         select(
@@ -361,8 +311,7 @@ def _build_savings_opportunities(
 ) -> list[SavingsOpportunityDTO]:
     """Top-5 products with avoidable waste, each paired with a planning suggestion.
 
-    Accidental damage is a loss in the waste total, but it is not something
-    smaller packs or better planning could prevent; only the rest earns a tip.
+    Accidental damage counts as waste but planning could not prevent it.
     """
     return [
         SavingsOpportunityDTO(
@@ -390,10 +339,8 @@ async def _compute_monthly_trend_async(
 ) -> list[MonthlyTrendDTO]:
     """Last 6 months spent + wasted, aligned to month-start buckets.
 
-    Both figures come from the cost ledger, on the business date of the
-    layer, not from the records' typed-in dates. A receipt is an IN layer
-    worth what it cost, a disposal is an OUT layer with the reason on it, and
-    the ledger prices both once, when they happen.
+    Both come from the cost ledger on the layer's business date, not from dates
+    typed on records.
     """
     business_date = func.coalesce(
         StockValuationLayer.document_date,
@@ -444,9 +391,8 @@ async def _compute_monthly_trend_async(
         row.month: Decimal(str(row.wasted or 0)) for row in monthly_wasted_result.all()
     }
 
-    # Step back whole calendar months: a 30-day chunk drifts across short
-    # months — from March 1, "30 days ago" lands on January 30, so February
-    # never appears and January is labelled twice.
+    # Whole calendar months: stepping back 30 days at a time skips or repeats
+    # short months.
     month_labels: list[str] = []
     year, month = today.year, today.month
     for _ in range(6):
@@ -472,9 +418,7 @@ async def get_cost_summary_async(
     """Cost analysis for the given period window.
 
     A vertical module's records and products stay out unless the organization
-    shows module data, as they stay out of the products list and the overview
-    beside this report — the family laptop topped a household's "most
-    expensive categories".
+    shows module data.
     """
     storage_ids = await list_storage_ids_async(db, organization_id)
     if not storage_ids:
@@ -492,8 +436,8 @@ async def get_cost_summary_async(
     total_wasted, wasted_by_product = await _compute_wasted_by_product_async(
         db, organization_id, storage_ids, date_from, hidden
     )
-    # See ``CostSummaryDTO.total_wasted``: an unpriced window is unknown,
-    # and a percentage of an unknown is unknown too.
+    # See ``CostSummaryDTO.total_wasted``: an unpriced window is unknown, and so
+    # is a percentage of it.
     valued = await window_is_valued_async(db, organization_id, date_from)
     waste_value_percentage = (
         (total_wasted / total_spent * 100) if total_spent > 0 else Decimal('0')

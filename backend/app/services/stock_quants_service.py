@@ -1,16 +1,13 @@
 """The stock screen's rows — one page of shelves, in words.
 
-The picking reads live in ``_stock_quant_query``; this is the reporting
-side, and it differs in the one way that matters: it resolves names in the
-same statement, counts the whole answer, and never subtracts a reservation
-from the quantity it prints.
+Unlike the picking reads (``_stock_quant_query``) it resolves names in the same
+statement, counts the whole answer and never subtracts a reservation from the
+quantity it prints.
 
-A row is a group — a product on a shelf, in one batch, of one owner — and
-everything on it comes from the records and the reservation rows. The page
-walks the anchors (one per product on a shelf) in the order it prints them,
-sums each anchor's records by batch and owner beside it, and stops once it
-is full; the count is taken straight off the records. There is no quant
-table to read: it went with the one-number stock model (ADR-022).
+A row is a group: a product on a shelf, in one batch, of one owner, from the
+records and reservation rows (ADR-022). The page walks the anchors in print
+order, summing each one's records beside it, and stops once full; the count is
+taken off the records.
 """
 
 from __future__ import annotations
@@ -56,12 +53,9 @@ from app.services.analytics._common import org_today_async
 from app.services.storage._partners import places_at_partners
 from app.services.storage._queries import descendant_ids_async
 
-# Rendered into the statement, never bound. asyncpg prepares every statement,
-# and after five runs Postgres may plan it generically: a bound
-# ``0`` or ``LIMIT`` is then a number it does not know, it guesses how many
-# records hold stock and how many rows the page wants, and it sorts every
-# anchor of the organization to print fifty rows (1.9-2.8x today's page on
-# 100 000 records, against 0.55x with the numbers written in).
+# Rendered into the statement, never bound: after five runs Postgres may plan a
+# prepared statement generically, and with a bound ``0`` or ``LIMIT`` it sorts
+# every anchor of the organization to print fifty rows.
 _NAN: ColumnElement[Decimal] = literal_column("'NaN'::numeric")
 _ZERO: ColumnElement[Decimal] = literal_column('0')
 
@@ -69,11 +63,9 @@ _ZERO: ColumnElement[Decimal] = literal_column('0')
 def _holds() -> ColumnElement[bool]:
     """A record that holds something: more than nothing, and a number.
 
-    A record never holds less than nothing (``ck_items_quantity_nonneg``), so
-    a group holds stock exactly when one of its records holds more than zero,
-    and the sum over those records is the group's whole sum. The screen hides
-    an empty group unless asked, and this is how it tells one — off the
-    index, without adding a group up first.
+    No record holds less than nothing (``ck_items_quantity_nonneg``), so a
+    group holds stock exactly when one record holds more than zero, which the
+    index tells without summing the group.
     """
     return and_(Item.quantity > _ZERO, Item.quantity != _NAN)
 
@@ -81,12 +73,9 @@ def _holds() -> ColumnElement[bool]:
 def _product_matches(pattern: str) -> ColumnElement[bool]:
     """What a typed string is matched against on the product's side.
 
-    Its name, brand, the code a scan wrote and its catalogue number — the
-    same reading the product list uses (``app.services.items._search_terms``),
-    minus the fields only an item carries: a shelf row is a product at a
-    place, not a record. The batch is matched too, by the caller, because
-    PARTIA is a column of this very list and a recall notice names the batch
-    rather than the product.
+    As the product list searches (``app.services.items._search_terms``), minus
+    item-only fields. The caller matches the batch too: it is a column of this
+    list and what a recall notice names.
     """
     return or_(
         ProductTemplate.name.ilike(pattern),
@@ -99,9 +88,7 @@ def _product_matches(pattern: str) -> ColumnElement[bool]:
 def searched_products(organization_id: UUID, pattern: str) -> CompoundSelect[Any]:
     """The products a typed string can reach: by their own fields or by a batch.
 
-    Narrowing to these first is what keeps a search cheap: the groups of
-    every other product are never added up to learn that nothing on them
-    matches.
+    Narrowing to these first keeps a search from summing every other group.
     """
     return (
         select(ProductTemplate.id)
@@ -127,8 +114,7 @@ def _group_id(
 ) -> UUID:
     """The group's id as ``stock_quants_from_records`` spells it.
 
-    A row keeps one identity whichever read it came from. Not a secret and
-    not a check — the view derives its row id the same way.
+    Derived as the view derives its row id. Not a secret and not a check.
     """
     key = '/'.join(
         '-' if part is None else str(part)
@@ -151,19 +137,9 @@ def _free_stock(
 ) -> Decimal:
     """What a picker could actually take off this shelf.
 
-    Nothing at a place that stands at a partner: those goods are counted in
-    the quantity, but no draw that names no place is offered them
-    (``services/storage/_partners.py``).
-
-    Stock minus reservations, and nothing at all when the batch is one the
-    engine will not release: ``active_lot_predicate`` keeps a held batch out
-    of the picking candidates and ``assert_lot_consumable_async`` refuses it
-    in words. Leaving the arithmetic alone put a badge saying "quarantined"
-    next to a number saying "take twelve" — and this column exists to be
-    summed, so a planner promised a customer goods the warehouse would not
-    hand over, learning of the refusal only at picking time.
-
-    Stock outside any batch has no batch status to obey and is unaffected.
+    Stock less reservations; nothing at a partner (no draw naming no place is
+    offered those goods) or in a batch that is not ACTIVE, which picking
+    refuses, so that summing the column promises no unobtainable goods.
     """
     if at_partner:
         return Decimal('0')
@@ -185,10 +161,9 @@ async def _count_groups_async(
 ) -> int:
     """How many rows the whole answer has: the distinct groups of the records.
 
-    Read off the records alone. A record with a product on a shelf always
-    stands in an anchor's group (the key from ``items`` to ``stock_anchors``),
-    so these are exactly the groups the page walks. ``count_up_to`` stops one
-    group past it: a total above it means there are more.
+    These are the groups the page walks, as a record with a product on a shelf
+    always has an anchor. ``count_up_to`` stops one group past it: a total above
+    it means there are more.
     """
     groups = (
         select(Item.template_id, Item.storage_location_id, Item.lot_id, Item.owner_id)
@@ -226,8 +201,7 @@ async def _places_in_path_order_async(
     db: AsyncSession, organization_id: UUID
 ) -> list[UUID]:
     """Every place of the organization in the order its full path reads: a
-    place, then what stands inside it, siblings by name (as the database
-    collates it)."""
+    place, then what stands inside it, siblings by name as the database collates."""
     rows = (
         await db.execute(
             select(StorageLocation.id, StorageLocation.parent_id)
@@ -246,8 +220,7 @@ async def _places_in_path_order_async(
         place = stack.pop()
         ordered.append(place)
         stack.extend(children.get(place, [])[::-1])
-    # A cycle of parents has no root to be reached from; its places are
-    # listed last rather than dropped.
+    # A cycle of parents has no root; its places are listed last, not dropped.
     reached = set(ordered)
     return [*ordered, *(row.id for row in rows if row.id not in reached)]
 
@@ -260,8 +233,8 @@ def _row_date(
 ) -> tuple[date | None, bool]:
     """A row's earliest date, and whether part of its stock has another or none.
 
-    A record's own date counts first (an opened package carries its use-by
-    date there); an undated record stands on its batch's date.
+    A record's own date counts first (an opened package's use-by); an undated
+    record stands on its batch's date.
     """
     if has_undated and batch_date is not None:
         first = min(first or batch_date, batch_date)
@@ -287,10 +260,10 @@ async def list_rows_for_org_async(
 ) -> tuple[list[StockQuantRowDTO], int]:
     """One page of shelves, ordered so that a place reads as a block.
 
-    ``include_empty`` shows the groups whose records hold nothing; a group
-    with no live record at all has nothing to show and is not a row.
-    ``count_cap`` counts only so far (``db_utils.paginate_async``); the caller
-    hands the same cap to ``from_slice``.
+    ``include_empty`` shows groups whose records hold nothing; a group with no
+    live record is not a row. ``count_cap`` counts only so far
+    (``db_utils.paginate_async``); the caller hands the same cap to
+    ``from_slice``.
     """
     location_ids = None
     if location_id is not None:
@@ -311,10 +284,8 @@ async def list_rows_for_org_async(
         count_up_to=count_window(offset, limit, count_cap) if count_cap else None,
     )
 
-    # What each group of the anchor holds, summed beside it — the records
-    # grouped by batch and owner the way ``stock_quants_from_records`` groups
-    # them, ``nullif`` setting a NaN record aside as the view does, and the
-    # sums carrying its numeric(12,3).
+    # What each group of the anchor holds, grouped as
+    # ``stock_quants_from_records`` groups: NaN set aside, numeric(12,3).
     held = func.sum(func.nullif(Item.quantity, _NAN))
     groups = (
         select(
@@ -342,8 +313,7 @@ async def list_rows_for_org_async(
         groups = groups.where(Item.lot_id == lot_id)
     group = groups.lateral('stock_group')
 
-    # The group's promises: the reservation rows naming its anchor, batch and
-    # owner, the same rows the view sums.
+    # The group's promises: the same reservation rows the view sums.
     promised = (
         select(cast(func.sum(StockReservation.quantity), Numeric(12, 3)))
         .where(
@@ -357,8 +327,7 @@ async def list_rows_for_org_async(
 
     today = await org_today_async(db, organization_id)
     at_partners = places_at_partners(organization_id)
-    # The places to walk, numbered: the page is read off them in this order
-    # and stops once it is full.
+    # The places numbered: the page is read in this order and stops once full.
     places = (
         func.unnest(
             literal(await _places_in_path_order_async(db, organization_id), ARRAY(Uuid))
@@ -401,8 +370,8 @@ async def list_rows_for_org_async(
             StorageLocation.organization_id == organization_id,
             StockAnchor.organization_id == organization_id,
         )
-        # Grouped by place, because that is how a picker walks the building;
-        # the anchor keeps two places or products of one name apart.
+        # By place, as a picker walks the building; the anchor keeps namesakes
+        # apart.
         .order_by(
             places.c.place_order,
             ProductTemplate.name,
@@ -413,11 +382,8 @@ async def list_rows_for_org_async(
         .offset(literal(int(offset), literal_execute=True))
     )
     if not include_empty:
-        # A place where nothing stands is passed over before its anchors are
-        # read. Goods received through a dock lane leave an anchor there for
-        # every product that ever crossed it, all of them empty, and the
-        # lanes sort near the top: at a hundred thousand products the first
-        # page walked 35 000 empty anchors to find fifty rows.
+        # Skip empty places before their anchors are read: dock lanes keep an
+        # empty anchor for every product that crossed them and sort near the top.
         stmt = stmt.where(
             select(Item.id)
             .where(

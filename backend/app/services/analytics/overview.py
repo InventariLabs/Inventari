@@ -1,9 +1,4 @@
-"""Overview inventory-health read-model.
-
-High-level counts (total items, expiring soon, expired, low stock) for an
-organization. Domain-neutral: works identically for food, equipment, or
-warehouse verticals.
-"""
+"""Overview inventory-health read-model: total, expiring, expired, low stock."""
 
 from __future__ import annotations
 
@@ -44,12 +39,9 @@ from ._common import (
 class HealthCounts:
     """What needs attention, counted once for every screen that asks.
 
-    ``expired`` and ``expiring_soon`` are records, for a date; ``low_stock``
-    is products, for a threshold — the three shares the attention count is
-    summed from. The overview the statistics screen reads and the
-    attention-counts endpoint the dashboard reads both take them from
-    :func:`_health_counts_async`, so a heading and a tile cannot compute
-    different answers for the same organization.
+    ``expired`` and ``expiring_soon`` are records; ``low_stock`` is products.
+    The statistics overview and the attention-counts endpoint both take them
+    from :func:`_health_counts_async`.
     """
 
     expired: int
@@ -58,10 +50,8 @@ class HealthCounts:
 
 
 def _internal_shelves(organization_id: UUID) -> Select[Any]:
-    # The organization's own shelves, asked of the locations table inside the
-    # statement: a list of their ids bound one by one ran past what one
-    # statement may carry, and as ``= ANY(...)`` it steered the planner onto
-    # the location index across every record.
+    # A subquery, not a bound id list: the list outgrew a statement's limit, and
+    # ``= ANY(...)`` steered the planner onto the location index over every record.
     return select(StorageLocation.id).where(
         StorageLocation.organization_id == organization_id,
         StorageLocation.usage == 'internal',
@@ -77,15 +67,11 @@ def _dated_counts_query(organization_id: UUID, today: date) -> Select[Any]:
         Item.organization_id == organization_id,
         Item.storage_location_id.in_(_internal_shelves(organization_id)),
         Item.is_deleted.is_(False),
-        # Only a record dated by the horizon can be either: by its own date,
-        # or by the use-by written when it was opened. Each of the two is
-        # read through its own index, so the count reads the dated records
-        # near today instead of every record of the organization.
+        # Only a record dated by the horizon can be either, by its own date or
+        # the use-by written when opened; each is read through its own index.
         or_(Item.expiry_date <= horizon, Item.meta_data.has_key(OPENED_KEY)),
-        # Both counts ask for stock still held (see the predicates), so a
-        # record left at 0 on a shelf is as absent here as it is from the
-        # forecast beside these tiles. The shelf's record count keeps it:
-        # the products list shows the row.
+        # Both counts skip records left at 0; the shelf's record count keeps
+        # them, as the products list shows them.
     )
 
 
@@ -97,12 +83,9 @@ async def _health_counts_async(
 ) -> HealthCounts:
     """The three numbers, with the module filter already resolved.
 
-    *claimed_tags* is ``None`` when the module-data setting is on — and
-    when no module claims a category tag in this build, which is how the
-    item list resolves the same setting. A set of tags keeps only the
-    records a general list shows; a short product whose records are all
-    module-owned has nothing visible left and drops out with them, which
-    is what the list behind the count shows.
+    *claimed_tags* is ``None`` when the module-data setting is on or no module
+    claims a category tag, as in the item list. With tags, records of claimed
+    categories are left out, and so is a short product with no visible record.
     """
     item_query = _dated_counts_query(organization_id, today)
     if claimed_tags is not None:
@@ -126,17 +109,13 @@ async def get_health_counts_async(
 ) -> HealthCounts:
     """Count what needs attention, from one place, for every screen.
 
-    ``exclude_module_contexts`` mirrors the item list's own filter: a
-    record filed under a category a vertical module claims is left out,
-    and so is a short product that has no visible record left. Both the
-    dashboard heading and the statistics health card read this function —
-    the dashboard through ``GET /items/attention-counts``, the statistics
-    overview through :func:`get_overview_async` — so one organization has
-    one number, not two independent computations of it.
+    ``exclude_module_contexts`` mirrors the item list's filter: records under a
+    category a vertical module claims are left out, and so is a short product
+    with no visible record left.
     """
     today = await org_today_async(db, organization_id)
-    # The `or None` is the item list's own reading of the setting: a build
-    # whose modules claim only a namespace has no tags to hide by.
+    # `or None` is how the item list reads the setting: a build whose modules
+    # claim only a namespace has no tags to hide by.
     claimed_tags = claimed_tags_for(exclude_module_contexts)
     return await _health_counts_async(db, organization_id, today, claimed_tags)
 
@@ -145,9 +124,7 @@ async def get_overview_async(db: AsyncSession, organization_id: UUID) -> Overvie
     """Aggregate inventory health snapshot for an organization.
 
     A vertical module's records and places stay out unless the organization
-    shows module data in its general lists — the products list leaves them
-    out, and the snapshot beside it counted the family laptop among the
-    pantry's records, places and value.
+    shows module data in its general lists.
     """
     hidden = await hidden_module_tags_async(db, organization_id)
     storage_ids = await get_internal_storage_ids_async(db, organization_id, hidden)
@@ -170,12 +147,9 @@ async def get_overview_async(db: AsyncSession, organization_id: UUID) -> Overvie
         )
     ).one()
 
-    # What the stock is worth comes from the cost ledger where the
-    # organization keeps one. It is not `quantity * purchase_price`:
-    # `purchase_price` is a field on a form, while the ledger holds what
-    # each receipt cost. Correcting the price restates the record's open
-    # layers from that moment, so the figure follows the stock on hand
-    # without rewriting what earlier reports read.
+    # The value comes from the cost ledger where the organization keeps one:
+    # ``purchase_price`` is only a form field, the ledger holds what receipts
+    # cost. Correcting a price restates the record's open layers from then on.
     (
         total_value,
         value_source,
@@ -184,10 +158,8 @@ async def get_overview_async(db: AsyncSession, organization_id: UUID) -> Overvie
         in_production,
     ) = await stock_value_async(db, organization_id, storage_ids, hidden)
 
-    # Off the records, a missing price adds nothing: a shelf nobody priced
-    # summed to 0.00 and read as worth nothing. With no price anywhere the
-    # value is unknown, and says so; with some, the records left out are
-    # counted beside the figure, which is then a lower bound.
+    # A missing price adds nothing to the sum. With no price anywhere the value
+    # is unknown; with some, it is a lower bound beside the unpriced count.
     unpriced = 0
     unvalued = await unvalued_stock_count_async(db, organization_id, hidden)
     if value_source == VALUE_FROM_PURCHASE_PRICE:
@@ -196,8 +168,7 @@ async def get_overview_async(db: AsyncSession, organization_id: UUID) -> Overvie
         )
         value_known = not (unpriced and not priced)
     else:
-        # From the ledger: receipts nobody priced, and nothing priced left on
-        # hand to add them to — the same "nobody said" in the ledger's words.
+        # Ledger: unpriced receipts and nothing priced on hand is unknown too.
         value_known = not (unvalued and not total_value)
 
     return OverviewDTO(

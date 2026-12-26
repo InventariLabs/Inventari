@@ -1,16 +1,9 @@
 """A draw planned from the records: which record gives how much, in what order.
 
-The records are the stock (the one-number stock model, ADR-022), so what
-a draw takes is chosen here, from the records of the group and the
-reservation rows of each (shelf, batch, owner): the batch order off the
-records' lot and ``created_at``, the free part as what a grain's records
-hold less what its rows hold. There is no quant table: the records are the
-stock.
-
-Read under the group's anchor. Every writer of a group locks its anchor
-first (``lock_stock_async``), so while the caller holds it nobody else
-changes the records or the holds read here, and the records need no row
-lock of their own.
+The records are the stock (ADR-022): what a draw takes is chosen from them and
+the reservation rows of each (shelf, batch, owner). Every writer of a group
+locks its anchor first (``lock_stock_async``), so while the caller holds it the
+records and holds read here need no row lock of their own.
 """
 
 from __future__ import annotations
@@ -72,10 +65,9 @@ _Candidate = Row[tuple[object, ...]]
 class RecordDraw:
     """How much one record gives to a draw, and what it has left afterwards.
 
-    ``quantity`` is the take — ``min`` of what the record holds, what its
-    grain still has free and what is still wanted. ``remaining`` is the record
-    with that take off it, which is what the caller writes the record down to:
-    the write is absolute, and the plan already decided the split.
+    ``quantity`` is the take: the least of what the record holds, what its grain
+    has free and what is still wanted. The caller writes the record down to
+    ``remaining`` (an absolute write).
     """
 
     record_id: UUID
@@ -92,10 +84,9 @@ class RecordDraw:
 class DrawPlan:
     """What a draw takes, record by record, and what there was to take.
 
-    ``free`` is all the candidates could give, not only what was asked for,
-    so a short draw can say how short. ``on_shelf`` tells nothing there from
-    nothing free: some record of the product holds stock at the place,
-    whatever its batch, its owner or the holds on it.
+    ``free`` is all the candidates could give, not only what was asked for.
+    ``on_shelf`` tells nothing there from nothing free: some record of the
+    product holds stock at the place, whatever its batch, owner or holds.
     """
 
     draws: list[RecordDraw]
@@ -106,23 +97,15 @@ class DrawPlan:
 def records_in_removal_order(stmt: Any, strategy: str) -> Any:
     """Order a record query the way *strategy* hands stock out.
 
-    An opened package goes first under either strategy: it keeps worse than
-    a sealed one, and the sealed pack beside it stays sealed. Then:
+    An opened package goes first under either strategy, as it keeps worse than
+    a sealed one. Then:
 
-    FEFO sorts by the earliest relevant date of the record's batch —
-    ``use_by_date`` (food safety) before ``expiry_date`` (quality) when both
-    are set, because the earlier one triggers first — with undated stock
-    after dated stock. A record with no batch at all still has the date it
-    was received with: a pack that showed a date but no lot number lands on
-    the shelf with an expiry date and no ``lot_id``, and reading only the
-    batch would file it with the undated stock. FIFO is the oldest record
-    first. The batch is joined either way, so a query can select
-    ``earliest_lot_date(...)`` — the date a draw is ranked by — from it.
+    FEFO: by ``earliest_lot_date`` of the record's batch, else by the record's
+    own expiry date, undated stock last. FIFO: the oldest record first. The
+    batch is joined either way, so a query can select that date.
 
-    Both end on the record's id. Two records written in one instant — one
-    statement, one transaction's ``now()`` — tie on every other key, and
-    without the last one the database's row order would decide which of
-    them a draw takes, differently from one plan to the next.
+    Both end on the record's id, so records written in one instant are taken in
+    the same order by every plan.
     """
     stmt = stmt.outerjoin(StockLot, Item.lot_id == StockLot.id)
     opened_first = Item.meta_data.has_key(OPENED_KEY).is_(true()).desc()
@@ -150,8 +133,8 @@ async def _held_by_grain_async(
 ) -> dict[Grain, Decimal]:
     """What the reservation rows hold of the product, per (shelf, batch, owner).
 
-    *except_document_id* leaves that document's own rows out: stock a document
-    holds is not held against the document that is about to take it.
+    *except_document_id*'s own rows are left out: its hold is not held against
+    it.
     """
     held = await _held_by_product_and_grain_async(
         db,
@@ -210,8 +193,7 @@ async def records_by_grain_async(
 ) -> dict[Grain, Decimal]:
     """What the product's records hold at the place, per (shelf, batch, owner).
 
-    Every record counts, whatever the state of its batch: this is what
-    stands behind a hold, not what may be drawn.
+    Every record counts whatever its batch's state: this backs holds, not draws.
     """
     stmt = (
         select(
@@ -235,8 +217,8 @@ async def records_by_grain_async(
     }
 
 
-#: The warehouse's document lines, for the record a reservation's line names. Core
-#: cannot import the module's model.
+#: The warehouse's document lines, declared by hand as Core cannot import the
+#: module's model.
 _LINES = table('document_lines', column('id'), column('item_id'))
 
 
@@ -367,52 +349,38 @@ async def plan_draw_async(
     among_shelves: Sequence[UUID] | None = None,
     expires_from: date | None = None,
 ) -> DrawPlan:
-    """Plan a draw of *quantity* of a product from its records, in *strategy*'s order.
+    """Plan a draw of *quantity* of a product from its records, in removal order.
 
-    A caller that names no *strategy* follows the template's own — the same
-    voice the taking call answers in, so a plan cannot promise a FIFO draw
-    a FEFO template's take would refuse to make.
+    Without *strategy* the template's own applies, as in the taking call, so a
+    plan cannot promise what the take would refuse.
 
-    The candidates are the records of the product at *storage_location_id*
-    (every shelf when it is None) that hold stock in a batch that may be
-    used — none, or one whose effective status is ACTIVE. Whose goods: the
-    organization's own by default, *owner_id*'s when one is named, anyone's
-    with *any_owner*.
+    Candidates are the product's records at *storage_location_id* (every shelf
+    when None) that hold stock in no batch or one whose effective status is
+    ACTIVE. They are the organization's own goods by default, *owner_id*'s when
+    named, anyone's with *any_owner*.
 
-    *lot_id* narrows the candidates to that one batch — the door an operator
-    pointed at a batch takes. *batchless* narrows them to records in no batch
-    — the door an operator pointed at a batchless record takes. *undated*
-    narrows them to records with no expiry date and no serial — the stock a
-    summed search row stands for.
-    *require_active_lot* False lifts the ACTIVE demand for the named batch:
-    scrapping is what a recalled batch is for, and the door that takes it by
-    name must still find its records.
+    *lot_id* narrows them to that batch, *batchless* to records in no batch,
+    *undated* to records with no expiry date and no serial (what a summed search
+    row stands for). *require_active_lot* False lifts the ACTIVE demand for a
+    named batch (it requires *lot_id*): scrapping is what a recalled batch is
+    for.
 
-    What a grain has free is its records less its reservation rows --
-    *except_document_id*'s own not counted, for the document that asks what
-    its own hold can still be served from. A row
-    names its grain, not a record, so the records of a grain give their free
-    part in order: each gives what it holds, what is still free in its
-    grain and what is still wanted, whichever is least.
+    A grain's free part is its records less its reservation rows
+    (*except_document_id*'s own not counted). Its records give it in order, each
+    the least of what it holds, what the grain has free and what is wanted.
 
-    *among_shelves* restricts the candidates to records standing on one of
-    those shelves — a zone's draw passes the shelves below it. The order is
-    the same across them: one list, FEFO or FIFO over all the records, so a
-    batch that is earliest on one shelf comes before the later batch of
-    another.
+    *among_shelves* restricts candidates to those shelves (a zone passes the
+    shelves below it), in one FEFO or FIFO order across all of them.
 
-    A draw that names no place — neither *storage_location_id* nor
-    *among_shelves* — passes over the places at a partner
-    (``services/storage/_partners.py``): their goods are the organization's
-    stock, but nobody else is offered them. A draw that names the place, or
-    a zone the caller chose, reaches what stands there.
+    A draw naming neither *storage_location_id* nor *among_shelves* passes over
+    the places at a partner (``services/storage/_partners.py``): their goods are
+    the organization's stock but are offered to nobody else.
 
-    *expires_from* leaves out every record whose expiry date is earlier, and
-    every record that has none: it cannot be shown to last that long. ``free``
-    then counts only what the remaining records can give.
+    *expires_from* leaves out records expiring earlier and undated ones, and
+    ``free`` counts only what the rest can give.
 
-    *quantity* None plans everything free. A plan that falls short is not
-    refused here; the caller decides what a short draw means.
+    *quantity* None plans everything free. A short plan is not refused here;
+    the caller decides.
     """
     if strategy is None:
         template = await db.scalar(
@@ -439,8 +407,7 @@ async def plan_draw_async(
             )
         )
     else:
-        # Only a door that names its batch may lift the demand, and then
-        # only that batch's records are candidates.
+        # Only a draw that names its batch may lift the demand.
         assert lot_id is not None, (
             'require_active_lot=False is for a draw that names its batch'
         )
@@ -462,8 +429,8 @@ async def plan_draw_async(
         except_document_id,
     )
     left = _free_to_draw(records, held)
-    # A hold names its grain, not a record. Where only some records of a grain will do,
-    # what a line holds of one of them by name is not free a second time.
+    # A hold names its grain, not a record. Where only some records of a grain
+    # will do, what a line holds of one by name is not free a second time.
     spoken_for: dict[UUID, Decimal] = {}
     if expires_from is not None:
         records = _lasting(records, expires_from)
@@ -513,10 +480,9 @@ async def free_for_draws_async(
 ) -> list[Decimal]:
     """``plan_draw_async(...).free`` for many questions at once, in their order.
 
-    A fixed number of queries, whatever products, batches and shelves the
-    questions name. The questions that name a place are read together, over
-    all their shelves; so are those that name none, which pass over the
-    places at a partner.
+    A fixed number of queries: questions that name a place are read together
+    over all their shelves, and so are those that name none (which pass over the
+    places at a partner).
     """
     answers = [Decimal('0')] * len(questions)
     if not questions:
@@ -650,9 +616,7 @@ async def free_in_grains_async(
 ) -> dict[tuple[UUID, Grain], Decimal]:
     """What each (product, grain) has free, for many at once: records less rows.
 
-    The answer :func:`free_in_grain_async` gives for one, asked of every
-    product and shelf named in a single statement (a chunk of them, past a
-    few thousand) -- so a document's lines get their answers in one call.
+    As :func:`free_in_grain_async`, in one statement per chunk of places.
     """
     free = {key: Decimal('0') for key in grains}
     places = list({(template, grain[0]) for template, grain in free})
@@ -719,9 +683,8 @@ async def free_in_grain_async(
 ) -> Decimal:
     """What one grain has free: what its records hold less what its rows hold.
 
-    Every record of the grain counts, whatever the state of its batch — a
-    change to a record takes off the record's own grain, not a draw that
-    chooses among batches. Read under the group's anchor, like the rest.
+    Every record of the grain counts, whatever its batch's state: a change to a
+    record takes off its own grain. Read under the group's anchor.
     """
     free = await free_in_grains_async(
         db, organization_id, [(product_template_id, grain)]
