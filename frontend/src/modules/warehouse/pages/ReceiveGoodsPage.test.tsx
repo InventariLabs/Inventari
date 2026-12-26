@@ -3460,7 +3460,9 @@ describe("ReceiveGoodsPage", () => {
       expect(state.confirm).not.toHaveBeenCalled();
       expect(state.assign).not.toHaveBeenCalled();
       // A reload now would lose the lines, so the card claims no saving.
-      expect(screen.queryByText("Saves as you go")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Confirmed lines are saved"),
+      ).not.toBeInTheDocument();
 
       await user.click(screen.getByRole("button", { name: "Back" }));
 

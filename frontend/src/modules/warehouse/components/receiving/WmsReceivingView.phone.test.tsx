@@ -177,7 +177,7 @@ describe("WmsReceivingView on a phone", () => {
     // The header names the document and every expected line, not only the
     // card in hand.
     expect(await screen.findByText("Document PZ/2026/015")).toBeInTheDocument();
-    expect(screen.getByText("Saves as you go")).toBeInTheDocument();
+    expect(screen.getByText("Confirmed lines are saved")).toBeInTheDocument();
     const headerLines = screen.getByRole("list", { name: "Lines" });
     const rows = within(headerLines).getAllByRole("listitem");
     expect(rows).toHaveLength(3);
@@ -1058,6 +1058,8 @@ describe("WmsReceivingView on a phone", () => {
     expect(
       within(card).getByText("8 pcs. missing. It stays expected on the order."),
     ).toBeInTheDocument();
+    // The count is only on this phone, so the header speaks of confirmed lines.
+    expect(screen.getByText("Confirmed lines are saved")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Back" }));
     first.unmount();
