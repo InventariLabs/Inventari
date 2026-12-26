@@ -1,16 +1,11 @@
 """Whether the stock a backorder draft waits for is on the shelves now.
 
-A short dispatch leaves a draft for the rest, and To do lists it as a decision.
-Whether the draft can be filled is not stored anywhere: it is the draft's lines
-against what the issuing shelves hold at the moment of reading, so it follows
-the stock however the stock rose — a receipt, a correction, a count, a
-transfer — without any of those routes having to know a draft exists.
+Not stored: the draft's lines are read against the issuing shelves at that
+moment, so no route that raises stock has to know a draft exists.
 
-Stock counts the way the dispatch would draw it (``plan_draw_async``: free of
-other documents' holds, in a batch that may be used), under the draft's source
-zone when it names one. Two shelves are left out because nothing is issued
-from them: a receiving area, where goods wait to be put away, and the
-quarantine shelf, where a receipt holds what it could not release.
+Stock counts as the dispatch would draw it (``plan_draw_async``), under the
+draft's source zone when it names one. Receiving areas and the quarantine shelf
+are left out: nothing is issued from them.
 """
 
 from __future__ import annotations
@@ -35,8 +30,7 @@ StockCover = Literal['full', 'partial', 'none']
 
 _ZERO = Decimal('0')
 
-#: What a draw is asked for: the product, the shelves it may come from (``None``
-#: for every shelf) and the batch the line names, if any.
+#: Product, the shelves it may come from (``None``: all) and the line's batch.
 _FreeKey = tuple[UUID, tuple[UUID, ...] | None, UUID | None]
 
 
@@ -59,8 +53,7 @@ async def _not_issued_from_async(db: AsyncSession, org_id: UUID) -> set[UUID]:
 def _short_lines(draft: Document) -> Iterator[tuple[DocumentLine, UUID, Decimal]]:
     """The draft's lines still owed, each with its product and how much."""
     for line in draft.lines:
-        # A line may name only the record it takes from; the record's
-        # card is the product then, as everywhere a line is read.
+        # A line naming only a record takes the record's product.
         template_id = _line_template_id(line)
         needed = line.expected_quantity - (line.done_quantity or _ZERO)
         if template_id is not None and needed > 0:
@@ -127,9 +120,8 @@ async def _free_for_lines_async(
 ) -> dict[_FreeKey, Decimal]:
     """What the shelves have free for every line of every draft, read at once.
 
-    A line naming a batch nobody has recorded shares its key with the lines
-    naming none. The first of them, in the drafts' order, answers for all:
-    nothing when it names a batch, the product's free stock when it does not.
+    Lines naming an unrecorded batch share a key with lines naming none; the
+    first, in draft order, answers for all: zero if it names a batch.
     """
     free: dict[_FreeKey, Decimal] = {}
     asked: list[_FreeKey] = []
@@ -161,12 +153,10 @@ async def _free_for_lines_async(
 async def backorder_cover_async(
     db: AsyncSession, org_id: UUID, drafts: list[Document]
 ) -> dict[UUID, StockCover]:
-    """For each draft that takes goods out, how much of it the shelves cover now.
+    """How much of each outbound draft the shelves cover now.
 
-    ``full`` when every line is covered, ``none`` when no line is at all and
-    ``partial`` between. Lines of one product share what is free, so a draft
-    cannot count the same units twice. A draft that brings goods in has no
-    cover to report and is left out.
+    ``full``: every line; ``none``: no line at all; else ``partial``. Lines of one
+    product share what is free. Inbound drafts are left out.
     """
     outbound = [
         draft
@@ -192,8 +182,7 @@ async def backorder_cover_async(
                     db, org_id, template_id, needed, line.uom_id
                 )
             except ValueError:
-                # Units that do not convert cannot be compared: nothing is
-                # promised for this line.
+                # Units that do not convert: nothing is promised for this line.
                 wanted += 1
                 continue
             available = left.setdefault(key, free[key])

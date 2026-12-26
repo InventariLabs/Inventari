@@ -19,6 +19,16 @@ export function useCreateItem() {
   );
 }
 
+/** Marks a pack as opened; the server proposes the date it now keeps to. */
+export function useOpenPackage() {
+  return useAppMutation(
+    (itemId: string) => itemsApi.openPartly(itemId, {}),
+    (qc) => {
+      invalidation.items(qc);
+    },
+  );
+}
+
 export function useUpdateItem() {
   return useAppMutation(
     ({

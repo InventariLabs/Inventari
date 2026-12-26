@@ -73,7 +73,10 @@ async def _corrective_moves(db: AsyncSession, org_id) -> list[StockMove]:
             await db.scalars(
                 select(StockMove).where(
                     StockMove.organization_id == org_id,
-                    StockMove.reference_type == StockMoveReferenceType.CORRECTION,
+                    # A sheet's correction: the file is the source, the
+                    # reason says the number was put right.
+                    StockMove.reference_type == StockMoveReferenceType.IMPORT,
+                    StockMove.reason == 'correction',
                 )
             )
         ).all()

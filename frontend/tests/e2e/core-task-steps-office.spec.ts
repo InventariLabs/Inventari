@@ -138,7 +138,7 @@ defineStepTask({
   async walk(page, seed, _viewport, steps) {
     await page.getByRole("link", { name: /^Inventory/ }).click();
     await page.getByRole("button", { name: "Add product" }).click();
-    await page.getByRole("textbox", { name: /product name/i }).fill(seed.name);
+    await page.getByRole("textbox", { name: /^name/i }).fill(seed.name);
     await openPickerField(
       page.getByRole("combobox", { name: /location/i }),
       seed.shelfName,

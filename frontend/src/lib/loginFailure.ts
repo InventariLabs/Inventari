@@ -1,12 +1,9 @@
 import { apiErrorStatus } from "@/lib/errors";
 
 /**
- * Which sentence a failed sign-in deserves.
- *
- * The login form does not answer every failure with "invalid email or
- * password": a rate-limited reader would change a password that is correct,
- * and a reader with no connection would do the same. The status separates the four
- * cases the reader can act on differently.
+ * Which sentence a failed sign-in deserves. "Invalid email or password" for
+ * every failure would make a rate-limited reader, or one with no connection,
+ * change a password that is correct.
  */
 export function loginFailureKey(error: unknown): string {
   const status = apiErrorStatus(error);

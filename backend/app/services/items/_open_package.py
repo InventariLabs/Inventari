@@ -234,7 +234,10 @@ async def use_partially_async(
         )
     uom = await get_uom_async(db, item.uom_id) if item.uom_id else None
     category_name = await _category_name_async(db, uom.category_id) if uom else None
-    if category_name not in _COUNTED_CATEGORIES:
+    counted = category_name in _COUNTED_CATEGORIES
+    # A weighed or measured record is one package as it stands: it can be
+    # marked opened, and what leaves it is taken off its quantity.
+    if not counted and left is not None:
         raise ServiceRejectionError(
             'use_partially_needs_counted_unit', item_name=item.name
         )
@@ -280,7 +283,7 @@ async def use_partially_async(
     used = available - remainder if left is not None else Decimal('0')
     # One unit of several is split off; a record that is the one unit (or the
     # open remainder already) is the package itself.
-    if already_open or item.quantity == 1:
+    if already_open or not counted or item.quantity == 1:
         target = item
         if not marked:
             target.meta_data = _with_opening(item.meta_data, when)

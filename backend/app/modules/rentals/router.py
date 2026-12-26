@@ -33,9 +33,11 @@ from app.modules.equipment.equipment_api import EquipmentAssetDTO, equipment_api
 from . import _documents, _kits, service
 from ._availability import (
     check_line,
+    load_fleet,
     load_world,
     model_pool,
     nearest_window,
+    not_bookable,
 )
 from ._blocks import (
     create_block,
@@ -471,11 +473,14 @@ async def availability_endpoint(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> RentalAvailabilityResponse:
-    world = await load_world(db, org_id, starts_at, ends_at, cover_bookings=True)
+    fleet = await load_fleet(db, org_id)
+    world = await load_world(
+        db, org_id, starts_at, ends_at, fleet=fleet, cover_bookings=True
+    )
     if item_id is not None:
-        asset = world.assets_by_id.get(item_id)
+        asset = fleet.by_id.get(item_id)
         if asset is None:
-            raise ServiceRejectionError('rental_asset_not_bookable')
+            raise not_bookable(fleet, item_id)
         from .schemas import BookingLineIn
 
         check = check_line(world, BookingLineIn(item_id=item_id), starts_at, ends_at)

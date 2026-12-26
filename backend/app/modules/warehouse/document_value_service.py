@@ -5,26 +5,18 @@ from app.core.money import quantise
 from .document_types import is_scrap
 from .models import Document, DocumentLine
 
-# ``None`` here means "not known", not "zero": a line without a price has no
-# value at all — which is why these keep their own nullable shape instead of
-# calling ``money.line_amounts``, where a missing input counts as zero. The
-# rounding and the tax base are the shared ones: the net is rounded to money
-# and the tax is a percentage of that rounded net, as in ``money.line_amounts``.
-# A missing *tax rate* is the one thing that is
-# not unknown: it means no tax is charged, so the gross falls back to the net
-# (see ``compute_line_gross``) while the tax itself stays unstated.
+# ``None`` means "not known", not zero: a line without a price has no value, so these do
+# not call ``money.line_amounts``, which reads a missing input as zero. Rounding and tax
+# base are the same: net rounded to money, tax a percentage of that net. A missing *tax
+# rate* means no tax is charged: gross falls back to net (``compute_line_gross``), tax
+# stays unstated.
 
 
 def valued_quantity(line: DocumentLine, *, executed: bool) -> Decimal:
     """What the line's value is computed from.
 
-    While the document is a plan its value is what it plans; once it is
-    executed its value is what it did. Both readings existed in the code
-    already — the landed-cost allocation makes the same distinction, for the
-    same reason — but the value on the document itself only ever used the
-    plan, and nothing recomputed it at completion. A delivery of sixty
-    against an order of a hundred stayed in the register at the value of a
-    hundred, and the figure the approval threshold reads with it.
+    A planned document is valued by what it plans, an executed one by what it did; the
+    register and approval threshold read it.
     """
     return line.done_quantity if executed else line.expected_quantity
 
@@ -46,13 +38,10 @@ def compute_line_tax(
 def compute_line_gross(
     line_value: Decimal | None, line_tax: Decimal | None
 ) -> Decimal | None:
-    """What the line costs in total — which, untaxed, is what it costs net.
+    """What the line costs in total; untaxed, that is the net.
 
-    A profile without ``tax_handling=SIMPLE_RATE`` leaves every ``tax_rate``
-    empty, so a whole document arrives here with ``line_tax`` at ``None``.
-    That is "no tax is charged", not "the gross is unknown" — and reading it
-    as unknown left the register showing 0.00 next to a document worth
-    thirty-five thousand, because the list prices documents by their gross.
+    A profile without ``tax_handling=SIMPLE_RATE`` leaves ``tax_rate`` empty: "no tax
+    charged", not "gross unknown" (the list prices documents by gross).
     """
     if line_value is None:
         return None

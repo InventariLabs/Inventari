@@ -411,7 +411,8 @@
         "RESTORE": "Restauration",
         "SOFT_DELETE": "Archivage",
         "PURGE": "Purge",
-        "HARD_DELETE": "Suppression physique"
+        "HARD_DELETE": "Suppression physique",
+        "IMPORT": "Import"
       },
       "revoked": "Révocation",
       "invitationAccepted": "Acceptation",
@@ -797,7 +798,11 @@
         "inspection_result": "Résultat du contrôle",
         "interval_months": "Périodicité (mois)",
         "reminder_days": "Rappel (jours avant)",
-        "usual_performer": "Intervenant habituel"
+        "usual_performer": "Intervenant habituel",
+        "mode": "Mode d’import",
+        "created": "Lignes créées",
+        "updated": "Lignes mises à jour",
+        "failed": "Lignes en échec"
       },
       "showWholeChange": "Afficher toute la modification",
       "showLess": "Afficher moins",
@@ -879,7 +884,8 @@
         "label": "Étiquette",
         "ai_connection": "Connexion IA",
         "rental_kit": "Kit",
-        "order_link": "Lien de commande"
+        "order_link": "Lien de commande",
+        "import": "Import"
       },
       "columns": {
         "timestamp": "Quand",
@@ -975,7 +981,10 @@
         "scope_list": "Liste de prix",
         "scope_customer": "Prix du client",
         "availability_words": "En mots",
-        "availability_exact": "Quantités exactes"
+        "availability_exact": "Quantités exactes",
+        "ADD": "Ajouter quand même",
+        "SKIP": "Laisser tel quel",
+        "OVERWRITE": "Écraser"
       },
       "rentalActions": {
         "PICKUP": "Remise",
@@ -1037,7 +1046,8 @@
       "filtersLoadFailed": "Les listes d'utilisateurs et de types d'enregistrements n'ont pas pu être chargées, les filtres peuvent donc manquer de choix.",
       "copyId": "Copier l'identifiant",
       "moduleEnabled": "Module activé",
-      "moduleDisabled": "Module désactivé"
+      "moduleDisabled": "Module désactivé",
+      "fromImport": "Depuis l’import de {{file}}"
     },
     "shell": {
       "groupAdmin": "Admin",
@@ -1530,7 +1540,8 @@
     "cloneNamed": "Dupliquer {{name}}",
     "closeToast": "Fermer la notification",
     "toastsRegion": "Notifications",
-    "actionsNamed": "Actions pour {{name}}"
+    "actionsNamed": "Actions pour {{name}}",
+    "whatIs": "Que signifie « {{field}} » ?"
   },
   "dnd": {
     "instructions": "Pour saisir un élément, appuyez sur la barre d'espace. Pendant le déplacement, utilisez les flèches pour le déplacer. Appuyez de nouveau sur la barre d'espace pour le déposer à sa nouvelle position, ou Échap pour annuler.",

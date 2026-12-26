@@ -3,14 +3,10 @@ import { buttonVariants } from "@/components/ui/Button";
 import { resolveLang, type Language } from "./languages";
 
 /**
- * The words for the one screen that cannot come from a catalog: the one shown
- * because no catalog arrived.
- *
- * They live in code for that reason alone, and in every language the
- * application ships — the `Language` key makes a language added to the list
- * fail to compile until it has them. The button repeats `errors.reloadPage`
- * from each language's `common` catalog, so the reader meets the same words
- * for the same act.
+ * The words for the screen shown because no catalog arrived, which therefore
+ * cannot come from one. The `Language` key makes a new language fail to compile
+ * until it has them; the button repeats `errors.reloadPage` of each language's
+ * `common` catalog.
  */
 const WORDS: Record<Language, { message: string; reload: string }> = {
   en: {
@@ -51,15 +47,13 @@ const WORDS: Record<Language, { message: string; reload: string }> = {
 };
 
 /**
- * Put the page's boot screen in place of the application, saying that it did
- * not load and offering the reload that fetches it again.
+ * Put a screen in place of the application, saying that it did not load and
+ * offering a reload.
  *
- * Plain DOM rather than React: nothing here needs a catalog, a router or a
- * store. The screen does for itself what the application does on mount: it
- * takes background and text from the theme the reader chose (the `.dark`
- * class the theme store sets on import), not from `index.html`'s `.boot`,
- * which follows the system's scheme and would put dark text on dark when the
- * two disagree; and it names its language on the page.
+ * Plain DOM: nothing here may need a catalog, a router or a store. The colours
+ * come from the theme the reader chose (the `.dark` class the theme store sets
+ * on import), not from `.boot` of `index.html`, which follows the system's
+ * scheme and could put dark text on dark.
  */
 export function showCatalogUnavailable(
   root: HTMLElement,

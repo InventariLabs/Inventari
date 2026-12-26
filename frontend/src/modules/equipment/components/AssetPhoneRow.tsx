@@ -1,9 +1,13 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { PhoneListRow } from "@/module-sdk";
+import { DepartureLine } from "@/modules/equipment/components/AssetDeparture";
 import { AssetStatusBadge } from "@/modules/equipment/components/AssetStatusBadge";
 import { WarrantyBadge } from "@/modules/equipment/components/AssetTable";
-import { getEquipmentMeta } from "@/modules/equipment/components/assetUtils";
+import {
+  getEquipmentMeta,
+  isGone,
+} from "@/modules/equipment/components/assetUtils";
 import type { EquipmentAssetItem } from "@/modules/equipment/api/equipment_assets";
 import type { AssetImage } from "@/modules/equipment/hooks/useAssetImage";
 
@@ -49,7 +53,7 @@ export const AssetPhoneRow = memo(function AssetPhoneRow({
       data-testid="asset-card"
       title={item.name}
       to={`/equipment/${item.id}`}
-      value={<AssetStatusBadge status={meta.status} />}
+      value={<AssetStatusBadge status={meta.status} gone={isGone(item)} />}
       leading={
         image ? (
           <img
@@ -77,6 +81,7 @@ export const AssetPhoneRow = memo(function AssetPhoneRow({
           {whereabouts && <span>{whereabouts}</span>}
         </p>
       )}
+      {item.gone && <DepartureLine departure={item.gone} />}
       {showWarranty && meta.warranty_until && (
         <p
           data-testid="asset-card-warranty"

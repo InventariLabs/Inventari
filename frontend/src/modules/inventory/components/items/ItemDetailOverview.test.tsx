@@ -29,6 +29,11 @@ vi.mock("@/modules/shared/hooks/useShowInventoryValue", () => ({
   useShowInventoryValue: () => showInventoryValue.current,
 }));
 
+const atHome = vi.hoisted(() => ({ current: false }));
+vi.mock("@/hooks/useIsHomeProfile", () => ({
+  useIsHomeProfile: () => atHome.current,
+}));
+
 // Whether the account may change products; a writer unless a test says not.
 const mayWrite = vi.hoisted(() => ({ current: true }));
 vi.mock("@/hooks/useCanWrite", () => ({
@@ -365,6 +370,17 @@ describe("ItemDetailOverview — the order the product's stock leaves in", () =>
     renderOverview({ item: item({}), storages: [shelf] });
 
     expect(screen.queryByText("Issue order")).not.toBeInTheDocument();
+  });
+
+  it("says nothing about a rotation rule at home", () => {
+    atHome.current = true;
+    renderOverview({
+      item: item({ template: { id: "t1", removal_strategy: null } }),
+      storages: [shelf],
+    });
+
+    expect(screen.queryByText("Issue order")).not.toBeInTheDocument();
+    atHome.current = false;
   });
 });
 

@@ -195,7 +195,7 @@ test.describe("Phone lists — nothing sits beyond the screen edge", () => {
       await row.click();
       const card = page.getByRole("dialog", { name, exact: true });
       await expect(
-        card.getByRole("button", { name: /^Remove 1/ }),
+        card.getByRole("button", { name: "Use", exact: true }),
       ).toBeVisible();
     } finally {
       for (const id of ids) await api.deleteItem(token, id).catch(() => {});

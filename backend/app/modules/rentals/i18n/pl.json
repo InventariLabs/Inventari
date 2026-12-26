@@ -7,6 +7,7 @@
   "event.rentals.returned": "Zwrócono zasoby z rezerwacji",
   "rental_asset_line_quantity": "Pozycja zasobu obejmuje jedną sztukę.",
   "rental_asset_not_bookable": "Ten zasób nie jest w rejestrze do rezerwacji.",
+  "rental_asset_gone": "Tej sztuki nie można zarezerwować: nie ma jej już na stanie (wydana, zlikwidowana lub zużyta)",
   "rental_availability_needs_target": "Wybierz zasób albo model.",
   "rental_block_over_booking": "Rezerwacja zajmuje już ten zasób w tym czasie.",
   "rental_block_window_order": "Blokada kończy się przed rozpoczęciem.",

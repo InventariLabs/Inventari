@@ -1,16 +1,8 @@
 """A product's home shelf, learned from where the goods were put away.
 
-A small business writes no putaway rules; the knowledge of where things go
-stays in the worker's head. Putting goods on a shelf other than the suggested
-one therefore offers to make that shelf the product's home, and the home is
-written as an ordinary product-scoped putaway rule, so the existing ranking,
-the capacity walk and the journal's "the rule said A-12, it landed on A-13"
-take it unchanged. There is no second suggestion source: a module that wants
-to suggest a shelf of its own has the same door as the operator, the rule.
-
-The question is asked only where it means something (``home_shelf_offer_async``
-says when) and a shelf that cannot be a home — a receiving area, the
-quarantine location, one off the lists — is refused with its reason.
+Putting goods elsewhere than suggested offers to make that shelf the home. It is
+written as an ordinary product-scoped putaway rule, so there is no second
+suggestion source: a module suggests a shelf the same way, by a rule.
 """
 
 from __future__ import annotations
@@ -34,8 +26,7 @@ REFUSED_RECEIVING = 'receiving'
 REFUSED_QUARANTINE = 'quarantine'
 REFUSED_NOT_STOCK = 'not_stock'
 
-#: The refusal each reason is answered with, named in full so the catalogue
-#: of refusal codes can read them.
+#: Written out in full so the refusal catalogue can read them.
 _REFUSAL_KEYS = {
     REFUSED_RECEIVING: 'home_shelf_receiving',
     REFUSED_QUARANTINE: 'home_shelf_quarantine',
@@ -55,11 +46,8 @@ async def _under_async(db: AsyncSession, org_id: UUID, root_id: UUID) -> set[UUI
 
 
 async def held_back_locations_async(db: AsyncSession, org_id: UUID) -> dict[UUID, str]:
-    """Every location goods are not kept in, with why: the receiving areas
-    and the quarantine location, and everything inside them.
-
-    One read answers for any number of locations — the putaway planner and
-    the rules list read the answer a single time for all the shelves they look at.
+    """The receiving areas and the quarantine location, everything inside them
+    included, each with why. One read serves any number of locations.
     """
     held: dict[UUID, str] = {}
     for row in await list_receiving_modes_async(db, org_id):
@@ -82,11 +70,9 @@ async def home_refusal_async(
 ) -> str | None:
     """Why ``location_id`` cannot be a home shelf, or ``None`` when it can.
 
-    A receiving area is where goods wait, a quarantine location is where they
-    are held back, and a location that does not take stock (virtual, archived,
-    not found) takes no goods at all — none of them is where a product lives.
-    A putaway rule's target is asked the same question: a rule is where the
-    next delivery of its goods is sent.
+    Goods wait in a receiving area and are held back in quarantine; a virtual,
+    archived or unknown location takes none. A putaway rule's target is asked the
+    same question.
     """
     location = await core_api.locations.get_async(db, org_id, location_id)
     if (
@@ -141,18 +127,15 @@ async def home_shelf_offer_async(
     suggested_by_rule: UUID | None,
     forced: bool,
 ) -> HomeShelfOffer | None:
-    """What the put-away says about the shelf the goods were put on, if anything.
+    """What the put-away says about the shelf the goods went on, if anything.
 
-    Nothing is said when the worker followed the rule's suggestion, when the
-    choice was forced (the suggested shelf was full or not usable), or when
-    the shelf already heads the product's own rule. Otherwise the shelf is
-    offered as the product's home — ``set`` when the product has none,
-    ``change`` when it has another — or, if it cannot be a home, the offer
-    says why (``refused``).
+    Nothing when the worker followed the rule's suggestion, was forced off it
+    (full or unusable) or the shelf already heads the product's own rule. Else it
+    offers to ``set`` or ``change`` the product's home, or says why the shelf is
+    ``refused``.
 
-    ``suggested_by_rule`` is the shelf a rule suggested; a shelf offered for
-    lack of a rule (where the product already lies) is not a decision to
-    follow, so it does not silence the question.
+    ``suggested_by_rule`` is a rule's suggestion only: a shelf offered for lack
+    of a rule is no decision to follow, so it does not silence the question.
     """
     if forced or suggested_by_rule == chosen_id:
         return None
@@ -183,11 +166,7 @@ async def _journal_async(
     template_id: UUID,
     snapshot: dict[str, str | None],
 ) -> None:
-    """Write a product's home-shelf act to the organization log.
-
-    Where goods of a product go is part of what the catalogue says about it,
-    so the product is the target and the snapshot names what changed.
-    """
+    """Journal a home-shelf act, with the product as its target."""
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -208,9 +187,8 @@ async def set_home_shelf_async(
 ) -> PutawayRule:
     """Make ``location_id`` the product's home: the head of its own rule.
 
-    A product that has a rule of its own keeps it: the new home goes first and
-    the shelves it had follow, so a full home still overflows to the shelves
-    behind it. A product with none gets one.
+    The shelves an existing rule had follow, so a full home still overflows to
+    them.
     """
     if await core_api.product_templates.get_async(db, org_id, template_id) is None:
         raise ServiceRejectionError('product_template_not_found')

@@ -1,16 +1,11 @@
-"""Confirming the shelf by scan — the rule both WMS directions answer to.
+"""Confirming the shelf by scan: the rule both WMS directions answer to.
 
-With the profile's ``confirm_shelf_by_scan`` on, a session expects the
-shelf's label before the product standing on it. The setting is read once,
-when the session starts, and kept on the session: a worker halfway through a
-document does not find the rules changed under them, and a scan does not pay
-a profile read.
+With ``confirm_shelf_by_scan`` on, a session expects the shelf's label before the
+product on it. The setting is read once at session start and kept on the session,
+so it does not change under a worker.
 
-Which shelf a line expects differs by direction — picking plans it when the
-session is built, receiving takes it from the putaway plan, which moves while
-the session runs — so the caller hands the expectation in. What lives here is
-the part that does not differ: recognising a shelf label, remembering the
-shelf the worker stands at, and refusing a product that is not waiting there.
+The caller passes the expected shelf: picking plans it at session start,
+receiving takes it from the putaway plan, which moves as the session runs.
 """
 
 from __future__ import annotations
@@ -28,8 +23,7 @@ from ._wms_scan_ops import scan_response
 from ._wms_session_close import DESTINATION_SCANNED_KEY, close_session_if_complete_async
 from .models import WmsPickLine, WmsPickSession
 
-#: Session ``meta_data`` keys: the setting as the session started, and the
-#: shelf the last accepted shelf scan named.
+#: Session ``meta_data`` keys: the setting at start, and the last shelf scanned.
 CONFIRM_KEY = 'confirm_shelf'
 SHELF_KEY = 'shelf_id'
 
@@ -51,14 +45,11 @@ async def _shelf_caption_async(db: AsyncSession, org_id: UUID, shelf_id: UUID) -
 async def _scannable_shelves_async(
     db: AsyncSession, org_id: UUID, shelf_ids: list[UUID | None]
 ) -> list[UUID]:
-    """The shelves among *shelf_ids* that carry a code a worker can scan.
+    """The shelves among *shelf_ids* that a worker can scan: a code of their own
+    or a STORAGE pool label.
 
-    A place counts when it has a code of its own or a STORAGE pool label
-    printed for it: the label scans as the place. A place with neither has
-    nothing to scan, so asking for one would strand the line: Receive may put
-    stock straight on the organization's codeless main warehouse. Such a shelf
-    is not asked for; the product is taken on the worker's word, as with the
-    setting off.
+    Asking for any other would strand the line (Receive may stock a codeless main
+    warehouse), so there the product is taken on the worker's word.
     """
     scannable: list[UUID] = []
     for shelf_id in dict.fromkeys(s for s in shelf_ids if s is not None):
@@ -77,11 +68,9 @@ async def answer_shelf_scan_async(
 ) -> ScanAnswer | None:
     """Answer a scan that names a shelf, or ``None`` when it names none.
 
-    *expected* is the shelf of each pending line, in the order the worker is
-    sent through them; a shelf without a code is left out (see
-    ``_scannable_shelves_async``). A shelf some pending line waits at is
-    remembered; any other shelf is refused with the one the next line waits at,
-    and forgets the shelf confirmed before it.
+    *expected* is each pending line's shelf in walk order; shelves without a code
+    are left out. A shelf a pending line waits at is remembered; any other is
+    refused, naming the next line's shelf, and voids the earlier confirmation.
     """
     if not shelf_scan_required(session):
         return None
@@ -103,8 +92,7 @@ async def answer_shelf_scan_async(
             shelf_id=scanned.id,
             message=f'Location {shelf_caption(scanned)} confirmed',
         )
-    # The worker now stands somewhere else: the earlier confirmation is
-    # void, and the next product waits for the right label again.
+    # The worker stands elsewhere now, so the earlier confirmation is void.
     session.meta_data = {
         key: value
         for key, value in (session.meta_data or {}).items()
@@ -131,8 +119,8 @@ async def answer_destination_scan_async(
 ) -> ScanAnswer:
     """Answer a scan once every line is answered and the destination is awaited.
 
-    The destination's label ends the session; any other code is refused with
-    the one expected, and the session stays open.
+    Its label ends the session; any other code is refused, naming it, and the
+    session stays open.
     """
     scanned = await core_api.locations.find_by_scanned_code_async(db, org_id, barcode)
     if scanned is None or scanned.id != destination:

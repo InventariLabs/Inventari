@@ -6,7 +6,7 @@
 from datetime import date, timedelta
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import noload, selectinload
 from sqlalchemy.sql.elements import ColumnElement
@@ -18,6 +18,7 @@ from app.core.module_scope import get_context_tags_of
 from app.core.public_api import core_api
 from app.models.item import Item
 
+from ._assets_service import present_clause
 from ._holder import holder_of_assignment
 from .models import EquipmentAssignment
 from .schemas import (
@@ -40,6 +41,16 @@ def _claimed_equipment() -> ColumnElement[bool]:
     return claimed_by_module('equipment', get_context_tags_of('equipment'))
 
 
+def _counted(org_id: UUID) -> ColumnElement[bool]:
+    """The assets the dashboard counts: the present ones, and the retired.
+
+    A retired asset has a figure of its own, the register's retired filter,
+    whether or not it is still in stock.
+    """
+    status = Item.meta_data['equipment']['equipment_status'].astext
+    return or_(present_clause(org_id), status == 'RETIRED')
+
+
 async def _get_equipment_items_and_categories_async(
     db: AsyncSession, org_id: UUID
 ) -> tuple[list[ItemDTO], dict[UUID, CategoryDTO]]:
@@ -50,7 +61,14 @@ async def _get_equipment_items_and_categories_async(
     equipment_items = await core_api.items.list_async(
         db, org_id, context_tag='equipment', limit=_MAX_EQUIPMENT_ITEMS
     )
-    return equipment_items, cat_by_id
+    present = set(
+        (
+            await db.scalars(
+                select(Item.id).where(Item.organization_id == org_id, _counted(org_id))
+            )
+        ).all()
+    )
+    return [item for item in equipment_items if item.id in present], cat_by_id
 
 
 async def get_dashboard(db: AsyncSession, org_id: UUID) -> EquipmentDashboard:
@@ -68,6 +86,7 @@ async def get_dashboard(db: AsyncSession, org_id: UUID) -> EquipmentDashboard:
                 Item.organization_id == org_id,
                 Item.is_deleted.is_(False),
                 _claimed_equipment(),
+                _counted(org_id),
             )
         )
     ) or 0

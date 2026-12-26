@@ -1,22 +1,13 @@
-"""How full a shelf is — the one answer every reader of a shelf shares.
+"""How full a shelf is: the one answer every reader of a shelf shares.
 
-A limit is declared per product, in that product's own stock unit, so two
-limits on one shelf never add up: 40 bags of rice and 50 kg of plums are
-not 90 of anything. What does add up is each product's share of the room
-it was given. 20 bags of rice is half of the rice room, 25 kg of plums half
-of the plum room, and a shelf holding both is full: 0.5 + 0.5. The planner
-reads the shelf's fill across every product at once, so a full shelf takes no more goods.
+A limit is per product, in its stock unit, so limits do not add up, but each
+product's share of its limit does: half the rice room plus half the plum room is
+a full shelf. The planner, the occupancy read and the screens all go through
+``shelf_fill`` and compute no percentage of their own.
 
-The putaway planner, the occupancy read and every screen that draws a fill
-go through ``shelf_fill``; none of them computes a percentage of its own, so
-no screen can call a shelf half empty that the planner calls full.
-
-A product standing on the shelf with no limit of its own adds no share —
-nobody said how much room it takes — and the fill says so through
-``unmeasured`` rather than pretending the shelf is emptier than it looks.
-
-The arithmetic is exact (``Fraction``): a limit of 3 split in thirds must
-not round its way over 100%.
+A product with no limit on the shelf adds no share; the fill says
+``unmeasured``. The arithmetic is exact (``Fraction``), so thirds cannot round
+past 100%.
 """
 
 from __future__ import annotations
@@ -45,8 +36,7 @@ def _decimal(value: Fraction) -> Decimal:
 class ProductShare:
     """One product on the shelf: its quantity, its limit, its share.
 
-    ``share`` and ``max_quantity`` are None for a product without a limit
-    on this shelf — unmeasured, not zero.
+    ``share`` and ``max_quantity`` are None without a limit here: unmeasured.
     """
 
     product_template_id: UUID
@@ -91,19 +81,15 @@ def shelf_fill(
     *,
     unlisted: int = 0,
 ) -> ShelfFill:
-    """The fill of one shelf from what stands on it and the limits set there.
+    """The fill of one shelf from what stands on it and its limits.
 
-    ``quantities`` is each product's stock on the shelf (plus whatever a
-    caller has already planned to send there), ``limits`` the shelf's
-    limit per product, both in the product's stock unit. A limited product
-    with nothing on the shelf is listed with a zero share; an unlimited one
-    is listed only while it stands there.
+    ``quantities`` is each product's stock there (plus what a caller has planned
+    to send), ``limits`` the limit per product, both in stock units. A limited
+    product is listed even at zero, an unlimited one only while there.
 
-    ``unlisted`` counts the products standing on the shelf that
-    ``quantities`` leaves out — a reader of a whole floor names the limited
-    products and counts the rest. They have no limit here, by the caller's
-    word, so they add no share; they still make the shelf not empty and its
-    fill unmeasured.
+    ``unlisted`` counts standing products ``quantities`` leaves out. The caller
+    vouches they have no limit: no share, but the shelf is not empty and its fill
+    is unmeasured.
     """
     stocked = {pid: qty for pid, qty in quantities.items() if qty and qty > 0}
     shares: list[ProductShare] = []

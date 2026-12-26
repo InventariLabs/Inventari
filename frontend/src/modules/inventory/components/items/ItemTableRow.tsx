@@ -31,6 +31,12 @@ import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { itemSku, productCode } from "@/types";
 
 import ExpiryChip from "./ExpiryChip";
+import {
+  hasSeveralPacks,
+  packCount,
+  rowAmount,
+  type ListRow,
+} from "@/modules/inventory/lib/packs";
 
 interface ColumnContributorLike {
   key: string;
@@ -38,7 +44,7 @@ interface ColumnContributorLike {
 }
 
 interface ItemTableRowProps {
-  item: Item;
+  item: ListRow;
   isSelected: boolean;
   /** The card of this row is the one open. */
   isOpen: boolean;
@@ -110,7 +116,7 @@ function ItemLocation({
   item,
   storages,
 }: {
-  item: Item;
+  item: ListRow;
   storages: StorageLocationSummary[] | undefined;
 }) {
   const { t } = useTranslation(["items", "common"]);
@@ -243,10 +249,11 @@ function OpenedBadge({
   item,
   t,
 }: {
-  item: Item;
+  item: ListRow;
   t: ReturnType<typeof useTranslation>["t"];
 }) {
-  if (!isOpenedRecord(item)) return null;
+  // Of several packs one may be open; the product's card says which.
+  if (hasSeveralPacks(item) || !isOpenedRecord(item)) return null;
   return (
     <Badge variant="info" className="px-1.5 py-0">
       {t("items:stock.opened")}
@@ -262,13 +269,15 @@ function IdentityLine({
   item,
   category,
 }: {
-  item: Item;
+  item: ListRow;
   category: string | null;
 }) {
   const { t } = useTranslation("items");
+  // A row of several packs names no one pack's batch, serial or label.
+  const pack = hasSeveralPacks(item) ? null : item;
   // A serial number names its own batch, and is listed as the serial.
-  const batch = item.lot_name !== item.serial_number ? item.lot_name : null;
-  const codes = [item.label_code ?? productCode(item), itemSku(item)];
+  const batch = pack?.lot_name !== pack?.serial_number ? pack?.lot_name : null;
+  const codes = [pack?.label_code ?? productCode(item), itemSku(item)];
   const all: {
     text: string | null | undefined;
     code?: true;
@@ -276,7 +285,7 @@ function IdentityLine({
   }[] = [
     ...codes.map((text) => ({ text, code: true as const })),
     {
-      text: item.serial_number,
+      text: pack?.serial_number,
       code: true,
       title: t("items:fields.serial_number"),
     },
@@ -323,7 +332,9 @@ function ItemTableRowBase({
   const hasThreshold = item.min_quantity != null;
   // The quantity crosses the wire as a Decimal string; the comparison runs
   // on the number it denotes (TECHNICAL_DECISIONS §18).
-  const qty = toAmount(item.quantity) ?? 0;
+  const amount = rowAmount(item);
+  const several = hasSeveralPacks(item);
+  const qty = toAmount(amount) ?? 0;
   const isLow = hasThreshold && qty <= (item.min_quantity ?? 0);
   // Empty when the product records no unit — which is most of them. The row
   // still fills the unit slot, with a mark rather than an invented "pcs".
@@ -331,10 +342,11 @@ function ItemTableRowBase({
   // A partly used package reads in the product's weight or volume unit, not
   // as a fraction of a piece. Only the screen changes; the stored quantity
   // stays in the card's unit.
-  const partial = usePartialPackage()(item);
+  const partialOf = usePartialPackage();
+  const partial = several ? null : partialOf(item);
   const { number: badgeNumber, unit: badgeUnit } = badgeQuantity(
     t,
-    item,
+    { ...item, quantity: amount },
     partial,
   );
 
@@ -388,6 +400,11 @@ function ItemTableRowBase({
       {partial && (
         <span className="block text-right text-xs text-on-muted whitespace-nowrap">
           {partialPackageOfSize(t, partial)}
+        </span>
+      )}
+      {several && (
+        <span className="block text-right text-xs text-on-muted whitespace-nowrap">
+          {t("items:packs.count", { count: packCount(item) })}
         </span>
       )}
     </>
@@ -483,7 +500,13 @@ function ItemTableRowBase({
           swallowed the click a reader aims at its centre. `aria-label` keeps
           the whole path as the link's name. */}
       <td className={cell}>
-        <ItemLocation item={item} storages={storages} />
+        {item.packs && item.packs.places > 1 ? (
+          <span className="text-sm text-on-secondary">
+            {t("items:packs.places", { count: item.packs.places })}
+          </span>
+        ) : (
+          <ItemLocation item={item} storages={storages} />
+        )}
       </td>
 
       {/* Quantity — the low-stock state says so in a word, exactly like the

@@ -16,6 +16,7 @@ export type CheckoutApprovalAsk = components["schemas"]["CheckoutApprovalAsk"];
 
 /** Item payload extended by GET /equipment/assets. */
 export type EquipmentAssetItem = components["schemas"]["EquipmentAssetItem"];
+export type EquipmentDeparture = components["schemas"]["EquipmentDeparture"];
 
 export type EquipmentAssetListResponse =
   components["schemas"]["EquipmentAssetListResponse"];
@@ -133,6 +134,14 @@ export const equipmentAssetsApi = {
           limit: params.limit ?? 50,
         },
       },
+    );
+    return response.data;
+  },
+
+  /** What took the last of an asset; null while it has stock. */
+  getDeparture: async (itemId: string): Promise<EquipmentDeparture | null> => {
+    const response = await api.get<EquipmentDeparture | null>(
+      `/equipment/assets/${itemId}/departure`,
     );
     return response.data;
   },

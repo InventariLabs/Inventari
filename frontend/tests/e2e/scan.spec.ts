@@ -69,7 +69,9 @@ test.describe("Scan — barcode & QR code flow", () => {
     const sheet = page.getByRole("dialog", { name: "New Product" });
     await expect(sheet).toBeVisible({ timeout: 10000 });
     await expect(sheet.getByText(`Scanned code: ${code}`)).toBeVisible();
-    await expect(sheet.getByLabel("Product name")).toHaveValue("");
+    await expect(sheet.getByRole("textbox", { name: /^name/i })).toHaveValue(
+      "",
+    );
   });
 
   // What a label's QR carries is its code; typed, it is read as the label,
@@ -122,7 +124,7 @@ test.describe("Scan — barcode & QR code flow", () => {
       await record.click();
 
       const card = page.getByRole("dialog", { name });
-      const details = card.getByRole("link", { name: "Product details" });
+      const details = card.getByRole("link", { name: "Details and history" });
       await expect(details).toBeVisible();
       // The card is on top: a real click lands on it, not on the list below.
       await details.click({ trial: true });

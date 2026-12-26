@@ -466,6 +466,22 @@ alert** and a **Sublocation**.
   position. In **Add anyway** mode, a file with any row that finds stock already
   here says how many of its rows will add their quantities again before it is
   imported.
+- In **Overwrite** mode, a file that would change the quantity of anything
+  already here says so before it is imported: how many products, and for the
+  first few the product, the place and the number now and after, such as
+  "Blue mug, Main warehouse: 6 → 10", with the rest counted. A row that leaves
+  the quantity as it is does not count. **Process Import** is the confirmation;
+  no second question follows. What only the import itself refuses, such as a
+  serial number another position already has, is not foreseen.
+- The logs keep the import apart from a change typed by hand. In a product's
+  history, what an import added or changed reads **Import from** and the file's
+  name, under the person who ran it and the API key, if one did. A quantity it
+  overwrote is a movement with the source **Import**, still marked as a
+  correction. The audit log gets one entry for the whole import — the file, the
+  mode and how many rows were added, updated, skipped and failed — and the
+  entries of the single records name the file too. What was imported before
+  keeps the entries it had. All of this holds for a Grocy database and an
+  equipment sheet as well; the warning is the product sheet's only.
 - The result lists every row that was added, filed under a product already
   here, updated or left alone, with the product it was matched to and what
   matched it: a barcode, say, or the name.
@@ -1066,6 +1082,12 @@ refused until it is returned. A document takes stock in the removal order, so
 an older identical unit that is checked out blocks the document even when its
 line names a free one; the refusal names the unit the draw would take.
 
+An asset with no stock left — issued out, scrapped, consumed or missing at a
+stock count — reads **Gone**, with what happened to it and the document that
+did it. It cannot be checked out, booked or put in a kit, and it is left out
+of **Available** and of the fleet and its valuation on the **Overview**. Its
+history stays on its page, and it comes back when its stock does.
+
 Give a person's **email** when you check something out to them: it is how the
 asset appears under their **My Assets** and how an attestation reaches them.
 
@@ -1153,7 +1175,10 @@ stick a label on them, to know which is which on the shelf.
   in parts: the return form ticks the units still out, and one you untick stays
   out (**Stays out — not returned now**) while the button returns the rest
   (**Return 2 units**). Returned units are free at once; the ones still out keep
-  the booking handed out and late.
+  the booking handed out and late. A unit can also be taken back in the
+  equipment register (**Return** on the asset's page, or retiring it): the
+  booking records it with the same time and condition, and closes with its last
+  unit.
 
 ![The booking of James Walker for an APC Smart-UPS 3000VA, 1 day 5 hours late: the Return form with the unit ticked and Working — back in circulation, Damaged — into repair, no date and Needs service — until the date given, a note field and Confirm the return; on the right the borrower, the period 20–22 December, the late loan note and the history from hand-out to booking](images/rentals-booking.webp)
 
@@ -2744,9 +2769,18 @@ keeps the number that program gave it.
 
 ### 16.6 Payments and what is owed
 
-**Record a payment** on the order asks for the **Amount**, the day it was
-**Paid on**, the **Method** and a **Note**; **Save payment** keeps it. The
-**Payments** card then shows:
+Inventari takes no money: it goes through your till or your accounting
+program, and you note on the order what arrived.
+
+**Mark as paid** in the **Payments** card records, in one press, everything
+still missing as a payment dated today: the order's whole value less returned
+goods, whether or not the goods have left, and only the rest after an advance.
+The button is there while something is missing, and not on an offer or an order
+still waiting to be confirmed.
+
+**Record a payment** is for an advance or a part: it asks for the **Amount**,
+the day it was **Paid on** and a **Note**; **Save payment** keeps it. The
+**Payments** card shows:
 
 - **Shipped value** — what has left, with tax;
 - **Paid** — the payments added up;
@@ -2758,7 +2792,8 @@ keeps the number that program gave it.
   order you closed or cancelled, and on one with goods returned once everything
   ordered has shipped.
 
-To give money back, record a payment with a negative amount.
+To give money back, or to take back a mark made by mistake, record a payment
+with a negative amount.
 
 ### 16.7 A return from the customer
 
@@ -2799,6 +2834,14 @@ it. Tick **Write standing orders as offers** in the terms to have it wait as an
 offer for you to confirm. An order that could not be written or confirmed shows
 on Start. If several due days were missed, only the latest one is written. The
 days to come count as demand when you plan production.
+
+No order is written for an inactive customer, and their days do not count as
+demand. When a day comes due, **Standing orders that need you** on Start names
+the customer and says why. Open the row and either press **Activate** on the
+partner's page, or remove the standing order on the **Sales** tab. Once the
+customer is active again, a missed day is written within the hour, only the
+latest one, and the standing order goes on from there. Orders already written
+stay as they are.
 
 If the partner sells your goods from their own shelf, **Goods at the partner**
 on the same tab settles them: type what is left and press **Settle what sold**.
@@ -2951,8 +2994,10 @@ can:
 - **Repeat an order** with **Same as last time**, which fills in the products
   still on offer, at today's prices.
 - **Follow it** under **Your orders**: whether it waits, was confirmed, sent
-  out or refused, what you changed when you confirmed, and what is left to pay
-  and by when. The page takes no payments.
+  out or refused, and what you changed when you confirmed. An order your
+  records have as paid in full says **Paid**, unless more was paid than it comes
+  to. Otherwise the page says nothing about money beyond the order's value and
+  the price of each line, and it takes no payments.
 - **Download the documents**: the **Confirmation** (PDF) once you confirmed
   the order, and a **Packing slip** (PDF) for each shipment that went out in
   packages (your own note on the order is left out of their confirmation).

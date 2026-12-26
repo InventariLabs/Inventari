@@ -56,7 +56,7 @@ from app.services.items._grocy_import import (
     import_grocy_file_async,
     plan_grocy_import_async,
 )
-from app.services.items._import import LabelMatch
+from app.services.items._import import LabelMatch, preview_overwrite_async
 from app.services.items._import_existing import count_rows_in_stock_async
 from app.services.items._import_locations import LocationSlash
 
@@ -103,22 +103,41 @@ async def check_import(
     file: UploadFile = File(...),
     mapping_json: str = Form(...),
     count_as_one: bool = Form(False),
+    on_label_match: LabelMatch = Form('overwrite'),
+    create_missing_locations: bool = Form(True),
+    create_missing_categories: bool = Form(True),
+    location_slash: LocationSlash = Form('path'),
     current_user: UserContextDTO = Depends(get_current_user_context),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
-    """What an import in 'add' mode would add to stock that is already here.
+    """What this import would do to stock that is already here.
 
-    Nothing is written. The mapping step asks before the import runs, so a
-    sheet uploaded a second time says so while its quantities are still
-    single.
+    Nothing is written. The mapping step asks before the import runs: the rows
+    an 'add' import would count a second time, and, when ``on_label_match`` is
+    'overwrite', the quantities the import would replace.
     """
     require_org(current_user)
     mapping = _sheet_mapping(mapping_json)
     content = await read_import_file(file)
-    return await count_rows_in_stock_async(
-        db, content, file.filename or '', mapping, current_user, count_as_one
+    filename = file.filename or ''
+    answer = await count_rows_in_stock_async(
+        db, content, filename, mapping, current_user, count_as_one
     )
+    if on_label_match != 'overwrite':
+        return answer
+    overwritten = await preview_overwrite_async(
+        db,
+        content,
+        filename,
+        mapping,
+        current_user,
+        create_missing_locations=create_missing_locations,
+        create_missing_categories=create_missing_categories,
+        location_slash=location_slash,
+        count_as_one=count_as_one,
+    )
+    return {**answer, **overwritten}
 
 
 @router.post(
@@ -300,7 +319,11 @@ async def import_grocy_file(
     steps = grocy_import_steps(grocy)
     if steps <= import_jobs.INLINE_ROW_LIMIT:
         return await import_grocy_file_async(
-            db, grocy, current_user, category_matches=category_matches
+            db,
+            grocy,
+            current_user,
+            category_matches=category_matches,
+            filename=file.filename or 'grocy.db',
         )
 
     job = await import_jobs.start_job_async(
@@ -318,6 +341,7 @@ async def import_grocy_file(
             current_user,
             on_batch=on_batch,
             category_matches=category_matches,
+            filename=file.filename or 'grocy.db',
         )
 
     import_jobs.spawn(job.id, db_facade.AsyncSessionLocal, work=work)

@@ -14,14 +14,10 @@ import type { SearchResult } from "@/lib/moduleRegistry";
 import type { TranslateFn } from "@/types/i18n";
 
 /**
- * Where the typed string hit the record, best field first.
- *
- * Mirrors the backend matcher's field set — name, brand, the codes, the
- * serial — because the reader is owed the same story the server matched on.
- * The codes include the product code a scan-created record carries on its
- * template: it rides the wire beside the record, and a reader who typed it
- * gets the code rank and its name. A hit on a field nothing on the wire
- * holds ranks last rather than inventing a reason for itself.
+ * Where the typed string hit the record, best field first. The fields are the
+ * backend matcher's: name, brand, the codes (the template's product code
+ * included), the serial. "unattributed" is a hit on something the wire does
+ * not hold.
  */
 type MatchField = "name" | "brand" | "code" | "serial" | "unattributed";
 
@@ -66,10 +62,8 @@ export function matchOf(item: Item, query: string): ItemMatch {
 }
 
 /**
- * Name hits before brand hits, brand before codes, codes before serials —
- * the order a reader would have typed them in. The server's own order is
- * kept inside a rank (the sort is stable), so this decides only which field
- * won, not how the server ordered its own answer.
+ * Name hits before brand hits, brand before codes, codes before serials. The
+ * sort is stable, so the server's own order is kept inside a rank.
  */
 export function rankItemsByRelevance(items: Item[], query: string): Item[] {
   return items
@@ -78,12 +72,8 @@ export function rankItemsByRelevance(items: Item[], query: string): Item[] {
     .map((entry) => entry.item);
 }
 
-/** Exported for the palette's tests: the row is where the ranking and the
- *  honesty about the hit become visible to the reader. */
-/** The row says what the record hit on when it hit on anything but the
- * name — a brand match left standing next to a name the query barely
- * touches reads like the search engine's mistake, and the reader stops
- * trusting the answers. */
+/** What the record hit on, when that is not its name: a brand match next to a
+ * name the query barely touches would read like a wrong answer. */
 function matchReason(
   field: MatchField,
   item: Item,
@@ -97,9 +87,8 @@ function matchReason(
     return t("commandPalette.matchedByBrand", { value: item.brand });
   }
   if (field === "code") {
-    // A record can carry several codes (its own barcode, a label, the
-    // product code on the template); the reason names the one the reader's
-    // string actually hit, not the first that happens to be filled.
+    // A record can carry several codes; the reason names the one the reader's
+    // string hit, not the first that is filled.
     const value = [item.barcode, item.label_code, item.template?.barcode].find(
       said,
     );
@@ -111,8 +100,7 @@ function matchReason(
   return undefined;
 }
 
-/** Exported for the palette's tests: the row is where the ranking and the
- * honesty about the hit become visible to the reader. */
+/** Exported for the palette's tests. */
 export function itemToResult(
   item: Item,
   t: TranslateFn,
@@ -131,8 +119,8 @@ export function itemToResult(
   };
 }
 
-/** What is known about a product's whole stock: the backend's own sum over
- *  every record of it, not the part of it the search window happened to hold. */
+/** A product's whole stock: the backend's sum over every record of it, not
+ *  only those the search window held. */
 export interface ProductTotal {
   quantity: string;
   uom: string | null;
@@ -145,11 +133,9 @@ interface ProductHit {
   records: Item[];
 }
 
-/** A product is one hit, however many records it has: a tin held on three
- *  shelves and in two batches answered as five identical rows, and the
- *  reader could not tell which to open. Records of one catalogue card are one
- *  product; a record with no card is its own. Ranking order is kept — a
- *  product sits where its best record did. */
+/** A product is one hit, however many records it has. Records of one catalogue
+ *  card are one product; a record with no card is its own. Ranking order is
+ *  kept: a product sits where its best record did. */
 function groupByProduct(items: Item[]): ProductHit[] {
   const hits = new Map<string, ProductHit>();
   for (const item of items) {
@@ -182,12 +168,9 @@ function productAmount(
   return unit ? `${amount} ${unit}` : amount;
 }
 
-/** One hit per product, with its total; the list reads its own ties: two
- *  products drawing the same characters — one name, one brand line,
- *  whatever the reason — are two answers the reader cannot choose between,
- *  and the quantity they disagree about sat unused beside them. Where rows
- *  collide, each says how much it holds, and a row standing alone keeps the
- *  clean line it earned. */
+/** One hit per product, with its total when it has several records. Rows that
+ *  would read the same (one name, one subtitle) each say how much they hold,
+ *  so the reader can choose between them. */
 export function itemsToResults(
   items: Item[],
   t: TranslateFn,
@@ -233,12 +216,8 @@ export function itemsToResults(
   });
 }
 
-/** Whatever tells this record apart from the one below it. Four hits
- * reading "Oliwa z oliwek extra virgin" over the same category name are
- * four hits nobody can choose between, while the serial numbers, brands
- * and quantities that would have separated them sat unused in the data.
- * The category comes last — two different records can share one, so it is
- * the answer only when nothing on the record says more. */
+/** Whatever tells this record apart from another of the same name. The
+ * category comes last: different records often share one. */
 function identityLine(item: Item, t: TranslateFn): string | undefined {
   if (item.serial_number) return item.serial_number;
   if (item.label_code) return item.label_code;
@@ -253,16 +232,14 @@ function identityLine(item: Item, t: TranslateFn): string | undefined {
   return undefined;
 }
 
-/** A record the reader consumed to zero: it left the products list (the
- *  internal-usage default hides its virtual location), so the palette says
+/** A record used up to zero. The products list hides it, so the palette says
  *  so instead of presenting it like stock on a shelf. */
 function usedUp(item: Item): boolean {
   return Number(item.quantity) <= 0;
 }
 
-/** How much of it there is, in the record's own unit — the plainest thing
- *  two records of one name can disagree about. A record that names no
- *  quantity says nothing here rather than printing the word "undefined". */
+/** How much of it there is, in the record's own unit; nothing when the record
+ *  names no quantity. */
 function quantityLine(item: Item, t: TranslateFn): string | undefined {
   const raw = item.quantity;
   if (raw === null || raw === undefined) return undefined;
@@ -272,8 +249,8 @@ function quantityLine(item: Item, t: TranslateFn): string | undefined {
 }
 
 /**
- * The records stay records in the cache: the subtitle is in the reader's
- * language, and a language switch should re-word it, not wait for a refetch.
+ * The records stay records in the cache rather than rows: a language switch
+ * must re-word the subtitle without a refetch.
  */
 interface SearchHits {
   items: Item[];
@@ -294,9 +271,9 @@ const NO_HITS: SearchHits = {
   forbidden: false,
 };
 
-/** The window the ranking chooses from: five is what fits the list, but a
- *  five-row window cut on the server's own order is exactly what hid the
- *  obvious name hits behind a pile of brand matches. */
+/** How many records the ranking chooses from. Wider than the list shows,
+ *  because the server's own order can put name hits behind a pile of brand
+ *  matches. */
 const RANKING_WINDOW = 20;
 const DISPLAY_LIMIT = 5;
 
@@ -338,8 +315,8 @@ async function searchAll(
   };
 }
 
-/** The records of the best-ranked products: five products, not five records
- *  — a product held in several places must not use up the window by itself. */
+/** The records of the five best-ranked products, not the five best records: a
+ *  product held in several places must not use up the list by itself. */
 function topProducts(ranked: Item[]): Item[] {
   const keep = new Set<string>();
   for (const item of ranked) {
@@ -349,10 +326,9 @@ function topProducts(ranked: Item[]): Item[] {
   return ranked.filter((item) => keep.has(item.template_id ?? item.id));
 }
 
-/** The backend's sum for every product the search found as several records,
- *  because the window holds only some of a product's records and a total
- *  built from them would understate the stock. A product whose sum cannot be
- *  fetched falls back to what the found records add up to. */
+/** The backend's sum for every product found as several records: the window may
+ *  hold only some of them, and their total would understate the stock. A
+ *  product whose sum cannot be fetched falls back to its found records. */
 async function totalsOfProducts(
   items: Item[],
 ): Promise<ReadonlyMap<string, ProductTotal>> {
@@ -394,17 +370,16 @@ export function useCommandPaletteSearch(
     queryKey: queryKeys.commandPalette.search(query, enabledModules),
     queryFn: () => searchAll(query, enabledModules),
     enabled: query.trim().length >= 2,
-    // A failed search is not an answer worth keeping: retyping the phrase
-    // must ask again rather than replay the failure for 30 s.
+    // A failed search is not kept: typing the phrase again must ask again
+    // rather than replay the failure for 30 s.
     staleTime: (q) => (q.state.data?.failed ? 0 : 30_000),
   });
 
   const results = useMemo(() => {
     // A module's provider answers for the records it owns, at the screen they
-    // live on. The core item search finds the same record — an asset's serial
-    // is in the item table — and its row would open the product page, which
-    // carries neither the asset's status nor its holder. The owned answer
-    // stands, and the record is listed once.
+    // live on. The core item search finds the same record, and its row would
+    // open the product page, which has neither an asset's status nor its
+    // holder. So the module's answer stands and the record is listed once.
     const ownedIds = new Set(
       data.others
         .map((result) => result.path.split("/").pop())

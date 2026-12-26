@@ -432,18 +432,25 @@ defineStepTask({
     const where = await seedShelf(env, "Count", 10);
     return { ...where, counted: 8 };
   },
-  walk: async (page, seed, _viewport, steps) => {
+  walk: async (page, seed, viewport, steps) => {
     await page.getByRole("button", { name: /^Count/ }).click();
     // The list opens on the first page of locations by name, which holds a
     // clean database's; the shared one holds more, so the name is typed
-    // without counting it (see openPickerField).
-    const find = page.getByRole("textbox", { name: "Find a location" });
+    // without counting it (see openPickerField). A phone has one field for
+    // the name and for the code on the label.
+    const find = page.getByRole("textbox", {
+      name:
+        viewport === "phone"
+          ? "Location name or label code"
+          : "Find a location",
+    });
     await steps.uncounted(async () => {
       await find.fill(seed.shelfName);
       await find.blur();
     });
+    // A desktop's row says more after the name, a phone's button is the name.
     await page
-      .getByRole("button", { name: new RegExp(`^${seed.shelfName} `) })
+      .getByRole("button", { name: new RegExp(`^${seed.shelfName}( |$)`) })
       .click();
     // The chosen place is named above the button, which reads the same for
     // every place since the footer gave a long name its own line.

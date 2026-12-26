@@ -8,8 +8,8 @@ import { searchActionFor } from "@/lib/scan/scanSubject";
 
 /**
  * The sentence for a failed code lookup. Past the per-minute allowance the API
- * answers 429 with a generic "try again later"; a scanner says what to do
- * right now instead. `t` is any translator; the key names its namespace.
+ * answers 429 with a generic "try again later"; a scanner says what to do right
+ * now. `t` is any translator; the key names its namespace.
  */
 export function scanLookupError(
   error: unknown,
@@ -38,11 +38,9 @@ export function isCartonCodeRefusal(error: unknown): boolean {
 
 /**
  * The code a product could be saved with when nothing recognized the scan, or
- * null when the server says no product can carry it. The server answers it
- * beside `SCAN_UNRECOGNIZED`, already normalized — a printed EAN with spaces
- * comes back as the digits the camera reads — because it owns the barcode
- * column's width and the scanner's characters; the screen must not repeat
- * that rule and drift from it.
+ * null when the server says no product can carry it. The server sends it already
+ * normalized, because it owns the barcode's rules; the screen must not repeat
+ * them.
  */
 function addableProductCode(error: unknown): string | null {
   if (extractApiErrorCode(error) !== "SCAN_UNRECOGNIZED") return null;
@@ -51,13 +49,13 @@ function addableProductCode(error: unknown): string | null {
 }
 
 /**
- * Why a scan failed, as the scan page keeps it on screen: the way on when
- * nothing recognized the code — adding it as a new product, with the search
- * beside it as the second choice. `t` is any translator; the keys name their
- * namespace. `onAdd` is left out for a reader who may not create products,
- * and for a code the server says no product can carry; it receives the code
- * as the product would save it. A carton's code is on no product, so the way
- * on is the product list itself, where the reader picks what the pack holds.
+ * Why a scan failed, as the scan page keeps it on screen, and the way on when
+ * nothing recognized the code: adding it as a new product, or searching for it.
+ *
+ * `onAdd` is left out for a reader who may not create products and for a code no
+ * product can carry; it receives the code as the product would save it. A
+ * carton's code is on no product, so its way on is the product list, where the
+ * reader picks what the pack holds.
  */
 export function scanFailure(
   error: unknown,
@@ -86,9 +84,7 @@ export function scanFailure(
     message: scanLookupError(error, t("scan:errorScanning"), t),
     onSearch: carton ? () => navigate("/inventory/items") : search?.onClick,
     searchLabel: carton ? t("scan:chooseProduct") : undefined,
-    // Only "nothing recognized this code" can be answered by making the
-    // product; a refused lookup, or a code the save cannot carry, offers no
-    // such claim.
+    // Offered only when nothing recognized the code and a product can carry it.
     onAdd: search && saveCode && onAdd ? () => onAdd(saveCode) : undefined,
   };
 }

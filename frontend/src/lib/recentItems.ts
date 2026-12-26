@@ -1,15 +1,10 @@
 /**
- * recentItems.ts — Cross-module recently visited items tracker.
+ * The recently visited records, across modules: the last 20, in localStorage,
+ * per user.
  *
- * Storage: localStorage, key `inventari:recent:{userId}:{orgId}`.
- * Multi-tenant isolation: scoped per user AND per organization.
- * Max 20 items (FIFO). Deduplication by `id`.
- *
- * Privacy: Never store sensitive data. Titles are item names only.
- * The list leaves with the identity that made it: `authStore` calls
- * `clearRecentItems` on logout and on a session that ends without one, so a
- * shared device does not hand the next holder a list of the previous one's
- * records.
+ * Never store sensitive data here: titles are item names only. `authStore`
+ * clears the list on logout and on a session that ends without one, so a shared
+ * device does not hand the next person a list of the previous one's records.
  */
 
 import { readJson, removeKey, writeJson } from "@/lib/localStorage";
@@ -33,10 +28,8 @@ export interface RecentItem {
 const MAX_RECENT_ITEMS = 20;
 
 /**
- * The organization segment every writer and reader of the list uses. It has
- * read "default" since the key was invented: the user record has never
- * carried an organization id. The list is cleared with the identity that
- * made it (see above).
+ * The organization segment of the key, the same for every reader and writer:
+ * the user record carries no organization id.
  */
 export const RECENT_ITEMS_SCOPE = "default";
 
@@ -44,10 +37,7 @@ function storageKey(userId: string, orgId: string): string {
   return `inventari:recent:${userId}:${orgId}`;
 }
 
-/**
- * Records a visited item for the given user+org context.
- * Deduplicates by `id` and evicts oldest entries beyond MAX_RECENT_ITEMS.
- */
+/** Records a visit: newest first, one entry per `id`. */
 export function addRecentItem(
   item: RecentItem,
   userId: string,
@@ -56,10 +46,8 @@ export function addRecentItem(
   const key = storageKey(userId, orgId);
   const existing = getRecentItems(userId, orgId);
 
-  // Remove any previous entry with the same id (dedup)
   const filtered = existing.filter((r) => r.id !== item.id);
 
-  // Prepend the new item (most recent first)
   const updated = [{ ...item, timestamp: Date.now() }, ...filtered].slice(
     0,
     MAX_RECENT_ITEMS,
@@ -68,20 +56,13 @@ export function addRecentItem(
   writeJson(key, updated);
 }
 
-/**
- * Returns the list of recently visited items for the given user+org,
- * sorted by most recent first.
- */
+/** The visited records of this user, newest first. */
 export function getRecentItems(userId: string, orgId: string): RecentItem[] {
   const parsed = readJson<unknown>(storageKey(userId, orgId), []);
   return Array.isArray(parsed) ? (parsed as RecentItem[]) : [];
 }
 
-/**
- * Clears all recent item entries for a given user across all organizations.
- * Called by `authStore` on both teardown paths — an explicit logout and a
- * session that simply ended.
- */
+/** Clears the user's list for every organization segment. */
 export function clearRecentItems(userId: string): void {
   const prefix = `inventari:recent:${userId}:`;
   const keysToRemove: string[] = [];

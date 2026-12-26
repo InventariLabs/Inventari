@@ -23,6 +23,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { useLocationsById } from "@/module-sdk";
 import {
   historyAction,
+  importTitle,
   historyLines,
   idsIn,
 } from "@/modules/inventory/moduleApi";
@@ -150,7 +151,9 @@ function recordEntry(event: AssetTimelineEvent, record: RecordReader) {
   return {
     type: "RECORD_CHANGED",
     icon: <Icon size={16} />,
-    title: record.t(labelKey, { defaultValue: action }),
+    title:
+      importTitle(changes, record.t) ??
+      record.t(labelKey, { defaultValue: action }),
     details: historyLines(
       action,
       changes,
@@ -159,6 +162,18 @@ function recordEntry(event: AssetTimelineEvent, record: RecordReader) {
       record.unit ?? undefined,
     ),
   };
+}
+
+/** The opening entry, naming the file where an import made the asset. */
+function createdTitle(
+  event: AssetTimelineEvent,
+  productT: RecordReader["t"],
+  t: TimelineT,
+): string {
+  return (
+    importTitle(event.changes ?? null, productT) ??
+    t("timeline.created", "Asset created")
+  );
 }
 
 function eventFromServer(
@@ -184,7 +199,7 @@ function eventFromServer(
       return {
         ...base,
         type: "CREATED",
-        title: t("timeline.created", "Asset created"),
+        title: createdTitle(event, record.t, t),
       };
     }
     case "checkout": {

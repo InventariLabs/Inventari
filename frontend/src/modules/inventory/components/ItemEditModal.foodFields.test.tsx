@@ -147,9 +147,12 @@ describe("shelf life on the product form", () => {
     open();
     await settled();
 
-    expect(screen.getByLabelText(/frozen/i)).toHaveValue(90);
+    // The field, not the "?" beside its label, which the label names too.
+    const frozen = () =>
+      screen.getByLabelText(/frozen/i, { selector: "input" });
+    expect(frozen()).toHaveValue(90);
     // Emptied to be typed again, the field stays.
-    await userEvent.clear(screen.getByLabelText(/frozen/i));
+    await userEvent.clear(frozen());
     expect(keepsFor()).toBeInTheDocument();
   });
 

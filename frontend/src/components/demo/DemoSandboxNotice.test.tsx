@@ -153,9 +153,12 @@ describe("DemoSandboxNotice", () => {
       });
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       fireEvent.click(writeToUs);
-      expect(
-        await screen.findByRole("dialog", { name: "Write to us" }),
-      ).toBeInTheDocument();
+      const dialog = await screen.findByRole("dialog", { name: "Write to us" });
+      // The window arrives with its own chunk, and it listens for Escape from
+      // the moment it takes the focus, not from the moment it is drawn.
+      await waitFor(() =>
+        expect(dialog.contains(document.activeElement)).toBe(true),
+      );
 
       fireEvent.keyDown(document, { key: "Escape" });
       await waitFor(() =>

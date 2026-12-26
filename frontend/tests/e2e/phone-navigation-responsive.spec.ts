@@ -112,7 +112,7 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
       await page.evaluate(() => document.body.dataset.tappedAt),
     );
     expect(tappedAt).toBeGreaterThan(500);
-    await page.getByRole("link", { name: "Product details" }).click();
+    await page.getByRole("link", { name: "Details and history" }).click();
 
     // The product's own name is on the first screen, not above it.
     const heading = page.getByRole("heading", { name, level: 1 });
@@ -185,7 +185,7 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
       [...document.querySelectorAll<HTMLElement>("h3 button")].at(-1)!.click();
       return y;
     });
-    await page.getByRole("link", { name: "Product details" }).click();
+    await page.getByRole("link", { name: "Details and history" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     await page.getByRole("button", { name: "Back" }).click();
@@ -217,7 +217,7 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
     // The query is the product's whole name: its row, once the list has
     // narrowed to it, opens the product's card, which links to its page.
     await page.getByRole("heading", { name: query, level: 3 }).click();
-    await page.getByRole("link", { name: "Product details" }).click();
+    await page.getByRole("link", { name: "Details and history" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     await page.getByRole("button", { name: "Back" }).click();
@@ -286,7 +286,7 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
       timeout: 15000,
     });
     // The totals under the list say it too; the top's own count comes first.
-    await expect(page.getByText(/^\d+ positions/).first()).toBeVisible();
+    await expect(page.getByText(/^\d+ products?/).first()).toBeVisible();
     const lowStock = page.getByRole("button", { name: "Running low" });
     await lowStock.scrollIntoViewIfNeeded();
     const dates = page.getByTestId("filter-expired");

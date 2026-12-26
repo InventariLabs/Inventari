@@ -225,6 +225,8 @@ class AuditAction(StrEnum):
     SOFT_DELETE = 'SOFT_DELETE'
     PURGE = 'PURGE'
     HARD_DELETE = 'HARD_DELETE'
+    #: A file was imported; the records it wrote have entries of their own.
+    IMPORT = 'IMPORT'
 
 
 class AuditTargetType(StrEnum):
@@ -274,6 +276,8 @@ class AuditTargetType(StrEnum):
 
     # Records
     ITEM = 'item'
+    #: One file import, named by its file.
+    IMPORT = 'import'
     DOCUMENT = 'document'
     PURCHASE_ORDER = 'purchase_order'
     STORAGE = 'storage'

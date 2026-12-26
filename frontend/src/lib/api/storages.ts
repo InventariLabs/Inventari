@@ -67,10 +67,9 @@ export interface StoragePageParams {
 
 export const storagesApi = {
   /**
-   * One page of locations, as the endpoint answers it. A screen shows the
-   * places it needs: it searches, names a set of ids or opens one branch, and
-   * leaves the catalogue where it is. `getAll` below reads every page and is
-   * for the lists that stay small (one module's own places).
+   * One page of locations, for a screen that searches, names a set of ids or
+   * opens one branch. `getAll` below reads every page and is for the lists
+   * that stay small (one module's own places).
    */
   getPage: async (
     params: StoragePageParams,
@@ -91,11 +90,6 @@ export const storagesApi = {
     usage?: string;
     include_archived?: boolean;
   }): Promise<StorageLocationSummary[]> => {
-    // The route answers with pages of `StorageLocationSummary`
-    // (backend/app/api/storages/__init__.py). Declaring the fuller
-    // `StorageLocation` here promised every caller five fields the endpoint
-    // never sends — `description`, `location_details`, `location_type_id`,
-    // `created_at`, `organization_id` — and one screen was reading two of them.
     return getEveryPage<StorageLocationSummary>("/locations", params);
   },
 
@@ -292,15 +286,14 @@ export const storagesApi = {
 
   createHierarchy: async (data: {
     /**
-     * The location the chain hangs under. Omitted: the chain hangs under
-     * nothing, and its first named step becomes a root (ADR-018).
+     * The location the chain hangs under. Omitted: its first named step
+     * becomes a root (ADR-018).
      */
     parent_id?: string;
     /**
-     * The chain, walking downwards. A step with an `id` is that location;
-     * a step with a `name` is resolved among the previous step's children
-     * and created when there is none. Every field below describes the last
-     * step, so finishing higher up is a shorter chain (ADR-018).
+     * The chain, walking downwards. A step with an `id` is that location; a
+     * step with a `name` is resolved among the previous step's children and
+     * created when there is none. Every field below describes the last step.
      */
     steps: { id?: string; name?: string }[];
     description?: string;

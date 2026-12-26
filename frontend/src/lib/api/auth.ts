@@ -10,15 +10,13 @@ import type {
   RegistrationCompleteData,
 } from "@/types";
 
-/** What the reset-request endpoint answers; generated from the backend schema. */
 export type PasswordResetRequestResult =
   components["schemas"]["PasswordResetRequestOut"];
 
 /**
- * What an unauthenticated boot learns about the installation: whether anyone
- * has registered yet, and — on the public demo — where its public mail inbox
- * is, so the sign-in screen can point a visitor at it. Generated type; the
- * field is documented on the backend schema.
+ * What a visitor who is not signed in learns about the installation: whether
+ * anyone has registered yet and, on the public demo, where its public mail
+ * inbox is.
  */
 export type InitStatus = components["schemas"]["InitStatusResponse"];
 
@@ -135,9 +133,9 @@ export const authApi = {
 
   refresh: async (): Promise<AuthTokens | null> => {
     const response = await api.post<AuthTokens | null>("/auth/refresh");
-    // 204 No Content is the endpoint's answer to "there is no session to
-    // refresh" — the boot probe asks this of every visitor on every load,
-    // and an ordinary answer must not reach the console as an error.
+    // 204 is the answer to "there is no session to refresh": the boot probe
+    // asks on every load, and an ordinary answer must not reach the console as
+    // an error.
     return response.status === 204 ? null : response.data;
   },
 
@@ -157,9 +155,8 @@ export const authApi = {
   requestPasswordReset: async (
     email: string,
   ): Promise<PasswordResetRequestResult> => {
-    // Always 202 — the endpoint never reveals whether the email is known. It
-    // does say whether this installation can send mail at all, which is about
-    // the installation and not about the address.
+    // Always 202: the endpoint never reveals whether the address is known. It
+    // does say whether this installation can send mail at all.
     const response = await api.post<PasswordResetRequestResult>(
       "/auth/password-reset/request",
       { email },

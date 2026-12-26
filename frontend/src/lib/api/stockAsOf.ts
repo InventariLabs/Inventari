@@ -1,9 +1,7 @@
 /**
- * What the warehouse held on a day — GET /api/v1/stock-as-of.
- *
- * Refuses rather than guesses: a date before the ledger's first movement
- * comes back as a 400 naming the boundary, and that sentence is the answer,
- * not an error to swallow.
+ * What the warehouse held on a day, GET /api/v1/stock-as-of. A date before the
+ * ledger's first movement comes back as a 400 that names the boundary, and that
+ * sentence has to reach the reader.
  */
 import axios from "axios";
 import { api } from "./client";

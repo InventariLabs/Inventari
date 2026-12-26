@@ -411,7 +411,8 @@
         "RESTORE": "Restore",
         "SOFT_DELETE": "Soft delete",
         "PURGE": "Purge",
-        "HARD_DELETE": "Hard delete"
+        "HARD_DELETE": "Hard delete",
+        "IMPORT": "Import"
       },
       "revoked": "Revoked",
       "invitationAccepted": "Accepted",
@@ -797,7 +798,11 @@
         "inspection_result": "Inspection result",
         "interval_months": "Repeats every (months)",
         "reminder_days": "Reminder (days ahead)",
-        "usual_performer": "Usual performer"
+        "usual_performer": "Usual performer",
+        "mode": "Import mode",
+        "created": "Rows created",
+        "updated": "Rows updated",
+        "failed": "Rows failed"
       },
       "showWholeChange": "Show the whole change",
       "showLess": "Show less",
@@ -879,7 +884,8 @@
         "label": "Label",
         "ai_connection": "AI connection",
         "rental_kit": "Kit",
-        "order_link": "Order link"
+        "order_link": "Order link",
+        "import": "Import"
       },
       "columns": {
         "timestamp": "When",
@@ -975,7 +981,10 @@
         "scope_list": "Price list",
         "scope_customer": "Customer's prices",
         "availability_words": "In words",
-        "availability_exact": "Exact quantities"
+        "availability_exact": "Exact quantities",
+        "ADD": "Add anyway",
+        "SKIP": "Leave as it is",
+        "OVERWRITE": "Overwrite"
       },
       "rentalActions": {
         "PICKUP": "Handed out",
@@ -1037,7 +1046,8 @@
       "filtersLoadFailed": "Could not load the user and record-type lists, so the filters may be missing choices.",
       "copyId": "Copy ID",
       "moduleEnabled": "Module enabled",
-      "moduleDisabled": "Module disabled"
+      "moduleDisabled": "Module disabled",
+      "fromImport": "From the import of {{file}}"
     },
     "shell": {
       "groupAdmin": "Admin",
@@ -1528,7 +1538,8 @@
     "cloneNamed": "Clone {{name}}",
     "closeToast": "Close notification",
     "toastsRegion": "Notifications",
-    "actionsNamed": "Actions for {{name}}"
+    "actionsNamed": "Actions for {{name}}",
+    "whatIs": "What does {{field}} mean?"
   },
   "dnd": {
     "instructions": "To pick up a draggable element, press the space bar. While dragging, use the arrow keys to move the element. Press space again to drop the element in its new position, or press escape to cancel.",

@@ -44,6 +44,7 @@ import {
   useAtPartnerName,
   useRecordOnPhone,
   type RecordField,
+  useIsHomeProfile,
 } from "@/module-sdk";
 import { formatDate, toAmount } from "@/utils/formatters";
 import { removalStrategyLabel } from "@/modules/inventory/lib/removalStrategy";
@@ -341,6 +342,8 @@ function useItemFields({
   const answers = useFieldAnswers(item, storage, category);
   const virtual = useVirtualPlace(item, storage, storages);
   const shownCategory = category ?? item.category;
+  // A home is shown which pack to eat first, not a rotation rule.
+  const home = useIsHomeProfile();
 
   const fields: RecordField[] = [
     { key: "brand", label: t("items:itemBrand"), value: item.brand },
@@ -426,7 +429,7 @@ function useItemFields({
     {
       key: "removal",
       label: t("items:detail.removalStrategy"),
-      value: removalStrategyText(t, item),
+      value: home ? null : removalStrategyText(t, item),
     },
     weightField(t, item),
     {

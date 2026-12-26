@@ -18,16 +18,15 @@ import type {
 /**
  * The paths of the nav items a module shows, as written.
  *
- * Not resolved against `basePath`: the shell links each item exactly as
- * written, so a relative path links nowhere, and reading it against the base
- * here let it pass a check the screen then failed.
+ * Not resolved against `basePath`: the shell links each item as written, so a
+ * relative path links nowhere and the check here has to see it.
  */
 function shownNavPaths(
   mod: FrontendModule,
   isRegistered: (name: string) => boolean,
 ): string[] {
-  // A nav item that needs a module nobody enabled is not shown, so no route
-  // has to answer it (any one of `requiresModules` is enough).
+  // An item whose `requiresModules` are all off is not shown, so no route has
+  // to answer it.
   return mod
     .moduleNav!.items.filter(
       (item) =>
@@ -51,8 +50,8 @@ class ModuleRegistry {
   private columnContributors = new Map<string, ColumnContributor[]>();
   private listFilterContributors = new Map<string, ListFilterContributor[]>();
   private appliedI18nModules = new Set<string>();
-  // Pristine namespace bundles, keyed `${lang}:${ns}` — the state before the
-  // first override touched that pair; removals restore from here.
+  // Pristine namespace bundles, keyed `${lang}:${ns}`, from before the first
+  // override touched that pair; removals restore from here.
   private savedI18nBundles = new Map<string, Record<string, unknown>>();
   private appliedThemeModules = new Set<string>();
   private savedThemeVars = new Map<string, Record<string, string>>();
@@ -80,16 +79,13 @@ class ModuleRegistry {
    * Warns about nav items of the named modules that no route answers.
    * `moduleNames` are the modules that are enabled and loaded.
    *
-   * Run once the modules are registered rather than as each one registers:
-   * a route another module hosts in this one's shell (`ModuleRoute.shell`)
-   * counts, and that module may register later.
+   * Run once all modules are registered: a route another module hosts in this
+   * one's shell (`ModuleRoute.shell`) counts, and that module may register later.
    */
   warnOrphanedNav(moduleNames: string[]) {
     const hosted = [...this.modules.values()].flatMap((m) => m.routes ?? []);
     // The registry keeps a module it has loaded after the organization
-    // switches it off, so "registered" is not "enabled": the names handed in
-    // are the modules that are on now, and a nav item needing one that is
-    // not among them is not shown.
+    // switches it off, so "registered" is not "enabled".
     const enabled = new Set(moduleNames);
     moduleNames.forEach((name) => {
       const module = this.modules.get(name);
@@ -128,14 +124,11 @@ class ModuleRegistry {
 
   /**
    * Development aid: names the `navOverrides` of the named modules whose
-   * `targetPath` is no navigation item of the modules registered here.
+   * `targetPath` is no navigation item of the modules registered here. Such an
+   * override is otherwise accepted in silence and changes nothing.
    *
-   * An override is matched by path alone, so one that matches nothing is
-   * accepted in silence and hides or renames nothing. Run once the modules
-   * are registered, like `warnOrphanedNav`: the item an override targets may
-   * belong to a module that registers later. A target in a module this
-   * organization has not enabled is named too — in development that is the
-   * question worth asking.
+   * Run once the modules are registered, like `warnOrphanedNav`. A target in a
+   * module this organization has not enabled is named too.
    */
   warnUnmatchedNavOverrides(moduleNames: string[]) {
     if (!import.meta.env.DEV) return;
@@ -179,11 +172,9 @@ class ModuleRegistry {
   }
 
   /**
-   * Rules a module contributes to one core form, in priority order.
-   *
-   * Callers go through `useModuleValidation`, which owns the contract for
-   * running them (core errors win, a throwing rule is skipped). See the
-   * `ValidationRule` type in `moduleInterfaces.ts`.
+   * Rules modules contribute to one core form, in priority order. Run them
+   * through `useModuleValidation`, which owns the contract (core errors win, a
+   * throwing rule is skipped); see `ValidationRule` in `moduleInterfaces.ts`.
    */
   getValidationRules(form: CoreFormName, enabledModules: string[]) {
     return this.queries.getValidationRules(form, enabledModules);
@@ -228,13 +219,9 @@ class ModuleRegistry {
   }
 
   /**
-   * A translation catalog arrived through the dynamic i18n backend.
-   *
-   * Registrations no longer carry bundles — `src/i18n/config.ts` loads every
-   * module catalog straight from its JSON file and announces it through
-   * `onCatalogLoaded` — so this is where the ordering guarantee moved: a
-   * catalog landing after the overrides must not bury them, and it becomes
-   * the pristine state a removal restores. See `noteCatalogLanded`.
+   * A translation catalog arrived through the dynamic i18n backend
+   * (`onCatalogLoaded`). It must not bury the overrides applied before it, and
+   * it becomes the pristine state a removal restores. See `noteCatalogLanded`.
    */
   catalogLoaded(
     language: string,
@@ -341,10 +328,9 @@ class ModuleRegistry {
 
 export const moduleRegistry = new ModuleRegistry();
 
-// The registry learns about landed catalogs from the i18n config, not the
-// other way around: `src/i18n/config.ts` is reachable from the anonymous
-// attestation tree, and `check:public-bundle` forbids that tree from reaching
-// the registry. Subscribing here keeps the dependency pointing at the config.
+// The registry subscribes to the i18n config, not the other way around:
+// `src/i18n/config.ts` is reachable from the anonymous attestation tree, and
+// `check:public-bundle` forbids that tree from reaching the registry.
 onCatalogLoaded((language, namespace, catalog) => {
   moduleRegistry.catalogLoaded(language, namespace, catalog);
 });

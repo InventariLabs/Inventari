@@ -1,15 +1,11 @@
-"""One rule for the day a document is filed under.
+"""The day a document is filed under.
 
-``scheduled_date`` is the day a document is for. A document written without
-one is filed under the day it was written — and that day is the
-organization's, not the server's. A receipt typed at half past midnight in
-Warsaw belongs to the month that has just begun there, although the UTC
-clock still reads the previous month; the period guard, the register, the
-list and the work queue all ask here, so one document cannot stand in two
-months.
+``scheduled_date``, or for a document without one the day it was written, in the
+organization's time zone, not the server's. The period guard, register, list and work
+queue all ask here, so one document cannot stand in two months.
 
-The same day is read in two shapes: Python reads a row through
-``document_day_async``, SQL filters and groups through ``document_day_column``.
+Python reads a row through ``document_day_async``, SQL filters and groups through
+``document_day_column``.
 """
 
 from __future__ import annotations

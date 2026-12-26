@@ -1,12 +1,9 @@
 """Splitting one document line into siblings that copy its columns.
 
-A line that must be served from more than one place becomes one line per
-place: the batches a picker drew from at the session close, the shelves a
-dispatch from a zone takes from at confirmation. Each sibling copies every
-column of the line it came from, so what the line says about the product,
-the owner, the unit and the document's order link stays the same on all of
-them; the quantities, the identity of the record and the place are the
-sibling's own.
+A line served from more than one place (batches drawn at the session close, shelves of a
+zone at confirmation) becomes one line per place. Siblings copy every column, so
+product, owner, unit and order link stay the same; quantities, record identity and place
+are their own.
 """
 
 from __future__ import annotations
@@ -47,12 +44,10 @@ async def insert_sibling_lines_async(
 ) -> list[DocumentLine]:
     """Add one sibling of *line* per entry of *siblings*, and renumber the document.
 
-    Each entry gives the sibling's own columns; every other column is copied
-    from *line* as it stands when this is called. The siblings are placed
-    directly after *line*, in the order given, and the document's lines are
-    renumbered in that order. The caller has already written *line* itself.
-    What was confirmed without a scan is shared out over the parts by what
-    each did, the last ones first, so the parts add up to what the line said.
+    Each entry gives the sibling's own columns; the rest is copied from *line* as it
+    stands now, so the caller has already written *line*. Siblings go directly after it,
+    in the order given. What was confirmed without a scan is shared out over the parts
+    by what each did, last first, so the parts add up to the line's figure.
     """
     columns = [
         column.key
@@ -101,21 +96,17 @@ async def date_line_by_goods_taken_async(
 ) -> list[tuple[DocumentLine, Decimal]]:
     """Write the date and batch of the goods a line took on it, one line per part.
 
-    *taken* is what the draw took, per date and batch, in the order it was
-    drawn, as ``(date, quantity, record, batch name)`` with the quantity in
-    the product's unit: stock with no batch is told apart by the date of its
-    records, and a batch by its name. One part goes on the line itself;
-    several split it, the way a picker's several batches do, each sibling
-    picked in full. Every line stands for the record its goods were drawn
-    from, even when that is not the record the line named, so a correction of
-    it lands on that record. A line in the
-    supplier's unit is split in that unit, in proportion to what each part
-    gave; goods that carried neither a date nor a batch leave the line as it
-    was, but for the record it stands for. A batch without a date still splits the line, so the correction of
-    an issue that crossed batches restates each one.
+    *taken* is what the draw took, in order, as ``(date, quantity, record, batch name)``
+    with the quantity in the product's unit: unbatched stock is told apart by record
+    dates, a batch by its name. One part goes on the line itself; several split it, each
+    sibling picked in full. Every line stands for the record its goods were drawn from,
+    even if the line named another, so a correction lands there. A line in the
+    supplier's unit is split in that unit, in proportion. Goods with neither date nor
+    batch only update the record. A batch without a date still splits, so correcting an
+    issue that crossed batches restates each.
 
-    Answers every line the goods now stand on with what it took in the
-    product's unit, which is what the line's delivery is valued by.
+    Returns every line the goods now stand on with what it took in the product's unit,
+    which values the line's delivery.
     """
     total = sum((q for _, q, _, _ in taken), Decimal('0'))
     if not any(day is not None or batch is not None for day, _, _, batch in taken):

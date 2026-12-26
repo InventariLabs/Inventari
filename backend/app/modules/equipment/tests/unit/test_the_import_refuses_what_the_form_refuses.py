@@ -51,9 +51,10 @@ class TestImportRefusesWhatTheFormRefuses:
                 'app.modules.equipment.import_service.resolve_category_async',
                 return_value=None,
             ),
-            patch('app.core.public_api.core_api') as core,
+            patch('app.modules.equipment.import_service.core_api') as core,
         ):
             core.items.create_async = AsyncMock(return_value=MagicMock(id=uuid4()))
+            core.audit_log.log_action_async = AsyncMock()
             yield read_file
 
     async def test_a_status_outside_the_four_fails_the_row(self, _stubs: Any) -> None:
@@ -75,7 +76,7 @@ class TestImportRefusesWhatTheFormRefuses:
 
         _stubs.return_value = pd.DataFrame({'name': ['Laptop']})
         with patch(
-            'app.core.public_api.core_api.items.create_async',
+            'app.modules.equipment.import_service.core_api.items.create_async',
             AsyncMock(side_effect=SQLAlchemyError('INSERT INTO items secret')),
         ):
             result = await _run(_stubs.return_value, {'name': 'name'})
@@ -88,7 +89,7 @@ class TestImportRefusesWhatTheFormRefuses:
     ) -> None:
         _stubs.return_value = pd.DataFrame({'name': ['Laptop']})
         with patch(
-            'app.core.public_api.core_api.items.create_async',
+            'app.modules.equipment.import_service.core_api.items.create_async',
             AsyncMock(side_effect=catalogue_refusal('import_line_name_missing')),
         ):
             result = await _run(_stubs.return_value, {'name': 'name'})
@@ -166,7 +167,7 @@ class TestImportRefusesWhatTheFormRefuses:
         _stubs.return_value = pd.DataFrame(
             {'name': ['Laptop'], 'gwarancja': ['15.01.2026']}
         )
-        from app.core.public_api import core_api
+        from app.modules.equipment.import_service import core_api
 
         result = await _run(
             _stubs.return_value, {'name': 'name', 'warranty_until': 'gwarancja'}

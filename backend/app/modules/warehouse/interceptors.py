@@ -18,11 +18,9 @@ from .models import Document, DocumentLine, DocumentStatus, InventoryPeriod
 class DocumentsPurgeBlocker(ItemInterceptor):
     """Veto purges of items linked to posted documents or closed periods.
 
-    ``DocumentLine.item_id`` is ``SET NULL`` on item deletion, so
-       purging an item silently detaches it from posted documents, and the
-       CASCADE-wiped history cannot restore the link. This interceptor blocks
-       the purge with a structured list of blockers — the router surfaces it
-       as HTTP 409 with ``details.blocks`` (type + count + ids).
+    ``DocumentLine.item_id`` is ``SET NULL`` on deletion and the history is
+    cascade-wiped, so a purge would detach posted lines for good. The router
+    answers 409 with ``details.blocks`` (type, count, ids).
     """
 
     priority = 40

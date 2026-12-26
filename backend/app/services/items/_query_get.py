@@ -43,6 +43,7 @@ from app.models.product_template import ProductTemplate
 from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom, UomCategory
+from app.schemas.item import ProductPacks
 from app.services.analytics._common import (
     VALUE_FROM_LAYERS,
     VALUE_FROM_PURCHASE_PRICE,
@@ -57,6 +58,7 @@ from app.services.items.weight import (
 from app.services.storage._queries import get_organization_storage_ids
 
 from ._loaded import give_the_card_and_category
+from ._query_per_product import page_of_products
 from ._search_terms import item_matches_text
 from ._unit_choice import PIECE_CATEGORY
 
@@ -363,6 +365,7 @@ def get_items(
     eager_load: bool = True,
     today: date | None = None,
     count_cap: int | None = None,
+    product_packs: dict[UUID, ProductPacks] | None = None,
 ) -> tuple[list[Item], int]:
     """Fetch items with advanced server-side filtering and pagination.
 
@@ -379,6 +382,9 @@ def get_items(
 
     *count_cap* stops the count there (``db_utils.paginate``); the caller
     hands the same cap to ``from_slice``.
+
+    A dict passed as *product_packs* asks for one row per product (see
+    ``page_of_products``) and is filled with what each row stands for.
     """
     if (
         user_storage_ids is None
@@ -417,23 +423,8 @@ def get_items(
         only_low_stock = False
         short_products_listed = True
 
-    query = select(Item).join(StorageLocation)
-
-    if eager_load:
-        # Loaded for the page's rows after the page is cut, not joined into
-        # the statement that picks them: joined, a search matching thousands
-        # of records carried four tables' columns for every match into the
-        # sort that keeps fifty.
-        query = query.options(
-            selectinload(Item.category),
-            selectinload(Item.storage_location),
-            selectinload(Item.uom),
-            selectinload(Item.template),
-            selectinload(Item.lot),
-        )
-
     query = _apply_item_filters(
-        query,
+        select(Item).join(StorageLocation),
         organization_id=organization_id,
         user_organization_id=user_organization_id,
         user_storage_ids=user_storage_ids,
@@ -456,6 +447,36 @@ def get_items(
         template_ids=template_ids,
         today=today,
     )
+
+    # Loaded for the page's rows after the page is cut, not joined into the
+    # statement that picks them: joined, a search matching thousands of
+    # records carried four tables' columns for every match into the sort that
+    # keeps fifty.
+    loads = (
+        (
+            selectinload(Item.category),
+            selectinload(Item.storage_location),
+            selectinload(Item.uom),
+            selectinload(Item.template),
+            selectinload(Item.lot),
+        )
+        if eager_load
+        else ()
+    )
+    if product_packs is not None:
+        items, total, packs = page_of_products(
+            db,
+            query,
+            loads=loads,
+            sort_by=sort_by,
+            sort_order=sort_order,
+            limit=limit,
+            offset=offset,
+            count_cap=count_cap,
+        )
+        product_packs.update(packs)
+        return items, total
+    query = query.options(*loads)
 
     # Three alternatives to the default ``created_at``; only ``name`` gets an
     # index of its own — a decision with a reason, not an omission.

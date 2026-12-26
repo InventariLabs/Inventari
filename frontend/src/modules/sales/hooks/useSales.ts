@@ -39,6 +39,8 @@ export function useStart() {
   return useModuleQuery(MODULE, {
     queryKey: queryKeys.sales.start(),
     queryFn: salesApi.start,
+    // Switching a customer off or on, on the partner's page, changes the answer.
+    staleTime: 0,
   });
 }
 
@@ -222,6 +224,8 @@ export function useStandingOrders(partnerId: string) {
   return useModuleQuery(MODULE, {
     queryKey: queryKeys.sales.standing(partnerId),
     queryFn: () => salesApi.standingOrders(partnerId),
+    // The reason an order waits depends on whether the customer is active.
+    staleTime: 0,
   });
 }
 
@@ -258,6 +262,14 @@ export function useAddPayment() {
   return useAppMutation(
     ({ id, data }: { id: string; data: PaymentCreate }) =>
       salesApi.addPayment(id, data),
+    invalidateSales,
+  );
+}
+
+export function useMarkPaid() {
+  return useAppMutation(
+    ({ id, version }: { id: string; version?: number }) =>
+      salesApi.markPaid(id, version),
     invalidateSales,
   );
 }

@@ -1,11 +1,8 @@
 """What an original document's figures and status are after later documents.
 
-A correction or a return restates part of a completed line, and a write-off
-or a transfer takes quarantined goods off the shelf a receipt held them on.
-The stored document stays the record it was filed as; this read-time view
-carries the figures and status those later documents left behind, so the
-original's screen and its printout show the delivery that stands now and
-name the correction or write-off that changed it.
+A correction, or a write-off or transfer of quarantined goods, restates part of a
+completed document. The stored record stays as filed; this read-time view shows its
+screen and printout what stands now and names the correction or write-off.
 """
 
 from __future__ import annotations
@@ -124,7 +121,7 @@ async def _write_offs_async(
 ) -> list[tuple[Document, set[UUID]]]:
     """The completed write-offs of goods those documents held, oldest first.
 
-    Each comes with the ids of the documents among them that it is linked to.
+    Each comes with the ids of those documents it is linked to.
     """
     rows = (
         await db.execute(
@@ -153,10 +150,8 @@ async def _write_off_disposals_async(
 ) -> dict[UUID, dict[_BatchKey, Decimal]]:
     """How much of each product's batch each write-off took, in stock units.
 
-    A batch line is held by its lot's status rather than by a reservation
-    row, so a write-off leaves no reservation change to read. The write-off
-    line names the batch it took (or the record the batch stands on), and
-    its quantity is what a receipt line's hold gives up.
+    A batch is held by its lot's status, not by a reservation row, so the write-off
+    line's quantity is what a receipt line's hold gives up.
     """
     if not write_off_ids:
         return {}
@@ -206,10 +201,9 @@ async def _written_off_async(
 ) -> tuple[dict[UUID, Decimal], list[Document]]:
     """What write-offs took off each batch hold of *doc*, and which to name.
 
-    Receipts of the same batch share what a write-off took: each unit leaves
-    one hold, the oldest receipt's first, among the receipts the write-off is
-    linked to. A write-off whose units all left other receipts' holds changed
-    nothing here and is not named.
+    Each written-off unit comes off one hold, the oldest receipt's first, among the
+    receipts the write-off is linked to. A write-off that took nothing from this
+    document is not named.
     """
     held_keys = (
         {_batch_key(line) for line in lines if line.held_quantity > 0}
@@ -283,10 +277,9 @@ async def _line_held_async(
 ) -> Decimal:
     """The line's current held quantity in the line's own unit."""
     if line.batch_number or line.serial_number:
-        # A named batch is held by its lot status, not by a reservation row:
-        # it stays held only while the lot is still quarantined and has goods
-        # on hand. What write-offs of the batch took from this line comes off
-        # the hold, and a write-off leaving the lot empty releases the rest.
+        # A named batch is held by its lot status, not a reservation row: it stays held
+        # only while the lot is quarantined with goods on hand. Write-offs of the batch
+        # come off this line's hold, and an emptied lot releases the rest.
         lot_name = line.serial_number or line.batch_number
         if not lot_name or line.product_template_id is None:
             return _quantity(Decimal('0'))
@@ -406,10 +399,9 @@ async def attach_current_figures_async(
 ) -> None:
     """Attach the current view of a completed original document.
 
-    The stored lines and totals are left alone. Completed corrections
-    restate their lines' done quantity and value; remaining quarantine
-    reservations are the held quantity a receipt still has; and the
-    write-offs that disposed of those held goods are named for a link.
+    Stored lines and totals are left alone. Completed corrections restate the lines'
+    done quantity and value, remaining quarantine reservations are what a receipt still
+    holds, and write-offs of held goods are named for a link.
     """
     if doc.status != DocumentStatus.COMPLETED.value or doc.type == dt.CORRECTION:
         return

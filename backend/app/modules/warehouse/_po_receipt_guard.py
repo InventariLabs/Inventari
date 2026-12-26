@@ -1,25 +1,17 @@
 """A document line naming an order line cannot take it past what was ordered.
 
-``source_po_line_id`` is a field the client fills in, so the rule is asked of
-the document, whichever door it came in by. At confirmation and completion it
-is the orders module's own pre-post check (``purchase_orders``
-``_over_order_check``); what that check needs of the warehouse — what the
-other documents have already spoken for — is ``committed_by_others_async``
-here, published through ``warehouse_api``. The doors that raise a single
-line's quantity (the scan, the receiving session, a correction) ask the
-question here, of the line, with the orders module consulted through
-``order_side_async`` only while it is there.
+``source_po_line_id`` is client-filled, so the rule is asked of the document,
+whatever door it came through: at confirmation and completion by the orders
+module's pre-post check (fed by ``committed_by_others_async``), and where one
+line's quantity is raised (scan, receiving session, correction) by the guard
+here, which asks ``order_side_async`` while the module is there.
 
-Past what is left on the order line the over-receipt tolerance applies (see
-``_over_receipt``): within it anyone may record the surplus, past it the
-``warehouse:receive_over_tolerance`` permission is needed.
+Past what is left on the order line the over-receipt tolerance applies
+(``_over_receipt``); past that, ``warehouse:receive_over_tolerance`` is needed.
 
-Every figure is compared after conversion. The order may say 10000 g and
-the receipt 20 kg; compared as written, twenty is less than ten thousand and
-twice the order walked in. The guard weighs both sides in the product's stock
-unit, while the order's own received figure is kept in the unit its line
-names; both readers ask :func:`quantity_in_unit_async`, so one conversion
-serves them all.
+Figures are compared after conversion (10000 g ordered, 20 kg received). The
+guard weighs in the product's stock unit, the order's received figure is kept in
+its line's unit, and both go through :func:`quantity_in_unit_async`.
 """
 
 from __future__ import annotations
@@ -49,11 +41,8 @@ async def quantity_in_unit_async(
 ) -> Decimal:
     """*quantity*, stated in *uom_id*, expressed in *target_uom_id*.
 
-    ``None`` on the target asks for the product's stock unit, the unit the
-    guard weighs an order ceiling in. A line that names no unit is stated in
-    that same stock unit, so it converts from there. The one conversion the
-    order-line readers and the guard share: a receipt in kilograms counts
-    against an order in grams whichever unit the caller compares in.
+    A ``None`` target is the product's stock unit; a line naming no unit is
+    already stated in it.
     """
     if target_uom_id is None:
         return await core_api.uoms.to_stock_uom_async(
@@ -82,8 +71,7 @@ async def quantity_in_unit_async(
                 (target.symbol if target else None) or str(target_uom_id)
             ),
         )
-    # The scale every quantity column keeps, so a converted receipt lands on
-    # the same number the stock posting wrote.
+    # The scale of the quantity columns, to match what the stock posting wrote.
     return quantise(converted, 3)
 
 
@@ -107,9 +95,8 @@ async def committed_by_others_async(
 ) -> dict[UUID, Decimal]:
     """``{po_line_id: quantity other documents have already spoken for}``.
 
-    A completed receipt has brought what it says it brought; an open one has
-    reserved what it expects. Cancelled documents reserve nothing, and the
-    document being weighed — when there is one — is left out.
+    A completed receipt counts what it brought, an open one what it expects.
+    Cancelled documents and the one being weighed are left out.
     """
     query = (
         select(
@@ -160,15 +147,12 @@ async def assert_line_over_receipt_allowed_async(
     expected: Decimal,
     may_exceed: bool,
 ) -> None:
-    """The ramp's question: may this line stand at *quantity*?
+    """May this line stand at *quantity*?
 
-    An order-linked document line is measured against what is left on its
-    order line, with the line's quantity converted to the order's stock
-    unit. A line that names no order line is measured against its own
-    expected quantity, in its own unit — unless that quantity is only a count
-    somebody typed (``expected_is_count``), which leaves nothing to exceed. When the
-    order module has nothing to say about the line, the expected figure is
-    the fallback rather than a free pass.
+    An order-linked line is measured against what is left on its order line, in
+    the product's stock unit. One naming no order line, or one the orders module
+    says nothing about, is measured against its own expected quantity in its own
+    unit, unless that is only a typed count (``expected_is_count``).
     """
     from ._over_receipt import assert_over_receipt_allowed_async
 
@@ -220,12 +204,9 @@ async def order_line_remaining_async(
 ) -> Decimal | None:
     """What is left on the order line *doc_line* names, in the stock unit.
 
-    ``None`` when the line names no order line, or when the order module has
-    nothing to say about it — the module is off, or the line is unknown —
-    the same graceful degradation the guard above keeps. *exclude_doc_id* is
-    the document being weighed against the order; it is left out of what
-    other documents have already taken, so a session or a correction is not
-    refused by its own expectation.
+    ``None`` when it names none, or the orders module is off or does not know the
+    line. *exclude_doc_id* is left out of what others took, so a session or a
+    correction is not refused by its own expectation.
     """
     if doc_line.source_po_line_id is None:
         return None

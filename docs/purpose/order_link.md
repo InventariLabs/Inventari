@@ -12,7 +12,7 @@ link. Whoever confirms sales orders answers the order in Sales.
 ## Inside the boundary
 One private link per customer and its history; the page without an account behind it: the
 customer's offer and prices, the wanted day, sending an order once, the customer's own orders
-with what Sales has recorded as paid and owed on them, their confirmation and packing slips as
+each saying "Paid" once Sales has it as paid in full and not overpaid, their confirmation and packing slips as
 files, and taking back a waiting one; the earliest day an order may want; how availability is
 shown, with the day goods on their way can cover an order; the link as a QR code on the printed
 confirmation; telling the seller that an order arrived and the customer that it was received.
@@ -35,7 +35,9 @@ partner and the product (CoreAPI); the order, offer and price (`sales_api`).
   products and quantities.
 - **No link on a packing slip.** It travels with the parcel, and the link is the key.
 - **One link per customer, not one per person** at the customer's company.
-- **No payment on the page.** It says what is owed and takes no money.
+- **No payment on the page.** It takes no money and states no amount owed, due day or amount
+  paid: the seller's records may lag behind the till, and a customer who has paid must not
+  read that they still owe.
 
 ## Switched off
 Every link stops answering, and the partner's tab and the module's screens are gone. Sales,

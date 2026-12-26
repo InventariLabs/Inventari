@@ -22,11 +22,12 @@ from .status_machine import resolve_previous_status
 
 logger = get_logger(__name__)
 
-# The history rows the timeline shows. CREATED is left out because the opening
+# The history rows the timeline shows. CREATED is not one of them: the opening
 # entry is built from the item row, so an asset whose history begins later still
-# has one and it never doubles; handovers and maintenance come from their own
-# records. The query filter is derived from these names, never wider than them.
+# has one and it never doubles (the CREATED row is read only for the file it
+# names). Handovers and maintenance come from their own records.
 _STATUS_ACTION = 'STATUS_CHANGED'
+_OPENING_ACTION = 'CREATED'
 _RECORD_ACTIONS = (
     'UPDATED',
     'MOVED',
@@ -85,13 +86,17 @@ async def get_asset_timeline_async(
         limit=limit,
         # Filtered in the query: filtering after the cut would drop the changes
         # of a heavily handled asset.
-        actions=_TIMELINE_ACTIONS,
+        actions=(*_TIMELINE_ACTIONS, _OPENING_ACTION),
     )
     skipped: dict[str, int] = {}
     for entry in history:
         # Checked again although the query filters: an action the timeline
         # cannot name is skipped, never shown as an empty status change.
         changes = entry.changes or {}
+        if entry.action == _OPENING_ACTION:
+            if 'import_file' in changes:
+                events[0].changes = {'import_file': changes['import_file']}
+            continue
         if entry.action in _RECORD_ACTIONS:
             events.append(
                 AssetTimelineEvent(

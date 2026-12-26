@@ -89,9 +89,8 @@ logger = get_logger(__name__)
 
 
 async def get_or_raise(db: AsyncSession, org_id: UUID, doc_id: UUID) -> Document:
-    # Direct import — the local import of document_workflow_service
-    # masked a real import cycle (workflow_service -> _document_workflow_crud
-    # -> workflow_service). get_document lives in document_query_service.
+    # get_document is imported from document_query_service: going through
+    # document_workflow_service would be an import cycle.
     from .document_query_service import get_document
 
     doc = await get_document(db, org_id, doc_id)
@@ -103,15 +102,11 @@ async def get_or_raise(db: AsyncSession, org_id: UUID, doc_id: UUID) -> Document
 async def _get_doc_for_update(db: AsyncSession, org_id: UUID, doc_id: UUID) -> Document:
     """Take the document's row before reading it, for the whole transaction.
 
-    Every status transition goes through this door, in the same order —
-    the row first, the stock after — so two doors meeting on one document
-    serialize here, and each decides on the status the other left behind
-    rather than on one that is already gone.
+    Every status transition enters here, row first and stock after, so two doors meeting
+    on one document serialize and each decides on the status the other left.
 
-    The row is read into the object again, not only locked: a session that
-    had read the document earlier (the approvals gate reads its state before
-    it releases it) would otherwise get back the instance it holds, with the
-    status from before the lock was granted.
+    The row is re-read into the object, not only locked: a session that read it earlier
+    (the approvals gate) would otherwise keep the stale status.
     """
     from .models import Document as DocModel
 
@@ -131,10 +126,8 @@ async def _get_doc_for_update(db: AsyncSession, org_id: UUID, doc_id: UUID) -> D
 async def _get_doc_to_change(db: AsyncSession, org_id: UUID, doc_id: UUID) -> Document:
     """The document as the page shows it, read under its row lock.
 
-    For a door that decides on the status and then writes: an edit or a
-    line's shelf takes the row the way a transition does, so it waits for a
-    confirm or a post in flight and decides on the status that one left.
-    The whole document follows, because the answer is the page's document.
+    For an edit or a line's shelf: it waits for a confirm or post in flight and decides
+    on the status that one left. The whole document follows, as it is the answer.
     """
     await _get_doc_for_update(db, org_id, doc_id)
     return await get_or_raise(db, org_id, doc_id)
@@ -159,9 +152,9 @@ async def _record_stands_elsewhere(
 ) -> ServiceRejectionError:
     """The refusal for a record standing on another shelf than the document's.
 
-    It names the record and both shelves, and says what to change. A bare
-    disagreement uses the one wording every door shares; a shortfall adds
-    its numbers through ``message_key`` and ``extra``.
+    Names the record and both shelves and says what to change. A bare disagreement uses
+    the wording every door shares; a shortfall adds numbers through ``message_key`` and
+    ``extra``.
     """
     record_shelf_id = item.location_id
     document_shelf_id = doc.source_location_id
@@ -203,18 +196,12 @@ async def _refuse_record_off_its_shelf(
 ) -> None:
     """Refuse confirmation when a cardless record stands off the source.
 
-    A line that names no card reserves nothing — and a record that predates
-    its card is exactly such a line, so confirmation passed it unheard. The
-    door that adopts the card at completion then takes the goods from the
-    document's source while the opening balance posts them where the record
-    stands, and with the two shelves named and different that document could
-    only die mid-flight: confirmed, refused at completion, stuck. The refusal
-    belongs here, while the document is still a draft the reader can fix —
-    point it at the shelf the record stands on, or move the record.
+    A line naming no card reserves nothing (a record that predates its card), so the
+    document would be confirmed and then fail at completion, stuck. Refused while still
+    a draft.
 
-    A carded record needs no such gate: its line reserves against the card
-    at the source, and the reservation itself refuses a short shelf. A line
-    that asks for nothing takes nothing, so it is nobody's disagreement.
+    A carded record needs no such gate, as its reservation refuses a short shelf. A line
+    asking for nothing is ignored.
     """
     if item is None or item.template_id is not None:
         return
@@ -227,12 +214,12 @@ async def _refuse_record_off_its_shelf(
 async def _shelves_below_the_source(
     db: AsyncSession, doc: Document
 ) -> list[UUID] | None:
-    """The shelves under the document's source when that source is a zone.
+    """The shelves under the document's source when that source is a zone (a location
+    with locations under it).
 
-    A dispatch, a transfer or a write-off may name a zone, a location with
-    locations under it, as its source. Its lines then take from the shelves
-    below, each pinned to one. Any other source is an exact shelf and answers
-    None, as does a location with nothing under it.
+    A dispatch, transfer or write-off may name a zone as source; its lines are each
+    pinned to a shelf below. Any other source, or a location with nothing under it,
+    answers None.
     """
     if doc.source_location_id is None or not (
         dt.is_dispatch(doc.type) or dt.is_transfer(doc.type) or dt.is_scrap(doc.type)
@@ -254,34 +241,22 @@ def _stands_off_the_shelf(item: ItemDTO, shelf: UUID | None) -> bool:
 async def _reserve_quants_for_doc(db: AsyncSession, doc: Document) -> None:
     """Block the stock the document still expects to take.
 
-    The hold looks where the draw will: the card is the line's, else the
-    record's, and the shelf is the line's own shelf, else the document's
-    source, else the shelf the record stands on. A write-off names the
-    place it scraps from like any stock-taking document; a record-only
-    line on an older draft still holds the shelf it stands on.
-    A line naming a record but no card holds the record's card stock all
-    the same.
+    The hold looks where the draw will: the card is the line's, else the record's; the
+    shelf the line's own, else the document's source, else the record's. A line naming a
+    record but no card holds the record's card stock all the same.
 
-    When the document's source is a zone, a dispatch line is first split over
-    the shelves below it (``_hold_a_zone_line``), and a transfer or write-off
-    line is pinned to the shelf its record stands on; either way each line then
-    holds on the shelf it is pinned to.
+    With a zone source, a dispatch line is first split over the shelves below
+    (``_hold_a_zone_line``), and a transfer or write-off line is pinned to its record's
+    shelf.
 
-    The line may be written in the supplier's unit; the stock it reserves
-    against is kept in the product's, and execution converts before it takes
-    anything. Reserving the line's own number put the two steps on different
-    scales: half a kilo asked for in grams read as five hundred kilos, so
-    confirmation refused a dispatch the shelf could cover — or, the other way
-    round, a kilo written as one blocked a thousandth of what would leave.
+    The quantity is converted from the line's unit to the product's before reserving, as
+    execution converts it.
 
-    A transfer or a scrap off a shelf that holds a receipt's quarantine
-    quantity may count that quantity as already held: it is the goods the
-    door releases, so reserving it again would find nothing free and refuse
-    the release. Only the part beyond the receipt's hold is reserved, which
-    keeps ordinary stock protected exactly as any other document's is. The
-    relief is per product and shelf, so two lines of one document cannot
-    both lean on the same held quantity; a line naming a batch gets none of
-    it, because a receipt's hold is on batchless goods.
+    A transfer or scrap off a shelf holding a receipt's quarantine quantity counts it as
+    already held: those are the goods being released. Only the part beyond the hold is
+    reserved. The relief is per product and shelf, so two lines cannot lean on the same
+    quantity, and a line naming a batch gets none (receipt holds are on batchless
+    goods).
     """
     await lock_document_stock_async(db, doc)
     await _reserve_lines_async(db, doc, list(doc.lines))
@@ -292,9 +267,8 @@ async def _reserve_lines_async(
 ) -> None:
     """Hold what *lines* of *doc* still expect, as confirmation holds a line.
 
-    The caller has locked the document's stock (``lock_document_stock_async``).
-    Every line is weighed before the refusal goes out, so one press names
-    every line the shelf cannot cover rather than stopping at the first.
+    The caller has locked the document's stock (``lock_document_stock_async``). Every
+    line is weighed before refusing, so one press names every short line.
     """
     below = await _shelves_below_the_source(db, doc)
     receipt_hold_left: dict[tuple[UUID, UUID], Decimal] = {}
@@ -470,8 +444,8 @@ async def _hold_line_on_shelf(
 def _expired_stock_is_left_out(takes: list[_WriteOffTake]) -> bool:
     """Whether a write-off's draws pass over expired stock they could name.
 
-    False once any draw takes a batch whatever its date, or is narrowed to
-    batchless or undated stock: a shortfall there is quantity alone.
+    False once any draw takes a batch whatever its date, or is narrowed to batchless or
+    undated stock: a shortfall there is quantity alone.
     """
     return all(
         take.require_active_lot and not take.batchless and not take.undated
@@ -482,9 +456,8 @@ def _expired_stock_is_left_out(takes: list[_WriteOffTake]) -> bool:
 class StockShortageError(ServiceRejectionError):
     """A confirmation refused for want of stock, saying which line asked for it.
 
-    The envelope's ``lines`` name the refused line by its record and its
-    product, which a screen holding an unsaved draft can match: line numbers
-    move when an earlier line is split over shelves.
+    The envelope's ``lines`` name the line by record and product, not line number, which
+    moves when an earlier line is split over shelves.
     """
 
     def __init__(self, line: DocumentLine, refusal: ServiceRejectionError) -> None:
@@ -509,9 +482,7 @@ class StockShortageError(ServiceRejectionError):
 class StockShortagesError(ServiceRejectionError):
     """A confirmation refused for want of stock on more than one line.
 
-    Each refusal keeps its own sentence in the reader's language and its own
-    line reference, so the envelope names every short line in one answer
-    instead of stopping at the first.
+    Each refusal keeps its own sentence and line reference.
     """
 
     def __init__(self, refusals: list[StockShortageError]) -> None:
@@ -564,12 +535,9 @@ async def _stock_shortage(
 ) -> StockShortageError:
     """The refusal for a line the shelf cannot cover.
 
-    *expired_blocked* is False for a door that may take expired stock by its
-    named batch (a write-off or a transfer): there the expired stock was
-    counted in what the draw could take, so a shortfall is quantity alone.
-    When other documents reserve part of the stock, the refusal says how much
-    is reserved, so the missing number is not mistaken for goods that are not
-    on the shelf.
+    *expired_blocked* is False for a door that may take expired stock by its named batch
+    (write-off, transfer), where a shortfall is quantity alone. Stock other documents
+    reserve is stated, so it is not mistaken for goods missing from the shelf.
     """
     product, unit = await _product_and_unit(db, doc, item, template_id)
     if shelves is None:
@@ -644,11 +612,8 @@ async def _expired_stock_is_the_shortfall_async(
     available: Decimal,
     needed: Decimal,
 ) -> bool:
-    """Whether stock past its date is what the refusal leaves out.
-
-    Only if the shelves hold expired stock and counting it in would cover the
-    line: when the goods would still be short with it, the quantity is the
-    problem whatever their date.
+    """Whether expired stock is what the refusal leaves out: the shelves hold some and
+    counting it would cover the line. Otherwise the quantity is the problem.
     """
     expired = Decimal('0')
     for shelf in shelves:
@@ -671,11 +636,8 @@ async def _expired_stock_is_the_shortfall_async(
 
 
 def _shortfall(available: Decimal, needed: Decimal, unit: str) -> Shortfall:
-    """The figures of a stock refusal: what is there, what was asked, what is missing.
-
-    The numbers enter a translated sentence a person reads beside the
-    screen's own quantities, so they are stated the way the screen states
-    them — the store's scale (`2.000`) is not a number anybody typed.
+    """The figures of a stock refusal: what is there, asked and missing, stated as the
+    screen states quantities, not at the store's scale (`2.000`).
     """
     suffix = f' {unit}' if unit else ''
     return {
@@ -693,15 +655,12 @@ async def _the_batch_the_door_takes(
     line: DocumentLine,
     item: ItemDTO | None,
 ) -> UUID | None:
-    """The batch a line names, or the one a transfer record carries.
+    """The batch a line names, or the one a transfer record carries; None for neither
+    (held by the removal strategy).
 
-    A line naming a batch holds that batch, so the hold and the draw the
-    door makes at completion name the same stock. A dispatch holds a named
-    batch only while it is active, as the draw does. A quarantined batch is
-    never dispatchable, so a transfer takes the batch it names whatever its
-    state (``_carry_the_records_stock``) and holds it on the same terms: the
-    line's batch, else the record's own. A line naming no batch answers None
-    and holds by the removal strategy.
+    Hold and draw must name the same stock: a dispatch holds a named batch only while
+    active. A quarantined batch is never dispatchable, so a transfer holds the batch
+    (the line's, else the record's) whatever its state (``_carry_the_records_stock``).
     """
     lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
     if lot_id is None and dt.is_transfer(doc.type) and item is not None:
@@ -718,9 +677,8 @@ async def _pin_to_the_records_shelf(
 ) -> None:
     """Pin a line from a zone to the shelf its record stands on.
 
-    A transfer moves exactly the record its line names, and a write-off removes
-    the goods somebody picked, so neither is split: the record must stand
-    under the zone, and the line takes from its shelf.
+    A transfer or write-off takes exactly the named record, so it is not split; the
+    record must stand under the zone.
     """
     if item is None:
         return
@@ -732,8 +690,8 @@ async def _pin_to_the_records_shelf(
 async def pin_lines_to_their_records_async(db: AsyncSession, doc: Document) -> None:
     """Under a zone source, have each line take from the shelf its record stands on.
 
-    For a document whose lines were planned record by record: confirmation holds a
-    pinned line there instead of planning it over the zone again.
+    For a document planned record by record, so confirmation holds the pinned line
+    instead of planning it over the zone again.
     """
     below = await _shelves_below_the_source(db, doc)
     if below is None:
@@ -757,21 +715,17 @@ async def _hold_a_zone_line(
 ) -> None:
     """Split a dispatch line over the shelves under its zone, and hold each share.
 
-    The plan takes the records of the product on every shelf of the zone in
-    the product's removal order, as one list — every shelf but one that
-    stands at a partner other than the one served, unless the zone stands
-    there too (``core_api.locations.zone_shelves_async``); a line naming a
-    record on such a shelf is refused as a dispatch from it would be. Each shelf it reaches becomes a
-    share of the line: the line itself keeps the first, each other share is a
-    sibling line, pinned to its shelf, whose item is the first record the
-    plan drew there. Then every share is held on its shelf like any line that
-    names one. A record the line names that stands outside the zone is refused
-    as before. A line that names a batch is planned over that batch alone, and
-    every share keeps it.
+    The plan takes the product's records on every shelf of the zone as one list in
+    removal order, except shelves at a partner other than the one served, unless the
+    zone stands there too (``core_api.locations.zone_shelves_async``). The line keeps
+    the first share; each other is a sibling line pinned to its shelf, its item the
+    first record drawn there. Each share is then held on its shelf.
 
-    The plan is read in the stock unit. A line written in another unit can
-    still take from one shelf, but splitting it would mean converting each
-    share back, which rounds; such a line is refused instead.
+    A named record outside the zone, or on such a partner's shelf, is refused. A named
+    batch is planned over that batch alone and kept on every share.
+
+    The plan is in the stock unit. A line in another unit that needs splitting is
+    refused, as converting shares back would round; one shelf is fine.
     """
     zone = doc.source_location_id
     assert zone is not None, 'a zone split names the zone it splits'
@@ -870,10 +824,8 @@ async def _hold_a_zone_line(
 def _unpin_the_lines(doc: Document) -> None:
     """Forget the shelves the lines were pinned to, once their holds are let go.
 
-    A line pinned from a zone keeps its shelf only while the
-    hold on it stands; a document that goes back to a draft or is cancelled
-    gives the holds back, so the next confirmation plans the zone again. The
-    split lines themselves stay.
+    A pin lasts only with its hold, so a document returned to draft or cancelled plans
+    the zone again on the next confirmation. Split lines stay.
     """
     for line in doc.lines:
         line.source_location_id = None
@@ -895,14 +847,10 @@ async def _currency_from_named_order_lines_async(
 ) -> str | None:
     """The single currency the order lines a document names are written in.
 
-    A receipt that loads an order's lines copies the order's unit prices
-    digit for digit. Stamping it with the organization's currency would
-    print those numbers under another sign, unconverted — the same defect
-    the receipt-from-order path already answers by carrying the order's
-    currency. That path passes it explicitly; a one-screen post has no
-    caller to ask, so the answer comes from the order lines the payload
-    already names. Mixed or absent currencies leave the organization's
-    answer in place, which is what every other document gets.
+    A receipt loading an order's lines copies its unit prices, so stamping the
+    organization's currency would relabel them unconverted. A one-screen post passes no
+    currency, so it is read from the named order lines. Mixed or absent currencies leave
+    the organization's.
     """
     po_line_ids = [line.source_po_line_id for line in lines if line.source_po_line_id]
     if not po_line_ids:
@@ -920,12 +868,9 @@ async def document_of_press(
 ) -> Document | None:
     """The document a press already made, or ``None`` for a press not seen yet.
 
-    ``post_key`` names one press of a screen. The same press sent again — a
-    double click, a retry after the answer was lost on the way back — must be
-    answered with what the first one wrote, not write a second document. The
-    lock makes the second wait for the first to commit instead of racing it,
-    and holds until this transaction ends, so the caller writes the key on the
-    document it makes before anyone else can look.
+    ``post_key`` names one press of a screen; a repeat (double click, retry) is answered
+    with what the first wrote. The lock makes the second wait for the first's commit and
+    holds to the transaction's end, so write the key on the new document before then.
     """
     await acquire_advisory_lock(db, f'document_post_key:{org_id}:{post_key}')
     return (
@@ -951,27 +896,21 @@ async def create_document(
 ) -> Document:
     """Create a DRAFT document.
 
-    ``post_key`` names the press, as on ``post_new_document``: a draft saved
-    again under the key of a save whose answer was lost is answered with the
-    draft the first save wrote, so the reader does not find two in Drafts.
+    ``post_key`` names the press, as on ``post_new_document``: saving again under it
+    returns the first save's draft.
 
-    ``currency`` is for callers that build a document out of one already
-    priced elsewhere — a receipt made from a purchase order, say. Passing it
-    stops the header being stamped with the organization's currency while the
-    lines carry the source's amounts unconverted. It is a keyword, not a
-    request field: the currency of a document nobody derived it from is the
-    organization's, and a client does not get to say otherwise.
+    ``currency`` is for documents built from one already priced elsewhere (a receipt
+    from a purchase order), so amounts are not relabelled unconverted. It is not a
+    request field: clients do not set it.
 
-    ``stock_already_applied`` is the same kind of keyword: it marks a document
-    that only records a movement another module already made, so confirming and
-    completing it leave the shelves alone.
+    ``stock_already_applied`` marks a record of a movement another module already made,
+    so confirming and completing leave the shelves alone.
 
-    ``created_by_module`` names the module creating the document through
-    ``warehouse_api``; the document keeps it, and only that module may later
-    change its lines or cancel it through the module API.
+    ``created_by_module`` names the module creating through ``warehouse_api``; only that
+    module may later change its lines or cancel it through that API.
 
-    ``quantities_are_stored`` is for a copy of a document: its quantities were
-    checked when they were typed and are not held to the unit's step again.
+    ``quantities_are_stored`` is for copies: quantities are not held to the unit's step
+    again.
     """
     from . import document_types as dt
     from .document_type_config_service import get_type_config
@@ -981,20 +920,16 @@ async def create_document(
         if made is not None:
             return made
 
-    # The closure dialog says documents dated in the month cannot be
-    # created or edited, so the guard checks the date before a document exists.
-    # A document born into a closed month is unusable — it cannot be confirmed,
-    # completed, updated or cancelled — so it is refused at the
-    # door, where the message can still be acted on by changing the date.
+    # A document born into a closed month could never be confirmed, updated or
+    # cancelled, so refuse it here, where the date can still be changed.
     await check_period_not_closed_async(
         db,
         org_id,
         data.scheduled_date or await core_api.organizations.today_async(db, org_id),
     )
 
-    # the organization's per-type configuration finally applies. It
-    # fills the locations the operator would pick every time anyway, and it can
-    # demand a partner on a type the Core rules leave optional.
+    # The per-type configuration fills default locations and can require a partner on a
+    # type the Core rules leave optional.
     type_config = await get_type_config(db, org_id, dt.normalize(data.type))
     if type_config:
         data.source_location_id = (
@@ -1004,10 +939,8 @@ async def create_document(
             data.target_location_id or type_config.default_target_location_id
         )
 
-    # IN (Receipt) and OUT (Delivery) require a partner (supplier/customer) —
-    # but only when the partners module is enabled. With the module off the
-    # UI hides the partner field, so blocking here would deadlock the flow
-    # . Mirrors the modules fallback: empty enabled_modules = all on.
+    # IN and OUT require a partner only with the partners module on: with it off the UI
+    # hides the field. Empty enabled_modules = all on.
     partner_required = dt.requires_partner(data.type) or bool(
         type_config and type_config.require_partner
     )
@@ -1038,10 +971,8 @@ async def create_document(
     await validate_lines_async(db, org_id, data)
     await validate_unit_prices_async(db, org_id, data.lines, data.type)
 
-    # Before the document, not after: the profile defaults the header is
-    # read from — the currency, the tax rule — belong to a profile that
-    # exists before the first document of an organization is written, or
-    # that first document answers differently from every one after it.
+    # Before the document: the header's currency and tax rule come from the profile,
+    # which must exist for the first document too.
     profile = await get_or_create_profile(db, org_id)
     currency = (
         currency
@@ -1079,11 +1010,8 @@ async def create_document(
             )
         )
     await _apply_line_tax_rates(db, org_id, profile, doc.lines)
-    # A draft is a plan, so it carries an identifier of its own rather than
-    # a number of the register: numbers are given out when a draft is
-    # confirmed (see confirm_document), where the counter row is claimed as
-    # the last step before that write. Nothing here touches the counter, so
-    # a plan written and thrown away costs the register nothing.
+    # A draft carries an identifier, not a register number; the number is drawn at
+    # confirmation (confirm_document), so discarded drafts cost nothing.
     doc.number = temporary_number()
     db.add(doc)
     await db.flush()
@@ -1122,9 +1050,8 @@ async def _copy_date_async(
 ) -> date | None:
     """The date a copy carries: the original's, unless its month is closed.
 
-    Duplicating asks for no date, so one in a closed month gives way to today.
-    A closed current month leaves no date to offer: the refusal then sends the
-    reader to whoever may reopen it, never to a date to change.
+    A closed one gives way to today. A closed current month leaves no date, so the
+    refusal points to whoever may reopen it.
     """
     if planned is not None and not await is_period_closed(db, org_id, planned):
         return planned
@@ -1141,19 +1068,15 @@ async def duplicate_document(
 ) -> Document:
     """Create a new DRAFT document as a copy of ``source_doc_id``.
 
-    Copies type, partner, locations, scheduled_date (today when its month is
-    closed), notes, external_reference, the currency the prices were written in, the reason a
-    scrap or a return was written with, the fields modules keep in
-    ``meta_data`` and all lines (expected_quantity, template,
-    name/brand/barcode, uom, batch, serial, expiry, unit_price, tax_rate,
-    ``meta_data``). A copy of a return is a return of the same document, and
-    is refused when that has too little left to give back.
-    A correction is not copied: it restates one document, and a second
-    correction of it is written from that document.
-    The new document always starts in DRAFT with an identifier of its own
-    — even if the source is COMPLETED or CANCELLED — so it can be edited
-    before confirmation, which is where its number is drawn. Done
-    quantities are NOT copied.
+    Copies type, partner, locations, scheduled_date (today when its month is closed),
+    notes, external_reference, currency, scrap or return reason, modules' ``meta_data``
+    and all lines (expected_quantity, template, name/brand/barcode, uom, batch, serial,
+    expiry, unit_price, tax_rate, ``meta_data``). Done quantities are not copied. The
+    copy is a DRAFT with its own identifier whatever the source's status; its number is
+    drawn at confirmation.
+
+    A copy of a return is a return of the same document, refused when that has too
+    little left. A correction is not copied: write another from the corrected document.
     """
     source = await get_or_raise(db, org_id, source_doc_id)
     await db.refresh(source, attribute_names=['lines'])
@@ -1164,15 +1087,10 @@ async def duplicate_document(
     if dt.is_correction(source.type):
         raise ServiceRejectionError('document_correction_not_duplicable')
 
-    # A receipt copies the product only: the record it lands on is decided
-    # when the goods arrive. A document that takes goods off a shelf names the
-    # record it takes, and confirming refuses a line that names none — so a
-    # copy without it could not be confirmed until every line was picked
-    # again. A receipt line that names no product keeps its record for the
-    # same reason: the record is all it says of its goods, and confirming
-    # refuses a receipt line that names neither. The record is kept while it
-    # is still there; one deleted since is left out, and confirming names the
-    # line that needs a new one.
+    # A receipt line copies the product only: its record is decided on arrival. Lines
+    # that take goods off a shelf keep their record, as do receipt lines with no
+    # product, since confirming requires one. A record deleted since is dropped, and
+    # confirming names the line.
     named_records = {
         line.item_id
         for line in source.lines
@@ -1237,10 +1155,8 @@ async def duplicate_document(
 def _require_scrap_reason(reason_code: str | None, notes: str | None) -> None:
     """Refuse a scrap that does not say why the goods are written off.
 
-    The form asks for it, and so do the create schemas of corrections and
-    returns; a scrap posted by a script, a phone flow or another module is
-    asked the same, or the month-end grouping by reason gets a row it cannot
-    place. OTHER names no reason of its own, so there the note is the reason.
+    Also for scrap from scripts, phone flows and modules, which the month-end grouping
+    by reason needs. OTHER names no reason, so the note is required.
     """
     if reason_code is None or (
         reason_code == FREE_TEXT_REASON_CODE and not (notes or '').strip()
@@ -1251,9 +1167,8 @@ def _require_scrap_reason(reason_code: str | None, notes: str | None) -> None:
 def _write_scrap_reason(doc: Document, data: DocumentUpdate, sent: set[str]) -> None:
     """Write the reason a scrap draft was sent with; any other type refuses it.
 
-    A scrap is asked what it will hold once the payload is in, so clearing
-    the reason, or the note an OTHER stands on, is refused the way creating
-    the scrap without them is.
+    Checked against what the scrap will hold, so clearing the reason, or the note an
+    OTHER needs, is refused as on create.
     """
     from . import document_types as dt
 
@@ -1276,12 +1191,9 @@ async def _apply_header_fields_async(
     data: DocumentUpdate,
     sent: set[str],
 ) -> None:
-    """Write the header fields the payload carried, and only those.
-
-    Read where the payload's key set is still visible (AGENTS.md §2b): a
-    named null clears, an absent key leaves the column alone, and a column
-    this document may not leave empty is refused by name before anything is
-    written.
+    """Write the header fields the payload carried, and only those (AGENTS.md §2b): a
+    named null clears, an absent key leaves the column alone, and a column that may not
+    be empty is refused by name before anything is written.
     """
     from . import document_types as dt
     from .document_type_config_service import get_type_config
@@ -1312,12 +1224,8 @@ async def _apply_header_fields_async(
             await validate_location_async(db, org_id, data.target_location_id)
             doc.target_location_id = data.target_location_id
     if 'scheduled_date' in sent and data.scheduled_date != doc.scheduled_date:
-        # Clearing is a date change like any other. A document already
-        # carrying a number is filed under the period it was numbered in,
-        # so moving it re-files its number there — one document, one
-        # period, which is what the date-based prefix exists to remove.
-        # A draft still waiting for its number has nothing to move: its
-        # date travels to confirmation, where the number is drawn from it.
+        # A numbered document is filed under its number's period, so moving or clearing
+        # the date re-files the number. An unnumbered draft takes it at confirmation.
         doc.scheduled_date = data.scheduled_date
         if not is_temporary_number(doc.number):
             from . import document_types as dt
@@ -1341,12 +1249,8 @@ async def _apply_header_fields_async(
 
 
 def _refuse_cleared(fields: list[str]) -> NoReturn:
-    """Refuse a named null on a column this document may not leave empty.
-
-    The same sentence, and the same exception, the putaway rule's refusal
-    speaks (AGENTS.md §2b: modules share the message and the refusal set, not
-    the helper) — a structured 400 naming the field, so the reader meets one
-    shape wherever a field cannot be cleared.
+    """Refuse a named null on a column this document may not leave empty: a structured
+    400 naming the field, the sentence the putaway rule uses (AGENTS.md §2b).
     """
     raise ServiceRejectionError(
         'field_cannot_be_cleared', fields=', '.join(sorted(fields))
@@ -1373,10 +1277,8 @@ async def _partner_required_async(
     return not enabled or 'partners' in enabled
 
 
-# The pair this writer's journal keys come from: `update_document` logs the
-# `fields` list cut from the update payload, so every key it can write is a
-# field the schema and the model share. The snapshot-key exporter reads this
-# declaration (backend/scripts/export_audit_snapshot_keys.py).
+# ``update_document`` logs keys cut from the update payload; the snapshot-key exporter
+# reads this declaration (backend/scripts/export_audit_snapshot_keys.py).
 AUDIT_PAYLOAD_SCHEMA = ('DocumentUpdate', 'Document')
 
 
@@ -1391,11 +1293,9 @@ async def update_document(
 ) -> Document:
     """Edit a draft's header and lines.
 
-    ``if_match`` is the ETag of the copy the edit was made on
-    (``app.core.edit_version``): naming a version the document has moved
-    past is refused before anything else is judged. The document's UPDATE
-    carries the version read here in its WHERE clause, so a save landing
-    between this read and that write is refused by the write itself.
+    ``if_match`` is the ETag of the copy edited (``app.core.edit_version``): a stale
+    version is refused before anything else. The UPDATE carries the version in its WHERE
+    clause, so a save landing in between is refused too.
     """
     doc = await _get_doc_to_change(db, org_id, doc_id)
     if not if_match_holds(if_match, doc.version):
@@ -1410,18 +1310,12 @@ async def update_document(
     await _check_document_period_open(db, org_id, doc)
     if doc.status != DocumentStatus.DRAFT.value:
         raise ServiceRejectionError('document_update_status')
-    # An edit changes the document whatever part of it it touched: lines
-    # live in their own rows, so an edit of the lines alone would otherwise
-    # leave the header — and its version, the one a second open form names —
-    # where it was.
+    # Lines are rows of their own, so a line-only edit must still move the header's
+    # version.
     doc.updated_at = datetime.now(UTC)
 
-    # Presence decides, not truthiness (AGENTS.md §2b): a key the payload
-    # carried is the client's instruction — a null clearing the column — and
-    # a key it did not carry leaves the column alone. The blanket
-    # ``is not None`` this replaces erased every clearing instruction, which
-    # is why a cleared note or partner answered "updated" and changed
-    # nothing.
+    # Presence decides, not truthiness (AGENTS.md §2b): a null clears, an absent key
+    # leaves the column alone.
     sent = data.model_fields_set
 
     if doc.type == 'CORRECTION':
@@ -1431,9 +1325,8 @@ async def update_document(
         # so a module may still require one here.
         if 'meta_data' in sent:
             doc.meta_data = data.meta_data or None
-        # Everything else is locked on a correction, and carrying the key is
-        # the attempt: a null here is a clearing instruction on a column that
-        # may not be cleared, so it is refused rather than dropped.
+        # Everything else is locked on a correction, and carrying the key at all, even
+        # as null, is the attempt.
         set_forbidden = [
             k
             for k in (
@@ -1486,11 +1379,8 @@ async def update_document(
         doc.lines.clear()
         await db.flush()
         profile = await get_or_create_profile(db, org_id)
-        # The lines are priced in the document's own currency: the form shows
-        # its prices in it, and a currency change since the draft was written
-        # — the organization's or the profile's — converts nothing. Stamping
-        # the header again would print the old numbers under the new code. A
-        # document written without one falls back to the profile.
+        # Lines are priced in the document's currency and nothing converts them, so it
+        # is not re-stamped; without one, the profile's applies.
         doc.currency = doc.currency or await resolve_document_currency(
             db, org_id, profile
         )
@@ -1542,10 +1432,8 @@ async def _received_in_open_session_async(
 ) -> bool:
     """Whether a receiving session still open has already received this line.
 
-    The line's shelf is where its goods were put: re-aiming it from the
-    document page, behind the open receiving dialog, re-planned a line the
-    session had just closed, and the stock was later booked onto the new
-    shelf while the goods stood on the old one.
+    Its shelf is where the goods were put, so re-aiming it would book stock on a shelf
+    they are not on.
     """
     from .models import WmsPickLine, WmsPickSession
 
@@ -1573,12 +1461,9 @@ async def set_line_target_async(
 ) -> Document:
     """Name (or clear) the shelf one receipt line will land on.
 
-    A receipt document only: dispatch and transfer lines speak of shelves
-    goods LEAVE, and their documents already carry the destination. Open to
-    DRAFT and CONFIRMED — the question comes up at the shelf, after the
-    document was confirmed — and closed once the goods are booked. A named
-    shelf has to be a real, still-listed one in this organization; the same
-    function answers that for a rule's target and for the document's.
+    Receipts only: dispatch and transfer lines name shelves goods leave. Open to DRAFT
+    and CONFIRMED, closed once the goods are booked. The shelf must be a real, listed
+    one in this organization, checked as for a rule's or document's target.
     """
     from . import document_types as dt
 
@@ -1607,9 +1492,8 @@ async def set_line_target_async(
         )
     old_target = line.target_location_id
     line.target_location_id = target_location_id
-    # The line is a row of its own: the header is written too, so the
-    # document's version moves and an edit form opened before this is
-    # refused rather than saving over the shelf.
+    # Also write the header, so the version moves and an edit form opened earlier cannot
+    # save over the shelf.
     doc.updated_at = datetime.now(UTC)
     # Naming the shelf is a planning decision somebody made: the log keeps
     # both shelves, because the answer "somewhere else" is not one.
@@ -1636,9 +1520,8 @@ async def set_line_target_async(
     return doc
 
 
-#: Where a module's fields may still change: before the goods are booked.
-#: A confirmed document is still open — a pre-post check may be waiting for
-#: the very field the reader is about to fill in.
+#: Where a module's fields may still change: before the goods are booked, so a confirmed
+#: document can receive the field a pre-post check waits for.
 _FIELDS_OPEN = frozenset(
     {
         DocumentStatus.DRAFT.value,
@@ -1660,10 +1543,8 @@ async def set_module_meta_data_async(
 ) -> Document:
     """Write one module's own fields on a document, or on one of its lines.
 
-    Only *module*'s key changes — another module's fields on the same record
-    stay as they are — and empty *values* remove the key. The row is taken
-    first, so two modules writing at once do not lose each other's key.
-    Flushes; the caller commits.
+    Only *module*'s key changes; empty *values* remove it. The row is taken first, so
+    two modules do not lose each other's key. Flushes; the caller commits.
     """
     doc = await _get_doc_for_update(db, org_id, doc_id)
     await _check_document_period_open(db, org_id, doc)
@@ -1716,25 +1597,15 @@ async def delete_document(
     # Under the row's lock, as a confirm takes it: a delete that read DRAFT
     # before a confirm committed would remove the confirmed document.
     doc = await _get_doc_for_update(db, org_id, doc_id)
-    # A draft is a plan nobody confirmed: nothing was promised, no number
-    # was given out, and throwing it away leaves the register whole. A
-    # cancelled document is the opposite — it is an act that happened, with
-    # a number the register handed out (or an identifier nothing consumed),
-    # and deleting it erases the record of the act along with the paper.
+    # Only a draft may be deleted; a cancelled document is an act that happened.
     if doc.status != DocumentStatus.DRAFT.value:
         raise ServiceRejectionError('document_delete_status')
-    # A rejected document sent back for rework is a draft that already
-    # carries the number the register handed out. That number is evidence
-    # of the act that gave it: deleting the draft would vanish it from the
-    # list and the register, leaving only a hole. It is cancelled instead.
+    # A draft sent back for rework keeps its register number; deleting it would leave a
+    # hole, so it is cancelled instead.
     if not is_temporary_number(doc.number):
         raise ServiceRejectionError('document_delete_numbered')
-    # A member may discard the draft they typed themselves — an unfinished
-    # receipt, issue or correction — but not a draft the application or a
-    # module raised in their name: a backorder still holds goods owed, a
-    # module's document belongs to the module, and a record of stock already
-    # applied would erase the movement it records. Those, and anybody else's
-    # draft, stay a manager's to remove.
+    # A member may discard only their own typed draft. A backorder (goods owed), a
+    # module's document, a record of applied stock and others' drafts stay a manager's.
     is_own_typed_draft = (
         doc.created_by == user_id
         and doc.backorder_id is None
@@ -1744,11 +1615,8 @@ async def delete_document(
     if not may_manage and not is_own_typed_draft:
         raise ForbiddenRejectionError('insufficient_permissions')
 
-    # A module that holds documents drops what it keeps about this one: the
-    # approvals module withdraws a request still open on it, so its queue
-    # does not ask anybody to decide on a document that is gone. A draft is
-    # never held, so this is defence in depth — a request raised on the same
-    # action before a cancel cascade ran would otherwise linger.
+    # Modules drop what they keep about it (an open approval request). Defence in depth:
+    # a draft is never held.
     await notify_withdrawn_async(db, org_id, doc_id, user_id)
 
     # The record itself is about to be gone: the number has to travel in the

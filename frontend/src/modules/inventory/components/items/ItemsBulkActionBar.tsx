@@ -7,7 +7,10 @@ import { useHasPermission } from "@/hooks/useHasPermission";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 
 interface ItemsBulkActionBarProps {
+  /** The records an action of the bar works on. */
   selectedIds: string[];
+  /** The rows ticked, where a row may stand for several records. */
+  selectedRows?: number;
   /** Rows in the filtered result — the selection only reaches this page. */
   totalInResult?: number;
   onClearSelection: () => void;
@@ -21,6 +24,7 @@ interface ItemsBulkActionBarProps {
 
 export default function ItemsBulkActionBar({
   selectedIds,
+  selectedRows = selectedIds.length,
   totalInResult,
   onClearSelection,
   onBulkEdit,
@@ -41,7 +45,7 @@ export default function ItemsBulkActionBar({
 
   return (
     <SelectionToolbar
-      count={selectedIds.length}
+      count={selectedRows}
       totalBeyondPage={totalInResult}
       onClear={onClearSelection}
     >

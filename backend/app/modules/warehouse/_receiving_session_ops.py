@@ -1,10 +1,4 @@
-"""Receiving's session operations — thin bindings of the shared machine.
-
-The machine itself lives in ``_wms_session_ops``; this module holds
-receiving's public names and nothing else, so routers, the module service
-and the tests keep importing what they always did. The close wrapper is the
-one exception: it binds the receiving short status for its own callers.
-"""
+"""Receiving's public names for the machine in ``_wms_session_ops``."""
 
 from __future__ import annotations
 

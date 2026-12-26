@@ -345,6 +345,33 @@ class TestUsePartially:
         assert records[0].quantity == Decimal('0.5')
         assert records[0].meta_data['opened']['at']
 
+    def test_a_weighed_pack_is_marked_opened_and_keeps_its_amount(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_user: User,
+        test_storage_location: StorageLocation,
+    ) -> None:
+        item = _bags(
+            db_session,
+            test_user,
+            test_storage_location,
+            count=3,
+            weight_value=None,
+            unit='kg',
+        )
+
+        measured = _use_partially(client, auth_headers, item, {'left': '1'})
+        opened = _use_partially(client, auth_headers, item, {})
+
+        assert measured.status_code == 400, measured.text
+        assert measured.json()['detail']['code'] == 'USE_PARTIALLY_NEEDS_COUNTED_UNIT'
+        assert opened.status_code == 200, opened.text
+        [record] = _records(db_session, item)
+        assert record.quantity == Decimal('3')
+        assert record.meta_data['opened']['at']
+
     def test_finished_uses_up_the_opened_unit_and_leaves_the_sealed_ones(
         self,
         client: TestClient,

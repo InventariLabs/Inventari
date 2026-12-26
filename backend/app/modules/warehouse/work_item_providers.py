@@ -1,12 +1,9 @@
 """Who may add tasks to To do.
 
-The warehouse module reads its own documents; every other source of work
-registers here instead — a purchase order that expects goods, a production run,
-a count that has fallen due, and whatever a customer-specific module needs
-("check the delivery certificate"). A provider is registered under the name of
-the module that owns it, at that module's import time (like an approvals target
-summary provider), and is called only while that module is enabled for the
-organization, so a module that is switched off takes its tasks with it.
+The warehouse reads its own documents; other modules (purchase orders,
+production, counts, customer-specific ones) register a provider under their name
+at import time. It is called only while its module is enabled for the
+organization.
 """
 
 from __future__ import annotations
@@ -30,11 +27,7 @@ _PROVIDERS: dict[str, WorkItemProvider] = {}
 
 
 def register_work_item_provider(module: str, provider: WorkItemProvider) -> None:
-    """Claim the tasks of one module.
-
-    Registering twice for the same module replaces the earlier provider, which
-    keeps module reloads (and tests) from accumulating stale entries.
-    """
+    """Register the module's provider; registering again replaces it."""
     _PROVIDERS[module] = provider
 
 

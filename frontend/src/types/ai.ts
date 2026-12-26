@@ -1,9 +1,8 @@
 /**
  * AI Connections types. The provider and capability unions are aliases of the
- * generated contract; the working shapes below stay hand-written because the
- * form holds states the wire does not (a blank input carries null, a masked
- * key never leaves the backend). See frontend/AGENTS.md, "Hand-written types
- * and the wire".
+ * generated contract; the shapes below that are hand-written hold form states
+ * the wire does not have. See frontend/AGENTS.md, "Hand-written types and the
+ * wire".
  */
 import type { components } from "@/types/api-generated";
 
@@ -12,10 +11,9 @@ export type LlmProvider = components["schemas"]["LlmProvider"];
 export type LlmCapability = components["schemas"]["LlmCapability"];
 
 /**
- * The schema, with the two members the wire types loosely read as the unions
+ * The schema, with the members the wire types loosely narrowed to the unions
  * the UI branches on: `provider` and the capability names are plain strings
- * there, and `capability_checks` is an untyped dictionary. `capabilities`
- * stays optional, as the wire has it.
+ * there, and `capability_checks` is an untyped dictionary.
  */
 export type AiConnection = Omit<
   components["schemas"]["AiConnectionDTO"],
@@ -24,10 +22,9 @@ export type AiConnection = Omit<
   provider: LlmProvider;
   capabilities?: LlmCapability[];
   /**
-   * What the connection test found out, per capability. `capabilities` above
-   * is the claim — often the form's guess from the provider's name; this is
-   * what happened when the model was actually asked to do the job. A
-   * capability missing here has never been tested.
+   * What the connection test found out, per capability; one missing here has
+   * never been tested. `capabilities` above is only the claim, often the
+   * form's guess from the provider's name.
    */
   capability_checks?: Partial<Record<LlmCapability, CapabilityCheck>>;
 };
@@ -39,12 +36,9 @@ export interface CapabilityCheck {
 }
 
 /**
- * The create payload as the FORM holds it: a blank input carries null, and
- * the backend reads null as "left empty". This is a working shape of its own,
- * not a copy of the generated `AiConnectionCreateDTO` — that one types
- * these fields as bare `string`, which cannot express the draft state
- * between "typed" and "left empty" the form lives in. The wire contract
- * accepts both shapes, which is why the draft carries its own name.
+ * The create payload as the form holds it: a blank input carries null, which
+ * the backend reads as "left empty". The generated `AiConnectionCreateDTO`
+ * types these fields as bare `string` and cannot say that.
  */
 export interface AiConnectionDraft {
   name: string;
@@ -75,10 +69,8 @@ export interface AiBindingRequest {
 
 /**
  * What the connection test found. `verdict` is the answer; `contract` is the
- * evidence.
- *
- * A failed request (HTTP 400) is the fourth outcome — the provider never
- * answered at all — and arrives as a rejected promise, not as a verdict.
+ * evidence. A provider that never answered is not a verdict: it arrives as a
+ * rejected promise (HTTP 400).
  */
 export interface AiConnectionTestResult {
   ok: boolean;
@@ -98,12 +90,9 @@ export interface AiConnectionTestResult {
     error?: string;
     reason?: string;
     /** What the model made of the probe's reference label, field by field.
-     *
-     * The verdict answers "was the answer the agreed shape". Whether the
-     * model also *read* the picture is a second question, and a green
-     * verdict never answered it: a well-formed `{"name": "Milk"}` for a
-     * carton labelled OAT DRINK passed like a real reading. Present only
-     * when the answer parsed — there is nothing to compare otherwise. */
+     * The verdict only says that the answer had the agreed shape; this says
+     * whether the model read the picture. Present only when the answer
+     * parsed. */
     reading?: {
       fields: Record<
         string,

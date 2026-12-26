@@ -59,6 +59,7 @@ import {
   AuditLogEntryCard,
   AuditTarget,
   apiKeyActor,
+  importFileOf,
   reasonTextOf,
   removedCollectionNames,
   targetTypeLabel,
@@ -161,6 +162,7 @@ const ACTION_VARIANT: Record<string, ActionVariant> = {
   QUANTITY_CHANGE: "secondary",
   MOVE: "secondary",
   USE: "secondary",
+  IMPORT: "secondary",
   DISPOSE: "warning",
   RESTORE: "success",
   SOFT_DELETE: "warning",
@@ -255,6 +257,7 @@ function auditLogCsv(rows: AuditLogEntry[]): string {
     "reason_text",
     "snapshot",
     "removed_collections",
+    "import_file",
   ];
   const pickName = (r: AuditLogEntry): string =>
     snapshotIdentity(r.snapshot, r.target_type) ?? "";
@@ -272,6 +275,7 @@ function auditLogCsv(rows: AuditLogEntry[]): string {
     reasonTextOf(r) ?? "",
     r.snapshot ? JSON.stringify(r.snapshot) : "",
     removedCollectionNames(r).join("; "),
+    importFileOf(r) ?? "",
   ]);
   return toCsv([header, ...body]);
 }

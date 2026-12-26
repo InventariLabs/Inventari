@@ -1,8 +1,5 @@
-// ISO 3166-1 alpha-2 country codes offered in address forms.
-//
-// Kept as a plain code list; human-readable labels are resolved at render time
-// via `Intl.DisplayNames`, so the list stays localised in all six UI
-// languages without duplicating a translation table per language.
+// ISO 3166-1 alpha-2 country codes offered in address forms. Codes only: the
+// labels come from `Intl.DisplayNames` at render time, in the reader's language.
 
 export const COUNTRY_CODES = [
   "PL",
@@ -68,11 +65,8 @@ export function countryLabel(code: string, locale: string): string {
 }
 
 /**
- * The country a browser locale suggests, when it is one the list offers.
- *
- * A bare language ("pl") resolves through its most likely region, the way the
- * interface language already guesses a currency; a locale the runtime cannot
- * parse, or a region outside the list, suggests nothing.
+ * The country a browser locale suggests, when it is one the list offers. A bare
+ * language ("pl") resolves through its most likely region.
  */
 export function countryFromLocale(
   locale: string | null | undefined,

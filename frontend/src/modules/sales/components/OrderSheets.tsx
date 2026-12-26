@@ -42,7 +42,6 @@ import {
   type Fulfillment,
 } from "../lib/fulfillments";
 import { useMoney } from "../lib/money";
-import { PAYMENT_METHOD_CODES, PAYMENT_METHOD_KEYS } from "../lib/payments";
 import { termsDaysOf } from "../lib/terms";
 import { OrderLinesEditor } from "./OrderLinesEditor";
 import { UrgentField } from "./Urgent";
@@ -93,10 +92,9 @@ export function PaymentSheet({
   const add = useAddPayment();
   const [amount, setAmount] = useState("");
   const [paidOn, setPaidOn] = useState("");
-  const [method, setMethod] = useState("");
   const [note, setNote] = useState("");
   const value = amount.trim().replace(",", ".");
-  useFormGuard(Boolean(amount || paidOn || method || note), t("guardName"));
+  useFormGuard(Boolean(amount || paidOn || note), t("guardName"));
   const valid =
     value !== "" && Number(value) !== 0 && Number.isFinite(Number(value));
   const save = () => {
@@ -106,7 +104,6 @@ export function PaymentSheet({
         data: {
           amount: value,
           paid_on: paidOn || undefined,
-          method: method || undefined,
           note: note.trim() || undefined,
         },
       },
@@ -142,18 +139,6 @@ export function PaymentSheet({
             value={paidOn}
             onChange={setPaidOn}
           />
-          <NativeSelect
-            label={t("payment.method")}
-            value={method}
-            onChange={(event) => setMethod(event.target.value)}
-          >
-            <option value="">{t("payment.methodNone")}</option>
-            {PAYMENT_METHOD_CODES.map((code) => (
-              <option key={code} value={code}>
-                {t(PAYMENT_METHOD_KEYS[code])}
-              </option>
-            ))}
-          </NativeSelect>
           <Textarea
             label={t("payment.note")}
             value={note}

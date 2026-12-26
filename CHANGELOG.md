@@ -80,9 +80,39 @@ says what the release does rather than what changed since them.
 - The search box finds an order by its number and by the customer's name.
 - The installer names where to write when something is unclear or does not
   work, at the end of an installation and of an update.
+- An order for goods made to order is finished in one step. **Made, hand over**
+  shows what will be recorded as made and what goes out, then writes the
+  receipt and the goods issue together. Only what is missing is added to what
+  is on the shelf, and a product with a recipe is sent to production instead.
+  The rest of the order is listed beside it, and is finished when the run is
+  done.
+- An order says what is left to pay on the whole of it. With 50 paid ahead on
+  an order of 200 it says 150 before anything is handed over.
+- At home, a product's card lists each pack with its amount, best-before date
+  and place, marks the one to eat first and totals them. **Add pack** asks the
+  amount, the date and an optional price.
 
 ### Changed
 
+- **Mark as paid** on a sales order records everything still missing in one
+  press, as a payment dated today, whether or not the goods have left. **Record
+  a payment** stays for an advance or a part and no longer asks for the method;
+  payments recorded with one still show it.
+- The customer's page behind an Order link says **Paid** once your records have
+  the order as paid in full, and otherwise says nothing about money beyond the
+  order's value and its lines: no amount owed, due day, amount paid or balance
+  to return.
+- A product import says which stock it will overwrite. In **Overwrite** mode,
+  still the default, a file that would change the quantity of anything already
+  here lists the changes before it is imported: product, place, the number now
+  and after. A row that leaves the quantity as it is is not listed.
+- The logs name an import and its file. What an import added or changed reads
+  **Import from** the file in the history, an overwritten quantity is a
+  movement with the source **Import** instead of **Correction** alone, and the
+  audit log gets one entry per import with its mode and counts. This covers
+  product sheets, Grocy databases and equipment sheets. Earlier entries stay as
+  they were. For a script reading the movements: such a row now carries
+  `reference_type` `import` with `reason` `correction`.
 - From a tablet up, the warehouse list **To do** lines up. Its rows stand in one
   frame with thin lines between them, everyone's name starts at the same place,
   and the step buttons share one width and are outlined. The person is chosen
@@ -262,6 +292,13 @@ says what the release does rather than what changed since them.
   product's page links the file where it printed its address. Save a PDF or
   a picture from the tab it opens in. For a module: `AttachmentLink` in
   `@/module-sdk` is that link.
+- At home, the product list has one row per product instead of one per pack.
+- At home, the product forms ask what a person knows about a thing; brand,
+  codes, alerts, stock-rotation and category fields wait under **More
+  details**, and a new product's price is the price of the whole amount.
+- New home organizations issue food that expires first.
+- The explanation of FIFO and FEFO opens from a "?" beside the question. For a
+  module: `HelpField` in `@/module-sdk` is a labelled field with that "?".
 
 ### Fixed
 
@@ -274,9 +311,20 @@ says what the release does rather than what changed since them.
   recipe, such as the box of a cake, and on a card already answered. The
   **Label** tab of a recipe no longer names an ingredient without that box as
   not checked, nor says that no ingredient's card names an allergen.
+- A rented unit taken back on the Equipment screen, or retired there, is now
+  returned on its booking too. The booking no longer stays handed out with
+  nothing to close it, and one already stuck that way is finished by taking the
+  unit back in Rentals.
+- An asset with no stock left (issued out, scrapped, consumed) can no longer be
+  checked out, booked or put in a kit. The equipment register shows it as
+  **Gone**, with what happened to it, until its stock is back, and the fleet
+  valuation no longer counts it.
 - The customer's order page no longer warns that not everything comes at once
   about a product with none in stock, which is made to order. The warning stays
   where some is in stock and more is asked for.
+- The first location's setup keeps the cursor in the name field on a slow
+  connection. It was lost when the screen went full size, so the first letters
+  typed went nowhere.
 - **Add as a new product** on a line of a goods receipt scrolls the form to the
   panel it opens, whose button could start hidden below the edge of the form.
   Closing the form while that panel is open asks before it discards what the
@@ -346,6 +394,12 @@ says what the release does rather than what changed since them.
   production order, a document line, a document type's defaults and a label batch
   such a place. An equipment model took such a category, and an attestation such
   a place or category.
+- A standing order writes no order for a customer who was deactivated; it wrote
+  and confirmed one and reserved its goods. The day stays due, and **Standing
+  orders that need you** on the Sales start screen says that the customer is
+  inactive and how to go on. After you activate the customer, only the latest
+  missed day is written. Production planning leaves an inactive customer's
+  standing orders out.
 
 ## v0.15.0 - 2026-12-24
 

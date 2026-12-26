@@ -1,32 +1,20 @@
 /**
- * Line money, computed the way the backend computes it.
+ * Line money, computed the way `app/core/money.py` computes what is stored.
  *
- * Five screens were doing this arithmetic in floats and each in its own
- * order, so a form and the document it was about to create disagreed by a
- * cent — and on the purchase-order form the printed net plus the printed VAT
- * did not add up to the printed gross, because all three were rounded
- * separately off unrounded running totals.
- *
- * Two rules, both taken from `app/core/money.py`, which is what actually
- * stores the numbers:
- *
- * - **Round each line, then add.** A line's net is rounded to money and its
- *   tax is a percentage of that rounded net; the gross is their sum. A
- *   footer is the sum of those printed lines, so it adds up. Adding first and
- *   rounding the total gives a different answer whenever a line's own tax
- *   lands on a half.
- * - **Half away from zero.** `toFixed` rounds the binary float, and not
- *   every half survives that representation: 2.675 is stored a hair under
- *   one and goes down to "2.67", where the backend stores 2.68. Every amount
- *   in this application rounds a half upwards.
+ * - **Round each line, then add.** A line's net is rounded to money, its tax is
+ *   a percentage of that rounded net, and a total is the sum of the printed
+ *   lines. Rounding only the total gives a different answer.
+ * - **Half away from zero.** `toFixed` rounds the binary float: 2.675 is stored
+ *   a hair under the half and goes down to "2.67", where the backend stores
+ *   2.68.
  */
 
-/** Round half away from zero, on the decimal the digits actually spell. */
+/** Round half away from zero, on the decimal the digits spell. */
 export function roundHalfUp(value: number, places = 2): number {
   if (!Number.isFinite(value)) return 0;
   const factor = 10 ** places;
-  // The epsilon corrects for the binary representation falling a hair under
-  // a half — the reason `toFixed` disagrees with a decimal calculator.
+  // The epsilon corrects for the binary representation falling a hair under a
+  // half.
   const scaled = value * factor;
   const nudged =
     scaled + (scaled >= 0 ? 1 : -1) * Number.EPSILON * Math.abs(scaled);

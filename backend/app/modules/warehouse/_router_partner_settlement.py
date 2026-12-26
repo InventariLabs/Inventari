@@ -1,9 +1,4 @@
-"""Settling with a partner whose place holds the organization's goods.
-
-Mounted by ``warehouse/router.py``. Endpoints:
-  - POST /partner-settlements            post what sold at a partner's place
-  - GET  /partner-settlements/sold       what sold at a partner's places over a period
-"""
+"""Settling with a partner whose place holds the organization's goods."""
 
 from __future__ import annotations
 
@@ -44,10 +39,10 @@ async def settle_with_partner(
 ) -> DocumentSchema:
     """Post what sold at a partner's place as one dispatch to that partner.
 
-    Each line gives what sold or what is left on the shelf; what is left is
-    taken off what the records say is there. What sold leaves the place at
-    the price given, posted in one press; the rest stays. ``Idempotency-Key``
-    names the press, as on ``POST /documents/post``.
+    Each line gives what sold, or what is left there, in which case the rest of
+    the recorded stock counts as sold. Only what sold leaves, at the price given,
+    posted in one press. ``Idempotency-Key`` names the press, as on
+    ``POST /documents/post``.
     """
     doc = await settle_with_partner_async(
         db, org_id, data, current_user.id, post_key=idempotency_key

@@ -111,16 +111,7 @@
     "withdrawQuestion": "Retirar este pedido?",
     "withdrawYes": "Sim, retirar",
     "keep": "Manter",
-    "payment": {
-      "due": "A pagar: {{amount}}",
-      "dueBy": "A pagar: {{amount}}, até {{day}}",
-      "how": "Combine a forma de pagamento com {{seller}}.",
-      "paid": "Pago",
-      "paidSoFar": "Pago até agora: {{amount}}",
-      "notYet": "Ainda não há nada a pagar. O pagamento é devido depois da entrega da mercadoria.",
-      "nothing": "Nada a pagar",
-      "toReturn": "Tem {{amount}} a receber de volta. Combine com {{seller}}."
-    },
+    "paid": "Pago",
     "states": {
       "waiting": "A aguardar confirmação",
       "confirmed": "Confirmado",

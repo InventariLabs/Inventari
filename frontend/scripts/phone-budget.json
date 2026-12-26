@@ -24,14 +24,14 @@
       ],
       "signedOut": true,
       "budget": {
-        "jsKiB": 341,
+        "jsKiB": 361,
         "loadMs": 5500
       },
       "measured": {
-        "loadMs": 3526,
-        "wireKiB": 309,
+        "loadMs": 3498,
+        "wireKiB": 329,
         "runs": 3,
-        "date": "2026-12-22"
+        "date": "2026-12-25"
       }
     },
     "launcher": {
@@ -39,14 +39,14 @@
         "Launcher"
       ],
       "budget": {
-        "jsKiB": 438,
+        "jsKiB": 462,
         "loadMs": 8500
       },
       "measured": {
-        "loadMs": 6532,
-        "wireKiB": 535.3,
+        "loadMs": 6034,
+        "wireKiB": 550.7,
         "runs": 3,
-        "date": "2026-12-22"
+        "date": "2026-12-25"
       }
     },
     "start": {
@@ -54,14 +54,14 @@
         "DocumentsTodoPage"
       ],
       "budget": {
-        "jsKiB": 560,
+        "jsKiB": 581,
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 5542,
-        "wireKiB": 592.4,
+        "loadMs": 5505,
+        "wireKiB": 611.7,
         "runs": 3,
-        "date": "2026-12-22"
+        "date": "2026-12-25"
       }
     },
     "receive": {
@@ -69,14 +69,14 @@
         "ReceiveGoodsPage"
       ],
       "budget": {
-        "jsKiB": 536,
+        "jsKiB": 557,
         "loadMs": 10000
       },
       "measured": {
-        "loadMs": 7052,
-        "wireKiB": 575,
+        "loadMs": 7016,
+        "wireKiB": 594.2,
         "runs": 3,
-        "date": "2026-12-22"
+        "date": "2026-12-25"
       }
     },
     "issue": {
@@ -84,14 +84,14 @@
         "IssueGoodsPage"
       ],
       "budget": {
-        "jsKiB": 503,
+        "jsKiB": 522,
         "loadMs": 11000
       },
       "measured": {
-        "loadMs": 6690,
-        "wireKiB": 542.6,
+        "loadMs": 6511,
+        "wireKiB": 559.6,
         "runs": 3,
-        "date": "2026-12-22"
+        "date": "2026-12-25"
       }
     },
     "history": {
@@ -99,14 +99,14 @@
         "DocumentHistoryPage"
       ],
       "budget": {
-        "jsKiB": 529,
+        "jsKiB": 546,
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 5878,
-        "wireKiB": 568.7,
+        "loadMs": 5512,
+        "wireKiB": 583.6,
         "runs": 3,
-        "date": "2026-12-22"
+        "date": "2026-12-25"
       }
     },
     "products": {
@@ -114,14 +114,14 @@
         "ItemsPage"
       ],
       "budget": {
-        "jsKiB": 545,
+        "jsKiB": 571,
         "loadMs": 7500
       },
       "measured": {
-        "loadMs": 5805,
-        "wireKiB": 587,
+        "loadMs": 5505,
+        "wireKiB": 610.7,
         "runs": 3,
-        "date": "2026-12-22"
+        "date": "2026-12-25"
       }
     },
     "order": {
@@ -130,24 +130,24 @@
       ],
       "signedOut": true,
       "budget": {
-        "jsKiB": 352,
+        "jsKiB": 374,
         "loadMs": 4500
       },
       "catalogs": [
         "order_link"
       ],
       "measured": {
-        "loadMs": 3050,
-        "wireKiB": 271.9,
+        "loadMs": 3000,
+        "wireKiB": 277.3,
         "runs": 3,
-        "date": "2026-12-22"
+        "date": "2026-12-25"
       }
     }
   },
   "note": "Size limits (startKiB, and budget.jsKiB per screen) are a tripwire for a large jump, not a per-change ration: each sits about 25 KiB gzip above what the build weighed when it was set, about an eighth of a second on this profile, so a sentence, a language or a module stays under it and a large import does not. A limit is not lifted to let one change through: when one is reached, find what grew, and if the growth is meant, `make raise-phone-budget` sets all of them anew from a fresh build and records the phone measurement beside them. startKiB is the gzip size of the scripts a start needs, budget.jsKiB of those a screen needs, read from dist/ on every build by check-bundle-budget.mjs, for an organization with the modules `modules` names on (the warehouse profile, which perf:phone measures, with the modules that are always on); it is a different figure from measured.wireKiB, the bytes that crossed the wire until the network went idle, which moves with the data and is recorded as information only. budget.loadMs is 1.5x the measured median load time (a timing drifts) and is enforced by `npm run perf:phone`, which `make check-frontend` runs against the stack; no command rewrites it. Raising a screen's jsKiB needs a fresh measured block in the same change: check-phone-budget-raise.mjs fails a raise whose measurement is older than the base's, and the commit message says why the screen grew.",
   "startKiB": {
     "initial": 227,
-    "signIn": 335,
-    "appFirstPaint": 417
+    "signIn": 355,
+    "appFirstPaint": 442
   }
 }

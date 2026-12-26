@@ -14,7 +14,7 @@ export { default as ProductCard } from "./components/ProductCard";
 export { openOnRowClick, ProductNameLink } from "./components/productRow";
 export { useOpenRow } from "./hooks/useOpenRow";
 // How a row of a record's history reads, for the asset card's own timeline.
-export { historyLines, idsIn } from "./utils/historyChanges";
+export { historyLines, idsIn, importTitle } from "./utils/historyChanges";
 export { getQuantityChangeIcon as historyAction } from "./components/items/ItemHistoryTimeline";
 // Whether this organization is shown the movement ledger at all.
 export { recordsMovements } from "./constants/movementModules";
