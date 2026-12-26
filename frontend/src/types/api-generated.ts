@@ -28332,10 +28332,7 @@ export interface components {
         };
         /**
          * ProductProfile
-         * @description Minimal product profile definition.
-         *
-         *     Extended fields (route_overrides, nav_overrides, terminology) are deferred
-         *     until white-label / dominant-module requirements are clearer.
+         * @description What an organization that picks this profile starts with.
          */
         ProductProfile: {
             /** Id */
@@ -29361,11 +29358,7 @@ export interface components {
          * ProfileStorageLocation
          * @description A starting location a product profile seeds for a new organization.
          *
-         *        Modules declare theirs in ``StorageLocationDeclaration``; a profile
-         *        declares them here. Core seeds whatever the organization's profile asks
-         *     for and knows no location names of its own — before it hardcoded
-         *        three on food storage types, so an organization on any other profile
-         *        silently got none.
+         *     Modules declare theirs in ``StorageLocationDeclaration``.
          */
         ProfileStorageLocation: {
             /** Type Code */

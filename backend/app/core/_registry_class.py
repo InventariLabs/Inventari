@@ -25,15 +25,13 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-#: Where the repository's own module directories live. A discovered
-#: directory keeps a reserved name only when it IS this path — the real
-#: ``app/modules/<name>`` — never a same-named directory somewhere else.
+#: Where the repository's own module directories live. A discovered directory
+#: keeps a reserved name only when it is this path's own ``<name>``, never a
+#: same-named directory somewhere else.
 REPO_MODULES_ROOT = Path(__file__).parent.parent / 'modules'
 
-#: The steps a module passes through on its way up. A module that fails one
-#: is degraded, and the step names the part of it that did not start. The
-#: order is the order a module meets them, so the list a reader gets is not
-#: the accidental order of failures.
+#: The startup steps, in the order a module meets them. A module that fails one
+#: is degraded, and the step names the part that did not start.
 DegradedPart = Literal['routes', 'contributions', 'startup', 'ready']
 DEGRADED_PARTS: tuple[DegradedPart, ...] = (
     'routes',
@@ -59,10 +57,9 @@ class ModuleRegistry:
             module_name=module_name,
             reason=reason,
         )
-        # Discovery registers a manifest's permissions before it scans and
-        # imports the module, so a refusal at any later step has to take them
-        # back: the roles editor, the API key dialog and the built-in role
-        # defaults all read them from here.
+        # Permissions are registered before the scan and the import, so a later
+        # refusal takes them back: the roles editor, the API key dialog and the
+        # built-in role defaults read them from here.
         self._custom_permissions.pop(module_name, None)
         logger.error('Rejected module %s: %s', module_name, reason)
 
@@ -71,16 +68,11 @@ class ModuleRegistry:
     ) -> str | None:
         """Why *module_dir* may not take its name, or ``None``.
 
-        A hand-placed directory bypasses every installer guard, so this is
-        the only gate it meets. A name the repository already answers to
-        with code is not available to a drop: taking it attaches the module
-        to the core's routes or to a shipped module's identity, and the
-        core's routers register first, so the module's paths are silently
-        unreachable while its new sub-paths answer under the core resource's
-        URL. The repository's own directories keep their names — and only
-        the directory that actually sits at the repository's path is the
-        repository's: a directory of the same name discovered elsewhere is
-        a drop wearing it.
+        The only gate a hand-placed directory meets, since it bypasses the
+        installer. A name the repository uses would attach the module to a
+        shipped module's identity or to core routes, whose routers register
+        first and hide the module's paths. Only the directory at the
+        repository's own path keeps such a name.
         """
         if module_dir.name not in reserved:
             return None
@@ -96,12 +88,8 @@ class ModuleRegistry:
     def _strip_borrowed_author(module_dir: Path, instance: BaseModule) -> None:
         """Drop a community module's claim to the first-party author name.
 
-        The manifest author is a claim the installer copies from
-        module.yaml, and a community package may write the core team's name
-        into it. The registry is the only issuer of that name, so a claim
-        from an unshipped directory is stripped with a log. An honest
-        community author stays — the store labels it unsigned, it does not
-        erase the attribution.
+        The author comes from the package's own module.yaml, so an unshipped
+        module may claim the core team. Any other author name stays.
         """
         if module_dir.name in REPO_SHIPPED_MODULES:
             return
@@ -119,7 +107,6 @@ class ModuleRegistry:
         base_path: Path | None = None,
         extra_reserved_names: Collection[str] = (),
     ) -> None:
-        """Automatically discovers modules in the app/modules/ directory."""
         if base_path is None:
             base_path = REPO_MODULES_ROOT
 
@@ -129,12 +116,9 @@ class ModuleRegistry:
 
         logger.info('Discovering modules in %s...', base_path)
         reserved = reserved_module_names(extra_reserved_names)
-        # sorted(): iterdir() yields whatever order the filesystem stores, which
-        # differs between a developer's ext4 and a CI runner's overlayfs. Module
-        # discovery order decides router registration order, which decides the
-        # order of `paths` in the OpenAPI schema — so an unsorted walk makes the
-        # generated API types differ per machine while describing the same API,
-        # and the contract gate fails on a diff nobody can act on.
+        # sorted(): iterdir() order depends on the filesystem, and discovery
+        # order decides router registration and so the order of OpenAPI `paths`:
+        # unsorted, the generated API types would differ per machine.
         for module_dir in sorted(base_path.iterdir()):
             if not module_dir.is_dir() or module_dir.name.startswith('_'):
                 continue
@@ -144,18 +128,16 @@ class ModuleRegistry:
                 self._reject(module_dir.name, refusal)
                 continue
 
-            # The name, the platform floor and the trust title: the same
-            # refusals `module validate`, `install` and `upgrade` make
+            # The same refusals `module validate`, `install` and `upgrade` make
             # (module_validator.manifest_refusal).
             manifest = _validate_manifest(module_dir, self._reject)
             if manifest is None:
                 continue
 
-            # The manifest is the only place these permissions are declared;
-            # without registering them here the role UI has no way to learn that
-            # a module permission exists, and require_permission() guards a
-            # string nobody can grant. Core keys the module merely depends on
-            # are excluded — the system section already publishes those.
+            # The manifest is the only declaration of these permissions: without
+            # this the role UI cannot offer them, and require_permission() would
+            # guard a key nobody can grant. Core keys are excluded; the system
+            # section publishes those.
             if manifest.defined_permissions:
                 self.register_permission_defs(
                     manifest.name, list(manifest.defined_permissions)
@@ -163,9 +145,8 @@ class ModuleRegistry:
 
             declared_caps = [str(c) for c in manifest.capabilities]
             violations = _find_safety_violations(module_dir, declared_caps)
-            # First-party trust by shipped-directory name only — the
-            # feature names without directories stay reserved, but a
-            # dropped directory wearing one is not the core team's work
+            # First-party trust only for shipped directories: a dropped one may
+            # wear a core feature name that has no directory
             # (module_safety.TRUSTED_SHIPPED_MODULES).
             is_core = module_dir.name in TRUSTED_SHIPPED_MODULES
 
@@ -201,10 +182,8 @@ class ModuleRegistry:
                     if instance is not None:
                         if is_core:
                             instance.metadata.is_trusted = True
-                            # Core modules are the core team's work; say so.
-                            # A community module with no author stays unsigned —
-                            # the default is None precisely so it cannot borrow
-                            # this signature.
+                            # Trusted modules get the core team's signature. A
+                            # community module without an author stays unsigned.
                             instance.metadata.author = (
                                 instance.metadata.author or 'Core Team'
                             )
@@ -229,21 +208,13 @@ class ModuleRegistry:
                             found = True
                             break
 
-                        # The manifest is the one declaration point for what
-                        # a module touches, the same way it is for the
-                        # permissions above. A BaseModule subclass builds its
-                        # metadata in code, and code never carried the
-                        # manifest's capabilities — four in-tree modules read
-                        # as touching nothing, Webhooks among them, whose
-                        # whole work is outbound HTTP.
+                        # The manifest wins: metadata a BaseModule subclass
+                        # builds in code does not carry its capabilities.
                         instance.metadata.capabilities = declared_caps
 
-                        # One field over, the same declaration point for the
-                        # trust level the store shows. A code-built module
-                        # carries ModuleMetadata's default ('community'),
-                        # which is indistinguishable from an explicit choice,
-                        # so there is no mismatch to reject the way version
-                        # has — the manifest value wins outright.
+                        # The manifest wins here too. A code-built module carries
+                        # the default 'community', indistinguishable from a
+                        # choice, so a mismatch cannot be rejected as for version.
                         instance.metadata.module_type = manifest.module_type
 
                         self.register(instance)
@@ -268,29 +239,23 @@ class ModuleRegistry:
     def _validate_dependencies(self) -> None:
         """Reject modules whose ``requires`` are not registered.
 
-        Uses a fixpoint iteration so that removing a module also triggers
-        rejection of modules that transitively depend on it.  Rejected modules
-        are **not** considered available — only currently-loaded modules count.
+        Repeated until nothing changes, so a rejection cascades to the modules
+        that depend on the rejected one.
 
-        ``optional_requires`` is checked once, after the fixpoint: a name that
-        is neither registered nor always-on is a typo and rejects the module
-        just like a hard dependency would, but a soft edge never cascades —
-        a companion that is merely switched off for an organization is the
-        normal case, not a load error, and the registry does not track
-        per-organization enablement at all.
+        ``optional_requires`` is checked once afterwards: a name neither
+        registered nor always-on is a typo and rejects the module, without
+        cascading. A companion merely switched off for an organization passes;
+        enablement is not checked here.
         """
         from app.core.module_safety import (
             ALWAYS_ON_MODULES,
             VIRTUAL_TOGGLEABLE_MODULES,
         )
 
-        # The raw policy set, not ``is_always_on``: this runs while modules are
-        # still being discovered, and a requirement only skips the "must be
-        # registered" check here. It grants nothing — an always-on name a
-        # dropped directory wears still has to register as a module to load,
-        # and ``is_always_on`` decides at request time whether it is switched on.
-        # A virtual module has no registration either, and is switched on per
-        # organization like any other.
+        # The raw set, not ``is_always_on``: modules are still being discovered,
+        # and a name here only skips the "must be registered" check, granting
+        # nothing. A virtual module has no registration either, and is switched
+        # on per organization.
         while True:
             changed = False
             registered = set(self._modules.keys())
@@ -319,7 +284,6 @@ class ModuleRegistry:
                     break
 
     def register(self, module: BaseModule) -> None:
-        """Registers a module instance."""
         metadata = module.metadata
         if metadata.name in self._modules:
             return
@@ -330,11 +294,9 @@ class ModuleRegistry:
         )
 
     def get(self, name: str) -> BaseModule | None:
-        """Gets a module by name."""
         return self._modules.get(name)
 
     def get_all(self) -> list[BaseModule]:
-        """Returns all registered modules."""
         return list(self._modules.values())
 
     def get_rejected_modules(self) -> list[RejectedModule]:
@@ -346,20 +308,17 @@ class ModuleRegistry:
         return self._safety_warnings.get(module_name, [])
 
     def mark_degraded(self, module_name: str, part: DegradedPart | None = None) -> None:
-        """Mark a module as degraded (partially failed during startup).
+        """Mark a module as registered but partially failed during startup.
 
-        Degraded modules are still registered but may have missing routes,
-        contributions, or startup state. Surfaced via ``GET /modules/available``
-        so operators can diagnose startup issues. ``part`` names the step that
-        failed; a caller that cannot name one leaves the list empty rather
-        than guessing.
+        Its routes, contributions or startup state may be missing; shown via
+        ``GET /modules/available``. ``part`` names the step that failed; leave
+        it out when unknown rather than guess.
         """
         self._degraded_modules.add(module_name)
         if part is not None:
             self._degraded_parts.setdefault(module_name, set()).add(part)
 
     def is_degraded(self, module_name: str) -> bool:
-        """Check if a module is in a degraded state."""
         return module_name in self._degraded_modules
 
     def get_degraded_parts(self, module_name: str) -> list[DegradedPart]:
@@ -377,10 +336,9 @@ class ModuleRegistry:
         """Module permission keys a manifest hands to *role_name* by default.
 
         ``grant_default_permissions`` writes these onto a matching role row when
-        a module is enabled, but a member with no role row at all resolves their
-        permissions from the legacy ``User.role`` string. Without this, enforcing
-        a module permission would lock out every such member — including whole
-        organizations that enabled the module before it declared defaults.
+        a module is enabled. This serves a member with no role row, whose
+        permissions come from the legacy ``User.role`` string: without it,
+        enforcing a module permission would lock them out.
         """
         return [
             p.key
@@ -404,13 +362,9 @@ class ModuleRegistry:
     ) -> dict[str, object]:
         """The permission catalog the roles admin UI renders.
 
-        ``enabled_modules`` restricts the module sections to what an
-        organization actually has switched on: the matrix must not offer a
-        permission that can never apply. Passing ``None`` returns everything,
-        which is what the CLI and tests want.
-
-        System permissions are always present and always first — they exist
-        regardless of which modules are installed.
+        ``enabled_modules`` limits the module sections to those an organization
+        has switched on, so the matrix offers nothing that cannot apply;
+        ``None`` returns everything. System permissions are always listed.
         """
         from app.core.contracts import SystemPermission
 
@@ -418,8 +372,7 @@ class ModuleRegistry:
             {
                 'key': p.value,
                 'label_key': f'permissions:system.{p.name.lower()}',
-                # A module permission carries a description, and so does a system
-                # one, so the roles editor can say what every tick does.
+                # So the roles editor can say what every tick does.
                 'description_key': f'permissions:system.{p.name.lower()}Desc',
                 'default_roles': [],
             }
@@ -429,17 +382,16 @@ class ModuleRegistry:
         modules: list[dict[str, object]] = [
             {
                 'module': name,
-                # The manifest's name, for a screen that has no translation of
-                # its own for this module (a scaffold, a community module):
-                # better than the technical identifier.
+                # The manifest's name, for a screen without a translation of its
+                # own for this module (a scaffold, a community module).
                 'display_name': (
                     self._modules[name].metadata.display_name
                     if name in self._modules
                     else None
                 ),
-                # The modules whose records this one's screens list: a role
-                # granting this module needs their reads too, and the editor
-                # says so before the role is saved.
+                # A role granting this module needs the reads of these too, as
+                # its screens list their records; the editor says so before the
+                # role is saved.
                 'requires': (
                     list(self._modules[name].metadata.requires)
                     if name in self._modules
@@ -456,7 +408,10 @@ class ModuleRegistry:
     async def check_module_version_async(
         self, module: BaseModule, db: 'AsyncSession'
     ) -> None:
-        """Async: check if a module was installed/upgraded and call lifecycle hooks."""
+        """Run a module's install or upgrade hooks when its version is new here.
+
+        Flushes; the caller commits.
+        """
         from sqlalchemy.exc import IntegrityError
 
         from app.core.context import ModuleContext
@@ -471,20 +426,14 @@ class ModuleRegistry:
                 )
             )
         ).first()
-        # db travels on the context so a hook can run the per-organization
-        # settings pass (context.migrate_settings) over the boot session.
+        # db lets a hook run context.migrate_settings over the boot session.
         context = ModuleContext(event_bus=event_bus, db=db)
 
         if record is None:
-            # Claim first, then do the work. The unique index on module_name
-            # is the only thing that can decide between workers booting
-            # together, and it can only decide about the row -- so a hook run
-            # before the insert was run by every worker that got past the
-            # read above, migrations included. The module's own log line
-            # ("already registered by another worker") admits the situation.
-            #
-            # Claim and hook share one savepoint, so a hook that fails takes
-            # the claim down with it and the next boot tries again.
+            # Claim first, then run the hook: the unique index on module_name
+            # lets one of the workers booting together through. Claim and hook
+            # share a savepoint, so a failing hook drops the claim and the next
+            # boot tries again.
             try:
                 async with db.begin_nested():
                     db.add(
@@ -507,23 +456,16 @@ class ModuleRegistry:
                 f'v{module.metadata.version}'
             )
         elif record.installed_version != module.metadata.version:
-            # Same situation as the claim above, one row later: every worker
-            # booting after an upgrade reads the stored version and would run
-            # the hook. Take the row with FOR UPDATE and read the version
-            # again under the lock -- the worker that loses finds the new
-            # version already written and does nothing. Without this an
-            # on_upgrade that rewrites stored data runs in every
-            # worker.
+            # Every worker booting after an upgrade gets here. The row lock and
+            # the re-read under it leave the hook to one of them; the others
+            # find the new version written.
             locked = (
                 await db.scalars(
                     select(ModuleInstallation)
                     .where(ModuleInstallation.id == record.id)
                     .with_for_update()
-                    # Without this the row comes back from the session's
-                    # identity map with the version read before the lock,
-                    # and the re-check compares the stale value against
-                    # itself -- the lock serialises the workers and every
-                    # one of them still runs the hook.
+                    # Otherwise the identity map returns the version read
+                    # before the lock, and every worker runs the hook.
                     .execution_options(populate_existing=True)
                 )
             ).first()

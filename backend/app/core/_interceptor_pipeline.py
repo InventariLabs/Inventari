@@ -27,12 +27,10 @@ _INTERCEPTOR_LISTS = {
 
 
 def _module_of(interceptor: Any) -> str | None:
-    """The module *interceptor* belongs to, or ``None`` when it is not a module's.
+    """The module *interceptor* belongs to, read from ``app.modules.<name>``.
 
-    An in-tree interceptor lives in ``app.modules.<name>.interceptors``, and
-    ``type(...).__module__`` keeps saying so wherever it is imported from.  A
-    double that merely behaves like one names its own file, so the pipeline
-    has no module to ask about and never gates it.
+    ``None`` for a class defined elsewhere, such as a test double; the pipeline
+    never gates those.
     """
     parts = type(interceptor).__module__.split('.')
     if len(parts) >= 3 and parts[0] == 'app' and parts[1] == 'modules':
@@ -41,13 +39,11 @@ def _module_of(interceptor: Any) -> str | None:
 
 
 async def _enabled_modules(context: ModuleContext) -> frozenset[str] | None:
-    """The enabled-module set to gate against, or ``None`` when unknowable.
+    """The enabled-module set to gate against, or ``None`` for "do not gate".
 
-    ``None`` means "do not gate": a context without a real organization or
-    without a session — unit-test doubles, startup-time callers — keeps every
-    registered interceptor running, exactly as before the gate existed.  The
-    answer is written back onto the context, so the next hook of the same
-    request reuses it instead of asking the database again.
+    ``None`` is a context without an organization or a session (unit-test
+    doubles, startup-time callers): every registered interceptor then runs. The
+    answer is cached on the context, so one request asks the database once.
     """
     cached = getattr(context, 'enabled_modules', None)
     if isinstance(cached, frozenset):
@@ -68,9 +64,8 @@ async def _enabled_modules(context: ModuleContext) -> frozenset[str] | None:
 async def _runs_for(interceptor: Any, context: ModuleContext) -> bool:
     """Is *interceptor*'s module enabled for the organization of this request?
 
-    The identical question the HTTP gate asks, resolved by the identical
-    definition of "enabled" (``Organization.is_module_enabled_value``) — two
-    definitions of that word is the bug this whole gate exists to avoid.
+    Uses the HTTP gate's definition of "enabled"
+    (``Organization.is_module_enabled_value``), so the two cannot disagree.
     """
     module = _module_of(interceptor)
     if module is None:
@@ -88,11 +83,8 @@ async def _runs_for(interceptor: Any, context: ModuleContext) -> bool:
 class InterceptorPipeline:
     """Executes registered interceptors in priority order.
 
-    This is the global pipeline singleton. Modules register their interceptors
-    here during ``on_startup`` / ``register_contributions``.
-
-    The public ``run_*`` hooks are one-line delegations to three shared
-    dispatch primitives instead of one duplicated body each.
+    One global instance, filled during ``on_startup`` /
+    ``register_contributions``.
     """
 
     _item_interceptors: list[ItemInterceptor] = field(default_factory=list)
@@ -100,25 +92,16 @@ class InterceptorPipeline:
     _category_interceptors: list[CategoryInterceptor] = field(default_factory=list)
 
     def register_item_interceptor(self, interceptor: ItemInterceptor) -> None:
-        """Register an item interceptor. Re-sorts by priority after each registration."""
         self._register(self._item_interceptors, interceptor)
 
     def register_storage_interceptor(self, interceptor: StorageInterceptor) -> None:
-        """Register a storage interceptor. Re-sorts by priority after each registration."""
         self._register(self._storage_interceptors, interceptor)
 
     def register_category_interceptor(self, interceptor: CategoryInterceptor) -> None:
-        """Register a category interceptor. Re-sorts by priority after each registration."""
         self._register(self._category_interceptors, interceptor)
 
     def unregister_item_interceptor(self, interceptor: ItemInterceptor) -> None:
-        """Remove a registered item interceptor; a no-op if absent.
-
-        Registration is a public operation, so undoing it is one too. Tests that
-        register a blocker for the duration of one case were reaching into
-        ``_item_interceptors`` to take it back out, which ties them to the
-        pipeline's internals for the sake of a teardown.
-        """
+        """Remove a registered item interceptor; a no-op if absent."""
         if interceptor in self._item_interceptors:
             self._item_interceptors.remove(interceptor)
 
@@ -190,15 +173,9 @@ class InterceptorPipeline:
     ) -> None:
         """Call *method* on every interceptor; missing hooks are skipped.
 
-        With ``safe=True`` exceptions are logged and swallowed so a failing
-        interceptor never breaks the main flow; otherwise they propagate.
-        The first positional arg is the entity id, used in the error log.
-
-        ``context`` is named in the signature rather than read off the tail of
-        ``args``: the module gate needs it before the first hook runs, and a
-        dispatcher that unpacks its own dependency out of a variadic bag hides
-        the one argument it cannot do without.  It is still handed to the hook
-        last, where every hook signature expects it.
+        With ``safe=True`` exceptions are logged and swallowed; otherwise they
+        propagate. The first of *args* must be the entity id, used in the error
+        log. ``context`` is passed to the hook last.
         """
         for interceptor in self._list_for(kind):
             handler = getattr(interceptor, method, None)
@@ -224,12 +201,10 @@ class InterceptorPipeline:
     def _log_unexpected(
         interceptor: Any, method: str, entity_id: UUID | None = None
     ) -> None:
-        """Log a failing hook with the module it came from.
+        """Log a failing hook with its module, so there is an owner to switch off.
 
-        The class name alone was not actionable: the pipeline is global, so
-        a bare interceptor name in the log named no owner and no module to
-        switch off.  Called from inside an ``except`` block — that is what
-        makes ``logger.exception`` carry the traceback.
+        Call it inside an ``except`` block: ``logger.exception`` takes the
+        traceback from there.
         """
         logger.exception(
             '%s interceptor %s raised an unexpected error (module=%s%s)',

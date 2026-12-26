@@ -1,34 +1,23 @@
 """
 Minimal JSON-Schema subset validator for module settings payloads.
 
-Supports the schema surface we actually need:
-- type: object | string | integer | number | boolean
-- properties / required / additionalProperties (object only)
-- enum
+Supported:
+- type: object | array | string | integer | number | boolean
+- properties / required / additionalProperties (object), items (array)
+- enum, only on a property that declares no other type
 - minimum / maximum (integer + number)
 - minLength / maxLength (string)
-- format: "secret" (returns the path; encryption happens elsewhere)
+- format: "secret" (only names the path; encryption happens elsewhere)
 - nullable: true (an empty value is a value, not a missing one)
-- one level of nested objects
-- version: the settings shape version the schema declares (see
-  ``settings_schema_version``)
+- version: see ``settings_schema_version``
 
-Full JSON-Schema support is intentionally NOT a goal — modules declare
-small, focused configs and we want zero new dependencies. If a schema
-needs something this validator does not support, it will be rejected
-with a clear ``SchemaValidationError`` so the module author knows to
-simplify or extend the validator.
+Full JSON-Schema support is deliberately not a goal: configs are small and it
+would need a new dependency. An unsupported type is refused; any other
+unsupported keyword is ignored.
 
-The key ``__schema_version`` (``SCHEMA_VERSION_KEY``) is reserved for
-core's stamp recording the shape version a stored blob was written
-against. A schema may not declare it; a payload that carries it is
-ignored, so a stored blob round-trips through validation untouched.
-
-Two kinds of refusal leave this module. A payload that breaks the schema is
-a reader's mistake: ``SchemaValidationError`` carries a translation key and
-the 400 envelope answers in the reader's language. A schema the validator
-cannot read is the module author's mistake: ``ContractViolationError``, for
-the developer and the log.
+A payload that breaks the schema raises ``SchemaValidationError``, answered as a
+400 in the reader's language. A schema the validator cannot read is the module
+author's mistake and raises ``ContractViolationError``, for the log.
 """
 
 from __future__ import annotations
@@ -40,35 +29,27 @@ from app.core.exceptions import ContractViolationError, ServiceRejectionError
 
 
 class SchemaValidationError(ServiceRejectionError):
-    """Raised when a payload does not satisfy the schema.
-
-    Always built from an i18n key, so the refusal reaches the reader in
-    their language and the response's ``lang`` stamp is true.
-    """
+    """A payload that does not satisfy the schema; built from an i18n key."""
 
 
 _SECRET_FORMAT_VALUE = 'secret'  # noqa: S105 — schema literal, not a password
 
-#: Reserved key inside a module's settings namespace recording which version
-#: of the schema the blob was written against. Core writes it on every write
-#: and hides it from every read; a schema that declares it as a property is
-#: a contract violation, and a payload that carries it is ignored.
+#: Reserved key recording which schema version a stored blob was written
+#: against. Core writes it on every write and hides it from every read; a schema
+#: may not declare it, and a payload that carries it has it ignored.
 SCHEMA_VERSION_KEY = '__schema_version'
 
-#: The version a blob reads as when it carries no stamp: written before
-#: versioning existed.
+#: The version of a blob that carries no stamp.
 UNSTAMPED_SCHEMA_VERSION = 0
 
 _DEFAULT_SCHEMA_VERSION = 1
 
 
 def settings_schema_version(schema: dict[str, object] | None) -> int:
-    """Return the settings-shape version *schema* declares.
+    """The version of the settings shape *schema* declares, 1 when it names none.
 
-    This is the version of the settings *shape* — which keys exist and what
-    they mean — not the module's own version. A schema that declares no
-    ``version`` is shape 1. A ``version`` that is not a positive integer is
-    the module author's mistake.
+    It versions which keys exist and what they mean, not the module. Anything
+    but a positive integer raises ``ContractViolationError``.
     """
     if not schema:
         return _DEFAULT_SCHEMA_VERSION
@@ -83,16 +64,10 @@ def settings_schema_version(schema: dict[str, object] | None) -> int:
 def validate_payload_against_schema(
     payload: Any, schema: dict[str, object]
 ) -> dict[str, object]:
-    """Validate *payload* against *schema*; return the cleaned payload.
+    """Validate *payload* against *schema*; return a cleaned copy.
 
-    Behaviour:
-    - declared properties are type-checked; invalid values raise.
-    - when ``additionalProperties`` is False (default for new schemas),
-      unknown keys raise ``SchemaValidationError``.
-    - when ``additionalProperties`` is True, unknown keys pass through.
-
-    The returned dict is a shallow copy containing only validated keys
-    (and any unknown keys if allowed by ``additionalProperties``).
+    An unknown key is refused unless ``additionalProperties`` is True, which
+    passes it through unchecked; the default is False.
     """
     if not isinstance(payload, dict):
         raise SchemaValidationError('settings_payload_not_object')
@@ -126,10 +101,8 @@ def validate_payload_against_schema(
 
     cleaned: dict[str, Any] = {}
     for key, value in payload.items():
-        # Core's stamp is metadata about the blob, not module data: ignored
-        # here (and so stripped from the cleaned payload) the same way at
-        # every nesting level, which is what lets a stored blob be validated
-        # and written back without the reserved key getting in the way.
+        # Ignored at every nesting level, so a stored blob can be validated and
+        # written back as it is.
         if key == SCHEMA_VERSION_KEY:
             continue
         if key in properties:
@@ -144,11 +117,7 @@ def validate_payload_against_schema(
 
 
 def _name_for_the_reader(schema: object, path: str) -> str:
-    """What a refusal calls a setting: its declared title, else its dotted path.
-
-    The path is the module author's identifier (``warranty_warning_days``);
-    a property that declares a ``title`` is named by that.
-    """
+    """What a refusal calls a setting: its declared title, else its dotted path."""
     title = schema.get('title') if isinstance(schema, dict) else None
     return title if isinstance(title, str) and title else path
 
@@ -156,10 +125,8 @@ def _name_for_the_reader(schema: object, path: str) -> str:
 def _refuse_the_reserved_key(schema: object) -> None:
     """Refuse a schema that declares core's stamp key at any depth.
 
-    Checked over the whole schema, not as the payload walks it: a nested
-    object the payload leaves out was never visited, so its declaration was
-    accepted — and the value dropped on the first save that carried it, since
-    the key is stripped from every level of a payload.
+    Checked over the whole schema, not only what the payload carries: a nested
+    object left out of this payload would lose the value on a later save.
     """
     if not isinstance(schema, dict):
         return
@@ -178,11 +145,9 @@ def _refuse_the_reserved_key(schema: object) -> None:
 def iter_secret_paths(
     schema: dict[str, object],
 ) -> Iterator[tuple[str, ...]]:
-    """Yield the JSON-pointer-style paths of every ``format: secret`` leaf.
+    """Yield the path of every ``format: secret`` leaf, e.g. ``("jina", "api_key")``.
 
-    Path is a tuple of segment strings, e.g. ``("jina", "api_key")``.
-    Caller (crypto_service) uses this to know which fields to encrypt
-    on write and mask on read.
+    Nested objects are walked, the items of an array are not.
     """
     yield from _walk_secret_paths(schema, prefix=())
 
@@ -208,9 +173,7 @@ def _validate_value(  # noqa: C901 - existing complexity/size
 ) -> Any:
     """Check *value* against *schema*; return it cleaned for storage.
 
-    Scalars come back unchanged; a nested object comes back with the same
-    rules applied to it as to the root — unknown keys refused or passed
-    through, the reserved stamp stripped.
+    A nested object follows the same rules as the root.
     """
     schema_type = schema.get('type')
     if schema_type is None and 'enum' in schema:
@@ -221,10 +184,8 @@ def _validate_value(  # noqa: C901 - existing complexity/size
     dotted = '.'.join(path)
     named = _name_for_the_reader(schema, dotted)
 
-    # A nullable field treats an empty value as an answer of its own — the
-    # absence of a limit, a date nobody set — rather than as a missing key,
-    # which a partial write already means. Everything else refuses None in
-    # the type check below, in the reader's words.
+    # An empty value is an answer of its own here (no limit, no date), unlike a
+    # missing key. Everything else refuses None in the type check below.
     if value is None and schema.get('nullable') is True:
         return None
 

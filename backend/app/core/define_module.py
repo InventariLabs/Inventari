@@ -1,30 +1,20 @@
-"""Declarative module registration — replaces boilerplate BaseModule subclassing.
+"""Declarative module registration, instead of subclassing ``BaseModule``.
 
-Usage::
+Usage, in ``module.py``::
 
-    # module.py — minimal (most modules)
-    from app.core.define_module import define_module
-    from .router import router
-
-    module = define_module(router=router)
-
-    # module.py — with options
     from datetime import timedelta
     from app.core.define_module import define_module, ModuleScheduledTask
     from .router import router
 
-    def my_cleanup():
-        ...
-
     module = define_module(
-        router=router,
+        router=router,  # enough on its own for most modules
         interceptors=[MyInterceptor()],
         seed=seed_defaults,
         schedules=[ModuleScheduledTask('cleanup', timedelta(hours=1), my_cleanup)],
     )
 
-Metadata is read from ``manifest.json`` (name, version, etc.) — single source of truth.
-For modules that need full lifecycle control, subclassing ``BaseModule`` remains available.
+Name, version and the other metadata come from ``manifest.json``. A module that
+needs full lifecycle control can still subclass ``BaseModule``.
 """
 
 from __future__ import annotations
@@ -62,7 +52,6 @@ class ModuleScheduledTask:
 
 
 def _read_manifest(module_dir: Path) -> ModuleManifest:
-    """Load manifest.json using the Pydantic schema."""
     return ModuleManifest.load(module_dir)
 
 
@@ -84,9 +73,8 @@ def _manifest_to_metadata(manifest: ModuleManifest) -> ModuleMetadata:
         license=manifest.license,
         homepage=manifest.homepage,
         requires_api_key=manifest.requires_api_key,
-        # manifest.json is the single declaration point (see module docstring),
-        # so define_module takes no `permissions` argument: a second source
-        # would only be a second thing to keep in step.
+        # Declared in manifest.json only, so define_module takes no
+        # `permissions` argument.
         permissions=list(manifest.defined_permissions),
     )
 
@@ -95,8 +83,8 @@ def _manifest_to_metadata(manifest: ModuleManifest) -> ModuleMetadata:
 class _ModuleSpec:
     """Everything ``define_module`` was told, in one object.
 
-    The hooks are not closure variables of a class defined inside the factory,
-    which ruff would count as one 28-branch function. The hooks travel in this spec instead.
+    As closure variables of a class inside the factory, the hooks would count
+    for ruff as one 28-branch function.
     """
 
     metadata: ModuleMetadata
@@ -268,78 +256,62 @@ def define_module(
 ) -> BaseModule:
     """Create a ``BaseModule`` instance declaratively.
 
+    A ``*_hook`` implements the ``BaseModule`` method of its name; only what
+    that does not say is noted here.
+
     Parameters
     ----------
     router:
         The FastAPI router with module endpoints. Provide this **or** ``router_factory``.
     router_factory:
-        Lazy alternative to ``router`` — called once during route registration.
-        Use this when the router has circular import dependencies that prevent
-        eager loading at module level.
+        Builds the router at route registration, for a router whose circular
+        imports prevent loading it with the module.
     interceptors:
-        Optional list of interceptor instances to register.
+        Interceptor instances to register.
     seed:
-        Optional ``on_enable(org_id: UUID, context)`` callback for seeding
-        defaults; it runs whenever the module is enabled for an organization,
-        onboarding included.
+        ``on_enable(org_id: UUID, context)`` callback for seeding defaults; it
+        runs whenever the module is enabled for an organization, onboarding
+        included.
     schedules:
-        Optional list of ``ModuleScheduledTask`` instances to register on startup.
-    register_services_hook:
-        Optional ``register_services(container)`` override.
-    register_contributions_hook:
-        Optional ``register_contributions()`` override.
+        ``ModuleScheduledTask`` instances to register on startup.
     on_startup_hook:
-        Optional ``on_startup(context)`` override — called *after* default wiring.
-    on_startup_async_hook:
-        Optional async ``on_startup_async(context)`` override.
+        Called *after* the default wiring.
     on_shutdown_async_hook:
-        Optional async ``on_shutdown_async(context)`` override, called when the
-        application stops so a resource the startup hook opened can be closed.
+        Called when the application stops, to close what the startup hook opened.
     on_install_hook:
-        Optional ``on_install(context)`` override — called when module is installed.
-        Runs *after* the default migration step. If not set, only migrations run.
+        Called on install, *after* the module's migrations.
     on_install_async_hook:
-        Optional async ``on_install_async(context)`` override. Takes priority over
-        ``on_install_hook`` — when provided, only the async hook runs (plus default
-        migrations). Use this when the hook needs async DB access.
+        For an install that awaits, such as async DB access. When given, it runs
+        instead of ``on_install_hook``; the migrations still run first.
     on_uninstall_hook:
-        Optional ``on_uninstall(context)`` override — called when module is uninstalled.
-        Runs *after* the default migration step.
+        Called on uninstall, *after* the migrations are downgraded.
     on_upgrade_hook:
-        Optional ``on_upgrade(old_version, context)`` override — called on the
-        first boot after the installed version changes. Schema changes belong
-        in the module's migrations, which ``module upgrade`` runs; this hook is
-        for what a migration cannot express, such as rewriting stored settings
-        into a shape the new version reads. Declaratively defined modules had
-        no way to state one at all, so every module in the tree inherited the
-        base class's ``pass``.
+        Called with ``old_version`` on the first boot after the installed
+        version changes. For what a migration cannot express, such as rewriting
+        stored settings; schema changes belong in the module's migrations, which
+        ``module upgrade`` runs.
     on_upgrade_async_hook:
-        Optional async ``on_upgrade_async(old_version, context)`` override, the
-        twin of ``on_upgrade_hook`` for work that needs the database. It is the
-        hook a per-organization settings migration runs from
-        (``context.migrate_settings``); the upgrade context carries the boot
-        session for exactly that.
+        The twin of ``on_upgrade_hook`` for work that needs the database: its
+        context carries the boot session, which ``context.migrate_settings``
+        uses.
     settings_schema:
-        Optional JSON Schema for module-level settings (``get_settings_schema``).
-        When provided, set ``has_settings_schema: true`` in ``manifest.json`` —
-        the two are pinned together by tests/unit/test_manifest_settings_schema.py.
+        JSON Schema for module-level settings (``get_settings_schema``). Set
+        ``has_settings_schema: true`` in ``manifest.json`` with it;
+        tests/unit/test_manifest_settings_schema.py pins the two together.
     default_settings:
-        Optional ``get_default_settings()`` values applied when the org has not
-        overridden them.
+        Values applied where the org has not overridden them.
     settings_check:
-        Optional ``check_settings(settings)`` override: judges a combination of
-        saved settings that the schema, which checks one value at a time,
-        cannot (a tolerance above the ceiling it is measured against), and may
-        reduce a value to the form the module matches it in place. Called on
+        ``check_settings(settings)``: judges what the schema, which checks one
+        value at a time, cannot, and may clean a value in place. Called on
         every write with the settings as they would stand, defaults filled; it
         raises ``ServiceRejectionError``.
     public_router:
-        Optional router of login-free endpoints, mounted under
-        ``/public/<module>/``. See ``BaseModule.register_public_routes``.
+        Login-free endpoints, mounted under ``/public/<module>/``. See
+        ``BaseModule.register_public_routes``.
     secret_columns:
-        Columns of the module's own tables that hold values it sealed with
-        ``core_api.secrets.encrypt_for_module``, so that a key rotation
-        rewrites them. See ``BaseModule.get_secret_columns``.
+        Columns of the module's own tables sealed with
+        ``core_api.secrets.encrypt_for_module``, so that a key rotation rewrites
+        them. See ``BaseModule.get_secret_columns``.
     """
     if router is None and router_factory is None:
         raise OperatorError('Either router or router_factory must be provided')

@@ -48,25 +48,20 @@ from app.core.module_identity import (
 
 logger = get_logger(__name__)
 
-#: How long one handler may hold the consumer loop before it is abandoned.
-#: The loop now waits for handlers before acknowledging, so an unbounded
-#: handler would stall every later event on this node.
+#: How long one handler may run before it is abandoned: the consumer loop waits
+#: for handlers, so an unbounded one would stall every later event on this node.
 HANDLER_TIMEOUT_S = 30.0
 
-#: How long ``disconnect`` waits for the loop to finish what it is holding
-#: before cancelling it. Shorter than the handler bound on purpose: a
-#: shutdown that waits out a stuck handler is a shutdown that hangs, and an
-#: unacknowledged message is redelivered — which is the point of not
-#: acknowledging early.
+#: How long ``disconnect`` waits for the loop before cancelling it. Shorter than
+#: the handler bound, so a stuck handler cannot hang a shutdown; its message is
+#: unacknowledged and gets redelivered.
 SHUTDOWN_DRAIN_S = 10.0
 
-#: How many times one handler runs for one event before it is given up on:
-#: the first delivery and four retries.
+#: Runs of one handler for one event before it is given up on, the first included.
 MAX_HANDLER_ATTEMPTS = 5
 
-#: The wait before the first retry; it doubles with every attempt after
-#: (30 s, 1 min, 2 min, 4 min), so a dependency down for a few minutes is
-#: waited out and a handler that is simply broken is parked within ~8 min.
+#: The wait before the first retry, doubled after each attempt (30 s, 1 min,
+#: 2 min, 4 min): it outlasts a short outage and parks a broken handler in ~8 min.
 RETRY_BASE_DELAY_S = 30.0
 
 
@@ -76,17 +71,17 @@ def retry_delay(attempts: int) -> timedelta:
 
 
 def handler_name(callback: Callable[..., Any]) -> str:
-    """``module.qualname`` of a function — how the delivery log names it."""
+    """``module.qualname`` of a function, its name in the delivery log."""
     module = getattr(callback, '__module__', '?')
     return f'{module}.{getattr(callback, "__qualname__", repr(callback))}'
 
 
 def _organization_uuid(payload: EventPayload | None) -> uuid.UUID | None:
-    """The payload's tenant as a UUID, or None when it has none it can parse.
+    """The payload's tenant as a UUID, or None when it has none or it does not
+    parse.
 
-    The stream carries whatever another node or version put in it; a
-    tenant that is not a UUID still gets its failure recorded (the payload
-    keeps the value), it just cannot be told to an organization's admins.
+    Such a failure is still recorded, the payload keeping the raw value, but no
+    organization's admins can be told.
     """
     org_id = getattr(payload, 'organization_id', None)
     if not org_id:
@@ -104,11 +99,9 @@ _fallback_warned = False
 _unregistered_warned: set[str] = set()
 
 
-# A rollback takes the TESTING buffer with it, as it takes the outbox row, and
-# a savepoint's rollback only what was buffered inside it. Without this, events
-# buffered by ``emit_transactional`` in a transaction that was then rolled back
-# would be dispatched by the next ``flush_pending`` on the same session: an
-# announcement of a write that never happened.
+# A rollback also drops the events buffered in TESTING, and a savepoint's only
+# those buffered inside it. Otherwise the next ``flush_pending`` on the session
+# would announce a write that never happened.
 transaction_scoped_info('_pending_outbox_events')
 
 
@@ -133,12 +126,9 @@ def _payload_to_json_dict(payload: EventPayload) -> dict[str, Any]:
 def _validate_against_registry(event: str, payload: EventPayload) -> EventPayload:
     """Validate/coerce *payload* against the registered contract.
 
-    One place, not emitter discipline: every emit — facade or raw — passes
-    through here. Registered names are coerced to their contract type; a
-    payload that fails validation raises ``EventValidationError`` at the
-    emitter (fail-closed, same semantics as the ``core_api.events`` facade).
-    Unregistered names fail open with a once-per-name warning, so custom
-    module events keep flowing while the registry catches up.
+    Every emit passes through here. A payload that fails its contract raises
+    ``EventValidationError`` at the emitter. An unregistered name passes
+    unvalidated with one warning per name, so custom module events still flow.
     """
     payload_type = get_payload_type(event)
     if payload_type is None:
@@ -157,25 +147,21 @@ def _validate_against_registry(event: str, payload: EventPayload) -> EventPayloa
 
 class EventBus:
     """
-    Advanced asynchronous event bus for inter-module communication.
+    Asynchronous event bus for inter-module communication, over Redis Streams.
 
-    Redis Streams carry the messages and a consumer group hands each one to
-    exactly one worker. Delivery is **at-least-once**: the worker runs the
-    handlers first and acknowledges after, so anything interrupted in
-    between comes back through :meth:`reclaim_pending_events`.
+    A consumer group hands each message to one worker. Delivery is
+    **at-least-once**: the worker acknowledges after the handlers have run, and
+    :meth:`reclaim_pending_events` brings back what was interrupted before that.
 
-    A handler that raises, or outlasts ``HANDLER_TIMEOUT_S``, does not end
-    in a log line and an acknowledgement: it is written to the delivery log
-    and the retry worker (``app.core.event_delivery_retry``) runs it again —
-    that handler alone — up to ``MAX_HANDLER_ATTEMPTS`` times with doubling
-    backoff, then parks it as ``dead`` and warns the organization's admins
-    (the instance's superusers for an event of no organization).
+    A handler that raises, or outlasts ``HANDLER_TIMEOUT_S``, is written to the
+    delivery log. The retry worker (``app.core.event_delivery_retry``) runs that
+    handler alone, up to ``MAX_HANDLER_ATTEMPTS`` runs in all with doubling
+    backoff, then parks it as ``dead`` and warns the organization's admins (the
+    instance's superusers for an event of no organization).
 
-    **The handler contract.** A handler may run more than once for the same
-    event, so it must be idempotent: raise *before* its side effect, or make
-    the side effect safe to repeat (look the effect up by the event's own
-    ids before creating it). Handlers that succeeded are not re-run by a
-    retry of a sibling that failed.
+    **The handler contract.** A handler may run more than once for one event, so
+    it must be idempotent: raise *before* its side effect, or look the effect up
+    by the event's own ids before creating it.
     """
 
     def __init__(self) -> None:
@@ -188,18 +174,15 @@ class EventBus:
         self._stream_name = settings.REDIS_STREAM_NAME
         self._group_name = 'inventari_workers'
         self._listen_task: asyncio.Task[Any] | None = None
-        #: What the delivery log calls each subscribed callback.
+        #: Each subscribed callback's name in the delivery log.
         self._handler_names: dict[Callable[..., Any], str] = {}
-        #: The module a callback was subscribed by, captured at subscribe
-        #: time — dispatch restores it so a handler running for module foo
-        #: speaks for foo, wherever the event was emitted from. Core
-        #: subscriptions carry None and no identity is bound.
+        #: The module that subscribed a callback. Dispatch restores it, so the
+        #: handler runs as that module whoever emitted; None for the core.
         self._handler_modules: dict[Callable[..., Any], str | None] = {}
-        #: Where the delivery log is written; None means the application's
-        #: own session factory (tests point a bus at theirs).
+        #: Session factory of the delivery log; None means the application's own
+        #: (tests point a bus at theirs).
         self._session_factory: Any = None
-        #: Set by ``disconnect`` so the loop can finish the message it is
-        #: holding instead of being cancelled inside a handler.
+        #: Set by ``disconnect`` so the loop finishes the message it holds.
         self._stopping = False
 
     async def connect(self, redis_url: str) -> None:
@@ -224,13 +207,11 @@ class EventBus:
     ) -> None:
         """Subscribe to a system event (local dispatch).
 
-        ``org_filter``: when set, the listener is skipped for payloads
-        whose ``organization_id`` does not match (or that carry no tenant) —
-        enforced at dispatch time, in the consumer path.
+        ``org_filter``: skip the listener at dispatch for payloads of another
+        ``organization_id``, or of none.
 
-        ``name``: what the delivery log calls this handler, when *callback*
-        is a closure around the real one (the subscription helpers pass the
-        wrapped function's name). Defaults to *callback*'s own.
+        ``name``: the handler's name in the delivery log, for a *callback* that
+        is a closure around the real one. Defaults to *callback*'s own.
         """
         self._handler_names[callback] = name or handler_name(callback)
         self._handler_modules[callback] = current_module()
@@ -265,16 +246,11 @@ class EventBus:
     async def _run_handler(
         self, event: str, callback: Callable[..., Any], **kwargs: Any
     ) -> str | None:
-        """One handler, bounded in time; returns its failure, or None.
+        """Run one handler, bounded in time; return its failure, or None.
 
-        A handler that never returns would hold the consumer loop — and with
-        it every later event — for as long as the process lives. Past the
-        bound the handler is abandoned and the log says which one stopped
-        answering; on a stream delivery that counts as a failure like any
-        exception, so it is recorded and retried (see
-        :meth:`_execute_local`). Halfway to the bound a warning names the
-        handler while it is still running, because handlers run in sequence
-        and one slow subscriber delays every later event on this node.
+        Past ``HANDLER_TIMEOUT_S`` the handler is abandoned, which counts as a
+        failure. Halfway there a warning names it: handlers run in sequence, so
+        one slow subscriber delays every later event on this node.
         """
         name = getattr(callback, '__name__', repr(callback))
         slow_warning = asyncio.get_running_loop().call_later(
@@ -316,32 +292,19 @@ class EventBus:
     ) -> bool:
         """Run every matching local listener to completion, in priority order.
 
-        ``delivery_key`` is the event's identity on a stream delivery. With
-        it, a handler that fails is not forgotten: it is written to the
-        delivery log (:class:`~app.models.event_delivery.EventDelivery`),
-        and the retry worker runs it again — alone — with backoff, until it
-        succeeds or is parked as dead. ``may_repeat`` says the event may have
-        been delivered before (a reclaim, or a relay that re-published its
-        row); then a handler that already has a row is skipped, because it
-        belongs to the worker now. A first delivery cannot have one, so it
-        does not ask the database. Returns False when a failure
-        could not be recorded, so the caller leaves the message pending
-        rather than acknowledging a loss. Without a key (TESTING's inline
-        dispatch, the no-Redis fallback) a failure is logged, as before.
+        The consumer loop acknowledges the message when this returns, so the
+        handlers are awaited here, one by one: as background tasks they could
+        be lost to a crash after the ACK, and would ignore the priority.
 
-        The caller is the consumer loop, and it acknowledges the stream
-        message when this returns — so "to completion" is the whole point.
-        Handlers are awaited here, one by one. Handing them to
-        ``asyncio.create_task`` and returning at once would acknowledge the message
-        before a single handler had run, lose the event to a crash in that window
-        with no pending entry to reclaim, and let the garbage collector drop an
-        unheld task mid-flight.
-
-        Sequential, and the same in tests as in production. ``subscribe``
-        takes a priority and sorts the listener list by it, which only means
-        something if the handlers actually run in that order; firing them
-        concurrently made the parameter decorative in production and honest
-        in tests, which is the worst of both.
+        ``delivery_key`` is the event's identity on a stream delivery; with it a
+        failure goes to the delivery log
+        (:class:`~app.models.event_delivery.EventDelivery`) for the retry
+        worker. Without it (TESTING's inline dispatch, the no-Redis fallback) a
+        failure is only logged. ``may_repeat`` says the event may have been
+        delivered before (a reclaim, or a relay that re-published its row):
+        handlers that already have a row are then skipped, being the retry
+        worker's. Returns False when a failure could not be recorded, so the
+        caller leaves the message pending.
         """
         if event not in self._listeners:
             return True
@@ -378,9 +341,8 @@ class EventBus:
     ) -> Callable[..., Any] | None:
         """The subscribed callback called *name* that would take this event.
 
-        The retry worker's lookup: the tenant filter still applies, so a
-        handler scoped to one organization is never retried with another's
-        event.
+        The retry worker's lookup. The tenant filter still applies, so a handler
+        scoped to one organization is never retried with another's event.
         """
         for callback, _, org_filter in self._listeners.get(event, []):
             if self.name_of(callback) != name:
@@ -397,7 +359,6 @@ class EventBus:
         return await self._run_handler(event, callback, payload=payload)
 
     def _sessions(self) -> Any:
-        """The session factory the delivery log is written through."""
         if self._session_factory is not None:
             return self._session_factory
         from app.core import db_facade
@@ -434,9 +395,9 @@ class EventBus:
     ) -> bool:
         """Write the failed handler to the delivery log for the retry worker.
 
-        Returns False when the row could not be written: the caller then
-        leaves the message unacknowledged, and reclaim brings the whole
-        event back, rather than acknowledging a failure nobody recorded.
+        Returns False when the write failed: the caller then leaves the message
+        unacknowledged, and reclaim brings the event back. With no database at
+        all it returns True, and the failure is only logged.
         """
         from sqlalchemy.dialects.postgresql import insert
 
@@ -467,8 +428,7 @@ class EventBus:
             .on_conflict_do_nothing(constraint='uq_event_deliveries_event_handler')
         )
         try:
-            # Its own session, so its own transaction: nothing of a caller's
-            # rides on it, and begin() commits it on the way out.
+            # Its own session, so nothing of a caller's transaction is committed.
             async with factory() as db, db.begin():
                 await db.execute(stmt)
         except (SQLAlchemyError, OSError, ValueError) as exc:
@@ -485,46 +445,31 @@ class EventBus:
         """
         Emit an event.
 
-        Semantics:
-        - **Production (Redis connected)**: stream-only — ``emit`` performs a
-          single XADD and returns. The message is delivered to exactly one
-          consumer-group worker (possibly this node), which runs the handlers
-          and only then acknowledges. Local immediate execution was removed
-          because it double-fired handlers with N > 1 workers.
-        - **TESTING**: inline local dispatch, no stream (hundreds of tests
-          depend on synchronous handler execution).
-        - **No Redis / Redis failure**: fail-open local dispatch with a
-          once-per-process warning; other nodes miss the event.
+        - **Redis connected**: a single XADD and no local dispatch, which would
+          run the handlers twice. One consumer-group worker (possibly this node)
+          runs them and then acknowledges.
+        - **TESTING**: inline local dispatch, no stream.
+        - **No Redis / Redis failure**: fail-open local dispatch, warned about
+          once per process; other nodes miss the event.
 
-        **What is guaranteed, and what is not.** Handlers run *at least*
-        once, not exactly once: a worker that dies after running a handler
-        but before the ACK leaves the message pending, and the next
-        ``reclaim_pending_events`` runs the handlers again. Handlers must
-        therefore tolerate being re-run.
+        Handlers run *at least* once: a worker that dies before the ACK leaves
+        the message for ``reclaim_pending_events``, which runs them again. A
+        failing handler is retried and finally parked, as :class:`EventBus`
+        says, but only on a stream delivery; the other two just log it.
 
-        A handler that fails — an exception, or outlasting
-        ``HANDLER_TIMEOUT_S`` — is retried from the delivery log with
-        backoff and, when it keeps failing, parked as dead with an alert to
-        the admins. Only stream deliveries are retried: the TESTING inline
-        dispatch and the no-Redis fallback still just log the failure.
+        Two gaps:
 
-        Two edges the delivery does not cover, by construction:
-
-        - ``emit`` itself is not transactional. It is an XADD after your
-          commit, so a crash in between loses the event, and an emit before
-          a rollback announces something that did not happen. Where the
-          event must agree with the transaction, use
-          :meth:`emit_transactional`, which writes to the outbox in the same
-          transaction and lets the relay publish it.
-        - The stream is capped at ``EVENT_STREAM_MAXLEN``. A consumer that
-          is offline long enough for its backlog to be trimmed does not get
-          those events, and nothing reports that they were dropped.
+        - ``emit`` is not transactional. A crash between the commit and the XADD
+          loses the event, and an emit before a rollback announces something
+          that did not happen. Where the event must agree with the transaction,
+          use :meth:`emit_transactional`.
+        - The stream is capped at ``EVENT_STREAM_MAXLEN``. A consumer offline
+          until its backlog is trimmed loses those events, and nothing reports it.
         """
-        # This XADD (or the inline TESTING dispatch below) is an external
-        # effect the surrounding rollback cannot undo, so a request whose
-        # transaction later hits a deadlock must not be retried past this
-        # point. ``emit_transactional`` does not mark: its event only leaves
-        # the database after the commit succeeds.
+        # The effect survives a rollback, so a request whose transaction later
+        # hits a deadlock must not be retried past this point.
+        # ``emit_transactional`` does not mark: its event leaves the database
+        # only after the commit.
         mark_external_effect(f'event-bus:emit:{event}')
         event_value = str(event)
         warn_if_deprecated(event_value)
@@ -540,10 +485,8 @@ class EventBus:
                     # every redelivery of this message.
                     'event_id': uuid.uuid4().hex,
                     'sender_id': self._node_id,
-                    # Who emitted it, when a module did. The sender is a node
-                    # UUID, which attributes nothing to a module: the first
-                    # buggy community module to emit under a name it did not
-                    # own left a failure nobody could trace back to it.
+                    # The emitting module, so its faulty event can be traced;
+                    # ``sender_id`` names only a node.
                     'module': current_module() or '',
                     'payload': json.dumps(
                         payload.model_dump(), default=_sa_json_default
@@ -569,21 +512,14 @@ class EventBus:
     ) -> None:
         """Persist the event to the outbox in the CALLER'S transaction.
 
-        The row is published to the Redis stream by the outbox relay only
-        AFTER the surrounding commit, so a crash between commit and publish
-        cannot lose the event. Use this for state-changing business
-        operations; plain ``emit()`` remains for non-transactional paths.
+        The outbox relay publishes the row only after the commit, so a crash
+        cannot lose the event and a rollback drops it. Use this for
+        state-changing business operations.
 
-        Callers must NOT commit before calling this — the outbox row rides
-        along with the business commit (rollback drops the event too, which
-        is exactly the desired semantics). After committing, callers should
-        call :meth:`flush_pending` — a no-op in production, where the relay
-        picks the row up asynchronously.
-
-        TESTING keeps the legacy synchronous semantics: the event is buffered
-        on the session and dispatched inline by ``flush_pending`` AFTER the
-        commit, so handlers reading committed state from their own sessions
-        behave exactly as with the old post-commit ``emit()``.
+        Call it BEFORE the commit, and :meth:`flush_pending` after it. In
+        TESTING the event is buffered on the session instead, and
+        ``flush_pending`` dispatches it inline, so handlers read committed state
+        from their own sessions; in production that call does nothing.
         """
         event_value = str(event)
         warn_if_deprecated(event_value)
@@ -633,9 +569,8 @@ class EventBus:
     async def flush_pending(self, db: AsyncSession) -> None:
         """Dispatch events buffered by :meth:`emit_transactional` in TESTING.
 
-        Production is a no-op (the outbox relay handles publishing); the
-        buffered list is always cleared so a session can be reused safely.
-        Call AFTER the surrounding ``db.commit()``.
+        Call AFTER the surrounding ``db.commit()``. A no-op in production, where
+        the outbox relay publishes.
         """
         pending: list[tuple[str, EventPayload]] = db.info.pop(
             '_pending_outbox_events', []
@@ -643,13 +578,13 @@ class EventBus:
         if not pending or not settings.TESTING:
             return
         # As the relay publishes: from the core, whatever request is running.
-        # Whose event it may be was checked when it was buffered.
+        # The right to emit was checked when the event was buffered.
         with module_scope(None):
             for event, payload in pending:
                 await self.emit(event, payload)
 
     async def listen(self) -> None:
-        """Main loop: Listen for Stream events."""
+        """Read and handle stream events until ``disconnect`` stops the loop."""
         if not self._redis:
             return
 
@@ -675,12 +610,9 @@ class EventBus:
 
                     for _stream, messages in streams:  # type: ignore[str-unpack]
                         for msg_id, data in messages:  # type: ignore[str-unpack,union-attr]
-                            # The ACK comes after the handlers, not after the
-                            # dispatch call returns. Until it does, the
-                            # message stays in this consumer's pending list,
-                            # so a crash here is a redelivery rather than a
-                            # loss -- reclaim_pending_events is what brings
-                            # it back.
+                            # ACK only after the handlers: until then a crash is
+                            # a redelivery (``reclaim_pending_events``), not a
+                            # loss.
                             settled = await self._handle_stream_message(msg_id, data)  # type: ignore[arg-type]
                             if settled:
                                 await self._redis.xack(
@@ -719,20 +651,14 @@ class EventBus:
     async def _handle_stream_message(
         self, msg_id: str, data: dict[str, Any], *, redelivered: bool = False
     ) -> bool:
-        """Processes a message from Redis Stream; True when it may be ACKed.
+        """Handle one stream message; True when it may be ACKed.
 
-        False only when a handler failed and the failure could not be written
-        to the delivery log: the message then stays pending, and reclaim
-        delivers the event again instead of the failure being lost.
+        False only when a handler failed and the failure could not be written to
+        the delivery log: the message stays pending for reclaim.
 
-        The consumer group delivers each message to exactly one consumer, so
-        the sender's own messages are handled too — stream-only emit
-        makes this the ONLY execution path, and skipping sender_id could
-        leave an event unhandled when the sender is the sole live consumer.
-
-        Events are dispatched by their plain string name: custom
-        module events outside ``SystemEvent`` must flow too (namespacing),
-        so unknown names are dispatched to whoever subscribed them.
+        The sender's own messages are handled too: this is their only execution
+        path, and the sender may be the sole live consumer. A name outside
+        ``SystemEvent`` is a custom module event and is dispatched like any other.
         """
         event_name = data.get('event')
         payload_json = data.get('payload', '{}')
@@ -745,14 +671,9 @@ class EventBus:
             else:
                 payload = EventPayload(**payload_data)
         except (json.JSONDecodeError, ValidationError) as exc:
-            # Poison, not a hiccup. The caller acknowledges only after this
-            # returns and reclaim redelivers anything left pending, so a
-            # payload that cannot be parsed would come back on every reclaim
-            # for as long as the installation runs -- and no number of
-            # retries will make it parse. Dropped here, loudly: the contract
-            # is checked when an event is emitted, and this is the far side
-            # of that, where the sender may be another node or another
-            # version, outside our control.
+            # Acknowledged, because reclaim would redeliver it forever and it
+            # will never parse. Emit checks the contract, but the sender may be
+            # another node or version.
             logger.error(
                 '[EventBus] Discarding unparseable payload for %s (%s): %s',
                 event_name,
@@ -763,14 +684,14 @@ class EventBus:
 
         try:
             if event_name:
-                # Messages from before the id was carried fall back to the
-                # stream id, which is stable across reclaims too.
+                # A message without an id falls back to the stream id, which is
+                # stable across reclaims too.
                 return await self._execute_local(
                     str(event_name),
                     payload=payload,
                     delivery_key=str(data.get('event_id') or msg_id),
-                    # The relay re-publishes a row whose commit it did not
-                    # see, so its messages can repeat as well.
+                    # The relay re-publishes a row whose commit it did not see,
+                    # so its messages can repeat as well.
                     may_repeat=redelivered or data.get('sender_id') == 'outbox-relay',
                 )
             logger.warning('[EventBus] Stream message without event name: %s', msg_id)
@@ -783,9 +704,9 @@ class EventBus:
     ) -> int:
         """XAUTOCLAIM stale pending entries to this node and process them.
 
-        Pending entries are messages a consumer read but never ACKed (e.g.
-        it crashed mid-handler). Without reclaim they would never be
-        retried. Returns the number of reclaimed + processed messages.
+        Pending entries were read but never ACKed, e.g. by a consumer that
+        crashed mid-handler; nothing else retries them. Returns how many were
+        processed.
         """
         if not self._redis:
             return 0
@@ -808,8 +729,8 @@ class EventBus:
                     msg_id, data, redelivered=True
                 ):
                     continue  # still unrecorded — left pending for the next reclaim
-            # Empty data = entry trimmed from the stream; ACK drops the
-            # dangling pending reference either way.
+            # Empty data = entry trimmed from the stream; the ACK drops the
+            # dangling pending reference.
             await self._redis.xack(self._stream_name, self._group_name, msg_id)
         if reclaimed:
             logger.info('[EventBus] Reclaimed %d pending event(s)', reclaimed)
@@ -831,17 +752,10 @@ class EventBus:
     async def disconnect(self) -> None:
         """Graceful shutdown: let the loop finish, then close Redis.
 
-        Cancelling outright was safe while handlers ran in detached tasks —
-        nothing was waiting on them, and nothing was keeping them alive
-        either. Now the loop holds an unacknowledged message while its
-        handlers run, so cancelling it mid-handler would abandon work that
-        the ACK was going to vouch for. It is asked to stop, and given
-        ``SHUTDOWN_DRAIN_S`` to reach the top of its loop.
-
-        A handler that outlasts that window is cancelled, and the message it
-        was holding stays unacknowledged — the next node to reclaim it runs
-        the handlers again. A shutdown that waits indefinitely for one stuck
-        handler is a deployment that does not finish.
+        The loop holds an unacknowledged message while its handlers run, so it
+        is asked to stop and given ``SHUTDOWN_DRAIN_S``. A handler that outlasts
+        that is cancelled; the node that reclaims its message runs the handlers
+        again.
         """
         self._stopping = True
         if self._listen_task and not self._listen_task.done():
@@ -862,9 +776,8 @@ class EventBus:
             except asyncio.CancelledError:
                 pass
         if self._redis:
-            # Leave the group tidily: this process's name is never used again.
-            # A consumer still holding a cancelled message stays, so the
-            # reclaim can find it.
+            # This process's name is never used again. A consumer still holding
+            # a cancelled message stays, so the reclaim can find it.
             await prune_consumers(
                 self._redis,
                 self._stream_name,
@@ -884,12 +797,10 @@ class EventBus:
 
     @property
     def is_listening(self) -> bool:
-        """Whether the EventBus background listener is active."""
         return self._listen_task is not None and not self._listen_task.done()
 
     @property
     def is_connected(self) -> bool:
-        """Whether the EventBus has an active Redis connection."""
         return self._redis is not None
 
     @property

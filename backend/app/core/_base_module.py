@@ -22,15 +22,12 @@ logger = get_logger(__name__)
 def _merge_declared_field_definitions(
     current: list[dict[str, Any]] | None, declared: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
-    """Merge a module's declared field definitions into the stored ones.
+    """Merge a module's declared field definitions into the stored ones by ``key``.
 
-    Declared fields are marked ``is_system=True`` and overwrite their stored
-    counterparts by ``key``; fields the organization added itself (no matching
-    declaration) are kept as they are.
-
-    Not the merge of a category *update* — that one, with the label rule,
-    is ``_merge_field_definitions`` in ``app/services/_category_reads.py``.
-    Here the label comes from the manifest and is taken as declared.
+    A declared field replaces its stored counterpart, label included, and is
+    marked ``is_system``; fields the organization added stay. A category
+    *update* merges by other rules: ``_merge_field_definitions`` in
+    ``app/services/_category_reads.py``.
     """
     merged = list(current or [])
     for decl_field in declared:
@@ -47,14 +44,13 @@ def _merge_declared_field_definitions(
 class BaseModule(ABC):
     """Base class for all application modules."""
 
-    # Additional providers needed only while this module is the focus choice.
-    # The profile planner expands their ordinary dependency closure.
+    # Extra modules needed only while this one is the focus choice; the profile
+    # planner adds their dependencies.
     focus_background_modules: tuple[str, ...] = ()
 
     @property
     @abstractmethod
     def metadata(self) -> ModuleMetadata:
-        """Returns the module metadata."""
         pass
 
     @abstractmethod
@@ -72,34 +68,27 @@ class BaseModule(ABC):
         return None
 
     def register_services(self, container: ServiceContainer) -> None:
-        """Register services in the global ServiceContainer."""
         pass
 
     def on_install(self, context: ModuleContext) -> None:
-        """Called when the module is installed (first time).
+        """Called on the first install, after the module's own migrations.
 
-        The module's own Alembic migrations (``migrations/``) have already
-        run when this is called: the registry runs them in
-        :meth:`run_install_async`, so an override owes the base class no
-        ``super()`` call. Override to add custom logic.
+        :meth:`run_install_async` runs those, so an override need not call
+        ``super()``.
         """
 
     async def on_install_async(self, context: ModuleContext) -> None:
-        """Async variant of ``on_install`` for hooks that need async DB.
+        """The install hook the framework awaits; override it for async work.
 
-        Default: delegates to the sync ``on_install``. Override (or use
-        ``on_install_async_hook`` in ``define_module``) when the install
-        hook performs async operations.
+        The default calls the sync ``on_install``.
         """
         self.on_install(context)
 
     async def run_install_async(self, context: ModuleContext) -> None:
         """Install the module: its migrations, then its own install hooks.
 
-        The framework's entry point, not a hook. The migrations run here,
-        not in the base ``on_install``, so a module overriding the hook without
-        ``super()`` still gets its tables; outside the hook, what an override
-        does or forgets cannot take them away.
+        The framework's entry point, not a hook: the migrations run here so
+        that a hook overridden without ``super()`` still gets its tables.
         """
         self._run_module_migrations('upgrade')
         await self.on_install_async(context)
@@ -107,13 +96,13 @@ class BaseModule(ABC):
     def on_uninstall(self, context: ModuleContext) -> None:
         """Called when the module is uninstalled.
 
-        Default behavior: runs per-module Alembic downgrade if
-        ``migrations/`` directory exists. Override to add custom logic.
+        The default runs the module's Alembic downgrade, if it has
+        ``migrations/``; an override without ``super()`` skips it.
         """
         self._run_module_migrations('downgrade')
 
     def _run_module_migrations(self, action: str) -> None:
-        """Run per-module migrations if the module has a migrations/ directory."""
+        """Run the module's own migrations; does nothing without ``migrations/``."""
         from app.core.module_migrations import (
             module_migrations_dir,
             run_module_migrations,
@@ -148,19 +137,14 @@ class BaseModule(ABC):
             raise
 
     def _reconcile_existing_schema(self, module_name: str) -> bool:
-        """A migration hit tables that already exist — stamp only what is proven.
+        """Stamp the revisions whose tables already exist, then upgrade the rest.
 
-        It stamps only what is proven. Stamping ``head`` outright would skip every
-        revision after the one that collided: a module whose 002 adds a column
-        would be marked up to date with the column missing, and the first query using it 500s —
-        a quieter failure than the crash it was avoiding.
-
-        ``suggest_stamp_revision`` advances only over revisions whose DDL the
-        database actually contains, so the upgrade re-run afterwards applies
-        whatever is genuinely outstanding.
+        Stamping ``head`` would mark later revisions applied too, leaving their
+        columns missing with no error. ``suggest_stamp_revision`` advances only
+        over revisions whose DDL the database contains.
 
         Returns False when the database gives no evidence to stamp on; the
-        caller then re-raises the original error rather than guessing.
+        caller then re-raises the original error.
         """
         import os
 
@@ -201,33 +185,28 @@ class BaseModule(ABC):
         return True
 
     def on_upgrade(self, old_version: str, context: ModuleContext) -> None:
-        """Called when the module is upgraded from an older version."""
+        """Called on the first boot after the installed version changes."""
         pass
 
     async def on_upgrade_async(self, old_version: str, context: ModuleContext) -> None:
-        """Async variant of :meth:`on_upgrade` — the registry awaits it.
+        """Async variant of :meth:`on_upgrade`, for work that must be awaited.
 
-        Override this instead of the sync hook when reshaping stored data
-        needs the database, or anything else that has to be awaited. Both
-        hooks run on the first boot after the installed version changes,
-        under the same module identity and the same row lock, so a module
-        that overrides only one of them pays nothing for the other.
+        Both hooks run, on the same boot, under the same module identity and
+        row lock.
         """
 
     def on_startup(self, context: ModuleContext) -> None:
-        """Hook called on server startup.
+        """Called on server startup, with the module's services, contributions
+        and interceptors already wired (:meth:`run_startup`).
 
-        The module's services, contributions and interceptors are already
-        wired when this is called (:meth:`run_startup`), so an override owes
-        the base class no ``super()`` call.
+        An override need not call ``super()``.
         """
 
     def run_startup(self, context: ModuleContext) -> None:
         """Start the module: the framework's wiring, then its ``on_startup``.
 
-        The framework's entry point, not a hook. The wiring lives here, not
-        in the base ``on_startup``, so a module overriding that hook without
-        ``super()`` keeps its services, its contributions and its interceptors.
+        The framework's entry point, not a hook: the wiring lives here so that
+        an ``on_startup`` overridden without ``super()`` does not lose it.
         """
         from app.core.container import service_container
 
@@ -237,34 +216,29 @@ class BaseModule(ABC):
         self.on_startup(context)
 
     async def on_startup_async(self, context: ModuleContext) -> None:
-        """Async hook called on server startup. Override for async DB operations."""
+        """Called on server startup, for work that must be awaited."""
         pass
 
     async def on_shutdown_async(self, context: ModuleContext) -> None:
-        """Async hook called when the server stops, in reverse module order.
+        """Called when the server stops, in reverse module order.
 
-        For an async resource a module started in ``on_startup_async`` and has
-        to close again — a task group, a connection, an ``AsyncExitStack``.
-        Startup skips the module hooks in TESTING mode, so a module that owns
-        something long-lived must also start it lazily on first use; this hook
-        is called even when startup was skipped, so whatever was started is
-        closed with the application.
+        For closing an async resource the module opened (a task group, a
+        connection). TESTING mode skips the startup hooks but not this one, so
+        start such a resource lazily on first use as well.
         """
         pass
 
     def on_modules_ready(self, context: ModuleContext) -> None:
-        """Hook called after every module's startup hooks have run.
+        """Called after every module's startup hooks have run.
 
-        ``on_startup`` runs in an alphabetical walk of the modules directory,
-        so a module cannot see what a later-named one contributes to a shared
-        catalogue. Anything that consumes such a catalogue belongs here: by the
-        time this is called, every module has registered and the catalogue is
-        complete whatever the names happen to sort to.
+        ``on_startup`` runs in alphabetical order of module directories, so it
+        may see a shared catalogue that later modules have not filled yet. Read
+        such a catalogue here.
         """
         pass
 
     def _wire_interceptors(self) -> None:
-        """Wire interceptor contributions from ContributionRegistry to the pipeline."""
+        """Copy interceptor contributions from the registry to the pipeline."""
         from app.core.contributions import contribution_registry
         from app.core.interceptors import (
             CategoryInterceptor,
@@ -294,21 +268,13 @@ class BaseModule(ABC):
     ) -> None:
         """Give *organization_id* the storage types this module declares.
 
-               Declared types are copied per organization, the same way
-               categories and default locations are. A startup sync writing them once
-               per installation, with ``organization_id IS NULL``, would let every
-               tenant see every enabled module's types, whether or not they had the
-        module.
+        Copied per organization: rows with ``organization_id IS NULL`` would
+        show every tenant the types of modules it does not have.
 
-        The name is written in the language the module is being enabled in,
-        like a location's (see ``_seed_declared_storage_locations``): a type's
-        name is data — it stands in the storage picker, on the storage's card
-        and in every exported row — so it is written once in the reader's
-        language rather than stored in English and translated by whichever
-        screen happens to know how. A row still carrying the declaration's own
-        literal is one nobody has touched, including one seeded before the
-        language was chosen here; it joins the language of this enable and a
-        name that differs is the organization's and is never rewritten.
+        The name is data, shown in pickers and written to exports, so it is
+        stored in the language of this enable. An existing row is renamed only
+        while its name is still the declaration's literal; any other name is the
+        organization's.
         """
         from sqlalchemy import select
 
@@ -334,10 +300,8 @@ class BaseModule(ABC):
                 if existing.context_schema != st_decl.context_schema:
                     existing.context_schema = st_decl.context_schema
                     db.add(existing)
-                # The same test the profile seeder applies: a name still equal
-                # to the literal is one nobody has renamed. The row's
-                # ``is_system`` flag is not part of it — a type forked from a
-                # global one is not flagged, and its name is as untouched.
+                # Not gated on ``is_system``: a type forked from a global one is
+                # not flagged, and its name may be just as untouched.
                 if existing.name == st_decl.name != name:
                     existing.name = name
                     db.add(existing)
@@ -358,13 +322,11 @@ class BaseModule(ABC):
     async def system_on_enable(
         self, organization_id: UUID, db: AsyncSession, *, user: Any | None = None
     ) -> None:
-        """Internal framework hook for copying master metadata schemas.
+        """Seed what ``metadata`` declares per organization: storage types,
+        categories, default locations.
 
-        Runs on every enable path (onboarding, profile switch, App Store
-        toggle, demo seed), before the module's own ``on_enable``. Modules
-        declare their per-organization start data in ``metadata``
-        (categories, default storage locations) so this hook seeds it
-        identically everywhere.
+        Every enable path (onboarding, profile switch, App Store toggle, demo
+        seed) runs it before the module's own ``on_enable``.
         """
         from sqlalchemy import select
 
@@ -425,25 +387,14 @@ class BaseModule(ABC):
     ) -> None:
         """Seed ``metadata.default_storage_locations`` for *organization_id*.
 
-        Locations carrying a ``context_tag`` are skipped wholesale when the
-        organization already has any location with that tag — the same
-        guard the equipment module's historical ``on_enable`` used, so a
-        re-enable never duplicates the seed. Existing tags are collected
-        up front: a per-declaration check would see rows added by this very
-        run through autoflush and treat them as pre-existing.
+        A declaration with a ``context_tag`` is skipped when the organization
+        already has a location with that tag. An untagged one is skipped when it
+        has any location the document picker offers: internal, unarchived and
+        without a tag. Virtual and archived rows do not count, or the picker
+        could stay empty. Re-enabling therefore adds no duplicates.
 
-        An untagged declaration reads the same guard the other way round:
-        an organization holding any unclaimed location the document picker
-        would actually offer already has a place for goods to land, so the
-        neutral seed is skipped — and one seeded by an earlier enable
-        counts, which is what keeps a re-enable from stacking second and
-        third copies of it. "Would actually offer" is the picker's own
-        question: an internal, unarchived location with no context tag. A
-        bare ``context_tag IS NULL`` counted the virtual counterparts
-        (consumed, inventory loss, production) and archived rows — rows the
-        picker never offers — so an organization whose only unclaimed
-        locations were those concluded it needed no neutral one and was
-        left with a picker that had nothing to show.
+        Existing tags are read before any insert: autoflush would show a
+        per-declaration check the rows this run added.
         """
         from sqlalchemy import select
 
@@ -485,10 +436,8 @@ class BaseModule(ABC):
             ).first()
             has_untagged = untagged_row is not None
 
-        # The language the module is being enabled in. A location's name is
-        # data -- editable, printed on labels, written into exported documents
-        # -- so it is written once in the reader's language rather than stored
-        # in English and translated by whichever screen happens to know how.
+        # A location's name is data, printed on labels and written to exports,
+        # so it is stored in the language of this enable.
         lang = get_current_lang()
 
         from app.services.storage._names import (
@@ -524,9 +473,8 @@ class BaseModule(ABC):
                 if localized and localized.description
                 else decl.description
             )
-            # A parentless place's name is unique, and a hand-made one may
-            # already hold this declaration's — the seed joins nothing and
-            # must say so rather than meet the index raw.
+            # A name is unique among top-level locations, and a hand-made one
+            # may hold this name: refuse clearly instead of failing on the index.
             await check_name_unique_async(db, organization_id, name)
             db.add(
                 StorageLocation(
@@ -537,10 +485,8 @@ class BaseModule(ABC):
                     usage='internal',
                     organization_id=organization_id,
                     created_by=user.id,
-                    # The handle, plus the name that was actually written —
-                    # so a later pass can tell an untouched row from a renamed
-                    # one. Recording the declaration's English here instead
-                    # would make every seeded row read as already renamed.
+                    # The name as written, not the declaration's English, which
+                    # would make every translated row look renamed by the user.
                     settings=(
                         {'seed': {'code': decl.code, 'name': name}}
                         if decl.code
@@ -548,23 +494,18 @@ class BaseModule(ABC):
                     ),
                 )
             )
-            # The read above keeps two enables from writing one name; the
-            # savepoint settles them when they raced anyway.
+            # Two enables may still race past the check above; the savepoint
+            # settles them.
             await flush_under_the_name_rule(db, name)
 
     async def _align_seeded_name(
         self, organization_id: Any, decl: Any, lang: str, db: AsyncSession
     ) -> None:
-        """Bring a row still carrying the declaration's own literal into *lang*.
+        """Bring a seeded row nobody has renamed into *lang*.
 
-        Organizations seeded before the language was chosen at write time hold
-        the English literal, and a handle recording that same literal — which
-        is precisely what says nobody has touched the row. Those join the
-        language of the session enabling the module; the handle then records
-        the new name, so enabling again in a third language leaves the row
-        alone. A row whose name differs from its handle is one the user named,
-        and is never touched. A row whose new name a place beside it holds
-        keeps the old one.
+        A name that differs from the seed handle is the user's and stays, as
+        does one whose new name a place beside it holds. The handle then
+        records the new name.
         """
         from sqlalchemy import select
 
@@ -600,8 +541,7 @@ class BaseModule(ABC):
             row.name = localized.name
             if localized.description and row.description == decl.description:
                 row.description = localized.description
-            # Mutating the dict in place is invisible to SQLAlchemy's change
-            # tracking on a JSON column; the row needs a new object.
+            # A new dict: SQLAlchemy does not see a JSON column mutated in place.
             row.settings = {
                 **(row.settings or {}),
                 'seed': {**seed, 'name': localized.name},
@@ -614,75 +554,62 @@ class BaseModule(ABC):
     ) -> Awaitable[None] | None:
         """Hook called when the module is enabled for an organization.
 
-        Every enable path runs it — onboarding, a profile switch, the store's
-        toggle, the demo seed — after ``system_on_enable`` has seeded what the
-        module declares. May return an awaitable — the lifecycle executor
-        awaits it.
+        Every enable path (onboarding, profile switch, App Store toggle, demo
+        seed) runs it after ``system_on_enable``. It may return an awaitable.
         """
 
     def on_disable(
         self, organization_id: UUID, context: ModuleContext
     ) -> Awaitable[None] | None:
-        """Hook called when the module is disabled for a organization.
+        """Hook called when the module is disabled for an organization.
 
-        May return an awaitable — the lifecycle executor awaits it.
+        It may return an awaitable.
         """
 
     async def enable_preview(
         self, organization_id: UUID, db: AsyncSession
     ) -> int | None:
-        """How many things already saved start acting the moment this is switched on.
+        """How many saved things start acting the moment this is switched on.
 
-        Switching a module off keeps what it holds, so switching it back on can
-        put something into motion that nobody present remembers — endpoints
-        that start receiving, keys that start authenticating. The store asks
-        before it does it and says the number. ``None`` (the default) or zero
-        means there is nothing saved to resume, and the switch-on needs no
-        question.
+        Switching a module off keeps its data, so switching it on can restart
+        endpoints or keys nobody remembers; the store says the number and asks
+        first. ``None`` or zero asks nothing.
         """
 
     def get_settings_schema(self) -> dict[str, object] | None:
         """Return a JSON Schema describing module-level configurable settings.
 
-        Field entries may carry ``title``/``description`` literals and/or
-        ``title_key``/``description_key`` i18n keys (full form, e.g.
-        ``'recipes:settings.jinaApiKey'``). The frontend resolves the keys
-        against the module's translation catalog and falls back to the
-        literals — keys are the preferred form for user-visible modules.
+        A field may carry ``title_key``/``description_key`` (full i18n keys, e.g.
+        ``'recipes:settings.jinaApiKey'``), preferred in user-visible modules;
+        the frontend falls back to the ``title``/``description`` literals.
         """
         return None
 
     def check_settings(self, settings: dict[str, Any]) -> None:
-        """Check the settings as they would stand after a write, and clean them.
+        """Check, and clean in place, the settings as they would stand after a
+        write, defaults filled.
 
-        Called with the settings as they would stand after a write, defaults
-        filled. The schema checks one value at a time; a rule between two
-        values (a tolerance above the ceiling it is measured against) lives
-        here and raises ``ServiceRejectionError``. A module may also reduce a
-        value in place to the form its reader matches — an address pasted
-        from the address bar to the host it names — so what is stored is what
-        the module will use. The default accepts all.
+        For rules between two values, which the schema cannot check; a refusal
+        raises ``ServiceRejectionError``. It may also reduce a value to the form
+        its reader matches, such as a pasted address to its host.
         """
 
     def get_default_settings(self) -> dict[str, object]:
-        """Return the default settings for this module."""
         return {}
 
     def get_secret_columns(self) -> list[Any]:
         """Columns of this module's own tables that hold secrets it sealed.
 
-        Return the mapped attributes (``[MyModel.token]``) of every column
-        written through ``core_api.secrets.encrypt_for_module`` with this
-        module's name. ``manage.py secrets reencrypt`` rewrites them under
-        the current key when an administrator rotates it, the same way it
-        rewrites the ``format: secret`` fields of :meth:`get_settings_schema`
-        — which need no entry here. A column left out keeps its old key and
-        stops opening once the previous key is dropped.
+        List every mapped attribute (``[MyModel.token]``) written through
+        ``core_api.secrets.encrypt_for_module``. ``manage.py secrets reencrypt``
+        rewrites them under the current key; one left out stops opening once
+        the previous key is dropped. ``format: secret`` fields of
+        :meth:`get_settings_schema` need no entry.
         """
         return []
 
     async def system_on_disable(self, organization_id: UUID, db: AsyncSession) -> None:
-        """Internal framework hook for archiving organization forks."""
+        """Archive the organization's categories that came from this module."""
         from app.models.category import Category
 
         await db.execute(

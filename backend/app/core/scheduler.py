@@ -1,11 +1,8 @@
 """
-Lightweight async task scheduler for module periodic tasks.
+Periodic tasks of the modules, run in the FastAPI process.
 
-Design decisions:
-- Uses the asyncio event loop for local execution.
-- Supports Redis-backed persistent task queuing for critical jobs.
-- Tasks run in the same process as the FastAPI application by default.
-- Scheduler is started after all module ``on_startup`` hooks have run.
+A persistent task goes through a Redis stream; any other runs directly on the
+event loop. The scheduler starts after every module's ``on_startup`` hook.
 """
 
 from __future__ import annotations
@@ -56,11 +53,11 @@ class ScheduledTask:
 
 
 class TaskScheduler:
-    """In-process and Redis-backed periodic task scheduler.
+    """Runs registered tasks on their interval.
 
-    Supports two modes:
-    1. Local (In-memory): Fast, no overhead, lost on restart.
-    2. Persistent (Redis Streams): Guaranteed execution, survives restart.
+    A local task lost to a restart is not made up. A persistent one is queued in
+    a Redis stream and survives a restart, but a handler that raises is logged
+    and acknowledged, not retried.
     """
 
     def __init__(self) -> None:
@@ -72,7 +69,7 @@ class TaskScheduler:
         self._node_id = str(uuid.uuid4())
 
     async def connect(self, redis_url: str) -> None:
-        """Optionally connect to Redis for persistent tasks."""
+        """Connect to Redis for persistent tasks; on failure they run locally."""
         try:
             import redis.asyncio as redis
 
@@ -92,7 +89,7 @@ class TaskScheduler:
         module_name: str,
         is_persistent: bool = False,
     ) -> None:
-        """Register a periodic task."""
+        """Register a periodic task; it starts at once if the scheduler runs."""
         task = ScheduledTask(
             name=name,
             interval=interval,
@@ -112,11 +109,7 @@ class TaskScheduler:
             task._task = asyncio.create_task(self._run_periodic(task))
 
     def unregister(self, name: str, module_name: str) -> bool:
-        """Unregister a periodic task. Returns True when the task existed.
-
-        A running task is cancelled. Unknown keys are a no-op (safe to call
-        during module disable even if registration never happened).
-        """
+        """Cancel and remove a task; False when it was not registered."""
         key = f'{module_name}.{name}'
         task = self._tasks.pop(key, None)
         if task is None:
@@ -127,7 +120,7 @@ class TaskScheduler:
         return True
 
     def start_all(self) -> None:
-        """Start all registered tasks and the persistent worker loop."""
+        """Start all registered tasks and, with Redis, the persistent worker."""
         if self._running:
             return
         self._running = True
@@ -140,7 +133,7 @@ class TaskScheduler:
             asyncio.create_task(self._run_persistent_worker())
 
     def stop_all(self) -> None:
-        """Cancel all running tasks (fire-and-forget; use stop_all_async for clean await)."""
+        """Cancel all running tasks without waiting; see ``stop_all_async``."""
         self._running = False
         for task in self._tasks.values():
             if task.is_running and task._task is not None:
@@ -148,7 +141,7 @@ class TaskScheduler:
         logger.info('[Scheduler] Stopped all tasks (%d total)', len(self._tasks))
 
     async def stop_all_async(self) -> None:
-        """Cancel all running tasks and await their completion for clean shutdown."""
+        """Cancel all running tasks and wait for them to finish."""
         self.stop_all()
         pending = [
             task._task
@@ -161,7 +154,7 @@ class TaskScheduler:
     async def enqueue(
         self, task_key: str, payload: dict[str, Any] | None = None
     ) -> None:
-        """Manually enqueue a persistent task for execution."""
+        """Queue one run of a persistent task; without Redis it only logs."""
         if not self._redis:
             logger.error(
                 '[Scheduler] Cannot enqueue %s: Redis not connected.', task_key
@@ -181,13 +174,11 @@ class TaskScheduler:
         logger.debug('[Scheduler] Enqueued persistent task: %s', task_key)
 
     async def _acquire_tick_lock(self, task: ScheduledTask) -> bool:
-        """Cluster-wide mutual exclusion for one task tick.
+        """Whether this node runs the tick, so one of N app workers does.
 
-        ``SET NX EX`` ensures that with N app workers only one node executes
-        (or enqueues) a given tick. The lock expires at ~80% of the interval
-        (min 1s) so a dead node costs at most one missed tick. Without Redis
-        (dev/single-node) or on Redis errors the tick always runs — the
-        pre-lock behavior is the safe fallback.
+        The lock expires at about 80% of the interval (min 1s), so a dead node
+        costs at most one missed tick. Without Redis, or on a Redis error, the
+        tick always runs.
         """
         if not self._redis:
             return True
@@ -206,30 +197,23 @@ class TaskScheduler:
         return bool(acquired)
 
     async def _run_periodic(self, task: ScheduledTask) -> None:
-        """Main loop for a single task."""
         if task.is_persistent and not self._redis:
-            # Persistence is what the module asked for, and without Redis the
-            # task quietly becomes a local one: it runs in this process (in
-            # every worker that has no tick lock to share), and a run missed
-            # while the backend was down is not made up.
+            # It then runs in every worker, with no tick lock to share.
             logger.warning(
                 '[Scheduler] %s asks to be persistent, but Redis is not '
                 'connected: it runs in this process, and a run missed while the '
                 'backend is down is not made up.',
                 task.key,
             )
-        # Initial jitter
         await asyncio.sleep(min(5.0, task.interval.total_seconds() * 0.1))
 
         while self._running:
             try:
                 if await self._acquire_tick_lock(task):
                     if task.is_persistent and self._redis:
-                        # For persistent tasks, we just enqueue them to the stream
-                        # The worker loop will pick them up and execute.
+                        # The worker loop picks it up and executes it.
                         await self.enqueue(task.key)
                     else:
-                        # Local execution
                         await self._execute_task(task)
                 else:
                     logger.debug(
@@ -246,19 +230,13 @@ class TaskScheduler:
     async def _execute_task(
         self, task: ScheduledTask, payload: dict[str, Any] | None = None
     ) -> None:
-        """Safely execute the task handler.
+        """Run the task handler; an exception is logged and not raised.
 
-        The handler runs under its module's identity: a periodic job is
-        the module's own code with no request around it, and without this
-        a job reading its settings or emitting an event had no identity —
-        which failed the moment those seams started refusing anonymous
-        foreign names, and attributed nothing before that.
+        The handler runs under its module's identity: there is no request to
+        carry one, and reading settings or emitting an event needs it.
 
         The demo rebuilds its schema under a running backend, so there a job
-        holds the schema still for as long as it runs and is skipped while a
-        rebuild is under way; the next tick finds the schema whole again.
-        Every way a job starts (a tick, the stream worker, a reclaimed
-        message) comes through here.
+        holds the schema still while it runs, and is skipped during a rebuild.
         """
         steady = schema_held_steady() if settings.INVENTARI_DEMO else nullcontext(True)
         try:
@@ -281,11 +259,10 @@ class TaskScheduler:
     async def reclaim_pending_tasks(
         self, min_idle_ms: int | None = None, count: int = 100
     ) -> int:
-        """XAUTOCLAIM stale pending task messages to this node and execute them.
+        """Claim task messages left pending by a crashed worker and execute them.
 
-        A worker that read a task message but crashed before ACK leaves it
-        pending forever without this reaper. Returns the number of
-        reclaimed + executed tasks.
+        Returns how many were claimed, those with an unknown task or an
+        unreadable payload included.
         """
         if not self._redis:
             return 0
@@ -324,9 +301,8 @@ class TaskScheduler:
     def _decode_payload(msg_id: str, data: Any) -> dict[str, Any] | None:
         """The JSON payload of a stream message, or None when it cannot be read.
 
-        A message that cannot be decoded never will be: it is logged here, once,
-        and the caller acknowledges it instead of leaving it pending for every
-        reclaim to claim again.
+        The caller acknowledges an unreadable one, which would otherwise stay
+        pending and be reclaimed forever.
         """
         try:
             payload: dict[str, Any] = json.loads(data.get('payload', '{}'))
@@ -353,12 +329,11 @@ class TaskScheduler:
         )
 
     async def _run_persistent_worker(self) -> None:
-        """Background loop that pulls persistent tasks from Redis Stream."""
+        """Pull persistent tasks from the Redis stream and execute them."""
         logger.info('[Scheduler] Persistent worker loop started.')
 
         while self._running:
             try:
-                # Read from group
                 assert self._redis is not None
                 streams = await self._redis.xreadgroup(
                     self._group_name,
@@ -386,7 +361,6 @@ class TaskScheduler:
                                 f'[Scheduler] Received unknown task key from stream: {task_key}'
                             )
 
-                        # ACK task
                         assert self._redis is not None
                         await self._redis.xack(
                             self._stream_name, self._group_name, msg_id
@@ -421,5 +395,4 @@ class TaskScheduler:
                 await asyncio.sleep(1)
 
 
-# Global singleton
 task_scheduler = TaskScheduler()

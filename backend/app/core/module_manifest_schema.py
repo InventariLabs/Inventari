@@ -1,10 +1,4 @@
-"""Pydantic schema for module manifest.json — single source of truth.
-
-Usage:
-    manifest = ModuleManifest.load(module_dir)          # load from manifest.json
-    manifest = ModuleManifest(**raw_dict)               # parse from dict
-    ModuleManifest.model_json_schema()                  # JSON Schema for IDE / CLI
-"""
+"""Pydantic schema for a module's manifest.json, the single source of truth."""
 
 from __future__ import annotations
 
@@ -26,25 +20,22 @@ from pydantic import (
 from app.core.operator_error import OperatorError
 from app.core.version import check_min_version
 
-# Core keys such as 'org:settings:write' carry three segments, so a permission
-# is one or more colon-separated segments — not exactly two.
-#: The one rule for a module's name. ``module.yaml`` (read by the installer)
-#: and ``manifest.json`` (read by the registry) both apply it.
+#: The rule for a module's name in both ``module.yaml`` (read by the installer)
+#: and ``manifest.json`` (read by the registry).
 MODULE_NAME_PATTERN = r'^[a-z][a-z0-9_]*$'
 
-#: The ``manifest_version`` values this platform reads. A manifest declares the
-#: shape of its own file; a platform that does not know that shape says so
-#: instead of listing every field it fails to recognise.
+#: The ``manifest_version`` values this platform reads. A file of another shape
+#: is refused as such, not by listing every field that is not recognised.
 SUPPORTED_MANIFEST_VERSIONS = (1,)
 
 _FLOOR_RE = re.compile(r'\d+(\.\d+){0,2}')
 
+#: Two segments or more: core has three-segment keys (``org:settings:write``).
 _PERMISSION_RE = re.compile(r'^[a-z][a-z0-9_]*(:[a-z][a-z0-9_]*)+$')
 
-# Mirrors SystemPermission in app.core.contracts._system_dtos. Duplicated
-# deliberately: this schema is imported by the packaging CLI, which validates
-# third-party manifests without loading the application's contract layer.
-# Pinned against the enum by tests/unit/test_manifest_permissions.py.
+# Mirrors SystemPermission in app.core.contracts._system_dtos, pinned by
+# tests/unit/test_manifest_permissions.py. Duplicated because the packaging CLI
+# imports this schema without loading the contract layer.
 CORE_PERMISSION_KEYS = frozenset(
     {
         'items:read',
@@ -65,10 +56,9 @@ CORE_PERMISSION_KEYS = frozenset(
     }
 )
 
-# The actions a module's permission keys are spelled with — "<module>:<action>".
-# A key is stored by name in every organization's roles, so a word picked
-# outside this list is renamed later only by a data migration in every
-# installation. ``module validate`` warns about any other action; a module
+# The actions of a module's permission keys, "<module>:<action>". Organizations
+# store the keys in their roles, so renaming one later takes a data migration in
+# every installation. ``module validate`` warns about any other action; a module
 # that needs one gives the reason in ``permission_action_exceptions``.
 PERMISSION_ACTIONS = frozenset(
     {
@@ -83,11 +73,8 @@ PERMISSION_ACTIONS = frozenset(
 )
 
 
-# Where a module sits in the store's taxonomy. It belongs to the module, not to
-# its frontend launcher tile, which only modules with a tile declare: a filter
-# built on tiles returns nothing for a module without one, and answers "no
-# modules found", the same sentence a failed search gets. So it is declared here
-# and travels through the API.
+# Where a module sits in the store's taxonomy. Declared here, not on the frontend
+# launcher tile: a module without a tile would be missing from every filter.
 ModuleCategory = Literal[
     'core',
     'business',
@@ -110,13 +97,9 @@ class ManifestCapability(StrEnum):
 class PermissionDef(BaseModel):
     """One permission a module defines, with the labels the admin UI renders.
 
-    Mirrors the frontend ``PermissionDefinition`` field for field, so the
-    frontend type becomes a projection of this contract rather than a parallel
-    declaration that has to be kept in step by hand.
-
-    Manifests may still write a bare string. It is widened here to a full
-    definition with conventional label keys, which keeps the common case
-    (``"maker:write"``) a one-liner while the catalog always receives objects.
+    Mirrors the frontend ``PermissionDefinition`` field for field. A manifest may
+    write a bare string (``"maker:write"``); ``ModuleManifest`` widens it to a
+    full definition with conventional label keys.
     """
 
     model_config = ConfigDict(extra='forbid')
@@ -153,7 +136,6 @@ class PermissionDef(BaseModel):
 
     @model_validator(mode='after')
     def default_label_key(self) -> PermissionDef:
-        """Fill in the conventional label key when the manifest omits it."""
         if not self.label_key:
             namespace, _, action = self.key.partition(':')
             object.__setattr__(
@@ -182,8 +164,7 @@ def _unsupported_manifest_version(version: object) -> str:
 def _platform_cannot_read(raw: object) -> str | None:
     """Why a manifest that failed strict parsing is for another platform, if it is.
 
-    Looks at the raw JSON only, so it still works when the file carries a
-    field this platform has never heard of.
+    Reads the raw JSON, so it works with a field this platform does not know.
     """
     if not isinstance(raw, dict):
         return None
@@ -219,8 +200,8 @@ class ModuleManifest(BaseModel):
     )
     version: str = Field(
         # Anchored at both ends, as ``app.core.version.parse_version`` is: a
-        # suffix (``0.3.0-beta``, ``1.0.0.5``) validated here and then could
-        # not be compared by the upgrade check or the version ceiling.
+        # suffix (``0.3.0-beta``, ``1.0.0.5``) could not be compared by the
+        # upgrade check or the version ceiling.
         pattern=r'^\d+\.\d+\.\d+$',
         description='Version as MAJOR.MINOR.PATCH, numbers only',
     )
@@ -278,9 +259,8 @@ class ModuleManifest(BaseModel):
         default=None,
         description='Lucide icon name',
     )
-    # Required on purpose: the trust level is the one fact a store reader
-    # cannot guess, and a manifest that omits it would fall back to
-    # 'community' — the lowest level — without declaring anything.
+    # Required, so that no module falls back to 'community', the lowest trust
+    # level, without declaring it.
     module_type: Literal['core', 'official', 'cloud', 'community'] = Field(
         description='Module classification: who stands behind this module',
     )
@@ -358,9 +338,8 @@ class ModuleManifest(BaseModel):
         ),
     )
 
-    # `capabilities` needs no validator — the ManifestCapability enum rejects
-    # anything outside the capability set, which is what the old hand-rolled
-    # "must be non-empty strings" check could never do.
+    # `capabilities` needs no validator: the ManifestCapability enum rejects
+    # unknown values.
 
     @model_validator(mode='after')
     def manifest_version_is_one_we_read(self) -> ModuleManifest:
@@ -380,14 +359,9 @@ class ModuleManifest(BaseModel):
     def permissions_stay_in_namespace(self) -> ModuleManifest:
         """A module may define keys under its own name, and nothing else.
 
-        Without this a module could declare ``admin:access`` and have the
-        registry publish it as its own — the catalog would then offer an admin
-        grant that looks like it belongs to a third-party module.
-
-        Core keys are the one allowed exception, and only as a *dependency*
-        statement: a module that reads items legitimately names ``items:read``.
-        Such keys are filtered out of the module's catalog section, since the
-        system section already defines them (see ``defined_permissions``).
+        Otherwise it could declare ``admin:access`` and the catalog would offer
+        an admin grant as this module's own. A core key may be listed as a
+        *dependency* only; ``defined_permissions`` leaves it out.
         """
         for perm in self.permissions:
             namespace = perm.key.split(':', 1)[0]
@@ -420,11 +394,8 @@ class ModuleManifest(BaseModel):
 
     @property
     def defined_permissions(self) -> list[PermissionDef]:
-        """Only the permissions this module actually owns.
-
-        Core keys listed as dependencies are excluded: the catalog publishes
-        them once, in the system section.
-        """
+        """The permissions this module owns, without the core keys it depends on:
+        the catalog publishes those once, in the system section."""
         return [p for p in self.permissions if p.key not in CORE_PERMISSION_KEYS]
 
     @field_validator('requires', mode='before')
@@ -453,8 +424,8 @@ class ModuleManifest(BaseModel):
     def load(cls, module_dir: Path) -> ModuleManifest:
         """Load and validate manifest.json from a module directory.
 
-        Raises FileNotFoundError if manifest.json is missing.
-        Raises ValidationError if manifest.json is invalid.
+        Raises FileNotFoundError when it is missing, ManifestNotReadableError
+        when it is for another platform, and ValidationError when it is invalid.
         """
         manifest_path = module_dir / 'manifest.json'
         if not manifest_path.exists():
@@ -463,9 +434,8 @@ class ModuleManifest(BaseModel):
         try:
             return cls(**raw)
         except ValidationError as exc:
-            # The strict parse is the wrong witness for a manifest written
-            # for a newer platform: a field it does not know is reported as
-            # "extra inputs", when the useful sentence is the floor.
+            # A manifest for a newer platform fails here on "extra inputs"; the
+            # useful answer is its version floor.
             reason = _platform_cannot_read(raw)
             if reason:
                 raise ManifestNotReadableError(reason) from exc

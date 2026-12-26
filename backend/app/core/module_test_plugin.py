@@ -1,17 +1,6 @@
-"""Pytest plugin providing auto-fixtures for ``@pytest.mark.module('name')`` tests.
+"""Pytest fixtures for tests marked ``@pytest.mark.module('name')``.
 
-When a test function (or its class/module) carries the ``module`` marker,
-four fixtures become available with zero boilerplate:
-
-- ``module_org``          — Organization with the marked module enabled
-- ``module_user``         — Admin user in that org
-- ``module_auth_headers`` — JWT ``Authorization`` headers for that user
-- ``module_client``       — FastAPI ``TestClient`` (shares the root ``client``)
-
-The fixtures are **opt-in**: they activate only when the marker is present.
-Tests that do not carry ``@pytest.mark.module(...)`` never see them.
-
-Usage::
+A test asking for one without the marker is skipped. Usage::
 
     @pytest.mark.module('equipment')
     def test_create_asset(module_client, module_auth_headers):
@@ -45,15 +34,10 @@ if TYPE_CHECKING:
 
 
 def _get_module_name(request: pytest.FixtureRequest) -> str:
-    """Extract module name from the closest ``@pytest.mark.module('name')`` marker.
-
-    Raises ``pytest.Skipped`` when no marker is found so that misuse is
-    immediately visible rather than silently producing ``None``.
-    """
+    """The name given to the closest ``module`` marker; skips without one."""
     marker = request.node.get_closest_marker('module')
     if not marker:
         pytest.skip('Test is not marked with @pytest.mark.module — fixture unavailable')
-    # Module name is the first positional argument: @pytest.mark.module('equipment')
     args = marker.args
     if not args:
         pytest.skip('@pytest.mark.module() requires a module name argument')
@@ -69,11 +53,7 @@ def _get_module_name(request: pytest.FixtureRequest) -> str:
 def module_org(
     request: pytest.FixtureRequest, db_session: Session
 ) -> Generator[Organization]:
-    """Organization with the test's ``@pytest.mark.module`` module enabled.
-
-    Always includes the core modules (``core``, ``items``, ``locations``,
-    ``categories``) plus the module specified in the marker.
-    """
+    """Organization with the core modules and the marked module enabled."""
     from app.models.organization import Organization
 
     module_name = _get_module_name(request)
@@ -118,9 +98,5 @@ def module_auth_headers(module_user: User) -> dict[str, str]:
 
 @pytest.fixture
 def module_client(client: TestClient) -> TestClient:
-    """FastAPI ``TestClient`` for module tests.
-
-    Re-uses the root ``client`` fixture (same dependency-overrides wiring).
-    Pass ``module_auth_headers`` as ``headers=`` to authenticate requests.
-    """
+    """The root ``client``; pass ``module_auth_headers`` to authenticate."""
     return client

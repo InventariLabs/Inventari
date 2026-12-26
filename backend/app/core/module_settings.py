@@ -1,20 +1,7 @@
-"""Helpers for resolving per-module service configuration from org settings.
+"""Per-module service configuration resolved from the organization's settings.
 
-LLM configuration lives in the AI Connections registry — modules resolve
-clients via :func:`app.core.llm.registry.get_client_for_purpose` with a
-bound ``AiConnection``, and the Jina Reader key lives there too (a
-credential for an external provider belongs where every other credential is
-visible, rotatable and testable).
-:func:`resolve_jina_api_key_async` answers from the connection bound to
-``recipes.url_fetch`` — the plaintext key, ``None`` for the reader's free
-tier, and a refusal when the stored key cannot be read (see the
-function's docstring).
-
-Usage example::
-
-    from app.core.module_settings import resolve_jina_api_key_async
-
-    jina_key = await resolve_jina_api_key_async(db, org_id)
+Provider credentials live in the AI Connections registry, the Jina Reader key
+included, so each can be seen, rotated and tested in one place.
 """
 
 from __future__ import annotations
@@ -28,20 +15,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 async def resolve_jina_api_key_async(
     db: AsyncSession, organization_id: UUID | None
 ) -> str | None:
-    """Return the reader key bound to ``recipes.url_fetch``, or ``None``.
+    """The reader key bound to ``recipes.url_fetch``, or ``None``.
 
-    Reads the connection row through the same resolver every purpose uses
-    — the org's choice and the verdict on it — and decrypts its key. There
-    is intentionally no env-var fallback: the reader works without a key
-    (free tier) and ``None`` is exactly that answer, for an org that never
-    bound a connection as much as for one bound to a key-less row.
+    ``None`` means the reader's free tier: no connection is bound, or the bound
+    one has no key. There is deliberately no env-var fallback.
 
-    :raises PermissionError: the stored key cannot be decrypted — the
-        encryption key or salt has rotated since it was saved. Deliberately
-        not swallowed: an import that fell back to "no key" would scrape
-        through the free tier off a different account, and the operator
-        would never learn the stored key is unreadable. The import doors
-        carry ``@map_service_errors``, which turns this into a 403.
+    :raises PermissionError: the stored key cannot be decrypted (the encryption
+        key or salt has rotated). Not swallowed: the import would go through
+        the free tier and the operator would never learn the key is unreadable.
+        The import endpoints turn it into a 403 with ``@map_service_errors``.
     """
     from app.core.llm.secrets import decrypt_connection_secret
     from app.core.public_api import core_api
