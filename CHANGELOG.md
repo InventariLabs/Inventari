@@ -347,6 +347,9 @@ under each release's tag:
   prices, a run's notes and portions, a cooking session's notes and a price
   list. A module's own form is kept the same way while its root carries
   `data-holds-input`.
+- The production plan lists what customers' standing orders will ask for as it
+  stands when you open it. After a customer was deactivated or a standing order
+  changed, it could show the earlier list for up to five minutes.
 - A thing that is not food is no longer asked about food. The product form
   showed **Shelf life** on a printer, and a screw used in the recipe of a shelf
   got **On the label** with *Allergens not checked yet*. Both now follow the
