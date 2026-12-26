@@ -91,7 +91,7 @@ export default function LinksPage() {
   }, [setHeader, t]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1 basis-64">
           <Input

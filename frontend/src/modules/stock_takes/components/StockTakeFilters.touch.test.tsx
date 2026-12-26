@@ -3,13 +3,12 @@ import { render, screen } from "@/test/utils";
 import StockTakeFilters from "./StockTakeFilters";
 
 /**
- * The counting screen's two filter chips measured 38px tall on a 390px
- * screen — under the 44px touch floor the rest of the app holds below `md`.
- * The floor is a height a class declares, so this asserts the class; jsdom
- * lays nothing out.
+ * The counting screen's two filter chips are as tall as every other small
+ * control on a phone. The height is one a class declares, so this asserts the
+ * class; jsdom lays nothing out.
  */
 describe("StockTakeFilters — touch targets", () => {
-  it("gives both chips the floor", () => {
+  it("gives both chips the small control's height", () => {
     render(
       <StockTakeFilters
         showDiscrepancies={false}

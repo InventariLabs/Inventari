@@ -111,7 +111,7 @@ function BarButton({
       variant={variant}
       size="content"
       // One height whatever the words: two lines of a long label fit in it.
-      className="h-control-lg min-w-0 flex-1 px-2 leading-tight"
+      className="hit-y h-control-lg min-w-0 flex-1 px-2 leading-tight"
       disabled={button.disabled}
       isLoading={button.isLoading}
       onClick={button.onClick}

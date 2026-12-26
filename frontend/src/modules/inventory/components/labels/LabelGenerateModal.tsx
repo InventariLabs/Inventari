@@ -88,7 +88,7 @@ export function LabelGenerateModal({
       aria-label={t("generateModal.title")}
     >
       <div className="p-5 border-b flex items-center justify-between bg-primary-50/50 shrink-0">
-        <h2 className="text-lg sm:text-xl font-semibold text-on">
+        <h2 className="text-base sm:text-xl font-semibold text-on">
           {t("generateModal.title")}
         </h2>
         <Button
@@ -101,7 +101,7 @@ export function LabelGenerateModal({
         </Button>
       </div>
 
-      <div className="p-5 space-y-5 overflow-y-auto flex-1">
+      <div className="p-5 space-y-3.5 md:space-y-5 overflow-y-auto flex-1">
         <Input
           id="label-generate-count"
           label={t("generateModal.count")}

@@ -16,6 +16,7 @@ const EXPECTED_BLOCKING = [
   "button-size-override",
   "contrast-wash",
   "content-size-unpadded",
+  "control-height",
   "destructive-as-neutral",
   "destructive-outside-confirm",
   "detail-not-found",
@@ -51,7 +52,9 @@ describe("BLOCKING", () => {
 
   it("names no detector twice in its source (a Set hides the duplicate)", () => {
     const source = readFileSync(`${here}index.mjs`, "utf8");
-    const block = source.match(/export const BLOCKING = new Set\(\[([\s\S]*?)\]\)/);
+    const block = source.match(
+      /export const BLOCKING = new Set\(\[([\s\S]*?)\]\)/,
+    );
     const names = [...block[1].matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1]);
 
     expect(names.length).toBeGreaterThan(0);

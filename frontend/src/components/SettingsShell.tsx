@@ -81,7 +81,7 @@ function SettingsSidebarItem({ item }: { item: SidebarItem }) {
       aria-current={isCurrent(item, true, location) ? "page" : "false"}
       className={({ isActive }) =>
         cn(
-          "flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors w-full touch:min-h-touch",
+          "flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors w-full max-md:min-h-control-lg md:touch:min-h-touch",
           // Brand tint carries the active state; the label stays neutral so it
           // survives both themes and every product profile's palette.
           isCurrent(item, isActive, location)
@@ -284,11 +284,9 @@ export default function SettingsShell() {
 
         return (
           <>
-            <div className="md:hidden flex items-center gap-2 px-3 h-control border-b border-border bg-surface-card sticky top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))] z-[var(--z-module-nav)] w-full shrink-0">
-              {/* `size="icon"` and not a `p-1.5` on the default size: that left a
-                  16px chevron in a 28px box, which measured 28x44 on a phone.
-                  The bar is 44px tall either way, so the button takes its full
-                  44x44 from the variant and the glyph keeps its size. */}
+            <div className="md:hidden -mt-3 flex items-center gap-2 px-3 h-control border-b border-border bg-surface-card sticky top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))] z-[var(--z-module-nav)] w-full shrink-0">
+              {/* `size="icon"` gives the chevron a 44px target, which reaches
+                  4px past the bar above and below. */}
               <Button
                 variant="ghost"
                 size="icon"
@@ -304,7 +302,7 @@ export default function SettingsShell() {
                   size="content"
                   variant="ghost"
                   onClick={() => setMobileNavOpen(true)}
-                  className="w-full justify-start gap-2 min-w-0 min-h-control px-2 py-1.5 rounded-lg transition-colors"
+                  className="hit-y w-full justify-start gap-2 min-w-0 min-h-control px-2 py-1.5 rounded-lg transition-colors"
                   aria-haspopup="dialog"
                 >
                   <ActiveIcon size={16} className="shrink-0 text-primary-600" />

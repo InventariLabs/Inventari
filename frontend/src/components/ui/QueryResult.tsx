@@ -73,7 +73,9 @@ export function QueryError({
       className="flex flex-col items-center justify-center gap-4 p-8 text-center"
     >
       <AlertTriangle className="w-10 h-10 text-red-400" />
-      {title && <h2 className="text-base font-semibold text-on">{title}</h2>}
+      {title && (
+        <h2 className="text-sm md:text-base font-semibold text-on">{title}</h2>
+      )}
       <p className="text-sm font-medium text-on-secondary">
         {message ??
           (isUnreachableError(error)

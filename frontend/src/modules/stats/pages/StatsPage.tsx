@@ -261,7 +261,7 @@ export default function StatsPage() {
   // anything true, so neither is allowed to render a zero over it.
   if (isHeadlineError) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <StatsTabs analyticsEnabled={analyticsEnabled} />
         <QueryError error={headlineError} onRetry={refetchHeadline} />
       </div>
@@ -269,7 +269,7 @@ export default function StatsPage() {
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="space-y-4 md:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <StatsTabs analyticsEnabled={analyticsEnabled} />
 
       {activeTab === "overview" && headline && (
@@ -309,7 +309,7 @@ export default function StatsPage() {
       )}
 
       {activeTab === "analytics" && (
-        <div className="space-y-8 animate-in fade-in duration-500">
+        <div className="space-y-5 md:space-y-8 animate-in fade-in duration-500">
           {(isLoadingRotation ||
             isLoadingAlerts ||
             isLoadingForecastAdvanced ||

@@ -165,7 +165,7 @@ export default function ModuleSettingsPage({
         <div className="flex items-start gap-3">
           <Settings className="text-on-muted shrink-0 mt-0.5" size={20} />
           <div>
-            <h2 className="text-base font-semibold text-on leading-tight">
+            <h2 className="text-sm md:text-base font-semibold text-on leading-tight md:leading-tight">
               {t(
                 "settings.moduleSettings.noSchema",
                 "This module has no settings",

@@ -35,13 +35,15 @@ export default function PrivacyPage() {
         <h2 className="text-xl font-semibold text-on mb-3 leading-none">
           {t("privacy.title")}
         </h2>
-        <p className="mb-6 text-sm text-on-muted">{t("privacy.intro")}</p>
+        <p className="mb-4 md:mb-6 text-sm text-on-muted">
+          {t("privacy.intro")}
+        </p>
         <QueryResult query={initStatus}>
           {(status) => <PrivacyNotice status={status} />}
         </QueryResult>
         <Link
           to={signedIn ? "/" : "/login"}
-          className={`mt-8 inline-flex min-h-touch items-center md:min-h-0 text-xs ${LINK_CLASS}`}
+          className={`mt-5 md:mt-8 inline-flex min-h-touch items-center md:min-h-0 text-xs ${LINK_CLASS}`}
         >
           {signedIn ? t("privacy.backToApp") : t("privacy.backToSignIn")}
         </Link>
@@ -56,7 +58,7 @@ function PrivacyNotice({ status }: { status: InitStatus }) {
   const contact = status.operator_contact ?? null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {isDemo && (
         <Section title={t("privacy.demo.heading")}>
           <p>{t("privacy.demo.wiped")}</p>

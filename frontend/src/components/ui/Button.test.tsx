@@ -170,7 +170,7 @@ describe("Button", () => {
     },
   );
 
-  it("keeps the 44px touch target on the plain icon size", () => {
+  it("gives the plain icon size the shared height", () => {
     render(<Button size="icon">x</Button>);
     const cls = screen.getByRole("button").className;
     expect(cls).toContain("h-control");

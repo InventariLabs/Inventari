@@ -119,7 +119,7 @@ function FilterSheetButton({
         aria-expanded={open}
         data-testid="list-filters"
         className={cn(
-          "relative flex h-control w-touch shrink-0 items-center justify-center border transition-colors",
+          "hit-y flex h-control w-control shrink-0 items-center justify-center border transition-colors",
           joined ? "rounded-r-lg border-l-0" : "rounded-lg",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
           activeCount > 0
@@ -167,12 +167,13 @@ function CountLine({
           {summary}
           {summary && hidden ? ", " : null}
           {hidden && (
-            // A 44px target that takes no more height than the line it is in.
+            // The target runs past the line it is in: up to the reach of the
+            // chips over it, and down into the gap before the list.
             <button
               type="button"
               aria-expanded={shown}
               onClick={() => setShown((v) => !v)}
-              className="-my-2 inline-flex min-h-touch min-w-touch items-center rounded underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              className="relative inline-flex min-w-touch items-center rounded underline underline-offset-2 after:absolute after:inset-x-0 after:-bottom-3 after:-top-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             >
               {hidden.label}
             </button>
@@ -193,7 +194,7 @@ export function PhoneList({
   return (
     <ul
       className={cn(
-        "overflow-hidden rounded-2xl border border-border bg-surface-card",
+        "overflow-hidden rounded-xl border border-border bg-surface-card",
         className,
       )}
       {...props}
@@ -334,7 +335,7 @@ export function PhoneListRow({
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {/* The name is the row's button (§2.3a): its overlay covers the
                 row, and the checkbox and the action stand above it. */}
-            <h3 className="flex min-w-0 text-base font-semibold leading-snug text-on">
+            <h3 className="flex min-w-0 text-sm font-semibold text-on">
               <RowName
                 to={selection ? undefined : to}
                 onOpen={to && selection ? selection.onChange : onOpen}
@@ -396,7 +397,7 @@ function RowAmount({
   return (
     <div className={cn("shrink-0 self-center text-right", className)}>
       {value && (
-        <div className="break-words text-base font-medium tabular-nums text-on">
+        <div className="break-words text-sm font-medium tabular-nums text-on">
           {value}
         </div>
       )}

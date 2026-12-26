@@ -97,7 +97,7 @@ export default function WidgetsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Says why the screen has no buttons on it. A page that hides its
           actions and says nothing reads as broken, not as a boundary. */}
       <ReadOnlyNotice module="example_widgets" />

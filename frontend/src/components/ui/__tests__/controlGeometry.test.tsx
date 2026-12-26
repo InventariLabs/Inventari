@@ -12,9 +12,8 @@ import FieldBuilder from "@/components/ui/FieldBuilder";
 import { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
 
 /**
- * A dialog held two 40px/8px-radius selects with a 44px/12px-radius date field
- * directly below them, and the border weight changed between lists (1px) and
- * dialogs (2px). The scale is documented in UI_GUIDELINES §2.10.
+ * Controls that stand in one form share a height, a radius and a border
+ * weight. The scale is documented in UI_GUIDELINES §2.10.
  *
  * Class assertions rather than measurements: jsdom has no layout.
  */
@@ -273,6 +272,17 @@ describe("a form label sits flush with the field it names", () => {
     const classes = FIELD_LABEL_CLASS.split(/\s+/);
     expect(classes).toContain("block");
     expect(classes).not.toContain("ml-1");
+  });
+
+  it("is in sentence case with normal tracking on a phone", () => {
+    expect(FIELD_LABEL_CLASS.split(/\s+/)).toEqual(
+      expect.arrayContaining([
+        "text-xs",
+        "font-medium",
+        "max-md:normal-case",
+        "max-md:tracking-normal",
+      ]),
+    );
   });
 
   it("keeps field hints and errors flush with the control as well", () => {

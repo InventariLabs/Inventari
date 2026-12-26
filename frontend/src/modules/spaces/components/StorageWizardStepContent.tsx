@@ -9,7 +9,12 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { InlineQueryError } from "@/components/ui/QueryResult";
-import { ChoiceGroup, LocationCombobox } from "@/module-sdk";
+import {
+  ChoiceGroup,
+  LocationCombobox,
+  PHONE_FORM_SECTION_TITLE,
+  cn,
+} from "@/module-sdk";
 import { Textarea } from "@/components/ui/Textarea";
 import FieldBuilder, {
   type FieldBuilderCommit,
@@ -120,7 +125,7 @@ export function StepContent({
 
   if (step === 1) {
     return (
-      <div className="pb-4 space-y-5">
+      <div className="pb-4 space-y-3.5 md:space-y-5">
         <p className="text-sm text-on-secondary">
           {/* "your first storage" is true once. Said over an existing list of
               storages it reads as though the app forgot them. */}
@@ -156,7 +161,12 @@ export function StepContent({
         )}
 
         <div>
-          <p className="text-xs font-medium uppercase tracking-widest text-on-muted mb-2">
+          <p
+            className={cn(
+              "text-xs font-medium uppercase tracking-widest text-on-muted mb-2",
+              PHONE_FORM_SECTION_TITLE,
+            )}
+          >
             {hasParents
               ? t("locations:onboarding.newLocation")
               : t("locations:onboarding.typeOrSelect")}
@@ -198,7 +208,7 @@ export function StepContent({
 
   if (step === 2) {
     return (
-      <div className="pb-4 space-y-5">
+      <div className="pb-4 space-y-3.5 md:space-y-5">
         <p className="text-sm text-on-secondary">
           {t("locations:onboarding.step2Desc", { examples: locationExamples })}
         </p>
@@ -233,7 +243,12 @@ export function StepContent({
         {/* Tracking-fields preview — always shown when a name is typed */}
         {locationName.trim() && (
           <div className="p-3 rounded-2xl bg-primary-50 border border-primary-100 space-y-2">
-            <p className="text-[10px] font-medium uppercase tracking-widest text-on-primary">
+            <p
+              className={cn(
+                "text-[10px] font-medium uppercase tracking-widest text-on-primary",
+                PHONE_FORM_SECTION_TITLE,
+              )}
+            >
               {t("locations:onboarding.trackingFieldsLabel")}
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -287,7 +302,7 @@ export function StepContent({
   };
 
   return (
-    <div className="pb-4 space-y-5">
+    <div className="pb-4 space-y-3.5 md:space-y-5">
       <p className="text-sm text-on-secondary">
         {t("locations:onboarding.step3Desc")}
       </p>
@@ -299,7 +314,7 @@ export function StepContent({
       <div>
         <label
           htmlFor="storage-type"
-          className="block text-[10px] font-medium uppercase tracking-widest text-on-muted mb-1.5"
+          className="block text-[10px] max-md:text-xs font-medium uppercase max-md:normal-case max-md:tracking-normal tracking-widest text-on-muted mb-1.5"
         >
           {t("locations:onboarding.storageTypeLabel")}
         </label>
@@ -359,7 +374,12 @@ export function StepContent({
 
       {/* Custom fields builder */}
       <div>
-        <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted mb-2">
+        <p
+          className={cn(
+            "text-[10px] font-medium uppercase tracking-widest text-on-muted mb-2",
+            PHONE_FORM_SECTION_TITLE,
+          )}
+        >
           {t("locations:onboarding.customFields")}
         </p>
         <FieldBuilder

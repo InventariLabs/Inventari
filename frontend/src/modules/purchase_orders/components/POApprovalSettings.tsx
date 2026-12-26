@@ -97,7 +97,7 @@ export function POApprovalSettings() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <ReadOnlyNotice module="purchase_orders" right="manage" />
         <Card className="p-4 sm:p-6">
           <CardContent className="text-sm text-on-secondary">
@@ -114,7 +114,7 @@ export function POApprovalSettings() {
   // no business offering to write to it.
   if (isError) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <ReadOnlyNotice module="purchase_orders" right="manage" />
         <Card className="p-4 sm:p-6">
           <CardContent>
@@ -130,7 +130,7 @@ export function POApprovalSettings() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="purchase_orders" right="manage" />
       <Card className="p-4 sm:p-6">
         <CardContent>

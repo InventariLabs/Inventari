@@ -357,7 +357,7 @@ export function TemplateEditorModal({
         <div className="flex items-center justify-between p-4 border-b border-border">
           <h2
             id="template-editor-title"
-            className="text-lg font-semibold text-on"
+            className="text-base md:text-lg font-semibold text-on"
           >
             {title}
           </h2>

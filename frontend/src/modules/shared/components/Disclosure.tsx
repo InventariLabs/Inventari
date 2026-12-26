@@ -49,7 +49,10 @@ export function Disclosure({
         />
       </summary>
       <div
-        className={cn("space-y-6 border-t border-border p-4", bodyClassName)}
+        className={cn(
+          "space-y-4 md:space-y-6 border-t border-border p-4",
+          bodyClassName,
+        )}
       >
         {children}
       </div>

@@ -1328,7 +1328,7 @@ export default function DocumentRegisterPage() {
   const typeOptions = ["ALL", ...DOCUMENT_TYPES] as const;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5 md:space-y-5">
       {/* Filters bar */}
       <Card className="p-4">
         <div className="flex flex-wrap items-end gap-3">
@@ -1351,7 +1351,7 @@ export default function DocumentRegisterPage() {
               wrapperClassName="min-w-0 flex-1 sm:w-36 sm:flex-none"
               className="text-sm"
             />
-            <span className="text-on-secondary mt-5">–</span>
+            <span className="text-on-secondary mt-3.5 md:mt-5">–</span>
             <DateInput
               label={t("register.dateTo")}
               value={dateTo}

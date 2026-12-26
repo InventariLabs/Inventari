@@ -20,7 +20,7 @@ beforeAll(async () => {
       ...loadConfig(resolve(process.cwd(), "tailwind.config.js")),
       content: [
         {
-          raw: '<p class="hover:underline group-hover:opacity-100 hoverable:md:opacity-0 touch:py-0">',
+          raw: '<p class="hover:underline group-hover:opacity-100 hoverable:md:opacity-0 touch:py-0 hit-y bar-controls">',
         },
       ],
     }),
@@ -47,14 +47,60 @@ const mediaOf = (rule: Rule): string[] => {
   return media;
 };
 
+const PHONE = "(max-width: 767.98px)";
+
+/** The declarations of the rules for `selector`, one record per media query. */
+const declared = (selector: string): Record<string, Record<string, string>> => {
+  const byMedia: Record<string, Record<string, string>> = {};
+  for (const rule of rules((r) => r.selector === selector)) {
+    const own = (byMedia[mediaOf(rule).join(" ")] ??= {});
+    rule.walkDecls((decl) => {
+      own[decl.prop] = decl.value;
+    });
+  }
+  return byMedia;
+};
+
+describe("the size of a control", () => {
+  it("is one step smaller on a phone, and the touch size is not", () => {
+    const root = declared(":root");
+
+    expect(root[""]).toMatchObject({
+      "--control": "2.75rem",
+      "--control-sm": "2.75rem",
+      "--control-lg": "3rem",
+      "--record-row": "3.5rem",
+      "--touch": "2.75rem",
+    });
+    expect(root[PHONE]).toMatchObject({
+      "--control": "2.25rem",
+      "--control-sm": "2rem",
+      "--control-lg": "2.5rem",
+      "--record-row": "3rem",
+    });
+    expect(root[PHONE]).not.toHaveProperty("--touch");
+  });
+
+  it("is a step up in a bar at the foot of a sheet, on a phone", () => {
+    expect(declared(".bar-controls")).toEqual({
+      [PHONE]: { "--control": "var(--control-lg)" },
+    });
+  });
+
+  it("leaves a finger 4px above and below, on a phone", () => {
+    expect(declared(".hit-y")).toEqual({ [PHONE]: { position: "relative" } });
+    expect(declared(".hit-y::after")).toEqual({
+      [PHONE]: { content: '""', position: "absolute", inset: "-4px 0" },
+    });
+  });
+});
+
 describe("styles on a touch screen", () => {
   const PHONE_OR_TOUCH = "(max-width: 767.98px), (pointer: coarse)";
 
   it("gives every field 16px text on a phone and on a tablet", () => {
     const [rule, ...others] = rules((r) =>
-      r.selector.includes(
-        ':is(input, textarea, select, button[role="combobox"])',
-      ),
+      r.selector.includes(":is(input, textarea, select)"),
     );
 
     expect(others).toEqual([]);
@@ -62,15 +108,30 @@ describe("styles on a touch screen", () => {
     expect(rule.toString()).toContain("font-size: 1rem");
   });
 
+  it("leaves the button of a list or a date at its own size on a phone", () => {
+    const sized = rules((r) => r.selector.includes('button[role="combobox"]'));
+
+    expect(sized.map(mediaOf)).toEqual([
+      ["(min-width: 768px) and (pointer: coarse)"],
+    ]);
+    expect(sized[0].toString()).toContain("font-size: 1rem");
+  });
+
   it("keeps a field's placeholder at the size it was written to fit", () => {
     const hints = rules((r) => r.selector.includes("::placeholder"))
       // Tailwind's reset colours placeholders too.
       .filter((r) => mediaOf(r).length > 0);
 
-    expect(hints.map(mediaOf)).toEqual([[PHONE_OR_TOUCH], [PHONE_OR_TOUCH]]);
+    expect(hints.map(mediaOf)).toEqual([
+      [PHONE_OR_TOUCH],
+      [PHONE_OR_TOUCH],
+      [PHONE],
+    ]);
     expect(hints[0].toString()).toContain("font-size: 0.875rem");
     expect(hints[1].selector).toContain(".text-xs");
     expect(hints[1].toString()).toContain("font-size: 0.75rem");
+    // Level with the icon beside it.
+    expect(hints[2].toString()).toContain("transform: translateY(-1px)");
   });
 
   it.each([".hover\\:underline", ".group-hover\\:opacity-100"])(

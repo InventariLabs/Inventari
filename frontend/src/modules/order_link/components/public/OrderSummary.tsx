@@ -48,7 +48,7 @@ export function OrderSummary({
     <Card className="flex flex-col gap-3 p-4">
       {count === 0 ? null : (
         <div aria-live="polite" className="flex flex-col gap-2 text-sm">
-          <h2 className="m-0 text-base font-semibold">
+          <h2 className="m-0 text-sm md:text-base font-semibold">
             {t("public.items", { count })}
           </h2>
           {priced ? (

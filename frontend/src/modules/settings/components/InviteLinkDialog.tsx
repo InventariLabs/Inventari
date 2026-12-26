@@ -123,7 +123,11 @@ export default function InviteLinkDialog({
       </div>
 
       <div className="px-5 pb-5">
-        <Button variant="primary" className="w-full" onClick={onClose}>
+        <Button
+          variant="primary"
+          className="bar-controls w-full"
+          onClick={onClose}
+        >
           {t("settings.organization.inviteLinkDone")}
         </Button>
       </div>

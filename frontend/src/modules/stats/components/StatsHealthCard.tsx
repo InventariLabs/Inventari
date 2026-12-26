@@ -74,8 +74,8 @@ export function StatsHealthCard({
 
   return (
     <Card className="p-4 sm:p-6 border border-transparent">
-      <div className="mb-5">
-        <h2 className="text-lg sm:text-xl font-semibold text-on">
+      <div className="mb-3.5 md:mb-5">
+        <h2 className="text-sm md:text-xl font-semibold text-on">
           {t("stats:health.title")}
         </h2>
         <p className="text-sm text-on-secondary mt-1">

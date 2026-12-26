@@ -75,7 +75,7 @@ export const LabelCard = memo(function LabelCard({
         </div>
       </div>
 
-      <h3 className="font-mono font-semibold text-lg text-on">
+      <h3 className="font-mono font-semibold text-sm md:text-lg text-on">
         {label.short_code}
       </h3>
       <p className="text-xs text-on-secondary mt-1 line-clamp-1">

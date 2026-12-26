@@ -199,7 +199,7 @@ export default function SettingsEmailTab() {
             <Mail size={20} strokeWidth={2.5} />
           </div>
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-on leading-tight">
+            <h2 className="text-sm md:text-lg font-semibold text-on leading-tight md:leading-tight">
               {t("settings.smtp.title")}
             </h2>
             <p className="text-[10px] font-medium text-on-muted uppercase tracking-widest mt-0.5">
@@ -207,7 +207,7 @@ export default function SettingsEmailTab() {
             </p>
           </div>
         </div>
-        <div className="mt-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-xs text-on-info">
+        <div className="mt-4 md:mt-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-xs text-on-info">
           <Inbox size={16} className="mt-px shrink-0" aria-hidden="true" />
           <p>
             {t("settings.smtp.demoNotice")}{" "}
@@ -239,7 +239,7 @@ export default function SettingsEmailTab() {
             <Mail size={20} strokeWidth={2.5} />
           </div>
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-on leading-tight">
+            <h2 className="text-sm md:text-lg font-semibold text-on leading-tight md:leading-tight">
               {t("settings.smtp.title")}
             </h2>
             <p className="text-[10px] font-medium text-on-muted uppercase tracking-widest mt-0.5">
@@ -247,7 +247,7 @@ export default function SettingsEmailTab() {
             </p>
           </div>
         </div>
-        <div className="mt-6">
+        <div className="mt-4 md:mt-6">
           <QueryFailure
             error={organizationError}
             message={t("settings.smtp.loadFailed")}
@@ -277,7 +277,7 @@ export default function SettingsEmailTab() {
               squeezes the title into a narrow column. */}
           <div className="min-w-0 flex-1 space-y-2 sm:flex sm:items-center sm:justify-between sm:gap-3 sm:space-y-0">
             <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-on leading-tight">
+              <h2 className="text-sm md:text-lg font-semibold text-on leading-tight md:leading-tight">
                 {t("settings.smtp.title")}
               </h2>
               <p className="text-[10px] font-medium text-on-muted uppercase tracking-widest mt-0.5">
@@ -307,7 +307,7 @@ export default function SettingsEmailTab() {
         />
       </Button>
       {isOpen && (
-        <div className="mt-6 pt-6 border-t border-border space-y-5">
+        <div className="mt-4 md:mt-6 pt-6 border-t border-border space-y-3.5 md:space-y-5">
           {/* What this configuration is for comes first; the actions come
               after the fields they act on. */}
           <p className="text-xs text-on-muted flex items-start gap-2">
@@ -315,7 +315,7 @@ export default function SettingsEmailTab() {
             {t("settings.smtp.help")}
           </p>
 
-          <div className="field-row grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="field-row grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 md:gap-5">
             <Input
               label={t("settings.smtp.host")}
               type="text"

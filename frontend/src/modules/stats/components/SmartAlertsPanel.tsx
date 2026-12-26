@@ -123,7 +123,7 @@ function AlertWhere({ alert, t }: { alert: SmartAlert; t: Translate }) {
 
 export default function SmartAlertsPanel({ alerts, t }: SmartAlertsPanelProps) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Summary */}
       <div className="grid grid-cols-2 gap-4">
         <Card className="p-5 border border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/20">

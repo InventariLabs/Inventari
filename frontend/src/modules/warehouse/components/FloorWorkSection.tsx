@@ -20,7 +20,7 @@ export function FloorWorkSection({
 }: FloorWorkSectionProps) {
   const { t } = useTranslation("warehouse");
   return (
-    <section className="space-y-6">
+    <section className="space-y-4 md:space-y-6">
       <div>
         <h2 className={titleClassName}>{t("profile.floorWork")}</h2>
         <p className={descriptionClassName}>{t("profile.floorWorkHint")}</p>

@@ -364,7 +364,7 @@ export default function RegisterPage() {
     return (
       <AuthLayout title={t("requestSubmitted")}>
         <Card className="p-6 sm:p-8 border border-transparent shadow-lg">
-          <div className="mb-8 text-center sm:text-left">
+          <div className="mb-5 md:mb-8 text-center sm:text-left">
             <div className="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center mx-auto sm:mx-0 mb-4">
               <CheckCircle className="text-primary-600" size={24} />
             </div>
@@ -406,7 +406,7 @@ export default function RegisterPage() {
   return (
     <AuthLayout title={getTitle()}>
       <Card className="p-6 sm:p-8 border border-transparent shadow-lg">
-        <div className="mb-8 text-center sm:text-left">
+        <div className="mb-5 md:mb-8 text-center sm:text-left">
           <h2 className="text-xl font-semibold text-on mb-3 leading-none">
             {getTitle()}
           </h2>
@@ -443,7 +443,11 @@ export default function RegisterPage() {
           )}
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-3.5 md:space-y-5"
+        >
           {!token && (
             <Input
               id="email"
@@ -526,7 +530,7 @@ export default function RegisterPage() {
               type="submit"
               disabled={isLoading}
               isLoading={isLoading}
-              className="w-full h-control-lg text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
+              className="w-full h-control-lg text-sm md:text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
             >
               {getButtonLabel()}
             </Button>

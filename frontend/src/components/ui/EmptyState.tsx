@@ -37,7 +37,7 @@ export const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
       <div
         className={cn(
           "mx-auto flex items-center justify-center rounded-2xl bg-surface-inset text-on-muted",
-          variant === "compact" ? "w-12 h-12 mb-3" : "w-20 h-20 mb-5",
+          variant === "compact" ? "w-12 h-12 mb-3" : "w-20 h-20 mb-3.5 md:mb-5",
         )}
         aria-hidden="true"
       >
@@ -49,7 +49,7 @@ export const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
       <div
         className={cn(
           "flex flex-wrap items-center justify-center gap-2",
-          variant === "compact" ? "mt-3" : "mt-6",
+          variant === "compact" ? "mt-3" : "mt-4 md:mt-6",
         )}
       >
         {primaryAction}
@@ -60,7 +60,7 @@ export const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
     const stepList =
       steps && steps.length > 0 ? (
         <ol
-          className="mt-6 space-y-3 text-left max-w-md mx-auto"
+          className="mt-4 md:mt-6 space-y-3 text-left max-w-md mx-auto"
           aria-label={title}
         >
           {steps.map((step, idx) => (
@@ -132,7 +132,7 @@ export const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
         <h2
           className={cn(
             "font-semibold text-on leading-tight",
-            variant === "steps" ? "text-base" : "text-lg",
+            variant === "steps" ? "text-base" : "text-lg max-md:text-base",
           )}
         >
           {title}

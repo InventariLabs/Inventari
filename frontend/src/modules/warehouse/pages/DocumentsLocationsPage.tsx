@@ -594,7 +594,7 @@ export default function DocumentsLocationsPage() {
 
   if (topLevelError || capacityError || settingsError) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <QueryFailure
           error={topLevelFailure ?? capacityFailure ?? settingsFailure}
           message={t("errors.loadLocationsFailed")}
@@ -610,7 +610,7 @@ export default function DocumentsLocationsPage() {
 
   if (topLevelLoading || !firstTopLevel || !capacity || !settings) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <LoadingSpinner />
       </div>
     );
@@ -618,7 +618,7 @@ export default function DocumentsLocationsPage() {
 
   if (!warehouseId) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 md:space-y-6">
         <EmptyState
           title={t("putaway.locations.empty.title")}
           description={t("putaway.locations.empty.description")}
@@ -635,7 +635,7 @@ export default function DocumentsLocationsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="warehouse" />
       <ListControlBar
         search={{

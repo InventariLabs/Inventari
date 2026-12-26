@@ -186,6 +186,8 @@ describe("ListControlBar", () => {
       expect(inactive.className).toContain("bg-surface-raised");
       expect(inactive.className.split(/\s+/)).not.toContain("border");
       expect(active.className).toContain("ring-1");
+      expect(active).toHaveClass("font-medium", "md:font-semibold");
+      expect(active).toHaveClass("hit-y", "h-control-sm", "md:h-7");
       expect(active.className.split(/\s+/)).not.toContain("border");
     });
   });

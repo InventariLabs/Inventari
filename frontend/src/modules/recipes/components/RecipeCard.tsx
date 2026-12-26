@@ -152,6 +152,7 @@ export const RecipeCard = memo(function RecipeCard({
             className="w-full aspect-video object-cover"
           />
         ) : (
+          // ui-patterns: allow control-height — a band in the picture's place.
           <div
             data-testid="recipe-image-placeholder"
             className="w-full h-12 bg-surface-raised/40 border-b border-border flex items-center justify-center text-on-muted"

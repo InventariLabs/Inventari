@@ -13,6 +13,7 @@ import {
   FormSheetFooter,
   productTemplatesApi,
   type ProductTemplate,
+  FIELD_LABEL_CLASS,
 } from "@/module-sdk";
 import { decimalForInput, typedDecimal } from "@/utils/formatters";
 import { findUom, useUoms } from "@/modules/shared/hooks/useUoms";
@@ -249,9 +250,7 @@ function DefinitionForm({
           }
         />
         <div className="space-y-1">
-          <p className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
-            {t("productDefinition.unit")}
-          </p>
+          <p className={FIELD_LABEL_CLASS}>{t("productDefinition.unit")}</p>
           <div className="w-28">
             <UomSelect
               compact

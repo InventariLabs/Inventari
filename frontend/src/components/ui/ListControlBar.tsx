@@ -123,7 +123,7 @@ export function SearchField({
       maxLength={search.maxLength}
       onChange={(e) => search.onChange(e.target.value)}
       placeholder={search.placeholder}
-      leftIcon={<Search size={15} />}
+      leftIcon={<Search size={15} className="max-md:size-4" />}
       rightIcon={
         search.value ? (
           <button
@@ -152,7 +152,7 @@ function FilterButton({ button }: { button: ListControlBarFilterButtonProps }) {
       aria-hidden={button.held || undefined}
       tabIndex={button.held ? -1 : undefined}
       className={cn(
-        "flex shrink-0 items-center gap-1.5 h-control md:h-10 px-3 rounded-lg border text-sm font-medium transition-colors whitespace-nowrap",
+        "hit-y flex shrink-0 items-center gap-1.5 h-control md:h-10 px-3 rounded-lg border text-sm font-medium transition-colors whitespace-nowrap",
         button.held && "invisible",
         // Active state: brand tint + brand border carry the signal, the label
         // stays on the neutral text token. Brand-coloured text on a brand tint
@@ -164,7 +164,7 @@ function FilterButton({ button }: { button: ListControlBarFilterButtonProps }) {
           : "border-border bg-surface-card text-on-secondary hover:text-on",
       )}
     >
-      <SlidersHorizontal size={15} />
+      <SlidersHorizontal size={15} className="max-md:size-4" />
       <span>{t("common:actions.filter")}</span>
       {active && (
         <span className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary-700 dark:bg-primary-800 text-[10px] font-medium text-white">
@@ -192,7 +192,7 @@ function ViewToggle({ toggle }: { toggle: ListControlBarViewToggleProps }) {
   return (
     // No border: the inset background already separates the pair from the bar,
     // and every border here competes with the list below it.
-    <div className="flex bg-surface-inset rounded-xl p-1 md:touch:p-0">
+    <div className="flex bg-surface-inset rounded-xl p-1 max-md:rounded-lg max-md:p-0 md:touch:p-0">
       {modes.map(({ mode, Icon, label }) => (
         <button
           key={mode}
@@ -276,7 +276,7 @@ function SecondaryRow({
     // `gap-3`, not `gap-2`: the track's fade needs room to read as "there is
     // more to scroll" rather than as a chip glued to the count.
     // Below `sm:` the count takes a band of its own above the chips. The chips
-    // stay one scrolling band on a phone as well: wrapped, seven 44 px chips
+    // stay one scrolling band on a phone as well: wrapped, seven chips
     // took three rows and pushed the first record of the list below the fold
     // of a 360x800 screen, so the list opened on controls only.
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
@@ -321,16 +321,16 @@ export function FilterChip({
       aria-pressed={filter.active}
       onClick={filter.onToggle}
       className={cn(
-        // 44 px for a finger, a compact chip for a mouse. `shrink-0` keeps a
+        // A small control on a phone, a compact chip for a mouse. `shrink-0` keeps a
         // long label from being squashed under its own text when the row runs
         // out of width.
-        "inline-flex shrink-0 items-center justify-center h-control-sm min-w-touch md:h-7 md:min-w-0 px-3 text-xs",
+        "hit-y inline-flex shrink-0 items-center justify-center h-control-sm min-w-touch md:h-7 md:min-w-0 px-3 text-xs",
         "rounded-full transition-colors whitespace-nowrap",
         // No outline on the chips: a filter bar of six outlined pills above an
         // outlined list is where the screen's border count runs away. The state
         // is a fill, not a frame.
         filter.active
-          ? "bg-primary-50 text-on font-semibold ring-1 ring-primary-500"
+          ? "bg-primary-50 text-on font-medium ring-1 ring-primary-500 md:font-semibold"
           : "bg-surface-raised text-on-secondary hover:text-on",
       )}
     >

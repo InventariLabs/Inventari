@@ -222,7 +222,9 @@ export function ImportWizardSheet<R extends ImportOutcome>({
             <FileSpreadsheet size={24} />
           </div>
           <div className="min-w-0">
-            <h2 className="text-xl font-semibold text-on">{title}</h2>
+            <h2 className="text-base md:text-xl font-semibold text-on">
+              {title}
+            </h2>
             <p className="text-xs text-on-secondary font-medium uppercase tracking-widest mt-0.5">
               {formats}
             </p>

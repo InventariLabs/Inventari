@@ -351,7 +351,7 @@ export default function AssetListPage() {
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <Monitor size={48} className="text-on-muted/40 mb-4" />
-              <h3 className="text-lg font-semibold text-on mb-1">
+              <h3 className="text-base md:text-lg font-semibold text-on mb-1">
                 {emptyHeading(t, {
                   statusFilter,
                   statusLabel,
@@ -363,7 +363,7 @@ export default function AssetListPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="mt-5"
+                  className="mt-3.5 md:mt-5"
                   leftIcon={<X size={14} />}
                   onClick={handleClearFilters}
                 >

@@ -38,7 +38,9 @@ export function MessageEntry({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-base font-semibold">{t("new.customer")}</h2>
+        <h2 className="m-0 text-sm md:text-base font-semibold">
+          {t("new.customer")}
+        </h2>
         {canDraft ? (
           <Button variant="outline" onClick={() => setOpen(true)}>
             <ClipboardPaste className="mr-1.5 h-4 w-4" />

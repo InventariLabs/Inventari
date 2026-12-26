@@ -522,7 +522,7 @@ export default function RecipeNewPage() {
   if (!canSave) return <CannotSaveRecipe />;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {(flatUoms.isError || recipeProducts.isError) && (
         <QueryFailure
           error={flatUoms.error ?? recipeProducts.error}

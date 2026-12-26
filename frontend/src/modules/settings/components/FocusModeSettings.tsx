@@ -194,7 +194,7 @@ export function FocusModeSettings() {
   if (modulesQuery.isLoading || focusQuery.isLoading) {
     return (
       <Card className="p-6">
-        <h2 className="text-base font-semibold text-on">
+        <h2 className="text-sm md:text-base font-semibold text-on">
           {t("settings.myModules.focusTitle")}
         </h2>
         <div className="mt-3 flex items-center gap-2 text-on-muted">
@@ -208,7 +208,7 @@ export function FocusModeSettings() {
   if (modulesQuery.isError || focusQuery.isError) {
     return (
       <Card className="p-6">
-        <h2 className="text-base font-semibold text-on">
+        <h2 className="text-sm md:text-base font-semibold text-on">
           {t("settings.myModules.focusTitle")}
         </h2>
         <div className="mt-3">
@@ -234,7 +234,7 @@ export function FocusModeSettings() {
   return (
     <div className="space-y-4">
       <Card className="p-6">
-        <h2 className="text-base font-semibold text-on">
+        <h2 className="text-sm md:text-base font-semibold text-on">
           {t("settings.myModules.focusTitle")}
         </h2>
         <p className="mt-1 text-sm text-on-muted">

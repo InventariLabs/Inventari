@@ -10,9 +10,7 @@ import {
   sortByCategoryLabel,
 } from "@/modules/equipment/components/assetUtils";
 import type { CategoryDTO } from "@/types";
-
-const fieldLabel =
-  "block text-xs font-medium uppercase tracking-wide text-on-secondary";
+import { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
 
 interface EquipmentCategoryFieldProps {
   value: string;
@@ -62,7 +60,7 @@ export const EquipmentCategoryField = forwardRef<
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <label className={fieldLabel} htmlFor="equipment-category">
+        <label className={FIELD_LABEL_CLASS} htmlFor="equipment-category">
           {t("form.fields.category", "Category")}
           {required && <span className="text-red-500 ml-1">*</span>}
         </label>

@@ -67,7 +67,7 @@ export function StatsCostAnalysis({
     costAnalysis.top_expensive_categories?.[0]?.value_source ?? null;
 
   return (
-    <div className="space-y-10 pt-10 border-t border-border">
+    <div className="space-y-6 md:space-y-10 pt-10 border-t border-border">
       <div className="px-1">
         <h2 className="text-2xl font-semibold text-on leading-none mb-2">
           {t("stats:costAnalysis.title")}
@@ -169,7 +169,7 @@ export function StatsCostAnalysis({
       {costAnalysis.top_expensive_categories &&
         costAnalysis.top_expensive_categories.length > 0 && (
           <div className="bg-surface-card rounded-xl p-6 shadow-sm border">
-            <h3 className="text-lg font-semibold text-on mb-2">
+            <h3 className="text-sm md:text-lg font-semibold text-on mb-2">
               {t("stats:costAnalysis.topCategories")}
             </h3>
             {rowsSource === "purchase_price" && (
@@ -223,7 +223,7 @@ export function StatsCostAnalysis({
       {costAnalysis.savings_opportunities &&
         costAnalysis.savings_opportunities.length > 0 && (
           <div className="bg-surface-card rounded-xl p-6 shadow-sm border">
-            <h3 className="text-lg font-semibold text-on mb-4 flex items-center gap-2">
+            <h3 className="text-sm md:text-lg font-semibold text-on mb-4 flex items-center gap-2">
               <PiggyBank size={20} />
               {t("stats:costAnalysis.savingsOpportunities")}
             </h3>
@@ -265,7 +265,7 @@ export function StatsCostAnalysis({
 
       {costAnalysis.monthly_trend && costAnalysis.monthly_trend.length > 0 && (
         <div className="bg-surface-card rounded-xl p-6 shadow-sm border">
-          <h3 className="text-lg font-semibold text-on mb-4 flex items-center gap-2">
+          <h3 className="text-sm md:text-lg font-semibold text-on mb-4 flex items-center gap-2">
             <TrendingUp size={20} />
             {t("stats:costAnalysis.monthlyTrend")}
           </h3>

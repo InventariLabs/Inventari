@@ -138,7 +138,7 @@ export default function InventoryPeriodPanel() {
     selectedYear === currentYear && month === currentMonth;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* The list of closures is shown to a reader, so an account that may not
           write at all is told it can view it; "use, not reconfigure" is for
           one that writes elsewhere in the module but may not close periods. */}

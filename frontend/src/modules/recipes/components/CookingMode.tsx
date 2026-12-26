@@ -651,7 +651,7 @@ export default function CookingMode({
           variant="ghost"
           onClick={goPrev}
           disabled={isFirst}
-          className="gap-1 h-control-lg px-5 text-base"
+          className="gap-1 h-control-lg px-5 text-sm md:text-base"
         >
           <ChevronLeft size={16} />
           {t("cooking_mode.prev")}
@@ -661,7 +661,7 @@ export default function CookingMode({
           <Button
             size="content"
             onClick={handleFinish}
-            className="gap-1.5 h-control-lg px-5 text-base"
+            className="gap-1.5 h-control-lg px-5 text-sm md:text-base"
           >
             <ChefHat size={16} />
             {t("cooking_mode.finish")}
@@ -671,7 +671,7 @@ export default function CookingMode({
             size="content"
             variant="ghost"
             onClick={goNext}
-            className="gap-1 h-control-lg px-5 text-base"
+            className="gap-1 h-control-lg px-5 text-sm md:text-base"
           >
             {t("cooking_mode.next")}
             <ChevronRight size={16} />

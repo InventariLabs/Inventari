@@ -76,7 +76,7 @@ export function VisionTab({
   };
 
   return (
-    <div className="space-y-6 py-2">
+    <div className="space-y-4 md:space-y-6 py-2">
       <input
         ref={fileInput}
         type="file"
@@ -89,7 +89,7 @@ export function VisionTab({
         onChange={onPhotoChosen}
       />
       {imagePreviews.length === 0 ? (
-        <div className="space-y-6">
+        <div className="space-y-4 md:space-y-6">
           {/* A camera, not a QR code: this feature photographs the product.
               The app has a separate barcode scanner in the bottom navigation,
               and the QR illustration pointed at that one. */}
@@ -140,7 +140,7 @@ export function VisionTab({
           </Button>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-4 md:space-y-6">
           <div className="grid grid-cols-3 gap-2">
             {imagePreviews.map((preview, idx) => (
               <div key={idx} className="relative">

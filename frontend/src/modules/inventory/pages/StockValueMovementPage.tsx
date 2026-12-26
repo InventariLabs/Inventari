@@ -125,7 +125,7 @@ export default function StockValueMovementPage() {
   if (!visibility) return <ValueHidden />;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <Card className="p-4">
         <div className="flex flex-wrap items-end gap-3">
           <DateInput

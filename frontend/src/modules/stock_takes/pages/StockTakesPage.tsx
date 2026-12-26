@@ -216,14 +216,14 @@ export default function StockTakesPage() {
           statusOf={statusOf}
         />
       ) : stockTakesData && stockTakesData.items.length > 0 ? (
-        <div className="grid grid-cols-1 gap-6">
+        <div className="grid grid-cols-1 gap-4 md:gap-6">
           {stockTakesData.items.map((stockTake) => (
             <Card
               key={stockTake.id}
               hoverable
-              className="group relative flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 gap-6 focus-within:border-primary-300"
+              className="group relative flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 gap-4 md:gap-6 focus-within:border-primary-300"
             >
-              <div className="flex-1 flex flex-col sm:flex-row sm:items-center gap-6">
+              <div className="flex-1 flex flex-col sm:flex-row sm:items-center gap-4 md:gap-6">
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-3 mb-1">
                     <Badge
@@ -244,7 +244,7 @@ export default function StockTakesPage() {
                       </Badge>
                     )}
                   </div>
-                  <h3 className="text-lg font-semibold text-on group-hover:text-primary-600 transition-colors leading-tight">
+                  <h3 className="text-sm md:text-lg font-semibold text-on group-hover:text-primary-600 transition-colors leading-tight md:leading-tight">
                     {/* The card promised a click with a hover lift and a
                         colour change on this title, and delivered one only
                         from the button at the far end. The title is the link
@@ -383,10 +383,10 @@ export default function StockTakesPage() {
       ) : (
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <ClipboardCheck size={48} className="text-on-muted/40 mb-4" />
-          <h3 className="text-lg font-semibold text-on mb-1">
+          <h3 className="text-sm md:text-lg font-semibold text-on mb-1">
             {t("empty.title")}
           </h3>
-          <p className="text-sm text-on-muted mb-6 max-w-md">
+          <p className="text-sm text-on-muted mb-4 md:mb-6 max-w-md">
             {statusFilter
               ? t("empty.noStatus", {
                   status: tDyn(`statuses.${statusFilter}`),

@@ -8,6 +8,7 @@ import type {
   LineItemsEditorFeatures,
   LineItemsEditorLabels,
 } from "./types";
+import { FIELD_LABEL_CLASS } from "@/module-sdk";
 
 interface LineItemValueFieldsProps {
   line: LineItem;
@@ -127,9 +128,7 @@ export function LineItemValueFieldsMobile({
             features.taxField && "max-sm:col-span-2",
           )}
         >
-          <span className="text-xs font-medium uppercase text-on-secondary tracking-wide block">
-            {labels.lineValue}
-          </span>
+          <span className={FIELD_LABEL_CLASS}>{labels.lineValue}</span>
           <div className="h-control md:h-10 flex items-center px-2 text-sm font-mono text-on">
             {lineValue}
           </div>

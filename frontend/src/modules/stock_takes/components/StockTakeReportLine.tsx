@@ -206,7 +206,7 @@ export function ReportLineRow({
       badges={
         <>
           <ReportLineBadges item={item} />
-          <span className="ml-auto text-base font-medium leading-snug tabular-nums text-on">
+          <span className="ml-auto text-sm md:text-base font-medium leading-snug md:leading-snug tabular-nums text-on">
             {amount(item.counted_quantity)}
           </span>
         </>

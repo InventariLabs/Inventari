@@ -74,7 +74,11 @@ export function ManualTab({
   )?.context_tag;
 
   return (
-    <form id="quick-add-form" onSubmit={handleSubmit} className="space-y-6">
+    <form
+      id="quick-add-form"
+      onSubmit={handleSubmit}
+      className="space-y-4 md:space-y-6"
+    >
       {/* Two fields can be filled in without anybody on this screen having
           filled them in. Unmarked, that is indistinguishable from a choice —
           which is how tins of peas ended up filed under cold cuts. Saying

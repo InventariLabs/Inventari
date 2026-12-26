@@ -19,7 +19,7 @@ export default function POSettingsPage() {
   // stayed left-aligned, leaving a lone card floating in an empty page. Fill
   // the width like the other module screens.
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <POApprovalSettings />
     </div>
   );

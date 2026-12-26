@@ -90,7 +90,7 @@ export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
       {/* Drag handle */}
       <div className="w-10 h-1 bg-surface-inset rounded-full mx-auto mt-3 sm:hidden" />
 
-      <div className="p-6 space-y-5 flex-1 overflow-y-auto">
+      <div className="p-6 space-y-3.5 md:space-y-5 flex-1 overflow-y-auto">
         {/* Header */}
         <div className="flex items-start justify-between">
           <div className="flex min-w-0 items-center gap-3">

@@ -20,6 +20,7 @@ import {
   usePricingCompute,
   useSetMargin,
 } from "@/modules/maker/hooks/usePricing";
+import { FIELD_LABEL_CLASS } from "@/module-sdk";
 
 interface PricingCalculatorProps {
   open: boolean;
@@ -220,14 +221,14 @@ export function PricingCalculator({
       aria-label={t("pricing.title")}
     >
       <div className="px-6 pt-6 pb-4 border-b border-border">
-        <div className="flex items-center gap-2 text-lg font-semibold text-on">
+        <div className="flex items-center gap-2 text-base md:text-lg font-semibold text-on">
           <Sparkles size={20} />
           {t("pricing.title")}
         </div>
         <p className="text-sm text-on-muted mt-1">{t("pricing.subtitle")}</p>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-6 space-y-5">
+      <div className="flex-1 overflow-y-auto p-6 space-y-3.5 md:space-y-5">
         {/* The form says what went in, but it cannot be estimated: price the
             formula only in plain words, never as if it were the batch. */}
         {pricesRecipe && (
@@ -259,7 +260,7 @@ export function PricingCalculator({
             <label
               id="maker-pricing-margin-label"
               htmlFor="maker-pricing-margin-slider"
-              className="block text-xs font-medium uppercase text-on-secondary tracking-wide"
+              className={FIELD_LABEL_CLASS}
             >
               {t("pricing.marginLabel")}
             </label>
@@ -428,7 +429,7 @@ export function PricingCalculator({
         )}
       </div>
 
-      <div className="px-6 py-4 border-t border-border flex items-center justify-between gap-3">
+      <div className="bar-controls px-6 py-4 border-t border-border flex items-center justify-between gap-3">
         <Button variant="ghost" onClick={onClose}>
           {t("pricing.close")}
         </Button>

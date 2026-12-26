@@ -56,7 +56,7 @@ export function ApprovalWorkflowSettings({
     approvalThreshold.trim() !== "" || approvalRequiredTypes.length > 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <TypedSlot
         name="document_approval_setup_notice"
         data={{ approvalRequested }}
@@ -128,7 +128,7 @@ export function ApprovalWorkflowSettings({
       </div>
 
       <div className="space-y-4">
-        <p className="text-xs font-medium uppercase text-on-secondary tracking-wide">
+        <p className="text-xs font-medium uppercase text-on-secondary tracking-wide max-md:normal-case max-md:tracking-normal">
           {t("profile.approvalRequiredForTypes")}
         </p>
         <div className="flex flex-wrap gap-2">

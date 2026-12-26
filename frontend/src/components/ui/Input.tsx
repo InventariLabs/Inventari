@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { isMarkedInvalid } from "./isMarkedInvalid";
-import { RequiredStar } from "./fieldLabel";
+import { FIELD_LABEL_CLASS, RequiredStar } from "./fieldLabel";
 import { LengthLimitNote } from "./LengthLimitNote";
 import { useLengthLimit } from "./useLengthLimit";
 
@@ -113,7 +113,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               // box sized by the wrapper's inherited line-height, which pushed
               // the field ~8px lower than the `block`-labelled controls beside
               // it (DateInput, Select) in the same grid row.
-              "block text-xs font-medium uppercase text-on-secondary tracking-wide",
+              FIELD_LABEL_CLASS,
               labelClassName,
             )}
           >
@@ -136,7 +136,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={error ? true : ariaInvalid}
             aria-describedby={describedByIds}
             className={cn(
-              // 44px touch target below `md:`, desktop density above it.
+              // The shared control height (UI_GUIDELINES §2.2).
               "flex h-control md:h-10 w-full rounded-lg border border-border bg-surface-card px-3 py-2 text-sm text-on placeholder:text-on-muted",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/20 focus-visible:border-primary-500",
               "transition-all duration-200",

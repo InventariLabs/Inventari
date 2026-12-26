@@ -98,7 +98,7 @@ export default function WebhooksPage() {
   if (isLoading) return <LoadingSpinner />;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Empty state */}
       {webhooks.length === 0 && (
         <Card className="p-12 text-center">
@@ -112,7 +112,7 @@ export default function WebhooksPage() {
               data-testid="webhooks-add-btn"
               // Outline: the header's button is the view's one filled action.
               variant="outline"
-              className="mt-5"
+              className="mt-3.5 md:mt-5"
               onClick={() => setModal({ type: "create" })}
               leftIcon={<Plus size={16} />}
             >
@@ -238,7 +238,7 @@ export default function WebhooksPage() {
         >
           <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
             <div>
-              <h2 className="text-base font-semibold text-on">
+              <h2 className="text-sm md:text-base font-semibold text-on">
                 {t("delivery.title")}
               </h2>
               <p className="text-sm text-on-secondary">{modal.webhook.name}</p>

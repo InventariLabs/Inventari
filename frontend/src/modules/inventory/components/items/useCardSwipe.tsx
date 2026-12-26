@@ -133,14 +133,14 @@ function SwipeUnderlay({
         className={`flex items-center gap-2 transition-opacity ${swipeX > 50 ? "opacity-100" : "opacity-0"}`}
       >
         <Minus size={24} className="text-accent-600" />
-        <span className="font-semibold text-accent-600">
+        <span className="text-sm font-semibold text-accent-600">
           {t("items:actions.consume")}
         </span>
       </div>
       <div
         className={`flex items-center gap-2 transition-opacity ${canExit && swipeX < -50 ? "opacity-100" : "opacity-0"}`}
       >
-        <span className="font-semibold text-red-600">
+        <span className="text-sm font-semibold text-red-600">
           {t("items:swipeExit.hint")}
         </span>
         <PackageMinus size={24} className="text-red-600" />

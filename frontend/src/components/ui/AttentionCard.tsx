@@ -348,7 +348,7 @@ function AttentionStrip({
       {busy && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="flex min-w-0 grow flex-wrap items-center gap-x-3 gap-y-2">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-on">
+            <h2 className="flex items-center gap-2 text-sm md:text-base font-semibold text-on">
               <AlertTriangle
                 size={18}
                 className="shrink-0 text-on-warning"

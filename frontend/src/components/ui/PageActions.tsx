@@ -128,6 +128,8 @@ function PhoneActions({ actions }: { actions: PageAction[] }) {
         <ActionMenu
           presentation="sheet"
           label={t("actions.more")}
+          // The target stays 44px; the row is as tall as the buttons beside it.
+          triggerClassName="max-md:-my-1"
           actions={inMenu.map((action) => ({
             id: action.id,
             label: action.label,

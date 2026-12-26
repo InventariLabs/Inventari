@@ -95,7 +95,7 @@ describe("what a colour swatch is called", () => {
     expect(swatch).toHaveClass("h-touch", "w-touch", "md:h-6", "md:w-6");
     expect(swatch.querySelector("span")).toHaveClass("h-6", "w-6");
     expect(screen.getByRole("radio", { name: "Auto" })).toHaveClass(
-      "h-touch",
+      "h-control-sm",
       "md:h-6",
     );
   });

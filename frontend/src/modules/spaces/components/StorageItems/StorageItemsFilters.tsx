@@ -28,7 +28,7 @@ export function StorageItemsFilters({
     <ScrollRow
       role="group"
       aria-label={t("items:filterByCategory")}
-      containerClassName="mb-6"
+      containerClassName="mb-4 md:mb-6"
       className="flex gap-2 md:flex-wrap"
     >
       {/* `shrink-0 whitespace-nowrap` is what makes the row scroll instead of

@@ -77,7 +77,9 @@ export function RentalHistorySection({
   return (
     <section aria-label={sectionLabel} className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <Heading className="text-base font-semibold text-on">{heading}</Heading>
+        <Heading className="text-sm md:text-base font-semibold text-on">
+          {heading}
+        </Heading>
         {rows > 0 && (
           <Link
             to={viewAllTo}

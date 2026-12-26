@@ -429,7 +429,7 @@ export default function AppStore() {
   // along with the grid it counts.
   if (isError) {
     return (
-      <PageContainer wide className="space-y-6">
+      <PageContainer wide className="space-y-4 md:space-y-6">
         <PageHeader title={t("appStore.title")} backTo="/" />
         <QueryFailure error={error} onRetry={() => refetch()} />
       </PageContainer>
@@ -437,7 +437,7 @@ export default function AppStore() {
   }
 
   return (
-    <PageContainer wide className="space-y-6">
+    <PageContainer wide className="space-y-4 md:space-y-6">
       {/* The shared header, not a hand-rolled one: the back arrow it draws
           pops history first and falls back to `backTo`, and it is hidden on a
           phone where the shell bar already carries one. */}
@@ -451,7 +451,7 @@ export default function AppStore() {
         backTo="/"
       />
 
-      <div className="flex flex-col lg:flex-row gap-6">
+      <div className="flex flex-col lg:flex-row gap-4 md:gap-6">
         {!isPhone && (
           <aside className="lg:w-48 shrink-0">
             <ModuleStoreFilters

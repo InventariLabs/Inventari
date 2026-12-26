@@ -27,7 +27,7 @@ export default function RentalsSettingsPage() {
   }, [setHeader, t]);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3.5 md:gap-5">
       <ReadOnlyNotice module="rentals" />
       {choicesFailed ? <ChoicesFailed choices={[models, categories]} /> : null}
       <BufferRulesSection

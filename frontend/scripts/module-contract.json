@@ -954,6 +954,15 @@
                       "optional": false,
                       "type": "string"
                     },
+                    "permission": {
+                      "optional": true,
+                      "type": {
+                        "union": [
+                          "string",
+                          "undefined"
+                        ]
+                      }
+                    },
                     "requiresModules": {
                       "optional": true,
                       "type": {
@@ -999,6 +1008,15 @@
                       "type": {
                         "union": [
                           "string",
+                          "undefined"
+                        ]
+                      }
+                    },
+                    "subtitleOnPhone": {
+                      "optional": true,
+                      "type": {
+                        "union": [
+                          "boolean",
                           "undefined"
                         ]
                       }
@@ -1065,6 +1083,12 @@
           }
         }
       },
+      "readPermission": {
+        "optional": true,
+        "type": {
+          "array": "string"
+        }
+      },
       "routes": {
         "optional": false,
         "type": {
@@ -1106,6 +1130,17 @@
               "path": {
                 "optional": false,
                 "type": "string"
+              },
+              "readPermission": {
+                "optional": true,
+                "type": {
+                  "union": [
+                    "undefined",
+                    {
+                      "array": "string"
+                    }
+                  ]
+                }
               },
               "requiresModules": {
                 "optional": true,
@@ -1216,6 +1251,15 @@
                   ]
                 }
               },
+              "permissionLabel": {
+                "optional": true,
+                "type": {
+                  "union": [
+                    "string",
+                    "undefined"
+                  ]
+                }
+              },
               "title": {
                 "optional": false,
                 "type": "string"
@@ -1317,6 +1361,9 @@
                     },
                     {
                       "literal": "maker_recipe_extra"
+                    },
+                    {
+                      "literal": "organization_people"
                     },
                     {
                       "literal": "partner_goods_extra"
@@ -1817,6 +1864,9 @@
             },
             {
               "literal": "maker_recipe_extra"
+            },
+            {
+              "literal": "organization_people"
             },
             {
               "literal": "partner_goods_extra"
@@ -3505,6 +3555,13 @@
             }
           }
         }
+      },
+      "organization_people": {
+        "args": [
+          "string",
+          "never"
+        ],
+        "ext": "Record"
       },
       "partner_goods_extra": {
         "obj": {

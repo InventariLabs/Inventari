@@ -113,7 +113,7 @@ export default function InventoryDashboard() {
       : undefined;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="items" />
       <AttentionCard
         variant="strip"
@@ -191,7 +191,12 @@ export default function InventoryDashboard() {
         onRetry={() => void refetchTree()}
       />
 
-      <div className={cn("grid gap-6", hasAside && "lg:grid-cols-[7fr_5fr]")}>
+      <div
+        className={cn(
+          "grid gap-4 md:gap-6",
+          hasAside && "lg:grid-cols-[7fr_5fr]",
+        )}
+      >
         <DashboardRecentMoves />
         <TypedSlot
           name="dashboard_activity_aside"

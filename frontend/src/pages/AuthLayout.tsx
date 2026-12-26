@@ -71,7 +71,7 @@ export function AuthLayout({
           <p
             role="heading"
             aria-level={1}
-            className="text-5xl font-semibold text-white mb-6 tracking-tight"
+            className="text-5xl font-semibold text-white mb-4 md:mb-6 tracking-tight"
           >
             Inventari
           </p>

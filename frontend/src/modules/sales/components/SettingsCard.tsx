@@ -67,7 +67,9 @@ export function SettingsCard() {
   return (
     <Card className="flex flex-wrap items-end gap-3 p-4">
       <div className="min-w-0 flex-[1_1_260px]">
-        <h2 className="m-0 text-base font-semibold">{t("settings.title")}</h2>
+        <h2 className="m-0 text-sm md:text-base font-semibold">
+          {t("settings.title")}
+        </h2>
         <p className="m-0 mt-1 text-sm text-on-muted">{t("settings.hint")}</p>
       </div>
       <ShipsFromField />

@@ -208,7 +208,7 @@ export function StorageDetailPane({
       : [];
 
   return (
-    <div className="min-w-0 space-y-5">
+    <div className="min-w-0 space-y-3.5 md:space-y-5">
       <StoragePath path={path} onSelect={onSelect} onAll={() => onSelect("")} />
 
       <div className="flex items-start justify-between gap-3 md:flex-wrap">
@@ -252,7 +252,7 @@ export function StorageDetailPane({
               </div>
             ) : (
               <>
-                <h2 className="min-w-0 break-words text-xl font-semibold text-on">
+                <h2 className="min-w-0 break-words text-lg md:text-xl font-semibold text-on">
                   {storage.name}
                 </h2>
                 {canWriteStorage && (

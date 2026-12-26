@@ -65,17 +65,17 @@ class ErrorBoundary extends Component<Props, State> {
           data-testid="app-error"
           className="flex flex-col items-center justify-center min-h-[400px] p-8 text-center bg-surface-card rounded-xl shadow-sm border border-border"
         >
-          <div className="w-16 h-16 bg-red-100 text-on-danger dark:bg-red-900/30 dark:text-red-300 rounded-full flex items-center justify-center mb-6">
+          <div className="w-16 h-16 bg-red-100 text-on-danger dark:bg-red-900/30 dark:text-red-300 rounded-full flex items-center justify-center mb-4 md:mb-6">
             <AlertCircle className="w-10 h-10" />
           </div>
-          <h1 className="text-2xl font-semibold text-on dark:text-white mb-2">
+          <h1 className="text-lg md:text-2xl font-semibold text-on dark:text-white mb-2">
             {i18next.t(
               stale
                 ? "common:errors.newVersionTitle"
                 : "common:errors.somethingWentWrong",
             )}
           </h1>
-          <p className="text-on-secondary dark:text-on-muted mb-8 max-w-md">
+          <p className="text-on-secondary dark:text-on-muted mb-5 md:mb-8 max-w-md">
             {i18next.t(
               stale
                 ? "common:errors.newVersionBody"

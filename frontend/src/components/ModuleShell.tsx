@@ -238,7 +238,7 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
         // No horizontal padding below `md`: AppShell already pads the page, and
         // the second layer cost 24px of a 390px phone screen before the first
         // character of content. Desktop keeps the wider gutter.
-        className="md:px-4 lg:px-6 pt-4 md:pt-6 pb-2 max-w-[1920px] mx-auto w-full"
+        className="md:px-4 lg:px-6 pt-1 md:pt-6 pb-2 max-w-[1920px] mx-auto w-full"
       />
 
       <div

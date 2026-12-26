@@ -18,7 +18,7 @@ import {
 } from "date-fns";
 import { cn } from "@/lib/utils";
 import { DateInputNav } from "./DateInputNav";
-import { RequiredStar } from "./fieldLabel";
+import { FIELD_LABEL_CLASS, RequiredStar } from "./fieldLabel";
 import { Button } from "@/components/ui/Button";
 import {
   Sheet,
@@ -428,16 +428,19 @@ export function DateInput({
       aria-describedby={error ? errorId : undefined}
       onClick={() => setOpen((o) => !o)}
       className={cn(
-        // One control scale (UI_GUIDELINES §2.10) — this trigger was 44px tall
-        // with a 12px radius next to 40px/8px selects in the same dialog.
-        "flex items-center w-full h-control md:h-10 px-3 rounded-lg border bg-surface-card text-sm text-left",
+        // The shared control height and radius (UI_GUIDELINES §2.10): this
+        // trigger stands beside selects in the same dialog.
+        "hit-y flex items-center w-full h-control md:h-10 px-3 rounded-lg border bg-surface-card text-sm text-left",
         "focus:outline-none focus-visible:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-400/20 transition-all",
         error ? "border-red-500" : "border-border",
         disabled && "opacity-50 cursor-not-allowed",
         className,
       )}
     >
-      <Calendar size={15} className="text-on-muted shrink-0 mr-2.5" />
+      <Calendar
+        size={15}
+        className="text-on-muted shrink-0 mr-2.5 max-md:size-4"
+      />
       <span
         className={cn(
           "flex-1 min-w-0 truncate font-medium",
@@ -455,10 +458,7 @@ export function DateInput({
   const field = (control: React.ReactNode) => (
     <div className={cn("w-full space-y-1.5", wrapperClassName)}>
       {label && (
-        <label
-          htmlFor={triggerId}
-          className="text-xs font-medium uppercase text-on-secondary tracking-wide block"
-        >
+        <label htmlFor={triggerId} className={FIELD_LABEL_CLASS}>
           {label}
           {required && <RequiredStar />}
         </label>

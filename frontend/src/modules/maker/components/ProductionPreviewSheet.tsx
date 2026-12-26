@@ -67,7 +67,7 @@ export function ProductionPreviewSheet({
       aria-label={t("preview.title")}
     >
       <div className="px-6 pt-6 pb-4 border-b border-border">
-        <div className="flex items-center gap-2 text-lg font-semibold text-on">
+        <div className="flex items-center gap-2 text-base md:text-lg font-semibold text-on">
           <Coins size={20} />
           {t("preview.title")}
         </div>
@@ -239,7 +239,7 @@ export function ProductionPreviewSheet({
         )}
       </div>
 
-      <div className="px-6 py-4 border-t border-border flex items-center justify-end">
+      <div className="bar-controls px-6 py-4 border-t border-border flex items-center justify-end">
         <Button variant="ghost" onClick={onClose}>
           {t("common:actions.close")}
         </Button>

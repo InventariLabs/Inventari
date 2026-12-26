@@ -139,7 +139,7 @@ export default function DocumentScanPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Empty state — only while camera is off and we have no lookup error */}
       {!isCameraActive && !scannerError && (
         <div

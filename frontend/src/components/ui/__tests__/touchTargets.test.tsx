@@ -52,10 +52,8 @@ describe("controls that appear only when filtering", () => {
 });
 
 /**
- * One rule for the controls a 390px phone puts under a thumb — a control
- * is at least 44px in its shorter dimension, the
- * floor `Button size="icon"` already gives (`h-touch md:h-10`), and the height
- * a link in a row is given by padding. jsdom lays nothing out, so the class
+ * An icon button with no frame keeps a 44px square around its glyph on a
+ * phone, and a link in a row is given that height by padding. jsdom lays nothing out, so the class
  * is what is asserted here; the real sizes were measured with
  * `getBoundingClientRect` on 390x844 and 320x568 screens.
  */

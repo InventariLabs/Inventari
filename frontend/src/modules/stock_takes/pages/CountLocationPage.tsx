@@ -268,7 +268,7 @@ export default function CountLocationPage() {
     );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="stock_takes" />
       {canWrite ? (
         <Card className="space-y-3 p-4">

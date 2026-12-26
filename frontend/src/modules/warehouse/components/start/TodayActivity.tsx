@@ -45,7 +45,7 @@ export function TodayActivity({
   return (
     <Card className={cn("min-w-0 overflow-hidden p-0", className)}>
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
-        <h2 className="text-base font-semibold text-on">
+        <h2 className="text-sm md:text-base font-semibold text-on">
           {t("start.feed.title")}
         </h2>
         <span className="flex-1" />

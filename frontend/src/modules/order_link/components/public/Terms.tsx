@@ -38,7 +38,9 @@ export function Terms({
 
   return (
     <Card className="flex flex-col gap-3 p-4">
-      <h2 className="m-0 text-base font-semibold">{t("public.termsTitle")}</h2>
+      <h2 className="m-0 text-sm md:text-base font-semibold">
+        {t("public.termsTitle")}
+      </h2>
       <NativeSelect
         label={t("public.wantedDay")}
         required

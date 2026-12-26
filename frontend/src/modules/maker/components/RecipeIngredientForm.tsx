@@ -9,7 +9,11 @@ import { unitLabel } from "@/lib/i18nHelpers";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { cn } from "@/lib/utils";
-import { FIELD_LABEL_CLASS, useFormGuard } from "@/module-sdk";
+import {
+  FIELD_LABEL_CLASS,
+  useFormGuard,
+  PHONE_FORM_SECTION_TITLE,
+} from "@/module-sdk";
 import { UomSelect } from "@/modules/shared/components/UomSelect";
 import { ProductSearchInput } from "@/modules/maker/components/ProductSearchInput";
 import {
@@ -228,7 +232,12 @@ export function RecipeIngredientForm({
       className={cn("border-t border-border pt-3 space-y-3", className)}
       data-holds-input={!untouched || undefined}
     >
-      <h4 className="text-xs uppercase tracking-widest text-on-muted font-medium">
+      <h4
+        className={cn(
+          "text-xs uppercase tracking-widest text-on-muted font-medium",
+          PHONE_FORM_SECTION_TITLE,
+        )}
+      >
         {start.title}
       </h4>
       <div className={cn("grid grid-cols-1 gap-x-2 gap-y-1.5", layout.grid)}>

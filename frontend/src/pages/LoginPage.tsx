@@ -154,7 +154,7 @@ export default function LoginPage() {
         {signOutReason === "passwordChanged" && (
           <div
             role="status"
-            className="mb-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-on-info"
+            className="mb-4 md:mb-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-on-info"
           >
             <KeyRound
               size={16}
@@ -168,7 +168,7 @@ export default function LoginPage() {
         {signOutReason === "sessionEnded" && (
           <div
             role="status"
-            className="mb-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-on-info"
+            className="mb-4 md:mb-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-on-info"
           >
             <LogOut size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
             <p>{t("common:errors.sessionEndedRead")}</p>
@@ -177,7 +177,7 @@ export default function LoginPage() {
         {awaitingStatus && <LoadingSpinner />}
         {showAccountForm && (
           <div id={ACCOUNT_FORM_ID}>
-            <div className="mb-8 text-center sm:text-left">
+            <div className="mb-5 md:mb-8 text-center sm:text-left">
               <h2 className="text-xl font-semibold text-on mb-3 leading-none">
                 {t("login.title", { defaultValue: "Welcome back" })}
               </h2>
@@ -210,7 +210,7 @@ export default function LoginPage() {
               )}
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-3.5 md:space-y-5">
               <Input
                 id="email"
                 label={t("login.emailLabel", { defaultValue: "Email" })}
@@ -253,7 +253,7 @@ export default function LoginPage() {
                   type="submit"
                   disabled={isLoading}
                   isLoading={isLoading}
-                  className="w-full h-control-lg text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
+                  className="w-full h-control-lg text-sm md:text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
                 >
                   {t("login.submitButton", { defaultValue: "Log in" })}
                 </Button>
@@ -263,7 +263,7 @@ export default function LoginPage() {
         )}
 
         {demoInboxUrl && (
-          <div className="mt-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-xs text-on-info">
+          <div className="mt-4 md:mt-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-xs text-on-info">
             <Inbox size={16} className="mt-px shrink-0" aria-hidden="true" />
             <p>
               {t("login.demoInboxNotice")}{" "}

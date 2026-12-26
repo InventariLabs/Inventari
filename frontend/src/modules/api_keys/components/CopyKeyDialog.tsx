@@ -102,7 +102,7 @@ export default function CopyKeyDialog({ apiKey, onClose }: CopyKeyDialogProps) {
         <Button
           data-testid="api-key-dialog-close"
           variant="primary"
-          className="w-full"
+          className="bar-controls w-full"
           onClick={onClose}
         >
           {t("copyDialog.done")}

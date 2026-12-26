@@ -5,6 +5,8 @@ import type { ItemFormData } from "@/modules/inventory/hooks/useItemForm";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { RemovalStrategyChoice } from "../RemovalStrategyChoice";
 import { removalStrategyLabel } from "@/modules/inventory/lib/removalStrategy";
+import { PHONE_FORM_SECTION_TITLE } from "@/components/ui/fieldLabel";
+import { cn } from "@/lib/utils";
 
 interface StockThresholdSectionProps {
   formData: ItemFormData;
@@ -25,7 +27,12 @@ export function StockThresholdSection({
     <div className="space-y-3">
       <div className="flex items-center gap-2 border-b pb-2">
         <AlertCircle size={14} className="text-on-muted" />
-        <h3 className="text-[10px] font-medium uppercase tracking-wider text-on-secondary">
+        <h3
+          className={cn(
+            "text-[10px] font-medium uppercase tracking-wider text-on-secondary",
+            PHONE_FORM_SECTION_TITLE,
+          )}
+        >
           {t("stockManagement")}
         </h3>
       </div>

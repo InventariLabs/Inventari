@@ -33,11 +33,11 @@ function row(overrides: Partial<StockTakeItem>): StockTakeItem {
  * structural guard for CI (vitest runs on every build, the e2e
  * suite measures the real 390 px geometry). The fix moves the counting
  * controls into their own full-width row below the xs breakpoint (475 px)
- * and gives every control a 44 px touch target — these classes are what
+ * and gives every control the shared height — these classes are what
  * make the measured layout (save button at x=343 on a 384 px card) hold.
  */
 describe("StockTakeItemCard — 390px structural guard", () => {
-  it("wraps controls into a full-width row below xs with 44px targets", () => {
+  it("wraps controls into a full-width row below xs with controls of the shared height", () => {
     const { container } = render(
       <StockTakeItemCard
         itemId="1"

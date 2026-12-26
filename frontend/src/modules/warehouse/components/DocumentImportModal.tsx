@@ -483,7 +483,9 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
       aria-label={t("import.title")}
     >
       <div className="flex items-center justify-between p-4 border-b border-border">
-        <h2 className="text-lg font-semibold">{t("import.title")}</h2>
+        <h2 className="text-base md:text-lg font-semibold">
+          {t("import.title")}
+        </h2>
         <Button
           variant="ghost"
           size="icon"
@@ -570,7 +572,7 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-2 p-4 border-t border-border">
+      <div className="bar-controls flex items-center justify-end gap-2 p-4 border-t border-border">
         <Button variant="outline" onClick={onClose}>
           {importResult ? t("import.close") : t("common:form.cancel")}
         </Button>

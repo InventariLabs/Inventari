@@ -131,12 +131,12 @@ export default function ResetPasswordPage() {
             <div className="w-12 h-12 rounded-full bg-accent-100 text-accent-600 flex items-center justify-center mx-auto mb-4">
               <CheckCircle2 size={20} />
             </div>
-            <h2 className="text-lg font-semibold text-on mb-2">
+            <h2 className="text-base md:text-lg font-semibold text-on mb-2">
               {t("reset.successTitle", {
                 defaultValue: "Password updated",
               })}
             </h2>
-            <p className="text-sm text-on-muted leading-relaxed mb-6">
+            <p className="text-sm text-on-muted leading-relaxed mb-4 md:mb-6">
               {t("reset.successBody", {
                 defaultValue: "You can now log in with your new password.",
               })}
@@ -145,7 +145,7 @@ export default function ResetPasswordPage() {
               size="content"
               type="button"
               onClick={() => navigate("/login", { replace: true })}
-              className="w-full h-control-lg text-base font-semibold tracking-tight"
+              className="w-full h-control-lg text-sm md:text-base font-semibold tracking-tight"
             >
               {t("reset.goToLogin", { defaultValue: "Go to login" })}
             </Button>
@@ -167,7 +167,7 @@ export default function ResetPasswordPage() {
           </p>
         ) : linkInvalid ? (
           <div className="py-4" data-testid="reset-invalid-link">
-            <h2 className="text-lg font-semibold text-on mb-2">
+            <h2 className="text-base md:text-lg font-semibold text-on mb-2">
               {t("reset.invalidToken", {
                 defaultValue: "Invalid or expired reset link.",
               })}
@@ -196,8 +196,8 @@ export default function ResetPasswordPage() {
           </div>
         ) : (
           <>
-            <div className="mb-6">
-              <h2 className="text-lg font-semibold text-on mb-2 leading-none">
+            <div className="mb-4 md:mb-6">
+              <h2 className="text-base md:text-lg font-semibold text-on mb-2 leading-none md:leading-none">
                 {t("reset.title", { defaultValue: "Reset your password" })}
               </h2>
               <p className="text-sm text-on-muted leading-relaxed">
@@ -221,7 +221,7 @@ export default function ResetPasswordPage() {
                     })}
               </p>
             )}
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-3.5 md:space-y-5">
               <Input
                 id="new-password"
                 label={t("reset.newPasswordLabel", {
@@ -260,7 +260,7 @@ export default function ResetPasswordPage() {
                   type="submit"
                   disabled={isLoading}
                   isLoading={isLoading}
-                  className="w-full h-control-lg text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
+                  className="w-full h-control-lg text-sm md:text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
                 >
                   {t("reset.setPasswordButton")}
                 </Button>

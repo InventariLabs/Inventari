@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import type { ProductOption } from "@/modules/maker/api/products";
 import { readableSku } from "@/lib/readableSku";
+import { FIELD_LABEL_CLASS } from "@/module-sdk";
 
 interface SelectedProductCardProps {
   product: ProductOption;
@@ -21,7 +22,7 @@ export function SelectedProductCard({
 
   return (
     <div className="space-y-2">
-      <p className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
+      <p className={FIELD_LABEL_CLASS}>
         {t("create.productLabel", { defaultValue: "Output product" })}
       </p>
       <Card className="p-3 flex items-center justify-between bg-accent-50 border-accent-100">

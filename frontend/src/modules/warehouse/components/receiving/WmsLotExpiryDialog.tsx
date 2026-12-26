@@ -128,7 +128,7 @@ export default function WmsLotExpiryDialog({
           />
         </div>
 
-        <SheetActions className="mt-5">
+        <SheetActions className="mt-3.5 md:mt-5">
           <Button variant="ghost" onClick={onCancel} disabled={isLoading}>
             {t("common:form.cancel")}
           </Button>

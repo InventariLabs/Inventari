@@ -11,11 +11,9 @@ import { Settings2, Plus, Camera, CameraOff, Loader2 } from "lucide-react";
 import type { CategoryDTO } from "@/types";
 import type { EquipmentFormData } from "../pages/AddEquipmentPage";
 import { staysOnCategory } from "../hooks/useEquipmentForm";
+import { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
 
 const noop = () => {};
-
-const fieldLabel =
-  "block text-xs font-medium uppercase tracking-wide text-on-secondary";
 
 interface BasicInfoSectionProps {
   form: EquipmentFormData;
@@ -104,7 +102,7 @@ export function BasicInfoSection({
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <label className={fieldLabel} htmlFor="equipment-location">
+            <label className={FIELD_LABEL_CLASS} htmlFor="equipment-location">
               {t("form.fields.location", "Location")}
               <span className="text-red-600 dark:text-red-400 ml-1">*</span>
             </label>
@@ -152,7 +150,7 @@ export function BasicInfoSection({
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <label className={fieldLabel} htmlFor="equipment-barcode">
+            <label className={FIELD_LABEL_CLASS} htmlFor="equipment-barcode">
               {t("form.fields.barcode", "Barcode / EAN")}
             </label>
             {onToggleScan && (
@@ -198,7 +196,7 @@ export function BasicInfoSection({
 
         {showLabelCode ? (
           <div className="space-y-1.5">
-            <label className={fieldLabel} htmlFor="equipment-label-code">
+            <label className={FIELD_LABEL_CLASS} htmlFor="equipment-label-code">
               {t("form.fields.labelCode", "Label / QR Code")}
             </label>
             <LabelPickerInput

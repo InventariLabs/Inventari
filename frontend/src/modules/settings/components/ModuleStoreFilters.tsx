@@ -52,7 +52,7 @@ export function ModuleStoreFilters<T extends string>({
               aria-pressed={value === filter.id}
               onClick={() => onChange(filter.id)}
               className={cn(
-                "rounded-lg px-3 py-1.5 text-sm font-medium touch:min-h-11",
+                "hit-y min-h-control-sm rounded-lg px-3 py-1.5 text-xs font-medium md:min-h-0 md:text-sm",
                 value === filter.id ? CHOSEN : UNCHOSEN,
               )}
             >
@@ -74,7 +74,7 @@ export function ModuleStoreFilters<T extends string>({
                   aria-pressed={value === filter.id}
                   onClick={() => onChange(filter.id)}
                   className={cn(
-                    "w-full justify-start rounded-lg px-3 py-2 text-sm font-medium touch:min-h-touch",
+                    "w-full justify-start rounded-lg px-3 py-2 text-sm font-medium max-md:min-h-control-lg md:touch:min-h-touch",
                     value === filter.id ? CHOSEN : UNCHOSEN,
                   )}
                 >

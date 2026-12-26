@@ -184,7 +184,9 @@ function HeldCard({
     <Card className="min-w-0 p-0">
       <div className="flex flex-wrap items-start justify-between gap-2 px-4 pt-4">
         <div className="flex flex-col gap-0.5">
-          <h2 className="m-0 text-base font-semibold">{t("held.title")}</h2>
+          <h2 className="m-0 text-sm md:text-base font-semibold">
+            {t("held.title")}
+          </h2>
           <p className="m-0 text-xs text-on-muted">
             {place?.name}
             {data.last_settled_on

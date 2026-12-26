@@ -179,7 +179,7 @@ export default function KitsPage() {
                 <Card key={kit.id} className="flex flex-col gap-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h2 className="break-words text-base font-semibold">
+                      <h2 className="break-words text-sm md:text-base font-semibold">
                         {kit.name}
                       </h2>
                       <span className="font-mono text-xs text-on-muted">
@@ -427,7 +427,7 @@ function KitSheet({
             />
             {kitId && kit.data ? (
               <div className="flex flex-col gap-0.5">
-                <span className="text-xs font-medium uppercase tracking-wide text-on-muted">
+                <span className="text-xs font-medium uppercase max-md:normal-case max-md:tracking-normal tracking-wide text-on-muted">
                   {t("kits.code")}
                 </span>
                 <span className="font-mono text-sm">{kit.data.code}</span>

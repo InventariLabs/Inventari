@@ -57,7 +57,7 @@ export function ImportUploadStep({
   );
 
   return (
-    <div className="space-y-8 py-10">
+    <div className="space-y-5 md:space-y-8 py-10">
       {/* One source fills the row; a second one shares it. */}
       <div
         className={cn(

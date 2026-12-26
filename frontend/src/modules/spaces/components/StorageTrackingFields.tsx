@@ -93,8 +93,8 @@ export function StorageTrackingFields({
             }
             className={cn(
               // `size="content"` leaves the height to the content, which for a
-              // single line of text is 21px — below the 44px touch floor and
-              // half the height of the controls this list sits between. The
+              // single line of text is 21px — well under the
+              // height of the controls this list sits between. The
               // padding and the floor therefore belong to the row, not to one
               // variant of it. `text-left` is here rather than on the label
               // span because `<button>` defaults to `text-align: center`, and

@@ -49,9 +49,9 @@ export function ManualCodeEntry({
   };
 
   return (
-    <div className={inSheet ? "w-full" : "mt-8 w-full max-w-sm"}>
+    <div className={inSheet ? "w-full" : "mt-5 md:mt-8 w-full max-w-sm"}>
       {!inSheet && (
-        <div className="flex items-center gap-2 mb-3 text-on-muted text-xs font-medium uppercase tracking-widest justify-center">
+        <div className="flex items-center gap-2 mb-3 text-on-muted text-xs font-medium uppercase tracking-widest justify-center max-md:normal-case max-md:tracking-normal">
           <Keyboard size={14} />
           {tScan("manualInputLabel")}
         </div>

@@ -15,7 +15,7 @@ export function NoLocationsNotice({ hidden }: { hidden: boolean }) {
         <MapPin size={32} className="text-on-warning" />
       </div>
       <div>
-        <p className="font-semibold text-on text-lg">
+        <p className="font-semibold text-on text-base md:text-lg">
           {hidden ? t("locations:hidden.title") : t("quickAdd.noLocations")}
         </p>
         <p className="text-on-secondary text-sm mt-1">

@@ -11,6 +11,7 @@ import {
   unitLabel,
   useHasPermission,
   useOrganizationCurrency,
+  FIELD_LABEL_CLASS,
 } from "@/module-sdk";
 
 import { useProductSearch } from "../hooks/useSales";
@@ -234,7 +235,7 @@ export function OrderLinesEditor({
                   priceInCurrency(line.product, currency) &&
                   line.product.price !== null ? (
                   <div className="space-y-1.5">
-                    <span className="block text-xs font-medium uppercase tracking-wide text-on-secondary">
+                    <span className={FIELD_LABEL_CLASS}>
                       {t("lines.netPrice")}
                     </span>
                     <span className="flex h-control items-center text-sm tabular-nums text-on md:h-10">

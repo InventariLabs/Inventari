@@ -39,7 +39,7 @@ export function RecordFrame({
       {(title || aside) && (
         <div className="flex min-h-control-lg flex-wrap items-center justify-between gap-x-3 border-b border-border px-4 py-1">
           {title && (
-            <h2 className="min-w-0 text-base font-semibold text-on [overflow-wrap:anywhere]">
+            <h2 className="min-w-0 text-sm font-semibold text-on md:text-base [overflow-wrap:anywhere]">
               {title}
             </h2>
           )}

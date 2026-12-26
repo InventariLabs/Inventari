@@ -376,7 +376,9 @@ function RecipeGridEmpty({
   return (
     <div className="text-center py-16">
       <ChefHat size={48} className="text-on-muted mx-auto mb-3" />
-      <p className="text-base font-medium text-on-secondary">{t(copy.title)}</p>
+      <p className="text-sm md:text-base font-medium text-on-secondary">
+        {t(copy.title)}
+      </p>
       <p className="text-sm text-on-muted mt-1">{t(description)}</p>
       {availableUnlinked && onGoToAllRecipes && (
         <Button

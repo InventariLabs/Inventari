@@ -238,6 +238,29 @@
   .field-row:has([data-field-note], [role="alert"]) {
     align-items: start;
   }
+
+  /* The bar at the foot of a sheet, a dialog or a screen: what stands in it is
+     40px high on a phone, one step above a field. */
+  @media (max-width: 767.98px) {
+    .bar-controls {
+      --control: var(--control-lg);
+    }
+  }
+
+  /* A finger's room around a control drawn smaller than 44px: 4px above and
+     below it, which nobody sees. Two controls 8px apart each take half of the
+     gap, so their targets meet and never overlap; a pair that stands closer
+     drops it with `max-md:after:hidden`. */
+  @media (max-width: 767.98px) {
+    .hit-y {
+      position: relative;
+    }
+    .hit-y::after {
+      content: "";
+      position: absolute;
+      inset: -4px 0;
+    }
+  }
 }
 
 @layer utilities {
@@ -492,6 +515,16 @@
   --z-notification: 1000;
 }
 
+/* The phone's scale; every named height on a phone follows from here. */
+@media (max-width: 767.98px) {
+  :root {
+    --control: 2.25rem;
+    --control-sm: 2rem;
+    --control-lg: 2.5rem;
+    --record-row: 3rem;
+  }
+}
+
 /* The bar is fixed and the module tabs stick under it, so a field the browser
    scrolls into view (a focus with the keyboard open, in a low window) would
    land beneath them. On a phone the module navigation is fixed to the bottom
@@ -635,18 +668,12 @@ textarea,
 
 /* An iPhone or iPad zooms the page when a field under 16px takes the focus,
    and does not zoom back. Every field gets the size here, whatever `text-*`
-   class it or its caller carries, and so does the button of a list or a date,
-   which stands between fields. The second query is a touch screen wider than
+   class it or its caller carries. The second query is a touch screen wider than
    `md`: a tablet, or a phone held sideways. A field drawn larger on purpose
    keeps its size. */
 @media (max-width: 767.98px), (pointer: coarse) {
   :root
-    :is(input, textarea, select, button[role="combobox"]):not(
-      .text-lg,
-      .text-xl,
-      .text-2xl,
-      .text-3xl
-    ) {
+    :is(input, textarea, select):not(.text-lg, .text-xl, .text-2xl, .text-3xl) {
     font-size: 1rem;
     line-height: 1.5;
   }
@@ -665,6 +692,23 @@ textarea,
 
   :root :is(input, textarea).text-xs::placeholder {
     font-size: 0.75rem;
+  }
+}
+
+/* The browser sets the hint on the baseline of the 16px text it stands for,
+   which puts its smaller letters below the middle of the field. */
+@media (max-width: 767.98px) {
+  :root input:not(.text-lg, .text-xl, .text-2xl, .text-3xl)::placeholder {
+    transform: translateY(-1px);
+  }
+}
+
+/* The button of a list or a date never zooms. On a touch screen wide enough
+   for fields side by side it takes the size of the fields it stands between. */
+@media (min-width: 768px) and (pointer: coarse) {
+  :root button[role="combobox"]:not(.text-lg, .text-xl, .text-2xl, .text-3xl) {
+    font-size: 1rem;
+    line-height: 1.5;
   }
 }
 

@@ -288,7 +288,7 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
           onNoteChange={setGeneralNotes}
           showErrors={triedToSubmit}
         />
-        <div className="flex items-center justify-end gap-2">
+        <div className="bar-controls flex items-center justify-end gap-2">
           <Button variant="ghost" onClick={discard.requestClose}>
             {t("common:form.cancel")}
           </Button>

@@ -146,7 +146,7 @@ const DialogFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+      "bar-controls flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
       className,
     )}
     {...props}
@@ -160,7 +160,10 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("pr-8 text-lg font-semibold leading-snug", className)}
+    className={cn(
+      "pr-8 text-lg font-semibold max-md:text-base leading-snug",
+      className,
+    )}
     {...props}
   />
 ));

@@ -303,7 +303,6 @@ describe("SettingsShell access", () => {
 
     // At 390px this one measured 28x44: the default size with its
     // padding cut to `p-1.5`, which leaves a 16px chevron in a 28px box. The
-    // header bar is 44px tall either way, so the
     // button takes its full width from `size="icon"` — the glyph stays 16px.
     // It sits immediately before the section picker, which is how the two
     // header bars are told apart here.

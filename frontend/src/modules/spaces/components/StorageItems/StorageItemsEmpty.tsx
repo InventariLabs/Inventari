@@ -20,10 +20,10 @@ export function StorageItemsEmpty({
   return (
     <div className="bg-surface-card rounded-xl p-12 text-center border">
       <Package className="mx-auto text-on-muted mb-4" size={64} />
-      <h3 className="text-xl font-medium text-on mb-2">
+      <h3 className="text-base md:text-xl font-medium text-on mb-2">
         {t("locations:detail.empty")}
       </h3>
-      <p className="text-on-secondary mb-6">
+      <p className="text-on-secondary mb-4 md:mb-6">
         {isArchived
           ? t("locations:archived.detailNotice")
           : t("locations:detail.emptySubtitle")}

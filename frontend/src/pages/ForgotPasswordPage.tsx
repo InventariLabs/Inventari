@@ -105,7 +105,7 @@ export default function ForgotPasswordPage() {
             <div className="w-12 h-12 rounded-full bg-accent-100 text-accent-600 flex items-center justify-center mx-auto mb-4">
               <Mail size={20} />
             </div>
-            <h2 className="text-lg font-semibold text-on mb-2">
+            <h2 className="text-base md:text-lg font-semibold text-on mb-2">
               {delivery.title}
             </h2>
             <p className="text-sm text-on-muted leading-relaxed">
@@ -114,8 +114,8 @@ export default function ForgotPasswordPage() {
           </div>
         ) : (
           <>
-            <div className="mb-6">
-              <h2 className="text-lg font-semibold text-on mb-2 leading-none">
+            <div className="mb-4 md:mb-6">
+              <h2 className="text-base md:text-lg font-semibold text-on mb-2 leading-none md:leading-none">
                 {t("reset.title", { defaultValue: "Forgot your password?" })}
               </h2>
               <p className="text-sm text-on-muted leading-relaxed">
@@ -126,7 +126,11 @@ export default function ForgotPasswordPage() {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} noValidate className="space-y-5">
+            <form
+              onSubmit={handleSubmit}
+              noValidate
+              className="space-y-3.5 md:space-y-5"
+            >
               <Input
                 id="email"
                 label={t("reset.emailLabel", { defaultValue: "Email" })}
@@ -150,7 +154,7 @@ export default function ForgotPasswordPage() {
                   type="submit"
                   disabled={isLoading}
                   isLoading={isLoading}
-                  className="w-full h-control-lg text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
+                  className="w-full h-control-lg text-sm md:text-base shadow-md shadow-accent-600/10 font-semibold tracking-tight"
                 >
                   {t("reset.submitButton", {
                     defaultValue: "Send reset link",

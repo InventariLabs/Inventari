@@ -55,7 +55,7 @@ export function DemoLabelSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet open onClose={onClose} maxWidth="3xl" aria-label={title}>
       <SheetHeader title={title} onClose={onClose} />
-      <SheetBody className="p-5 space-y-5">
+      <SheetBody className="p-5 space-y-3.5 md:space-y-5">
         <p className="text-sm text-on-muted">
           {t("auth:demo.labelSheetIntro")}
         </p>

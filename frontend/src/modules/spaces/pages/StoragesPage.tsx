@@ -199,7 +199,7 @@ export default function StoragesPage() {
 
   if (roots.length === 0 && !selectedId) {
     return (
-      <div className="space-y-6 animate-in fade-in duration-500">
+      <div className="space-y-4 md:space-y-6 animate-in fade-in duration-500">
         <ReadOnlyNotice module="locations" />
         <StaleRecordNotice error={treeError} onRetry={refetchAll} />
         <StoragesEmptyState
@@ -292,7 +292,7 @@ export default function StoragesPage() {
   })();
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-4 md:space-y-6 animate-in fade-in duration-500">
       <ReadOnlyNotice module="locations" />
       {/* A pane that never loaded says so itself, below. */}
       <StaleRecordNotice
@@ -307,7 +307,7 @@ export default function StoragesPage() {
       />
       {hiddenNotice}
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(280px,360px)_minmax(0,1fr)] min-[1440px]:grid-cols-[minmax(280px,396px)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 md:gap-6 md:grid-cols-[minmax(280px,360px)_minmax(0,1fr)] min-[1440px]:grid-cols-[minmax(280px,396px)_minmax(0,1fr)]">
         <aside className="hidden md:block">
           <div className="sticky top-4 rounded-xl border border-border bg-surface-card p-3">
             <StorageTreePanel
@@ -492,7 +492,9 @@ function MobileRoots({
   const { t } = useTranslation("locations");
   return (
     <section className="space-y-3 md:hidden">
-      <h2 className="text-lg font-semibold text-on">{t("path.all")}</h2>
+      <h2 className="text-sm md:text-lg font-semibold text-on">
+        {t("path.all")}
+      </h2>
       <ul className="divide-y divide-border rounded-xl border border-border">
         {nodes.map((root) => (
           <li key={root.id}>

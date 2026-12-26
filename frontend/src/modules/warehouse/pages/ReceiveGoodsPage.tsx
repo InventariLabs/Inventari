@@ -442,7 +442,7 @@ function ReceiveResult({
   const { document, order } = posted;
   const { data: receivingModes } = useReceivingModes();
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <PostedActionResult
         document={document}
         action="receive"

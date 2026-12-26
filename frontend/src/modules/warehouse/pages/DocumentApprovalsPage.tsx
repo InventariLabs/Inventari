@@ -356,7 +356,7 @@ function ApprovalRequestCard({
                   document was a hover state a touch screen never shows. */}
               <Link
                 to={`/warehouse/documents/${doc.id}`}
-                className="inline-flex items-center gap-1.5 text-lg font-semibold text-on tracking-tight underline-offset-4 hover:underline"
+                className="inline-flex items-center gap-1.5 text-sm md:text-lg font-semibold text-on tracking-tight underline-offset-4 hover:underline"
               >
                 {doc.number}
                 <ExternalLink size={14} className="text-on-muted" />
@@ -425,7 +425,7 @@ function ApprovalRequestCard({
               )}
               {/* Net, and saying so: the threshold that sent it here is net. */}
               {showValue && doc.total_net != null && (
-                <span className="inline-flex items-center gap-1.5 text-base font-semibold text-on">
+                <span className="inline-flex items-center gap-1.5 text-sm md:text-base font-semibold text-on">
                   <Coins size={14} className="text-on-muted" />
                   {t("targetSummary.netAmount", {
                     amount: money(doc.total_net, currency ?? null),

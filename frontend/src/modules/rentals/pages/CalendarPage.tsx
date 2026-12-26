@@ -156,7 +156,7 @@ export default function CalendarPage() {
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3.5 md:gap-5">
       <ReadOnlyNotice module="rentals" />
       {optionsFailed ? (
         <p

@@ -51,10 +51,11 @@ const buttonVariants = cva(
       size: {
         // The named heights are the phone's (`src/index.css`); the `md:` step
         // is a mouse's density.
-        default: "h-control px-4 text-sm gap-2 rounded-lg md:h-10",
-        sm: "h-control-sm px-3 text-xs gap-1.5 rounded-lg md:h-8",
-        md: "h-control px-4 text-sm gap-2 rounded-lg md:h-10",
-        lg: "h-control-lg px-6 text-base gap-2.5 rounded-xl",
+        default:
+          "hit-y h-control px-4 text-sm gap-2 rounded-lg md:h-10 max-md:[&>svg]:size-4",
+        sm: "hit-y h-control-sm px-3 text-xs gap-1.5 rounded-lg md:h-8 max-md:[&>svg]:size-3.5",
+        md: "hit-y h-control px-4 text-sm gap-2 rounded-lg md:h-10 max-md:[&>svg]:size-4",
+        lg: "hit-y h-control-lg px-6 text-base gap-2.5 rounded-xl max-md:text-sm max-md:[&>svg]:size-4",
         // `gap-2` like every other size. An icon-only button has nothing to
         // space, so it costs nothing there — but the moment a call site widens
         // the button to show its label beside the icon (`md:w-auto md:px-3`),
@@ -102,7 +103,7 @@ const buttonVariants = cva(
           "secondary",
           "success",
         ],
-        className: "h-control w-control",
+        className: "hit-y h-control w-control max-md:[&>svg]:size-4",
       },
       // No frame to draw: the box is the target.
       {

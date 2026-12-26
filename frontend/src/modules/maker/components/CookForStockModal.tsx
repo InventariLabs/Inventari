@@ -435,7 +435,7 @@ export function CookForStockModal({
               <ChefHat size={20} />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-on">
+              <h2 className="text-base md:text-lg font-semibold text-on">
                 {t("cookForStock.title")}
               </h2>
               <p className="text-sm text-on-muted">
@@ -544,7 +544,7 @@ export function CookForStockModal({
                     {t("cookForStock.plannedQty")}
                   </span>
                   <p
-                    className="h-10 flex items-center text-lg font-semibold text-on tabular-nums"
+                    className="h-control md:h-10 flex items-center text-base md:text-lg font-semibold text-on tabular-nums"
                     data-testid="cook-for-stock-planned-qty"
                   >
                     {plannedQty === null
@@ -596,7 +596,7 @@ export function CookForStockModal({
                 />
               )}
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="bar-controls flex justify-end gap-2 pt-2">
                 <Button variant="ghost" onClick={handleClose}>
                   {t("common:actions.cancel")}
                 </Button>

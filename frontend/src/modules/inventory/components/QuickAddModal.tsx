@@ -131,7 +131,7 @@ export default function QuickAddModal({
       <div className="p-5 border-b flex-shrink-0">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-xl font-semibold text-on">
+            <h3 className="text-base md:text-xl font-semibold text-on">
               {t("quickAdd.title")}
             </h3>
             {labelCode && (

@@ -45,13 +45,13 @@ export default function ArchivedItemSheet({
       <div className="w-12 h-1.5 bg-surface-inset rounded-full mx-auto mt-3 mb-1 sm:hidden"></div>
 
       <div className="p-6 flex-1 overflow-y-auto">
-        <div className="flex justify-between items-start mb-6">
+        <div className="flex justify-between items-start mb-4 md:mb-6">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 bg-primary-50 text-primary-600 rounded-xl flex items-center justify-center border border-primary-100 shadow-sm">
               <History size={28} />
             </div>
             <div>
-              <h3 className="font-semibold text-lg text-on leading-tight">
+              <h3 className="font-semibold text-base md:text-lg text-on leading-tight md:leading-tight">
                 {t("history.title", { defaultValue: "Archived label" })}
               </h3>
               <p className="text-on-secondary text-sm mt-0.5">
@@ -72,7 +72,7 @@ export default function ArchivedItemSheet({
           </Button>
         </div>
 
-        <div className="bg-amber-50 border border-amber-100 rounded-2xl p-5 mb-6">
+        <div className="bg-amber-50 border border-amber-100 rounded-2xl p-5 mb-4 md:mb-6">
           <p className="text-amber-900 text-sm leading-relaxed">
             {t("history.previouslyUsedFor", {
               defaultValue: "This label was previously used for:",
@@ -114,7 +114,11 @@ export default function ArchivedItemSheet({
             </Button>
           )}
 
-          <Button variant="ghost" onClick={onClose} className="w-full">
+          <Button
+            variant="ghost"
+            onClick={onClose}
+            className="bar-controls w-full"
+          >
             {t("common:actions.close")}
           </Button>
         </div>

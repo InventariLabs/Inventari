@@ -63,7 +63,7 @@ export function DemoContactSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet open onClose={onClose} aria-label={title}>
       <SheetHeader title={title} onClose={onClose} />
-      <SheetBody className="p-5 space-y-5 text-sm text-on-secondary">
+      <SheetBody className="p-5 space-y-3.5 md:space-y-5 text-sm text-on-secondary">
         <p className="text-on">{t("auth:demo.contactIntro")}</p>
         <div className="space-y-1.5">
           <div className="flex items-end gap-2">

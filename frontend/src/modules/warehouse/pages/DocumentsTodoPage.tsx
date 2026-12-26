@@ -359,7 +359,9 @@ function TaskListHeader({
   const { t } = useTranslation("warehouse");
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
-      <h2 className="text-base font-semibold text-on">{t("todo.title")}</h2>
+      <h2 className="text-sm md:text-base font-semibold text-on">
+        {t("todo.title")}
+      </h2>
       <span className="text-sm text-on-secondary">
         {t("start.todo.count", { shown, total })}
       </span>

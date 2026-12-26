@@ -164,11 +164,11 @@ export default function MyAssetsPage() {
     });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {assets.length === 0 ? (
         <Card className="p-8 text-center">
           <Monitor size={48} className="text-on-muted/40 mb-4 mx-auto" />
-          <h3 className="text-lg font-semibold text-on mb-1">
+          <h3 className="text-base md:text-lg font-semibold text-on mb-1">
             {t("my_assets.empty", "No assets assigned to you")}
           </h3>
           <p className="text-sm text-on-muted">

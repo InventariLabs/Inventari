@@ -92,7 +92,7 @@ export function ColorSwatchPicker({
           aria-checked={value === null}
           onClick={() => onChange(null)}
           className={cn(
-            "flex h-touch items-center justify-center rounded-full border px-2.5 text-xs font-medium transition-colors md:h-6",
+            "hit-y flex h-control-sm items-center justify-center rounded-full border px-2.5 text-xs font-medium transition-colors md:h-6",
             value === null
               ? "border-accent-600 bg-accent-100 text-accent-700 ring-2 ring-accent-200"
               : "border-border bg-surface text-on-secondary hover:bg-surface-raised",

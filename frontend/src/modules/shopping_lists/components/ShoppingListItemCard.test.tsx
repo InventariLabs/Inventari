@@ -274,6 +274,18 @@ describe("ShoppingListItemCard — row actions name their row", () => {
   });
 });
 
+describe("the tick of a line on a phone", () => {
+  it.each([false, true])("is a 20px circle, bought: %s", (is_purchased) => {
+    renderCard({ ...baseItem, name: "Milk", is_purchased });
+
+    const tick = screen.getByRole("button", { name: /: Milk$/ });
+    expect(tick.querySelector("svg")).toHaveClass(
+      "max-md:size-5",
+      "max-md:stroke-[1.75]",
+    );
+  });
+});
+
 describe.each([
   ["en", "Bought: Milk", "To buy: Milk"],
   ["pl", "Kupione: Milk", "Do kupienia: Milk"],

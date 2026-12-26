@@ -294,7 +294,7 @@ export function CorrectionFormModal({
               ))}
 
               <div className="flex flex-wrap items-start gap-2">
-                <span className="flex items-center text-xs text-on-secondary w-full sm:w-28 sm:h-10 sm:shrink-0">
+                <span className="flex items-center text-xs text-on-secondary w-full sm:w-28 sm:h-control md:h-10 sm:shrink-0">
                   {t("corrections.actualQuantity")}
                 </span>
                 <LineQuantityStepper
@@ -361,7 +361,7 @@ export function CorrectionFormModal({
 
       {/* Footer: the reason is part of the scrolling form, so only the buttons stay fixed */}
       <div className="flex-shrink-0 border-t border-border p-4 sm:p-5 space-y-3">
-        <div className="flex gap-2 justify-end">
+        <div className="bar-controls flex gap-2 justify-end">
           <Button variant="outline" onClick={discard.requestClose}>
             {t("common:form.cancel")}
           </Button>

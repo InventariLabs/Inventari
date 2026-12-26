@@ -48,7 +48,7 @@ export function HistoryOfficePanel({
       aria-label={t("warehouse:history.panel.title")}
     >
       <Card className="p-4 space-y-1">
-        <h2 className="text-base font-semibold text-on">
+        <h2 className="text-sm md:text-base font-semibold text-on">
           {t("warehouse:history.panel.title")}
         </h2>
         <Link to="/warehouse/all" className={ROW_CLASS}>
@@ -113,7 +113,7 @@ export function HistoryOfficePanel({
       </Card>
       {canWrite && (
         <Card className="p-4 space-y-1">
-          <h2 className="text-base font-semibold text-on">
+          <h2 className="text-sm md:text-base font-semibold text-on">
             {t("warehouse:history.mistake.title")}
           </h2>
           <p className="text-sm text-on-secondary">

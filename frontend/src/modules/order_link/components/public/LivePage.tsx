@@ -88,7 +88,9 @@ export function LivePage({
       <header className="border-b border-border bg-surface-card">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <p className="m-0 text-lg font-semibold text-on">{seller.name}</p>
+            <p className="m-0 text-base md:text-lg font-semibold text-on">
+              {seller.name}
+            </p>
             <CardTitle
               as="h1"
               className="break-words text-sm font-normal text-on-secondary"

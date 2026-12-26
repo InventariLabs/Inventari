@@ -54,7 +54,7 @@ export default function StockTakeScanChooser({
       <SheetHeader onClose={onClose}>
         <h2
           id="stock-take-scan-chooser-title"
-          className="text-lg font-semibold text-on"
+          className="text-base md:text-lg font-semibold text-on"
         >
           {t("scan.chooseTitle")}
         </h2>

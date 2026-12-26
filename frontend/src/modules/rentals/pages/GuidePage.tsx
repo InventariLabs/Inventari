@@ -27,10 +27,12 @@ export default function GuidePage() {
   }, [setHeader, t]);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3.5 md:gap-5">
       <ReadOnlyNotice module="rentals" />
       <Card className="px-4 py-4">
-        <h2 className="m-0 text-xl font-semibold">{t("guide.heading")}</h2>
+        <h2 className="m-0 text-base md:text-xl font-semibold">
+          {t("guide.heading")}
+        </h2>
         <p className="mb-0 mt-2 text-sm text-on-secondary">
           {t("guide.intro")}
         </p>
@@ -43,7 +45,9 @@ export default function GuidePage() {
                 {index + 1}
               </span>
               <div className="flex min-w-0 flex-col gap-1">
-                <h2 className="m-0 text-base font-semibold">{t(step.title)}</h2>
+                <h2 className="m-0 text-sm md:text-base font-semibold">
+                  {t(step.title)}
+                </h2>
                 <p className="m-0 text-sm text-on-secondary">{t(step.body)}</p>
               </div>
             </Card>
@@ -51,7 +55,9 @@ export default function GuidePage() {
         ))}
       </ol>
       <Card className="px-4 py-4">
-        <h2 className="m-0 text-base font-semibold">{t("guide.rulesTitle")}</h2>
+        <h2 className="m-0 text-sm md:text-base font-semibold">
+          {t("guide.rulesTitle")}
+        </h2>
         <ul className="mb-0 mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-on-secondary">
           <li>{t("guide.rules.buffer")}</li>
           <li>{t("guide.rules.block")}</li>

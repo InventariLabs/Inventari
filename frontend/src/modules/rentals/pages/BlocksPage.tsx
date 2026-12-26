@@ -152,7 +152,7 @@ export default function BlocksPage() {
         </QueryResult>
       ) : (
         <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
-          <h2 className="border-b border-border px-4 py-3.5 text-base font-semibold">
+          <h2 className="border-b border-border px-4 py-3.5 text-sm md:text-base font-semibold">
             {t("blocks.title")}
           </h2>
           <QueryResult query={blocks}>

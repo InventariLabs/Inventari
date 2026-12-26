@@ -458,7 +458,7 @@ export default function OnboardingPage() {
 
         <CountryPresetOffer country={country} offer={countryOffer} />
 
-        <div className="mt-6 w-full max-w-2xl space-y-4">
+        <div className="mt-4 md:mt-6 w-full max-w-2xl space-y-4">
           {/* One column, like the name above them: a label beside each select
             squeezed both into a narrow strip, and the hint wrapped in the
             space that was left. The fields keep the form's own width, so the

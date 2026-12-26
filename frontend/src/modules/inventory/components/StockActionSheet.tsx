@@ -378,7 +378,7 @@ export default function StockActionSheet({
 
       <div className="p-6 flex-1 overflow-y-auto">
         {/* Header */}
-        <div className="flex justify-between items-start mb-5">
+        <div className="flex justify-between items-start mb-3.5 md:mb-5">
           <div className="flex items-start gap-3 flex-1 min-w-0 pr-3">
             {data.stock_summary.template?.image_url && (
               <img
@@ -392,7 +392,7 @@ export default function StockActionSheet({
               />
             )}
             <div className="min-w-0">
-              <h3 className="font-semibold text-xl text-on leading-tight">
+              <h3 className="font-semibold text-base md:text-xl text-on leading-tight md:leading-tight">
                 {heading}
               </h3>
               {data.stock_summary.template?.brand && (
@@ -418,18 +418,18 @@ export default function StockActionSheet({
 
         {isEmpty ? (
           /* ── EMPTY STATE ── */
-          <div className="flex flex-col items-center text-center py-4 mb-5">
+          <div className="flex flex-col items-center text-center py-4 mb-3.5 md:mb-5">
             <div className="w-16 h-16 bg-surface-raised rounded-2xl flex items-center justify-center mb-3">
               <PackageX size={28} className="text-on-muted" />
             </div>
-            <p className="font-semibold text-on-secondary text-base mb-1">
+            <p className="font-semibold text-on-secondary text-sm md:text-base mb-1">
               {t("stockActions.outOfStock")}
             </p>
             <p className="text-sm text-on-muted">{t("stockActions.allUsed")}</p>
           </div>
         ) : (
           /* ── STOCK SUMMARY ── */
-          <div className="bg-surface rounded-2xl p-4 mb-5 border border-border">
+          <div className="bg-surface rounded-2xl p-4 mb-3.5 md:mb-5 border border-border">
             <div className="flex justify-between items-center mb-3">
               <span className="text-xs font-medium text-on-muted uppercase tracking-widest">
                 {t("stockActions.inStock")}

@@ -162,7 +162,7 @@ function ProductRow({
 }) {
   const { t } = useTranslation("items");
   return (
-    <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-3.5 md:gap-5 md:grid-cols-2">
       {category}
       {hasUnit && (
         <Field name="unit">
@@ -284,7 +284,7 @@ function MoreDetails({
         />
       </Button>
       {/* Hidden rather than removed: what a module draws here keeps its state. */}
-      <div className="space-y-5 pt-2" hidden={!open}>
+      <div className="space-y-3.5 md:space-y-5 pt-2" hidden={!open}>
         {children}
       </div>
     </div>
@@ -392,7 +392,7 @@ export default function HomeProductForm({
         createLabel={onAddStorage ? t("addStorage") : undefined}
       />
       {storageGate && <div className="mt-1.5">{storageGate}</div>}
-      <div className="mt-1.5 flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+      <div className="mt-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 md:mt-1.5">
         {onAddStorage && !storageGate && (
           <Button
             type="button"
@@ -439,7 +439,7 @@ export default function HomeProductForm({
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5 md:space-y-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         {setImagePreview && (
           <PhotoTile
@@ -482,7 +482,7 @@ export default function HomeProductForm({
 
       {isNew ? (
         <>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 md:gap-5 md:grid-cols-2">
             {renderer(
               pick("quantity", "unit").map((f) =>
                 f.key === "quantity"
@@ -493,7 +493,7 @@ export default function HomeProductForm({
             )}
             {bestBefore}
           </div>
-          <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-3.5 md:gap-5 md:grid-cols-2">
             {storage}
             {renderer(pick("category_id"), "md:!grid-cols-1")}
           </div>
@@ -530,7 +530,7 @@ export default function HomeProductForm({
               : f,
           ),
         )}
-        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-3.5 md:gap-5 md:grid-cols-2">
           {shown("sku") && (
             <Field name="sku">
               <HelpField
@@ -584,7 +584,7 @@ export default function HomeProductForm({
               {t("home.thisPack")}
             </h3>
             {storage}
-            <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-3.5 md:gap-5 md:grid-cols-2">
               {renderer(pick("quantity"), "md:!grid-cols-1")}
               {bestBefore}
               {renderer(pick("purchase_price"), "md:!grid-cols-1")}

@@ -132,7 +132,7 @@ export default function StartPage() {
   }, [setHeader, t, canWrite, canDraft, isPhone]);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3.5 md:gap-5">
       <ReadOnlyNotice module="sales" />
       <QueryResult query={start}>
         {(data) => (
@@ -193,7 +193,7 @@ function StartBody({
 
       {standing.length > 0 ? (
         <Card className="p-0">
-          <h2 className="px-4 pt-4 text-base font-semibold">
+          <h2 className="px-4 pt-4 text-sm md:text-base font-semibold">
             {t("start.standing")}
           </h2>
           <ul className="m-0 mt-2 list-none p-0">
@@ -223,7 +223,7 @@ function StartBody({
               filter on one line, and the hint under both. */}
           <div className="flex flex-wrap items-start justify-between gap-3 px-4 pb-2 pt-4 max-md:items-center max-md:gap-y-0">
             <div className="min-w-0 flex-[1_1_240px] max-md:contents">
-              <h2 className="m-0 text-base font-semibold max-md:flex-1 max-md:whitespace-nowrap">
+              <h2 className="m-0 text-sm md:text-base font-semibold max-md:flex-1 max-md:whitespace-nowrap">
                 {t("start.todo")}{" "}
                 <span className="text-on-muted">{data.todo.length}</span>
               </h2>
@@ -278,7 +278,7 @@ function StartBody({
 
       {data.owed.length > 0 ? (
         <Card className="p-0">
-          <h2 className="px-4 pt-4 text-base font-semibold">
+          <h2 className="px-4 pt-4 text-sm md:text-base font-semibold">
             {t("start.owedTitle")}
           </h2>
           <p className="px-4 pb-2 text-sm text-on-muted">
