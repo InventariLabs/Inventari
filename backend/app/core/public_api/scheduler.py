@@ -1,12 +1,8 @@
 """Module-safe access to the periodic task scheduler.
 
-Modules register their background workers here instead of importing
-``app.core.scheduler.task_scheduler`` directly.
-
-Org scoping: scheduled tasks are process-global (module-scoped), NOT
-per-organization. Handlers that touch tenant data must iterate the
-relevant organizations themselves (e.g. via ``context.global_session()``)
-and filter by ``organization_id`` inside the handler.
+Scheduled tasks are process-global, NOT per-organization. A handler that touches tenant
+data must iterate the relevant organizations itself (e.g. via
+``context.global_session()``) and filter by ``organization_id``.
 """
 
 from __future__ import annotations
@@ -34,13 +30,12 @@ class CoreSchedulerAPI:
     ) -> None:
         """Register a periodic task under ``<module_name>.<name>``.
 
-        ``is_persistent=True`` tasks go through Redis Streams (guaranteed
-        execution, survive restart); local tasks are in-memory only.
+        ``is_persistent=True`` tasks go through Redis Streams (guaranteed execution,
+        survive restart); local tasks are in-memory only.
 
-        Raises ``PermissionError`` when the caller is a module naming a
-        different module's namespace (``app.core.module_identity``): a task
-        key is a module-scoped name, so registering under another module's
-        name would hand your job to its disable hook.
+        Raises ``PermissionError`` when the caller is a module naming a different
+        module's namespace (``app.core.module_identity``): that module's disable hook
+        would take the task.
         """
         refuse_foreign_module(module_name, api='core_api.scheduler.register_task')
         from app.core.scheduler import task_scheduler
@@ -57,10 +52,8 @@ class CoreSchedulerAPI:
     def unregister_task(self, name: str, *, module_name: str) -> bool:
         """Unregister a periodic task. Returns True when the task existed.
 
-        Raises ``PermissionError`` when the caller is a module naming a
-        different module's namespace (``app.core.module_identity``):
-        unhooking another module's job with a copied name was the accident
-        this refusal exists for.
+        Raises ``PermissionError`` when the caller is a module naming a different
+        module's namespace (``app.core.module_identity``).
         """
         refuse_foreign_module(module_name, api='core_api.scheduler.unregister_task')
         from app.core.scheduler import task_scheduler

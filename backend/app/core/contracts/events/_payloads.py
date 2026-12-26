@@ -1,10 +1,8 @@
 """Per-event payload contracts.
 
-One Pydantic model per emitted event. Fields declared here are the stable,
-typed part of the contract; ``extra='allow'`` (inherited) tolerates
-transitional extras such as ORM objects attached by legacy emitters —
-those extras are NOT part of the contract and must not be relied on by
-subscribers.
+One Pydantic model per emitted event. The fields declared here are the stable contract;
+extras (``extra='allow'`` is inherited), such as ORM objects attached by some emitters,
+are NOT and must not be relied on by subscribers.
 
 Fields typed ``Any`` marked "transitional" carry an ORM object (or a
 ``jsonable_encoder`` dict of one) until the emitter migrates to a DTO.
@@ -173,11 +171,10 @@ class PartnerDeactivatedPayload(TenantEventPayload):
 class DocumentConfirmedPayload(TenantEventPayload):
     """Module-owned (warehouse) — lives here until the planned move.
 
-    Each line says what it is about — ``product_id``, ``product_code``,
-    ``lot_id`` and ``lot_number`` (where the line names a batch, the id once
-    the batch exists), ``source_location_id`` and ``source_location_code``,
-    ``target_location_id`` and ``target_location_code``, ``unit`` — beside
-    ``expected_quantity`` and ``done_quantity``. A dispatch or a scrap that
+    Each line carries ``product_id``, ``product_code``, ``lot_id`` and ``lot_number``
+    (where the line names a batch, the id once the batch exists), ``source_location_id``
+    and ``source_location_code``, ``target_location_id`` and ``target_location_code``,
+    ``unit``, ``expected_quantity`` and ``done_quantity``. A dispatch or a scrap that
     named no batch is reported once per batch its draw took.
     """
 
@@ -205,10 +202,8 @@ class DocumentCancelledPayload(TenantEventPayload):
 class DocumentShippedPayload(TenantEventPayload):
     """Module-owned (warehouse) — lives here until the planned move.
 
-    A topic of its own rather than keys in ``document.completed``: that one
-    fires for every document type and names no document number, and a
-    receiver that books shipments would have to listen to every receipt and
-    stock take to find the dispatches among them.
+    An event of its own because ``document.completed`` fires for every document type and
+    names no document number.
     """
 
     document_id: str
@@ -370,12 +365,11 @@ class BatchPortionAddedPayload(TenantEventPayload):
 class BatchFinishedPayload(TenantEventPayload):
     """Module-owned (maker) — lives here until the planned move.
 
-    A run closed, whether it was finished after a start or completed in one
-    step. ``went_in`` is what its ingredient lines took (``template_id``,
-    ``qty``, ``unit``); ``came_out`` is the quantity of the product it made,
-    portions included. ``loss`` is the processing loss the run kept —
-    ``weight_in_g``, ``weight_out_g``, ``lost_g`` and ``percent`` — or None
-    when something it took or made cannot be weighed.
+    A run closed, finished after a start or completed in one step. ``went_in`` is what
+    its ingredient lines took (``template_id``, ``qty``, ``unit``); ``came_out`` is the
+    quantity it made, portions included. ``loss`` is the processing loss —
+    ``weight_in_g``, ``weight_out_g``, ``lost_g`` and ``percent`` — or None when
+    something it took or made cannot be weighed.
     """
 
     batch_id: str

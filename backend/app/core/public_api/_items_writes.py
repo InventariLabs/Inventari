@@ -44,30 +44,23 @@ class CoreItemsWritesMixin:
     ) -> ItemDTO:
         """Create an item through the standard service pipeline.
 
-        The service files the record in ``user.organization_id`` and checks
-        the location and category against it, so ``organization_id`` is the
-        caller's statement of where the record belongs. A caller whose
-        organization differs from its user's is refused rather than having
-        the record land, unasked, in the user's. *post_the_change* is False
-        for a caller that posts the new stock's movement itself.
+        The service files the record in ``user.organization_id``, so an
+        *organization_id* that differs from it is refused with
+        ``ContractViolationError``. *post_the_change* is False for a caller that posts
+        the new stock's movement itself.
 
-        *history_changes* travels onto the record's birth row. An inflow the
-        caller bought — not one it moved or made — says ``purchase: True``
-        there, and the reports of what was spent count it as a purchase. A
-        birth whose history names no ``reason`` is read as one without the
-        mark, as a hand entry is.
+        *history_changes* travels onto the record's birth row. An inflow the caller
+        bought — not one it moved or made — says ``purchase: True`` there, and the
+        spending reports count it as a purchase. A birth whose history names no
+        ``reason`` is read as one without the mark.
 
-        ``unit_confirmed_over_template`` is the operator's answer from the
-        calling screen, for a caller whose payload was typed there — a
-        document line naming a card in another unit stops at the create's
-        unit gate unless the difference rides in confirmed, the same door
-        the request body's own field opens (see ``ItemCreate``). A caller
-        that says nothing gets the honest refusal.
+        ``unit_confirmed_over_template`` is the operator's confirmation that the record
+        may name another unit than its card; without it such a create is refused (see
+        ``ItemCreate``).
 
-        ``currency_carried_from_record`` says the price and its currency are
-        read off an existing record, not stated in the organization's money:
-        a split remainder carries the amount its source was written with,
-        even after the organization changed currency.
+        ``currency_carried_from_record`` says the price and its currency are read off an
+        existing record (a split remainder), not stated in the organization's money,
+        which may have changed since.
         """
         if organization_id != user.organization_id:
             raise ContractViolationError(
@@ -79,11 +72,10 @@ class CoreItemsWritesMixin:
         owner_id = payload.pop('owner_id')
         price = payload['purchase_price']
         if price is not None and price < 0:
-            # A module copies a stored record or a document line onward (a
-            # split remainder, a counted twin, a receipt): a price below zero
-            # that already stands is carried as it is, the way an opened
-            # package carries it. The lower bound is for a price a request
-            # names; the ceiling is the column's and holds here too.
+            # A module copies a stored record or a document line onward (a split
+            # remainder, a counted twin, a receipt): a price below zero that already
+            # stands is carried as it is. The lower bound is for a price a request
+            # names; the column's ceiling holds here too.
             item_create = ItemCreate(**{**payload, 'purchase_price': None}).model_copy(
                 update={'purchase_price': price}
             )
@@ -114,9 +106,9 @@ class CoreItemsWritesMixin:
         *,
         bulk: bool = False,
     ) -> ItemDTO | None:
-        """Update one item. ``bulk=True`` marks the edit as one of a batch, so
-        its journal entry carries ``meta_data.bulk`` like the core's own
-        batch edits."""
+        """Update one item. ``bulk=True`` marks the edit as one of a batch, in its
+        journal entry's ``meta_data.bulk``.
+        """
         item = await get_by_id_async(db, organization_id, item_id)
         if not item:
             return None
@@ -139,22 +131,16 @@ class CoreItemsWritesMixin:
         source_document_id: UUID | None = None,
         unit_confirmed_over_template: bool = False,
     ) -> ItemDTO | None:
-        """Point a record at its product card — the link, and the paper behind it.
+        """Point a record at its product card.
 
-        For a record that predates its card: a document moving the goods
-        has to land them in the per-product ledger, and the ledger is kept
-        per card. The write is the link — quantity and identity are the
-        record's own; a record naming no unit takes its card's, the unit the
-        ledger books it in — but it is
-        not invisible,
-        and it is not exempt from the unit rule: the record keeps the
-        history row and the organization's journal keeps the entry the edit
-        path leaves when it moves this column, and a record kept in another
-        unit than its card is refused by name instead of relabelled — unless
-        the difference was confirmed (*unit_confirmed_over_template*, the
-        operator's answer on the calling document's execution screen), in
-        which case the record is restated into the card's unit and the
-        choice is kept in its history.
+        For a record that predates its card, when a document moves its goods: the stock
+        ledger is kept per card. Quantity and identity stay the record's own; a record
+        naming no unit takes its card's.
+
+        The change is written to the record's history and the organization's journal. A
+        record kept in another unit than its card is refused, unless the operator
+        confirmed the difference (*unit_confirmed_over_template*): then it is restated
+        into the card's unit and its history keeps the choice.
         """
         item = await get_by_id_async(db, organization_id, item_id)
         if item is None:

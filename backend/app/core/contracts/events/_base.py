@@ -1,13 +1,7 @@
 """Base event payload contracts.
 
-These bases were moved out of ``app.core._event_types`` so
-that every event contract lives in ``app.core.contracts.events``. The old
-module re-exports them for backward compatibility.
-
-``extra='allow'`` is kept on the base for the transition period: several
-legacy emitters still attach ORM objects to payloads. Per-event payload
-models in ``_payloads.py`` declare the stable, typed contract fields while
-tolerating those transitional extras.
+``extra='allow'`` tolerates the ORM objects some emitters still attach to payloads; only
+the fields declared in ``_payloads.py`` are the contract.
 """
 
 from __future__ import annotations

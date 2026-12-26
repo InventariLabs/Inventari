@@ -1,8 +1,7 @@
 """Module-safe PDF/template rendering helpers.
 
-Replaces direct ``app.services.pdf_utils`` / ``app.services.template_engine``
-imports in module code, which the architecture lint refuses.
-All methods are synchronous, stateless utilities — no DB access.
+Only :meth:`CorePdfAPI.render_document_pdf_async` and :meth:`CorePdfAPI.issuer_async`
+touch the database.
 """
 
 from __future__ import annotations
@@ -62,9 +61,8 @@ class CorePdfAPI:
     ) -> bytes:
         """Render a document on the organization's paper, off the event loop.
 
-        WeasyPrint is CPU-bound, so a module printing a PDF must not call it
-        inline. The page size is the organization's own statement, applied
-        after the body so a saved layout cannot decide the paper.
+        WeasyPrint is CPU-bound: a module must not call it inline. The organization's
+        page size is applied after the body, so a saved layout cannot decide the paper.
         """
         from app.core.async_utils import run_sync_in_thread
         from app.core.pdf_base_service import PdfServiceBase
@@ -103,14 +101,10 @@ class CorePdfAPI:
     def printed_codes(self, number: str) -> dict[str, Any]:
         """The code images a printout carries, and the size to print them at.
 
-        One helper for every print family: the geometry that decides
-        whether a scanner can read the paper is not something a template gets
-        to re-decide, and three copies of it had already drifted apart. The
-        Code128 carries the bare number — that is what a 1D laser gun in a
-        warehouse can read — while the QR carries the installation address of
-        the record, so a phone camera opens it instead of showing a string.
-        Without a usable installation address the QR falls back to
-        the number.
+        The geometry decides whether a scanner can read the paper, so a template does
+        not choose it. The Code128 carries the bare number, for a 1D warehouse scanner;
+        the QR carries the record's address, so a phone camera opens it, or the number
+        when the installation has no usable address.
         """
         from app.core.scan_links import printable_scan_url
         from app.services.pdf_utils import generate_code128, generate_qr
@@ -131,8 +125,8 @@ class CorePdfAPI:
     ) -> str | None:
         """Format a partner address dict as a single-line string.
 
-        ``country`` is localised via:func:`country_name`; codes
-               outside the curated list print as-is.
+        ``country`` is localised via :func:`country_name`; codes outside the curated
+        list print as-is.
         """
         from app.services.pdf_utils import format_partner_address
 

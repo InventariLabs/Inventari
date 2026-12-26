@@ -1,16 +1,8 @@
-"""
-CoreFileStorageAPI — module-safe access to the file storage backend.
+"""CoreFileStorageAPI — module-safe access to the file storage backend.
 
-Modules should use this instead of importing FileStorageService directly
-so that the storage abstraction layer (local vs S3) is transparently applied.
-
-Every method stores under an enforced ``<org>/<module>/`` prefix: the caller
-hands in the organization, the family name and a relative path, and the prefix
-is rebuilt on every call — a stored relative path can never be re-read outside
-its namespace. The unscoped ``save``/``get``/``get_url``/``delete``/``exists``
-methods this class offered before the org-scoped variants allowed any module
-to reach any path; they were removed before the repository went public rather
-than carried through a deprecation window nobody existed to read.
+Works over the configured backend (local or S3). Every method rebuilds an
+``<org>/<module>/`` prefix from its arguments, so a stored relative path cannot be read
+outside its namespace.
 """
 
 from __future__ import annotations
@@ -23,8 +15,8 @@ from app.core.file_storage.errors import StorageError
 from app.core.file_storage.service import FileStorageService
 from app.core.logging import get_logger
 
-# FileStorageService uses __new__-based singleton; calling FileStorageService()
-# in each method is safe and always returns the same initialised instance.
+# FileStorageService is a singleton: calling it in each method returns the same
+# initialised instance.
 from app.core.public_api._access import reads, writes
 
 logger = get_logger(__name__)
@@ -37,15 +29,10 @@ class CoreFileStorageAPI:
     def _scoped_path(organization_id: UUID, module_name: str, file_path: str) -> str:
         """Build an org+module-scoped path: ``<org>/<module>/<file_path>``.
 
-        Strips any leading ``/`` from *file_path* so the prefix is always
-        enforced regardless of caller input, and refuses a ``..`` segment:
-        the local backend resolves the path on disk, where every
-        organization's files share one base directory, so a remainder that
-        climbs out of the prefix would land in somebody else's namespace.
-
-        Raises:
-            StorageError: *file_path* has a ``..`` segment — a programming
-                error of the caller, which builds the path from its own ids.
+        Strips a leading ``/`` from *file_path*, and refuses a ``..`` segment with
+        ``StorageError``: the local backend keeps every organization's files under one
+        base directory, so a path that climbs out of the prefix would land in somebody
+        else's namespace.
         """
         clean = file_path.lstrip('/')
         if '..' in clean.split('/'):

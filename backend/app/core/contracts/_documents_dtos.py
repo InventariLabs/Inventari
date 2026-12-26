@@ -40,11 +40,7 @@ class ShoppingListItemDTO(BaseModel):
 
 
 class ShoppingListItemCreateDTO(BaseModel):
-    """Contract DTO for adding items to a shopping list.
-
-    Used by modules (e.g., recipes) via CoreAPI to avoid importing
-    from ``app.modules.shopping_lists.schemas`` directly.
-    """
+    """Contract DTO for adding items to a shopping list."""
 
     name: str
     quantity: Decimal = Field(default=Decimal(1), gt=0)
@@ -63,17 +59,13 @@ class ShoppingListItemCreateDTO(BaseModel):
 
 
 class ReceiptLineFromPODTO(BaseModel):
-    """Contract DTO for creating a receipt (IN document) from a Purchase Order.
-
-    Used by the purchase_orders module via CoreAPI to avoid importing
-    from ``app.modules.warehouse.schemas`` directly.
-    """
+    """Contract DTO for creating a receipt (IN document) from a Purchase Order."""
 
     product_template_id: UUID | None = None
     name: str | None = None
     quantity: Decimal = Field(gt=0)
-    #: A price already stored may lie outside what a request may name; the
-    #: line it becomes bounds it, and a negative one is carried as it is.
+    #: A price already stored may lie outside what a request may name; a negative one is
+    #: carried as it is.
     unit_price: Decimal | None = Field(
         default=None, max_digits=PRICE_MAX_DIGITS, decimal_places=PRICE_SCALE
     )
@@ -84,11 +76,7 @@ class ReceiptLineFromPODTO(BaseModel):
 
 
 class ReorderRuleDTO(BaseModel):
-    """Per-location reorder threshold (purchase_orders module).
-
-    See ``app.modules.purchase_orders.models.ReorderRule`` for the
-    underlying table.  Exposed via ``core_api.purchase_orders.*``.
-    """
+    """Per-location reorder threshold (purchase_orders module)."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -104,63 +92,48 @@ class ReorderRuleDTO(BaseModel):
 
 
 class ReplenishmentAlertDTO(BaseModel):
-    """Stock-shortage alert for one (product, location) reorder rule.
-
-    Produced by ``purchase_orders.replenishment_service`` and exposed to
-    the documents stock router via ``purchase_orders_api`` so callers
-    never import internal module code. Its fields are the ones the UI
-    reads for a replenishment alert.
-    """
+    """Stock-shortage alert for one (product, location) reorder rule."""
 
     reorder_rule_id: UUID
     product_template_id: UUID
     product_name: str
     sku: str
     location_id: UUID
-    #: Free stock at the rule's location plus what transfers have already
-    #: promised into it — goods on their way are not a shortage to buy for.
+    #: Free stock at the rule's location plus what transfers have already promised into
+    #: it.
     available_quantity: float
     min_quantity: float
     max_quantity: float
     safety_stock: float
     shortage: float
     suggested_reorder_quantity: float
-    #: What the product has on reserve locations of the same warehouse, free
-    #: to be carried to a pick face (unreserved, active batches only). The
-    #: pool is shared with the product's other alerts, so it is not all this
-    #: rule's to count on — ``remaining_to_buy`` carries that part.
+    #: What the product has free on reserve locations of the same warehouse (unreserved,
+    #: active batches only). The pool is shared with the product's other alerts;
+    #: ``remaining_to_buy`` counts this rule's part.
     reserve_available_quantity: float = 0
-    #: What the proposal would carry off the reserve shelf, at most
-    #: ``suggested_reorder_quantity``, at most this rule's share of the
-    #: warehouse's reserve (shared with the product's other alerts), and at
-    #: most what that one shelf holds.
+    #: What the proposal would carry off the reserve shelf: at most
+    #: ``suggested_reorder_quantity``, this rule's share of the warehouse's reserve, and
+    #: what that one shelf holds.
     proposed_move_quantity: float = 0
-    #: The part of the shortage already on its way: what open purchase
-    #: orders still expect of a bought product, what unfinished runs will
-    #: still make of a made one. Orders and runs name no shelf, so this is
-    #: the rule's share of what the product has coming, after reserve.
+    #: The part of the shortage already on its way: what open purchase orders still
+    #: expect of a bought product, what unfinished runs will make of a made one. They
+    #: name no shelf, so this is the rule's share of it, after reserve.
     on_its_way_quantity: float = 0
-    #: The part of ``suggested_reorder_quantity`` that neither this rule's
-    #: share of reserve nor what is on its way covers — the quantity a draft
-    #: purchase order (or, for a made product, a run) is for.
+    #: The part of ``suggested_reorder_quantity`` that neither this rule's share of
+    #: reserve nor what is on its way covers: what a draft purchase order (or a run) is
+    #: for.
     remaining_to_buy: float | None = None
-    # The rule's preferred supplier, when set — the alerts view marks an
-    # alert without one as "no supplier" instead of offering a draft PO.
+    # The rule's preferred supplier, when set. Without one the alerts view offers no
+    # draft purchase order.
     preferred_partner_id: UUID | None = None
     preferred_partner_name: str | None = None
-    #: The product has a recipe the organization makes it by: the alert says
-    #: to produce it, not to buy it, and no supplier or draft order is
-    #: proposed for it. False while the production module is off.
+    #: The product has a recipe it is made by: the alert says to produce it, and
+    #: proposes no supplier or draft order. False while the production module is off.
     make_instead: bool = False
 
 
 class ReplenishmentMoveLineDTO(BaseModel):
-    """One record a reserve replenishment would carry to a pick face.
-
-    The proposal is read by the warehouse module's To do action through
-    ``purchase_orders_api``: it names the stock records, their shelf and
-    batch, so the transfer can be opened with its lines already prepared.
-    """
+    """One record a reserve replenishment would carry to a pick face."""
 
     item_id: UUID
     product_template_id: UUID
@@ -189,16 +162,7 @@ class ReplenishmentProposalDTO(BaseModel):
 
 
 class PartnerPricelistDTO(BaseModel):
-    """Per-supplier price list entry (purchase_orders module).
-
-    See ``app.modules.purchase_orders.models.PartnerPricelist`` for the
-    underlying table. Exposed via ``core_api.purchase_orders.*``.
-
-    Used by:
-    - Recipes Tier 0.1 (cost-estimate fallback chain)
-    - Procurement UI (compare offers for the same product)
-    - Auto-PO generation (pick preferred_partner with lowest price)
-    """
+    """Per-supplier price list entry (purchase_orders module)."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -220,9 +184,7 @@ class PartnerPricelistDTO(BaseModel):
 class OpenOrderLineDTO(BaseModel):
     """What one open purchase order line still expects, in the product's stock unit.
 
-    A planner reading a shortage wants not only how much is already on order
-    but when it is due, so a line comes with its order's number and expected
-    date. ``expected_date`` is ``None`` when the order carries none.
+    ``expected_date`` is the order's, ``None`` when it carries none.
     """
 
     product_template_id: UUID
@@ -234,11 +196,7 @@ class OpenOrderLineDTO(BaseModel):
 
 
 class PurchaseOrderLineInput(BaseModel):
-    """One line of a cross-module Purchase Order creation request.
-
-    Mirrors ``purchase_orders.schemas.PurchaseOrderLineCreate`` without
-    leaking module internals to consumers (e.g. shopping_lists).
-    """
+    """One line of a cross-module Purchase Order creation request."""
 
     product_template_id: UUID | None = None
     name: str | None = Field(default=None, max_length=255)
@@ -282,27 +240,24 @@ class WorkItemQueryDTO(BaseModel):
     date_to: date
     limit: int
     user_id: UUID
-    #: Set when the reader also wants the work finished since then: a provider
-    #: adds its sources completed at or after this moment as ``done`` tasks.
+    #: Set when the reader also wants work finished since then: a provider adds its
+    #: sources completed at or after this moment as ``done`` tasks.
     done_since: datetime | None = None
 
 
 class WorkItemDTO(BaseModel):
     """One task a module contributes to To do.
 
-    Built-in kinds (a delivery to receive, a production run to make, a count
-    due) fill the structured fields and let the screen word the sentence in
-    the reader's language. A module the screen has no wording for supplies
-    its own ``sentence`` and, for the one thing to do next, ``action_label``
-    and ``action_href`` (an in-app path). ``source_kind`` and ``source_id``
-    name the record the task is derived from: they key the task's assignee,
-    so they must be stable for as long as the task stands.
+    Built-in kinds (a delivery to receive, a production run to make, a count due) fill
+    the structured fields and the screen words the sentence. A module the screen has no
+    wording for supplies its own ``sentence`` and, for the next step, ``action_label``
+    and ``action_href`` (an in-app path). ``source_kind`` and ``source_id`` name
+    the record the task comes from and key its assignee, so they must be stable for as
+    long as the task stands.
 
-    ``state`` is read from the module's own records on every request — an
-    open session is ``in_progress``, a source finished since
-    ``WorkItemQueryDTO.done_since`` is ``done`` (returned only when that is
-    asked for), a cancelled source is left out — which is what
-    keeps To do free of status changes made by hand.
+    ``state`` is read from the module's own records on every request: an open session is
+    ``in_progress``, a source finished since ``WorkItemQueryDTO.done_since`` is ``done``
+    (returned only when asked for), a cancelled source is left out.
     """
 
     kind: str
@@ -316,8 +271,8 @@ class WorkItemDTO(BaseModel):
     #: The unit ``count`` is in, where it is a quantity of goods.
     unit: str | None = None
     place: str | None = None
-    #: The location ``place`` names. With it the screen prints the location's
-    #: full path, which tells same-named shelves apart.
+    #: The location ``place`` names. With it the screen prints the full path, which
+    #: tells same-named shelves apart.
     place_id: UUID | None = None
     #: A built-in verb (``receive_delivery``, ``produce``, ``count``).
     next_action: str | None = None
@@ -348,9 +303,8 @@ class DocumentLineToPostDTO(BaseModel):
     expiry_date: date | None = None
     source_location_id: UUID | None = None
     target_location_id: UUID | None = None
-    #: The order line this line receives against, when it names one: the
-    #: column ``source_po_line_id`` on the document line, which stays a
-    #: permanent column of the warehouse (see CONTRACTS_STABILITY.md).
+    #: The order line this line receives against, when it names one: a permanent column
+    #: of the warehouse (see CONTRACTS_STABILITY.md).
     source_po_line_id: UUID | None = None
     #: Modules' own fields on the line, each under its module's name.
     meta_data: dict[str, dict[str, Any]] = Field(default_factory=dict)
@@ -452,12 +406,12 @@ class PreparedReceiptDTO(BaseModel):
 class DocumentToPostDTO(BaseModel):
     """The document a module's pre-post check is asked about.
 
-    ``stage`` is ``confirm`` once a draft has drawn its number and before
-    its stock is reserved (a refusal takes the number back), and ``post`` before its stock moves; the one-step action asks
-    both, in the same transaction.
+    ``stage`` is ``confirm`` once a draft has drawn its number and before its stock is
+    reserved (a refusal takes the number back), and ``post`` before its stock moves; the
+    one-step action asks both, in the same transaction.
 
-    ``confirmed_by`` is who submits the document: the person confirming it
-    at ``confirm``, the one who confirmed it at ``post``.
+    ``confirmed_by`` is who submits the document: the person confirming it at
+    ``confirm``, the one who confirmed it at ``post``.
     """
 
     stage: Literal['confirm', 'post']
@@ -472,14 +426,12 @@ class DocumentToPostDTO(BaseModel):
     target_location_id: UUID | None = None
     scheduled_date: date | None = None
     external_reference: str | None = None
-    #: Modules' own fields on the document, each under its module's name: a
-    #: check reads its own key to see whether a field it requires was filled.
+    #: Modules' own fields on the document, each under its module's name.
     meta_data: dict[str, dict[str, Any]] = Field(default_factory=dict)
     confirmed_by: UUID | None = None
-    #: Whether the person carrying the posting out holds
-    #: ``warehouse:receive_over_tolerance``: a check that weighs a received
-    #: quantity against a ceiling lets the surplus past the tolerance through
-    #: for them.
+    #: Whether the person posting holds ``warehouse:receive_over_tolerance``: a check
+    #: that weighs a received quantity against a ceiling lets the surplus past the
+    #: tolerance through for them.
     may_exceed_over_receipt: bool = False
     lines: list[DocumentLineToPostDTO] = Field(default_factory=list)
 
@@ -487,9 +439,7 @@ class DocumentToPostDTO(BaseModel):
 class PickOrderLocationDTO(BaseModel):
     """One step of the walk to a shelf: a location on the way in.
 
-    ``location_path`` is these, outermost first, ending in the shelf itself —
-    the zone before the aisle, the aisle before the shelf — so a strategy can
-    group by any level of the walk without asking the database again.
+    ``location_path`` lists these outermost first, ending in the shelf itself.
     """
 
     id: UUID
@@ -504,41 +454,34 @@ class PickOrderLineDTO(BaseModel):
     """One line of a picking session, for a pick-order strategy to sort.
 
     A strategy registered through ``warehouse_api.register_pick_order_strategy``
-    receives these — the lines with their product, quantity, location and
-    path — and returns the same lines in the order the picker walks to them.
+    receives these and returns the same lines in the order the picker walks to them.
     """
 
     id: UUID
     product_template_id: UUID | None = None
     product_name: str | None = None
     quantity: Decimal
-    #: The batch the line plans from, named as the picker reads it — what a
-    #: strategy keyed on batches (a certificate, an expiry) asks its own
-    #: tables about.
+    #: The batch the line plans from, named as the picker reads it.
     lot_name: str | None = None
     location_id: UUID | None = None
     location_path: list[PickOrderLocationDTO] = Field(default_factory=list)
-    #: The shelf as the floor reads it (its caption and the product's code),
-    #: which is what two lines on one shelf are told apart by.
+    #: The shelf as the floor reads it: its caption and the product's code.
     bin_location: str | None = None
 
 
 class DocumentFilterDTO(BaseModel):
     """What a module's filter narrows the documents list to.
 
-    A provider registered through ``warehouse_api.register_document_filter``
-    answers this when a reader turns the filter on. A document stays on the
-    list when one of its lines carries, under the module's own name in its
-    ``meta_data``, every field of one of ``line_meta_data`` — so ``[{}]``
-    keeps the documents with any line the module wrote to, ``[{'number':
-    'C-1'}, {'number': 'C-2'}]`` those with either number, and ``[]`` none.
-    The warehouse puts the module's name around each fragment itself, so a
-    filter reads its own module's fields and no other's.
+    Answered by a provider registered through ``warehouse_api.register_document_filter``
+    when a reader turns the filter on. A document stays on the list when one of its
+    lines carries, under the module's own name in its ``meta_data``, every field of one
+    of ``line_meta_data``: ``[{}]`` keeps the documents with any line the module wrote
+    to, ``[{'number': 'C-1'}, {'number': 'C-2'}]`` those with either number, and ``[]``
+    none. The warehouse adds the module's name itself, so a filter reads no other
+    module's fields.
 
     ``lots_only`` counts only the lines that carry a batch (a non-empty
-    ``batch_number``): a filter answering for a rule about lots — "the
-    receipts whose lots are certified" — would otherwise keep a document
-    for a field written on one of its lines that is no lot at all.
+    ``batch_number``), for a filter about lots.
     """
 
     line_meta_data: list[dict[str, Any]] = Field(default_factory=list)
@@ -548,11 +491,10 @@ class DocumentFilterDTO(BaseModel):
 class PutawayCandidateDTO(BaseModel):
     """One receipt line the putaway ranking is placing, and the shelves offered.
 
-    A criterion registered through ``warehouse_api.register_putaway_criterion``
-    receives this for every line a putaway rule takes: the product, its
-    category, the quantity in the product's stock unit, and the rule's shelves
-    in the order the ranking walks them. It answers which of those shelves may
-    not take this line; the ranking walks the rest.
+    A criterion registered through ``warehouse_api.register_putaway_criterion`` receives
+    this for every line a putaway rule takes and answers which of the shelves may not
+    take it. ``quantity`` is in the product's stock unit; ``location_ids`` are in the
+    order the ranking walks them.
     """
 
     product_template_id: UUID | None = None
@@ -564,10 +506,9 @@ class PutawayCandidateDTO(BaseModel):
 class CountDifferenceDTO(BaseModel):
     """One difference a count found, for the document that records it.
 
-    ``quantity_delta`` is signed — what the counter saw minus what the record
-    held — in the unit ``uom_id`` names (the record's own when empty).
-    ``location_id`` is where the corrected stock stands, which in a count of
-    a rack is one of its shelves (the document's location when empty).
+    ``quantity_delta`` is signed — what the counter saw minus what the record held — in
+    the unit ``uom_id`` names (the record's own when empty). ``location_id`` is where
+    the corrected stock stands (the document's location when empty).
     """
 
     item_id: UUID
@@ -586,11 +527,9 @@ class CountDifferenceDTO(BaseModel):
 class LabelScanDTO(BaseModel):
     """What a scan provider answers the label-scan endpoint.
 
-    A provider in a module builds this shape, and the API's response model is
-    the same fields under its published name (``app.schemas.label_pool
-    .LabelScanResponse``). The line under the status is a catalogue key and
-    the values it needs, not a sentence: the reader's client resolves it in
-    the reader's language, because a server cannot know it.
+    The API publishes the same fields as ``app.schemas.label_pool.LabelScanResponse``.
+    The line under the status is a catalogue key and its values, not a sentence: the
+    client words it in the reader's language.
     """
 
     status: str  # 'unassigned' | 'assigned' | 'storage_context' | 'archived' | 'product_stock' | 'document'
@@ -603,13 +542,12 @@ class LabelScanDTO(BaseModel):
     stock_summary: dict[str, Any] | None = None
     quick_actions: list[str] | None = None
     context_tag: str | None = None
-    # A scanned document printout: the payload the frontend needs to open the
-    # document, and how to open it — continuation for a DRAFT, preview for
-    # anything finished.
+    # A scanned document printout: what the frontend needs to open the document, and how
+    # — continuation for a DRAFT, preview for anything finished.
     document: dict[str, Any] | None = None
     document_mode: str | None = None  # 'continue' | 'preview'
-    # What a supplier's GS1 code states of the goods besides the product. The
-    # scan registry fills these from the code; a provider leaves them empty.
+    # What a supplier's GS1 code states of the goods besides the product. The scan
+    # registry fills these; a provider leaves them empty.
     expiry_date: date | None = None
     lot_name: str | None = None
     #: The code carries a lot, and does not show where its number ends.

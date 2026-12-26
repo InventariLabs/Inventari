@@ -24,9 +24,8 @@ class CoreStoragesAPI:
     def label_caption(self, storage: StorageDTO) -> str | None:
         """The text under the QR code of this location's label.
 
-        What the label endpoint prints when nobody overrides it: the
-        description (or the name) when the location's setting shows it,
-        nothing otherwise.
+        The description (or the name) when the location's setting shows it, None
+        otherwise.
         """
         from app.services.storage._labels import (
             label_shows_description,
@@ -139,9 +138,8 @@ class CoreStoragesAPI:
     ) -> StorageDTO:
         """Create a storage location. Runs interceptors and emits events.
 
-        ``parent_id`` places it inside another location of the same
-        organization; the parent is validated the way the API's own create
-        validates it.
+        ``parent_id`` places it inside another location of the same organization,
+        validated as on the API's own create.
         """
         from app.core.contracts import UserContextDTO
         from app.schemas.storage_location import StorageLocationCreate
@@ -198,9 +196,9 @@ class CoreStoragesAPI:
     ) -> dict[UUID, int]:
         """Return {storage_id: count} for the records that name that location.
 
-        A record names its home, and one a module has placed while it is
-        there names that place too — the number a delete is refused on, since
-        deleting either strands the record or the placement.
+        A record names its home and, while a module has placed it elsewhere, that place
+        too. A delete is refused on this number, because it would strand the record or
+        the placement.
         """
         from app.services.storage._queries import (
             item_counts_naming_locations_async,
@@ -225,11 +223,10 @@ class CoreStoragesAPI:
     ) -> list[ItemDTO]:
         """List non-deleted items in *storage_id* ordered by expiry ascending.
 
-        ``include_inside`` adds the items of every place below it; ``limit``
-        and ``offset`` slice the answer in the database. ``claimed_tags``
-        leaves out the records those context tags claim. ``with_availability``
-        also splits each group's reservations across its records, so each row
-        carries what is reserved and what is free.
+        ``include_inside`` adds the items of every place below it. ``claimed_tags``
+        leaves out the records those context tags claim. ``with_availability`` splits
+        each group's reservations across its records and fills what is reserved and what
+        is free.
         """
         from app.services.storage._queries import list_items_in_location_async
 
@@ -296,9 +293,8 @@ class CoreStoragesAPI:
     ) -> list[UUID]:
         """All storage ids below *storage_id* (excludes the node itself).
 
-        A location named on a document is often a zone rather than a shelf, so
-        anything scoped to "this location" has to decide whether the shelves
-        under it count. Callers that want the subtree prepend the node.
+        A document often names a zone rather than a shelf; a caller that wants the whole
+        subtree prepends the node.
         """
         from app.services.storage._queries import descendant_ids_async
 
@@ -310,9 +306,8 @@ class CoreStoragesAPI:
     ) -> UUID | None:
         """The partner *storage_id* stands at — its own or the nearest above — or None.
 
-        Goods at a partner's place stay the organization's stock, but are not
-        offered to anyone else: a door that sends goods out from such a place
-        asks here whom they may go to.
+        Goods there stay the organization's stock but are offered to nobody else, so
+        sending them out has to ask whom they may go to.
         """
         from app.services.storage._partners import partner_of_place_async
 
@@ -333,8 +328,8 @@ class CoreStoragesAPI:
     ) -> dict[UUID, UUID]:
         """Every place of the organization at a partner, and the partner it is at.
 
-        A place stands at its own partner or at that of the nearest place
-        above that names one; a place at none is not in the answer.
+        A place stands at its own partner or at that of the nearest place above that
+        names one; a place at none is absent.
         """
         from app.services.storage._partners import partner_by_place_async
 
@@ -351,11 +346,9 @@ class CoreStoragesAPI:
     ) -> list[UUID]:
         """The zone and the places below it a draw from the zone may take from.
 
-        A place below that stands at a partner is left out unless the zone
-        stands at that partner too, or the draw serves it
-        (*serving_partner_id*): goods held at a café are not handed to the
-        next customer because the dispatch named the warehouse above the
-        café's shelf. The zone comes first.
+        The zone comes first. A place that stands at a partner is left out unless the
+        zone stands at that partner too, or the draw serves it (*serving_partner_id*):
+        goods held at a café do not go to the next customer.
         """
         from app.services.storage._partners import zone_shelves_async
 
@@ -382,12 +375,10 @@ class CoreStoragesAPI:
     ) -> list[tuple[datetime | None, datetime | None, list[UUID]]] | None:
         """What stood in and below *storage_id* over time, or None for always today's.
 
-        Each entry is ``(start, end, ids)``: the location and everything below
-        it from *start* (inclusive, None for the beginning) to *end*
-        (exclusive, None for now), as the tree stood between two physical
-        moves. A shelf carried elsewhere keeps its id, so a record dated
-        before the move has to be read against the stretch it was made in.
-        None means no physical move changed the members.
+        Each entry is ``(start, end, ids)``: the location and everything below it from
+        *start* (inclusive, None for the beginning) to *end* (exclusive, None for now),
+        between two physical moves. A shelf carried elsewhere keeps its id, so a record
+        dated before the move must be read against the stretch it was made in.
         """
         from app.services.storage._relocation import subtree_epochs_async
 
@@ -397,13 +388,11 @@ class CoreStoragesAPI:
     async def held_back_async(
         self, db: AsyncSession, organization_id: UUID
     ) -> dict[UUID, str]:
-        """Every location goods are not kept in, with why: a receiving area
-        or a quarantine location a module set apart, and everything inside it.
+        """Every location goods are not kept in, with why: a receiving area or a
+        quarantine location a module set apart, and everything inside it.
 
-        The reason is a short code (``receiving``, ``quarantine``). A flow that
-        takes a destination for goods it means to keep there asks this and
-        refuses what it names; the answer is empty when no module sets places
-        apart.
+        The reason is a short code (``receiving``, ``quarantine``). A flow that takes a
+        destination for goods it means to keep there must refuse these.
         """
         from app.core.held_back_locations import held_back_locations_async
 
@@ -415,10 +404,8 @@ class CoreStoragesAPI:
     ) -> list[StorageDTO]:
         """The locations of *usage* holding a live record, with the chains above them.
 
-        Ordered by name. Work that speaks of every location holding stock
-        (a count task per shelf) uses this instead of listing the
-        organization's locations: the empty ones are not read, and each holder
-        arrives with the ancestors its path is made of.
+        Ordered by name; empty locations are not read, except as an ancestor of a
+        holder.
         """
         from app.services.storage._queries import (
             list_holding_stock_with_ancestors_async as _list,
@@ -463,10 +450,8 @@ class CoreStoragesAPI:
     ) -> tuple[list[StorageDTO], list[StorageDTO]]:
         """``(subtree, ancestors)`` of a location, without reading the rest of the tree.
 
-        The subtree starts with the location itself; the ancestors run nearest
-        first. A missing or archived location answers ``([], [])``. Work that
-        concerns one location and what hangs from it (a lock, a snapshot, a
-        count) uses this instead of listing the organization's locations.
+        The subtree starts with the location itself; the ancestors run nearest first. A
+        missing or archived location answers ``([], [])``.
         """
         from app.services.storage._queries import subtree_and_ancestors_async
 
@@ -490,10 +475,7 @@ class CoreStoragesAPI:
     ) -> int:
         """Count non-deleted items in *storage_id* expiring within *days*.
 
-        ``expiry_date`` is the only indexed date column on Item that passes
-        the 3-vertical test; vertical-specific dates live in
-        ``Item.meta_data`` and need a different query path (the
-        fake ``field_name`` genericity is gone).
+        Only ``expiry_date`` counts; vertical-specific dates live in ``Item.meta_data``.
         """
         from app.services.storage._queries import count_expiring_soon_async
 

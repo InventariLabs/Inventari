@@ -11,9 +11,7 @@ from sqlalchemy.exc import MissingGreenlet
 
 from app.core.exceptions import ServiceRejectionError
 
-# Generic alias: the canonical cursor envelope lives in
-# app.schemas.pagination; re-exporting it here gives community modules a
-# legal import path with zero duplication/drift.
+# Re-exported so modules have a legal import path to the canonical cursor envelope.
 from app.schemas.pagination import (  # noqa: F401
     CursorPaginatedResponse as CursorPaginatedDTO,
 )
@@ -56,8 +54,7 @@ class CategoryDTO(BaseModel):
     field_definitions: list[dict[str, Any]] | None = Field(
         None, description='Custom field schema for items in this category'
     )
-    # Category Visual Identity v2 (2026-07-04). Both optional — NULL
-    # means "frontend should resolve via cascade".
+    # Both optional; NULL means the frontend resolves them by its cascade.
     emoji: str | None = Field(
         None, description='User-overridable single-glyph emoji (e.g. "🥚")'
     )
@@ -135,9 +132,8 @@ class StorageDTO(BaseModel):
 class StorageTypeCreateDTO(BaseModel):
     """Input DTO for CoreStorageTypesAPI.create — mirrors StorageTypeCreate fields.
 
-    ``field_definitions`` uses ``list[dict[str, Any]]`` (not the internal
-    ``CategoryFieldDefinition`` model) to stay contracts-legal; the CoreAPI maps
-    to the internal schema which coerces dicts to typed FieldDefinitions.
+    ``field_definitions`` are plain dicts; the CoreAPI coerces them to the internal
+    schema.
     """
 
     name: str
@@ -152,8 +148,7 @@ class StorageTypeCreateDTO(BaseModel):
 class StorageTypeUpdateDTO(BaseModel):
     """Input DTO for CoreStorageTypesAPI.update — all fields optional (PATCH-style).
 
-    Mirrors StorageTypeUpdate; unset fields are excluded from the update via
-    ``model_dump(exclude_unset=True)`` inside CoreAPI.
+    Unset fields are left as they are.
     """
 
     name: str | None = None
@@ -237,10 +232,9 @@ class ItemDTO(BaseModel):
 class ItemCreateDTO(BaseModel):
     """Input DTO for CoreItemsAPI.create_async — mirrors ItemCreate fields.
 
-    Field-level normalization (barcode, empty strings → None, currency
-    default) runs in the internal ``ItemCreate`` construction inside
-    CoreAPI, so this DTO only mirrors fields + constraints (the one
-    validator that must act before coercion — quantity — is mirrored).
+    Normalization (barcode, empty strings → None, currency default) runs in the internal
+    ``ItemCreate``; only the quantity validator, which must act before coercion, is
+    mirrored here.
     """
 
     name: str
@@ -252,20 +246,15 @@ class ItemCreateDTO(BaseModel):
     serial_number: str | None = None
     expiry_date: date | None = None
     freeze_date: date | None = None
-    #: The receipt date of the goods, for a caller that knows it — a split
-    #: carrying stock off an older record. Left unset it is the
-    #: organization's own day, which is what every ordinary create wants; an
-    #: explicit ``None`` means the same.
+    #: The receipt date of the goods, for a caller that knows it (a split off an older
+    #: record). Unset or ``None`` is the organization's own day.
     added_date: date | None = None
     shelf_location: str | None = None
     metadata: dict[str, Any] | None = None
     weight_value: float | None = None
     weight_uom_id: UUID | None = None
-    #: The product's reorder threshold — a card-level field the payload can
-    #: name, written to the card the record joins (ADR-015), like
-    #: ``weight_value``. It was read off the payload without ever being
-    #: declared on the input schemas, so a caller that named it lost it at
-    #: the edge (mirrors ``ItemCreate.min_quantity``).
+    #: The product's reorder threshold: a card-level field, written to the card the
+    #: record joins (ADR-015), like ``weight_value``.
     min_quantity: float | None = None
     volume_value: float | None = None
     volume_uom_id: UUID | None = None
@@ -273,15 +262,13 @@ class ItemCreateDTO(BaseModel):
     currency: str | None = None
     location_id: UUID
     category_id: UUID | None = None
-    #: The card the record is a record *of*, when the caller names it: the
-    #: record binds to this card directly and no barcode or name matching
-    #: runs — two cards of one name must not answer instead (mirrors
+    #: The card the record is a record *of*, when the caller names it: the record binds
+    #: to it directly and no barcode or name matching runs (mirrors
     #: ``ItemCreate.template_id``).
     template_id: UUID | None = None
     image_url: str | None = None
-    #: The batch and the owner the new record's stock is in — for a caller
-    #: that knows them, such as a receipt that named a batch. Not part of the
-    #: request body a client sends.
+    #: The batch and the owner the new record's stock is in, for a caller that knows
+    #: them. Not part of the request body a client sends.
     lot_id: UUID | None = None
     owner_id: UUID | None = None
 
@@ -294,8 +281,7 @@ class ItemCreateDTO(BaseModel):
 class ItemUpdateDTO(BaseModel):
     """Input DTO for CoreItemsAPI.update_async — all fields optional (PATCH-style).
 
-    Mirrors ItemUpdate; unset fields are excluded from the update via
-    ``model_dump(exclude_unset=True)`` inside CoreAPI.
+    Unset fields are left as they are.
     """
 
     name: str | None = None
@@ -372,14 +358,10 @@ class ProductTemplateDTO(BaseModel):
     def _extract_weight_uom_safely(cls, data: Any) -> Any:
         """Populate ``weight_uom`` without triggering a lazy load.
 
-        ``weight_uom`` is a ``selectin`` relationship, so a template that
-        came from a query carries it. One that did not — just added to the
-        session, or with its relationships expired by a commit or refresh —
-        would load it lazily, which an async context refuses
-        (``MissingGreenlet``). The field carries a private alias so
-        ``from_attributes`` never touches the attribute directly; we then
-        read it via ``getattr`` and map only the async-IO error to ``None``
-        (real exceptions propagate).
+        A template just added to the session, or expired by a commit or refresh, would
+        load the relationship lazily, which an async context refuses
+        (``MissingGreenlet``). The field's private alias keeps ``from_attributes`` off
+        the attribute; it is read here with only that error mapped to ``None``.
         """
         if isinstance(data, dict):
             # Accept the public field name in dicts too (kwargs construction).
@@ -407,10 +389,7 @@ class ProductTemplateDTO(BaseModel):
 class ProductTemplateCandidateDTO(BaseModel):
     """A template proposed for a name search, not yet chosen.
 
-    Deliberately just an id and a name: batch name search hands back what
-    it found so the caller can rank it, and the caller ranks by name. A
-    full :class:`ProductTemplateDTO` would suggest the other columns were
-    loaded when the query never asked for them.
+    Only an id and a name: the query loads no other column.
     """
 
     model_config = ConfigDict(from_attributes=True)
@@ -419,9 +398,8 @@ class ProductTemplateCandidateDTO(BaseModel):
     name: str
 
 
-# Official ISO 3166-1 alpha-2 codes (all 249 assigned). Single source of truth
-# for country validation: the API must reject fabricated codes such as "ZZ",
-# not merely accept any two uppercase letters.
+# Official ISO 3166-1 alpha-2 codes (all 249 assigned): the API must reject fabricated
+# codes such as "ZZ", not accept any two uppercase letters.
 ISO_3166_ALPHA2_CODES: frozenset[str] = frozenset(
     {
         'AD',
@@ -680,10 +658,10 @@ ISO_3166_ALPHA2_CODES: frozenset[str] = frozenset(
 class PartnerAddressDTO(BaseModel):
     """Input address for CorePartnersAPI (mirrors ``PartnerAddress``).
 
-       ``extra='forbid'`` rejects unknown keys so dead data never reaches the
-       JSONB column. ``country`` is an ISO 3166-1 alpha-2 code (two uppercase
-    letters). Legacy free-text country values stored earlier are read
-       through :class:`PartnerDTO.address`, which stays a plain dict.
+    ``extra='forbid'`` rejects unknown keys so dead data never reaches the JSONB column.
+    ``country`` is an ISO 3166-1 alpha-2 code (two uppercase letters). Legacy free-text
+    country values are read through :class:`PartnerDTO.address`, which stays a plain
+    dict.
     """
 
     model_config = ConfigDict(extra='forbid')
@@ -737,12 +715,9 @@ _ALLOWED_PARTNER_TYPES = frozenset(
     {'SUPPLIER', 'CUSTOMER', 'BOTH', 'SERVICE_PROVIDER', 'MANUFACTURER', 'EMPLOYEE'}
 )
 
-#: The partner types that answer "who supplies us?" and "who do we sell to?".
-#: Document validation, the purchase-order workflow, the pricelist and both
-#: partner dropdowns ask these sets, so they live on the contract surface
-#: rather than in the core schemas a module may not import. A manufacturer
-#: also delivers goods, and BOTH covers "we buy from and sell to the same
-#: entity".
+#: The partner types that answer "who supplies us?" and "who do we sell to?". On the
+#: contract surface because modules may not import the core schemas. A manufacturer also
+#: delivers goods; BOTH is one we buy from and sell to.
 SUPPLIER_ROLE_TYPES = frozenset({'SUPPLIER', 'BOTH', 'MANUFACTURER'})
 CUSTOMER_ROLE_TYPES = frozenset({'CUSTOMER', 'BOTH'})
 
@@ -830,12 +805,11 @@ class OrganizationDTO(BaseModel):
     currency: str | None = None
     tax_id: str | None = None
     country: str | None = None
-    # Issuer identity: structured address and org-scoped logo path,
-    # printed on document PDFs.
+    # Issuer identity, printed on document PDFs; the logo path is org-scoped.
     address: dict[str, Any] | None = None
     logo_url: str | None = None
-    # The paper this organization's office prints on; None means the
-    # country answers (resolved in ``app.core.print_page_size``).
+    # The paper this organization prints on; None means the country answers (resolved in
+    # ``app.core.print_page_size``).
     print_page_size: str | None = None
     created_by: UUID | None = None
     timezone: str = 'UTC'
@@ -848,12 +822,9 @@ class OrganizationDTO(BaseModel):
 class UomInfoDTO(BaseModel):
     """The compact unit a response embeds beside a quantity.
 
-    ``rounding`` travels with the symbol because precision belongs to the
-    unit and to nothing else: quantity is stored in ``numeric(10,3)``, so a
-    piece serializes as "1.000", and a reader printing that string has no
-    way to know a piece does not divide unless the step comes with it. The
-    shape is the one a document line carries; ``UomDTO`` is the full unit a
-    lookup returns.
+    ``rounding`` travels with it because quantities are stored in ``numeric(10,3)``: a
+    piece serializes as "1.000", and only the step says a piece does not divide.
+    ``UomDTO`` is the full unit.
     """
 
     model_config = ConfigDict(from_attributes=True)
@@ -898,16 +869,14 @@ class UomCategoryDTO(BaseModel):
 class CategoryCreateDTO(BaseModel):
     """Input DTO for CoreCategoriesAPI.create — mirrors CategoryCreate fields.
 
-    ``field_definitions`` uses ``list[dict[str, Any]]`` (not the internal
-    ``FieldDefinitionCreate`` model) to stay contracts-legal; the CoreAPI
-    maps to the internal schema which applies per-type validators.
+    ``field_definitions`` are plain dicts; the CoreAPI maps them to the internal schema,
+    which applies per-type validators.
     """
 
     name: str
     code: str | None = None
     context_tag: str | None = None
-    # max_length mirrors the String(50) column — an over-long label is a 422
-    # at the boundary, not a DB error.
+    # Mirrors the String(50) column: an over-long label is a 422, not a DB error.
     group_label: str | None = Field(default=None, max_length=50)
     icon: str | None = None
     emoji: str | None = None
@@ -921,8 +890,7 @@ class CategoryCreateDTO(BaseModel):
 class CategoryUpdateDTO(BaseModel):
     """Input DTO for CoreCategoriesAPI.update — all fields optional (PATCH-style).
 
-    Mirrors CategoryUpdate; unset fields are excluded from the update via
-    ``model_dump(exclude_unset=True)`` inside CoreAPI.
+    Unset fields are left as they are.
     """
 
     name: str | None = None

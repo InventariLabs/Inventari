@@ -46,12 +46,9 @@ class CoreItemHistoryAPI:
     ) -> list[ItemHistoryDTO]:
         """Newest-first history of one item, as the entry DTO.
 
-        ``actions`` narrows the query before ``limit`` cuts, so a caller
-        asking for one kind of row gets ``limit`` of those.
-
-        Read counterpart of :meth:`log_async`: a module that wants what the
-        register already knows asks here rather than reaching into Core's
-        services directly."""
+        ``actions`` narrows the query before ``limit`` cuts, so a caller asking for one
+        kind of row gets ``limit`` of those.
+        """
         from app.services.item_history_service import list_for_item_async
 
         rows = await list_for_item_async(

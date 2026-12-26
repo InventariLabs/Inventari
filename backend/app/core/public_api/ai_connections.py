@@ -1,19 +1,6 @@
 """CoreAPI surface for the AI Connections pool.
 
-Per AGENTS.md §3 (Golden Path), the architecture linter forbids this
-module from importing ORM models directly. Every read and write goes
-through :class:`app.services.ai_connection_service.AiConnectionService`,
-and the methods here translate public contract DTOs into service kwargs.
-
-Scope:
-
-- CRUD: list / create / update / delete a connection
-- /purposes: list every registered purpose with the org's current
-  binding UUID
-- /bindings: set a purpose -> connection binding on org settings
-
-The methods here are transaction-aware: writes call ``db.add()`` /
-``db.flush()`` only — the caller (router) commits.
+The writes flush only — the caller commits.
 """
 
 from __future__ import annotations
@@ -43,16 +30,14 @@ logger = get_logger(__name__)
 
 
 class ConnectionStillBoundError(Exception):
-    """Raised when a delete is attempted on a connection that's
-    still the default for some declared purpose.
+    """Raised when a delete is attempted on a connection some purpose is bound to.
 
     The router maps this to HTTP 409.
     """
 
 
-# Core features. The registry's owner_module is an
-# attribution hint; per-purpose bindings (``settings.ai.defaults[<key>]``)
-# are written for every purpose alike, so no routing split is needed here.
+# Every purpose is bound the same way (``settings.ai.defaults[<key>]``); the registry's
+# owner_module only says whose it is.
 
 
 class CoreAIConnectionsAPI:
@@ -109,17 +94,11 @@ class CoreAIConnectionsAPI:
     ) -> list[AiPurposeDTO]:
         """All registered purposes, with the choice and the verdict apart.
 
-        ``bound_connection_id`` is what the organization chose — the raw
-        settings value, the same answer the binding select renders and the
-        deletion guard protects. ``usable`` is the verdict — whether this
-        purpose will actually run — built from the same pieces
-        :func:`app.core.llm.registry.get_client_for_purpose` answers from:
-        binding present, connection in this organization, capability
-        carried, capability test not failed; or, with nothing chosen, the
-        legacy env fallback. An earlier shape folded the verdict into the
-        binding field, and a binding the rules refused then made the
-        select forget the choice it was rendering. The promise sentences
-        branch on ``usable`` and on nothing else.
+        ``bound_connection_id`` is what the organization chose, whether or not it works.
+        ``usable`` is whether the purpose will actually run, by the rules of
+        :func:`app.core.llm.registry.get_client_for_purpose`: binding present,
+        connection in this organization, capability carried, capability test not failed;
+        or, with nothing chosen, the env fallback.
         """
         from app.core.llm import registry
 
@@ -193,9 +172,9 @@ class CoreAIConnectionsAPI:
         from app.services.crypto_service import MASKED_VALUE
 
         masked_marker = data.api_key == MASKED_VALUE
-        # Presence is decided here, while the payload's key set is still
-        # visible: an absent key travels as UNSET and never reaches a column,
-        # a carried null is the caller's instruction to clear (AGENTS.md §2b).
+        # Presence is decided here, while the payload's key set is still visible: an
+        # absent key travels as UNSET and never reaches a column, a carried null clears
+        # it.
         sent = data.model_fields_set
 
         caps: Any = UNSET
@@ -226,11 +205,9 @@ class CoreAIConnectionsAPI:
     async def delete_async(
         self, db: AsyncSession, org_id: uuid.UUID, conn_id: uuid.UUID
     ) -> bool:
-        """Delete a connection. Refuses with
-        :class:`ConnectionStillBoundError` when the row is still the
-        default for some registered purpose. The refusal text comes from
-        the error catalog in the reader's language — a UUID-bearing
-        English sentence is never what a Polish session gets here."""
+        """Delete a connection. Refuses with :class:`ConnectionStillBoundError`, in the
+        reader's language, while a registered purpose is still bound to it.
+        """
         if await self._service.is_bound_to_any_purpose(db, org_id, conn_id):
             from app.i18n.service import get_current_lang, get_error_message
 
@@ -249,21 +226,15 @@ class CoreAIConnectionsAPI:
         connection_id: uuid.UUID | None,
         user: UserContextDTO | None = None,
     ) -> None:
-        """Set *purpose_key* -> *connection_id* for *org_id*.
+        """Set *purpose_key* -> *connection_id* for *org_id*; ``None`` clears it.
 
-        ``connection_id=None`` clears the binding. A binding that changes
-        which connection answers the purpose writes an organization-settings
-        entry in the journal — the binding decides which provider, and so
-        which key, receives that purpose's data — naming *user*, or, for a
-        caller with no user (a migration), the system as the actor.
+        The binding decides which provider receives the purpose's data, so a changed one
+        is journalled as an organization-settings entry, under *user* or, without one (a
+        migration), the system.
 
-        The settings dict is deep-copied before any mutation: the read path
-        (``decrypt_settings``) returns a SHALLOW copy that shares nested
-        dicts with the ORM-tracked ``Organization.settings`` value. Mutating
-        those nested dicts in place makes the later assignment compare equal
-        to the already-mutated tracked value, so SQLAlchemy records no
-        change and emits no UPDATE — the first bind persisted (it added a
-        new top-level key) while every rebind was silently lost.
+        The settings dict is deep-copied first: the read returns a SHALLOW copy sharing
+        nested dicts with the ORM-tracked value. Mutating those in place makes the later
+        assignment compare equal, and SQLAlchemy emits no UPDATE.
         """
         from app.core.llm.purpose_registry import all_purposes, get_purpose
 
@@ -283,21 +254,12 @@ class CoreAIConnectionsAPI:
             settings, purpose_key, spec.owner_module
         )
 
-        # Per purpose key, whatever the owner module. The module-owned slot
-        # (``settings.modules.<owner>.ai_default_connection_id``) was one id
-        # per module, which worked while every module had exactly one
-        # purpose — a second one (recipes reads pages and parses text)
-        # would have its binding silently re-route the first. Writing only
-        # ``ai.defaults`` left that slot answering: a clear (null) came
-        # back as the same connection, because the read path
-        # (:func:`binding_from_settings`) still fell back to the slot. So
-        # the first write through here carries the slot across — every
-        # purpose of the module that was reading it gets the same id under
-        # its own key (nothing the org sees changes), the slot itself is
-        # dropped, and the requested write then lands where the reader
-        # reads. Blindly clearing the slot would release the sibling
-        # purposes the org never touched; carrying it across releases
-        # no one.
+        # The legacy module-owned slot
+        # (``settings.modules.<owner>.ai_default_connection_id``) is one id for all of a
+        # module's purposes, and :func:`binding_from_settings` still falls back to it.
+        # The first write here therefore carries the slot across: every sibling purpose
+        # without a binding gets its id under its own key, and the slot is dropped, so a
+        # clear really clears and no sibling loses its connection.
         module_settings = (settings.get('modules') or {}).get(spec.owner_module)
         defaults = settings.setdefault('ai', {}).setdefault('defaults', {})
         if isinstance(module_settings, dict) and module_settings.get(
@@ -323,8 +285,7 @@ class CoreAIConnectionsAPI:
             from app.services.audit_service import log_action_async
 
             org = await get_by_id_async(db, org_id)
-            # Each side names its connection beside the id: the journal
-            # keeps what it was called when the binding moved.
+            # The journal keeps each connection's name as it was at the change.
             before_name = await self._connection_name(db, org_id, bound_before)
             after_name = await self._connection_name(db, org_id, connection_id)
             await log_action_async(
@@ -337,8 +298,8 @@ class CoreAIConnectionsAPI:
                 snapshot={
                     'name': org.name if org else None,
                     'purpose': purpose_key,
-                    # The word the purpose's own settings row carries, so the
-                    # reader prints it in the reader's language, not the key.
+                    # A label key, so the reader prints the purpose in the reader's
+                    # language.
                     'purpose_label_key': spec.label_key,
                     'before': {
                         'connection_id': str(bound_before) if bound_before else None,
@@ -349,8 +310,7 @@ class CoreAIConnectionsAPI:
                         'connection_name': after_name,
                     },
                 },
-                # No account travels with a migration or a job: say so, the
-                # way every other act of the system does.
+                # A migration or a job has no account: name the system as the actor.
                 meta_data=None if user else {'actor': {'type': 'system'}},
             )
 

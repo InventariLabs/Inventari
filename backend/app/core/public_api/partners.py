@@ -50,13 +50,10 @@ class CorePartnersAPI:
         org_id: uuid.UUID,
         term: str,
     ) -> builtins.list[uuid.UUID]:
-        """Ids of the partners whose name contains *term*, for one query.
+        """Ids of the partners whose name contains *term*, case-insensitively.
 
-        The read a module asks to match its own rows by the partner they
-        name: the ids are the whole answer, so a caller's query can filter
-        on them in the database instead of materializing a partner list the
-        public list read would truncate at its limit. Case-insensitive on
-        the name; deactivated partners answer too.
+        For filtering a caller's own query in the database: unlike ``list_async`` the
+        answer has no limit. Deactivated partners answer too.
         """
         return await partner_service.ids_named_like_async(db, org_id, term)
 
@@ -69,9 +66,8 @@ class CorePartnersAPI:
     ) -> builtins.list[PartnerDTO]:
         """The active partners whose whole name, code or tax number is *text*.
 
-        For a caller holding what a supplier's paper prints: case, spacing and
-        a tax number's punctuation do not matter, but a part of a name matches
-        nobody. Two partners of one name both answer.
+        Case, spacing and a tax number's punctuation do not matter, but part of a name
+        matches nobody. Two partners of one name both answer.
         """
         partners = await partner_service.list_identified_by_async(db, org_id, text)
         return [PartnerDTO.model_validate(p) for p in partners]

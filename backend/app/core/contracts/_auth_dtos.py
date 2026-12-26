@@ -22,22 +22,19 @@ class UserContextDTO(BaseModel):
     email: str | None = None
     is_superuser: bool = False
     permissions: set[SystemPermission] = set()
-    # Module-registered custom permissions (e.g. 'pos:sell') are stored here.
+    # Custom permissions modules register (e.g. 'pos:sell').
     extra_permissions: set[str] = set()
 
     def has_permission(self, permission: SystemPermission | str) -> bool:
         """Check if user has a specific permission.
 
-        Accepts both SystemPermission enum values and plain permission strings
-        a module declared in its manifest (e.g. 'approvals:approve').
-        Admins bypass all checks.
+        Accepts a SystemPermission or a string a module declared in its manifest (e.g.
+        'approvals:approve'). Admins bypass all checks.
         """
         if self.role == 'admin':
             return True
-        # A system permission named by its string ('items:read') is the same
-        # permission: `SystemPermission` is a StrEnum, so the set finds it.
-        # Sending such a string to the module branch alone refused every
-        # member who held it.
+        # `SystemPermission` is a StrEnum, so a system permission named by its string
+        # ('items:read') is found here too.
         if permission in self.permissions:
             return True
         return str(permission) in self.extra_permissions

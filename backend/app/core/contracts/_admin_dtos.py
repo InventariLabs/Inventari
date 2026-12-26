@@ -1,13 +1,7 @@
 """Admin analytics DTOs exposed via ``core_api.admin`` and ``core_api.ai_usage``.
 
-These are read-only aggregate read-models used by super-admin dashboards
-(SaaS control plane). They live in Core so that an extracted ``cloud``
-module can consume them via ``core_api`` without importing ``app.models``,
-which the module import lint keeps out.
-
-Naming follows the existing analytics DTO convention (``*DTO`` suffix).
-Field names mirror the previous module-local Pydantic schemas so the
-public JSON contract of the admin endpoints does not change.
+Read-only aggregates. Their field names are the public JSON contract of the admin
+endpoints.
 """
 
 from __future__ import annotations
@@ -81,13 +75,9 @@ class AIUsageModelStatDTO(BaseModel):
 class AIUsageProviderStatDTO(BaseModel):
     """One provider's share of AI usage and cost.
 
-    ``provider`` is the value the ledger stored, reported verbatim.
-    ``None`` is a bucket of its own — rows the ledger never stamped.
-    ``'unknown'`` is what the LLM ledger writes when the caller named no
-    client. Rows written before the ledger recorded the real provider all
-    carry ``'openrouter'``, local model or not: the true provider was never
-    stored, no backfill can recover it, and the bucket means "recorded as
-    OpenRouter", not "verified".
+    ``provider`` is the value the ledger stored: ``None`` for rows never stamped,
+    ``'unknown'`` where the caller named no client. ``'openrouter'`` means "recorded as
+    OpenRouter", not "verified": older rows carry it whatever the true provider was.
     """
 
     provider: str | None
@@ -122,10 +112,9 @@ class OrgAIUsageMonthUsageDTO(BaseModel):
 class OrgAIUsageUserStatDTO(BaseModel):
     """One user's share of AI usage — plus the unassigned bucket.
 
-    A row with ``id`` and ``email`` null is *unassigned*: calls with no user
-    (connection tests, background jobs) and calls whose user was deleted.
-    ``sum(requests)`` over the list equals the report's ``total_requests``,
-    so the breakdown adds up without a silent omission.
+    A row with ``id`` and ``email`` null is *unassigned*: calls with no user (connection
+    tests, background jobs) or whose user was deleted. ``sum(requests)`` over the list
+    equals the report's ``total_requests``.
     """
 
     id: UUID | None

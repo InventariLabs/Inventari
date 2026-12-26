@@ -1,17 +1,8 @@
 """Module-safe access to the LLM client registry.
 
-Modules must NOT import ``app.core.llm.*`` directly — they go through this
-facade. ``LlmRequest`` / ``LlmResponse`` / ``LlmCapability`` are re-exported
-here so module code can build requests without touching Core internals.
-The same goes for the JSON parsing helpers: every call site that reads a
-model's answer uses ``extract_json`` from here rather than its own
-``json.loads`` — that is how a fenced or truncated response stops being a
-per-module surprise.
-
-Resolution: ``get_client_for_purpose_async`` binds a purpose key (e.g.
-``recipes.text_parse``) to the org's configured AI connection
-(core-owned default or module-owned slot), with tenant guard and
-capability check. Returns ``None`` when no connection is bound.
+Modules must NOT import ``app.core.llm.*`` directly; the request types and JSON helpers
+they need are re-exported here. Read a model's answer with ``extract_json``, not
+``json.loads``: it copes with a fenced or truncated response.
 """
 
 from __future__ import annotations
@@ -96,18 +87,14 @@ class CoreLlmAPI:
     ) -> None:
         """Register an AI purpose (idempotent; conflict raises ValueError).
 
-        Convention: ``key`` is ``<module>.<purpose>`` (e.g.
-        ``recipes.text_parse``); bindings live per purpose key under
-        ``settings.ai.defaults[<key>]``, and ``owner_module`` is the
-        attribution for the settings screen — the module a purpose belongs
-        to, and whose legacy binding slot
-        (``settings.modules.<owner_module>.ai_default_connection_id``)
-        still reads as a fallback for choices made before per-purpose
-        slots.
+        ``key`` is by convention ``<module>.<purpose>`` (e.g. ``recipes.text_parse``);
+        its binding lives in ``settings.ai.defaults[<key>]``. ``owner_module`` is the
+        module the settings screen shows it under, and the one whose legacy slot
+        (``settings.modules.<owner_module>.ai_default_connection_id``) is read as a
+        fallback.
 
-        Pass a ``probe`` to let the connection test check that a model can
-        actually serve this purpose. Without one the test can only report
-        that the credentials work.
+        Pass a ``probe`` to let the connection test check that a model can serve this
+        purpose; without one the test reports only that the credentials work.
         """
         from app.core.llm.purpose_registry import AiPurposeSpec, register_ai_purpose
 
@@ -128,8 +115,8 @@ class CoreLlmAPI:
     ) -> LlmClient | None:
         """Resolve the LLM client bound to *purpose_key* for the organization.
 
-        Returns ``None`` when no connection is bound (caller decides the
-        fallback — graceful degradation is the module's responsibility).
+        Tenant guard and capability check included. ``None`` when no connection serves
+        the purpose; the caller decides the fallback.
         """
         from app.core.llm.registry import get_client_for_purpose
 
@@ -141,12 +128,9 @@ class CoreLlmAPI:
     ) -> Any | None:
         """Resolve the bound connection **row** for *purpose_key*.
 
-        For a purpose whose consumer reads a credential instead of
-        completing a request — the recipes page reader: the row carries the
-        encrypted key and the verdict-checked identity. ``None`` when
-        nothing serves, and the caller decides what that means (the
-        reader's free tier); graceful degradation stays the module's
-        responsibility, same as the client door above.
+        For a purpose whose consumer reads a credential instead of completing a request:
+        the row carries the encrypted key. ``None`` when nothing serves; the caller
+        decides the fallback.
         """
         from app.core.llm.registry import get_connection_for_purpose
 
@@ -170,17 +154,10 @@ class CoreLlmAPI:
     ) -> T:
         """Read *schema* out of *images*, and account for what it cost.
 
-        The Core half of image recognition: quota, connection, prompt shape,
-        one retry when the answer does not fit, one usage row per attempt.
-        The domain half — what is worth looking for on this picture — is the
-        caller\'s, and arrives entirely as *instructions* and *schema*.
-
-        Three verticals, one code path. A food module asks for a model with
-        ``expiry_date`` and describes where a best-before date hides on a
-        carton; an equipment module asks for ``serial_number`` and describes a
-        rating plate; a library module asks for ``isbn`` and describes a
-        copyright page. None of those words occur below this docstring, and
-        adding a fourth vertical changes nothing in Core.
+        The Core half of image recognition: quota, connection, prompt shape, one retry
+        when the answer does not fit, one usage row per attempt. The domain half — what
+        to look for on the picture — is the caller's, and arrives entirely as
+        *instructions* and *schema*.
 
         Args:
             purpose_key: The registered AI purpose whose bound connection
@@ -189,24 +166,18 @@ class CoreLlmAPI:
                 prompt, so that is where the domain vocabulary belongs.
             instructions: What the picture is and what matters on it.
             action_type: The quota bucket this call is billed to.
-            disable_reasoning: Ask the provider to skip the chain of thought.
-                True is the default because otherwise the budget goes to
-                thinking and the answer never arrives — see the comment on
-                *max_tokens* below. It is a parameter rather than a constant
-                because that value was chosen from a single observation on a
-                single model, and reading a label is not purely transcription:
-                deciding whether "21,5 g" on a wrapper is a net weight or a
-                per-serving figure is a judgement, and judgement is what a
-                chain of thought is for. Making it settable is what allows
-                the default to be measured rather than assumed.
+            disable_reasoning: Ask the provider to skip the chain of thought,
+                which can spend the whole budget before the answer (see
+                *max_tokens* below). Turn it off for a reading that needs
+                judgement rather than transcription.
 
         Raises:
             LlmPurposeUnboundError: nothing is bound to *purpose_key*.
             LlmEmptyAnswerError: the model answered with nothing, once.
             LlmContractError: the model answered, unusably, twice.
             LlmTransportError: the provider was never reached, or —
-                as ``LlmTimeoutError`` — was reached and did not answer in
-                the time its provider is allowed.
+                as ``LlmTimeoutError`` — did not answer in the time it is
+                allowed.
         """
         from app.core.public_api import core_api
 
@@ -222,15 +193,11 @@ class CoreLlmAPI:
             prompt=f'{instructions}\n\n{build_shape_prompt(schema)}',
             images=list(images),
             json_schema=schema.model_json_schema(),
-            # Low temperature for faithful reading rather than "creative"
-            # rewriting of what is printed.
+            # Low temperature: faithful reading of what is printed.
             temperature=temperature,
-            # Two photographs, a schema several modules contributed to, and
-            # instructions assembled from all of them. The old 2000 was a
-            # text-sized budget on an image-sized task, and on a reasoning
-            # model it was spent before the answer began: chain-of-thought is
-            # billed as completion, the unclosed block is stripped, and what
-            # arrives is the empty string.
+            # Sized for images and a schema several modules contribute to. A budget too
+            # small for a reasoning model is spent before the answer begins — its chain
+            # of thought is billed as completion — and what arrives is the empty string.
             max_tokens=max_tokens,
             disable_reasoning=disable_reasoning,
         )
@@ -253,11 +220,9 @@ class CoreLlmAPI:
                 on_response=log,
             )
         except LlmContractError as exc:
-            # Name the connection and model that answered, so a router can tell
-            # the photographer *which* AI connection to go look at in Settings —
-            # not just that the answer was unusable. Leave the attributes alone
-            # when the client does not carry them (structural test doubles, the
-            # legacy env-var fallback).
+            # Name the connection and model that answered, so a router can say which AI
+            # connection to look at in Settings. The client may carry no names (the
+            # env-var fallback).
             if exc.connection_name is None and client.connection_name:
                 exc.connection_name = client.connection_name
             if exc.model_name is None and client.model_name:
@@ -269,12 +234,7 @@ class CoreLlmAPI:
 async def _check_ai_quota(
     db: AsyncSession, organization_id: UUID, action_type: str
 ) -> None:
-    """Best-effort quota gate: over limit blocks, an outage does not.
-
-    The refusal itself belongs to the counter — it measured the numbers, so it
-    answers with them (``core_api.ai_usage.enforce_limit_async``), including an
-    outage of the counter never taking the feature down with it.
-    """
+    """Best-effort quota gate: over limit blocks, a counter outage does not."""
     from app.core.public_api import core_api
 
     await core_api.ai_usage.enforce_limit_async(db, organization_id, action_type)

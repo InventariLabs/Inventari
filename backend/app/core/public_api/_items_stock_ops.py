@@ -43,27 +43,22 @@ class CoreItemsStockOpsMixin:
     ) -> ItemDTO | None:
         """Set an item's quantity and post the change to the ledger.
 
-        *file_when_emptied* is for a door that takes stock out (a recipe
-        pick): a record it leaves with nothing is filed under the Consumed
-        place, as when the last unit is used by hand, and leaves the lists.
+        *file_when_emptied* is for a door that takes stock out (a recipe pick): a record
+        it leaves with nothing is filed under the Consumed place and leaves the lists.
 
-        *lot_id* names the batch the change belongs to, for a caller that
-        knows one — a count that named a batch; a record that names no batch
-        takes it. Without it the change lands on the record's own batch and
-        owner (see ``_post_the_change_async``). *post_the_change* is False
-        for a caller that posts the movement and the cost itself — a
-        document, a production run, ``core_api.stock.post_movement_async``.
-        *history_changes* travels onto the change's history row; an addition
-        the caller bought says ``purchase: True`` there, and the reports of
-        what was spent count it as a purchase in the window it happened; its
-        receipt layer counts as spent, where an unmarked raise is a
-        correction.
-        *move_reference_type* names the movement this produces, and
-        *move_reference_id* what produced it — the stock take a correction
-        came out of. Without the second, the ledger holds a movement
-        pointing back at the item it changed, which is where it already
-        is: a count's correction and a quantity typed in by hand read the
-        same.
+        *lot_id* names the batch the change belongs to; a record that names no batch
+        takes it. Without it the change lands on the record's own batch and owner (see
+        ``_post_the_change_async``). *post_the_change* is False for a caller that posts
+        the movement and the cost itself — a document, a production run,
+        ``core_api.stock.post_movement_async``.
+
+        *history_changes* travels onto the change's history row. An addition the caller
+        bought says ``purchase: True`` there: the spending reports count it, and its
+        receipt layer, as spent, where an unmarked raise is a correction.
+
+        *move_reference_type* names the movement this produces and *move_reference_id*
+        what produced it (a stock take). Without the second, the movement points back at
+        the item, like a quantity typed in by hand.
         """
         # Lock the item row so two concurrent quantity updates cannot both read
         # the same base quantity and lose an update.
@@ -102,16 +97,12 @@ class CoreItemsStockOpsMixin:
     ) -> None:
         """Post what a record held before it had a card as its opening balance.
 
-        For a door that has just given a record its card
-        (:meth:`bind_template_async`): the stock the record held was never in
-        the register, and the door has to say what stood there before it moves
-        any of it. This writes the movement marked ``opening_balance`` and
-        the cost layer by the one Core rule every door takes, so a module
-        keeps no copy of it.
+        For a caller that has just given a record its card
+        (:meth:`bind_template_async`), before it moves any of the stock. Writes the
+        movement marked ``opening_balance`` and the cost layer.
 
-        *holding* is what the record held before the door changed it, in the
-        record's own unit. *location_id* is the shelf it stood on; left out,
-        the record's own.
+        *holding* is what the record held before the caller changed it, in the record's
+        own unit. *location_id* is the shelf it stood on; left out, the record's own.
         """
         item = await get_by_id_async(db, organization_id, item_id)
         if item is None:
@@ -140,8 +131,7 @@ class CoreItemsStockOpsMixin:
         history_action: ItemAction = ItemAction.MOVED,
         post_the_change: bool = True,
     ) -> ItemDTO | None:
-        # Lock the item for the move (mutates location + stock); two concurrent
-        # transfers of the same item must serialize.
+        # Two concurrent transfers of the same item must serialize.
         item = await get_by_id_for_update_async(db, organization_id, item_id)
         if item is None:
             return None
@@ -172,8 +162,8 @@ class CoreItemsStockOpsMixin:
         """Update item meta_data in a namespaced way."""
         from sqlalchemy.orm.attributes import flag_modified
 
-        # Lock the item: meta_data is a read-modify-write on a JSONB column,
-        # so two concurrent updates would lose one namespace.
+        # A read-modify-write on a JSONB column: unlocked, two concurrent updates would
+        # lose one namespace.
         item = await get_by_id_for_update_async(db, organization_id, item_id)
         if item is None:
             return None
@@ -196,10 +186,9 @@ class CoreItemsStockOpsMixin:
     ) -> ItemDTO | None:
         """Open the package a part is about to be taken from (writes the opening).
 
-        Returns the record that is now the open package: the same one when it
-        already was open, held a single unit, or is not a package at all, and
-        a new one split off when it held several. The caller takes its amount
-        from the record this returns.
+        Returns the record the caller takes its amount from: the same one when it
+        already was open, held a single unit or is not a package, and a new one split
+        off when it held several.
         """
         item = await get_by_id_for_update_async(db, organization_id, item_id)
         if item is None:

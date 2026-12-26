@@ -55,11 +55,11 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | Method | Signature | R/W | Description |
 |---|---|---|---|
 | `create_async` | `(db: AsyncSession, org_id: uuid.UUID, data: AiConnectionCreateDTO) -> AiConnectionDTO` | WRITE | — |
-| `delete_async` | `(db: AsyncSession, org_id: uuid.UUID, conn_id: uuid.UUID) -> bool` | WRITE | Delete a connection. Refuses with :class:`ConnectionStillBoundError` when the row is still the default for some registered purpose. |
+| `delete_async` | `(db: AsyncSession, org_id: uuid.UUID, conn_id: uuid.UUID) -> bool` | WRITE | Delete a connection. Refuses with :class:`ConnectionStillBoundError`, in the reader's language, while a registered purpose is still bound to it. |
 | `get_async` | `(db: AsyncSession, org_id: uuid.UUID, conn_id: uuid.UUID) -> AiConnectionDTO \| None` | READ | — |
 | `list_async` | `(db: AsyncSession, org_id: uuid.UUID) -> list[AiConnectionDTO]` | READ | — |
 | `list_purposes_async` | `(db: AsyncSession, org_id: uuid.UUID) -> list[AiPurposeDTO]` | READ | All registered purposes, with the choice and the verdict apart. |
-| `set_binding_async` | `(db: AsyncSession, org_id: uuid.UUID, purpose_key: str, connection_id: uuid.UUID \| None, user: UserContextDTO \| None=None) -> None` | WRITE | Set *purpose_key* -> *connection_id* for *org_id*. |
+| `set_binding_async` | `(db: AsyncSession, org_id: uuid.UUID, purpose_key: str, connection_id: uuid.UUID \| None, user: UserContextDTO \| None=None) -> None` | WRITE | Set *purpose_key* -> *connection_id* for *org_id*; ``None`` clears it. |
 | `test_connection_async` | `(db: AsyncSession, org_id: uuid.UUID, *, connection_id: uuid.UUID \| None=None, provider: str \| None=None, api_key: str \| None=None, api_base_url: str \| None=None, model_name: str \| None=None, capabilities: list[str] \| None=None) -> dict[str, Any]` | WRITE | Validate credentials, then check the model against the contract. |
 | `update_async` | `(db: AsyncSession, org_id: uuid.UUID, conn_id: uuid.UUID, data: AiConnectionUpdateDTO) -> AiConnectionDTO \| None` | WRITE | — |
 
@@ -75,8 +75,8 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `estimate_cost_async` | `(db: AsyncSession, model_name: str, prompt_tokens: int, completion_tokens: int, cache_read_tokens: int=0) -> tuple[float, bool]` | READ | Async: return (estimated_cost_usd, is_estimated) for the given model and token counts. |
 | `get_global_stats_async` | `(db: AsyncSession, *, user: UserContextDTO, days: int=30) -> GlobalAIUsageStatsDTO` | READ | Global AI usage stats: requests, cost, top orgs, by model, daily chart. |
 | `get_org_stats_async` | `(db: AsyncSession, organization_id: UUID, *, days: int=30) -> OrgAIUsageStatsDTO` | READ | Per-org AI usage breakdown with current month usage vs limits. |
-| `log_llm_usage_async` | `(db: AsyncSession, user_id: UUID \| str \| None, organization_id: UUID \| str \| None, response: Any, action_type: str, client: Any \| None=None) -> None` | WRITE | Best-effort LLM usage logging shared by vision/recipes. |
-| `log_usage_async` | `(db: AsyncSession, user_id: UUID \| None, organization_id: UUID, model_name: str, provider: str, action_type: str, prompt_tokens: int=0, completion_tokens: int=0, total_tokens: int=0, estimated_cost_usd: float=0.0, cost_is_estimated: bool=False) -> None` | WRITE | Async: log AI usage record to the database. |
+| `log_llm_usage_async` | `(db: AsyncSession, user_id: UUID \| str \| None, organization_id: UUID \| str \| None, response: Any, action_type: str, client: Any \| None=None) -> None` | WRITE | Best-effort LLM usage logging: a failure never reaches the caller. |
+| `log_usage_async` | `(db: AsyncSession, user_id: UUID \| None, organization_id: UUID, model_name: str, provider: str, action_type: str, prompt_tokens: int=0, completion_tokens: int=0, total_tokens: int=0, estimated_cost_usd: float=0.0, cost_is_estimated: bool=False) -> None` | WRITE | Async: log AI usage record to the database. Flushes; the caller commits. |
 
 ---
 
@@ -116,7 +116,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 | Method | Signature | R/W | Description |
 |---|---|---|---|
-| `bind_template_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, template_id: UUID, *, user_id: UUID \| None=None, source_document_id: UUID \| None=None, unit_confirmed_over_template: bool=False) -> ItemDTO \| None` | WRITE | Point a record at its product card — the link, and the paper behind it. |
+| `bind_template_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, template_id: UUID, *, user_id: UUID \| None=None, source_document_id: UUID \| None=None, unit_confirmed_over_template: bool=False) -> ItemDTO \| None` | WRITE | Point a record at its product card. |
 | `count_async` | `(db: AsyncSession, organization_id: UUID, *, is_deleted: bool=False, category_id: UUID \| None=None, context_tag: str \| None=None) -> int` | READ | — |
 | `create_async` | `(db: AsyncSession, organization_id: UUID, data: ItemCreateDTO, user: UserContextDTO, *, source_document_id: UUID \| None=None, history_changes: dict[str, Any] \| None=None, post_the_change: bool=True, unit_confirmed_over_template: bool=False, currency_carried_from_record: bool=False) -> ItemDTO` | WRITE | Create an item through the standard service pipeline. |
 | `distinct_uom_ids_for_template_async` | `(db: AsyncSession, organization_id: UUID, *, template_id: UUID) -> list[UUID \| None]` | READ | Every distinct unit the items of one product carry. |
@@ -144,7 +144,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `search_stock_summary_async` | `(db: AsyncSession, organization_id: UUID, *, storage_ids: list[UUID] \| None=None, search: str \| None=None, quantity_above: Decimal \| None=None, limit: int=50, hidden_tags: set[str] \| None=None) -> list[tuple[ItemDTO, Decimal, bool]]` | READ | Stock rows for a picker: distinguishable ones individually, interchangeable ones summed per (product, shelf). |
 | `soft_delete_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, user: UserContextDTO, reason: str \| None=None, notes: str \| None=None) -> bool` | WRITE | — |
 | `transfer_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, to_storage_location_id: UUID, *, user_id: UUID, source_document_id: UUID \| None=None, notes: str \| None=None, history_changes: dict[str, Any] \| None=None, history_action: ItemAction=ItemAction.MOVED, post_the_change: bool=True) -> ItemDTO \| None` | WRITE | — |
-| `update_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, data: ItemUpdateDTO, user: UserContextDTO, *, bulk: bool=False) -> ItemDTO \| None` | WRITE | Update one item. ``bulk=True`` marks the edit as one of a batch, so its journal entry carries ``meta_data.bulk`` like the core's own batch edits. |
+| `update_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, data: ItemUpdateDTO, user: UserContextDTO, *, bulk: bool=False) -> ItemDTO \| None` | WRITE | Update one item. ``bulk=True`` marks the edit as one of a batch, in its journal entry's ``meta_data.bulk``. |
 | `update_meta_data_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, namespace: str, data: dict[str, Any]) -> ItemDTO \| None` | WRITE | Update item meta_data in a namespaced way. |
 | `update_quantity_async` | `(db: AsyncSession, organization_id: UUID, item_id: UUID, quantity: Decimal, *, user_id: UUID, source_document_id: UUID \| None=None, history_changes: dict[str, Any] \| None=None, sync_valuation: bool=True, post_the_change: bool=True, lot_id: UUID \| None=None, move_reference_type: str='item', move_reference_id: UUID \| None=None, file_when_emptied: bool=False) -> ItemDTO \| None` | WRITE | Set an item's quantity and post the change to the ledger. |
 
@@ -174,7 +174,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | Method | Signature | R/W | Description |
 |---|---|---|---|
 | `assign_to_existing_item_async` | `(db: AsyncSession, short_code: str, item_id: UUID, organization_id: UUID, *, user_id: UUID \| None=None) -> LabelPoolDTO \| None` | WRITE | Assign a label to an existing item (returns refreshed DTO, ``None`` when not found). |
-| `caption` | `(label: LabelPoolDTO) -> str \| None` | READ | The text printed under a label's QR code when nobody typed one. |
+| `caption` | `(label: LabelPoolDTO) -> str \| None` | READ | The text printed under a label's QR code when nobody typed one: the label's own description, else the assigned product's name and expiry month. |
 | `create_from_codes_async` | `(db: AsyncSession, codes: list[LabelCodeItemDTO], user: UserContextDTO, *, label_type: str='GENERIC', context_tag: str \| None=None) -> list[LabelPoolDTO]` | WRITE | Create labels with explicit short_codes (org-scoped). |
 | `delete_async` | `(db: AsyncSession, label_id: UUID, organization_id: UUID, *, user_id: UUID \| None=None) -> bool` | WRITE | Delete a label scoped to *organization_id*. Returns ``False`` when not found. |
 | `generate_pool_async` | `(db: AsyncSession, request: LabelPoolCreateDTO, user: UserContextDTO) -> list[LabelPoolDTO]` | WRITE | Generate a pool of N unique labels. |
@@ -320,12 +320,12 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 | Method | Signature | R/W | Description |
 |---|---|---|---|
-| `create_async` | `(db: AsyncSession, category_in: CategoryCreateDTO, user: UserContextDTO) -> CategoryDTO` | WRITE | Create a new category. Returns the created CategoryDTO. |
+| `create_async` | `(db: AsyncSession, category_in: CategoryCreateDTO, user: UserContextDTO) -> CategoryDTO` | WRITE | Create a new category: interceptors, duplicate-name check, event. |
 | `delete_async` | `(db: AsyncSession, organization_id: UUID, category_id: UUID, user: UserContextDTO) -> bool` | WRITE | Delete a category by ID. Returns ``True`` if deleted, ``False`` if not found. |
 | `existing_ids_async` | `(db: AsyncSession, organization_id: UUID, category_ids: set[UUID]) -> set[UUID]` | READ | Return the subset of *category_ids* visible to *organization_id* — one query. |
 | `get_by_id_async` | `(db: AsyncSession, organization_id: UUID, category_id: UUID) -> CategoryDTO \| None` | READ | Return a single category visible to *organization_id*, or ``None``. |
 | `list_async` | `(db: AsyncSession, organization_id: UUID) -> list[CategoryDTO]` | READ | Return all active categories using an AsyncSession. |
-| `list_with_filters_async` | `(db: AsyncSession, organization_id: UUID, *, include_inactive: bool=False, claimed_tags: set[str] \| None=None, with_counts: bool=False, count_records: bool=False) -> list[CategoryDTO]` | READ | List categories visible to *organization_id* with optional filters. |
+| `list_with_filters_async` | `(db: AsyncSession, organization_id: UUID, *, include_inactive: bool=False, claimed_tags: set[str] \| None=None, with_counts: bool=False, count_records: bool=False) -> list[CategoryDTO]` | READ | List categories visible to *organization_id*, system ones included. |
 | `rename_group_async` | `(db: AsyncSession, organization_id: UUID, *, current_name: str, new_name: str \| None, category_ids: list[UUID] \| None=None, user: UserContextDTO) -> list[UUID]` | WRITE | Rename a category group, or take it off the categories that carry it. |
 | `update_async` | `(db: AsyncSession, organization_id: UUID, category_id: UUID, category_in: CategoryUpdateDTO, user: UserContextDTO) -> CategoryDTO \| None` | WRITE | Update a category by ID. Returns the updated CategoryDTO or ``None``. |
 
@@ -355,7 +355,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `event_source_module` | `(event_name: str) -> str \| None` | READ | The module that has to be on for *event_name* to fire, or ``None`` for core. |
 | `flush_pending_async` | `(db: AsyncSession) -> None` | WRITE | Dispatch TESTING-buffered transactional events after ``db.commit()``. |
 | `register_payload` | `(event_name: str, model: type[EventPayload], description_key: str \| None=None) -> None` | READ | Declare the payload contract for one of this module's events. |
-| `registered_events` | `() -> dict[str, str]` | READ | Return ``{event_name: payload_type_name}`` for the event catalog. |
+| `registered_events` | `() -> dict[str, str]` | READ | Return ``{event_name: payload_type_name}`` for the event catalog, payloads registered by modules at runtime included. |
 | `subscribe` | `(event: SystemEvent \| str, handler: Callable[[EventPayload], Any], *, org_filter: UUID \| str \| None=None) -> None` | READ | Subscribe to an event with payload coercion and optional org filter. |
 
 ---
@@ -366,10 +366,10 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 |---|---|---|---|
 | `create_async` | `(db: AsyncSession, user_id: UUID, title: LocalizedText, content: LocalizedText, notification_type: str='info', link: str \| None=None, meta_data: dict[str, Any] \| None=None) -> NotificationDTO \| None` | WRITE | Persist a new in-app notification row. |
 | `delete_async` | `(db: AsyncSession, notification_id: UUID, user_id: UUID) -> bool` | WRITE | Delete a notification. Returns ``True`` if deleted, ``False`` if not found. |
-| `exists_unread_by_meta_async` | `(db: AsyncSession, organization_id: UUID, key: NotificationDedupKey, since: datetime) -> bool` | READ | Deduplication probe for periodic alert workers. |
+| `exists_unread_by_meta_async` | `(db: AsyncSession, organization_id: UUID, key: NotificationDedupKey, since: datetime) -> bool` | READ | Whether the org has an unread notification with this key since ``since``. |
 | `get_by_id_for_user_async` | `(db: AsyncSession, notification_id: UUID, user_id: UUID) -> NotificationDTO \| None` | READ | Return a single notification by ID, scoped to *user_id*. |
 | `list_for_user_async` | `(db: AsyncSession, user_id: UUID, *, unread_only: bool=False, skip: int=0, limit: int=50) -> list[NotificationDTO]` | READ | Return notifications for *user_id* ordered newest first. |
-| `localize` | `(table: Mapping[str, str], /, **values: object) -> dict[str, str]` | READ | Fill one format string per language. |
+| `localize` | `(table: Mapping[str, str], /, **values: object) -> dict[str, str]` | READ | Fill one format string per language, for copy that carries values. |
 | `mark_all_read_async` | `(db: AsyncSession, user_id: UUID) -> None` | WRITE | Mark all notifications as read for *user_id*. |
 | `mark_read_by_meta_async` | `(db: AsyncSession, organization_id: UUID, ref_key: str, ref_id: str) -> int` | WRITE | Mark the org's unread notifications about one record as read. |
 | `notify_org_admins_async` | `(db: AsyncSession, organization_id: UUID, title: LocalizedText, content: LocalizedText, notification_type: str='info', link: str \| None=None, meta_data: dict[str, Any] \| None=None) -> list[NotificationDTO]` | WRITE | Notify every member who administers *organization_id*. |
@@ -384,13 +384,13 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 |---|---|---|---|
 | `activate_or_deactivate_async` | `(db: AsyncSession, organization_id: UUID \| None, user_id: UUID, *, actor_user_id: UUID \| None=None) -> UserDTO \| None` | WRITE | Toggle a user's ``is_active`` flag. Returns updated user, or None. |
 | `block_async` | `(db: AsyncSession, organization_id: UUID \| None, user_id: UUID, reason: str \| None, *, actor_user_id: UUID \| None=None) -> UserDTO \| None` | WRITE | Block a user with optional reason. Returns updated user, or None. |
-| `count_async` | `(db: AsyncSession, organization_id: UUID) -> int` | READ | Async: count users in an organization (used by list_all_organizations). |
+| `count_async` | `(db: AsyncSession, organization_id: UUID) -> int` | READ | Async: count users in an organization. |
 | `create_assistant_async` | `(db: AsyncSession, organization_id: UUID, *, user: UserContextDTO, name: str, role: str \| None, role_id: UUID \| None, language: str) -> AssistantDTO` | WRITE | Add an assistant account; the caller commits. |
 | `get_assistant_async` | `(db: AsyncSession, organization_id: UUID, assistant_id: UUID) -> AssistantDTO` | READ | One assistant; 404 for an id that is not one of this organization. |
 | `get_async` | `(db: AsyncSession, organization_id: UUID \| None, user_id: UUID) -> UserProfileDTO \| None` | READ | Load a user profile, scoped to *organization_id*. |
 | `get_by_email_async` | `(db: AsyncSession, organization_id: UUID \| None, email: str) -> UserDTO \| None` | READ | Get a user DTO by email, scoped to *organization_id*. |
 | `get_by_id_in_org_async` | `(db: AsyncSession, user_id: UUID, organization_id: UUID) -> UserDTO \| None` | READ | Async: get a User DTO by id within a specific organization, or None. |
-| `get_by_ids_async` | `(db: AsyncSession, organization_id: UUID \| None, user_ids: list[UUID]) -> list[UserProfileDTO]` | READ | Batch-load user profiles by id list (single IN-query). |
+| `get_by_ids_async` | `(db: AsyncSession, organization_id: UUID \| None, user_ids: list[UUID]) -> list[UserProfileDTO]` | READ | Batch-load user profiles by id list, in one query. |
 | `get_first_system_user_async` | `(db: AsyncSession) -> UserDTO \| None` | READ | Return the oldest user across ALL organizations (org-less global read). |
 | `get_full_async` | `(db: AsyncSession, organization_id: UUID \| None, user_id: UUID) -> UserDTO \| None` | READ | — |
 | `list_all_async` | `(db: AsyncSession) -> list[UserDTO]` | READ | List all users (superuser view) with organization eagerly loaded. |
@@ -433,7 +433,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `existing_ids_async` | `(db: AsyncSession, uom_ids: set[UUID], organization_id: UUID) -> set[UUID]` | READ | Return the subset of *uom_ids* that exist for *organization_id* — one query. |
 | `get_async` | `(db: AsyncSession, uom_id: UUID, organization_id: UUID) -> UomDTO \| None` | READ | Return the UOM row for *uom_id*, or ``None``. |
 | `get_by_symbol_async` | `(db: AsyncSession, symbol: str, organization_id: UUID, *, include_global: bool=False) -> UomDTO \| None` | READ | Async: return the UOM DTO whose ``symbol`` matches *symbol* exactly, or ``None``. |
-| `is_on_step` | `(qty: Decimal, uom: UomDTO \| None) -> bool` | READ | Whether *qty* already sits on a step of *uom*. |
+| `is_on_step` | `(qty: Decimal, uom: UomDTO \| None) -> bool` | READ | Whether *qty* already sits on a step of *uom*, so :meth:`round_up` would leave it unchanged. |
 | `list_categories_for_org_async` | `(db: AsyncSession, organization_id: UUID) -> list[UomCategoryDTO]` | READ | Return all UOM categories visible to *organization_id* (system + org-specific). |
 | `list_for_org_async` | `(db: AsyncSession, organization_id: UUID) -> list[UomDTO]` | READ | Return all UOM rows visible to *organization_id* (system + org-specific). |
 | `quantity_step` | `(uom: UomDTO \| None) -> Decimal` | READ | The step quantities in *uom* are counted in — its own ``rounding``, floored at the scale the quantity columns keep. |
@@ -465,7 +465,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `lookup_by_sku_async` | `(db: AsyncSession, org_id: UUID, sku: str) -> ProductTemplateDTO \| None` | READ | Async: find a template by SKU, scoped to org + global templates. |
 | `names_and_units_async` | `(db: AsyncSession, org_id: UUID, template_ids: Iterable[UUID]) -> dict[UUID, tuple[str, str \| None]]` | READ | id -> (name, unit symbol) for many templates, missing ids absent. |
 | `resolve_default_async` | `(db: AsyncSession, org_id: UUID, *, name: str, brand: str \| None=None, barcode: str \| None=None, uom_id: UUID \| None=None) -> ProductTemplateDTO` | WRITE | The card this product belongs to, minting one when none matches. |
-| `search_fuzzy_async` | `(db: AsyncSession, org_id: UUID, query: str, limit: int=10) -> list[ProductTemplateDTO]` | READ | ILIKE search across org + global templates, name-only. |
+| `search_fuzzy_async` | `(db: AsyncSession, org_id: UUID, query: str, limit: int=10) -> list[ProductTemplateDTO]` | READ | ILIKE search across org + global templates, by name only. |
 | `search_fuzzy_many_async` | `(db: AsyncSession, org_id: UUID, queries: list[str]) -> dict[str, list[ProductTemplateCandidateDTO]]` | READ | Batch name-fragment search: fragment -> the templates containing it. |
 | `search_ranked_async` | `(db: AsyncSession, org_id: UUID, query: str, limit: int=10) -> list[ProductTemplateDTO]` | READ | Search templates with priority ranking: exact barcode > exact SKU > ILIKE name. |
 | `update_async` | `(db: AsyncSession, template_id: UUID, org_id: UUID, name: str \| None=None, brand: str \| None=None, barcode: str \| None=None, description: str \| None=None, image_url: str \| None=None, meta_data: dict[str, Any] \| None=None, user_id: UUID \| None=None) -> ProductTemplateDTO` | WRITE | — |
@@ -505,7 +505,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `create_async` | `(db: AsyncSession, organization_id: uuid.UUID, data: PartnerCreateDTO, user: UserContextDTO) -> PartnerDTO` | WRITE | Create a partner through the standard service pipeline. |
 | `deactivate_async` | `(db: AsyncSession, organization_id: uuid.UUID, partner_id: uuid.UUID, *, user_id: uuid.UUID \| None=None) -> PartnerDTO \| None` | WRITE | Soft-deactivate a partner (sets is_active=False). Returns None if not found. |
 | `get_async` | `(db: AsyncSession, org_id: uuid.UUID, partner_id: uuid.UUID) -> PartnerDTO \| None` | READ | — |
-| `ids_named_like_async` | `(db: AsyncSession, org_id: uuid.UUID, term: str) -> list[uuid.UUID]` | READ | Ids of the partners whose name contains *term*, for one query. |
+| `ids_named_like_async` | `(db: AsyncSession, org_id: uuid.UUID, term: str) -> list[uuid.UUID]` | READ | Ids of the partners whose name contains *term*, case-insensitively. |
 | `list_async` | `(db: AsyncSession, org_id: uuid.UUID, partner_type: str \| None=None, is_active: bool=True, limit: int=1000) -> list[PartnerDTO]` | READ | Async: list partners for *org_id* with optional filters. |
 | `list_by_email_async` | `(db: AsyncSession, org_id: uuid.UUID, email: str) -> list[PartnerDTO]` | READ | — |
 | `list_identified_by_async` | `(db: AsyncSession, org_id: uuid.UUID, text: str) -> list[PartnerDTO]` | READ | The active partners whose whole name, code or tax number is *text*. |
@@ -544,9 +544,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 | Method | Signature | R/W | Description |
 |---|---|---|---|
-| `ask_what_each_grain_has_free_once_async` | `(db: AsyncSession, organization_id: UUID) -> AsyncIterator[None]` | READ | A block in which ``post_movement_async`` writes and asks its shortage question once, at the end. |
+| `ask_what_each_grain_has_free_once_async` | `(db: AsyncSession, organization_id: UUID) -> AsyncIterator[None]` | READ | Defer the shortage check of ``post_movement_async`` to the end of the block. |
 | `find_best_pick_group_for_picking_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, storage_location_id: UUID \| None=None, owner_id: UUID \| None=None, *, except_document_id: UUID \| None=None) -> PickGroupDTO \| None` | READ | The group and lot to plan a picking line from, in the product's removal order. |
-| `free_for_draws_async` | `(db: AsyncSession, organization_id: UUID, questions: Sequence[DrawQuestionDTO]) -> list[Decimal]` | READ | What :meth:`plan_draw_async` could draw, asked many times at once. |
+| `free_for_draws_async` | `(db: AsyncSession, organization_id: UUID, questions: Sequence[DrawQuestionDTO]) -> list[Decimal]` | READ | What :meth:`plan_draw_async` could draw, for many questions, in order. |
 | `get_lot_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID) -> StockLotDTO \| None` | READ | One batch by its id, or None when this organization has none of it. |
 | `get_lot_by_name_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, name: str) -> StockLotDTO \| None` | READ | One batch of a product by the name its label carries, or None. |
 | `get_lot_detail_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID) -> StockLotDetailDTO \| None` | READ | — |
@@ -555,9 +555,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `held_quantity_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, location_id: UUID \| None, *, document_ids: Sequence[UUID] \| None=None) -> Decimal` | READ | How much of this product on this shelf the named documents hold. |
 | `list_document_reservations_async` | `(db: AsyncSession, organization_id: UUID, document_id: UUID) -> list[ReservationDTO]` | READ | Every reservation row *document_id* holds, with its line named. |
 | `list_lot_rows_async` | `(db: AsyncSession, organization_id: UUID, *, product_template_id: UUID \| None=None, status: str \| None=None, limit: int=200, offset: int=0) -> tuple[list[StockLotDetailDTO], int]` | READ | — |
-| `list_lots_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None, product_template_ids: Collection[UUID] \| None=None) -> list[StockLotDTO]` | READ | Every batch of the organization, or of the products named, in one list. |
+| `list_lots_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None, product_template_ids: Collection[UUID] \| None=None) -> list[StockLotDTO]` | READ | Every batch of the organization, or of the products named. |
 | `list_quant_rows_async` | `(db: AsyncSession, organization_id: UUID, *, product_template_id: UUID \| None=None, location_id: UUID \| None=None, lot_id: UUID \| None=None, include_empty: bool=False, search: str \| None=None, limit: int=200, offset: int=0, count_cap: int \| None=None) -> tuple[list[StockQuantRowDTO], int]` | READ | A page of the stock list, and its count (stopped at ``count_cap``). |
-| `list_quants_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None, storage_location_id: UUID \| None=None, product_template_ids: list[UUID] \| None=None, storage_location_ids: list[UUID] \| None=None, drawable_only: bool=False, hidden_tags: set[str] \| None=None) -> list[StockQuantDTO]` | READ | The quants of the shelves; ``drawable_only`` leaves out the batches a draw would refuse (held, quarantined, recalled, expired). |
+| `list_quants_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None, storage_location_id: UUID \| None=None, product_template_ids: list[UUID] \| None=None, storage_location_ids: list[UUID] \| None=None, drawable_only: bool=False, hidden_tags: set[str] \| None=None) -> list[StockQuantDTO]` | READ | The quants of the shelves. |
 | `list_shelf_reservations_async` | `(db: AsyncSession, organization_id: UUID, location_ids: Collection[UUID]) -> list[ReservationDTO]` | READ | Every reservation row on the named shelves, with its document named. |
 | `lock_async` | `(db: AsyncSession, organization_id: UUID, *, keys: Iterable[tuple[UUID, UUID \| None]]=(), reserved_for_document_id: UUID \| None=None) -> None` | WRITE | Lock every group of stock an operation will write, before the first write. |
 | `plan_draw_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, storage_location_id: UUID \| None, quantity: Decimal \| None, *, removal_strategy: str \| None=None, owner_id: UUID \| None=None, any_owner: bool=False, lot_id: UUID \| None=None, batchless: bool=False, undated: bool=False, require_active_lot: bool=True, by_record: bool=False, except_document_id: UUID \| None=None, among_shelves: Sequence[UUID] \| None=None, expires_from: date \| None=None) -> list[QuantConsumptionDTO]` | READ | Plan the draw ``take_from_the_records_async`` would make, read-only. |
@@ -565,12 +565,12 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `posting_scope_async` | `(db: AsyncSession) -> AsyncIterator[None]` | WRITE | The scope an operation that posts many lines runs in. |
 | `quantities_by_shelf_async` | `(db: AsyncSession, organization_id: UUID, storage_location_ids: list[UUID] \| None=None, hidden_tags: set[str] \| None=None) -> dict[UUID, dict[UUID, Decimal]]` | READ | Shelf -> product -> quantity, batches and owners summed together. |
 | `quarantine_lot_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID, reason: str \| None=None, *, user_id: UUID \| None=None) -> StockLotDTO \| None` | WRITE | Set a lot's status to QUARANTINED — blocks consumption/reservation. |
-| `release_for_document_async` | `(db: AsyncSession, organization_id: UUID, document_id: UUID) -> None` | WRITE | Release all reservations for a specific document. |
+| `release_for_document_async` | `(db: AsyncSession, organization_id: UUID, document_id: UUID) -> None` | WRITE | Release all reservations of one document, and no other's. |
 | `release_for_document_line_async` | `(db: AsyncSession, organization_id: UUID, document_id: UUID, document_line_id: UUID, *, keep: Decimal=Decimal('0')) -> Decimal` | WRITE | Release one document line's hold down to *keep*, newest rows first. |
 | `release_lot_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID, *, user_id: UUID \| None=None) -> StockLotDTO \| None` | WRITE | Release a quarantined/held lot back to ACTIVE status. |
 | `release_unbacked_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, location_id: UUID \| None, leaving_quantity: Decimal, *, document_ids: Sequence[UUID] \| None=None) -> Decimal` | WRITE | Release only the hold the remaining stock cannot cover. |
 | `reserve_for_document_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, location_id: UUID \| None, needed_qty: Decimal, removal_strategy: str \| None=None, *, document_id: UUID, document_line_id: UUID \| None=None, lot_id: UUID \| None=None, batchless: bool=False, undated: bool=False, require_active_lot: bool=True) -> ReservationResultDTO` | WRITE | Atomically reserve stock for one document, under the groups' anchors. |
-| `resolve_removal_strategy` | `(template: object \| None, override: str \| None=None) -> str` | READ | Pick FIFO/FEFO for a (template, override) pair. |
+| `resolve_removal_strategy` | `(template: object \| None, override: str \| None=None) -> str` | READ | Pick FIFO/FEFO: *override*, then the product's strategy, then the default. |
 | `set_lot_expiry_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID, expiry_date: date \| None, *, rejected_expiry_date: date \| None=None, document_number: str \| None=None, user_id: UUID \| None=None) -> StockLotDTO \| None` | WRITE | Give or clear a batch's expiry date as a person chose it, in the audit log. |
 | `set_lot_status_async` | `(db: AsyncSession, organization_id: UUID, lot_id: UUID, status: str, reason: str \| None=None, user_id: UUID \| None=None) -> StockLotDTO \| None` | WRITE | — |
 | `shelf_contents_async` | `(db: AsyncSession, organization_id: UUID, product_template_ids: Collection[UUID]=()) -> list[ShelfContentsDTO]` | READ | What stands on every shelf, told in one row per shelf. |

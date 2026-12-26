@@ -67,10 +67,8 @@ class CoreLabelsAPI:
     ) -> tuple[list[LabelPoolDTO], int]:
         """List labels for *organization_id* with eager-loaded assigned_item.
 
-        The returned DTOs have ``is_item_deleted``, ``assigned_item_name``,
-        ``assigned_item_quantity``, ``assigned_item_unit``, and
-        ``assigned_item_context_tag`` populated from the relationships.
-        Returns ``(dtos, total)`` so callers can build a paginated envelope.
+        The DTOs' ``is_item_deleted`` and ``assigned_item_*`` fields are filled from it.
+        Returns ``(dtos, total)``.
         """
         labels, total = await LabelService.list_for_org_with_relations_async(
             db,
@@ -243,10 +241,8 @@ class CoreLabelsAPI:
 
     @reads
     def caption(self, label: LabelPoolDTO) -> str | None:
-        """The text printed under a label's QR code when nobody typed one.
-
-        The same rule the label export applies: the label's own description,
-        else the assigned product's name and expiry month.
+        """The text printed under a label's QR code when nobody typed one: the label's
+        own description, else the assigned product's name and expiry month.
         """
         return label_caption(label)
 

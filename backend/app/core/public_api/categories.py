@@ -1,9 +1,4 @@
-"""
-Module-safe access to categories (read and write).
-
-Modules must not query ``Category`` directly — they should use this API to stay
-within the public contract and benefit from future caching / permission checks.
-"""
+"""Module-safe access to categories; modules must not query ``Category`` directly."""
 
 from __future__ import annotations
 
@@ -44,12 +39,8 @@ def _stamp_module_ownership(
 ) -> list[CategoryDTO]:
     """Set ``is_module_owned`` on each DTO from its category's context tag.
 
-    The same registry read the list isolation applies — a category whose
-    context tag a module claims files its records under that module whether
-    or not the organisation has the module enabled, because the data outlives
-    it. Read here, at the one place every category leaves the Core, so the
-    flag cannot drift between the lists that isolate and the screens that
-    speak.
+    A tag counts as claimed whether or not the organization has the module enabled,
+    because the data outlives it: the same rule the list isolation applies.
     """
     from app.core.module_scope import get_claimed_context_tags
 
@@ -62,9 +53,8 @@ def _stamp_module_ownership(
 class CoreCategoriesAPI:
     """Public Core API for module-safe category reads and writes.
 
-    Only active (``is_active=True``) categories are returned.  Modules may read
-    both organisation-specific and system (``organization_id=None``) categories
-    that are visible to the given organisation.
+    Reads cover the organization's own categories and the system ones
+    (``organization_id=None``).
     """
 
     @reads
@@ -89,14 +79,12 @@ class CoreCategoriesAPI:
         with_counts: bool = False,
         count_records: bool = False,
     ) -> list[CategoryDTO]:
-        """List categories visible to *organization_id* with optional filters.
+        """List categories visible to *organization_id*, system ones included.
 
-        Includes system categories (``organization_id IS NULL``) and org-specific
-        ones.  When *claimed_tags* is provided, categories whose
-        ``context_tag`` is in that set are excluded (module-context isolation).
-        Inactive categories are excluded by default.  With *with_counts*, each
-        DTO carries how many live items are filed under it — products by
-        default, every record with *count_records*.
+        Categories whose ``context_tag`` is in *claimed_tags* are excluded, and inactive
+        ones unless *include_inactive*. With *with_counts*, each DTO carries how many
+        live items are filed under it: products by default, every record with
+        *count_records*.
         """
 
         categories = await list_with_filters_async(
@@ -139,11 +127,8 @@ class CoreCategoriesAPI:
     ) -> set[UUID]:
         """Return the subset of *category_ids* visible to *organization_id* — one query.
 
-        The write-layer twin of ``get_by_id_async``'s existence question,
-        with its exact semantics (the organization's own plus the system
-        catalogue): a door storing category references refuses unknown ids
-        before the INSERT, and asks once for the whole batch instead of
-        per line.
+        The organization's own and the system ones, as in ``get_by_id_async``. For
+        refusing unknown ids of a whole batch before the INSERT.
         """
 
         return await existing_category_ids_async(db, organization_id, category_ids)
@@ -155,9 +140,8 @@ class CoreCategoriesAPI:
         category_in: CategoryCreateDTO,
         user: UserContextDTO,
     ) -> CategoryDTO:
-        """Create a new category. Returns the created CategoryDTO.
+        """Create a new category: interceptors, duplicate-name check, event.
 
-        Runs the full pipeline: interceptors, duplicate-name check, event.
         Raises ``ValueError`` on duplicate name.
         """
         from app.schemas.category import CategoryCreate

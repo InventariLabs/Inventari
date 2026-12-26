@@ -1,17 +1,7 @@
-"""
-Module-safe access to the immutable AuditLog table (read and write).
+"""Module-safe access to the immutable AuditLog table (read and write).
 
-The AuditLog is populated by service-layer calls (e.g. ``log_purge_async``)
-and by database triggers. The ``audit_log_immutable`` DB trigger blocks
-UPDATE and DELETE at the storage layer — existing rows are append-only.
-
-Modules should never query ``AuditLog`` directly; this API keeps the
-public contract stable and isolates raw SQL from consumers.
-
-``log_action_async`` provides the write surface so modules that follow
-the Golden Path can instrument their mutation paths with audit entries
-without importing ``app.services`` directly. It returns ``None``
-deliberately (fire-and-forget for module code paths).
+The ``audit_log_immutable`` DB trigger blocks UPDATE and DELETE: existing rows are
+append-only.
 """
 
 from __future__ import annotations
@@ -31,15 +21,7 @@ logger = get_logger(__name__)
 
 
 class CoreAuditLogAPI:
-    """Public Core API for module-safe audit-trail reads + writes.
-
-    Reads (list_for_*) return ``AuditLogDTO`` instances. Writes
-    (``log_action_async``) delegate to the internal
-    ``audit_service.log_action_async`` writer and return ``None``
-    (fire-and-forget). Mutation services in modules must go through this
-    surface rather than importing ``app.services`` directly -- per
-    AGENTS.md Golden Path, modules touch Core data through CoreAPI only.
-    """
+    """Public Core API for module-safe audit-trail reads + writes."""
 
     @reads
     async def list_for_org_async(
@@ -61,21 +43,17 @@ class CoreAuditLogAPI:
     ) -> tuple[list[AuditLogDTO], int]:
         """Return audit entries for one organization, newest first.
 
-        Filters compose with AND semantics. Org-scoped: entries from
-        other organizations are never returned. Each DTO carries an
-        optional ``user_email`` resolved via LEFT JOIN on ``users.id``
-        — the underlying ``user_id`` UUID stays on the row for
-        precision (emails mutate, UUIDs do not). Returns
-        ``(dtos, total)`` so callers can build a paginated envelope.
+        Filters compose with AND. Returns ``(dtos, total)``; each DTO's ``user_email``
+        labels who acted, read from the user's current record (an assistant shows its
+        marked name), while ``user_id`` stays exact.
 
-        ``actor`` keeps a key's work apart from a person's: ``'api_key'``
-        for entries a key wrote, ``'human'`` for the rest.
+        ``actor`` keeps a key's work apart from a person's: ``'api_key'`` for entries a
+        key wrote, ``'human'`` for the rest.
 
-        The next page is asked for with the last entry of the previous one
-        (``after``: its instant and id) rather than a larger ``offset``, and a caller that kept the count from the first page
-        passes it back as ``known_total``. ``count_up_to`` stops the count
-        one entry past it: a total above it means the journal holds more
-        (``db_utils.LIST_COUNT_CAP``).
+        For the next page pass the previous one's last entry as ``after`` (its instant
+        and id) rather than a larger ``offset``, and the first page's count as
+        ``known_total``. ``count_up_to`` stops the count one entry past it: a total
+        above it means the journal holds more (``db_utils.LIST_COUNT_CAP``).
         """
         entries, total = await audit_service.list_for_org_async(
             db,
@@ -145,21 +123,8 @@ class CoreAuditLogAPI:
     ) -> None:
         """Module-safe write surface for audit entries.
 
-        Thin wrapper over ``audit_service.log_action_async``. Modules
-        must call this through CoreAPI rather than importing the
-        service-layer helper directly (AGENTS.md Golden Path). Flushes
-        inside the caller's transaction; does NOT commit -- caller
-        owns the boundary.
-
-        Returns ``None`` deliberately: the call is fire-and-forget for
-        module code paths. Returning the persisted DTO would force
-        every caller to await a value they never read, and would
-        require us to materialise ``id`` + ``created_at`` (which need a
-        real DB session to populate -- the in-process default values
-        only fire after a real flush, so a unit-test ``MagicMock`` for
-        ``db`` cannot satisfy ``AuditLogDTO``'s required UUID/datetime
-        fields). Read paths that need the DTO still have
-        ``list_for_org_async`` / ``list_for_target_async``.
+        Flushes inside the caller's transaction and does NOT commit. Returns ``None``;
+        to read entries back use ``list_for_org_async`` / ``list_for_target_async``.
         """
         await audit_service.log_action_async(
             db,

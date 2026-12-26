@@ -1,20 +1,14 @@
 """What a ``core_api`` method does to the data, stated beside the method.
 
-The CoreAPI reference (``docs/subsystems/CORE_API.md``) labels every method
-READ or WRITE. The label is declared, never guessed from words in the
-method's name and docstring: a guess calls a lookup of existing ids a write
-("exist" holds "set") and a rename a read. The label is declared
-here, on the method, and the generator only reads it; a public method that
-declares none stops the generator, so a new method cannot reach the reference
-unlabelled.
+The CoreAPI reference (``docs/subsystems/CORE_API.md``) labels every method READ or
+WRITE from these marks. A public method that declares none stops the generator.
 
-WRITE means the call can change what the database or the file store holds,
-or sends something out of the process — a mail, an event, a notification
-pushed to a browser. Everything else is READ, including a read that takes
-row locks, a render, a computation and a hook registered at import.
+WRITE means the call can change what the database or the file store holds, or sends
+something out of the process: a mail, an event, a notification pushed to a browser.
+Everything else is READ, including a read that takes row locks, a render, a computation
+and a hook registered at import.
 
-Like ``without_org_scope``, the decorators change nothing at runtime beyond
-the mark they leave on the function.
+The decorators only leave the mark; they change nothing at runtime.
 """
 
 from __future__ import annotations

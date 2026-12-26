@@ -33,11 +33,7 @@ class CoreProductTemplatesAPI:
 
     @reads
     async def count_for_org_async(self, db: AsyncSession, org_id: UUID) -> int:
-        """Count templates the org can pick from (org-scoped + global).
-
-               Lets callers answer "is the catalog empty" before a form opens
-        without a search query.
-        """
+        """Count templates the org can pick from (org-scoped + global)."""
         from app.services._product_template_reads import count_templates_for_org_async
 
         return await count_templates_for_org_async(db, org_id)
@@ -57,13 +53,7 @@ class CoreProductTemplatesAPI:
     async def get_many_async(
         self, db: AsyncSession, org_id: UUID, template_ids: list[UUID]
     ) -> dict[UUID, ProductTemplateDTO]:
-        """Batch twin of ``get_async``: id -> template, missing ids absent.
-
-        Tier 2 extension for readers that resolve many templates in one
-        request — recipe availability needs each matched template's pack
-        size to compare a countable stock against a measured requirement,
-        and asking one at a time makes that a query per ingredient.
-        """
+        """Batch twin of ``get_async``: id -> template, missing ids absent."""
         from app.services._product_template_reads import list_templates_by_ids_async
 
         templates = await list_templates_by_ids_async(db, org_id, template_ids)
@@ -75,9 +65,7 @@ class CoreProductTemplatesAPI:
     ) -> dict[UUID, tuple[str, str | None]]:
         """id -> (name, unit symbol) for many templates, missing ids absent.
 
-        The narrow twin of ``get_many_async`` for a reader that prints a
-        product's name beside a figure: one row of two columns per product,
-        however many the report names.
+        The narrow twin of ``get_many_async`` for a report that prints names.
         """
         from app.services._product_template_reads import names_and_units_by_ids_async
 
@@ -137,12 +125,9 @@ class CoreProductTemplatesAPI:
     ) -> ProductTemplateDTO | None:
         """The card a record of this name, brand and code belongs to, if one does.
 
-        The matching :meth:`resolve_default_async` adopts a record under —
-        code first, then name and brand, the organization's own card ahead of
-        a shared one — asked without giving anyone a card. A reader that
-        plans ahead of the booking (a receipt's preview) has to know which
-        card the booking will adopt; ``None`` is the case where it would
-        mint one, and a fresh card has no rules to apply.
+        The matching of :meth:`resolve_default_async` without minting: code first, then
+        name and brand, the organization's own card ahead of a shared one. ``None`` is
+        where that one would mint a card.
         """
         from app.services.items._template import find_template_async
 
@@ -166,15 +151,10 @@ class CoreProductTemplatesAPI:
     ) -> ProductTemplateDTO:
         """The card this product belongs to, minting one when none matches.
 
-        The same rule a new record follows — barcode first, then name and
-        brand, preferring the organization's own card — so a path that
-        adopted a record before any card existed for it lands in the same
-        per-product ledger a fresh record does, and two receipts of the
-        same hand-named product share one card instead of minting twins.
-        A minted card inherits *uom_id* — the organization's piece unit when
-        the caller names none, the same answer a new record gets rather than
-        a card that cannot say what its quantities are counted in; a matched
-        card keeps its own unit.
+        The rule a new record follows: barcode first, then name and brand, preferring
+        the organization's own card, so two receipts of one hand-named product share a
+        card. A minted card takes *uom_id*, or the organization's piece unit when the
+        caller names none; a matched card keeps its own unit.
         """
         from app.services.items._create import _default_piece_uom_id_async
         from app.services.items._template import resolve_template_default_async
@@ -304,16 +284,10 @@ class CoreProductTemplatesAPI:
         query: str,
         limit: int = 10,
     ) -> list[ProductTemplateDTO]:
-        """ILIKE search across org + global templates, name-only.
+        """ILIKE search across org + global templates, by name only.
 
-        Tier 2 extension for ingredient-to-template matching in recipes
-        import. Distinct from ``search_ranked_async`` (which scores
-        barcode/SKU/name priority) — fuzzy search treats the name match
-        as the sole criterion and includes global (org_id IS NULL)
-        templates visible to *org_id*.
-
-        Use ``search_ranked_async`` for barcode-scanner UX and
-        ``search_fuzzy_async`` for LLM-prompt catalog dumps.
+        For matching a name to the catalogue; ``search_ranked_async``, which weighs
+        barcode and SKU first, is for a scanner or search box.
         """
         from app.services._product_template_search import search_fuzzy_async
 
@@ -324,11 +298,7 @@ class CoreProductTemplatesAPI:
     async def get_with_uom_async(
         self, db: AsyncSession, org_id: UUID, template_id: UUID
     ) -> ProductTemplateDTO | None:
-        """Return a template with ``weight_uom`` eagerly loaded.
-
-        Tier 2 extension used by recipes nutrition/cost reads that need
-        the weight UOM symbol without a follow-up query.
-        """
+        """Return a template with ``weight_uom`` eagerly loaded."""
         from app.services._product_template_search import get_with_uom_async
 
         template = await get_with_uom_async(db, org_id, template_id)
@@ -345,12 +315,8 @@ class CoreProductTemplatesAPI:
     ) -> dict[str, list[ProductTemplateCandidateDTO]]:
         """Batch name-fragment search: fragment -> the templates containing it.
 
-        Tier 2 extension used by recipes availability to look up many
-        ingredients in one query. Includes org-scoped AND global templates.
-
-        Candidates come back with their names because ranking them belongs
-        to the caller: which template a name like "Ciecierzyca z puszki"
-        really means is a domain question, and the Core stays neutral.
+        Includes org-scoped AND global templates. Candidates come unranked, with their
+        names: which one a fragment really means is the caller's question.
         """
         from app.services._product_template_search import search_fuzzy_many_async
 
@@ -365,9 +331,7 @@ class CoreProductTemplatesAPI:
     ) -> list[ProductTemplateDTO]:
         """List templates with recipe-ingredient usage count, ordered by usage.
 
-        Tier 2 CoreAPI extension for the recipes ``template_matcher``
-        LLM-prompt catalog dump. Templates already referenced by this
-        org's recipes surface first, then alphabetical.
+        Templates this org's recipes reference come first, then alphabetical.
         """
         from app.services._product_template_reads import (
             list_templates_for_org_with_recipe_usage_async,
