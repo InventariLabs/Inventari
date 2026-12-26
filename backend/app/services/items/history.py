@@ -64,9 +64,9 @@ async def log_history_async(
     user_id: UUID | None = None,
     source_document_id: UUID | None = None,
 ) -> None:
-    """Record an item history entry in the caller's transaction; it commits.
+    """Record an item history entry; flushes only, the caller commits.
 
-    Flushed at once, except inside a posting batch, which writes it with its
+    Inside a posting batch it is not flushed here: the batch writes it with its
     other rows.
     """
     from fastapi.encoders import jsonable_encoder
