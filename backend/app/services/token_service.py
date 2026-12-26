@@ -22,12 +22,8 @@ from app.schemas.user import PASSWORD_MAX_BYTES, TokenData
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a password against a hash.
 
-    A password past the bcrypt byte ceiling answers False instead of raising:
-    no stored hash can match it (hashing refuses such values), and a login
-    attempt with one must behave exactly like a wrong password. The bcrypt
-    round is still paid, with a short stand-in, so the answer is not
-    measurably faster than a wrong password's — the timing oracle the
-    uniform 401 closed stays closed.
+    One past the bcrypt byte ceiling answers False like any wrong password, and
+    still pays a bcrypt round so timing does not tell them apart.
     """
     password_bytes = plain_password.encode('utf-8')
     if len(password_bytes) > PASSWORD_MAX_BYTES:
@@ -37,16 +33,10 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 def get_password_hash(password: str) -> str:
-    """Hash a password.
+    """Hash a password, with minimal bcrypt rounds under TESTING to keep tests fast.
 
-    Uses minimal bcrypt rounds in TESTING mode — test fixtures hash the same
-    password thousands of times per suite run, and cost-12 hashing dominates
-    fixture setup time.
-
-    A password past the bcrypt byte ceiling is refused with our sentence
-    before the library gets to raise its own: the value never reaches a
-    reader-carrying door unvalidated, and if a path misses its schema check,
-    the reader still sees the policy, not the library.
+    One past the byte ceiling is refused with our coded error, not the library's,
+    should a path miss its schema check.
     """
     password_bytes = password.encode('utf-8')
     if len(password_bytes) > PASSWORD_MAX_BYTES:
@@ -73,10 +63,8 @@ def create_access_token(
         expire = datetime.now(UTC) + timedelta(
             minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
         )
-    # ``iat`` lets a credential change invalidate exactly the tokens
-    # minted before it, without killing the ones issued afterwards.
-    # ``type`` keeps a refresh token from passing as a Bearer access
-    # token — same shape, thirty times the lifetime.
+    # ``iat`` lets a credential change invalidate only older tokens; ``type`` keeps
+    # a refresh token from passing as a Bearer access token.
     to_encode.update(
         {'exp': expire, 'iat': datetime.now(UTC), 'type': ACCESS_TOKEN_TYPE}
     )
@@ -157,14 +145,10 @@ def read_demo_sandbox_subject(token: str) -> UUID | None:
 
 
 def read_password_reset_claims(token: str) -> tuple[UUID, str, datetime] | None:
-    """Return ``(user_id, jti, expires_at)`` for a valid reset token.
+    """Return ``(user_id, jti, expires_at)`` for a valid reset token, else None.
 
-    The ``jti`` and the expiry are what let the reset flow burn the token
-    after its first use — a leaked reset link would otherwise work for the full 30
-    minutes, however many times it was replayed.
-
-    Returns None on any failure (invalid signature, wrong type, expired,
-    bad UUID) so callers can decide how to react.
+    ``jti`` and expiry let the reset flow burn the token after first use, so a
+    leaked link cannot be replayed.
     """
     try:
         payload = jwt.decode(
@@ -188,13 +172,10 @@ def read_password_reset_claims(token: str) -> tuple[UUID, str, datetime] | None:
 async def verify_token_async(
     token: str, db: AsyncSession, *, expected_type: str = ACCESS_TOKEN_TYPE
 ) -> User:
-    """Resolve the user behind *token*, or refuse it (401).
+    """Resolve the user behind *token*, or refuse it (401; 403 if blocked).
 
-    ``expected_type`` is enforced: a refresh token sent as
-    ``Authorization: Bearer`` does not authenticate a request, as that would
-    hand an attacker a 30-day access token outside the rotation
-    machinery. A token carrying no ``type`` claim is rejected too, rather
-    than trusted as either kind.
+    ``expected_type`` is enforced, or a refresh token would be a 30-day access
+    token outside rotation. A token without ``type`` is rejected too.
     """
     credentials_exception = UnauthenticatedRejectionError('token_invalid')
     try:
@@ -210,9 +191,8 @@ async def verify_token_async(
     except (PyJWTError, ValueError):
         raise credentials_exception from None
 
-    # A password reset/change invalidates every token minted before
-    # it — including a refresh token an attacker stole before the reset.
-    # Imported here because token_blacklist pulls in app.config at call time.
+    # A password reset/change invalidates older tokens, a stolen refresh token
+    # included. Imported here: token_blacklist pulls in app.config at call time.
     from app.core.token_blacklist import token_blacklist
 
     if await token_blacklist.is_issued_before_credential_change(
@@ -220,17 +200,8 @@ async def verify_token_async(
     ):
         raise credentials_exception
 
-    # And the session family this token belongs to. The marker was consulted
-    # only by /auth/refresh and the media cookie, so reuse detection — the one
-    # moment the system believes a session is in someone else's hands — left
-    # the access tokens it had already minted answering for their full
-    # lifetime. A GDPR delete left the same gap.
-    #
-    # One more EXISTS on a connection this call already uses twice (the
-    # per-token blacklist and the credential-change marker); the check that
-    # can deny access is not the place to trade correctness for a round trip.
-    # Tokens minted before ``sid`` existed fall back to the user-wide key,
-    # which is the one the API-key flow honours.
+    # The session family too (reuse detection, GDPR delete): access tokens already
+    # minted must not outlive it. Tokens without ``sid`` use the user-wide key.
     if await token_blacklist.is_user_revoked(user_id, payload.get('sid') or ''):
         raise credentials_exception
 
@@ -248,9 +219,7 @@ async def verify_token_async(
             or get_error_message('user_blocked_no_reason', get_current_lang()),
         )
 
-    # Check if user is deactivated: a deactivated user must not keep
-    # API access via an already-issued token until natural expiry. Login checks
-    # is_active separately; this enforces it on every authenticated request.
+    # An issued token must not outlive deactivation.
     if not user.is_active:
         raise UnauthenticatedRejectionError('token_invalid')
 

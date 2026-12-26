@@ -42,9 +42,8 @@ async def list_by_storage_ids_async(
             Category.context_tag == context_tag
         )
     elif claimed_tags:
-        # The same rule the product list applies, from the same place: an
-        # entry about a module's record has no business in a general history
-        # either, and the record's category is only half of what says so.
+        # As in the product list: a module's record has no place in a general
+        # history, and its category is only half of what says it is one.
         from app.core.module_ownership import unclaimed_by_a_module
 
         query = query.where(unclaimed_by_a_module(claimed_tags))
@@ -67,11 +66,10 @@ async def list_for_item_async(
     limit: int = 50,
     actions: Sequence[str] | None = None,
 ) -> list[ItemHistory]:
-    """List history entries for a single *item_id* (eager-loaded item+user).
+    """List one item's history entries (eager-loaded item+user).
 
-    ``actions`` narrows the query itself, so ``limit`` counts the rows the
-    caller asked for — a caller wanting only status changes gets 200 of
-    those, not whatever survived a 200-row cut applied before filtering."""
+    ``actions`` filters in the query, so ``limit`` counts matching rows only.
+    """
     from sqlalchemy.orm import joinedload
 
     query = (

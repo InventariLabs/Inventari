@@ -1,17 +1,9 @@
-"""DB-backed permission and role queries.
+"""DB-backed permission and role queries, used by the ``core_api.permissions`` and
+``core_api.roles`` facades.
 
-These functions complement the cached ``UserContextDTO.has_permission``
-path (used by ``deps.require_permission``) with a fresh DB lookup for
-admin tooling and post-mutation checks where the cached context would
-be stale.
-
-``resolve_permission_strings_async`` is where the two paths meet: the
-session context built at the door resolves through it, and so does the
-fresh lookup a caller makes about somebody who is not on the request.
-Both resolve through one path, so a member who holds a permission by their
-built-in level alone is not read as holding nothing.
-
-Used by ``core_api.permissions`` and ``core_api.roles`` facades.
+Fresh lookups beside the cached ``UserContextDTO.has_permission``. Both resolve
+through ``resolve_permission_strings_async``, so a permission held by built-in
+level alone counts.
 """
 
 from __future__ import annotations
@@ -73,19 +65,10 @@ async def resolve_permission_strings_async(
 ) -> set[str]:
     """Every permission key this user holds in this organization.
 
-    Custom role rows, when the user has any, are the whole answer: assigning
-    one is a deliberate narrowing, and falling back to the level underneath
-    would undo it. With no row, the built-in level decides — which is where
-    the module manifests' ``default_roles`` land, so a manager holds
-    ``approvals:read`` in an organization that never created a role.
-
-    Roles are scoped to the organization on purpose: ``user_roles`` carries
-    no organization of its own, so filtering on the user alone would hand a
-    member of several the union of their grants everywhere.
-
-    An assistant's answer is cut to what an assistant may hold, whatever its
-    level or role row grants: a module switched on later, or a role widened by
-    a path that did not ask, gives it nothing extra.
+    Custom role rows, if any, are the whole answer (assigning one narrows);
+    otherwise the built-in level decides, including manifest ``default_roles``.
+    Scoped to the organization because ``user_roles`` carries none. An
+    assistant's set is always cut to what an assistant may hold.
     """
     result = await db.execute(
         select(Role)
@@ -118,16 +101,10 @@ async def check_user_permission_async(
     organization_id: uuid.UUID,
     permission: SystemPermission | str,
 ) -> bool:
-    """Return True iff the user holds *permission* **in this organization**.
+    """Whether the user holds *permission* **in this organization**, read fresh.
 
-    Queries the DB fresh (does not consult the cached context), and answers
-    what ``UserContextDTO.has_permission`` would: the administrator bypass
-    first, then the same resolution of role rows and built-in level. A caller
-    asking about somebody other than the requester — a workflow gate checking
-    whether its named approvers can decide — has to get the answer the guards
-    will give that person, not a narrower one.
-
-    Returns False for a user who is not a member of this organization.
+    Answers as ``UserContextDTO.has_permission`` does: the administrator bypass,
+    then role rows or built-in level. False for a non-member.
     """
     user = await db.get(User, user_id)
     if user is None or user.organization_id != organization_id:
@@ -152,18 +129,9 @@ async def has_holder_async(
 ) -> bool:
     """Whether any person in this organization holds *permission*.
 
-    The question behind "is there a stage open to nobody?" — an organization
-    that has never granted the approve right anywhere. It is answered from
-    the same three sources ``check_user_permission_async`` resolves for one
-    person, and in the same order: an administrator (who holds everything),
-    a custom role row (which is the whole answer for its holders, level
-    included), and the built-in level for everybody else. An account that is
-    switched off holds nothing: it cannot sign in, so it cannot decide. An
-    assistant is not anybody: it decides nothing and nobody waits for it.
-
-    Three queries, whatever the size of the organization: the levels' member
-    counts are not what decides here, so a level that grants the permission
-    only counts when somebody actually resolves by it.
+    Resolved as for one person: an administrator, a custom role row, then the
+    built-in level for those without a row. Inactive accounts hold nothing and
+    assistants do not count.
     """
     perm = _perm_to_str(permission)
 
@@ -195,9 +163,8 @@ async def has_holder_async(
     if granted_role_holder is not None:
         return True
 
-    # Everybody else resolves by their level, and only by it: a person
-    # holding a role row was answered above, where a level that grants the
-    # permission does not undo the row.
+    # Everybody else resolves by level only; people with a role row were answered
+    # above, and their level does not undo the row.
     granting_levels = [
         level for level in BUILTIN_ROLES if perm in builtin_role_permissions(level)
     ]
@@ -226,14 +193,8 @@ async def holders_of_permission_async(
 ) -> set[uuid.UUID]:
     """Every person in this organization who currently holds *permission*.
 
-    The set form of ``has_holder_async``, resolved from the same three
-    sources in the same shape: the administrator bypass (an admin holds
-    everything), a custom role row (the whole answer for its holders, level
-    included), and the built-in level for everybody without a row. A queue
-    asking "is the requester the ONLY one who could decide?" needs the set,
-    not the boolean. Accounts that are switched off are not in it, and neither
-    are assistants: the set answers who can be given a task, asked to decide
-    or written to, and only a person can.
+    The set form of ``has_holder_async``: inactive accounts and assistants are
+    excluded, since only a person can be asked or written to.
     """
     perm = _perm_to_str(permission)
     holders: set[uuid.UUID] = set()
@@ -281,10 +242,8 @@ async def holders_of_permission_async(
     return holders
 
 
-#: The keys that make their holder an administrator of the organization:
-#: ``admin:access`` is what ``get_current_admin_user`` admits, and
-#: ``system:config:write`` lets its holder grant themselves that key at will
-#: (docs/subsystems/ROLES.md), so it is the same authority under another name.
+#: ``admin:access`` admits to ``get_current_admin_user``, and ``system:config:write``
+#: lets its holder grant that to themselves (docs/subsystems/ROLES.md).
 ADMINISTRATION_PERMISSIONS: tuple[SystemPermission, ...] = (
     SystemPermission.ADMIN_ACCESS,
     SystemPermission.SYSTEM_CONFIG_WRITE,
@@ -294,14 +253,11 @@ ADMINISTRATION_PERMISSIONS: tuple[SystemPermission, ...] = (
 async def administrators_async(
     db: AsyncSession, *, organization_id: uuid.UUID
 ) -> set[uuid.UUID]:
-    """Everybody who administers this organization, by any of the two keys.
+    """Everybody who administers this organization, by either of
+    ``ADMINISTRATION_PERMISSIONS``; inactive accounts excluded.
 
-    The built-in level, and a custom role carrying either key of
-    ``ADMINISTRATION_PERMISSIONS``. The question a notice "for the
-    administrators" asks is not ``role == 'admin'`` alone: that would give an
-    organization that built its own administration role instead of handing out
-    the built-in level no warnings at all. Accounts that
-    are switched off are not in it.
+    ``role == 'admin'`` alone would miss an organization with its own
+    administration role.
     """
     administrators: set[uuid.UUID] = set()
     for permission in ADMINISTRATION_PERMISSIONS:
@@ -317,15 +273,10 @@ async def permissions_for_users_async(
     organization_id: uuid.UUID,
     user_ids: Sequence[uuid.UUID],
 ) -> dict[uuid.UUID, set[str]]:
-    """Every permission each of these people holds, in two queries.
+    """Permissions of several people in two queries, by the rules of
+    ``resolve_permission_strings_async`` plus the administrator bypass.
 
-    The batch twin of ``resolve_permission_strings_async``, for callers
-    asking about a list of people rather than one — a queue that has to say,
-    per request, whether the stage it waits at can be decided at all. Same
-    rules, same answer per person: the administrator bypass, a custom role
-    row as the whole answer, the built-in level otherwise. People who are not
-    members of this organization, or whose account is switched off, are
-    absent from the result.
+    Non-members and inactive accounts are absent from the result.
     """
     wanted = list(dict.fromkeys(user_ids))
     if not wanted:
@@ -375,12 +326,8 @@ async def list_roles_for_user_async(
     organization_id: uuid.UUID,
     user_id: uuid.UUID,
 ) -> list[Role]:
-    """Return the roles this user holds in this organisation.
-
-    A member of several organisations holds a role in the one it was granted
-    in and nowhere else — ``user_roles`` carries no organisation of its own,
-    so the role's is what scopes the answer.
-    """
+    """The roles this user holds in this organization (``user_roles`` carries no
+    organization, so the role's scopes it)."""
     stmt = (
         select(Role)
         .join(UserRole, UserRole.role_id == Role.id)
@@ -400,13 +347,11 @@ async def assign_role_async(
     role_id: uuid.UUID,
     actor_user_id: uuid.UUID,
 ) -> bool:
-    """Link a user to a role. Idempotent: returns True if newly created,
-    False if link already existed.
+    """Link a user to a role: True if created, False if already linked.
 
-    Raises ``ValueError`` if the role does not exist, if the role belongs
-    to a different organization, or if the *target user* does not belong to
-    *organization_id* (the role was checked, the recipient was not —
-    so an admin could grant a role to a member of another organization).
+    Raises ``ValueError`` if the role does not exist or belongs to another
+    organization, if the target user is not in *organization_id*, or if the role
+    exceeds what an assistant target may hold.
     """
     role = await db.get(Role, role_id)
     if role is None:
@@ -454,10 +399,8 @@ async def org_role_map_async(
 ) -> dict[uuid.UUID, Role]:
     """The org-scoped custom role each given user holds, keyed by user id.
 
-    One role per person is the convention the member UI assumes; legacy data
-    may link more than one, so the alphabetically first role wins to keep the
-    member list deterministic. System roles (``organization_id IS NULL``) are
-    not custom roles and are excluded.
+    The UI assumes one per person; where data links more, the alphabetically
+    first wins. Roles without an organization are excluded.
     """
     if not user_ids:
         return {}
@@ -479,11 +422,8 @@ async def list_roles_for_org_async(
     db: AsyncSession,
     organization_id: uuid.UUID,
 ) -> list[Role]:
-    """Return the roles this organisation has of its own.
-
-    The four built-in levels are not among them and never were rows: the
-    caller in ``core.public_api.roles`` puts them in front of this list.
-    """
+    """The organization's own roles; ``core.public_api.roles`` puts the built-in
+    levels, which are not rows, in front."""
     stmt = (
         select(Role)
         .where(Role.organization_id == organization_id)
@@ -500,17 +440,11 @@ async def create_role_async(
     name: str,
     permissions: list[str],
 ) -> Role:
-    """Create a new organisation-scoped role.
+    """Create an organization-scoped role.
 
-    Permissions is a list of canonical permission strings
-    (SystemPermission enum values or module-registered permission
-    strings). Caller is responsible for validating that the
-    permission strings are recognised -- we accept any string here
-    so module-registered permissions round-trip cleanly.
-
-    Raises ``ConflictRejectionError('role_name_taken')`` when a role with the
-    same name already exists in the organisation (case-insensitive
-    comparison).
+    Any permission string is accepted, so module-registered ones round-trip; the
+    caller validates them. Raises ``ConflictRejectionError('role_name_taken')``
+    on a case-insensitive name clash.
     """
     existing = (
         await db.execute(
@@ -548,11 +482,8 @@ async def update_role_permissions_async(
     role_id: uuid.UUID,
     permissions: list[str],
 ) -> Role:
-    """Replace the permission set on an existing role.
-
-    Org-scoping guard: refuses to mutate a role that belongs to a different
-    organisation. The column refuses a role belonging to none, and therefore to all.
-    """
+    """Replace the permission set of a role of this organization; a role of another
+    is refused, as is widening a role an assistant holds beyond its ceiling."""
     role = await db.get(Role, role_id)
     if role is None:
         raise ServiceRejectionError('role_not_found')
@@ -578,9 +509,8 @@ async def _refuse_widening_an_assistant_async(
 ) -> None:
     """Refuse adding to a role an assistant holds what no assistant may hold.
 
-    Only what the edit adds is judged: a role already carrying more (the
-    computing ceiling leaves it without effect) stays editable, so the excess
-    can be taken out again.
+    Only what the edit adds is judged, so a role already carrying excess stays
+    editable and the excess can be removed.
     """
     added = set(permissions) - set(role.permissions or [])
     beyond = sorted(added - ASSISTANT_ALLOWED_PERMISSIONS)
@@ -609,10 +539,7 @@ async def _refuse_widening_an_assistant_async(
 async def _org_role_or_error(
     db: AsyncSession, *, organization_id: uuid.UUID, role_id: uuid.UUID
 ) -> Role:
-    """Fetch a role this organisation is allowed to mutate.
-
-    The same guard ``update_role_permissions_async`` applies.
-    """
+    """Fetch a role this organization may change."""
     role = await db.get(Role, role_id)
     if role is None:
         raise ServiceRejectionError('role_not_found')
@@ -628,11 +555,8 @@ async def rename_role_async(
     role_id: uuid.UUID,
     name: str,
 ) -> Role:
-    """Give an existing org role a new name, unique within the organisation.
-
-    Raises ``ConflictRejectionError('role_name_taken')`` when another role
-    already answers to the new name (case-insensitive).
-    """
+    """Rename an org role; raises ``ConflictRejectionError('role_name_taken')`` on
+    a case-insensitive clash."""
     role = await _org_role_or_error(
         db, organization_id=organization_id, role_id=role_id
     )
@@ -673,11 +597,7 @@ async def role_holders_async(
 async def role_member_counts_async(
     db: AsyncSession, *, organization_id: uuid.UUID
 ) -> dict[uuid.UUID, int]:
-    """How many people hold each role in this organisation, keyed by role id.
-
-    One query for the whole list: the roles screen shows the number on every
-    row, and a count per row would be a query per row.
-    """
+    """How many people hold each role, keyed by role id, in one query."""
     result = await db.execute(
         select(UserRole.role_id, func.count(UserRole.user_id))
         .join(User, User.id == UserRole.user_id)
@@ -690,11 +610,7 @@ async def role_member_counts_async(
 async def builtin_role_member_counts_async(
     db: AsyncSession, *, organization_id: uuid.UUID
 ) -> dict[str, int]:
-    """How many people this organisation has at each built-in level.
-
-    Read off ``User.role``, because that is where a built-in level lives —
-    there is no row in ``roles`` to count holders of.
-    """
+    """How many people stand at each built-in level, read off ``User.role``."""
     result = await db.execute(
         select(User.role, func.count(User.id))
         .where(User.organization_id == organization_id)
@@ -708,11 +624,8 @@ async def delete_role_async(
 ) -> None:
     """Delete an org role that nobody holds.
 
-    Refuses while somebody still holds it, and the refusal is the point. The
-    association rows cascade, so a permissive delete would succeed silently and
-    drop each holder back to the built-in level their ``User.role`` names —
-    which for a role that *narrows* access is a promotion nobody asked for, and
-    invisible afterwards. Reassigning the people first makes that a decision.
+    A held role is refused: the links would cascade away and drop holders to
+    their built-in level, a silent promotion when the role narrowed access.
     """
     role = await _org_role_or_error(
         db, organization_id=organization_id, role_id=role_id

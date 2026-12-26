@@ -1,9 +1,4 @@
-"""
-Admin analytics service.
-
-Provides system-level statistics for the superadmin / admin dashboard.
-All read-only — backed by CoreAPI for safe data access.
-"""
+"""Admin analytics service: read-only system statistics."""
 
 from datetime import UTC, datetime, timedelta
 from typing import Any

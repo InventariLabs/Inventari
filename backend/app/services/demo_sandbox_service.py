@@ -1,18 +1,15 @@
-"""The public demo's sandboxes: one organization per visitor, handed out from a pool.
+"""The public demo's sandboxes: one organization per visitor, from a pool.
 
-On a demo instance (``INVENTARI_DEMO``) a visitor does not sign in to a shared
-account. One click gives them an organization of their own, already seeded with
-the demo data, and a temporary administrator account in it. Seeding one takes
-several seconds (``docs/DEMO.md`` has the measurement) and runs code that opens
-its own event loop, so it never runs inside a request: the ``demo-reset``
-service seeds a few in advance (``manage.py demo fill-pool``) and a click only
-takes one off the pool.
+On a demo instance (``INVENTARI_DEMO``) one click gives a visitor their own
+organization with demo data and a temporary administrator. Seeding takes
+several seconds (``docs/DEMO.md``) and runs its own event loop, so never inside
+a request: the ``demo-reset`` service seeds ahead (``manage.py demo
+fill-pool``) and a click only takes one.
 
-The pool lives in ``system_settings`` under one key, because nothing a visitor
-can write reaches that table — an organization's own settings or its members
-would let a hostile visitor put their spoiled copy back for the next one to
-receive. The nightly reset drops the schema, and the key with it, so "claimed"
-means claimed since the last reset: that count is what the daily cap limits.
+The pool lives in ``system_settings``, which no visitor can write: in an
+organization's settings or members a hostile visitor could put a spoiled copy
+back for the next one. The nightly reset drops the schema and the key, so
+"claimed" means since the last reset, which is what the daily cap limits.
 """
 
 from dataclasses import dataclass
@@ -87,10 +84,9 @@ async def claim_sandbox_async(
 ) -> UUID:
     """Hand the oldest seeded sandbox to a visitor; return its administrator.
 
-    The account stays inactive while it waits in the pool, so it cannot be
-    signed in to before it is handed out; claiming it is what activates it.
-    The row lock serialises two clicks arriving together, so neither the cap
-    nor a sandbox is counted twice; it is held until the caller commits.
+    Claiming activates the account, so it cannot be signed in to while pooled.
+    The row lock, held until the caller commits, serialises simultaneous clicks
+    so neither the cap nor a sandbox is counted twice.
     """
     row = await _pool_row(db)
     ready = _entries(row.value, 'ready')

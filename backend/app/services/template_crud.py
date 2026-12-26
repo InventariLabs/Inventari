@@ -24,12 +24,8 @@ logger = get_logger(__name__)
 
 
 def _template_snapshot(tpl: DocumentTemplate) -> dict[str, object]:
-    """A template as the organization log names it.
-
-    Not the body: a printed protocol is pages of HTML, and a snapshot that
-    large buries every other entry on the screen. What a reader needs is
-    which template, whose, and whether it is the one that prints by default.
-    """
+    """A template as the organization log names it, without the body: pages of HTML
+    would bury every other entry."""
     return {
         'name': tpl.name,
         'module': tpl.module,
@@ -46,13 +42,9 @@ async def _log_template_async(
     action: AuditAction,
     snapshot: dict[str, object] | None = None,
 ) -> None:
-    """Record a template write for whichever module made it.
+    """Record a template write.
 
-    Here rather than in the modules: equipment, documents and purchase
-    orders all write the same table through the same functions, and a
-    journal kept per module would say a handover protocol was edited when
-    equipment did it and nothing when documents did — the log depending on
-    which screen was open, which is the thing it must never do.
+    Journalled here, so every module writing this table is covered.
     """
     await log_action_async(
         db,
@@ -127,10 +119,8 @@ async def create_template_async(
     templates_dir: Path | None = None,
     check_context: dict[str, Any] | None = None,
 ) -> DocumentTemplate:
-    # Stored verbatim: the template is code, not data, and a
-    # source-level sanitizer pass would reorder the HTML around Jinja spans
-    # (html5lib foster-parenting). Sanitization happens on the rendered
-    # output (TemplateEngine.render), where it cannot mangle the template.
+    # Stored verbatim: a source-level sanitizer would reorder the HTML around Jinja
+    # spans (html5lib foster-parenting). TemplateEngine.render sanitizes the output.
     engine = TemplateEngine(templates_dir=templates_dir)
     if partials:
         body_html = engine.inline_includes(body_html, partials)
@@ -266,17 +256,15 @@ async def seed_default_templates_async(
 ) -> list[DocumentTemplate]:
     """Copy each built-in the organization has no copy of yet.
 
-    ``names`` gives the name a copy is saved under, by built-in; the
-    built-in's own name stays its identity in ``source_builtin``, so a copy
-    made in another language is recognised.
+    ``names`` gives the name a copy is saved under; the built-in's own name stays
+    its identity in ``source_builtin``, so a copy in another language is
+    recognised.
     """
     engine = TemplateEngine() if partials else None
     existing = await list_templates_async(db, org_id, module)
     taken = {t.name for t in existing} | {t.source_builtin for t in existing}
-    # A copied built-in is only rendered when it is the default for its
-    # document type (PdfServiceBase.try_db_template loads the default only).
-    # Make the first seeded template of each type default when the org has
-    # none yet, so "Load built-in templates" produces a usable document.
+    # Only the default of a type is rendered, so where there is none the first
+    # seeded template of the type becomes it.
     existing_default_types = {t.document_type for t in existing if t.is_default}
     created_default_types: set[str] = set()
 
@@ -285,10 +273,8 @@ async def seed_default_templates_async(
         name = (names or {}).get(tpl_name, tpl_name)
         if taken & {tpl_name, name}:
             continue
-        # Built-in files are ours — stored verbatim, no sanitizer pass
-        # (a seeded copy must render exactly like the file it
-        # came from; see create_template_async for why the sanitizer runs
-        # at render time instead).
+        # Stored verbatim, so a copy renders like its file (see
+        # create_template_async).
         body = body_html
         if engine and partials:
             body = engine.inline_includes(body, partials)
@@ -306,8 +292,7 @@ async def seed_default_templates_async(
             body_html=body,
             is_default=is_default,
             created_by=user_id,
-            # What this copy was made from, and what it looked like then
-            # — the only way to tell later that the built-in moved on.
+            # To tell later that the built-in moved on.
             source_builtin=tpl_name,
             source_checksum=builtin_checksum(body_html),
         )
@@ -345,10 +330,8 @@ def builtin_has_moved_on(
 ) -> bool:
     """Whether the built-in a copy was made from has changed since.
 
-    A copy belongs to the organization: nothing here rewrites it, and nothing
-    happens on its own. The answer exists so the screen can say what an
-    organization otherwise had no way to find out — that it has been printing
-    a layout the built-in has since moved past.
+    Copies are never rewritten automatically; this lets the screen say that the
+    built-in has changed since.
     """
     if not template.source_builtin or not template.source_checksum:
         return False
@@ -376,9 +359,7 @@ def differs_from_builtin(
 ) -> bool:
     """Whether the copy's body differs from the built-in's, byte for byte.
 
-    A comparison of content, not of versions: a copy nobody touched while the
-    built-in moved on differs too, and resetting it is exactly what brings it
-    up to date.
+    True too for an untouched copy whose built-in moved on; a reset updates it.
     """
     built_in = builtin_body_for(template, built_ins)
     return built_in is not None and built_in != template.body_html
@@ -392,12 +373,9 @@ async def reset_to_builtin_async(
     template_id: uuid.UUID,
     built_ins: list[tuple[str, str, str]],
 ) -> DocumentTemplate:
-    """Overwrite a copy's body with the built-in it came from, in place.
+    """Overwrite a copy's body with its built-in, keeping id, name and default flag.
 
-    The deliberate counterpart of :func:`copy_builtin_alongside_async`: the
-    copy keeps its id, name and default flag, and only what was written into
-    it is replaced. A template that was not copied from a built-in has
-    nothing to go back to and is reported as not found.
+    A template not copied from a built-in is reported as not found.
     """
     tpl = await get_template_async(db, org_id, template_id, module)
     if tpl is None:
@@ -437,12 +415,8 @@ async def copy_builtin_alongside_async(
     built_ins: list[tuple[str, str, str]],
     names: dict[str, str] | None = None,
 ) -> DocumentTemplate:
-    """Make a fresh copy of the built-in an existing copy came from.
-
-    Alongside, never over: the organization's own copy is left exactly as it
-    is, including whatever it has edited into it, and the new one does not
-    become the default. Which of the two prints stays somebody's decision.
-    """
+    """Make a fresh, non-default copy of the built-in a copy came from, leaving the
+    existing copy as it is."""
     tpl = await get_template_async(db, org_id, template_id, module)
     if tpl is None:
         raise EntityNotFoundError('template')

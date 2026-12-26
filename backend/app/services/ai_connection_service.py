@@ -1,15 +1,7 @@
-"""Service for the AI Connections pool.
+"""Model access for the AI Connections pool, behind
+:mod:`app.core.public_api.ai_connections` (AGENTS.md §3).
 
-Per AGENTS.md §3 (Golden Path), the architecture linter forbids the
-Public API from touching Core ORM models directly — every read and
-write through :mod:`app.core.public_api.ai_connections` goes through
-this service. The service owns the model class so the linter stops
-emitting "Direct import of 'app.models.X' in Public API" notices and
-the router gets a clean DTOs-out contract.
-
-The methods here are transaction-aware: writes call ``db.add()`` /
-``db.flush()``; the caller (router) commits. This mirrors the
-convention used by UserService, OrganizationService, etc.
+Writes flush; the caller commits.
 """
 
 from __future__ import annotations
@@ -41,14 +33,8 @@ logger = get_logger(__name__)
 
 
 class _Unset:
-    """The absence of a key, carried from the request DTO into the service.
-
-    ``None`` cannot stand for both "clear it" and "you did not send it", and
-    a blanket ``if value is not None`` erases the first — the defect this
-    exists for: a cleared API base URL answered 200 and kept the old address
-    (AGENTS.md §2b). A key the payload did not send arrives as ``UNSET`` and
-    never reaches the column.
-    """
+    """A key the request did not send, as distinct from ``None``, which clears
+    (AGENTS.md §2b)."""
 
     __slots__ = ()
 
@@ -90,10 +76,8 @@ class AiConnectionService:
     async def get_raw_for_org(
         self, db: AsyncSession, org_id: uuid.UUID, conn_id: uuid.UUID
     ) -> AiConnection | None:
-        """Return the ORM row scoped to *org_id*, or None on missing /
-        cross-tenant. Used by the test endpoint to call list_models()
-        with the stored cipher without re-implementing the tenant guard.
-        """
+        """The ORM row scoped to *org_id*, or None when missing or another
+        organization's; for the test endpoint, which needs the stored cipher."""
         conn = await self._get_raw(db, conn_id)
         if conn is None or conn.organization_id != org_id:
             return None
@@ -108,15 +92,11 @@ class AiConnectionService:
         api_base_url: str,
         model_name: str,
     ) -> AiConnection:
-        """Build an unsaved AiConnection for the pre-save test endpoint.
+        """An unsaved AiConnection for the pre-save test; never added to the session.
 
-        The returned row is NEVER added to the session — it exists only
-        so the LLM client can read ``api_key_enc``. Kept in the service
-        (not the router / public API) so the ORM import stays in the
-        layer that owns it. The organization rides along even without a
-        row id: the refusal memory keys a draft by its organization and
-        route, and without this the drafts of every organization using
-        the same provider default would share one key.
+        It carries the organization because the refusal memory keys a draft by
+        organization and route; without it drafts would share a key across
+        organizations.
         """
         from app.models.ai_connection import AiConnection
 
@@ -140,40 +120,22 @@ class AiConnectionService:
         model_name: str | None = None,
         capabilities: list[str] | None = None,
     ) -> dict[str, Any]:
-        """Check a connection in two stages, and say which one failed.
+        """Check a connection in two stages and say which one failed.
 
-        ``list_models()`` proves the credentials work and the provider is
-        reachable. It proves nothing about whether the model can answer in
-        the shape the app needs — and that is the failure people actually
-        hit: a green test in Settings, then extraction falling over in the
-        field after switching to a weaker model.
+        ``list_models()`` proves credentials and reachability; then one real,
+        billed request through the contract probe of a claimed capability is
+        judged by the feature's own parser. A reader connection is tested by
+        reading a page instead.
 
-        So the second stage sends one real request through the registered
-        contract probe for whatever this connection claims it can do, and
-        judges the answer with the feature's own parser.
-
-        Two modes (router validates that one is provided):
-        - ``connection_id`` set → load the stored ORM row (tenant-guarded).
-        - ``provider`` set → build a transient in-memory row from the draft,
-          so the UI can test before saving.
-
-        Raises ``RuntimeError`` on any provider HTTP/SDK error so the router
-        can translate to 400. Stays in the service because the LLM client
-        expects an ORM row (carrying ``api_key_enc``) — exposing that row via
-        public_api would trip the CoreAPI model-leak lint.
-
-        The org's AI limit gates the probe before the provider is reached: the
-        test is a billed call and the ledger books it against the same monthly
-        ceiling vision and extraction draw on, so an organization that is out
-        of budget is refused here rather than billed again. Both stages sit
-        behind that gate — the contract probe is the one that spends. That
-        refusal is the counter's ``LimitReachedError`` (429) and travels
-        through the router unchanged.
+        ``connection_id`` tests a stored row (tenant-guarded), ``provider`` an
+        unsaved draft; the router validates that one is given. Provider errors
+        raise for the router to answer 400. The organization's AI limit is
+        checked first, so an exhausted one raises ``LimitReachedError`` (429)
+        before the provider is reached.
         """
         from app.services.ai_usage_service import enforce_ai_limit_async
 
-        # Same counter, same period, as every other AI call. The refusal is a
-        # 429 whose body names the ceiling and carries the numbers.
+        # Same counter and period as every other AI call.
         await enforce_ai_limit_async(db, org_id, 'connection_test')
 
         from app.core.llm.factory import get_client
@@ -197,19 +159,14 @@ class AiConnectionService:
         from app.core.llm.enums import protocol_for
 
         if protocol_for(str(conn.provider)) is None:
-            # A reader credential is not an LLM endpoint: no models to list
-            # and no contract to probe. Its test reads one page with the
-            # connection's own key — the call an import makes — so a key
-            # that passes here is a key an import can use, and one that
-            # does not fails in the registry instead of on the first
-            # recipe someone tries to save.
+            # A reader credential is not an LLM endpoint. Its test reads one page
+            # with the key, the call an import makes.
             return await self._probe_reader_connection(
                 conn, persist=connection_id is not None
             )
 
         client = get_client(conn)
-        # Stage one. Errors surface to the caller — the router maps to 400,
-        # which is the "credentials do not work" verdict.
+        # Stage one: an error means the credentials do not work.
         models = await client.list_models()
 
         contract = await self._probe_contract(db, org_id, client, declared)
@@ -220,14 +177,11 @@ class AiConnectionService:
         else:
             verdict = 'contract_failed'
 
-        # The probe's verdict belongs on the row, not only in a toast that
-        # disappears. A connection whose vision test failed keeps no VISION
-        # badge and is not a candidate for reading photographs, and the row says
-        # the model was asked and did not manage. A draft has no row to write to.
+        # The verdict is stored on the row: a failed vision check keeps the
+        # connection from reading photographs. A draft has no row.
         if connection_id is not None and contract['checked']:
             self._record_capability_check(conn, contract)
-        # ``ok`` keeps its original meaning — the provider answered us. The
-        # richer question is ``verdict``.
+        # ``ok`` means the provider answered; ``verdict`` is the richer answer.
         return {
             'ok': True,
             'verdict': verdict,
@@ -240,12 +194,9 @@ class AiConnectionService:
     ) -> dict[str, Any]:
         """Test a reader connection by reading one page with its key.
 
-        Without a key the connection is the free tier — a legal state with
-        nothing to test, and the answer says so rather than spending a
-        request against a rate limit the whole installation shares. A key
-        the reader refuses is a credentials failure like stage one's, and
-        the row keeps no check for it: recorded checks speak about
-        contract failures, not about keys that never opened the door.
+        Without a key it is the free tier: nothing to test, and no request spent
+        from a rate limit the installation shares. A refused key is a credentials
+        failure and records no capability check.
         """
         import httpx
 
@@ -301,12 +252,8 @@ class AiConnectionService:
 
     @staticmethod
     def _record_capability_check(conn: AiConnection, contract: dict[str, Any]) -> None:
-        """Write the probe's verdict onto the connection, under its capability.
-
-        Keyed by capability rather than by purpose: the reader's question is
-        "can this connection read images", and the purpose that was used to
-        find out is a detail — kept in the entry, not in the key.
-        """
+        """Store the probe's verdict on the connection, keyed by capability (the
+        purpose used is kept in the entry)."""
         from app.core.llm.purpose_registry import get_purpose
 
         spec = get_purpose(str(contract.get('purpose') or ''))
@@ -327,10 +274,9 @@ class AiConnectionService:
         client: object,
         declared_capabilities: list[str],
     ) -> dict[str, Any]:
-        """Stage two: ask the model to do the job once, and judge the answer.
+        """Stage two: ask the model to do the job once and judge the answer.
 
-        The call is billed like any other. A test that is free to run is a
-        test people run in a loop against a metered provider.
+        Billed like any other call, so the test cannot be looped for free.
         """
         from app.core.llm.json_retry import complete_json
         from app.services.ai_usage_service import log_llm_usage_async
@@ -346,9 +292,8 @@ class AiConnectionService:
             }
 
         request = spec.probe.build_request()
-        # No schema on the wire means the answer rides on the parser and one
-        # retry. The caller has to be told that, or a green result claims more
-        # confidence than it earned.
+        # Without a schema the answer rides on the parser and one retry; the
+        # caller reports that.
         schema_enforced = request.json_schema is not None
         attempts = 0
         last_answer = ''
@@ -396,12 +341,8 @@ class AiConnectionService:
             'attempts': attempts,
             'schema_enforced': schema_enforced,
         }
-        # What the model read, beside what the probe drew. The verdict stays
-        # what it was — a well-formed answer is a pass — because a date read
-        # as "31 January 2027" is right in a way no equality test approves of,
-        # and calling that a failure would train people to ignore the test.
-        # The reading travels so the person choosing a model can see the
-        # difference the verdict cannot express.
+        # The reading is returned beside the verdict, which stays "well-formed":
+        # a correct date in another spelling would fail an equality test.
         if spec.probe.read_back is not None:
             try:
                 result['reading'] = spec.probe.read_back(parsed)
@@ -467,20 +408,13 @@ class AiConnectionService:
         top_p: float | None | _Unset = UNSET,
         capabilities: list[LlmCapability] | None | _Unset = UNSET,
     ) -> AiConnectionSchema | None:
-        """PATCH semantics. ``masked_marker=True`` is set by the public
-        API when the request body carried ``MASKED_VALUE``; in that
-        case ``new_api_key`` is ignored (the cipher stays put).
+        """PATCH semantics: a field the payload carried is written, one it did not
+        is left alone (AGENTS.md §2b).
 
-        Presence decides, not truthiness: a field the payload carried is
-        written — a named null clearing it — and a field it did not carry is
-        left alone. Two of the columns are NOT NULL with an empty string as
-        their cleared state (``api_base_url``, ``model_name``, the value a
-        provider with a fixed endpoint keeps), so a named null reaches them
-        as ``''``; ``name`` is the connection's identity under a unique key
-        per organisation, so there is no honest cleared state and it is
-        refused by name instead. A null API key is refused too: callers can
-        keep it by omitting the field or replace it with a string (AGENTS.md
-        §2b).
+        A named null stores ``''`` in the NOT NULL ``api_base_url`` and
+        ``model_name``; for ``name`` and the API key it is refused
+        (``field_cannot_be_cleared``). ``masked_marker=True`` means the body
+        carried ``MASKED_VALUE``: the stored cipher stays.
         """
         from app.services.crypto_service import MASKED_VALUE
 
@@ -523,11 +457,10 @@ class AiConnectionService:
         org_id: uuid.UUID,
         conn_id: uuid.UUID,
     ) -> bool:
-        """Delete by id; returns False when missing or cross-tenant.
+        """Delete by id; False when missing or another organization's.
 
-        Does NOT enforce the 'still bound' check — that is a higher-
-        level business rule and lives in the Public API (which raises
-        :class:`ConnectionStillBoundError` for the router to map to 409).
+        No 'still bound' check: the Public API does that and raises
+        :class:`ConnectionStillBoundError` (409).
         """
         conn = await self._get_raw(db, conn_id)
         if conn is None or conn.organization_id != org_id:
@@ -542,8 +475,8 @@ class AiConnectionService:
         org_id: uuid.UUID,
         conn_id: uuid.UUID,
     ) -> bool:
-        """Check *all* registered purposes for a binding that points
-        to *conn_id*. Used by the delete guard."""
+        """Whether any registered purpose or module default points to *conn_id*;
+        the delete guard."""
         from app.core.llm.purpose_registry import all_purposes
         from app.services._org_reads import get_by_id_async
         from app.services.crypto_service import decrypt_settings
@@ -552,7 +485,7 @@ class AiConnectionService:
         organization = await get_by_id_async(db, org_id)
         settings = decrypt_settings(organization.settings or {}) if organization else {}
 
-        # Build a quick lookup of any registered purpose key.
+        # Registered purpose keys
         registered_keys = {p.key for p in all_purposes()}
 
         ai_defaults = (settings.get('ai') or {}).get('defaults') or {}
@@ -577,9 +510,7 @@ class AiConnectionService:
     async def _get_raw(
         self, db: AsyncSession, conn_id: uuid.UUID
     ) -> AiConnection | None:
-        """Single seam for ``db.get(AiConnection, conn_id)``. Tests
-        patch this on the service instance so the unit suite does not
-        have to fight SQLAlchemy session state."""
+        """``db.get``; a seam that unit tests patch."""
         from app.models.ai_connection import AiConnection
 
         return await db.get(AiConnection, conn_id)
@@ -590,9 +521,7 @@ class AiConnectionService:
 # ----------------------------------------------------------------------
 
 
-# How much of an off-contract answer travels back to the UI. It is the only
-# part of the failure the user can act on — but the whole answer would be a
-# wall of text where a verdict belongs.
+# How much of an off-contract answer is shown in the UI.
 _ANSWER_PREVIEW = 400
 
 
@@ -604,11 +533,8 @@ def _preview(answer: str) -> str:
 
 
 def _probe_for(declared_capabilities: list[str]) -> AiPurposeSpec | None:
-    """Pick the most demanding purpose this connection claims it can serve.
-
-    Vision before text: a connection that says it reads images gets asked to,
-    because that is the path a weaker model gives out on first.
-    """
+    """The most demanding purpose the claimed capabilities can serve: vision before
+    text, since a weak model fails there first."""
     from app.core.llm.purpose_registry import all_purposes
 
     have = set(declared_capabilities)
@@ -622,10 +548,8 @@ def _probe_for(declared_capabilities: list[str]) -> AiPurposeSpec | None:
 
 
 def _require_base_url_for_openai_compatible(provider: str, api_base_url: str) -> None:
-    """The update-side twin of the create schema's rule: the provider is
-    not part of the update payload, so the stored row answers whether this
-    client builds its URL from the base. Keyed, so the 400 the handler
-    builds carries the catalog's sentence in the session's language."""
+    """The update-side twin of the create schema's rule, judged by the stored
+    provider (not part of the payload)."""
     from app.core.exceptions import ServiceRejectionError
     from app.core.llm.enums import LlmProtocol, protocol_for
 
@@ -637,15 +561,10 @@ def _require_base_url_for_openai_compatible(provider: str, api_base_url: str) ->
 
 
 def _guard_base_url(api_base_url: str | None) -> None:
-    """Refuse to persist a base URL pointing at the internal network.
+    """Refuse to persist a base URL pointing at the internal network: a stored one
+    would fire on every later use, background jobs included.
 
-    The client-side guard blocks the outbound request, but a stored
-    malicious URL would fire on every later use of the connection —
-    including background jobs, outside any user request. Webhooks validate
-    on write for the same reason (``modules/webhooks/router.py``).
-
-    An empty value is legitimate: providers with a fixed endpoint (Anthropic,
-    Google) leave it blank and the client fills in its own default.
+    Empty is legitimate (Anthropic and Google have fixed endpoints).
     """
     if not api_base_url:
         return
@@ -658,7 +577,7 @@ def _guard_base_url(api_base_url: str | None) -> None:
 
 
 def _to_schema(conn: AiConnection) -> AiConnectionSchema:
-    """Mask the secret, then build the response schema."""
+    """The response schema, with the secret masked."""
     masked = mask_connection_secret(conn.api_key_enc)
     return AiConnectionSchema(
         id=conn.id,

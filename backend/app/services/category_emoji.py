@@ -1,18 +1,8 @@
-"""Server-side mirror of the frontend keyword→emoji map.
+"""Server-side mirror of ``frontend/src/lib/categoryEmoji.ts``, kept in sync by
+``test_keyword_maps_match_frontend``.
 
-Kept in sync with ``frontend/src/lib/categoryEmoji.ts`` via
-``test_keyword_maps_match_frontend`` (asserts every TS keyword appears here
-and vice versa).
-
-Used by:
-- ``app.cli.backfill_category_emoji`` to populate the ``Category.emoji`` column
-  for high-confidence keyword matches.
-
-The 4-layer cascade mirrors the frontend resolver:
-  1. user-set ``emoji`` (overrides everything below)
-  2. keyword guess on ``name`` / ``code`` (word-boundary, case-insensitive)
-  3. vertical default by ``context_tag``
-  4. last-resort ``📦``
+Cascade: user-set ``emoji``, keyword in ``name``/``code``, ``context_tag``
+default, ``📦``.
 """
 
 from __future__ import annotations
@@ -20,14 +10,9 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
-# Order matters within a group: longer / more-specific keys first so e.g.
-# 'ice cream' matches before 'cream'. The matcher takes the first entry
-# whose keywords produce a match.
-#
-# `whole_word=True` enforces a word-boundary on BOTH sides of the keyword
-# (\\b{kw}\\b) so that short stems like 'ser' (cheese) do not match prefixes
-# of unrelated words like 'serwer' (server). False (default) uses only the
-# start boundary (\\b{kw}), which is fine for longer unambiguous stems.
+# First match wins, so more specific keys go first ('ice cream' before 'cream').
+# ``whole_word`` bounds both sides of a keyword, so 'ser' (cheese) does not match
+# 'serwer'; otherwise only its start is bounded.
 
 
 class _EmojiEntry(NamedTuple):
@@ -90,9 +75,7 @@ KEYWORD_EMOJI_MAP: list[_EmojiEntry] = [
     _EmojiEntry(('grape', 'winogron'), '🍇'),
     _EmojiEntry(('cherry', 'wiśnia'), '🍒'),
     _EmojiEntry(('strawberry', 'truskaw'), '🍓'),
-    # ── Food: umbrella terms. A shop-level category is named 'Dairy' or
-    # 'Snacks', not 'Milk' — without these every such card fell through to
-    # the last-resort box.
+    # Umbrella terms: a category is often named 'Dairy' or 'Snacks', not 'Milk'.
     _EmojiEntry(('dairy', 'nabiał', 'nabial'), '🥛'),
     _EmojiEntry(('frozen', 'mrożon', 'mrozon'), '🧊'),
     _EmojiEntry(('deli',), '🥓', whole_word=True),  # avoid 'delivery'
@@ -179,9 +162,7 @@ KEYWORD_EMOJI_MAP: list[_EmojiEntry] = [
     _EmojiEntry(('fertilizer', 'nawóz'), '🧪'),
 ]
 
-# Vertical default emoji (cascade layer 3). Keys correspond to
-# ``Category.context_tag`` values actually used in the codebase. New verticals
-# MUST add an entry here; the matcher also falls through to LAST_RESORT_EMOJI.
+# Cascade layer 3, by ``Category.context_tag``. New verticals MUST add an entry.
 VERTICAL_DEFAULT_EMOJI: dict[str, str] = {
     'equipment': '💻',
     'food': '🥫',
@@ -197,13 +178,7 @@ def resolve_category_emoji(
     code: str | None = None,
     context_tag: str | None = None,
 ) -> str:
-    """Resolve the display emoji for a category, applying the 4-layer cascade.
-
-    Pure function — same inputs always yield the same output. Used by
-    ``app.cli.backfill_category_emoji`` and any backend service that needs
-    to know which emoji a category would render with (e.g. for analytics
-    exports or PDF generation).
-    """
+    """Resolve a category's display emoji by the 4-layer cascade."""
     result, _layer = resolve_category_emoji_with_layer(
         emoji=emoji, name=name, code=code, context_tag=context_tag
     )
@@ -217,28 +192,16 @@ def resolve_category_emoji_with_layer(
     code: str | None = None,
     context_tag: str | None = None,
 ) -> tuple[str, int]:
-    """Like :func:`resolve_category_emoji` but also returns which cascade
-    layer produced the result:
+    """Like :func:`resolve_category_emoji`, also returning the layer (1-4).
 
-    - 1 = user-set ``emoji`` (override)
-    - 2 = keyword match on name / code
-    - 3 = vertical default by ``context_tag``
-    - 4 = last resort
-
-    Used by the backfill CLI to decide whether a backfilled emoji is
-    high-confidence (layer 2) and worth persisting. Layers 3 and 4 stay
-    dynamic so a future ``context_tag`` change is still reflected at
-    render time even after the DB row has been backfilled.
+    The backfill CLI persists only layer 2; 3 and 4 stay dynamic, so a later
+    ``context_tag`` change still shows.
     """
     # Layer 1: explicit user override.
     if emoji and emoji.strip():
         return emoji, 1
 
-    # Layer 2: keyword match on name OR code, case-insensitive, word-boundary.
-    # \\b keeps short keywords like "box" from matching inside "boxer"; the
-    # 'u' flag makes \\b Unicode-aware for PL diacritics (ąćęłńóśźż). Entries
-    # with whole_word=True enforce BOTH boundaries (\\b{kw}\\b) for known
-    # ambiguous stems (e.g. PL 'ser' must not match 'serwer').
+    # Layer 2: keyword on name or code; re.UNICODE makes \b work with diacritics.
     haystack = f'{name or ""} {code or ""}'.lower()
     for entry in KEYWORD_EMOJI_MAP:
         suffix = r'\b' if entry.whole_word else r''

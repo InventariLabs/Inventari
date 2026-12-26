@@ -53,9 +53,8 @@ def _mark(language: str) -> str:
 def marked_name(name: str, language: str) -> str:
     """The name the account is stored under.
 
-    The mark is part of the name, so every place that names who did something
-    — a history row, a printed document, the journal, an export — says it was
-    an assistant without knowing there is such a thing.
+    The mark is part of the name, so whatever names who did something says it
+    was an assistant.
     """
     bare = name.strip()
     if not bare:

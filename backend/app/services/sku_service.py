@@ -38,13 +38,12 @@ class SkuService:
 
     @staticmethod
     async def generate_next_async(db: AsyncSession, org_id: UUID) -> str | None:
-        """Async: generate next SKU based on org schema. Returns None if schema not configured."""
+        """Next SKU by the organization's schema; ``None`` when numbering is off."""
         from app.models.organization import Organization
         from app.models.product_template import ProductTemplate
 
-        # Lock the Organization row so two concurrent SKU generations
-        # cannot both read the same next_number and produce a duplicate SKU.
-        # The lock is released at commit/rollback of the surrounding tx.
+        # Lock the organization row, until commit or rollback, so two concurrent
+        # calls cannot read the same next_number.
         org = await db.scalar(
             select(Organization).where(Organization.id == org_id).with_for_update()
         )
@@ -88,15 +87,13 @@ class SkuService:
     async def generate_internal_barcode_async(db: AsyncSession, org_id: UUID) -> str:
         """The next internal EAN-13 for a product that carries no code.
 
-        ``20`` + a ten-digit number the organization counts up + the check
-        digit. EAN-13 rather than Code 128 of the SKU: it needs no SKU
-        numbering switched on, any scanner reads it, and it fits the barcode
-        field every scan door already looks a product up by.
+        ``20`` + a ten-digit counter + the check digit. EAN-13, not Code 128 of
+        the SKU: it needs no SKU numbering, any scanner reads it and it fits the
+        barcode field every scan looks up.
 
-        Every call takes a number, saved or not, so two forms open at once
-        never get the same code; a number some product already answers to —
-        a code typed in by hand, or one a scan would resolve — is skipped.
-        Flushes but does not commit.
+        Every call takes a number, saved or not, so two open forms never get the
+        same code; a number a product already answers to is skipped. Flushes
+        but does not commit.
         """
         from app.core.barcode import INTERNAL_EAN_PREFIX, gtin_check_digit
         from app.models.item import Item

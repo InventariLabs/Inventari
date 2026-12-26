@@ -22,14 +22,12 @@ from app.models.user import ASSISTANT_EMAIL_DOMAIN
 logger = get_logger(__name__)
 
 
-#: How long a connection attempt may hang before the caller gets an answer.
-#: Without it an unreachable host held a request for the system TCP limit —
-#: 134 seconds measured in the walkthrough — and the user saw a spinner.
+#: Without it an unreachable host holds the request for the system TCP limit.
 SMTP_TIMEOUT_SECONDS = 15
 
 
 class SmtpEncryption(StrEnum):
-    """Transport security, chosen explicitly rather than guessed from a port."""
+    """Transport security, chosen explicitly."""
 
     NONE = 'none'
     STARTTLS = 'starttls'
@@ -37,12 +35,7 @@ class SmtpEncryption(StrEnum):
 
 
 def _encryption_implied_by_port(port: int) -> SmtpEncryption:
-    """Read the intent of a configuration stored before the field existed.
-
-    New configurations always carry ``encryption``; this only interprets old
-    ones, and it interprets 465 the way the rest of the world does — as
-    implicit TLS, not as plaintext.
-    """
+    """For configurations stored without ``encryption``; 465 is implicit TLS."""
     if port == 465:
         return SmtpEncryption.SSL
     if port == 587:
@@ -66,9 +59,7 @@ class SMTPConfig:
     def problem(self) -> str | None:
         """Why a message cannot leave with this configuration, or None.
 
-        An unauthenticated relay — a company-internal one, MailHog, a local
-        postfix — has neither a username nor a password and sends. Only one
-        of the two is a mistake: the server would be offered half a login.
+        A relay without a login is fine; only one of username and password is not.
         """
         if not self.host:
             return 'SMTP is not configured'
@@ -93,21 +84,16 @@ class EmailDeliveryResult:
 
 
 def _resolve_smtp_config(smtp_config: dict[str, Any] | None) -> SMTPConfig:
-    """Resolve SMTP config: per-call override → system settings → defaults.
+    """Resolve SMTP config: per-call override, then system settings, then defaults.
 
-    On a demo the override is dropped rather than merged. Visitors there are
-    the organization's administrators, so a stored — or just typed — host
-    would let them open connections from our address to any machine and port
-    they name, and every message sent that way would bypass the Mailpit
-    inbox the demo captures mail in. The system settings still apply, because
-    the demo stack pins them to that same inbox.
+    A demo drops the override: visitors are admins there and could reach any
+    host and bypass the Mailpit inbox.
     """
     cfg = {} if settings.INVENTARI_DEMO else (smtp_config or {})
     port = cfg.get('port') or settings.SMTP_PORT or 587
     stored = cfg.get('encryption') or settings.SMTP_ENCRYPTION
-    # A server named in the override brings its own login, or none: the
-    # installation's credentials belong to the installation's server and must
-    # not be offered to a host an administrator typed.
+    # A server named in the override brings its own login or none: the
+    # installation's credentials must not be offered to it.
     own_server = bool(cfg.get('host'))
     return SMTPConfig(
         host=cfg.get('host') or settings.SMTP_HOST,
@@ -124,16 +110,9 @@ def _resolve_smtp_config(smtp_config: dict[str, Any] | None) -> SMTPConfig:
 
 
 def warn_if_system_smtp_is_plaintext() -> bool:
-    """Log a warning when the deployment's own SMTP relay carries no TLS.
+    """Warn when the deployment's own relay carries no TLS (fine for a local one).
 
-    An SMTP port that is neither 587 nor 465, with no explicit
-    ``SMTP_ENCRYPTION``, resolves to plaintext — and then the relay password
-    and every invitation and password-reset link travel the wire in the
-    clear. That is a legitimate setup for a relay on localhost and a bad
-    surprise for anything else, and nothing said which one this was.
-
-    Returns whether it warned, so a test can assert on the decision rather
-    than on the log line.
+    Returns whether it warned, for tests.
     """
     if not settings.SMTP_HOST:
         return False
@@ -162,14 +141,8 @@ def _connect(cfg: SMTPConfig) -> smtplib.SMTP:
 
 
 def _send_message(cfg: SMTPConfig, msg: MIMEMultipart) -> None:
-    """Hand a built message to the server the configuration names.
-
-    One transport for every message, attachment or not, so the configured
-    encryption applies to all of them. An unreachable host gives up after
-    fifteen seconds rather than holding the worker for the system TCP limit.
-    """
-    # An assistant has no mailbox. It can still be the author of something a
-    # notice goes back to, so the one door every message passes drops it here.
+    """Send a built message with the configured encryption."""
+    # An assistant has no mailbox, so its mail is dropped here.
     if str(msg['To'] or '').endswith(f'@{ASSISTANT_EMAIL_DOMAIN}'):
         return
     with _connect(cfg) as server:
@@ -180,11 +153,7 @@ def _send_message(cfg: SMTPConfig, msg: MIMEMultipart) -> None:
         server.send_message(msg)
 
 
-#: The card every transactional email arrives in. It was written out four
-#: times — registration, invitation, password reset, and the equipment
-#: attestation in its own module — and the copies had already begun to
-#: differ in whitespace and in which paragraphs they carried, which is how
-#: one of them would eventually be restyled alone.
+#: The card every transactional email arrives in, shared with module mails.
 _SHELL = """<html>
     <body style="font-family: sans-serif; line-height: 1.6; color: #333;">
         <div style="max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
@@ -200,16 +169,14 @@ _SHELL = """<html>
 def email_shell(heading: str, body_html: str, footer: str) -> str:
     """One card around every transactional email.
 
-    *body_html* is inserted as it is: it is markup the caller built, not
-    text a user typed. Anything that came from a person has to be escaped
-    before it gets here — see the attestation mail, which escapes the
-    administrator's own message.
+    *body_html* is inserted unescaped: anything a person typed must be escaped
+    before it gets here.
     """
     return _SHELL.format(heading=heading, body=body_html, footer=footer)
 
 
 def email_button(url: str, label: str) -> str:
-    """The one call to action, centred, as every one of these mails has it."""
+    """The centred call-to-action button."""
     return (
         '            <div style="text-align: center; margin: 30px 0;">\n'
         f'                <a href="{url}" style="background-color: #2563eb; '
@@ -220,7 +187,7 @@ def email_button(url: str, label: str) -> str:
 
 
 def email_fallback_link(intro: str, url: str) -> str:
-    """The address spelled out, for a client that does not render the button."""
+    """The address spelled out, for clients that do not render the button."""
     return (
         f'            <p style="font-size: 12px; color: #666;">{intro}<br>\n'
         f'            <a href="{url}">{url}</a></p>'
@@ -230,7 +197,7 @@ def email_fallback_link(intro: str, url: str) -> str:
 class EmailService:
     @staticmethod
     def is_configured(smtp_config: dict[str, Any] | None = None) -> bool:
-        """Whether a message sent with this configuration could leave at all."""
+        """Whether a message with this configuration could leave at all."""
         return _resolve_smtp_config(smtp_config).is_configured
 
     @staticmethod
@@ -242,9 +209,8 @@ class EmailService:
     ) -> EmailDeliveryResult:
         """Send an HTML email and report what happened.
 
-        Callers that only need to know whether it worked use ``send_email``;
-        the test-email endpoint uses this one, because "it failed" is not an
-        answer an administrator can act on.
+        ``send_email`` answers only yes or no; the test-email endpoint needs the
+        reason.
         """
 
         cfg = _resolve_smtp_config(smtp_config)
@@ -277,7 +243,7 @@ class EmailService:
         html_content: str,
         smtp_config: dict[str, Any] | None = None,
     ) -> bool:
-        """Sends an HTML email using provided or default SMTP settings."""
+        """Send an HTML email with the given or default SMTP settings."""
         return EmailService.deliver(
             to_email, subject, html_content, smtp_config=smtp_config
         ).ok
@@ -291,13 +257,8 @@ class EmailService:
         organization_id: UUID | None = None,
         failure_notice: dict[str, str] | None = None,
     ) -> bool:
-        """Render and queue the registration email.
-
-        Rides the durable ``email_jobs`` queue in production: an SMTP
-        outage leaves the job retrying instead of silently dropping the
-        link a new account is waiting on. TESTING keeps the direct send
-        so tests can assert delivery synchronously.
-        """
+        """Render and queue the registration email (durable ``email_jobs`` queue;
+        TESTING sends directly)."""
         full_url = f'{settings.FRONTEND_URL.rstrip("/")}{registration_link}'
 
         t = get_registration_email_content(lang)
@@ -332,25 +293,17 @@ class EmailService:
     ) -> bool:
         """Render and queue the organization-invitation email.
 
-        *inviter_name* names the person who issued the invitation, as the join
-        page does; without one the mail says "an administrator".
-
-        *role* is either a built-in level, which the template translates, or
-        the name of an org-scoped custom role, which is used as it was typed —
-        a name the organization chose has no translation to look up.
-
-        Queued in production like every other mail, so an SMTP outage
-        retries instead of stranding an invitee behind a silent loss.
+        Without *inviter_name* the mail says "an administrator". *role* is a
+        built-in level, which is translated, or a custom role's name, used as
+        typed.
         """
         full_url = f'{settings.FRONTEND_URL.rstrip("/")}{join_link}'
 
         t = get_invitation_email_content(lang)
         role_label = t['roles'].get(role, role)
 
-        # Both values are typed by an admin and land in someone else's mail
-        # client: the organization's name, and a custom role's name, which is
-        # used as it was typed because a name the organization chose has no
-        # translation to look up. Escaped like the attestation mail next door.
+        # Both names are admin-typed and land in another person's mail client, so
+        # they are escaped.
         safe_org = markupsafe.escape(organization_name)
         safe_role = markupsafe.escape(role_label)
         body = (
@@ -390,12 +343,7 @@ class EmailService:
         smtp_config: dict[str, Any] | None = None,
         organization_id: UUID | None = None,
     ) -> bool:
-        """Render and queue the password-reset email.
-
-        The one mail whose loss locks a user out entirely, so it rides
-        the durable queue in production like the rest. TESTING keeps the
-        direct send.
-        """
+        """Render and queue the password-reset email (TESTING sends directly)."""
         full_url = f'{settings.FRONTEND_URL.rstrip("/")}{reset_link}'
 
         t = get_password_reset_email_content(lang)
@@ -429,16 +377,11 @@ class EmailService:
         attachment_filename: str,
         smtp_config: dict[str, Any] | None = None,
     ) -> EmailDeliveryResult:
-        """Send HTML email with binary attachment (sync, real SMTP I/O).
+        """Send an HTML email with an attachment (sync SMTP I/O).
 
-        Private on purpose: public callers go through
-        ``send_email_with_attachment_async`` (queue) — only the email-jobs
-        worker and the TESTING fast-path call this directly (avoids a
-        sync/async twin pair in the architecture linter).
-
-        Reports what stopped it, like ``deliver``: the queue writes the
-        reason onto the job row, and "it failed" is not a reason an
-        administrator can act on.
+        Only the email-jobs worker and the TESTING path call it; others use
+        ``send_email_with_attachment_async``, which avoids a sync/async twin.
+        Returns the reason for the job row.
         """
         from email import encoders
         from email.mime.base import MIMEBase
@@ -480,17 +423,11 @@ class EmailService:
     ) -> bool:
         """Queue the email for durable delivery.
 
-        Production: enqueues an ``email_jobs`` row (worker sends with retry);
-        returns True once accepted. TESTING: keeps the legacy behavior —
-        real SMTP send offloaded to a thread — so tests can assert delivery
-        synchronously. ``organization_id`` is optional tenant tagging for
-        queue filtering/audit.
+        Returns True once the ``email_jobs`` row is accepted; the worker retries.
+        TESTING sends at once in a thread. ``organization_id`` tags the tenant.
         """
-        # Both paths below leave a trace the request's rollback cannot undo:
-        # TESTING sends for real, production commits the job row in the
-        # queue's own short transaction — a retried request would enqueue a
-        # second, identical email. Either way the request is unsafe to
-        # repeat.
+        # Neither path is undone by a rollback (the job row commits in the queue's
+        # own transaction), so a retried request would send twice.
         mark_external_effect('email:queued')
         if settings.TESTING:
             return await run_sync_in_thread(
@@ -520,11 +457,7 @@ class EmailService:
         smtp_config: dict[str, Any] | None = None,
         organization_id: UUID | None = None,
     ) -> bool:
-        """Queue an email with attachment for durable delivery.
-
-        Same contract as ``send_email_async``: queued in production, real
-        send in TESTING.
-        """
+        """``send_email_async`` for a message with an attachment."""
         mark_external_effect('email:queued-with-attachment')
         if settings.TESTING:
             result = await run_sync_in_thread(

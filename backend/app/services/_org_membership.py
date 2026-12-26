@@ -29,14 +29,10 @@ logger = get_logger(__name__)
 async def _drop_org_role_links(
     db: AsyncSession, user_id: UUID, organization_id: UUID
 ) -> None:
-    """Forget the roles *user_id* held in *organization_id*.
+    """Delete *user_id*'s links to roles of *organization_id*.
 
-    ``UserRole`` carries no organization, so a membership change removes the
-    links that point at the organization being left. Without that, a user with
-    a role in organization A who joined B would keep the A grants, and
-    rejoining A would restore them. Only links to roles owned by the
-    organization being left are removed — which, since every role has an
-    organization, is all of the user's.
+    ``UserRole`` carries no organization, so without this the grants would
+    follow a user into another organization and return on rejoining.
     """
     from app.models.role import Role, UserRole
 
@@ -63,12 +59,8 @@ async def _refuse_admin_level_from_custom_role(
 ) -> None:
     """Only a built-in administrator hands out the built-in administrator level.
 
-    A custom role carrying ``admin:access`` reaches the administration
-    endpoints, but it does not make its holder a built-in administrator
-    (docs/subsystems/ROLES.md). Letting that holder grant the level would be a
-    way past the role catalogue and the person who delegated to them: the
-    level short-circuits every permission check, and the grant could not be
-    taken back by the custom role's own holder.
+    A custom role with ``admin:access`` does not make its holder one
+    (docs/subsystems/ROLES.md), and the level bypasses every permission check.
     """
     if role != 'admin':
         return
@@ -77,17 +69,13 @@ async def _refuse_admin_level_from_custom_role(
         raise ForbiddenRejectionError('builtin_admin_required')
 
 
-# Crockford-style base32: no 0/O or 1/I, so a code read out loud or copied off
-# a screen cannot land on the wrong character. 32^8 ≈ 1.1e12 codes against a
-# rate limit of 10 attempts per hour per account puts guessing out of reach for
-# the whole life of a code, which 10^6 six-digit codes were not.
+# Base32 without 0/O and 1/I, safe to read aloud. 32^8 codes against a limit of
+# 10 attempts per hour per account keeps guessing out of reach.
 INVITE_CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 INVITE_CODE_LENGTH = 8
 
-# A day is too short for a warehouse — an invitation sent on Friday has to
-# survive the weekend, and a clerk on another shift does not read mail daily.
-# A month is an access grant left lying around. Seven days is where the
-# identity vendors sit, and what makes the link worth binding to an address.
+# Long enough to survive a weekend or a shift rota, short enough not to leave a
+# grant lying around.
 INVITE_TTL = timedelta(days=7)
 
 
@@ -96,13 +84,10 @@ def _gen_invite_code(length: int = INVITE_CODE_LENGTH) -> str:
 
 
 async def open_invitation(db: AsyncSession, code: str) -> OrganizationInvitation | None:
-    """The invitation *code* would still open a door for: unspent, unwithdrawn, unexpired.
+    """The invitation *code* would still admit: unspent, unwithdrawn, unexpired.
 
-    The public /join page asks this before it sends a signed-out visitor
-    anywhere: a dead link has to say so on the screen instead of handing the
-    visitor a registration form that only refuses at submit — or worse, a
-    silent redirect to /login. The same three conditions joining enforces,
-    minus the address binding, which stays a registration-time check.
+    The public /join page asks first, so a dead link says so on screen. The
+    address binding is not checked here.
     """
     return cast(
         OrganizationInvitation | None,
@@ -126,7 +111,7 @@ class InvitationPreview(NamedTuple):
 async def invitation_preview(
     db: AsyncSession, invitation: OrganizationInvitation
 ) -> InvitationPreview:
-    """What a live invitation tells the person it was sent to: where, from whom, as what."""
+    """What a live invitation tells its recipient: where, from whom, as what."""
     from app.models.role import Role
 
     organization_name = await db.scalar(
@@ -152,11 +137,8 @@ async def user_display_name_async(db: AsyncSession, user_id: UUID) -> str | None
 async def invitation_role_label_async(
     db: AsyncSession, invitation: OrganizationInvitation
 ) -> str:
-    """The role an invitation offers, by the name the organization gave it.
-
-    A custom role is held on top of a built-in level, and the level alone is
-    what the journal showed: "Member" for an invitation to "Night Shift".
-    """
+    """The role an invitation offers: the custom role's name when it has one, else
+    the built-in level."""
     if invitation.role_id is not None:
         from app.models.role import Role
 
@@ -176,11 +158,10 @@ async def create_invitation_code(
 ) -> dict[str, Any]:
     """Issue the one invitation an address holds.
 
-    An unspent invitation to the same address is renewed: its code stays, so a
-    link already passed on keeps working, and it takes the role asked for now.
-    An expired one counts, because resending would revive it beside a new one.
-    ``before`` in the result is what the renewed row said, ``None`` for a new
-    invitation.
+    An unspent, unwithdrawn invitation to the same address, expired or not, is
+    renewed with the role asked for now; the code stays, so a link already
+    passed on keeps working. ``before`` in the result is what the renewed row
+    said, ``None`` for a new invitation.
     """
     await _refuse_admin_level_from_custom_role(db, user_id, role)
     role_label = role
@@ -190,9 +171,7 @@ async def create_invitation_code(
         custom_role = await db.get(Role, role_id)
         if custom_role is None or custom_role.organization_id != organization_id:
             raise ServiceRejectionError('role_not_in_organization')
-        # The name the organization chose for the role. Carried out of here so
-        # the invitation email can say what the invitee is being made without
-        # loading the role a second time.
+        # Returned so the email can name the role without loading it again.
         role_label = custom_role.name
 
     now = datetime.now(UTC)
@@ -230,15 +209,15 @@ async def create_invitation_code(
             'role': await invitation_role_label_async(db, invitation),
         }
     invitation.created_by = user_id
-    # The list is ordered by it, and mail older than it is not this issue's.
+    # The list is ordered by it, and mail older than it belongs to an earlier issue.
     invitation.created_at = now
     invitation.expires_at = now + INVITE_TTL
     invitation.role = role
     invitation.role_id = role_id
     await db.flush()
     return {
-        # Not in the public response: the entry in the log points at this row,
-        # and not at the organization.
+        # Not in the public response: the log entry points at this row, not at the
+        # organization.
         'id': invitation.id,
         'before': before,
         'code': invitation.code,
@@ -250,8 +229,7 @@ async def create_invitation_code(
     }
 
 
-# How long a dead invitation stays worth looking at. Beyond that it is neither
-# actionable nor evidence — the audit log keeps the record of who was invited.
+# How long a dead invitation stays listed; the audit log keeps who was invited.
 INVITE_RETENTION = timedelta(days=90)
 
 
@@ -260,17 +238,10 @@ async def _delivery_by_address(
     organization_id: UUID,
     invitations: list[OrganizationInvitation],
 ) -> dict[str, tuple[datetime, str]]:
-    """The newest queued mail per invited address: when it was written, and how it ended.
+    """The newest queued mail per invited address: when written and how it ended.
 
-    Correlated by address rather than by an identifier, because an
-    invitation and its mail share no key — the queue takes a recipient, a
-    subject and a body, and knows nothing of what prompted them. Within one
-    organization the address is enough: a code opens only for the address it
-    was issued for, and a resend writes a newer row for the same one, which
-    is the state worth showing. The case it cannot separate is two live
-    invitations to the same person, and those two rows then report the same
-    last attempt — which is the truth about that mailbox, if not about each
-    code.
+    Matched by address because the mail queue shares no key with invitations;
+    two live invitations to one address therefore report the same attempt.
     """
     from app.models.email_job import EmailJob
 
@@ -295,12 +266,10 @@ async def _delivery_by_address(
 def _delivery_of(
     invitation: OrganizationInvitation, newest: dict[str, tuple[datetime, str]]
 ) -> str | None:
-    """How the mail for this invitation ended, or None when there is none to read.
+    """How this invitation's mail ended, or None when there is none to read.
 
-    None covers three real cases the screen must not confuse with a
-    failure: a bearer code minted for nobody in particular, an installation
-    with no SMTP at all where the administrator passes the link on by hand,
-    and a row queued before the queue recorded its tenant.
+    None is not a failure: a code with no address, an install without SMTP, or a
+    row queued without its organization.
     """
     if not invitation.invited_email:
         return None
@@ -308,30 +277,18 @@ def _delivery_of(
     if entry is None:
         return None
     created_at, status = entry
-    # Mail that predates the invitation was sent for an earlier one; this
-    # invitation's own attempt is simply not in the queue any more.
+    # Older mail was sent for an earlier invitation.
     return status if created_at >= invitation.created_at else None
 
 
 async def list_invitations(
     db: AsyncSession, organization_id: UUID, limit: int = 20
 ) -> list[dict[str, Any]]:
-    """Invitations issued for this organization, newest first.
+    """Invitations issued for this organization, newest first, without withdrawn ones.
 
-    The screen had none of this: the only way to learn whether anyone had used
-    a generated link was that they turned up in the member list — or did not,
-    in which case the sole move was to generate another.
-
-    Each row also carries how its mail ended. An invitation whose message
-    exhausted the queue's retries is indistinguishable, on a list that only
-    knows "not used yet", from one sitting unread in an inbox — and the two
-    ask for opposite things from an administrator: send it another way, or
-    wait.
-
-    Reading the list also clears out invitations that died more than ninety
-    days ago. Nothing ever removed one, so the list grew for the life of the
-    installation — sixteen rows, thirteen of them corpses, was what the
-    settings screen had become.
+    Each row carries how its mail ended (failed delivery and unread mail call for
+    different actions). Also deletes, without committing, invitations expired
+    more than ``INVITE_RETENTION`` ago.
     """
     await db.execute(
         delete(OrganizationInvitation).where(
@@ -376,20 +333,12 @@ async def resend_invitation(
     *,
     actor_user_id: UUID | None = None,
 ) -> dict[str, Any]:
-    """Give a pending invitation another seven days, unchanged otherwise.
+    """Give a pending invitation another ``INVITE_TTL``; the code stays the same.
 
-    The code stays the same, so a recipient who still has the first mail is
-    not left holding a dead link. Seven days is only enough because this
-    exists: without it an invitation that timed out would have to be invented
-    from scratch, which is how the previous fifteen-minute window was survived
-    at all.
+    The journal entry rides the caller's transaction with the new deadline.
 
-    The extension is journalled in the caller's transaction, so the entry
-    and the new deadline stand or fall together.
-
-    Raises ValueError when the invitation belongs to another organization,
-    does not exist, was withdrawn, has already been redeemed, or names no
-    address to send it to.
+    Raises EntityNotFoundError when the invitation is unknown here, withdrawn,
+    redeemed or has no address.
     """
     invitation = await db.scalar(
         select(OrganizationInvitation)
@@ -409,8 +358,7 @@ async def resend_invitation(
 
     role_label = await invitation_role_label_async(db, invitation)
 
-    # Extending a live way into the organization is an access act; the code
-    # itself never goes in — an entry a reader can join with is not an entry.
+    # The code never goes into the journal: a reader could join with it.
     await log_action_async(
         db,
         organization_id=organization_id,
@@ -442,17 +390,12 @@ async def resend_invitation(
 async def revoke_invitation(
     db: AsyncSession, organization_id: UUID, invitation_id: UUID
 ) -> OrganizationInvitation:
-    """Withdraw an invitation that has not been redeemed yet.
+    """Withdraw an unredeemed invitation.
 
-    Marks the row rather than deleting it, so the record of who was invited
-    survives the withdrawal. Returns the invitation so the caller can record
-    what was withdrawn — it leaves the list, and the audit entry is then the
-    only place it is named.
+    The row is marked, not deleted, and returned so the caller can journal it.
 
-    Raises ValueError when the invitation belongs to another organization,
-    does not exist, or has already been redeemed: taking back a code somebody
-    has already walked through would say the membership can be undone here,
-    and it cannot.
+    Raises EntityNotFoundError when it is unknown here, already withdrawn or
+    redeemed (a redeemed code cannot undo a membership).
     """
     invitation = await db.scalar(
         select(OrganizationInvitation)
@@ -480,9 +423,8 @@ async def _announce_membership_change(
 ) -> None:
     """Record the join (and the departure it implies) in the outbox.
 
-    Announced with the join, not after it: the outbox row commits, or rolls
-    back, with the membership it describes. The payload names the person
-    rather than carrying the row, which holds the password hash.
+    Committed or rolled back with the membership. The payload names the person
+    instead of carrying the row, which holds the password hash.
     """
     member = {
         'id': str(user.id),
@@ -513,11 +455,7 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
     if not user:
         raise ServiceRejectionError('user_not_found')
 
-    # Locked, because the check and the write are far apart: everything
-    # between here and `is_used = True` runs while the row is still unspent.
-    # Unlocked, two requests carrying the same code and arriving together
-    # both read it as free, and a code meant to admit one person admits
-    # both. With the lock the second read waits, then finds the code spent.
+    # Locked so that two concurrent requests cannot both spend a single-use code.
     invitation = await db.scalar(
         select(OrganizationInvitation)
         .where(
@@ -532,15 +470,9 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
     if not invitation:
         raise ServiceRejectionError('invitation_code_invalid')
 
-    # The code opens for one address only. A link that spends a week in the
-    # wrong mailbox, a shared account or a forwarded thread is then worth
-    # nothing. The refusal says that the link is for another address — the
-    # person holding a live code and signed in as someone else needs that to
-    # know they should sign out — and never names the address the invitation
-    # was for, which would tell a stranger who was invited.
-    #
-    # Codes minted before invitations carried an address have none, and keep
-    # the bearer behaviour until they expire on their own.
+    # The code opens for its address only, so a leaked link is worth nothing. The
+    # refusal never names that address. An invitation without an address is a
+    # bearer code.
     if invitation.invited_email and (
         invitation.invited_email.casefold() != user.email.casefold()
     ):
@@ -550,16 +482,9 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
         )
         raise ConflictRejectionError('invitation_other_address')
 
-    # Already one of them. The invitation names the role of an arrival, and
-    # nobody arrives here: writing it over the member's own role would let
-    # the link demote whoever opens it. An administrator minting a
-    # `role=user` code for their own organization and following it came out
-    # of this function a plain user — past the sole-administrator guard,
-    # which only ever runs when the organization changes.
-    #
-    # So nothing is written and nothing is spent. The code has admitted
-    # nobody, and burning it on a member who was already in would leave the
-    # invitation the person still to arrive is carrying dead.
+    # Already a member: nothing is written and the code is not spent. Applying the
+    # invited role would let the link demote a member past the sole-administrator
+    # guard.
     if user.organization_id == invitation.organization_id:
         organization = await db.scalar(
             select(Organization).where(Organization.id == invitation.organization_id)
@@ -575,10 +500,8 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
         current_org = await db.scalar(
             select(Organization).where(Organization.id == old_organization_id)
         )
-        # The level, not the founder, decides: a successor administrator can
-        # be the last one too, and moving would leave the organization with
-        # members and nobody who can administer it. The sole member may still
-        # move, which is how an empty organization is left behind.
+        # The level, not the founder, decides. A sole member may still move, which
+        # leaves an empty organization behind.
         if current_org and user.role == 'admin':
             other_admins = await db.scalar(
                 select(func.count())
@@ -613,8 +536,7 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
         await switch_off_stranded_assistants_async(
             db, old_organization_id, departing_user_id=user.id, actor_user_id=user.id
         )
-        # The door that just closed. Membership is access, so both ends of a
-        # switch are recorded; both entries ride the caller's commit.
+        # Both ends of a switch are journalled, in the caller's transaction.
         await log_action_async(
             db,
             organization_id=old_organization_id,
@@ -630,21 +552,14 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
         )
 
     user.organization_id = invitation.organization_id
-    # The role the inviter chose, not a constant: an admin inviting a manager
-    # gives them that role on arrival.
+    # The role the inviter chose
     user.role = invitation.role or 'user'
 
-    # Mark the invitation as consumed so the code cannot be reused by
-    # another user within its validity window. The lookup above already
-    # filters is_used == False, so without this line a single code could admit
-    # unlimited users until natural expiry.
+    # Spent: one code admits one user.
     invitation.is_used = True
-    # Who walked through the door, and when. `is_used` said only that someone
-    # had, which left the list unable to name them.
     invitation.used_by_user_id = user.id
     invitation.used_at = now
 
-    # The door that just opened.
     await log_action_async(
         db,
         organization_id=invitation.organization_id,
@@ -661,10 +576,8 @@ async def join_organization(db: AsyncSession, code: str, user_id: UUID) -> Organ
     await db.flush()
 
     if invitation.role_id:
-        # The custom role the inviter picked goes on top of the enum base
-        # level. If the role vanished meanwhile (SET NULL keeps the column
-        # clean, but a flush race is still possible), the member keeps the
-        # enum level rather than losing the join.
+        # The custom role goes on top of the built-in level; if it vanished
+        # meanwhile, the member joins with the level only.
         from app.services.permissions_service import assign_role_async
 
         try:
@@ -704,9 +617,8 @@ async def leave_organization(
     org = await db.scalar(
         select(Organization).where(Organization.id == organization_id)
     )
-    # The level, not the founder, decides: a successor administrator can be
-    # the last one too, and leaving would strand the organization. Refused
-    # for every administrator, whoever created the organization.
+    # Every administrator is held to it: the last one leaving would strand the
+    # organization, whoever founded it.
     if org and user.role == 'admin':
         other_admins = await db.scalar(
             select(func.count())
@@ -729,9 +641,8 @@ async def leave_organization(
     )
     user.organization_id = None
     user.role = 'user'
-    # Leaving ends a grant of access, whether the member or an administrator
-    # brought it about; the entry mirrors the removal one and rides the same
-    # transaction as the membership end.
+    # Leaving ends a grant of access, so it is journalled like a removal, in the
+    # same transaction.
     await log_action_async(
         db,
         organization_id=organization_id,
@@ -751,15 +662,11 @@ async def leave_organization(
 async def remove_member(db: AsyncSession, user_to_remove: User) -> None:
     """Take a member out of their organization.
 
-    Refuses to remove the organization's last built-in administrator: an
-    organization whose every administrator is gone cannot manage its modules,
-    members or approvals, and nothing short of database access gets it back.
-    The guard sits in the service so every caller reaches it — the custom-role
-    administrator who could otherwise remove the one account that holds the
-    built-in level is refused here, not only when they remove themselves.
+    Refuses to remove the last built-in administrator, whoever asks: the
+    organization could not be administered again without database access.
 
-    An assistant is never removed, only switched off: it has no account to
-    fall back to, and what it did keeps naming it in the organization.
+    An assistant is never removed, only switched off: it has no account to fall
+    back to, and its past work keeps naming it.
     """
     if user_to_remove.is_assistant:
         raise ConflictRejectionError('assistant_cannot_be_removed')
@@ -797,20 +704,12 @@ async def change_member_role(
 ) -> None:
     """Give *member* a different role inside *organization_id*.
 
-    Exactly one of *role* (a built-in level) or *role_id* (an org-scoped
-    custom role) is required. Picking a built-in level also drops the member's
-    custom-role links; picking a custom role replaces whichever one the member
-    held — one custom role per person. A custom role assigned to an
-    administrator also takes the enum level down to ``user``: ``has_permission``
-    short-circuits on ``admin`` without ever looking at the role's permission
-    set, so keeping the level would make the assignment a label change only.
+    Exactly one of *role* (built-in level) or *role_id* (custom role) is required.
+    Either drops the member's earlier custom-role links: one custom role per
+    person. A custom role given to an administrator also lowers the level to
+    ``user``, because ``admin`` bypasses the role's permission set.
 
-    Refuses to take away the organization's last administrator: a workspace
-    whose every admin has been demoted cannot manage modules, members or
-    approvals, and nothing short of database access gets it back. The guard
-    covers the custom-role path too — a custom role replaces the enum fallback
-    in permission resolution, so moving the last admin onto one could strip
-    ``admin:access`` just the same.
+    The last administrator cannot be demoted or moved onto a custom role.
     """
     if (role is None) == (role_id is None):
         raise ServiceRejectionError('member_role_exactly_one')
@@ -840,7 +739,7 @@ async def change_member_role(
         from app.services.permissions_service import assign_role_async
 
         assert role_id is not None  # guaranteed by the exactly-one check above
-        # One custom role per person: forget the previous links first.
+        # One custom role per person
         await _drop_org_role_links(db, member.id, organization_id)
         await assign_role_async(
             db,
@@ -849,20 +748,15 @@ async def change_member_role(
             role_id=role_id,
             actor_user_id=actor_user_id or member.id,
         )
-        # The role now governs, so the level must stop bypassing it — an
-        # 'admin' enum level would keep short-circuiting every permission
-        # check. The last-administrator guard above has already vetted the
-        # demotion, so this cannot strand the workspace.
+        # The level would bypass the role; the last-administrator guard above has
+        # vetted the demotion.
         if member.role == 'admin':
             member.role = 'user'
     await db.flush()
 
 
-#: The levels ``User.role`` may be given through the API. ``manager`` gates
-#: real endpoints — closing an inventory period, editing the document profile,
-#: cancelling a purchase order — and is offered as an approval-stage role, so a
-#: role that guards work nobody can be granted would force every warehouse
-#: clerk to be an admin.
+#: The levels ``User.role`` may be given through the API. ``manager`` is one because
+#: it gates real endpoints and approval stages, which must not require an admin.
 VALID_MEMBER_ROLES = frozenset({'admin', 'manager', 'user', 'viewer'})
 
 
@@ -875,12 +769,11 @@ async def change_member_role_audited(
     role: str | None,
     role_id: UUID | None,
 ) -> User:
-    """Change a member's role and write the journal entry in one transaction.
+    """Change a member's role and journal it in the same transaction.
 
-    Accepts either a built-in level (*role*) or an org-scoped custom role
-    (*role_id*). An administrator may not change their own role: demoting
-    themselves can lock the organization out of its own settings with one
-    click and no way back.
+    Accepts a built-in level (*role*) or a custom role (*role_id*). Nobody may
+    change their own role: self-demotion could lock the organization out of its
+    settings.
     """
     from app.services.permissions_service import org_role_map_async
     from app.services.user_service import UserService
@@ -898,10 +791,8 @@ async def change_member_role_audited(
         raise EntityNotFoundError('member')
 
     previous_role = member.role
-    # Both paths remove a custom role — a built-in level and another custom
-    # role each drop the links this member holds — so both entries name the
-    # one that went away. Read unconditionally: a swap to another custom role
-    # arrives as `role_id` alone. Read before the service drops the links.
+    # Either path drops the held custom role, so the entry names it. Read before
+    # the service drops the links.
     held = await org_role_map_async(
         db, organization_id=organization_id, user_ids=[member.id]
     )
@@ -918,16 +809,13 @@ async def change_member_role_audited(
     except CodedConflictError:
         raise  # the last administrator keeps the role: a reason of its own
     except ValueError as exc:
-        # An assistant's ceiling is its own answer, not a role that is missing.
+        # The assistant ceiling keeps its own answer.
         if isinstance(exc, ServiceRejectionError) and exc.key.startswith('assistant_'):
             raise
-        # A role_id that does not exist here or belongs to another
-        # organization (assign_role_async refuses both).
+        # A role_id missing here or owned by another organization
         raise ServiceRejectionError('role_not_in_organization') from exc
-    # The side the member landed on is named the way the side they left is: a
-    # role is deletable and the journal is opened months later, so the name is
-    # written with the entry (`role_name` beside `role_id`,
-    # docs/subsystems/AUDIT.md).
+    # Roles are deletable, so the entry stores the name (`role_name`) beside
+    # `role_id` (docs/subsystems/AUDIT.md).
     assigned_role = None
     if role_id is not None:
         held_after = await org_role_map_async(
@@ -956,8 +844,7 @@ async def change_member_role_audited(
             },
             'after': {
                 'role': member.role,
-                # Only when a custom role was assigned — the built-in path
-                # keeps the historical {'role': ...} snapshot shape.
+                # A built-in level writes {'role': ...} only.
                 **(
                     {
                         'role_id': str(role_id),

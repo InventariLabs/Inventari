@@ -41,7 +41,6 @@ class AnnouncementService:
     async def get_by_id_async(
         db: AsyncSession, announcement_id: UUID
     ) -> Announcement | None:
-        """Return a single announcement by ID, or ``None``."""
         result = await db.scalar(
             select(Announcement).where(Announcement.id == announcement_id)
         )
@@ -68,6 +67,5 @@ class AnnouncementService:
     async def delete_announcement_async(
         db: AsyncSession, announcement: Announcement
     ) -> None:
-        """Async: delete an announcement."""
         await db.delete(announcement)
         await db.flush()

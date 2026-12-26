@@ -20,8 +20,7 @@ logger = get_logger(__name__)
 
 
 def _org_id(user: UserContextDTO) -> UUID:
-    """The caller's organization, asserted — every write path here has
-    already refused to run without one."""
+    """The caller's organization; every write path has refused to run without one."""
     assert user.organization_id is not None
     return user.organization_id
 
@@ -36,13 +35,11 @@ async def _get_or_create_fork(
 ) -> Category:
     """Return the org's fork of a system category, creating it if missing.
 
-    Unified fork logic — the update path copied the full visual
-    identity (emoji/color) while the delete path dropped it and
-    hardcoded ``is_active=False``. The fork now always copies the full
-    identity; the caller chooses the activation state.
+    A new fork copies the full visual identity and takes *is_active*;
+    ``deactivate_existing`` switches off one that already exists.
     """
-    # A NULL code cannot be matched (multiple system categories could
-    # share NULL code), and self-match must be excluded. Guard both.
+    # A NULL code cannot be matched (several system categories may lack one), and
+    # the category must not match itself.
     result = await db.scalars(
         select(Category).where(
             Category.code == category.code,
@@ -94,9 +91,8 @@ async def create_category(
     """Create a new category after running interceptors."""
     category_data = category_in.model_dump(exclude_unset=True)
 
-    # is_system is the catalog's flag: module declarations and seed profiles
-    # grant it, clients never do — the update merge already strips attempted
-    # grants, and create must not become the side door around it.
+    # is_system is granted by module declarations and seed profiles, never by
+    # clients; the update merge strips it too.
     if category_data.get('field_definitions'):
         category_data['field_definitions'] = [
             {k: v for k, v in fd.items() if k != 'is_system'}
@@ -160,11 +156,9 @@ async def create_category(
     return category
 
 
-# The pair this module's journal keys come from: the update path builds its
-# `before` from the payload (`audited_fields` below), so every key it can
-# write is a field the schema and the model share. The snapshot-key exporter
-# reads this declaration (backend/scripts/export_audit_snapshot_keys.py); a
-# writer of the same shape declares its own pair beside its own loop.
+# Schema and model behind this module's journal keys: the update path's `before`
+# comes from the payload. backend/scripts/export_audit_snapshot_keys.py reads it;
+# another writer of this shape declares its own pair.
 AUDIT_PAYLOAD_SCHEMA = ('CategoryUpdate', 'Category')
 
 
@@ -184,9 +178,7 @@ async def update_category(
         category.id, update_data, context
     )
 
-    # Before-values read off the category as it arrived: for a system
-    # category the update re-binds to the organization's fork, and the diff
-    # the journal shows has to stay truthful about what the reader changed.
+    # Read before the fork below, so the diff shows what the reader changed.
     audited_fields = [f for f in update_data if hasattr(category, f)]
     before = {f: getattr(category, f) for f in audited_fields}
 
@@ -198,22 +190,9 @@ async def update_category(
 
     for field, value in update_data.items():
         if field == 'field_definitions':
-            # The label of a system field is the catalog's word (see
-            # _merge_field_definitions): renamed, it would be stored where no
-            # screen reads it, because every reader takes the translated
-            # catalog label. Refuse the rename instead of swallowing it.
-            #
-            # A rename is what the entry actually SAYS: a label it carries
-            # and that differs from the stored one. An entry with no label
-            # (the key absent, or `label: null` — the schema's own "unset",
-            # which full-model serializers always send) names no field, so
-            # there is no rename in it to refuse; `None != 'Asset Tag'` used
-            # to read as one, which answered 400 'the name belongs to the
-            # product catalog' to a request that never mentioned a name, and
-            # made a change of type or required pass only when the client
-            # echoed the raw stored label back. The merge keeps the stored
-            # name for such an entry, so the honest answer is to let the
-            # edit through.
+            # A system field is shown under the translated catalog label (see
+            # _merge_field_definitions), so a rename is refused. Only a differing
+            # label is one; an absent or `null` label leaves the stored name.
             existing_by_key = {f['key']: f for f in (category.field_definitions or [])}
             for incoming in value or []:
                 prior = existing_by_key.get(incoming.get('key'))
@@ -223,28 +202,9 @@ async def update_category(
                     and incoming.get('label') is not None
                     and incoming.get('label') != prior.get('label')
                 ):
-                    # ServiceRejectionError, not plain ValueError: the key
-                    # gives the 400 its code and the reader's language.
-                    #
-                    # The {field} the keyed message interpolates carries the
-                    # stored label, not the key: a key like `asset_tag` is a
-                    # word no screen shows. The label is passed in rather
-                    # than resolved here on purpose — the backend keeps no
-                    # per-locale field-label catalogue, and the frontend
-                    # namespaces name one key differently, so a backend-side
-                    # lookup would be a third naming authority guaranteed to
-                    # drift.
-                    #
-                    # The decision on one name for one field: the field
-                    # builder shows a typed system field under the
-                    # catalogue's translated word, lists an untyped
-                    # visibility flag (category_id) not at all, and offers no
-                    # control to rename either, so this refusal is reached
-                    # only by an API client, which reads the definition it
-                    # sent — and that carries the stored label. Every seeded
-                    # definition names itself (a test pins it); the key is
-                    # only the backstop for a definition stored by an older
-                    # seeding without a label.
+                    # The message names the stored label, not the key, which no
+                    # screen shows; the backend has no per-locale field labels.
+                    # The key is the backstop for a definition without a label.
                     raise ServiceRejectionError(
                         'category_system_field_label_locked',
                         field=prior.get('label') or prior.get('key'),
@@ -260,9 +220,7 @@ async def update_category(
     await db.refresh(category)
 
     after = {f: getattr(category, f) for f in audited_fields}
-    # Compared as numbers, written down as digits: a form that posts `1`
-    # against a stored `1.000` has changed nothing, and the row that does get
-    # written must still say what the value was.
+    # audit_key compares numbers: `1` against a stored `1.000` is no change.
     changed = {f for f in audited_fields if audit_key(before[f]) != audit_key(after[f])}
     if changed:
         await log_action_async(
@@ -303,23 +261,14 @@ async def rename_category_group(
     new_name: str | None,
     category_ids: list[UUID] | None = None,
 ) -> list[UUID]:
-    """Give every category in a group a different group label, or none.
+    """Give every category of a group another group label, or none.
 
-    A group is not a record. It is a label typed on each category that has
-    it, so renaming one means changing every category carrying it — and the
-    food profile seeds a dozen or more per group.
+    A group is only a label on its categories. Each goes through
+    :func:`update_category`, so a shared catalogue category forks instead of being
+    renamed for every organization.
 
-    Each category goes through :func:`update_category`, which is what makes a
-    catalogue category belonging to no organisation fork into this one before
-    it changes: renaming a group here must not rename it for every tenant
-    reading the same shared row.
-
-    ``category_ids`` selects the categories by id instead of by their current
-    label: it is how a removed group is put back in one request, since after
-    the removal there is no label left to find them by. The ids are the ones
-    this function returned, which are the organisation's forks.
-
-    Returns the ids of the categories that were changed.
+    ``category_ids`` selects by id instead of current label, to put a removed
+    group back; pass the ids this returned. Returns the changed ids.
     """
     from ._category_reads import get_categories_async
 
@@ -378,9 +327,7 @@ async def delete_category(
             db,
             organization_id=_org_id(user),
             user_id=user.id,
-            # A "delete" of a system category deactivates this
-            # organization's fork — the shared row stays for everyone
-            # else, so the journal says soft delete, not hard.
+            # Only this organization's fork is deactivated; the shared row stays.
             action=AuditAction.SOFT_DELETE,
             target_type=AuditTargetType.CATEGORY,
             target_id=fork.id,
@@ -412,11 +359,8 @@ async def delete_category(
         )
 
     category_id = category.id
-    # Written before the delete, and written whole: this deletion is permanent
-    # by design — the dialog says so — which leaves the journal as the only
-    # place the category's configuration survives. A name alone is not enough
-    # to put back an icon, a colour, a group and a set of custom fields, so
-    # whoever deleted a category they had configured rebuilt it from memory.
+    # Permanent, so this entry, written first, is the only copy of the category's
+    # configuration.
     await log_action_async(
         db,
         organization_id=_org_id(user),

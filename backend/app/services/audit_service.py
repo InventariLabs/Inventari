@@ -1,35 +1,18 @@
 """The organization journal: one immutable row per state-changing act.
 
-Two ledgers answer two different questions, and a write belongs in
-exactly one of them:
-
-- ``audit_log`` (this service) — *what was done to the organization's
-  records, by whom, when, with what values.* One row per act on any record
-  an organization owns: items, locations, categories, documents, members,
-  settings. The screen reads it, so a row must name its actor and carry a
-  snapshot the Detail column can speak — ``before``/``after`` for changes,
-  flat fields for creates, a ``reason`` where the caller was asked for one.
-
-- ``item_history`` (``services/items/history.py``) — *the item's own
-  movement ledger.* Finer-grained than the journal by design: document
-  links, lot breakdowns, same-location no-ops. A state-changing act on an
-  item normally writes both — history for the item's story, the journal
-  for the organization's — but history alone is never enough for an act
+- ``audit_log`` (here): what was done to the organization's records, by whom,
+  when, with what values. The screen reads it, so a row names its actor and
+  carries a snapshot the Detail column can show: ``before``/``after`` for
+  changes, flat fields for creates, ``reason`` where one was asked for.
+- ``item_history`` (``services/items/history.py``): the item's own movement
+  ledger, finer-grained (document links, lot breakdowns, same-location no-ops).
+  An act on an item normally writes both; history alone is not enough for an act
   the organization would want to reconstruct.
 
- Writing here also invalidates the organization's analytics
-query cache: every state-changing act funnels through this journal, so a
-journaled act is the signal that the cached overview, rotation and
-forecast read-models are out of date. Writes that do not
-journal — bulk item updates — invalidate explicitly.
-
-Not every entry is that signal. The cached read-models are defined over
-stock, catalogue and custody facts, and an entry about something none of
-them reads — who may access the organization, or somebody's own working
-note — invalidates nothing but still pays for the invalidation. Which
-targets those are is decided in :data:`_ANALYTICS_NEUTRAL_TARGETS` and
-recorded in ``core/public_api/queries.py``, next to the models whose
-freshness it trades away.
+A journalled act also invalidates the organization's analytics query cache,
+except for targets in :data:`_ANALYTICS_NEUTRAL_TARGETS` (see also
+``core/public_api/queries.py``). Writes that do not journal, such as bulk item
+updates, invalidate explicitly.
 """
 
 import uuid
@@ -67,21 +50,10 @@ from app.models.uom import PIECE_CATEGORY
 
 logger = get_logger(__name__)
 
-#: Journal targets whose entries cannot move a cached analytics read-model,
-#: and therefore do not invalidate it.
-#:
-#: Every cached read-model is defined over stock, catalogue or custody facts:
-#: the overview counts items and their locations, rotation reads the movement
-#: ledger, the forecast reads purchase history, and the equipment fleet
-#: valuation reads items. An entry about *access* — who may do things in this
-#: organization, or which door data leaves by — changes none of those rows,
-#: and an entry about somebody's own working note is a deletion of a row no
-#: read-model ever reads (see :class:`AuditTargetType`). Both were paying a
-#: full invalidation for a cache they cannot have made stale.
-#:
-#: Deliberately *not* here: ``module`` (a toggle changes which rows the stats
-#: count) and ``organization`` (its currency decides what a valuation may sum).
-#: Both are access-adjacent and both are read.
+#: Journal targets whose entries change no cached analytics read-model (stock,
+#: catalogue and custody facts), so they do not invalidate it: access changes and
+#: deletions of working notes. ``module`` and ``organization`` are not here: a
+#: toggle changes what the stats count, the currency what a valuation may sum.
 _ANALYTICS_NEUTRAL_TARGETS: frozenset[str] = frozenset(
     target.value
     for target in (
@@ -105,10 +77,7 @@ _ANALYTICS_NEUTRAL_TARGETS: frozenset[str] = frozenset(
 def _entry_changes_analytics(target_type: str) -> bool:
     """Whether a journal entry about *target_type* can stale a cached answer.
 
-    Compared against the enum's string values, because ``target_type``
-    arrives as a plain ``str`` from call sites older than
-    :class:`AuditTargetType` as well as from the enum — both spellings have
-    to meet the same list.
+    Compared by string value: some callers pass a plain ``str``, not the enum.
     """
     return target_type not in _ANALYTICS_NEUTRAL_TARGETS
 
@@ -116,10 +85,9 @@ def _entry_changes_analytics(target_type: str) -> bool:
 def _owner_of(db: AsyncSession, item_id: uuid.UUID) -> str | None:
     """The module that owns the item, when one does.
 
-    A module's record is journaled as ``item``, and the reader tells an asset
-    from a product by the owner the entry names. An edit of one column, a move
-    or an archiving carries nothing else that says so. Read from the session
-    only: every writer holds the record, and a posting must not pay a query.
+    A module's record is journalled as ``item``, and an edit, move or archiving
+    carries nothing else to tell an asset from a product. Read from the session
+    only: a posting must not pay a query.
     """
     record = db.sync_session.identity_map.get(identity_key(Item, item_id))
     return record.__dict__.get('module_name') if isinstance(record, Item) else None
@@ -137,30 +105,17 @@ async def log_action_async(
     reason: str | None = None,
     meta_data: dict[str, Any] | None = None,
 ) -> AuditLog:
-    """Persist a single AuditLog row inside the caller's transaction.
+    """Persist one AuditLog row inside the caller's transaction.
 
-    The caller owns the transaction: ``db.add()`` + ``db.flush()`` push the
-    row to the DB but commit is the caller's responsibility (typically the
-    outer FastAPI ``get_async_db`` dependency that commits at request end).
-    Keeping the commit with the caller is what makes
-    ``approve_stage`` + ``confirm_after_approval`` atomic.
+    Does not commit, which keeps ``approve_stage`` + ``confirm_after_approval``
+    atomic.
 
-    For UPDATE actions the convention is to pass a ``snapshot`` with keys
-    ``before`` and ``after`` (each a dict of the changed fields). For
-    SOFT_DELETE the convention is to capture a ``snapshot`` of the row
-    and put the deletion ``reason`` in the ``reason`` column.
+    UPDATE snapshots carry ``before`` and ``after`` dicts of the changed fields;
+    SOFT_DELETE snapshots capture the row, with the why in ``reason``.
 
-    When the request authenticated with an API key, the entry gains
-    ``meta_data['actor'] = {'type': 'api_key', 'key_prefix': …, 'key_name': …}`` — the key,
-    not only its owner, is what the journal must be able to name. The rest of
-    ``meta_data`` is the caller's and is kept: the actor is added to it, never
-    in place of it. An entry written by a file import likewise gains
-    ``meta_data['import'] = {'file': …}``.
-
-    The snapshot is passed through :func:`audit_value`, so a ``Decimal`` in it
-    is written as its exact digits whatever the caller built it from; a
-    caller that wants to *compare* two shapes first keeps the ``Decimal``s
-    and lets this function write them down.
+    An API-key request adds ``meta_data['actor']`` (type, key prefix, key name)
+    and a file import ``meta_data['import']``, beside the caller's keys. The
+    snapshot goes through :func:`audit_value`, so compare values before calling.
     """
     actor = current_actor()
     if actor is not None:
@@ -180,16 +135,12 @@ async def log_action_async(
         reason=reason,
         meta_data=meta_data,
     )
-    # A journaled act is a state change, so the analytics read-models the
-    # org's cached queries answer from may be stale now — unless the entry is
-    # about a target those models do not read. Fired before the caller
-    # commits: a rolled-back transaction only cost one recomputation, never a
-    # wrong answer. The function swallows its own failures — a cache problem
-    # must never fail a write.
+    # A journalled change can stale the cached analytics. Invalidated before the
+    # caller commits (a rollback only costs a recomputation); a cache failure
+    # does not fail the write.
     batch = current_batch(db)
     if batch is not None:
-        # A posting writes its journal rows together when it ends, and
-        # stales the caches once, not once per row.
+        # A posting writes its rows together when it ends and stales the caches once.
         entry.id = uuid.uuid4()
         batch.add(entry)
         if _entry_changes_analytics(target_type):
@@ -222,12 +173,7 @@ async def log_purge_async(
     reason: str | None = None,
     meta_data: dict[str, Any] | None = None,
 ) -> AuditLog:
-    """Backward-compat wrapper for the legacy PURGE-only audit writer.
-
-    Deprecated: prefer ``log_action_async`` with ``action=AuditAction.PURGE``.
-    Kept so existing callers (item._lifecycle.purge_item, the audit-log
-    integration tests) do not need to change.
-    """
+    """Deprecated: use ``log_action_async`` with ``action=AuditAction.PURGE``."""
     return await log_action_async(
         db,
         organization_id=organization_id,
@@ -244,13 +190,9 @@ async def log_purge_async(
 def quantity_unit_of(item: Item) -> dict[str, str]:
     """``quantity_unit`` for an entry that journals *item*'s quantity.
 
-    Read from what is already loaded: a quantity written inside a posting
-    must not cost a query of its own.
-
-    A record counted in pieces whose card says what a piece weighs also
-    names that measure (``piece_measure`` and ``piece_measure_unit``), so a
-    part of a piece reads as the grams the list shows and not as a fraction
-    of a piece.
+    Read from what is already loaded: a posting must not cost a query. A record
+    in pieces whose card weighs a piece also gets ``piece_measure`` and
+    ``piece_measure_unit``, so part of a piece can be shown in grams.
     """
     uom = item.__dict__.get('uom')
     if uom is None:
@@ -267,58 +209,34 @@ def quantity_unit_of(item: Item) -> dict[str, str]:
         and weight is not None
         and weight > 0
     ):
-        # A record just created still holds what was assigned, a float
-        # included, so the figure is read through its decimal spelling.
+        # A new record may still hold the assigned float.
         entry['piece_measure'] = format(Decimal(str(weight)).normalize(), 'f')
         entry['piece_measure_unit'] = weight_uom.symbol
     return entry
 
 
 def audit_value(value: Any) -> object:
-    """Serialise a field value **for the record**.
+    """Serialise a field value **for the record** (JSONB snapshot).
 
-    Snapshots live in a JSONB column and are rendered by the Detail column,
-    so a UUID becomes its string, a date its ISO form, an enum its value,
-    and a container is walked rather than handed over as a Python object
-    the encoder would refuse.
-
-    A ``Decimal`` -- and a ``float``, by its shortest round-trip digits --
-    becomes its **exact digits as a string**, in plain notation: ``1E-7``
-    is not a shape anybody typed or the screen reads. The journal is
-    the account of what the numbers were, and a float is a less precise copy
-    of the data it describes -- the same rule the quantity path and
-    ``docs/subsystems/AUDIT.md`` state. Use :func:`audit_key` to decide
-    whether a value moved; this one only says what it became.
+    UUIDs, dates and enums become strings or values, containers are walked. A
+    ``Decimal`` or ``float`` (shortest round-trip digits) becomes its **exact
+    digits as a plain-notation string** (docs/subsystems/AUDIT.md). Use
+    :func:`audit_key` to decide whether a value moved.
     """
     return _render(value, decimal=lambda d: format(d, 'f'))
 
 
 def audit_walk(value: Any) -> object:
-    """Render a value like :func:`audit_value`, but leave every number a number.
-
-    For a reading that is still to be compared before it is written: a
-    ``float`` becomes the ``Decimal`` of its shortest digits, a ``Decimal``
-    stays, at any depth. ``audit_key`` then answers whether it moved and
-    ``audit_value`` says what it became, as for any other entry.
-    """
+    """:func:`audit_value` with numbers left as ``Decimal``, for values still to be
+    compared before they are written."""
     return _render(value, decimal=lambda d: d)
 
 
 def audit_key(value: Any) -> object:
     """Normalise a field value **for comparison**, never for the record.
 
-    Two records of the same fact must not read as a change. ``Decimal('1.000')``
-    and the ``1`` that came up from the form are the same quantity written
-    twice, and comparing their exact digits makes them a change every time
-    the form is submitted -- which is how the log filled with rows whose
-    every field read ``x -> x``. Numbers compare as numbers here; the value
-    written down is still :func:`audit_value`'s.
-
-    A text field standing empty and a text field never filled are the same
-    fact. The form posts its whole state, so an untouched description arrives
-    as ``""`` beside a column holding NULL, and that comparison wrote a line
-    reading ``Description: — →`` -- a change of nothing into nothing, which
-    on a location move pushed the parent the reader came for off the row.
+    Numbers compare as numbers (``Decimal('1.000')`` equals ``1``), and an empty
+    string equals a missing value, since a form posts its whole state.
     """
     if value is None or value == '':
         return None
@@ -332,11 +250,8 @@ def _render(value: Any, *, decimal: Callable[[Decimal], object]) -> object:
     if isinstance(value, Decimal):
         return decimal(value)
     if isinstance(value, float):
-        # A float is a number to the audit screen, which prints it at six
-        # significant digits. Its shortest round-trip digits (`repr`) are
-        # what was typed, so it is treated as the Decimal of those digits:
-        # `min_quantity` is a DOUBLE column and its journal entry still reads
-        # `1234.567`. `audit_key` gets the same float back from them.
+        # Read as the Decimal of its shortest digits (`repr`), which is what was
+        # typed: a DOUBLE column journals `1234.567`.
         return decimal(Decimal(repr(value)))
     if isinstance(value, Enum):
         return _render(value.value, decimal=decimal)
@@ -378,21 +293,17 @@ def item_to_snapshot(item: Item) -> dict[str, Any]:
     return data
 
 
-#: How many of the newest product entries the filter's list reads to learn
-#: whether any of them is an asset.
+#: How many of the newest product entries are probed for an asset.
 _ASSET_PROBE_ENTRIES = 1000
 
 
 def _of_kind(target_type: str) -> ColumnElement[bool]:
     """The condition for the screen's object-type filter.
 
-    An asset is a product card with an equipment block, so the entries of its
-    creation and edits are stored as ``item`` while its status changes are
-    ``equipment_asset``. The Target column names all of them an asset, so the
-    filter does as well: ``equipment_asset`` also takes the ``item`` entries
-    that name the module as their owner, and those that carry the equipment
-    block in ``meta_data`` without naming it. The ``item`` filter is the
-    stored type alone, so it lists those entries too.
+    An asset's create and edit entries are stored as ``item``, its status changes
+    as ``equipment_asset``. The ``equipment_asset`` filter also takes ``item``
+    entries owned by the module or carrying its ``meta_data`` block; ``item`` is
+    the stored type alone, so it lists those too.
     """
     if target_type != 'equipment_asset':
         return AuditLog.target_type == target_type
@@ -429,35 +340,18 @@ async def list_for_org_async(
     known_total: int | None = None,
     count_up_to: int | None = None,
 ) -> tuple[list[tuple[AuditLog, str | None]], int]:
-    """Return audit entries for one organization, newest first.
+    """One page of an organization's audit entries, newest first.
 
-    Each row is returned as ``(AuditLog, user_email | None)`` — the
-    email (an assistant's marked name, it having none) is resolved via LEFT
-    JOIN on ``users.id`` so the UI can show a human-readable label without
-    a second round-trip. ``user_id`` is retained on the AuditLog row for
-    precision (email may change, the UUID does not).
+    Returns ``(rows, total)``; a row is ``(AuditLog, user_email | None)``, an
+    assistant showing its marked name. Filters are ANDed.
 
-    Filters compose with AND semantics. Limit caps result size to keep
-    large orgs from materialising the entire history. Returns
-    ``(rows, total)`` so callers can build a paginated envelope.
+    ``actor``: ``'api_key'`` keeps the entries a key wrote, ``'human'`` all the
+    others, including rows with no actor recorded; any other value is ignored.
 
-    ``actor`` splits a person's work from a key's: ``'api_key'`` keeps the
-    entries a key wrote, ``'human'`` every other one — including the rows
-    written before keys were named at all, which is why the test is "no actor
-    recorded" rather than "the actor is a person". Any other value is ignored
-    (the router refuses it before it gets here).
-
-    Pages are asked for by the last row seen (``after``: its instant and id) rather than by a larger ``offset``, so a page deep in a long
-    journal costs what the first one does. The count is the whole answer to
-    the filters; a caller that took it on the first page passes it back as
-    ``known_total`` and it is not taken again. Ties on the instant (one batch
-    writes its rows together) are broken by id, so a page boundary never
-    repeats or loses an entry.
-
-    ``count_up_to`` stops that count one entry past it, so a total above it
-    means the journal holds more (``db_utils.LIST_COUNT_CAP``): every action
-    in the organization writes an entry, and counting them all on each first
-    page grew with the organization's whole history.
+    ``after`` (instant and id of the last row seen) replaces ``offset``, so a
+    deep page costs what the first does; ties on the instant are broken by id.
+    ``known_total`` skips the count. ``count_up_to`` stops it one entry past the
+    cap (``db_utils.LIST_COUNT_CAP``), so a larger total means "more".
     """
     from app.models.user import User
 
@@ -468,9 +362,8 @@ async def list_for_org_async(
         conditions.append(AuditLog.target_id == target_id)
     if user_id is not None:
         conditions.append(AuditLog.user_id == user_id)
-    # The actor is a key inside the JSON column, so the comparison happens
-    # there — the column has no index and none is worth one: the filter
-    # narrows an org's own journal, which the org index already bounds.
+    # The actor is a key in the JSON column; no index, as the org index already
+    # bounds the rows.
     recorded_actor = AuditLog.meta_data[ACTOR_KEY]['type'].as_string()
     if actor == ACTOR_TYPE_API_KEY:
         conditions.append(recorded_actor == ACTOR_TYPE_API_KEY)
@@ -481,9 +374,7 @@ async def list_for_org_async(
     if until is not None:
         conditions.append(AuditLog.created_at <= until)
 
-    # Hand-rolled rather than paginate_async: the page selects two columns
-    # (the row and the joined user e-mail), and that helper takes a select()
-    # of a single entity and returns scalars.
+    # Not paginate_async: it returns single-entity scalars, this selects two columns.
     counted = select(AuditLog.id).where(*conditions)
     if count_up_to is not None:
         counted = counted.limit(count_up_to + 1)
@@ -527,29 +418,16 @@ async def list_for_org_async(
 async def list_target_types_async(
     db: AsyncSession, organization_id: uuid.UUID
 ) -> list[str]:
-    """Distinct ``target_type`` values this organization's log actually holds.
+    """Distinct ``target_type`` values in this organization's log, for the filter,
+    so it offers no choice that matches nothing.
 
-    The screen's filter is built from the log, not from a hand-written list:
-    a hand-written one offers values that belong to modules the profile does
-    not install, and misses the things that really changed — locations, users,
-    modules.
-    A filter built from the log cannot offer a choice that matches nothing.
-
-    Read as a loose index scan: the smallest type, then the smallest one above
-    it, and so on until none is left. A plain ``SELECT DISTINCT`` reads every
-    row of the organization's journal to find a handful of values, on every
-    visit to the screen, and the journal only grows; this reads one index
-    entry per type, however long the journal is. It leans on
-    ``ix_audit_log_org_type_created_at``, whose leading columns are exactly
-    the organization and the type.
+    A loose index scan over ``ix_audit_log_org_type_created_at``: one index entry
+    per type, where ``SELECT DISTINCT`` would read the whole journal.
     """
 
-    # ``ORDER BY target_type, created_at DESC LIMIT 1`` and not ``min()``:
-    # the second term makes the order one only ``ix_audit_log_org_type_created_at``
-    # can hand over without a sort. ``min()`` is also satisfied by
-    # ``ix_audit_log_target``, which starts at the type and not the
-    # organization, and where a neighbour's entries sort after this
-    # organization's types the planner can pick it and read all of them.
+    # Not ``min()``: ``ix_audit_log_target`` satisfies it too, and the planner may
+    # pick it and read other organizations' entries. This order only the
+    # (organization, type, time) index serves without a sort.
     def first_kind(*conditions: ColumnElement[bool]) -> ScalarSelect[str]:
         return (
             select(AuditLog.target_type)
@@ -568,9 +446,8 @@ async def list_target_types_async(
         .order_by(kinds.c.target_type)
     )
     held = list(result.scalars().all())
-    # An asset that never changed status has only ``item`` entries, which the
-    # Target column still calls an asset. Only the newest ones are read, so
-    # the question costs the same however long the journal is.
+    # An asset with no status change has only ``item`` entries. Only the newest
+    # are probed, to keep the cost flat.
     if 'item' in held and 'equipment_asset' not in held:
         newest = (
             select(AuditLog.id)
@@ -599,11 +476,7 @@ async def list_for_target_async(
     *,
     limit: int | None = 200,
 ) -> list[AuditLog]:
-    """Return audit entries for one specific (target_type, target_id).
-
-    ``limit=None`` returns every entry, for a reader whose answer is the whole
-    sequence rather than the latest few.
-    """
+    """Audit entries of one target, newest first; ``limit=None`` returns them all."""
     stmt = (
         select(AuditLog)
         .where(AuditLog.organization_id == organization_id)

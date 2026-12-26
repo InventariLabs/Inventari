@@ -1,11 +1,9 @@
 """Where a module's settings live inside ``organization.settings``.
 
-Each module owns one namespaced key (``module:<name>``) of the organization's
-settings blob, and core's own jobs keep theirs under ``module:core``. The
-public ``core_api.settings`` namespace adds what a caller outside Core needs on
-top — the module-identity check, secret masking and decryption — and leaves
-the plain read and write of the blob to this module, so a core service can use
-them without going back through the facade meant for modules.
+Each module owns one namespaced key (``module:<name>``), core's own jobs
+``module:core``. ``core_api.settings`` adds the module-identity check, secret
+masking and decryption for callers outside Core; the plain read and write are
+here, so a core service needs no facade meant for modules.
 """
 
 from __future__ import annotations
@@ -55,9 +53,8 @@ def schema_version_for(module_name: str) -> int:
 def without_stamp(module_settings: dict[str, Any]) -> dict[str, Any]:
     """The stored blob without core's schema-version stamp.
 
-    Every read goes through here so the stamp never reaches a module or the
-    frontend, and the per-organization pass hands ``migrate`` the module's
-    data only.
+    Every read goes through here, so neither a module, the frontend nor
+    ``migrate`` sees the stamp.
     """
     if not module_settings or SCHEMA_VERSION_KEY not in module_settings:
         return module_settings
@@ -76,9 +73,9 @@ async def write_module_settings_async(
 ) -> None:
     """Shallow-merge *values* into the module's namespace and flush.
 
-    The stored blob is stamped with the version of the settings schema it was
-    written against, so a later shape change can tell what each organization
-    actually saved. The caller owns the transaction.
+    The blob is stamped with the settings-schema version it was written
+    against, so a later shape change can tell what each organization saved. The
+    caller owns the transaction.
     """
     org = await get_by_id_async(db, organization_id)
     if not org:
@@ -89,8 +86,7 @@ async def write_module_settings_async(
     if ns not in settings:
         settings[ns] = {}
     settings[ns].update(values)
-    # The stamp is core's metadata about the blob, not module data: written
-    # last so it always records the shape this write produced, whatever the
+    # Written last, so core's stamp records this write's shape whatever the
     # caller passed in.
     settings[ns][SCHEMA_VERSION_KEY] = schema_version_for(module_name)
     org.settings = settings

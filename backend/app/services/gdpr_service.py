@@ -1,27 +1,22 @@
 """GDPR data-subject erasure: in-place user anonymization.
 
-The user row is kept (audit FKs from ItemHistory/AuditLog stay intact) but
-all personal data is destroyed: email, full name, password. The account is
-deactivated, which immediately rejects both JWT and API-key auth
-(``identity_service`` checks ``is_active`` on every request), and the
-token family is revoked via the blacklist as defense in depth.
-RegistrationRequest rows (pre-signup email/name) and the invitations
-issued for that address are anonymized too. What the organization writes
-about a person — an asset's holder, an attestation answer, a partner card —
-is left on purpose: it is the organization's custody record, which an
-automatic scrub would cut short for an asset the person may still hold.
+The user row is kept, so audit FKs stay intact, but email, name and password
+are destroyed. The account is deactivated, which rejects JWT and API-key auth
+at once (``identity_service`` checks ``is_active`` on every request), and the
+token family is blacklisted as defense in depth. RegistrationRequest rows and
+the invitations for that address are anonymized too. What the organization
+writes about a person (an asset's holder, an attestation answer, a partner
+card) is left on purpose: it is the organization's custody record, and the
+person may still hold the asset.
 
-Rows with audit value (ItemHistory, AuditLog, StockMove.created_by, ...)
-keep pointing at the anonymized user. That UUID is pseudonymised, not
-anonymous: it stays personal data for as long as anything can tie it back
-to the person, and the journal can. Audit entries are immutable in the
-database (``audit_log_immutable`` refuses UPDATE and DELETE), and a
-member or invitation entry carries the address as its name. Erasure
-therefore rewrites what is mutable and states what it leaves — never a
-write behind the trigger. Whether what it leaves may stay is the
-controller's decision on a legal ground, not this function's; see
-docs/GDPR_MANUAL_PROCEDURE.md for the procedure and for the records that
-keep the address afterwards.
+Rows with audit value (ItemHistory, AuditLog, StockMove.created_by, ...) keep
+pointing at the user's UUID. That is pseudonymised, not anonymous: it stays
+personal data while anything can tie it back, and the journal can. Audit
+entries are immutable (``audit_log_immutable`` refuses UPDATE and DELETE), and
+a member or invitation entry carries the address as its name. Erasure rewrites
+what is mutable and never writes behind the trigger; whether the rest may stay
+is the controller's decision on a legal ground. The procedure and the records
+that keep the address are in docs/GDPR_MANUAL_PROCEDURE.md.
 """
 
 import secrets
@@ -48,15 +43,14 @@ async def anonymize_user_async(
     """Destroy the personal data of *user_id*.
 
     Raises ValueError when the user does not exist. The caller owns the
-    transaction (commit/rollback). The token family is revoked after the
-    rewrite is flushed and before the caller commits: a revocation that
-    cannot be written raises in production, and the caller's rollback then
-    takes the rewrite back with it.
+    transaction. The token family is revoked after the flush and before that
+    commit: a revocation that cannot be written raises in production, and the
+    caller's rollback takes the rewrite back.
 
-    *blacklist* receives the revocation. By default it is the process's
-    shared one, which the app lifespan connects to Redis; a process without
-    that lifespan (``manage.py user erase``) brings one on a connection of
-    its own, so the connection it closes is not left on the shared object.
+    *blacklist* receives the revocation; the default is the shared one the app
+    lifespan connects to Redis. A process without that lifespan (``manage.py
+    user erase``) passes its own, so the connection it closes is not left on
+    the shared object.
     """
     user = await db.get(User, user_id)
     if user is None:
@@ -68,17 +62,15 @@ async def anonymize_user_async(
     user.full_name = 'Deleted User'
     user.hashed_password = UNUSABLE_HASH if user.is_assistant else secrets.token_hex(32)
     user.is_active = False
-    # Free text an operator wrote when blocking the account; it can name
-    # the person, and a closed account has nobody left to show it to.
+    # An operator's free text that can name the person.
     user.blocking_reason = None
     if not user.is_assistant and user.organization_id:
         await switch_off_stranded_assistants_async(
             db, user.organization_id, departing_user_id=user.id, actor_user_id=None
         )
 
-    # Pre-signup registration requests carry the raw email and full name.
-    # The request form keeps the address as it was typed, so it is matched
-    # without regard to case, like the invitations below.
+    # The request form keeps the address as typed, so match it without regard
+    # to case, like the invitations below.
     requests = await db.scalars(
         select(RegistrationRequest).where(
             func.lower(RegistrationRequest.email) == old_email.lower()
@@ -89,13 +81,9 @@ async def anonymize_user_async(
         request.full_name = None
         request.token = None
 
-    # An invitation names the address its code was issued for, so it is
-    # personal data of the same person. This row is an ordinary
-    # organization record — the journal holds the record of who was
-    # invited — so it is rewritten in place like the account itself. The
-    # address becomes the one no account can hold, which keeps the code
-    # bound to an address: clearing the binding instead would leave a
-    # live code that opens for whoever holds the link.
+    # An invitation is personal data too; the journal keeps who was invited, so
+    # rewrite it in place, to an address no account can hold. Clearing the
+    # binding instead would leave a live code for whoever holds the link.
     invitations = await db.scalars(
         select(OrganizationInvitation).where(
             func.lower(OrganizationInvitation.invited_email) == old_email.lower()
