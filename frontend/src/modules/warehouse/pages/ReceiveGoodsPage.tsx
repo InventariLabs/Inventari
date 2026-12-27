@@ -110,9 +110,8 @@ import {
   extractApiErrorRows,
 } from "@/lib/errors";
 
-// Pasting rows is a desk task, opened on request: its own chunk keeps the
-// import dialog (file upload, column mapping, preview) off the screen a
-// phone downloads to receive goods.
+// Pasting rows is a desk task: a lazy chunk keeps the import dialog out of
+// what a phone downloads to receive goods.
 const DocumentImportModal = lazy(() =>
   import("@/modules/warehouse/components/DocumentImportModal").then(
     (module) => ({ default: module.DocumentImportModal }),
@@ -122,7 +121,7 @@ const DocumentImportModal = lazy(() =>
 const TARGET_FIELD_ID = "receive-target-warehouse";
 const PARTNER_FIELD_ID = "receive-partner";
 
-/** Below `sm` the delivery is received one item at a time, as a phone holds it. */
+/** Below `sm` the delivery is received one item at a time. */
 const PHONE_QUERY = "(max-width: 639px)";
 
 /** What a form problem is called in the catalogues. */
@@ -177,13 +176,12 @@ function problemMessage(
   return t(PROBLEM_KEYS[problem]);
 }
 
-/** The refusals that belong to a field: it wears them, so nothing repeats them. */
+/** Refusals a field shows itself, so nothing repeats them. */
 const FIELD_PROBLEMS: ReadonlySet<ProblemKey> = new Set([
   "noWarehouse",
   "noPartner",
 ]);
 
-/** The refusal that belongs to `field`, for the field to wear. */
 function fieldProblem(
   t: TFunction,
   refusals: readonly Refusal[],
@@ -207,7 +205,7 @@ function looseProblem(
   return loose ? problemMessage(t, loose.problem, source) : null;
 }
 
-/** The sentence under the result: the count, and what the order still expects. */
+/** The line under the result: the count, and what the order still expects. */
 function successDetails(
   t: TFunction,
   args: {
@@ -252,12 +250,8 @@ function sameRows(a: ReceiveDraftLine[], b: ReceiveDraftLine[]): boolean {
 }
 
 /**
- * Whether the sheet holds anything the reader would lose by leaving.
- *
- * What an order link loaded is not work: the supplier it named and the
- * order's lines as the order states them are still on the order, and
- * leaving loses nothing. A row changed, added or removed, a reference
- * typed, or a supplier chosen by hand is.
+ * Whether leaving would lose work. What an order link loaded (its supplier and
+ * unchanged lines) is still on the order; anything changed or typed is work.
  */
 function sheetHasWork(args: {
   lines: ReceiveDraftLine[];
@@ -276,7 +270,7 @@ function sheetHasWork(args: {
   );
 }
 
-/** Typed work is unsaved: leaving the sheet asks before it is lost. Says whether any is. */
+/** Asks before leaving an unsaved sheet; returns whether it holds any work. */
 function useSheetGuard(args: {
   lines: ReceiveDraftLine[];
   externalReference: string;
@@ -301,9 +295,8 @@ function useSheetGuard(args: {
 }
 
 /**
- * What was posted, taken as the answer came back. Posting refreshes the
- * supplier's open orders, and an order just received in full drops out of
- * them: read live, the answer would forget the order it was about.
+ * Taken as the answer comes back: posting refreshes the supplier's open orders,
+ * and one received in full drops out of them.
  */
 interface PostedReceipt {
   document: WarehouseDocument;
@@ -313,7 +306,6 @@ interface PostedReceipt {
   shortCount: number;
 }
 
-/** The answer to keep, read off the sheet as the post returned. */
 function postedReceipt(
   document: WarehouseDocument,
   totals: { quantity: string | null; unit: string | null },
@@ -330,12 +322,8 @@ function postedReceipt(
 }
 
 /**
- * The order a link names (`?order=`), whose supplier opens the sheet.
- *
- * The order's own screen and its To do row name the order; the sheet loads
- * expected lines by supplier, so naming the supplier is what starts it on
- * the order's lines instead of a blank form. Applied once: choosing another
- * supplier afterwards is the reader's word, not the link's.
+ * The order named by `?order=`, whose supplier opens the sheet on its lines.
+ * Applied once: a supplier chosen afterwards wins over the link.
  */
 function useLinkedOrder(
   setPartnerId: (id: string) => void,
@@ -355,12 +343,9 @@ function useLinkedOrder(
 }
 
 /**
- * The waiting order the sheet is filled from: the one a link names, else
- * the one the reader chose, else the supplier's first.
- *
- * Choosing a supplier loads what its order still expects. Lines typed by
- * hand stay; lines from the previous order go, because they describe a
- * delivery that is not this one.
+ * The order the sheet is filled from: the linked one, else the chosen one,
+ * else the supplier's first. Hand-typed lines stay when it changes; the
+ * previous order's lines go.
  */
 function useDeliveryOrder(
   partnerId: string,
@@ -378,9 +363,8 @@ function useDeliveryOrder(
   );
   const loadedOrder = useRef<string | null>(null);
 
-  // What the cache holds for this supplier may be a delivery behind: the
-  // sheet waits for the read under way, because lines taken from the old
-  // answer would not be replaced when the new one arrives.
+  // The cache may be a delivery behind, and lines taken from it would not be
+  // replaced when the fresh answer arrives: wait for the read under way.
   const reading = orders.isFetching;
 
   useEffect(() => {
@@ -409,10 +393,7 @@ function useDeliveryOrder(
   };
 }
 
-/** The page header: the sheet's title, or the answer's once it is posted.
- *
- * Back goes where the reader came from — the order a link was followed
- * from says so — and to the warehouse start otherwise. */
+/** Back goes where the reader came from, else to the warehouse start. */
 function useReceiveHeader(posted: WarehouseDocument | null, canWrite: boolean) {
   const { t } = useTranslation("warehouse");
   const { setHeader } = useModulePageHeader();
@@ -494,9 +475,8 @@ function receiveHeading(
     : t("receive.success.heading");
 }
 
-/** Put the reader where the refused field is, and bring it into view: on a
- *  phone the field sits above the sheet's own button, and an error announced
- *  off-screen reads as a tap that did nothing. */
+/** Focus and scroll to the refused field: on a phone it sits above the button,
+ *  and an error off-screen reads as a tap that did nothing. */
 function focusProblem(issue: ProblemKey | null, scan: HTMLInputElement | null) {
   const field =
     issue === "noWarehouse"
@@ -512,10 +492,8 @@ function focusProblem(issue: ProblemKey | null, scan: HTMLInputElement | null) {
 }
 
 /**
- * A priced receipt is worth something in the register; one posted without a
- * price is worth nothing there, and says "Goods are in stock" all the same.
- * The sheet says so before the post, with the way to the price column when
- * it is folded away.
+ * A receipt posted without a price is worth nothing in the register, so the
+ * sheet says so before the post, with a way to a folded price column.
  */
 function unpricedCount(
   lines: ReceiveDraftLine[],
@@ -596,10 +574,7 @@ function PasteRefusedNotice({ refused }: { refused: RefusedPaste | null }) {
   );
 }
 
-/**
- * The money the sheet's prices are in, as the receipt will be written: the
- * order's for a sheet that holds its lines, the warehouse's otherwise.
- */
+/** The order's currency for a sheet holding its lines, else the warehouse's. */
 function useSheetCurrency(
   lines: ReceiveDraftLine[],
   order: { currency: string | null } | null,
@@ -688,10 +663,7 @@ function ImportSheet(props: {
   );
 }
 
-/**
- * One internal location is the warehouse: there is nothing to choose, and
- * asking the reader to choose it is a click that cannot change anything.
- */
+/** With a single internal location there is nothing to choose: it is preset. */
 function useOnlyWarehouse(
   total: number | undefined,
   first: { id: string }[],
@@ -706,12 +678,9 @@ function useOnlyWarehouse(
   }, [total, first, targetLocationId, setTargetLocationId]);
 }
 
-/** Ctrl/Cmd+Enter posts from anywhere on the sheet.
- *
- * Listening on the window rather than a wrapping element keeps the page's own
- * markup non-interactive. The result screen has nothing left to post, and the
- * import sheet's Enter belongs to the paste, so neither gets the shortcut.
- */
+/** Ctrl/Cmd+Enter posts from anywhere, listening on the window so the page's
+ *  markup stays non-interactive. Off on the result screen and during import,
+ *  where Enter belongs to the paste. */
 function usePostShortcut(
   post: () => void,
   result: object | null,
@@ -735,10 +704,9 @@ function usePostShortcut(
 type AfterSave = (id: string) => Promise<void>;
 
 /**
- * On a phone the delivery is counted on the receiving session, not on the
- * sheet: the sheet's goods open the line-by-line card, which creates and
- * confirms the receipt only when the first count is confirmed. Leaving the
- * card before that leaves no receipt behind. `null` on a wider screen.
+ * On a phone the delivery is counted on the receiving session, which creates
+ * the receipt only when the first count is confirmed; leaving before that
+ * leaves none. `null` on a wider screen.
  */
 function usePhoneDoor(open: () => Promise<void>): PhoneDoor | null {
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -817,8 +785,8 @@ function PhoneReceivingSheet(props: {
 }
 
 /**
- * The phone's line-by-line card, open over the sheet until its first scan or
- * count makes the receipt. Nothing is saved before that.
+ * The phone's line-by-line card over the sheet. Nothing is saved until its
+ * first scan or count makes the receipt.
  */
 function usePhoneSheetStart(args: {
   canWrite: boolean;
@@ -858,10 +826,8 @@ function usePhoneSheetStart(args: {
 }
 
 /**
- * The two presses that send the sheet: the post, and the draft kept for
- * later. Both check the sheet the same way, both run a module's fields
- * before anything is sent, and both answer in the sheet's own state — the
- * receipt it posted, or the reason the server refused.
+ * The post and the save-for-later: both check the sheet the same way and run a
+ * module's fields before anything is sent.
  */
 function useSheetPresses(args: {
   canWrite: boolean;
@@ -925,8 +891,7 @@ function useSheetPresses(args: {
     onPostError,
     onRowRefusal,
   } = args;
-  // The draft's own key, apart from the post's: the server answers a key it
-  // has seen with the document it made under it.
+  // Its own key: the server answers a seen key with the document made under it.
   const draftPress = useRef<Press | null>(null);
 
   const post = useCallback(
@@ -942,8 +907,8 @@ function useSheetPresses(args: {
       try {
         await runBeforeSubmit();
         const data = payload(dates);
-        // A surplus the server asked about wrote nothing, so the answer goes
-        // under the same key: it is the same press, now confirmed.
+        // A surplus question wrote nothing, so the confirmed resend keeps the
+        // same key.
         const document = await sendOnePress(press, data, (key) =>
           send({ data, key, confirmSurplus }),
         );
@@ -1002,8 +967,8 @@ function useSheetPresses(args: {
       try {
         await runBeforeSubmit();
         const data = payload();
-        // A draft save is a press of its own: a key that named the post
-        // would be answered with the posted receipt, and the other way round.
+        // Its own press: a key shared with the post would be answered with the
+        // posted receipt, and the other way round.
         const draft = await sendOnePress(draftPress, data, (key) =>
           save({ data, key }),
         );
@@ -1072,10 +1037,9 @@ function ReceiveDraftSlot({
 }
 
 /**
- * The keyboard walk through the sheet: Enter on a count moves to the next
- * row's count, and past the last one back to the scan field; a scanned
- * product lands on its row and puts the reader on that row's count. The
- * phone's list of goods with no order is the same rows, edited the same way.
+ * The keyboard walk: Enter on a count goes to the next row's, past the last to
+ * the scan field; a scan focuses its row's count. The phone's list of goods
+ * with no order uses it too.
  */
 function useLineEntry(args: {
   lines: ReceiveDraftLine[];
@@ -1093,8 +1057,8 @@ function useLineEntry(args: {
     [lines, scanRef, setFocusLineKey],
   );
 
-  // The answer to a scan may arrive before the last one is drawn, or after a
-  // count was changed during a slow lookup: it is laid over the latest rows.
+  // A slow scan answer is laid over the latest rows, which may have changed
+  // during the lookup.
   const latestLines = useRef(lines);
   latestLines.current = lines;
   const addProduct = useCallback(
@@ -1126,9 +1090,8 @@ function useLineEntry(args: {
 }
 
 /**
- * The refusal a post met, and the way out of it when it has one. A supplier
- * without a tax ID is refused under rules that ask for one; the refusal names
- * three ways out and the partner is the one a first-day reader cannot find.
+ * The post's refusal, and the way out when there is one: a missing supplier
+ * tax ID names the partner, which a first-day reader cannot find.
  */
 function usePostError(partnerId: string, t: TFunction) {
   const [postError, setPostErrorText] = useState<string | null>(null);
@@ -1151,9 +1114,8 @@ function usePostError(partnerId: string, t: TFunction) {
 }
 
 /**
- * The rows the server refused for want of an expiry date. A receipt of a
- * product taken by earliest expiry may not arrive undated: the refusal names
- * the rows, and the sheet opens their date fields and says which need one.
+ * A product picked by earliest expiry may not arrive undated: the sheet opens
+ * the date fields of the rows the server names.
  */
 function useUndatedRows(
   lines: ReceiveDraftLine[],
@@ -1223,9 +1185,8 @@ function useRowAnswers(
 }
 
 /**
- * A lot that is on record with another expiry date than the sheet states.
- * Each such lot is asked about in turn; the last answer puts the chosen dates
- * on the rows and sends the receipt again.
+ * Lots on record with another expiry date are asked about one by one; the last
+ * answer puts the dates on the rows and resends.
  */
 function useLotDates(setLines: Dispatch<SetStateAction<ReceiveDraftLine[]>>) {
   const [asked, setAsked] = useState<{
@@ -1287,8 +1248,7 @@ export default function ReceiveGoodsPage() {
   const canWrite = useCanWrite("warehouse");
   const partnersEnabled = useModules().isModuleEnabled("partners");
 
-  // A receipt puts goods down: it is offered what may hold stock, never a
-  // place another module claims, whatever the general lists mix.
+  // Offer only what may hold stock, never a place another module claims.
   const {
     total: locationCount,
     first: firstLocations,
@@ -1303,8 +1263,8 @@ export default function ReceiveGoodsPage() {
   const showPrices = pricesChoice ?? valueNeeded;
 
   const [partnerId, setPartnerId] = useState("");
-  // The field is hidden for an internal receipt; the picker keeps the
-  // supplier list the sheet opened with rather than reading another one.
+  // Hidden for an internal receipt, where the picker keeps the supplier list
+  // rather than reading another.
   const partnerPicker = usePartnerPicker(
     partnerTypesFor(source),
     partnerId || undefined,
@@ -1313,35 +1273,30 @@ export default function ReceiveGoodsPage() {
   const [externalReference, setExternalReference] = useState("");
   const [lines, setLines] = useState<ReceiveDraftLine[]>([]);
   const [focusLineKey, setFocusLineKey] = useState<string | null>(null);
-  // The check runs once the reader asks to post, then follows the sheet:
-  // filling one field or adding a row clears its refusal without a second
-  // press.
+  // Checked once the reader asks to post, then follows the sheet, so fixing a
+  // problem clears its refusal without a second press.
   const [attempted, setAttempted] = useState(false);
   const { postError, setPostError, postErrorFix } = usePostError(partnerId, t);
   const answers = useRowAnswers(lines, setPostError, showPrices);
   const [importOpen, setImportOpen] = useState(false);
   const [result, setResult] = useState<PostedReceipt | null>(null);
-  // What the last paste could not put on the sheet. Kept until the next
-  // paste, so the reader sees the rows the catalogue refused.
+  // Kept until the next paste, so the reader sees the refused rows.
   const [refused, setRefused] = useState<RefusedPaste | null>(null);
-  // The server's question about a surplus past the tolerance, for a reader
-  // who may receive over it; yes sends the same receipt again.
+  // The server's question about a surplus past the tolerance; yes resends.
   const { ask: askSurplus, dialog: surplusDialog } = useSurplusQuestion();
   const lotDates = useLotDates(setLines);
   const scanRef = useRef<HTMLInputElement>(null);
   // Both doors build the same receipt; a held key repeats before React re-renders.
   const submitting = useRef(false);
-  // A press is named by a key the server remembers: sent again after the
-  // answer was lost, it is answered with the document the first send made,
-  // not a second receipt. Changing a line makes another press, with its key.
+  // The server remembers a press's key: resent after a lost answer it returns
+  // the first document, not a second receipt. A changed line gets a new key.
   const press = useRef<{ key: string; body: string } | null>(null);
   // What other modules' fields on this sheet save before it is sent, and
   // what they put on the document itself.
   const extensions = useDraftExtensions();
   const documentMeta = useDocumentMetaData();
 
-  // Only a supplier's delivery brings a purchase order with it: a return and
-  // an internal receipt have none to load, and a customer has no orders.
+  // Only a supplier's delivery brings a purchase order.
   const delivery = useDeliveryOrder(
     source === "supplier" ? partnerId : "",
     setPartnerId,
@@ -1369,18 +1324,16 @@ export default function ReceiveGoodsPage() {
     setTargetLocationId,
   );
 
-  // The scan field is where the work starts; the result screen has none. It
-  // takes the focus without the page moving: a phone would otherwise open with
-  // the title and the choice of where the goods come from above the screen.
+  // preventScroll: a phone would otherwise open with the title and the source
+  // choice above the screen.
   useEffect(() => {
     if (!result) scanRef.current?.focus({ preventScroll: true });
   }, [result]);
 
   const plan = useReceiptPlan(lines, targetLocationId || null);
   const totals = useMemo(() => draftTotals(lines), [lines]);
-  // Every outstanding order line counts, including the ones this delivery
-  // does not mention: a line the reader removed did not arrive, and the order
-  // still waits for it.
+  // Order lines this delivery does not mention count too: a removed line did
+  // not arrive.
   const short = shortDelivery(lines, chosenOrder?.lines ?? []);
   const currency = useSheetCurrency(lines, chosenOrder);
   const postNew = usePostNewDocument();
@@ -1402,11 +1355,9 @@ export default function ReceiveGoodsPage() {
     [forgetOrder, partnerId, setPostError],
   );
 
-  // Another answer to where the goods come from: the partner and the order
-  // belonged to the previous one. Rows the reader typed stay — the goods in
-  // their hands did not change — while rows from the supplier's order go,
-  // because only a delivery may credit that order. Pressing the answer
-  // already chosen is not another: clearing would lose the receipt counted.
+  // Partner, order and the order's rows belonged to the previous source (only a
+  // delivery may credit an order); typed rows stay. Re-pressing the chosen
+  // source changes nothing, or it would lose the counted receipt.
   const changeSource = useCallback(
     (next: ReceiveSource) => {
       if (next === source) return;
@@ -1431,9 +1382,8 @@ export default function ReceiveGoodsPage() {
     return refusals;
   }, [lines, partnerId, partnersEnabled, source, targetLocationId]);
 
-  // Every missing field and the sheet's own requirements are shown at once,
-  // as the issue and move screens show theirs, so fixing one does not hide
-  // the next refusal behind another press.
+  // All missing fields show at once, so fixing one does not hide the next
+  // behind another press.
   const refusals = useMemo(
     () => (attempted ? budgetProblems() : []),
     [attempted, budgetProblems],
@@ -1447,8 +1397,7 @@ export default function ReceiveGoodsPage() {
 
   const showProblems = useCallback((refusals: Refusal[]) => {
     setAttempted(true);
-    // A row's own count is the cause: the row's quantity takes the focus, as
-    // it does after a scan or a paste. Everything else points at its field.
+    // A row's own count takes the focus; anything else points at its field.
     const first = refusals[0];
     if (first.lineKey) setFocusLineKey(first.lineKey);
     else focusProblem(first.problem, scanRef.current);
@@ -1559,8 +1508,7 @@ export default function ReceiveGoodsPage() {
     );
   }
 
-  // A form whose every field is filled in before the refusal is work thrown
-  // away: the account that cannot post is told so once, here, and sees no
+  // Said before any field is filled: an account that cannot post sees no
   // pickers.
   if (!canWrite) {
     return (

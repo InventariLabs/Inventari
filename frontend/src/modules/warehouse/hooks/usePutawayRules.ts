@@ -12,7 +12,6 @@ import {
   type PutawayRuleUpdate,
 } from "@/modules/warehouse/api/putaway";
 
-/** List all putaway rules for the current organization. */
 export function usePutawayRules() {
   return useModuleQuery<PutawayRule[]>("warehouse", {
     queryKey: queryKeys.documents.putawayRules,
@@ -20,7 +19,6 @@ export function usePutawayRules() {
   });
 }
 
-/** Create a new putaway rule. */
 export function useCreatePutawayRule() {
   return useAppMutation(
     (data: PutawayRuleCreate) => putawayApi.create(data),
@@ -30,7 +28,6 @@ export function useCreatePutawayRule() {
   );
 }
 
-/** Update an existing putaway rule. */
 export function useUpdatePutawayRule() {
   return useAppMutation(
     ({ id, data }: { id: string; data: PutawayRuleUpdate }) =>
@@ -41,7 +38,6 @@ export function useUpdatePutawayRule() {
   );
 }
 
-/** Delete a putaway rule. */
 export function useDeletePutawayRule() {
   return useAppMutation(
     (id: string) => putawayApi.delete(id),
@@ -99,11 +95,8 @@ export function useUnsilenceHomeShelf() {
   });
 }
 
-/**
- * The home-shelf questions a posted receipt in one step asks. Read once, when
- * the receipt has just been posted: the server answers from the lines as
- * posted, and the answer is no longer a question once it has been put.
- */
+/** The home-shelf questions of a just-posted receipt, read once: an answered
+ * one is no longer a question. */
 export function useReceiptHomeShelfOffers(documentId: string) {
   return useModuleQuery("warehouse", {
     queryKey: queryKeys.documents.homeShelfOffers(documentId),

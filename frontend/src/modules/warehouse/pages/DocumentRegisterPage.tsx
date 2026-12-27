@@ -99,21 +99,16 @@ function fmt(
   currency?: string,
   locale?: string,
 ): string {
-  // A value with no currency cannot be written as money: formatMoney would
-  // answer a bare "0.00 ?", where 's convention is "—" for a missing
-  // figure. Guard both, not just the null value.
+  // With no currency formatMoney would answer "0.00 ?"; a missing figure is
+  // "—".
   if (val == null || !currency) return "—";
   return formatMoney(val, currency, locale);
 }
 
 /**
- * An amount whose currency is printed once beside it, not inside it.
- *
- * `fmt` writes the currency the way the language writes money, which in
- * English is the code itself for PLN ("PLN 1,500,000.00"). A mixed-currency
- * line that prefixes that code printed it twice, so the line names the
- * currency once and this writes the figure alone. The currency's own decimal
- * places stay: yen keeps none.
+ * A figure without its currency, for a line that names the currency once: `fmt`
+ * would print the code again (English writes "PLN 1,500,000.00"). The
+ * currency's own decimal places stay (yen keeps none).
  */
 function fmtAmount(
   val: string | null | undefined,
@@ -124,8 +119,7 @@ function fmtAmount(
   try {
     return formatNumberLocale(val, currencyPlaces(currency, locale), locale);
   } catch {
-    // A code the runtime does not know still has to print a figure; two
-    // places are the ordinary money shape and never hide the amount.
+    // A code the runtime does not know still prints, at two places.
     return formatNumberLocale(val, 2, locale);
   }
 }
@@ -170,12 +164,9 @@ function valuedBuckets(
 
 /** The one bucket carrying figures, when there is exactly one.
  *
- *  A scope can hold documents with no value at all, and they form a bucket of
- *  their own with nothing in it. The server will not add two buckets together,
- *  so the flat totals come back null — and printing that null put an em dash
- *  where the month's total belongs, on the one screen whose whole job is to
- *  prove the amounts. One valued bucket is one currency, whatever else the
- *  scope contains. */
+ *  Documents with no value form an empty bucket of their own, and the server
+ *  will not add two buckets: the flat totals then come back null, though the
+ *  one valued bucket is the total. */
 function soleValuedBucket(
   totals: RegisterCurrencyTotal[] | undefined,
 ): RegisterCurrencyTotal | null {
@@ -190,11 +181,9 @@ function groupDirections(group: RegisterGroup): RegisterDirectionTotal[] {
   );
 }
 
-/** Whether a group prints one line per currency under its total.
- *
- *  A group's currency buckets add both directions, so a group that both
- *  received and issued would print a figure describing neither side; its
- *  direction split already names each side's currency. */
+/** Whether a group prints one line per currency under its total. Its buckets
+ *  add both directions, so with both present the direction split names each
+ *  side's currency instead. */
 function showsCurrencyLines(group: RegisterGroup): boolean {
   return (
     valuedBuckets(group.totals_by_currency).length > 1 &&
@@ -210,8 +199,7 @@ function directionName(
 ): string {
   if (direction === "in") return t("register.directionIn");
   if (direction === "out") {
-    // A write-off leaves stock, so it sits in this line; say so rather than
-    // let the line read as what was sold.
+    // A write-off leaves stock, so it is in this line, and the label says so.
     return scrap > 0
       ? t("register.directionOutWithScrap")
       : t("register.directionOut");
@@ -220,11 +208,8 @@ function directionName(
 }
 
 /**
- * One summary card's money, split by the side the goods moved.
- *
- * A window over every type adds receipts and issues into one figure, and
- * that figure describes neither. Each side gets its own line under the
- * card's name; a side with no figure is not a line.
+ * A summary card's money split by direction: receipts and issues added into one
+ * figure describe neither. A side with no figure has no line.
  */
 function SummaryMoney({
   field,
@@ -264,8 +249,7 @@ function SummaryMoney({
           className={cn(
             "flex flex-wrap items-baseline gap-2",
             // A phone's card is too narrow for a side's name beside a large
-            // amount: every card puts the name above, not only the ones
-            // whose figure happens not to fit.
+            // amount: every card puts the name above, for consistency.
             align === "end"
               ? "justify-end"
               : "justify-center max-sm:flex-col max-sm:items-center max-sm:gap-0",
@@ -328,11 +312,8 @@ function GroupMoneyValue({
 }
 
 /**
- * The four tiles above the register.
- *
- * One size across the row: a fit for a short string is not a rank. The three
- * money tiles show one line per side of the register when both are present;
- * a chosen type (or a window with only one side) keeps its single figure.
+ * The four tiles above the register, one size across the row. Money tiles show
+ * one line per side when both are present, else a single figure.
  */
 function SummaryCards({
   summary,
@@ -351,10 +332,8 @@ function SummaryCards({
 }) {
   const { t } = useTranslation("warehouse");
 
-  /** Flat total, or a stacked per-currency list for mixed-currency data.
-   *  Documents with no value form a bucket with a null currency and no
-   *  amounts; printed as a line of its own it was a lone em dash hanging
-   *  over every figure. A bucket that sums to nothing is not a line. */
+  /** Flat total, or one line per currency. The bucket of unvalued documents
+   *  (null currency) and one that sums to nothing print no line. */
   const renderTotal = (
     flat: string | null,
     field: "total_net" | "total_tax" | "total_gross",
@@ -371,10 +350,8 @@ function SummaryCards({
         </span>
       );
     }
-    // A register over no documents totals zero — it is not an unknown. The
-    // em dash beside a "0" document count read as two answers to the same
-    // question. Without a currency the zero has nothing to be denominated
-    // in, so `fmt` falls back to the em dash instead of a "0.00 ?" marker.
+    // No documents totals zero, not unknown. Without a currency `fmt` still
+    // falls back to the em dash rather than "0.00 ?".
     return fmt(
       summarySole ? summarySole[field] : (flat ?? "0"),
       summaryCurrency,
@@ -408,11 +385,8 @@ function SummaryCards({
         </p>
       </Card>
       <Card className="p-4 text-center">
-        {/* A write-off is in this sum at what it cost (it is a document of
-            the window with a value, and the sum has to equal the rows under
-            it), so the label says so rather than leave "Net" to be read as
-            receipts less what went out. The split line says it in the issues
-            row instead. */}
+        {/* A write-off is in this sum at cost, so that the sum equals the rows
+            under it; the label says so unless the split line already does. */}
         <p className="text-xs text-on-secondary mb-1">
           {summary.scrap_documents > 0 && !showDirections
             ? t("register.totalNetWithScrap")
@@ -442,23 +416,16 @@ function SummaryCards({
   );
 }
 
-/**
- * The first day of the reader's own month, as a calendar day.
- *
- * `new Date(y, m, 1).toISOString()` renders that local midnight in UTC, so
- * east of Greenwich the window opened on the last day of the previous month.
- */
+/** The first of the month as a local calendar day: `toISOString()` would give
+ *  the previous month's last day east of Greenwich. */
 function firstOfMonth(): string {
   const d = new Date();
   const month = String(d.getMonth() + 1).padStart(2, "0");
   return `${d.getFullYear()}-${month}-01`;
 }
 
-/**
- * What names a row beside its number: the partner, else its places by path,
- * saying which side of the movement each one is. A count moves nothing to or
- * from its place, so that one is named bare.
- */
+/** What names a row beside its number: the partner, else its places by path
+ *  with the direction. A count's place is named bare, since nothing moves. */
 function useRowSubject(rows: RegisterDocumentRow[]) {
   const { t } = useTranslation("warehouse");
   const placeName = useStorageLocationLabels(
@@ -479,11 +446,9 @@ function useRowSubject(rows: RegisterDocumentRow[]) {
 }
 
 /**
- * What each group is called. A location group is keyed by its place and named
- * by that place's path, looked up for all the groups at once.
- *
- * The grouping is read off the response, not the picker, so a name describes
- * the data on screen and not a grouping still in flight.
+ * What each group is called; a location group is named by its place's path.
+ * The grouping is read off the response, not the picker, so names describe the
+ * data on screen rather than a grouping still in flight.
  */
 function useGroupLabel(data: RegisterResponse | undefined) {
   const { t } = useTranslation("warehouse");
@@ -493,19 +458,16 @@ function useGroupLabel(data: RegisterResponse | undefined) {
     byLocation ? data.groups.map((group) => group.key) : [],
   );
   return (group: RegisterGroup) => {
-    // A group with no label is the bucket for documents that have nothing to
-    // group by; only partner and location can produce one, and each names its
-    // own absence. Each key gets its own literal t() call: passing the choice
-    // as an argument hides both from the i18n key scanner, which then reports
-    // them as orphans.
+    // No label: the documents have nothing to group by (partner or location
+    // only). Each key needs a literal t() call, or the i18n key scanner reports
+    // it as an orphan.
     if (!group.label) {
       return byLocation
         ? t("register.noLocationGroup")
         : t("register.noPartnerGroup");
     }
     if (byLocation) return placeName(group.key, group.label);
-    // one type dictionary — profile override → translated short label →
-    // raw code. Group labels are raw type codes when grouped by type.
+    // Profile override, else the translated short label, else the raw code.
     return (
       profile?.type_labels?.[group.label] ??
       t(`typesShort.${group.label}`, { defaultValue: group.label })
@@ -519,18 +481,14 @@ interface GroupRowProps {
   label: ReactNode;
   /** The window the group was computed over — rows are paged inside it. */
   window: RegisterParams;
-  /** Something in the window was handed to a carrier: rows show carrier
-   * and tracking. Left out otherwise, so a register of an organization
-   * that never ships carries no two empty columns. */
+  /** Something in the window was handed to a carrier: rows show carrier and
+   * tracking columns. */
   shipping: boolean;
 }
 
 /**
- * One group amount under its own name.
- *
- * The stacked branch has no column headings to tell net from tax and gross,
- * and three bare numbers in a row read as three versions of the same sum.
- * The label is a micro label, not a heading of its own.
+ * One group amount under its own label: stacked, there are no column headings
+ * to tell net from tax and gross.
  */
 function GroupMoney({
   label,
@@ -577,10 +535,8 @@ function summedCount(group: RegisterGroup): number {
 const OPEN_KEY = "open";
 
 /**
- * Whether a group is open, and the switch; the address remembers it.
- *
- * The groups of a search start open: the reader asked for a document, not for
- * the sum of the group it happens to stand in.
+ * Whether a group is open, remembered in the address. Groups of a search start
+ * open: the reader asked for a document, not its group's sum.
  */
 function useOpenGroup(key: string, searching: boolean) {
   const [params, writeParams] = useQueuedSearchParams();
@@ -616,8 +572,7 @@ function GroupRow({
   );
   const [page, setPage] = useState(0);
   const { t, i18n } = useTranslation("warehouse");
-  // group totals are signed with the currency of the documents
-  // they sum — never the organization currency.
+  // Totals are in the summed documents' currency, never the organization's.
   const groupBuckets = valuedBuckets(group.totals_by_currency);
   const showCurrencies = showsCurrencyLines(group);
   const {
@@ -651,8 +606,8 @@ function GroupRow({
 
   return (
     <div className="rounded-lg border border-border overflow-hidden">
-      {/* Group header — stacked on phones: three money columns next
-          to the label overflowed 390 px and the gross value was clipped. */}
+      {/* Stacked on phones: three money columns beside the label overflow
+          390 px. */}
       <Button
         type="button"
         variant="ghost"
@@ -749,8 +704,8 @@ function GroupRow({
               <span className="text-xs text-on-secondary shrink-0 ml-auto sm:ml-0">
                 {formatDate(doc.date)}
               </span>
-              {/* Text, not the tracking link: the whole row is already a
-                  link to the document, whose card carries the clickable one. */}
+              {/* Text, not the tracking link: the whole row already links to
+                  the document. */}
               {shipping && doc.carrier && (
                 <span className="text-xs text-on-secondary basis-full order-5 truncate">
                   {doc.tracking_number
@@ -885,28 +840,9 @@ const MONEY_COL = {
 };
 
 /**
- * One group as a `<tbody>` of the register table.
- *
- * The register is a list of records with columns — a type, a number, a
- * partner, a date and three amounts — and it was built from `div`s, so the
- * three amounts on the right of every row carried no heading at all: a reader
- * told net from gross by noticing that one is larger. §14.1, and the reason
- * behind it. Grouping is expressed the way a table expresses it, with a
- * `<tbody>` per group rather than a box per group.
- */
-/**
- * One group as a `<tbody>` of the register table.
- *
- * The register is a list of records with columns — a type, a number, a
- * partner, a date and three amounts — and it was built from `div`s, so the
- * three amounts on the right of every row carried no heading at all: a reader
- * told net from gross by noticing that one is larger. §14.1, and the reason
- * behind it. Grouping is expressed the way a table expresses it, with a
- * `<tbody>` per group rather than a box per group.
- *
- * The body sits collapsed: the header carries the sums for the
- * whole window, and opening fetches the group's first page of rows with
- * pagination beneath them.
+ * One group as a `<tbody>` of the register table (§14.1: records with columns
+ * need headings). Collapsed by default: the header sums the whole window, and
+ * opening fetches the first page of rows.
  */
 function GroupTableBody({
   group,
@@ -958,8 +894,7 @@ function GroupTableBody({
   );
 
   const cell = "px-4 py-2 align-middle border-b border-border";
-  // The columns left of the amounts, and the whole row: two more with the
-  // carrier and tracking columns.
+  // The columns left of the amounts; two more with carrier and tracking.
   const leading = shipping ? 6 : 4;
   const width = leading + 3;
 
@@ -1178,9 +1113,8 @@ function GroupTableBody({
 }
 
 /**
- * What the totals above fold in or leave out, said where they are read: a
- * write-off is in them at what it cost, a document posted without a price is
- * in them for nothing, and a cancelled or unfinished one is only listed.
+ * What the totals fold in or leave out: write-offs at cost, unpriced documents
+ * as nothing, cancelled and unfinished ones only listed.
  */
 function TotalsNotes({ summary }: { summary: RegisterResponse["summary"] }) {
   const { t } = useTranslation("warehouse");
@@ -1234,8 +1168,7 @@ function NothingListed({ searching }: { searching: boolean }) {
       <p className="text-on-secondary text-sm">
         {searching ? t("register.numberNotFound") : t("register.empty")}
       </p>
-      {/* A ledger of nothing left the reader on a dead end: no way to the
-          documents it would have listed. */}
+      {/* An empty ledger still leads to the documents. */}
       <Link
         to="/warehouse/all"
         className="text-sm font-medium text-on-primary hover:underline"
@@ -1251,8 +1184,7 @@ export default function DocumentRegisterPage() {
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const lang = i18n.language?.substring(0, 2) ?? "en";
 
-  // The window, the type and the grouping live in the address, so Back from a
-  // document finds the register as it was left.
+  // In the address, so Back from a document finds the register as it was left.
   const [today] = useState(todayIso);
   const [monthStart] = useState(firstOfMonth);
   const filters = useFilteredList(
@@ -1274,8 +1206,7 @@ export default function DocumentRegisterPage() {
 
   const { setHeader } = useModulePageHeader();
 
-  // The register is reached from History's office panel; the module bar no
-  // longer names it, so the screen brings its own title.
+  // The module bar does not name this screen, so it brings its own title.
   useEffect(() => {
     setHeader({
       title: t("register.title"),
@@ -1304,8 +1235,7 @@ export default function DocumentRegisterPage() {
   // the summary is signed by the currency of the documents it sums.
   const summaryCurrency =
     summarySole?.currency ?? data?.summary.currency ?? undefined;
-  // What came in and what went out are two different answers; their split
-  // appears only when the window holds both and no type narrows it to one.
+  // The in/out split shows only when the window holds both and no type filters.
   const summaryDirections = (data?.summary.totals_by_direction ?? []).filter(
     (direction) => valuedBuckets(direction.totals_by_currency).length > 0,
   );
@@ -1320,8 +1250,7 @@ export default function DocumentRegisterPage() {
       const name = number ? "search" : `${dateFrom}_${dateTo}`;
       downloadBlob(blob, `register_${name}.csv`);
     } catch (err) {
-      // "The user will notice the download didn't happen" is exactly what they
-      // will not notice — a browser gives no sign either way.
+      // A browser gives no sign that a download did not happen.
       toast.error(extractApiError(err, t("register.exportFailed")));
     }
   }, [params, number, dateFrom, dateTo, t]);
@@ -1378,8 +1307,7 @@ export default function DocumentRegisterPage() {
                   size="sm"
                   onClick={() => filters.setFilter("type", t_opt)}
                   className={cn(
-                    // One control height with the date fields beside them on
-                    // a desktop, where `sm` alone is a 32 px chip.
+                    // md:h-10 matches the date fields; `sm` alone is 32 px.
                     "shrink-0 px-2.5 md:h-10 touch:min-w-11 rounded-md font-medium transition-colors",
                     typeFilter === t_opt && "border border-primary-600",
                   )}
@@ -1470,12 +1398,9 @@ export default function DocumentRegisterPage() {
       )}
       {data && data.groups.length > 0 && (
         <>
-          {/* One branch in the DOM, not two. `hidden lg:block` would leave
-              both here — doubling a register that can run to hundreds of rows
-              and making a screen reader walk it twice. The desktop branch is
-              a table with a heading per column and a `<tbody>` per group;
-              below `lg` the three money columns next to a label overflow
-              390px, so §14.1 keeps the stacked branch as it is. */}
+          {/* One branch in the DOM: hiding one with CSS would double hundreds
+              of rows and make a screen reader read them twice. Below `lg` the
+              table's money columns overflow 390px (§14.1). */}
           {isDesktop ? (
             <div className="rounded-lg border border-border overflow-hidden">
               <table className="w-full">

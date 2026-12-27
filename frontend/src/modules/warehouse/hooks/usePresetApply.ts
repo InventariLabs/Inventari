@@ -19,17 +19,10 @@ const toString = (v: string | number | null | undefined): string => {
 };
 
 /**
- * The whole saved profile, as an update that puts every field back.
- *
- * A preset writes twelve of them, and six of those the settings page holds no
- * state for (`print_template`, `default_unit`, `visible_line_fields`, the
- * tax-id opinion, the pinned rate, the unit price), so the page's own draft
- * cannot undo an apply. The row can — this is the row, as an update.
- *
- * ``name`` is in it because ``apply_preset`` writes the preset's own name
- * onto the row: restoring the settings while leaving the row named after the
- * preset would leave the selector naming a configuration the row no longer
- * holds. */
+ * The saved profile as an update restoring every field: a preset writes some
+ * the settings page holds no state for, so its draft cannot undo an apply.
+ * `name` too, since `apply_preset` overwrites it.
+ */
 function snapshotProfile(row: DocumentProfile): DocumentProfileUpdate {
   return {
     name: row.name,
@@ -61,13 +54,8 @@ interface UsePresetApplyArgs {
 }
 
 /**
- * Choosing a preset is a write the moment the option is picked — about a
- * dozen fields, six of which the settings page holds no state for and could
- * not put back by hand. So it asks first, and what it offers afterwards is
- * the row as it stood rather than the draft.
- *
- * The question and its dialog live here so the page stays a page; the caller
- * renders ``confirmDialogProps``.
+ * Choosing a preset writes about a dozen fields at once, so it asks first and
+ * offers to undo to the row as it stood.
  */
 export function usePresetApply({
   profile: row,
@@ -101,8 +89,7 @@ export function usePresetApply({
       variant: "danger",
     });
     if (!agreed) {
-      // The select already shows the new name — the change fired before the
-      // question — so a refusal puts it back to the row that still stands.
+      // The select already shows the new name, so a refusal restores the old.
       return { declined: true, restoredName };
     }
     const before = row ? snapshotProfile(row) : null;

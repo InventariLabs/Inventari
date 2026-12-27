@@ -22,11 +22,8 @@ export type PutawayRuleUpdate = components["schemas"]["PutawayRuleUpdate"];
 
 export const putawayApi = {
   /**
-   * The shelf each line will land on, before the receipt exists.
-   *
-   * Answered by the same planner the posting runs, so the shelf the form
-   * shows and the shelf the goods reach cannot disagree. Nothing is stored:
-   * the plan is computed from the rules as they stand now.
+   * The shelf each line will land on before the receipt exists, answered by the
+   * planner the posting runs. Nothing is stored.
    */
   previewReceiptPlan: async (
     targetLocationId: string,
@@ -140,10 +137,8 @@ export const putawayCapacityApi = {
   },
 
   /**
-   * Every shelf of the organization whose product mix was chosen.
-   *
-   * A shelf nobody restricted has no row — mixed is the default — so this
-   * tells a chosen "different products" apart from one never touched.
+   * Every shelf whose product mix was chosen. Mixed is the default, so a shelf
+   * without a row was never restricted.
    */
   listSettings: async (params?: {
     location_id?: string;
@@ -244,12 +239,8 @@ export const homeShelfApi = {
 };
 
 /**
- * The shared fill read: one location's cell (and every location below it),
- * with each product's pair and the whole shelf's state.
- *
- * Every screen that draws a fill asks for it here — the Locations table and
- * the rule editor's target list — so no two screens can show different
- * numbers for the same shelf.
+ * The shared fill read: one location and everything below it, so every screen
+ * shows the same numbers for a shelf.
  */
 export const putawayOccupancyApi = {
   get: async (locationId: string): Promise<PutawayOccupancy> => {

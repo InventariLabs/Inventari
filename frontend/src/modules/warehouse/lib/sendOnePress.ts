@@ -7,10 +7,9 @@ import type {
 export type Press = { key: string; body: string };
 
 /**
- * Send a press under the key the server remembers for it. The key lives as
- * long as the answer is owed — a retry after a lost answer is answered with
- * the document the first send made — and is retired once the answer is here,
- * so the same goods handed over again are a new delivery, not a retry.
+ * Sends a press under its key. The key lives while the answer is owed (a retry
+ * gets the document the first send made) and is retired once it arrives, so the
+ * same goods again are a new delivery.
  */
 export async function sendOnePress(
   press: { current: Press | null },

@@ -7,17 +7,13 @@ import {
 import type { SearchResult } from "@/lib/moduleRegistry";
 import { formatDate } from "@/utils/formatters";
 
-/**
- * The app-wide search's documents: those whose number holds what was typed.
- *
- * Only the number is matched. A product or a partner typed there is answered
- * by its own record, not by every document that names it.
- */
+/** The app-wide search's documents, matched on the number only: a product or
+ * partner is answered by its own record. */
 export async function searchDocumentsByNumber(
   query: string,
 ): Promise<SearchResult[]> {
-  // Every number holds a digit, so a word asks nothing and cannot answer
-  // "out" with the newest deliveries.
+  // Every number holds a digit; without one "out" would answer with the newest
+  // deliveries.
   if (!/\d/.test(query)) return [];
   const { items } = await documentsApi.list({ number: query, limit: 5 });
   return items.map((doc) => ({

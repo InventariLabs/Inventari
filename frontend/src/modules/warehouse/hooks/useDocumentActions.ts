@@ -56,25 +56,17 @@ async function duplicateDocument(
     );
     context.navigate(`/warehouse/documents/${copy.id}`);
   } catch (error: unknown) {
-    // The refusal this call got, not the page query's `error` — a 403 here
-    // says "you may not duplicate", and replacing it with our own "failed
-    // to duplicate" left the reader unable to tell that from a malfunction.
+    // The call's own refusal, not the page query's `error`: a 403 must not read
+    // as a malfunction.
     toast.error(extractApiError(error, context.t("actions.duplicateError")));
   }
 }
 
 /**
- * Reverse a just-posted document, from the success toast or the header.
- *
- * The server writes and posts the reversal in one call. A profile that puts
- * an approval in front of the reversal answers PENDING_APPROVAL instead —
- * the stock moves when the approval is granted, and the toast says so rather
- * than claiming it is done.
- *
- * A refusal means later movements used the stock up. The server's sentence
- * names what blocks it and points at a correction; the toast offers the form
- * that writes one. A server failure, a lost connection or a missing
- * permission is no reason to write a correction, so those offer nothing.
+ * Reverse a just-posted document. Under an approval policy the answer is
+ * PENDING_APPROVAL and stock moves on approval. A refusal (400/409) means later
+ * movements used the stock, so the toast offers a correction; other failures
+ * offer nothing.
  */
 function undoDocument(
   id: string,
@@ -112,8 +104,8 @@ function undoDocument(
     },
     onError: (err) => {
       const status = apiErrorStatus(err);
-      // While an open document holds the goods, the correction form has
-      // nothing to take off either.
+      // While an open document holds the goods, a correction has nothing to
+      // take off either.
       const correctable =
         (status === 400 || status === 409) &&
         extractApiErrorCode(err) !== "DOCUMENT_UNDO_HELD_BY_OPEN_DOCUMENT";
@@ -131,13 +123,9 @@ function undoDocument(
 }
 
 /**
- * The answer to a completed document, wherever the completion came from.
- *
- * A short receipt leaves a backorder behind, and the toast carries its
- * number and a link — otherwise the only trace is a banner on the document
- * page the worker may never reopen. A full posting offers Undo instead: the
- * way back from a typo has to sit where the confirmation that it worked
- * appears, not only on a page the worker may never reopen.
+ * The answer to a completed document. A short receipt's toast links its
+ * backorder, a full posting's offers Undo: the worker may never reopen the
+ * document page.
  */
 function announceCompletion(
   completed: WarehouseDocument | undefined,
@@ -148,11 +136,8 @@ function announceCompletion(
     setExecutionOpen: (open: boolean) => void;
   },
 ): void {
-  // A document that only records a movement another step already made — a
-  // recipe's internal issue, whose goods the picking session took — moves no
-  // stock when it is posted. "Stock updated" would be untrue of it, and Undo
-  // would offer a reversal the server refuses, so the sentence says what the
-  // press did.
+  // It only records a movement another step made: "Stock updated" would be
+  // untrue and the server would refuse the Undo.
   if (completed?.stock_already_applied) {
     toast.success(context.t("toast.completedRecordOnly"));
     context.setExecutionOpen(false);
@@ -336,9 +321,8 @@ export function useDocumentActions({
 
   const reportPostNow = useCallback(
     (data?: WarehouseDocument) => {
-      // The one-step action posts the stock, or — where the profile
-      // requires it — parks the document for an approval that posts it
-      // when granted. Neither reads as the other.
+      // The one-step action posts the stock, or parks the document for an
+      // approval that posts it.
       if (data?.status === "PENDING_APPROVAL") {
         toast.success(t("toast.pendingApproval"));
       } else {
@@ -349,10 +333,9 @@ export function useDocumentActions({
     [reportCompletion, t],
   );
 
-  // A record kept in another unit than the card its door adopts stops the
-  // completion with RECORD_UNIT_MISMATCH, naming the record and both units.
-  // The refusal is a question, not a verdict: the dialog built on this state
-  // offers the confirmation, and the retry carries it on the same payload.
+  // A record kept in another unit than its card refuses completion with
+  // RECORD_UNIT_MISMATCH. It is a question: the retry carries the confirmation
+  // on the same payload.
   const [unitMismatch, setUnitMismatch] = useState<{
     product: string;
     templateUnit: string;
@@ -399,8 +382,8 @@ export function useDocumentActions({
 
   const handlePostNowError = useCallback(
     (err: unknown) => {
-      // The question takes over from the confirmation the reader just gave;
-      // answering it posts the same draft.
+      // The expiry question replaces the confirm dialog; answering it posts the
+      // same draft.
       if (expiryQuestion.askFromError("post", {}, err)) {
         setConfirmAction(null);
         return;
@@ -413,9 +396,8 @@ export function useDocumentActions({
   const confirmMutate = confirmMutation.mutate;
   const completeMutate = completeMutation.mutate;
 
-  // the backend reports a missing correction item with a stable code
-  // and the product name — translate client-side instead of echoing the
-  // server's English sentence verbatim.
+  // A missing correction item comes with a code and the product name,
+  // translated here rather than echoing the server's English.
   const showCorrectionCompleteError = useCallback(
     (err: unknown) => {
       if (extractApiErrorCode(err) === "CORRECTION_ITEM_MISSING") {
@@ -423,8 +405,8 @@ export function useDocumentActions({
         toast.error(t("errors.correctionItemMissing", { product }));
         return;
       }
-      // a correction carries no execution payload, so the retry carries
-      // only the confirmation
+      // A correction has no execution payload: the retry carries only the
+      // confirmation.
       if (extractApiErrorCode(err) === "RECORD_UNIT_MISMATCH") {
         setUnitMismatch({
           product: extractApiErrorField(err, "product") ?? "",
@@ -449,8 +431,7 @@ export function useDocumentActions({
           onError: showCorrectionCompleteError,
         },
       );
-    // a failed first attempt leaves the correction CONFIRMED — retry
-    // must re-run the completion only, not confirm again.
+    // A failed first attempt leaves it CONFIRMED: retry only the completion.
     if (docStatus === "CONFIRMED") {
       completeCorrection();
       return;
@@ -460,9 +441,8 @@ export function useDocumentActions({
       onError: (err) =>
         toast.error(extractApiError(err, t("errors.confirmFailed"))),
     });
-    // Depend on the stable ``mutate`` function references, not the
-    // mutation result objects — those are recreated every render and
-    // would make this callback unstable for consumers' effect deps.
+    // The stable `mutate` functions, not the mutation objects, which are new
+    // every render.
   }, [
     docId,
     docStatus,
@@ -475,15 +455,14 @@ export function useDocumentActions({
   const handleAction = useCallback(
     (reason?: string) => {
       if (!confirmAction || !docId) return;
-      // Undo answers with the reversal document, not the original: it speaks
-      // its own sentence and offers a link to the correction it wrote.
+      // Undo answers with the reversal document and has its own toast and link.
       if (confirmAction === "undo") {
         setConfirmAction(null);
         runUndo(docId);
         return;
       }
-      // Applying a correction books stock, so it asks first as posting a
-      // document does; accepting the question runs confirm-then-complete.
+      // A correction books stock, so it asks first, then confirms and
+      // completes.
       if (confirmAction === "applyCorrection") {
         setConfirmAction(null);
         runApplyCorrection();
@@ -525,9 +504,8 @@ export function useDocumentActions({
       };
       mutationMap[confirmAction].mutate(docId, {
         onSuccess: (data) => {
-          // A confirm over the approval threshold parks the document in
-          // PENDING_APPROVAL instead of CONFIRMED — surface that distinctly
-          // rather than the misleading "ready for execution" toast.
+          // Over the approval threshold a confirm answers PENDING_APPROVAL:
+          // "ready for execution" would mislead.
           if (
             confirmAction === "confirm" &&
             data?.status === "PENDING_APPROVAL"
@@ -575,8 +553,7 @@ export function useDocumentActions({
       { id: docId, data: confirmed },
       {
         onSuccess: reportCompletion,
-        // The retry can stop on the next question — the expiry of a FEFO
-        // line — so it answers through the same handler as the first call.
+        // The retry can stop on the next question (a FEFO line's expiry).
         onError: (err) => handleCompletionError(err, confirmed),
       },
     );
@@ -588,8 +565,7 @@ export function useDocumentActions({
     handleCompletionError,
   ]);
 
-  // The Apply correction button asks before it books the stock, the same
-  // question posting a receipt asks; handleAction runs the accepted answer.
+  // Asks before booking; handleAction runs the accepted answer.
   const handleApplyCorrection = useCallback(() => {
     setConfirmAction("applyCorrection");
   }, []);
@@ -609,17 +585,10 @@ export function useDocumentActions({
   );
 
   /**
-   * Close a document a scanning session has already finished.
-   *
-   * The session wrote what arrived onto the document's lines before the
-   * page heard about it, so no execution payload travels here — a payload
-   * names the lines it answers for and books every other line as delivered
-   * in full, which would erase the shortfall the backorder exists for. The
-   * payload-free door answers with the numbers and the backorder the server
-   * returns, so the worker who just closed the session learns of any shortage.
-   *
-   * A dispatch's shipment may ride along: a body that names no line books
-   * the lines the way no body does.
+   * Close a document a scanning session has finished. The session already wrote
+   * the counts onto the lines, so no line payload travels: one would book every
+   * unnamed line as delivered in full and erase the shortfall. A dispatch's
+   * shipment may ride along, as it names no line.
    */
   const handleSessionComplete = useSessionCompletion(doc, docId, {
     complete: completeMutation.mutate,

@@ -3,13 +3,9 @@ import type { TFunction } from "i18next";
 import type { DocumentType } from "@/modules/warehouse/types";
 
 /**
- * What a document type is called where a person picks it: the stock name,
- * with the organization's own label beside it when that adds something.
- *
- * The national presets store bare paperwork codes ("WA", "UML", "PZ"), and
- * the code alone tells a newcomer nothing — so a label never replaces the
- * name. Where the stock name already carries it ("Przyjęcie (PZ)") nothing
- * is repeated.
+ * The stock name of a type, with the organization's label beside it when it
+ * adds something. A label never replaces the name: national presets store bare
+ * codes ("WA", "PZ").
  */
 export function documentTypeName(
   t: TFunction,

@@ -188,8 +188,9 @@ export const documentsPickingApi = {
     );
   },
 
-  /** The sheet closed: the session keeps its scans and stops holding the
-   * document. */
+  /**
+   * The sheet closed: the session keeps its scans and releases the document.
+   */
   wmsPickingPause: async (
     documentId: string,
     sessionId: string,

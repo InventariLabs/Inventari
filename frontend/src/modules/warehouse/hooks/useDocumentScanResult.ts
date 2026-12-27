@@ -4,13 +4,8 @@ import { scanSubjectKind } from "@/lib/scan/scanSubject";
 import type { ExecutionLine } from "./useDocumentExecution";
 import type { LabelScanView } from "@/types";
 
-/**
- * Whether a line is the product the registry recognized.
- *
- * A line's own barcode is a snapshot from when it was added; the product has
- * since gained codes and labels, so the line is matched by what it points at
- * (stock record, catalogue entry) and by any code the product carries now.
- */
+/** Whether a line holds the recognized product: by what it points at and any
+ * code the product has now, not only the line's snapshot barcode. */
 function lineHoldsScannedProduct(
   line: ExecutionLine,
   result: LabelScanView,
@@ -36,12 +31,8 @@ function lineHoldsScannedProduct(
   return !!lineCode && productCodes.includes(lineCode);
 }
 
-/**
- * Apply what the registry made of a scanned code — a product label, a
- * barcode the line never recorded — to the line carrying that product.
- * Says so when the product is not on this document; returns false for a code
- * that is not a product at all, which the shared resolver then names.
- */
+/** Applies a recognized scan to the line holding its product. Says when the
+ * product is not on the document; false for a code that is no product. */
 export function useDocumentScanResult(
   lines: ExecutionLine[],
   applyScanToLine: (

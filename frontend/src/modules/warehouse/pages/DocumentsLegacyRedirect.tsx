@@ -2,18 +2,8 @@ import { Navigate, useLocation } from "react-router-dom";
 import { FILTER_PARAMS } from "@/modules/warehouse/hooks/useDocumentsList";
 
 /**
- * The warehouse addresses that outlived their screens.
- *
- * The document list this module opens on is History, which tells the same
- * records in plain words; the former profile tab lives in the settings screen,
- * now Configuration. A bookmark, a link from a
- * partner card or an old email keeps working, with its query string and hash
- * carried over.
- *
- * History reads no filter, so an old address that narrowed the list — a
- * partner's documents, a type, a status, a date range — goes to the document
- * list, which still reads them. Sent to History it would open every
- * movement of the warehouse under a link that promised one partner's.
+ * Old warehouse addresses, redirected with query and hash. A filtered one goes
+ * to the document list: History reads no filter and would show everything.
  */
 const NEW_ADDRESS: Readonly<Record<string, string>> = {
   "/warehouse": "/warehouse/history",

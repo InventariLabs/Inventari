@@ -21,11 +21,8 @@ interface DocumentsHeaderOptions {
 }
 
 /**
- * The documents list's buttons, and on a phone its selection mode.
- *
- * From `md` up the checkboxes are always there. On a phone they take the room
- * the number needs, so they come once "Select" is pressed, and the header
- * offers the way out.
+ * The documents list's buttons and, on a phone, its selection mode: checkboxes
+ * would take the number's room, so they come with "Select".
  */
 export function useDocumentsHeader({
   canWrite,
@@ -55,13 +52,11 @@ export function useDocumentsHeader({
         </div>
       );
     }
-    // Exporting and printing are reads, so a viewer selects on a phone too;
-    // from `md` up a viewer has no button here at all.
+    // Export and print are reads, so a viewer selects on a phone too.
     const canSelect = isPhone && hasRows;
     if (!canWrite && !canSelect) return undefined;
     const actions: (PageAction | false)[] = [
-      // The day a company leaves its spreadsheet: one receipt out of the
-      // whole sheet, instead of one line typed at a time.
+      // One receipt from a whole spreadsheet, for moving off it.
       canWrite && {
         id: "opening-stock",
         label: t("openingStock.button"),
@@ -75,9 +70,8 @@ export function useDocumentsHeader({
         icon: <CheckSquare size={16} />,
         onSelect: () => setPressed(true),
       },
-      // One menu for every type, at every width: a row of type buttons above
-      // the type filter tabs, under the same words, left creating and
-      // filtering looking alike.
+      // One menu for all types: type buttons over the filter tabs would make
+      // creating and filtering look alike.
       canWrite && {
         id: "new-document",
         label: isPhone ? t("newShort") : t("newDocument"),

@@ -12,12 +12,8 @@ import {
 
 const PAGE_SIZE = 50;
 
-/**
- * The History list: completed documents, latest completed first, narrowed
- * by a search and by the kind of action. Work that is not done yet — drafts, documents
- * waiting for approval, planned ones — stays out of it and is one toggle
- * away, so a plan never reads as something that happened.
- */
+/** Completed documents, latest first, by search and kind. Unfinished work is
+ * one toggle away, so a plan never reads as done. */
 export function useDocumentHistory() {
   const [search, setSearch] = useState("");
   const [chip, setChip] = useState<HistoryChipKey>("all");
@@ -39,10 +35,8 @@ export function useDocumentHistory() {
       moduleFilters.active.length > 0 ? moduleFilters.active : undefined,
     limit: PAGE_SIZE,
     offset,
-    // The time each row prints (`HistoryRow`): when a document was
-    // completed, or for work not done yet when it was typed in. Ordered by
-    // the document's date, a dispatch written last week and completed today
-    // stood among last week's entries, pages behind today's.
+    // The time each row prints: by document date, a late completion would sit
+    // pages back.
     sort_by: planned ? "created_at" : "completed_at",
     sort_order: "desc",
   });
@@ -63,8 +57,7 @@ export function useDocumentHistory() {
     setChip,
     planned,
     togglePlanned: () => setPlanned((p) => !p),
-    // What enabled modules add: the columns some row on the page fills,
-    // and their filter chips.
+    // Module columns some row fills, and module filter chips.
     moduleColumns: contributed.columns,
     moduleFilters: contributed.filters,
     isNarrowed:

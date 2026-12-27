@@ -27,12 +27,10 @@ interface UseDocumentScannerOptions {
   onAddOrIncrementLine: (line: ReceiptDraftLine) => void;
   onOpenQuickAdd: (prefill?: Partial<QuickAddLineDraft>) => void;
   /**
-   * Where the document's lines take their stock record from. `locationId` is
-   * set when the lines name a record, so a scan has to pick one: the shelf it
-   * takes goods from, or null while none is chosen. When the source is a
-   * zone, a dispatch takes from the shelves under it, so a record standing on
-   * one of them is in the source too — asked of the server for the shelves
-   * the scanned product stands on, not read from a list of the zone.
+   * Where lines take their stock record from. `locationId` is set when lines
+   * name a record: the shelf goods are taken from, null while none is chosen. A
+   * zone source includes the shelves under it, checked on the server for the
+   * scanned product's shelves.
    */
   stock?: {
     locationId?: string | null;
@@ -42,14 +40,13 @@ interface UseDocumentScannerOptions {
     writeOff?: boolean;
   };
   /**
-   * Say "added" once the scan became a line. Off where a scan only proposes
-   * the line and the person confirms the count first (the phone's one by one).
+   * Say "added" once a scan became a line. Off where the person confirms the
+   * count first.
    */
   announceAdded?: boolean;
   /**
-   * A location's label scanned into the line list. Where the screen asks for
-   * a place (an issue's source, a move's two ends) the same scan answers it;
-   * elsewhere a location is not a line and the scan is left unhandled.
+   * A scanned location label answers a screen that asks for a place; elsewhere
+   * the scan is left unhandled.
    */
   onLocationScanned?: (locationId: string, name: string) => void;
 }
@@ -62,9 +59,9 @@ type ScannedRecord = NonNullable<
 const placeOf = (r: ScannedRecord) => r.location_id ?? r.location;
 
 /**
- * What a scanned product line may draw on, as a picked search row says it:
- * the shelf's stock of the product where the line draws across records, else
- * the one record it names. Nothing for a line that takes nothing off a shelf.
+ * What a scanned product line may draw on: the shelf's stock of the product for
+ * a line drawing across records, else the named record. Nothing for a line that
+ * takes nothing off a shelf.
  */
 function onHandForScan(
   summary: NonNullable<LabelScanView["stock_summary"]>,
@@ -89,8 +86,8 @@ function onHandForScan(
 }
 
 /**
- * What a record label scanned onto a line that pulls across records may draw
- * on, as picking its row says it: the label names one record, not the rest.
+ * What a scanned record label may draw on in a line that pulls across records:
+ * the label names one record, not the rest.
  */
 async function onHandOfLabel(
   item: NonNullable<LabelScanView["item"]>,
@@ -115,9 +112,8 @@ async function onHandOfLabel(
 function byRemovalOrder(strategy: "FIFO" | "FEFO" | undefined) {
   const age = (r: ScannedRecord) => r.created_at ?? "";
   return (a: ScannedRecord, b: ScannedRecord) => {
-    // An opened pack goes first under either strategy: it keeps worse than a
-    // sealed one, so the sealed pack beside it stays sealed. This is the
-    // core draw's order, which the scan must name.
+    // Opened packs go first under either strategy (they keep worse): the core
+    // draw's order, which the scan must match.
     const opened = Number(Boolean(b.opened_at)) - Number(Boolean(a.opened_at));
     if (opened !== 0) return opened;
     if (strategy === "FEFO") {
@@ -152,12 +148,9 @@ function lineFromItem(item: Item): ReceiptDraftLine {
 }
 
 /**
- * The record a scan lands on. A line that takes goods off a shelf names one
- * record, and the person is standing at the source shelf: the non-empty
- * records there, in the order the product leaves in — not the newest record
- * anywhere, empty ones included. With none, `places` names where the stock
- * stands instead (empty when it stands nowhere). While no shelf is chosen
- * there is no record to name. A zone's source counts the shelves below it.
+ * The record a scan lands on: the first non-empty one on the source shelf (or
+ * below a zone source) in removal order, not the newest anywhere. With none,
+ * `places` says where the stock stands. No record while no shelf is chosen.
  */
 function recordForLine(
   summary: LabelScanView["stock_summary"],
@@ -226,9 +219,8 @@ export function useDocumentScanner({
     [announceAdded, t],
   );
 
-  // Recognition is shared; what a document line does with the result
-  // is not. A location or a document number scanned into the line list is a
-  // mistake worth naming rather than an "unknown code".
+  // What a line does with a scan is screen-specific: a location or document
+  // number is named as a mistake, not an "unknown code".
   const addScannedProduct = useCallback(
     async (result: LabelScanView, code: string) => {
       setScanLoading(true);
@@ -273,16 +265,15 @@ export function useDocumentScanner({
               stockLocationId,
               stockMerge,
             ),
-            // A product's barcode names no batch: the person picked none, so
-            // the dispatch draws in the removal order. A printed record's
-            // label, above, is the scan that names one.
+            // A product barcode names no batch: the dispatch draws in removal
+            // order.
             batch_number: "",
             expiry_date: "",
             notes: "",
             unit_price: "",
             tax_rate: "",
-            // A product's barcode names a record nobody chose; a write-off
-            // reads the marker and draws for the person.
+            // Nobody chose this record; a write-off reads the marker and draws
+            // for the person.
             meta_data: withStockMarkers(undefined, {
               [SCANNED_PRODUCT_MARKER]: true,
             }),
@@ -295,8 +286,7 @@ export function useDocumentScanner({
           result.action === "show_quick_add" ||
           result.action === "show_stock_actions"
         ) {
-          // A product added from the scan is saved with what the lookup read:
-          // the GTIN of a supplier's code, not the whole of it.
+          // Save what the lookup read: a supplier code's GTIN, not all of it.
           const saved = result.label_code;
           const found = template
             ? { ...template, product_template_id: template.id }
@@ -339,10 +329,8 @@ export function useDocumentScanner({
     ],
   );
 
-  // A record's label names its own shelf, which may lie outside the chosen
-  // source: the line would read that shelf's stock while the movement takes
-  // from the source. Refused the way a product scanned there is, naming
-  // where the record stands. A shelf below a zone source is inside it.
+  // A record label may stand outside the source, while the movement takes from
+  // the source: refuse, naming where it stands. A shelf below a zone is inside.
   const standsInSource = async (
     item: NonNullable<LabelScanView["item"]>,
   ): Promise<boolean> => {
@@ -370,8 +358,7 @@ export function useDocumentScanner({
     return false;
   };
 
-  // A location's label answers the screen's question about a place, where it
-  // asks one; elsewhere it is left unhandled.
+  // A location label answers only a screen that asks for a place.
   const takeLocation = (result: LabelScanView): boolean => {
     if (!onLocationScanned || !result.location) return false;
     onLocationScanned(result.location.id, result.location.name);
@@ -383,12 +370,11 @@ export function useDocumentScanner({
     handle: async (result, code) => {
       const kind = scanSubjectKind(result);
       if (kind === "storage") return takeLocation(result);
-      // An archived place has no shelf to offer: the resolver names it and
-      // opens its page, where it can be restored.
+      // The resolver names an archived place and opens its page to restore.
       if (kind === "archivedLocation") return false;
       if (kind === "document") return false;
-      // A printed label names a stock record directly; its code is the
-      // product's own, not the address the QR happened to carry.
+      // A printed record label: its code is the product's own, not the QR's
+      // address.
       if (result.action === "show_quick_actions" && result.item) {
         if (!(await standsInSource(result.item))) return true;
         let onHand =

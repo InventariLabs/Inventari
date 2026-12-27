@@ -29,9 +29,8 @@ export const DOCUMENT_HELD_CODES: DocumentDiscrepancyCode[] = [
   "QUALITY_HOLD",
 ];
 
-/** The reasons that can explain a picking line coming up short. A surplus
- *  or a count variance describes a receipt or a stock take, not a shelf
- *  that held less than the pick asked for. */
+/** The reasons a picking line can come up short. Surplus and count variance
+ * describe a receipt or a stock take. */
 export const PICK_SHORTAGE_CODES: DocumentDiscrepancyCode[] = [
   "SHORTAGE",
   "DAMAGE",

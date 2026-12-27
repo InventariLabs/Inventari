@@ -1,21 +1,10 @@
 /**
- * What a document's reference means, when another module wrote it.
- *
- * A reference is free text a person types — a supplier's delivery note, an
- * invoice number — and the screens show it as it is. A module writes one of
- * its own instead: a stock take names itself (`stock_take:<id>`) on the
- * adjustment it posts, a recipe's cooking names the recipe (`recipe:<id>`)
- * on the issue it registers, an agent's correction names the MCP server
- * (`mcp:<id>`), and issues registered before the recipe reference name the
- * picking session (`picking:<id>`), which has no page of its own. Read raw,
- * those are an id nobody can follow; here each becomes words and, where the
- * app has a page for it and its module is on, the way to it.
- *
- * Only a known prefix followed by an id counts: "stock_take:week 4" typed by
- * a person stays their text.
- *
- * A sales order writes its own number instead, and names itself in the
- * document's module data: the number stays as written and leads to the order.
+ * A document's reference is free text a person types, unless another module
+ * wrote it as `prefix:<id>`: a stock take, a recipe, an MCP server (an agent's
+ * correction) or a picking session (older issues; no page). Those become words,
+ * with a link where a page exists and its module is on. Only a known prefix
+ * followed by an id counts. A sales order writes its own number and names
+ * itself in module data.
  */
 
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
@@ -42,15 +31,13 @@ const SOURCES: Record<string, (id: string) => ReferenceSource> = {
     path: `/recipes/${id}`,
     module: "recipes",
   }),
-  // A picking session: the cooking is told on the recipe, and no screen
-  // opens one session of it.
+  // A picking session has no page.
   picking: () => ({
     labelKey: "warehouse:references.recipeProduction",
     path: null,
     module: "recipes",
   }),
-  // An agent's correction: the caller is the MCP server, which has a settings
-  // page but no page for one call of it.
+  // The MCP server has a settings page, none for one call.
   mcp: () => ({
     labelKey: "warehouse:references.mcpServer",
     path: null,
@@ -86,17 +73,14 @@ function salesOrderOf(
 }
 
 /**
- * How to read a document's reference on this organization: another module's
- * reference as words, with its page only while that module is on; anything
- * else as typed. Shared by the document page and the register row, so the
- * two never name one reference two ways.
+ * Reads a reference: another module's as words (with its page while the module
+ * is on), else as typed. Shared so the document page and register agree.
  */
 export function useDocumentReference(): (
   reference: string,
   metaData?: Record<string, Record<string, unknown>> | null,
 ) => ReadReference {
-  // The words need no module; the page is an addition, offered only while
-  // the module that serves it is on.
+  // The words need no module; only the page does.
   const enabledModules = useEnabledModulesOptional();
   return (reference, metaData) => {
     const source = sourceOf(reference);

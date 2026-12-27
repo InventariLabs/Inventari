@@ -79,9 +79,8 @@ function RuleTarget({ rule }: { rule: PutawayRule }) {
         (rule.target_location_id
           ? `${rule.target_location_id.slice(0, 8)}…`
           : "—")}
-      {/* Each shelf the rule walks past says why: held back (receiving area,
-          quarantine), archived or virtual. A rule with an old payload and no
-          list keeps the generic mark. */}
+      {/* Each skipped shelf says why; an old payload without the list keeps the
+          generic mark. */}
       {(rule.locations ?? []).map((shelf, index) =>
         shelf.unavailable_reason ? (
           <Badge key={shelf.location_id} variant="warning" className="ml-2">
@@ -94,8 +93,7 @@ function RuleTarget({ rule }: { rule: PutawayRule }) {
           {t("putaway.status.targetInactive", "Location inactive")}
         </Badge>
       )}
-      {/* A rule walks an ordered list; this row named only its head, so a rule
-          with one shelf and a rule with four read identically. */}
+      {/* The rule walks an ordered list: say how many follow the head. */}
       {(rule.locations?.length ?? 0) > 1 && (
         <span className="ml-2">
           {t("putaway.status.moreShelves", {
@@ -165,8 +163,8 @@ function RulePhoneList({ rules, label, actions }: RuleListProps) {
           key={rule.id}
           title={label(rule)}
           onOpen={actions && (() => actions.onEdit(rule))}
-          // A rule in force needs no word for it. Always given, so that the
-          // rule has the row's whole width and the priority stands below it.
+          // Always given, so the rule has the row's full width and the priority
+          // stands below. A rule in force needs no badge.
           badges={rule.is_active ? <></> : <RuleStatus rule={rule} />}
           subValue={`${t("putaway.columns.priority", "Priority")}: ${rule.priority}`}
           action={
@@ -254,22 +252,13 @@ function RuleList(props: RuleListProps) {
 }
 
 /**
- * The putaway rules list.
- *
- * Reviewed against the nav-leave guard (`useFormGuard`) and deliberately left
- * out of it: nothing on this page is typed into the page. A rule is written
- * in `PutawayRuleEditorDialog`, whose tabs and links are out of reach while
- * it is open — but the command palette opens over it and can still navigate,
- * so the question could be asked. It is not armed because a rule is a handful
- * of picks (a product or category, the target shelves in order) and one
- * number, which the pickers give back in seconds, and the guard is kept for
- * forms where a stray click costs real work. Revisit if the rule grows free
- * text.
+ * The putaway rules list. Deliberately without `useFormGuard`: a rule is a few
+ * picks and a number in a dialog, quickly redone even if the command palette
+ * navigates away. Revisit if the rule grows free text.
  */
 export default function PutawayRulesPage() {
   const { t } = useTranslation("warehouse");
-  // `all` names what a rule already carries, a module's own categories
-  // included; `scoped` is what the screen offers.
+  // `all` names what a rule already carries, `scoped` is what is offered.
   const { all: allCategories, scoped: categories } = useScopedCategories();
   const { data: storageTypes } = useStorageTypes();
   const { setHeader } = useModulePageHeader();
@@ -279,15 +268,13 @@ export default function PutawayRulesPage() {
   const updateMutation = useUpdatePutawayRule();
   const deleteMutation = useDeletePutawayRule();
   const { confirm, confirmDialogProps } = useConfirm();
-  // The "no location to aim a rule at" check reads the same scoped set the
-  // editor's target picker offers — an organization whose locations all
-  // belong to modules has nowhere a general rule can point.
+  // The same scoped set the editor's target picker offers.
   const { total: placeCount } = useLocationOffer({ purpose: "general" });
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<PutawayRule | null>(null);
-  // the backend rejects rules on unknown tags/type codes with a 400 —
-  // surface that message inside the open dialog instead of failing silently.
+  // The backend refuses unknown tags or type codes with a 400, shown in the
+  // open dialog.
   const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -334,8 +321,7 @@ export default function PutawayRulesPage() {
         { id: editingRule.id, data: data as PutawayRuleUpdate },
         {
           onSuccess: () => {
-            // Every other create/update in these modules confirms itself;
-            // these three were the exception.
+            // Create and update confirm themselves.
             toast.success(t("putaway.updated", "Putaway rule updated"));
             closeEditor();
           },
@@ -379,8 +365,8 @@ export default function PutawayRulesPage() {
         `${t("putaway.fields.product_template_short", "Product")}: ${rule.product_template_name ?? t("putaway.nameUnavailable")}`,
       );
     if (rule.category_id) {
-      // The rule stores the category's name as of its creation; the reader
-      // gets the live, translated name while the record still exists.
+      // The rule stores the category name at creation; show the live one while
+      // it exists.
       const category = categories?.find((c) => c.id === rule.category_id);
       const name = category
         ? categoryLabel(t, category.code, category.name)
@@ -424,9 +410,7 @@ export default function PutawayRulesPage() {
             {t("putaway.empty_title")}
           </h2>
           <p className="mt-1 max-w-md text-sm text-on-secondary">
-            {/* No inline fallback: the catalogs carry the sentence, and a
-                fallback copy is a second sentence to keep truthful — the
-                old one promised automation over an empty state. */}
+            {/* No inline fallback: a second sentence to keep truthful. */}
             {t(
               canWrite
                 ? "putaway.empty_description"

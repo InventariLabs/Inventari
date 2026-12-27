@@ -19,10 +19,8 @@ interface UseDocumentExecutionOptions {
 }
 
 /**
- * How much of a line is done, as the field shows it. Every reader of the
- * screen asks here: a line nobody has typed into yet has done nothing, which
- * is also what the server reports for an untouched line (`done_quantity` is
- * required in the contract), so "no entry" and "zero" are one answer.
+ * How much of a line is done, as the field shows it. No entry is "0", as the
+ * server reports an untouched line (`done_quantity` is required).
  */
 export function typedDoneQuantity(
   values: Record<string, string>,
@@ -37,12 +35,8 @@ function buildInitialDoneValues(
   return Object.fromEntries(
     document.lines.map((line) => {
       const initialValue = line.done_quantity;
-      // The wire carries a column's own scale, not a number anybody typed:
-      // ten pieces arrive as "10.000". Handed to the field as it came, the
-      // digits read as ten thousand to one reader and as a piece count with
-      // three decimals to another. The padding is the database's, so it is
-      // stripped here — the same answer `formatDecimalQty` gives every other
-      // screen that shows this value.
+      // Strip the column's scale padding: "10.000" reads as ten thousand to
+      // some readers.
       return [line.id, formatDecimalQty(initialValue)];
     }),
   );
@@ -75,12 +69,8 @@ interface CompletionDraft {
 }
 
 /**
- * The completion payload, and every reason the screen cannot send it yet.
- *
- * Outside the hook because it is arithmetic and validation, not state: the
- * hook holds what was typed, this decides whether it means anything. A held
- * quantity is a discrepancy of its own — a held line needs one of the two
- * codes that mean "not for the shelf" even when the delivery is full.
+ * The completion payload and every reason it cannot be sent yet. A held line
+ * needs a held discrepancy code even when delivered in full.
  */
 function buildCompletionDraft(
   document: WarehouseDocument,
@@ -130,9 +120,7 @@ function buildCompletionDraft(
 
     const needsCode = doneQuantity < expectedQuantity || heldQuantity > 0;
     if (heldQuantity > 0) {
-      // A held quantity says the goods are damaged or waiting for a quality
-      // decision; any other code would quarantine them under a reason that
-      // does not mean that.
+      // Any other code would quarantine the goods under the wrong reason.
       if (
         !DOCUMENT_HELD_CODES.includes(
           discrepancyCode as DocumentDiscrepancyCode,
@@ -201,8 +189,7 @@ export function useDocumentExecution({
   const [codes, setCodes] = useState<
     Record<string, DocumentDiscrepancyCode | "">
   >({});
-  // How much of each line's received quantity is held back. Empty is zero:
-  // a line that never mentions damage has none.
+  // Held back from each line's received quantity; empty is zero.
   const [heldValues, setHeldValues] = useState<Record<string, string>>({});
   // per-line "code required" errors rendered next to the field.
   const [codeErrors, setCodeErrors] = useState<Record<string, string>>({});
@@ -213,13 +200,9 @@ export function useDocumentExecution({
   const [scanMode, setScanMode] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [scanValue, setScanValue] = useState("");
-  // Two readings of "the line just handled", kept apart on purpose.
-  //
-  // ``lastScannedLineId`` is the cursor every quantity action moves — typed,
-  // filled, scanned — and the panel advances the focus by it. The badge,
-  // though, claims a *scan*: feeding it the same cursor stamped "Recently
-  // Scanned" on a line whose number came from the keyboard. ``scannedLineId``
-  // follows scans alone and goes out with the first keystroke after one.
+  // `lastScannedLineId` is the cursor every quantity action moves, for focus.
+  // `scannedLineId` follows scans alone, for the "Recently Scanned" badge, and
+  // clears on the next keystroke.
   const [lastScannedLineId, setLastScannedLineId] = useState<string | null>(
     null,
   );
@@ -385,9 +368,7 @@ export function useDocumentExecution({
         clearLineState(lineId);
       }
 
-      // The cursor moves — the panel advances the focus by it — but the
-      // "recently scanned" badge does not: the number came from the
-      // keyboard, and a keystroke takes back a scan's mark on the same line.
+      // Typed: move the cursor, clear the scan's mark.
       setLastScannedLineId(lineId);
       setScannedLineId(null);
       setError(null);
@@ -510,8 +491,7 @@ export function useDocumentExecution({
       const clamped = Math.min(Math.max(quantity, 0), done);
       setHeldValues((current) => ({ ...current, [lineId]: String(clamped) }));
       if (clamped > 0) {
-        // Holding goods back is a decision about why; the codes that say so
-        // are the only ones the server accepts beside a held quantity.
+        // The server accepts only these codes beside a held quantity.
         setCodes((current) =>
           DOCUMENT_HELD_CODES.includes(
             current[lineId] as DocumentDiscrepancyCode,

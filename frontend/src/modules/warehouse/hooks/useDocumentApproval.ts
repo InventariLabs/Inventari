@@ -48,13 +48,8 @@ export function useTakeBackDocument() {
 }
 
 /**
- * Fetch the latest approval request for a document.
- *
- * Pass ``enabled: false`` when the approvals module is disabled for the
- * org — otherwise the query would fire and the response is meaningless.
- * This is also the standard React Query guard pattern that keeps the
- * detail page rendering even when the approvals module is unavailable
- * (no ModulesProvider, approvals off, etc.).
+ * The latest approval request for a document. Pass `enabled: false` with the
+ * approvals module off.
  */
 export function useDocumentApproval(
   docId: string | undefined,
@@ -70,17 +65,9 @@ export function useDocumentApproval(
 }
 
 /**
- * Whether confirming this document would send it to the approval queue.
- *
- * Asked of the backend because the rule is the backend's: the profile's
- * listed types and threshold — and, when the profile names neither, an
- * active approval workflow for documents. The page asks the server rather than
- * recomputing part of it from the workflow list and the profile: a second
- * definition could name a consequence the server would not carry out.
- *
- * Pass ``enabled: false`` when the approvals module is disabled for the org,
- * as the approval fetch beside it does: nothing can be queued then, and the
- * request would be a wasted round-trip.
+ * Whether confirming would send the document to approval, asked of the backend
+ * so the rule is not defined twice. Pass `enabled: false` with the approvals
+ * module off.
  */
 export function useDocumentApprovalRequirement(
   docId: string | undefined,

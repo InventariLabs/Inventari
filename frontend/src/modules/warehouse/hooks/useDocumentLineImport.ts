@@ -32,10 +32,8 @@ export function useDocumentLineImport({
   const [importOpen, setImportOpen] = useState(false);
   const fetchDocument = useFetchDocument();
 
-  /** Import is offered while the document is still being written, too: an
-   * order arriving as a spreadsheet is a dispatch nobody has saved yet. A
-   * dispatch's lines name records on its source shelf, so that comes first.
-   */
+  /** Offered for an unsaved document too. A dispatch's lines name records on
+   * its source shelf, so the source comes first. */
   const openImport = useCallback(() => {
     if (!documentId && requiresSource && !sourceLocationId) {
       toast.error(t("import.chooseSourceFirst"));
@@ -45,13 +43,8 @@ export function useDocumentLineImport({
     setImportOpen(true);
   }, [documentId, requiresSource, sourceLocationId, t]);
 
-  /** A saved draft was written to: the form takes the server's lines.
-   *
-   * Saving sends the whole list, so a form still holding the line it opened
-   * with would delete everything the import had just written. What is on
-   * screen after an import is what the document has. A document not saved
-   * yet was written nothing: the lines read come back for the form to add.
-   */
+  /** A saved draft takes the server's lines, or saving the whole list would
+   * delete the import. An unsaved one gets the read lines back to add. */
   const onImported = useCallback(
     async (result: ImportResult) => {
       if (!documentId) {

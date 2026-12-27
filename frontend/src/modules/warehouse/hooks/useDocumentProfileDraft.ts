@@ -54,10 +54,8 @@ function anyDiffers(pairs: Array<[unknown, unknown]>): boolean {
 }
 
 /**
- * Does this draft hold anything the saved profile does not? Compared field by
- * field with the profile the query holds — not with a snapshot taken at mount:
- * a refetch that brings a new saved value leaves a different draft dirty,
- * which is the truth.
+ * Compared with the profile the query holds, not a snapshot at mount, so a
+ * refetch with a new saved value leaves a different draft dirty.
  */
 function draftDiffers(draft: ProfileDraft, profile: DocumentProfile): boolean {
   return anyDiffers([
@@ -65,13 +63,8 @@ function draftDiffers(draft: ProfileDraft, profile: DocumentProfile): boolean {
     [draft.taxHandling, profile.tax_handling as TaxHandling],
     [draft.defaultTaxRate, toString(profile.default_tax_rate)],
     [draft.requireTaxId, profile.require_partner_tax_id],
-    // The saved side is counted the way the screen and the payload count
-    // it: the requirement only stands while value tracking is on. A row
-    // saved with value tracking off and the requirement still in the
-    // column — the reachable state the disabled checkbox exists for — then
-    // loads as clean, which is the truth: nothing on this page was edited.
-    // The other half of the pair is already the valueTracking comparison
-    // above, so turning tracking off still arms the gate.
+    // Counted as screen and payload count it: the requirement stands only with
+    // value tracking on, so a row saved with it off loads clean.
     [
       draft.requireUnitPrice,
       profile.require_unit_price && profile.value_tracking_enabled,
@@ -126,11 +119,8 @@ export function buildProfileUpdate(
     tax_handling: draft.taxHandling,
     default_tax_rate: toString(draft.defaultTaxRate).trim() || null,
     require_partner_tax_id: draft.requireTaxId,
-    // A price cannot be required on lines whose form shows no price: that
-    // combination leaves documents nobody can save. The checkbox exists
-    // only while value tracking is on, so the draft and this payload agree
-    // with the screen — switching value tracking off takes the
-    // requirement with it rather than leaving it standing in the column.
+    // Requiring a price on a form that shows none would leave unsaveable
+    // documents, so turning value tracking off drops the requirement.
     require_unit_price: draft.valueTracking && draft.requireUnitPrice,
     confirm_shelf_by_scan: draft.confirmShelfByScan,
     quarantine_location_id: draft.quarantineLocationId || null,
@@ -140,31 +130,23 @@ export function buildProfileUpdate(
     default_currency:
       toString(draft.defaultCurrency).trim().toUpperCase() || null,
     approval_threshold: toString(draft.approvalThreshold).trim() || null,
-    // Always the array, empty included. `undefined` drops the key from a
-    // JSON body, the backend reads presence off the key set, and an emptied
-    // list is still saved: unticking the last type stores the empty list.
+    // Always sent: the backend reads presence, and an emptied list must be
+    // saved.
     approval_required_for_types: draft.approvalRequiredTypes,
   };
 }
 
-/**
- * The screen's fields, their draft, and whether that draft differs from the
- * saved profile. Kept beside the screen rather than inside its component: the
- * form grew past the one-function size the linter allows, and state plus the
- * save payload are one responsibility while the grouped form is another.
- */
+/** The screen's fields, their draft, and whether it differs from the saved
+ * profile. */
 export function useDocumentProfileDraft(profile: DocumentProfile | undefined) {
   const [selectedPreset, setSelectedPreset] = useState("");
-  // A type with a format of its own is numbered by it whatever the profile's
-  // format says, so the warning and the example read it too.
+  // A type's own format wins over the profile's: warning and example read it.
   const { data: sequenceFormats } = useDocumentTypeFormats();
-  // Before the formats have answered, or when they cannot be read, the
-  // comparison cannot tell which prefixes a label reaches.
+  // Unanswered or failed formats: which prefixes a label reaches is unknown.
   const sequenceFormatsUnknown = sequenceFormats === undefined;
   const profileSyncedRef = useRef(false);
-  // The draft starts as empty defaults and takes the profile's values in an
-  // effect, so for one render a loaded profile differs from it. Nothing has
-  // been edited then, and the page's Save must not flash.
+  // For one render a loaded profile differs from the empty defaults; Save must
+  // not flash.
   const [synced, setSynced] = useState(false);
 
   const [valueTracking, setValueTracking] = useState(false);
@@ -225,17 +207,13 @@ export function useDocumentProfileDraft(profile: DocumentProfile | undefined) {
     setSynced(true);
   }, [profile, syncLocalState]);
 
-  // What the page's one Save sends. `isDirty` below says whether it differs
-  // from the profile the query holds, which is what offers Save and arms the
-  // leave question.
+  // What Save sends; `isDirty` offers Save and arms the leave question.
   const draft: ProfileDraft = {
     valueTracking,
     taxHandling,
     defaultTaxRate,
     requireTaxId,
-    // Gated here exactly as it is in the payload: with value tracking off
-    // the checkbox is disabled and reads unchecked, and a draft that
-    // disagreed with the screen would save something else than it shows.
+    // Gated as in the payload, so the draft saves what the screen shows.
     requireUnitPrice: valueTracking && requireUnitPrice,
     confirmShelfByScan,
     quarantineLocationId,

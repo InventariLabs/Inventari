@@ -5,11 +5,8 @@ import {
   type WarehouseDocumentRow,
 } from "@/modules/warehouse/types";
 
-/**
- * Which document types each History chip stands for, as the comma-joined
- * list the documents API takes. A receipt from production and a receipt from
- * a supplier are both "Receipts" to the person asking what came in.
- */
+/** The document types each History chip stands for, comma-joined as the
+ * documents API takes them. */
 export const HISTORY_CHIPS = [
   { key: "all", types: undefined },
   { key: "receipts", types: "IN,INTERNAL_IN" },
@@ -49,9 +46,8 @@ export interface HistoryEntryText {
   detail: string;
 }
 
-/** The lines an entry speaks of. A completed document says what it did, so a
- *  line nothing was done on (a receipt closed short keeps it, at nought) is
- *  not counted; one that did nothing at all is still named by its lines. */
+/** A completed document counts only lines something was done on, unless none
+ *  was. */
 function linesOf(doc: WarehouseDocumentRow, completed: boolean): number {
   return completed && doc.moved_line_count > 0
     ? doc.moved_line_count
@@ -72,10 +68,9 @@ function signedDifference(
   completed: boolean,
   t: TranslateFn,
 ): string {
-  // A correction's line is a delta on the document it corrects, and the
-  // entry states what happened to stock, as the document's own summary
-  // does: −1 on an issue put one back, so it reads "+1". An adjustment's
-  // line is the stock's own delta, sign and all.
+  // A correction's line is a delta on the corrected document, shown as its
+  // effect on stock (−1 on an issue reads "+1"); an adjustment's is already
+  // the stock's delta.
   const sign =
     doc.type === "ADJUSTMENT"
       ? 1
@@ -129,9 +124,8 @@ function describeDetail(
   }
   if (from && to) detail.push(`${from} → ${to}`);
   else if (from || to) detail.push(from ?? to ?? "");
-  // The list row carries its first lines only — as many as this sentence
-  // names — and the count of all of them. Products differ in unit, so a
-  // difference is stated per product, never summed.
+  // The row carries only the first lines. Units differ per product, so
+  // differences are never summed.
   const names = doc.first_lines.flatMap((line) => {
     if (!line.name) return [];
     if (!writesDifference(doc)) return [line.name];
@@ -152,12 +146,8 @@ function describeDetail(
 }
 
 /**
- * Put a document in plain words.
- *
- * A completed document says what happened. One that has not been completed
- * yet is not allowed to: "Received 6 items" over a draft reads as stock that
- * is not on the shelf, so a draft or a planned document is named by its type
- * and its contents, and its status badge says the rest.
+ * Put a document in plain words. Only a completed one says what happened:
+ * "Received 6 items" over a draft would read as stock on the shelf.
  */
 export function describeHistoryEntry(
   doc: WarehouseDocumentRow,

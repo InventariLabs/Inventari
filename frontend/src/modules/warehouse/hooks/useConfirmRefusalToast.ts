@@ -11,13 +11,9 @@ const WORKFLOW_MISSING = "DOCUMENTS_APPROVAL_WORKFLOW_MISSING";
 const TAX_ID_REQUIRED = "DOCUMENT_PARTNER_TAX_ID_REQUIRED";
 
 /**
- * The toast for a confirmation the server refused.
- *
- * The refusal for "this document needs an approval and no workflow exists"
- * tells the reader to ask their administrator. A person who may configure
- * workflows is that administrator, so they get the way to the form instead.
- * A partner tax ID the profile requires opens the partner whose number is
- * missing, where it is filled in.
+ * The toast for a refused confirmation. A missing approval workflow gets a way
+ * to the form for whoever may configure one; a required partner tax ID opens
+ * that partner.
  */
 export function useConfirmRefusalToast(
   partnerId?: string | null,

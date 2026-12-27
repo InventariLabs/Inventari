@@ -123,9 +123,8 @@ export const documentsApi = {
       "/warehouse/documents",
       {
         params,
-        // `ids` and `module_filter` repeat (?ids=a&ids=b); axios would
-        // otherwise send ids[]=a, a name the server does not read, and the
-        // list came back unfiltered.
+        // Repeat array params (?ids=a&ids=b): the server does not read ids[]=a
+        // and would answer unfiltered.
         paramsSerializer: { indexes: null },
       },
     );
@@ -188,9 +187,8 @@ export const documentsApi = {
     return response.data;
   },
 
-  /** Give a task to a person, or to nobody with `null`. With
-   * `onlyIfUnassigned` the server claims it only while nobody holds it and
-   * answers 409 when somebody else took it first. */
+  /** Give a task to a person, or nobody with `null`. With `onlyIfUnassigned`
+   * the server answers 409 if somebody else took it first. */
   assignWorkItem: async (
     sourceKind: string,
     sourceId: string,
@@ -318,11 +316,9 @@ export const documentsApi = {
   },
 
   /**
-   * Create a whole document and post it in one transaction — the one-screen
-   * receive, issue and move actions. Answers the document at COMPLETED, or
-   * at PENDING_APPROVAL when the profile requires an approval first. A
-   * refusal writes nothing. The key names the press: sent again, it is
-   * answered with the document the first send made instead of a second.
+   * Create and post in one transaction: COMPLETED, or PENDING_APPROVAL when the
+   * profile requires approval. A refusal writes nothing. Resent with the same
+   * key, it answers the first document instead of making a second.
    */
   postNew: async (
     data: DocumentCreate,
@@ -594,11 +590,9 @@ export const documentApprovalApi = {
     docId: string,
     notes?: string,
   ): Promise<DocumentApproval> => {
-    // Must go through the document's own approval route: it parks the
-    // document in PENDING_APPROVAL. The generic
-    // POST /approvals/requests creates the request but leaves the document
-    // status untouched, so the doc becomes invisible to the "Pending
-    // Approval" status filter on the Documents list.
+    // The document's own route parks it in PENDING_APPROVAL; the generic POST
+    // /approvals/requests leaves the status, hiding it from the "Pending
+    // Approval" filter.
     const response = await api.post<DocumentApproval>(
       `/approvals/documents/${docId}/request-approval`,
       { notes },
@@ -613,9 +607,8 @@ export const documentApprovalApi = {
     return response.data;
   },
   reject: async (docId: string, notes?: string): Promise<DocumentApproval> => {
-    // The route the inline Documents queue uses: it finds the document's
-    // open request itself. The rejection returns the doc to DRAFT (rework
-    // loop) and notifies the requester whichever door decides it.
+    // Finds the document's open request itself; rejection returns it to DRAFT
+    // and notifies the requester.
     const response = await api.post<DocumentApproval>(
       `/approvals/documents/${docId}/reject`,
       { notes },

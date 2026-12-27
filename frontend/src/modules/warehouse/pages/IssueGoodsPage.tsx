@@ -92,8 +92,7 @@ function CustomerField({ draft }: { draft: ActionDraft }) {
         id="issue-customer"
         label={t("issue.customer")}
         required={workspace.requiresPartner}
-        // The field is the customer's on this screen; the shared check's
-        // "Partner is required for this document type" named neither.
+        // The shared check's "Partner is required" would not name the customer.
         error={errors.partner_id ? t("receive.errors.noCustomer") : undefined}
         options={picker.fieldProps.partners}
         onSearchChange={picker.fieldProps.onPartnerSearch}
@@ -176,8 +175,7 @@ function IssueForm({
             title={t("fields.sourceLocation")}
           />
         </div>
-        {/* A write-off says why: the code is what a report groups by, and
-            the note belongs to the document like any other. */}
+        {/* A write-off says why: reports group by the code. */}
         {purpose === "writeOff" && (
           <div {...{ [SCANNER_KEEP_ATTRIBUTE]: "" }}>
             <ReasonCodeField
@@ -251,12 +249,9 @@ function IssueForm({
 }
 
 /**
- * Issue goods on one screen: what they are for, in words — a customer,
- * production or own use, or damaged and expired — and the system picks the
- * document (a delivery, an internal issue or a write-off). Lines by scan or
- * by search, quantities typed or stepped; a dispatch from a warehouse takes
- * each line from the shelves in the product's removal order. One press posts
- * it, and the answer offers Undo. A phone enters the goods one by one.
+ * Issue goods on one screen: the person says what the goods are for and the
+ * system picks the document type. A dispatch from a warehouse takes each line
+ * from the shelves in removal order. One press posts and offers Undo.
  */
 export default function IssueGoodsPage() {
   const { t } = useTranslation("warehouse");

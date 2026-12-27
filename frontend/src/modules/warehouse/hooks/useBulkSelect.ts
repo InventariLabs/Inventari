@@ -56,11 +56,9 @@ export function useBulkSelect({
   const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
   const [isBulkConfirming, setIsBulkConfirming] = useState(false);
 
-  // The selection describes the list on screen. A tick that survives a page
-  // or filter change kept counting in the bar while every action was built
-  // from the rows in view, so a "Pick 2 selected" session covered one
-  // document. When the list no longer carries an id, its tick goes with it;
-  // a refetch of the same rows leaves the selection alone.
+  // Drop ticks whose ids left the list: actions are built from the rows in
+  // view, so a hidden tick would be counted but not acted on. A refetch of the
+  // same rows keeps the selection.
   useEffect(() => {
     setSelectedIds((prev) => {
       if (prev.size === 0) return prev;
@@ -106,8 +104,7 @@ export function useBulkSelect({
     let confirmed = 0;
     let awaitingApproval = 0;
     const refused: BulkRefusal[] = [];
-    // One at a time, in list order: each confirmation books stock and the
-    // next may depend on what the previous one left on the shelf.
+    // One at a time: each books stock the next may depend on.
     for (const doc of selectedDrafts) {
       try {
         const answer = await new Promise<{ status?: string } | undefined>(
@@ -127,8 +124,7 @@ export function useBulkSelect({
     setIsBulkConfirming(false);
     setBulkConfirmOpen(false);
     onConfirmed?.(confirmed, refused, awaitingApproval);
-    // What was refused stays selected: the reader fixes it and tries again
-    // without picking those rows out of the list a second time.
+    // Refused ones stay selected for another try.
     const refusedIds = new Set(refused.map((r) => r.doc.id));
     setSelectedIds(
       (prev) => new Set([...prev].filter((id) => refusedIds.has(id))),

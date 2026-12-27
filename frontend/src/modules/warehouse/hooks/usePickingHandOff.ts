@@ -14,17 +14,9 @@ interface HandedOver {
 }
 
 /**
- * How a list ends a picking sheet that covered one document.
- *
- * Completing a dispatch and packing it are its own page's work: the page asks
- * the questions a completion can stop on (a record kept in another unit),
- * carries the Undo and the backorder link the answer brings, and holds the
- * Pack step. A list has none of that, so a one-document session started from
- * one — a single ticked row, a selection the stock check narrowed to one, or
- * Resume — hands the document to its page: Pack lands on the Pack step, and
- * Complete and post stock on the page completing it with the carrier the summary
- * took. A session over several documents leaves each picked and open, and the
- * list stays where it is.
+ * How a list ends a picking sheet over one document: Pack and Complete hand it
+ * to its page, which asks what a completion can stop on and offers Undo, the
+ * backorder link and the Pack step. A multi-document session stays on the list.
  */
 export function usePickingHandOff(onLeave: () => void) {
   const navigate = useNavigate();
@@ -49,10 +41,9 @@ export function usePickingHandOff(onLeave: () => void) {
 }
 
 /**
- * The document page's half: completes what a list's picking sheet handed
- * over, once the document has loaded, and spends the hand-off so that a
- * reload or Back does not complete it again. A document no longer confirmed
- * — completed or cancelled meanwhile — is left as it is.
+ * The document page's half: completes what was handed over once the document
+ * loads, and spends the hand-off so reload or Back does not repeat it. A
+ * document no longer confirmed is left as it is.
  */
 export function useHandedOverCompletion(
   doc: WarehouseDocument | undefined,
@@ -71,13 +62,9 @@ export function useHandedOverCompletion(
 }
 
 /**
- * Completes a document a scanning session has finished, with the dispatch's
- * shipment when one rides along, and takes over what a list's picking sheet
- * handed to the page (`useHandedOverCompletion`).
- *
- * A failed completion that carried a shipment goes on to the Pack step: the
- * picking summary that took the carrier is gone, so the step's Shipping fields
- * carry what was typed and pressing Complete there does not ship without it.
+ * Completes a scanned document, with its shipment if any, and takes the list's
+ * hand-off. A failed completion with a shipment goes to the Pack step, which
+ * keeps what was typed, so completing there does not ship without it.
  */
 export function useSessionCompletion(
   doc: WarehouseDocument | undefined,
@@ -103,9 +90,7 @@ export function useSessionCompletion(
     (shipment?: ShipmentCreate) => {
       if (!docId) return Promise.resolve();
       const payload: DocumentCompletePayload = shipment ? { shipment } : {};
-      // The answer settles where the request does, so a caller that asks a
-      // question before completing — a receipt that received nothing — keeps
-      // it open, busy, until the server has spoken.
+      // Settles with the request, so a caller's question stays open and busy.
       return new Promise<void>((settled) => {
         complete(
           { id: docId, data: shipment ? payload : undefined },
@@ -114,9 +99,8 @@ export function useSessionCompletion(
               onCompleted(completed);
               settled();
             },
-            // A refusal that is a question — a line still undated, a record in
-            // another unit — is answered on the payload the retry builds from
-            // the document's own quantities; the others reach the reader.
+            // A question (undated line, other unit) is answered on a retry
+            // built from the document's quantities.
             onError: (err) => {
               onRefused(err, payload);
               if (shipment) {

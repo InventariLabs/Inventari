@@ -87,13 +87,9 @@ function MoreCards({
 }
 
 /**
- * The work board: the same work items as Start, laid out by what has happened
- * to them. A card is in the column its state says and moves only when the
- * record behind it changes — a session starts, a document is posted — so the
- * columns accept no drops. The two things done by hand are giving a card to a
- * person (drag it onto their chip, or use the select on the card) and the
- * cards a person adds themselves. A phone shows today's work on Start
- * instead.
+ * The work board: Start's tasks laid out by state. A card moves only when its
+ * record changes, so columns accept no drops; by hand one assigns cards and
+ * adds one's own. A phone shows today's work on Start instead.
  */
 export default function DocumentsBoardPage() {
   const { t } = useTranslation("warehouse");
@@ -110,11 +106,10 @@ export default function DocumentsBoardPage() {
     done: PAGE_SIZE,
   });
 
-  // Each column asks the server for its own cards, so a person's filter, a
-  // column's count and "today" are worked out over everything there is and
-  // not over the first page of it.
+  // Each column asks the server for its own cards, so filter, count and "today"
+  // cover everything, not one page.
   const assignee = assigneeParam(person);
-  // A string, so it is the same value all day and the query key holds still.
+  // A string: stable all day, so the query key holds still.
   const doneSince = startOfDayIso(new Date());
   const asked = { assignee, refetchInterval: REFRESH_MS };
   const queries = {
@@ -174,9 +169,8 @@ export default function DocumentsBoardPage() {
   );
   const { byPath } = useTaskPlaces(shown);
 
-  // Everyone who has had a card on screen, plus everyone who could be given
-  // one, so a reader who cannot assign still sees whose cards there are, and
-  // a person's chip stays while another person's cards are the ones shown.
+  // Everyone seen on a card or assignable: a reader who cannot assign still
+  // sees whose cards exist, and a chip stays while filtered to another.
   const [seen, setSeen] = useState<Map<string, string>>(new Map());
   useEffect(() => {
     setSeen((known) => {

@@ -5,30 +5,14 @@ import type { WithServerDefaults } from "@/types/request";
 /**
  * Every document type the module knows, in the order screens present them.
  *
- * One list, because there were three: the tabs on the list, the chips in the
- * profile and the filter in the register each carried their own — and the
- * register's was one type short, so scrap documents could be written and then
- * not found in the ledger that is supposed to account for them.
+ * The code is an identifier, never a label. A type's name is
+ * `warehouse:types.<CODE>` or `warehouse:typesShort.<CODE>`:
  *
- * The name a type goes by is `warehouse:types.<CODE>` (long) or
- * `warehouse:typesShort.<CODE>` (compact). The code itself is an identifier,
- * never a label: nobody asked for a workflow on "OUT".
- *
- * Which key goes where is a rule, not a preference:
- *
- * - `typesShort` is for dense, repeated rows — the register's filter chips and
- *   the type column. Polish carries the paperwork codes there (PZ, WZ, MM,
- *   PW, RW, KOR, ZL); the other four languages carry the bare name.
- * - `types` is for every context that has room to say what the type IS: the
- *   document list's type tabs, the "New document" menu and the
- *   approval-thresholds screen, where an administrator decides which types
- *   need a workflow. A tab that reads "PZ" alone names the code, not the kind
- *   of work. In Polish `types` appends the code in brackets — "Przyjęcie
- *   (PZ)" — which keeps the abbreviation for the experienced reader without
- *   making it the whole label.
- *
- * The PL Magazyn profile preset numbers documents with the same codes, so the
- * bracket in the label and the prefix on the number agree.
+ * - `typesShort` for dense, repeated rows (register chips, type column). Polish
+ *   carries the paperwork codes (PZ, WZ…), other languages the bare name.
+ * - `types` wherever there is room to say what the type is (list tabs, "New
+ *   document" menu, approval thresholds); Polish appends the code in brackets,
+ *   which matches the number prefixes of its profile preset.
  */
 export const DOCUMENT_TYPES = [
   "IN",
@@ -47,10 +31,8 @@ export type DocumentDiscrepancyCode =
   components["schemas"]["DocumentDiscrepancyCode"];
 
 /**
- * Types that hold a reservation on the shelf when confirmed, mirroring the
- * backend's `needs_quant_reservation`. Cancelling one of these gives the
- * reserved stock back; cancelling a receipt gives nothing back, and telling
- * the reader otherwise promises a return that never happens.
+ * Types that reserve stock when confirmed, mirroring the backend's
+ * `needs_quant_reservation`: only cancelling these gives stock back.
  */
 const RESERVING_DOCUMENT_TYPES: ReadonlySet<string> = new Set([
   "OUT",
@@ -103,11 +85,9 @@ export function mayCancelOwnEmptyReceipt(
 }
 
 /**
- * Types one press of "Undo" reverses, mirroring the backend's
- * `UNDOABLE_TYPES` (warehouse/document_correction_service.py): a receipt, an
- * issue, a move or a write-off — the four the one-screen actions post. A
- * correction restates a difference of its own and a stock take is a count —
- * a mistake in either is another document, not the absence of the first.
+ * Types one press of "Undo" reverses, mirroring the backend's `UNDOABLE_TYPES`
+ * (warehouse/document_correction_service.py). A mistake in a correction or a
+ * stock take is another document, not the absence of the first.
  */
 export const UNDOABLE_DOCUMENT_TYPES: ReadonlySet<string> = new Set([
   "IN",
@@ -119,9 +99,8 @@ export const UNDOABLE_DOCUMENT_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Whether a receipt held part of a line back. Those goods lie on the
- * quarantine shelf under a record the reversal does not reach, so the server
- * refuses the undo and the screens do not offer it.
+ * Whether a receipt held part of a line back: those goods are in quarantine,
+ * out of the reversal's reach, so the server refuses the undo.
  */
 export function holdsGoodsBack(
   lines: ReadonlyArray<{ held_quantity?: number | string | null }> | undefined,
@@ -154,13 +133,10 @@ export function undoLabelKey(type: string): string {
 }
 
 /**
- * Types whose correction moves stock the other way round, mirroring the
- * backend's `correction_sign` (warehouse/document_types.py): a correction's
- * lines are signed deltas on the document it corrects, and the executor
- * applies them as written for a receipt-like original, inverted for a
- * dispatch-like one. A scrap is a write-off, so less scrapped puts goods
- * back on the shelf — and a screen reading the delta's own sign alone names
- * those goods "Removed".
+ * Types whose correction moves stock the other way, mirroring the backend's
+ * `correction_sign` (warehouse/document_types.py): the lines are signed deltas,
+ * inverted for a dispatch-like original. Less scrapped puts goods back, so the
+ * delta's own sign would mislabel them "Removed".
  */
 const DISPATCH_LIKE_ORIGINALS: ReadonlySet<string> = new Set([
   "OUT",
@@ -170,10 +146,9 @@ const DISPATCH_LIKE_ORIGINALS: ReadonlySet<string> = new Set([
   "SCRAP",
 ]);
 
-/** Which way a correction moves stock, by the type of the document it
- * corrects. `1` — the delta as written — is the answer for every
- * receipt-like original, for a document that corrects nothing (the field
- * is null) and for a payload from before the field existed. */
+/** Which way a correction moves stock, by the corrected document's type. `1`
+ * (the delta as written) for receipt-like originals and when the field is null
+ * or missing. */
 export function correctionStockSign(
   originalType: string | null | undefined,
 ): 1 | -1 {
@@ -192,10 +167,9 @@ export function isPickedBeforePosting(type: string): boolean {
 }
 
 /**
- * Whether a completed document can take a quantity correction. A correction
- * or a stock-take adjustment states differences of its own and the API
- * refuses to correct one; a document that only records another step's
- * movement posted nothing of its own to restate.
+ * Whether a completed document can take a quantity correction. The API refuses
+ * to correct a correction or stock-take adjustment, and a document recording
+ * another step's movement posted nothing to restate.
  */
 export function canCorrectDocument(doc: {
   status: string;
@@ -211,10 +185,8 @@ export function canCorrectDocument(doc: {
 }
 
 /**
- * Whether a draft may be planned rather than posted now: a future date is a
- * plan by itself, and an issue needs one today too, since a picking session
- * starts on a planned document. Today's issue is planned too, so picking can
- * start on it.
+ * Whether a draft may be planned rather than posted now: any future date, and
+ * for an issue today too, since a picking session starts on a planned document.
  */
 export function mayBePlanned(
   type: string,
@@ -227,13 +199,8 @@ export function mayBePlanned(
 export type TaxHandling = "NONE" | "SIMPLE_RATE" | "PER_LINE_RATE";
 
 /**
- * The types whose lines carry price and VAT: goods coming in or going out,
- * from a partner or between the organization's own shelves. A transfer
- * moves the same goods to another shelf without changing what they are
- * worth, a correction records a difference and a scrap writes goods off —
- * none of the three asks for a price, so no screen offers one (the backend
- * asks the same question through `carries_value`, where it governs the
- * profile's "require a unit price" rule and the printout).
+ * The types whose lines carry price and VAT; a transfer, correction and
+ * write-off ask for none. The backend's `carries_value` asks the same.
  */
 const VALUE_CARRYING_TYPES: ReadonlySet<string> = new Set([
   "IN",
@@ -247,14 +214,9 @@ const VALUE_CARRYING_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Whether this screen may show price, VAT, totals or a value warning for
- * this document. Two halves, both required: the organization has to track
- * the value of stock at all, and the document has to be one whose lines
- * carry a price.
- *
- * What a document *stores* is a separate question — values already written
- * stay where they are, and the register lists them as before. This decides
- * only what a screen puts in front of a reader.
+ * Whether a screen may show price, VAT, totals or a value warning: the
+ * organization tracks stock value and the type carries a price. Display only;
+ * stored values stay and the register lists them.
  */
 export function showsDocumentValue(
   type: string,
@@ -264,9 +226,8 @@ export function showsDocumentValue(
 }
 
 /**
- * Whether a list of documents quotes what this one is worth. Wider than the
- * form's question: a correction and a write-off ask for no price, yet once
- * posted they carry the money they moved.
+ * Whether a document list quotes the value. Wider than the form's question:
+ * a posted correction or write-off carries the money it moved.
  */
 export function listsDocumentValue(
   type: string,
@@ -353,19 +314,17 @@ export type DocumentLineCreate = components["schemas"]["DocumentLineCreate"];
 
 export type DocumentCreate = components["schemas"]["DocumentCreate"];
 
-// An alias, not a copy: the update payload is a partial PATCH whose keys the
-// server reads for presence (backend/AGENTS.md §2b), and the wire already
-// types every field `| null` — a null is how the screen says "clear this".
+// An alias, not a copy: the server reads which keys a PATCH carries
+// (backend/AGENTS.md §2b), and null means "clear this".
 export type DocumentUpdate = components["schemas"]["DocumentUpdate"];
 
 export type DocumentListResponse =
   components["schemas"]["DocumentListResponse"];
 
 /**
- * A document as the documents list carries it: no lines, their count and
- * sums instead (`line_count`, `unit_progress`, `first_lines`), and the lines
- * a module's column reads (`module_lines`). The document's own screen
- * fetches the whole document.
+ * A document as the list carries it: no lines, but `line_count`,
+ * `unit_progress`, `first_lines` and the `module_lines` a module's column
+ * reads.
  */
 export type WarehouseDocumentRow =
   components["schemas"]["DocumentListRowSchema"];
@@ -435,13 +394,8 @@ export interface DocumentApproval {
 }
 
 /**
- * Whether confirming a document would send it to the approval queue.
- *
- * The rule behind it is the backend's own — the profile's listed types and
- * threshold, and, when the profile names neither, an active approval
- * workflow for documents — so the sentence the confirm dialog shows and the
- * thing confirmation then does cannot disagree. The alias is the generated
- * schema, not a copy of it.
+ * Whether confirming would send a document to approval, answered by the
+ * backend's own rule so the confirm dialog cannot disagree with confirmation.
  */
 export type DocumentApprovalRequirement =
   components["schemas"]["DocumentApprovalRequirement"];

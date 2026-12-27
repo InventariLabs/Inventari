@@ -2,18 +2,8 @@ import { api, getEveryPage } from "@/lib/api/client";
 import { writeOnce } from "@/module-sdk";
 import type { components } from "@/types/api-generated";
 
-/**
- * The whole row, taken from the schema rather than written out again.
- *
- * The status word was the first field to come from the contract, after the
- * hand-written union stopped agreeing with the server: a line received in
- * full arrived as "picked", a word this file has never had, and every
- * reader of it fell through to "pending". The rest of the row stayed
- * hand-written and therefore outside the gate, so a field added on the
- * server reached this file only when somebody remembered. Taking the type
- * entire is what makes `make check-api-types` answer for the row — and it
- * retires the separate status alias, which had no readers left of its own.
- */
+/** The whole row from the schema, so `make check-api-types` answers for every
+ * field. */
 export type WmsReceiveLine = components["schemas"]["WmsReceiveLineOut"];
 
 export type WmsReceiveSession = components["schemas"]["WmsReceiveSessionOut"];
@@ -27,13 +17,12 @@ export interface WmsReceiveTracking {
   batch_number?: string;
   /** Null is a stated no-date: posting keeps it empty instead of proposing. */
   expiry_date?: string | null;
-  /** The date is only the product card's suggestion for a new lot, not a
-   *  date the delivery stated: a lot already on record ignores it. */
+  /** Only the product card's suggestion for a new lot: a lot already on record
+   *  ignores it. */
   expiry_suggested?: boolean;
   /** The date turned down when the lot was on record with another one. */
   rejected_expiry_date?: string;
-  /** The lot and date speak for the line's whole count, not only for what the
-   *  count adds. */
+  /** Lot and date cover the line's whole count, not only what is added. */
   whole_count?: boolean;
 }
 
@@ -190,8 +179,7 @@ export const documentsReceivingApi = {
     );
   },
 
-  /** The sheet closed: the session keeps its scans and stops holding the
-   * document. */
+  /** The sheet closed: the session keeps its scans, releases the document. */
   wmsReceivingPause: async (
     documentId: string,
     sessionId: string,

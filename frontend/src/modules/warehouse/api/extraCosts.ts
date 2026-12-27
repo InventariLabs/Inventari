@@ -1,10 +1,5 @@
-/**
- * Freight, duty and insurance on a receipt.
- *
- * Read-write while the receipt is unposted; afterwards the API refuses and
- * says why, because the goods may already have left and there is nothing
- * left to charge.
- */
+/** Freight, duty and insurance on a receipt. Writable until it is posted; the
+ * API then refuses, since the goods may already have left. */
 import { api } from "@/lib/api/client";
 import type { components } from "@/types/api-generated";
 
@@ -57,10 +52,8 @@ export const extraCostsApi = {
     return response.data;
   },
 
-  /**
-   * A cost that reached no product: kept with its reason and reported, and
-   * never part of any stock value.
-   */
+  /** A cost that reached no product: kept with its reason, never part of any
+   * stock value. */
   addVariance: async (
     documentId: string,
     input: CostVarianceInput,
