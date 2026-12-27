@@ -268,13 +268,22 @@ export default function AppShell() {
     const position = (i: ModuleNavItem) => i.mobileOrder ?? i.order ?? 100;
     const sorted = [...allNavItems].sort((a, b) => position(a) - position(b));
     const mobile = sorted.filter((i) => i.showOnMobile !== false);
-    const hasBar = mobile.some((i) => i.mobileBar);
+    const bar = mobile.filter((i) => i.mobileBar);
+    if (!bar.length) return { bar: mobile, more: [], hasBar: false };
+    // Single-module mode adds sections of the core to the module's own tabs.
+    // Beside More the bar has room for four words, so the module's last tab
+    // moves there and the added one, scanning, stays under the thumb.
+    const own = new Set(moduleNav?.items.map((i) => i.path));
+    if (bar.length > 4 && bar.some((i) => !own.has(i.path))) {
+      const last = bar.filter((i) => own.has(i.path)).pop();
+      if (last) bar.splice(bar.indexOf(last), 1);
+    }
     return {
-      bar: hasBar ? mobile.filter((i) => i.mobileBar) : mobile,
-      more: hasBar ? mobile.filter((i) => !i.mobileBar) : [],
-      hasBar,
+      bar,
+      more: mobile.filter((i) => !bar.includes(i)),
+      hasBar: true,
     };
-  }, [allNavItems]);
+  }, [allNavItems, moduleNav]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -301,7 +310,9 @@ export default function AppShell() {
       .filter((mod) => mod.moduleNav?.basePath && mod.launcher)
       .map((mod) => ({
         basePath: mod.moduleNav!.basePath!,
-        displayName: makeTDynamic(t)(mod.launcher!.displayName),
+        displayName: makeTDynamic(t)(
+          mod.launcher!.mobileDisplayName ?? mod.launcher!.displayName,
+        ),
         icon: mod.launcher!.icon,
       }));
   }, [visibleModules, activeModule, t]);

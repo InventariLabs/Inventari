@@ -2,17 +2,18 @@
   "title": "Órdenes de compra",
   "launcher": {
     "title": "Órdenes de compra",
+    "titleShort": "Órdenes de compra",
     "description": "Pedidos a proveedores: pida y registre la recepción de la mercancía"
   },
   "subtitle": "Pedidos a proveedores: haga el pedido y registre la recepción de las entregas",
   "navigation": {
     "purchaseOrders": "Órdenes de compra",
+    "purchaseOrdersShort": "Órdenes",
     "templates": "Plantillas",
     "settings": "Configuración",
     "pricelist": "Precios de proveedores",
-    "reorderRules": "Reglas de reposición",
-    "purchaseOrdersShort": "Órdenes",
     "pricelistShort": "Precios",
+    "reorderRules": "Reglas de reposición",
     "reorderRulesShort": "Reposición"
   },
   "createOrder": "Crear pedido",

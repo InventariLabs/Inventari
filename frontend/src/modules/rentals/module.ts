@@ -21,6 +21,7 @@ moduleRegistry.register({
   name: "rentals",
   launcher: {
     displayName: "rentals:navigation.title",
+    mobileDisplayName: "rentals:navigation.titleShort",
     description: "rentals:description",
     icon: CalendarClock,
     category: "business",
@@ -34,6 +35,8 @@ moduleRegistry.register({
       path: view.to,
       icon: view.icon,
       labelKey: `rentals:${view.key}`,
+      mobileLabelKey:
+        "shortKey" in view ? `rentals:${view.shortKey}` : undefined,
       titleKey: "rentals:title",
       order: (index + 1) * 10,
       mobileBar: index < 4,

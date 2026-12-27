@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Aprovações",
+    "titleShort": "Aprovações",
     "description": "Fluxos de aprovação configuráveis em várias etapas",
     "actionItems": {
       "pendingLabel": "Aprovação pendente",

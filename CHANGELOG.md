@@ -112,6 +112,10 @@ under each release's tag:
   every screen, so a list and a form show more at once; a finger may still press
   a little above and below what is drawn. Form labels are in sentence case, and a
   product's date is a coloured badge only once it is past.
+- The start screen draws each module's icon on a light tint of its colour, on a
+  phone in smaller tiles that show a count as one number, and the labels of the
+  phone's bottom bar are larger, with shorter words where one was cut. A module
+  may name itself shorter for the phone tile with `launcher.mobileDisplayName`.
 - A product opens as a card with its quantity, place, batch, date and actions,
   from the product list, from a place and after a scan. The rows of the product
   list carry no action buttons any more.

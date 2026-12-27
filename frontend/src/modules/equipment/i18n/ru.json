@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Учёт оборудования",
+    "titleShort": "Учёт техники",
     "description": "Учёт активов, подтверждений наличия и технического обслуживания"
   },
   "statusBadge": {
@@ -12,8 +13,11 @@
   "nav": {
     "overview": "Обзор",
     "assets": "Активы",
+    "assetsShort": "Активы",
     "my_assets": "Мои активы",
+    "myAssetsShort": "Мои",
     "locations": "Места хранения",
+    "locationsShort": "Места",
     "categories": "Категории",
     "campaigns": "Подтверждения",
     "settings": "Настройки"

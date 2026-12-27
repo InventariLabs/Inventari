@@ -5,9 +5,7 @@ import type { FrontendModule } from "@/lib/moduleRegistry";
 import { resolveModuleTarget } from "@/lib/moduleRegistry";
 import { makeTDynamic } from "@/lib/i18nHelpers";
 import { cn } from "@/lib/utils";
-
-/** A module that names no colour: a white tile read as switched off beside the coloured ones. */
-const DEFAULT_TILE_COLOR = "bg-primary-600";
+import { ModuleIcon } from "@/module-sdk";
 
 /**
  * Whether a word of the phone label is wider than its tile at the regular
@@ -83,6 +81,9 @@ export function ModuleTile({
   const dest = resolveModuleTarget(module);
   const Icon = cfg.icon;
   const displayName = tDyn(cfg.displayName);
+  const phoneName = cfg.mobileDisplayName
+    ? tDyn(cfg.mobileDisplayName)
+    : displayName;
   const description = cfg.description ? tDyn(cfg.description) : undefined;
   const badgeFailed = statusBadge?.failed === true;
   const hasStatusBadge = statusBadge && statusBadge.count > 0;
@@ -100,8 +101,7 @@ export function ModuleTile({
     : hasStatusBadge
       ? `${displayName}, ${statusBadge.count} ${countLabel}`
       : displayName;
-  const [labelRef, labelTooWide] = useLabelTooWide(displayName);
-  const iconBg = cfg.color ?? DEFAULT_TILE_COLOR;
+  const [labelRef, labelTooWide] = useLabelTooWide(phoneName);
 
   // Shared focus / grab styles
   const baseLinkClasses = cn(
@@ -114,7 +114,9 @@ export function ModuleTile({
     <Link
       to={dest}
       className={baseLinkClasses}
-      title={hasStatusBadge ? badgeLabel : undefined}
+      title={
+        hasStatusBadge || phoneName !== displayName ? badgeLabel : undefined
+      }
       {...handle}
     >
       {/* ── Mobile layout (< md) ── */}
@@ -125,14 +127,9 @@ export function ModuleTile({
         )}
       >
         <div className="relative shrink-0">
-          <div
-            className={cn(
-              "w-14 h-14 rounded-[18px] flex items-center justify-center shadow-sm",
-              iconBg,
-            )}
-          >
-            <Icon size={26} strokeWidth={1.75} className="text-white" />
-          </div>
+          <ModuleIcon size="tilePhone" color={cfg.color}>
+            <Icon strokeWidth={1.75} />
+          </ModuleIcon>
           {hasStatusBadge && (
             <span
               className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-amber-950 text-[10px] font-medium flex items-center justify-center leading-none"
@@ -153,7 +150,7 @@ export function ModuleTile({
             labelTooWide ? "text-[10px]" : "text-xs",
           )}
         >
-          {displayName}
+          {phoneName}
         </span>
         {badgeFailed && (
           <span className="text-[10px] text-on-muted leading-tight text-center">
@@ -161,7 +158,8 @@ export function ModuleTile({
           </span>
         )}
         {hasStatusBadge && (
-          <span className="text-[10px] font-medium text-on-warning leading-tight text-center">
+          // The badge on the icon shows the number; its words are for the ear.
+          <span className="sr-only">
             {statusBadge.count > 99 ? "99+" : statusBadge.count} {countLabel}
           </span>
         )}
@@ -178,14 +176,9 @@ export function ModuleTile({
       >
         {/* Top: icon + name + description */}
         <div className="flex flex-col items-center gap-1.5 w-full">
-          <div
-            className={cn(
-              "w-14 h-14 rounded-2xl flex items-center justify-center shrink-0",
-              iconBg,
-            )}
-          >
-            <Icon size={28} strokeWidth={1.75} className="text-white" />
-          </div>
+          <ModuleIcon size="tile" color={cfg.color}>
+            <Icon strokeWidth={1.75} />
+          </ModuleIcon>
           <span className="text-sm font-semibold text-on leading-tight mt-1 line-clamp-2">
             {displayName}
           </span>

@@ -791,6 +791,15 @@
                 ]
               }
             },
+            "mobileDisplayName": {
+              "optional": true,
+              "type": {
+                "union": [
+                  "string",
+                  "undefined"
+                ]
+              }
+            },
             "order": {
               "optional": true,
               "type": {

@@ -240,6 +240,7 @@ export { Checkbox } from "@/components/ui/Checkbox";
 export { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 export { HelpField } from "@/components/ui/HelpField";
 export { Input } from "@/components/ui/Input";
+export { ModuleIcon } from "@/components/ui/ModuleIcon";
 // The one look a field label has, for a control that places its own label.
 export {
   FIELD_LABEL_CLASS,

@@ -1,6 +1,7 @@
 {
   "launcher": {
     "title": "Genehmigungen",
+    "titleShort": "Freigaben",
     "description": "Konfigurierbare mehrstufige Genehmigungsworkflows",
     "actionItems": {
       "pendingLabel": "Ausstehende Genehmigung",

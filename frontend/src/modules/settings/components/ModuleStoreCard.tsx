@@ -9,7 +9,7 @@ import Button, { buttonVariants } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DynamicIcon } from "@/components/ui/DynamicIcon";
 import { moduleRegistry, resolveModuleTarget } from "@/lib/moduleRegistry";
-import { PhoneListRow } from "@/module-sdk";
+import { ModuleIcon, PhoneListRow } from "@/module-sdk";
 import { cn } from "@/lib/utils";
 import type { ModuleInfo } from "@/types";
 
@@ -325,34 +325,26 @@ function CapabilitiesLine({ capabilities }: { capabilities?: string[] }) {
 }
 
 /** The module's picture on its own colour. */
-function ModuleIcon({
+function StoreIcon({
   module,
+  size,
   className,
 }: {
   module: ModuleInfo;
+  size: "card" | "row";
   className?: string;
 }) {
-  const color =
-    moduleRegistry.getModule(module.name)?.launcher?.color ?? "bg-primary-500";
   return (
-    <div
-      className={cn(
-        "w-11 h-11 rounded-xl flex items-center justify-center shrink-0",
-        color,
-        className,
-      )}
-      aria-hidden="true"
+    <ModuleIcon
+      size={size}
+      color={moduleRegistry.getModule(module.name)?.launcher?.color}
+      className={className}
     >
       {/* From the manifest, so a module without a launcher tile still
               draws something. An unknown name resolves to a package, never to
               an empty square. */}
-      <DynamicIcon
-        name={module.icon || "box"}
-        size={22}
-        className="text-white"
-        strokeWidth={2}
-      />
-    </div>
+      <DynamicIcon name={module.icon || "box"} />
+    </ModuleIcon>
   );
 }
 
@@ -528,7 +520,7 @@ export default function ModuleStoreCard(props: ModuleStoreCardProps) {
       )}
     >
       <div className="flex flex-1 items-start gap-3">
-        <ModuleIcon module={module} />
+        <StoreIcon module={module} size="card" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap">
             {/* h2, not h3: the shell header carries the page's h1, so the module
@@ -579,7 +571,7 @@ export function ModulePhoneRow({
   return (
     <PhoneListRow
       id={moduleCardId(module.name)}
-      leading={<ModuleIcon module={module} className="h-9 w-9 self-center" />}
+      leading={<StoreIcon module={module} size="row" className="self-center" />}
       title={label.name}
       onOpen={onOpen}
       expanded={expanded}

@@ -67,6 +67,22 @@ and must name each key from this catalog, not from a vocabulary of its own.
 | `vision` | Photo Recognition | Rozpoznawanie ze zdjęć | Fotoerkennung | Reconnaissance photo | Reconocimiento fotográfico | Reconhecimento por foto | Reads a product's name, brand and expiry date off a photo of its label. Switched off, adding a product loses its photo tab and nutrition tables have to be typed in. |
 | `webhooks` | Webhooks | Webhooki | Webhooks | Webhooks | Webhooks | Webhooks | Outbound HTTP notifications about events in your organization. |
 
+### Short names on a phone tile
+
+A tile of the start screen is about 81px wide on a 360px phone. A name with a word that does
+not fit there has a short one in the module's `titleShort` (`launcher.mobileDisplayName` in the
+manifest). It is used on the phone tile and in the module list under **More**, nowhere else; the
+name of the table above stays the module's name. A language that is not listed repeats the full
+name.
+
+| Technical name | Short names |
+|---|---|
+| `approvals` | pl Akceptacje, de Freigaben, fr Validations, es Aprobación |
+| `equipment` | de Geräte, pt Patrimônio |
+| `purchase_orders` | de Bestellungen |
+| `rentals` | pl Wynajem |
+| `shopping_lists` | de Einkauf |
+
 ### What these names are NOT
 
 - `warehouse` is shown as "Warehouse" (pl "Magazyn", de "Lager", fr "Entrepôt", es
@@ -88,7 +104,8 @@ and must name each key from this catalog, not from a vocabulary of its own.
 - `vision` is **not** "OCR Scanning" — the module recognizes products in photos with a
   multimodal model; "OCR" describes a document scanner and sells the module below its
   value. If OCR is mentioned at all, it is one capability in the description.
-- `approvals` in Polish is **Zatwierdzenia**, not "Akceptacje".
+- `approvals` in Polish is **Zatwierdzenia**, not "Akceptacje", which is only its short name on a
+  phone tile.
 - `equipment` in Polish is **Śledzenie sprzętu**, not bare "Sprzęt".
 - `stock_takes` in Polish is **Inwentaryzacja**, without the technical-name parenthetical —
   an English identifier in the Polish UI is a leak, not a hint.

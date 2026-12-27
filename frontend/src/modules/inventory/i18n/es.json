@@ -18,6 +18,7 @@
     "labels": "Etiquetas",
     "categories": "Categorías",
     "scan": "Escanear",
+    "scanShort": "Escanear",
     "moves": "Movimientos",
     "stock": "Stock"
   },

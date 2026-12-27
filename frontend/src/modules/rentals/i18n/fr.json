@@ -2,12 +2,15 @@
   "title": "Locations de matériel",
   "description": "Réservez du matériel pour une période, remettez-le et récupérez-le.",
   "navigation": {
-    "title": "Locations de matériel"
+    "title": "Locations de matériel",
+    "titleShort": "Locations de matériel"
   },
   "tabs": {
     "today": "Aujourd’hui",
+    "todayShort": "Ce jour",
     "calendar": "Calendrier",
     "bookings": "Réservations",
+    "bookingsShort": "Résas",
     "blocks": "Blocages de service",
     "kits": "Kits",
     "settings": "Paramètres"

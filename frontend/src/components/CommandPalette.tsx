@@ -30,6 +30,7 @@ import { makeTDynamic } from "@/lib/i18nHelpers";
 import { useCommandPaletteSearch } from "@/lib/useCommandPaletteSearch";
 import { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { ModuleIcon } from "@/components/ui/ModuleIcon";
 
 interface CommandPaletteProps {
   open: boolean;
@@ -495,11 +496,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                             onSelect={() => handleSelect(dest)}
                             className="flex items-center gap-3 px-3 py-2 max-md:min-h-control-lg md:touch:min-h-touch rounded-xl text-sm text-on cursor-pointer aria-selected:bg-primary-50 aria-selected:text-primary-700 data-[selected=true]:bg-primary-50 data-[selected=true]:text-primary-700 transition-colors"
                           >
-                            <div
-                              className={`w-7 h-7 rounded-lg flex items-center justify-center ${cfg.color ?? "bg-surface-raised"}`}
-                            >
-                              <Icon size={15} className="text-white" />
-                            </div>
+                            <ModuleIcon size="result" color={cfg.color}>
+                              <Icon />
+                            </ModuleIcon>
                             <span className="flex-1">
                               {tDyn(cfg.displayName)}
                             </span>

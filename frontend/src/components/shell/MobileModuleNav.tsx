@@ -69,12 +69,12 @@ export function MobileModuleNav({
                     to={item.path}
                     onClick={() => setMoreOpen(false)}
                     className={cn(
-                      "flex flex-col items-center justify-center py-2.5 rounded-xl transition-colors",
+                      "flex flex-col items-center py-2.5 rounded-xl transition-colors",
                       active
                         ? // The tint carries "active"; the label stays on the
                           // neutral token — `text-primary-600` on the card
                           // measured 3.77:1 light / 3.95:1 dark at the bar's
-                          // 10px, and no primary pair survives the profile
+                          // small size, and no primary pair survives the profile
                           // ramp repaints centrally (UI_GUIDELINES §1.1).
                           "bg-primary-50 font-semibold text-on"
                         : "text-on-secondary hover:text-on hover:bg-surface-raised/50",
@@ -82,8 +82,8 @@ export function MobileModuleNav({
                     aria-current={active ? "page" : undefined}
                   >
                     <Icon size={20} />
-                    <span className="text-[10px] mt-1 leading-tight flex items-center gap-1 max-w-full">
-                      <span className="truncate max-w-full min-w-0">
+                    <span className="text-xs mt-1 leading-tight flex items-center gap-1 max-w-full">
+                      <span className="line-clamp-2 min-w-0 text-center">
                         {tDyn(labelKey)}
                       </span>
                       {Badge && (
@@ -110,10 +110,10 @@ export function MobileModuleNav({
                       key={mod.basePath}
                       to={mod.basePath}
                       onClick={() => setMoreOpen(false)}
-                      className="flex flex-col items-center justify-center py-2.5 rounded-xl text-on-secondary hover:text-on hover:bg-surface-raised/50 transition-colors"
+                      className="flex flex-col items-center py-2.5 rounded-xl text-on-secondary hover:text-on hover:bg-surface-raised/50 transition-colors"
                     >
                       <Icon size={20} />
-                      <span className="text-[10px] mt-1 leading-tight truncate max-w-full">
+                      <span className="text-xs mt-1 leading-tight line-clamp-2 max-w-full text-center">
                         {mod.displayName}
                       </span>
                     </Link>
@@ -124,7 +124,7 @@ export function MobileModuleNav({
           )}
         </div>
       )}
-      <div className="flex h-[var(--mobile-nav-height)] items-center justify-around px-1">
+      <div className="flex h-[var(--mobile-nav-height)] items-center justify-around">
         {bar.map((item: ModuleNavItem) => {
           const active = isActive(item.path);
           const Icon = item.icon;
@@ -148,7 +148,7 @@ export function MobileModuleNav({
               aria-current={active ? "page" : undefined}
             >
               <Icon size={20} />
-              <span className="text-[10px] mt-0.5 leading-tight flex items-center gap-1 max-w-full">
+              <span className="text-xs mt-0.5 leading-tight flex items-center gap-1 max-w-full">
                 {/* the label truncates, the badge never clips — the
                     old `truncate max-w-[60px]` on the wrapper pushed the
                     counter outside the item and rendered a green sliver. */}
@@ -171,7 +171,7 @@ export function MobileModuleNav({
             variant="ghost"
             size="contentSm"
             className={cn(
-              "flex-col w-full py-2 rounded-xl gap-0.5 hover:bg-transparent active:bg-transparent",
+              "min-w-0 flex-col w-full px-0 py-2 rounded-xl gap-0.5 hover:bg-transparent active:bg-transparent",
               // Same neutral-token rule as the bar's tabs above.
               moreOpen
                 ? "font-semibold text-on"
@@ -181,7 +181,7 @@ export function MobileModuleNav({
             aria-expanded={moreOpen}
           >
             <MoreHorizontal size={20} />
-            <span className="text-[10px] mt-0.5 leading-tight">
+            <span className="text-xs mt-0.5 leading-tight">
               {t("navigation.more", { defaultValue: "More" })}
             </span>
           </Button>
