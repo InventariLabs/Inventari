@@ -175,10 +175,10 @@ describe("status filter chips", () => {
     });
 
     // Measured at 390 px before the fix: 26 px tall, below the 44 px the
-    // rest of the app uses below `md:` (Button `h-11 md:h-10`).
+    // rest of the app uses below `md:` (Button `h-control-sm`).
     for (const key of ["all", "AVAILABLE", "DEPLOYED", "MAINTENANCE"]) {
       const chip = screen.getByTestId(`filter-${key}`);
-      expect(chip.className).toContain("h-11");
+      expect(chip.className).toContain("h-control-sm");
       expect(chip.className).toContain("md:h-7");
     }
   });

@@ -334,6 +334,7 @@
     "approval_request",
     "category",
     "cycle_count_schedule",
+    "data_export",
     "document",
     "document_template",
     "equipment_asset",

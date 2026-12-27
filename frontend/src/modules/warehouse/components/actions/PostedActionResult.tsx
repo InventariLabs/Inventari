@@ -240,7 +240,7 @@ export function PostedActionResult({
           />
         )}
         <div className="min-w-0 space-y-1">
-          <h2 className="text-lg font-semibold text-on">
+          <h2 className="text-sm md:text-lg font-semibold text-on">
             {headline(t, action, pending, count, undone)}
           </h2>
           <p className="text-sm text-on-secondary">

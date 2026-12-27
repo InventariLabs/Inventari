@@ -336,7 +336,7 @@ describe("RecipeForm — field order", () => {
     fireEvent.change(servings, { target: { value: "8" } });
 
     const button = screen.getByRole("button", { name: /scale ingredients/i });
-    expect(button).toHaveClass("h-11");
+    expect(button).toHaveClass("h-control");
     expect(button).not.toHaveClass("h-auto");
     const row = button.parentElement?.parentElement;
     expect(row).toHaveClass("grid-cols-1", "sm:grid-cols-2");

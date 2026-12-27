@@ -294,6 +294,10 @@ const AGREES_WITH_OWN_NOUN = new Map([
     "'Wbudowana' is the rola",
   ],
   [
+    "i18n/locales/pl/categories.json archived",
+    "'Zarchiwizowana' is the kategoria",
+  ],
+  [
     "i18n/locales/pl/labels.json filters.statusPrinted",
     "'Wydrukowana' is the etykieta",
   ],

@@ -136,7 +136,7 @@ function isOpen(item: AuditResponseRecord["items"][number]): boolean {
 function Instructions({ items }: { items: AuditResponseRecord["items"] }) {
   const { t } = useTranslation("equipment");
   return (
-    <p className="text-sm text-on-secondary mb-6">
+    <p className="text-sm text-on-secondary mb-4 md:mb-6">
       {items.some((item) => item.status === "DISPUTED")
         ? t("attestation.public.reportedStillOpen")
         : t("attestation.public.instructions", {
@@ -156,7 +156,7 @@ function PageTitle({
 }) {
   const { t } = useTranslation("equipment");
   return (
-    <div className="text-center mb-6">
+    <div className="text-center mb-4 md:mb-6">
       {/* eslint-disable-next-line no-restricted-syntax -- standalone public page outside ModuleShell: <h1> is the document title of the attestation link, not a shell page heading */}
       <h1 className="text-2xl font-semibold text-on">
         {t("attestation.public.pageTitle")}
@@ -393,7 +393,7 @@ export default function AttestationPublicPage() {
               )}
             </div>
 
-            <div className="bg-surface-raised rounded-lg p-4 mb-6 space-y-1">
+            <div className="bg-surface-raised rounded-lg p-4 mb-4 md:mb-6 space-y-1">
               <p className="text-sm text-on-muted">
                 {t("attestation.public.assignedTo")}
               </p>
@@ -446,7 +446,7 @@ export default function AttestationPublicPage() {
         )}
 
         {/* Footer */}
-        <p className="text-xs text-on-muted text-center mt-6">
+        <p className="text-xs text-on-muted text-center mt-4 md:mt-6">
           {t("attestation.public.footer")}
         </p>
       </Card>

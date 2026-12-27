@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { Timer } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import type { ItemFormData } from "@/modules/inventory/hooks/useItemForm";
+import { PHONE_FORM_SECTION_TITLE } from "@/components/ui/fieldLabel";
+import { cn } from "@/lib/utils";
 
 /** The card's three numbers, in the order the goods live them. */
 const FIELDS = [
@@ -66,7 +68,12 @@ export function ShelfLifeSection({
     <div className="space-y-3">
       <div className="flex items-center gap-2 border-b pb-2">
         <Timer size={14} className="text-on-muted" />
-        <h3 className="text-[10px] font-medium uppercase tracking-wider text-on-secondary">
+        <h3
+          className={cn(
+            "text-[10px] font-medium uppercase tracking-wider text-on-secondary",
+            PHONE_FORM_SECTION_TITLE,
+          )}
+        >
           {t("shelfLife.title")}
         </h3>
       </div>

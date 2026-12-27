@@ -128,7 +128,7 @@ export function IncomingOrder({ order }: { order: Order }) {
   );
   const nextStep = (
     <>
-      <h2 className="m-0 mb-1 text-base font-semibold">
+      <h2 className="m-0 mb-1 text-sm md:text-base font-semibold">
         {t("incoming.nextTitle")}
       </h2>
       <p className="m-0 text-sm text-on-secondary">
@@ -314,7 +314,7 @@ function Details({
   }
   return (
     <Card className="p-4">
-      <h2 className="m-0 mb-2 text-base font-semibold">
+      <h2 className="m-0 mb-2 text-sm md:text-base font-semibold">
         {t("incoming.details")}
       </h2>
       <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
@@ -436,7 +436,7 @@ function Lines({
   return (
     <Card className="p-0">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-        <h2 className="m-0 text-base font-semibold">
+        <h2 className="m-0 text-sm md:text-base font-semibold">
           {t("incoming.lines", { count: order.lines.length })}
         </h2>
         {canWrite ? (

@@ -72,7 +72,7 @@ export function OccupancyRows({ nodes, found }: OccupancyRowsProps) {
               state={state}
               className={cn(
                 buttonVariants({ variant: "ghost", size: "row" }),
-                "min-h-14 justify-between px-4",
+                "min-h-record-row justify-between px-4",
               )}
             >
               {found ? (

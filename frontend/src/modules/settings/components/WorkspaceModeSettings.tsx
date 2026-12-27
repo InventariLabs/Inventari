@@ -138,7 +138,7 @@ export function WorkspaceModeSettings() {
   if (profilesFailed) {
     return (
       <Card className="p-6">
-        <h2 className="text-base font-semibold text-on">
+        <h2 className="text-sm md:text-base font-semibold text-on">
           {t("common:settings.myModules.setTitle")}
         </h2>
         <div className="mt-3">
@@ -165,7 +165,7 @@ export function WorkspaceModeSettings() {
       <Card className="p-6">
         {/* Two cards share the page now, so this one names itself. The page's
             subtitle is the shell header's, 40px above. */}
-        <h2 className="text-base font-semibold text-on">
+        <h2 className="text-sm md:text-base font-semibold text-on">
           {t("common:settings.myModules.setTitle")}
         </h2>
         <p className="mt-1 text-sm text-on-muted">

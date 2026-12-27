@@ -91,7 +91,7 @@ export function NumberingPanel({ d }: { d: ProfileDraftState }) {
   const { t } = useTranslation("warehouse");
   return (
     <>
-      <section className="space-y-6">
+      <section className="space-y-4 md:space-y-6">
         <div>
           <h2 className={titleClasses}>{t("profile.valueTracking")}</h2>
           <p className={descriptionClasses}>{t("profile.valueTrackingHint")}</p>
@@ -166,7 +166,7 @@ export function NumberingPanel({ d }: { d: ProfileDraftState }) {
 export function ApprovalsPanel({ d }: { d: ProfileDraftState }) {
   const { t } = useTranslation("warehouse");
   return (
-    <section className="space-y-6">
+    <section className="space-y-4 md:space-y-6">
       <div>
         <h2 className={titleClasses}>{t("profile.approvalWorkflow")}</h2>
         <p className={descriptionClasses}>

@@ -12,7 +12,13 @@ import { EmojiPicker } from "@/components/ui/EmojiPicker";
 import { ColorSwatchPicker } from "@/components/ui/ColorSwatchPicker";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { Sheet } from "@/components/ui/Sheet";
-import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
+import {
+  ActionMenu,
+  DiscardDraftDialog,
+  useDiscardGuard,
+  type ActionMenuAction,
+} from "@/module-sdk";
+import { categoryLabel } from "@/lib/i18nHelpers";
 import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { categoryGroupLabel } from "@/modules/inventory/utils/categoryGroups";
 import { RemovalStrategyChoice } from "./RemovalStrategyChoice";
@@ -22,6 +28,11 @@ import {
   useCreateCategory,
   useUpdateCategory,
 } from "@/modules/shared/hooks/useCategories";
+import {
+  FIELD_LABEL_CLASS,
+  PHONE_FORM_SECTION_TITLE,
+} from "@/components/ui/fieldLabel";
+import { cn } from "@/lib/utils";
 
 interface CategoryFormModalProps {
   isOpen: boolean;
@@ -40,6 +51,11 @@ interface CategoryFormModalProps {
    * thing keeping "Narzędzia", "narzedzia" and "Tools" out of one database.
    */
   groupSuggestions?: string[];
+  /**
+   * What else can be done with the category, as a menu in the form's header:
+   * on a phone the list's row only opens the form.
+   */
+  recordActions?: ActionMenuAction[];
 }
 
 /**
@@ -129,6 +145,7 @@ function CategoryForm({
   onClose,
   contextTag,
   groupSuggestions = [],
+  recordActions = [],
 }: Omit<CategoryFormModalProps, "isOpen">) {
   const { t } = useTranslation(["categories", "common"]);
   const titleId = useId();
@@ -208,17 +225,32 @@ function CategoryForm({
         <h2 className="font-semibold text-on" id={titleId}>
           {editingCategory ? t("modal.titleEdit") : t("modal.titleAdd")}
         </h2>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={discard.requestClose}
-          aria-label={t("common:actions.close")}
-        >
-          <X size={18} />
-        </Button>
+        <div className="flex items-center">
+          {editingCategory && recordActions.length > 0 && (
+            <ActionMenu
+              label={t("common:a11y.actionsNamed", {
+                name: categoryLabel(
+                  t,
+                  editingCategory.code,
+                  editingCategory.name,
+                ),
+              })}
+              actions={recordActions}
+              layer="modal"
+            />
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={discard.requestClose}
+            aria-label={t("common:actions.close")}
+          >
+            <X size={18} />
+          </Button>
+        </div>
       </div>
 
-      <div className="overflow-y-auto p-5 space-y-5 flex-1">
+      <div className="overflow-y-auto p-5 space-y-3.5 md:space-y-5 flex-1">
         {/* The label carries no star of its own: `Input` renders one and
             hides it from the accessibility tree, and the preview below reads
             this same string — which is how "Category Name *" ended up drawn
@@ -296,7 +328,7 @@ function CategoryForm({
             </div>
           </div>
           <div className="space-y-1.5">
-            <p className="block text-xs font-medium uppercase tracking-wide text-on-secondary">
+            <p className={FIELD_LABEL_CLASS}>
               {t("modal.symbolLabel", { defaultValue: "Symbol" })}
             </p>
             <EmojiPicker
@@ -306,7 +338,7 @@ function CategoryForm({
             />
           </div>
           <div className="space-y-1.5">
-            <p className="block text-xs font-medium uppercase tracking-wide text-on-secondary">
+            <p className={FIELD_LABEL_CLASS}>
               {t("modal.colorLabel", { defaultValue: "Color" })}
             </p>
             <ColorSwatchPicker
@@ -332,7 +364,12 @@ function CategoryForm({
         <div className="border-t pt-5">
           {!contextTag && (
             <div className="mb-4 flex flex-wrap items-center gap-2">
-              <h3 className="text-xs font-medium uppercase tracking-wide text-on-secondary">
+              <h3
+                className={cn(
+                  "text-xs font-medium uppercase tracking-wide text-on-secondary",
+                  PHONE_FORM_SECTION_TITLE,
+                )}
+              >
                 {t("modal.fieldsTitle", {
                   defaultValue: "Fields for products in this category",
                 })}
@@ -375,7 +412,7 @@ function CategoryForm({
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-2 border-t bg-surface p-5">
+      <div className="bar-controls flex items-center justify-end gap-2 border-t bg-surface p-5">
         <Button variant="outline" onClick={discard.requestClose}>
           {t("actions.cancel", { ns: "common" })}
         </Button>

@@ -42,6 +42,8 @@ interface LabelPreviewModalProps {
   printSettings: PrintSettings;
   setPrintSettings: React.Dispatch<React.SetStateAction<PrintSettings>>;
   onDownload: () => void;
+  /** What can be done with the label itself, before the close button. */
+  recordMenu?: React.ReactNode;
 }
 
 export function LabelPreviewModal({
@@ -51,6 +53,7 @@ export function LabelPreviewModal({
   printSettings,
   setPrintSettings,
   onDownload,
+  recordMenu,
 }: LabelPreviewModalProps) {
   const { t } = useTranslation(["labels", "common"]);
   const rememberLabelSize = useSettingsStore((s) => s.rememberLabelSize);
@@ -109,22 +112,25 @@ export function LabelPreviewModal({
           {/* Named for what the window does. It was called "Print
               preview" while its only exit was a PNG download — nothing here
               reaches a printer. */}
-          <h2 className="text-xl font-semibold text-on">
+          <h2 className="text-base md:text-xl font-semibold text-on">
             {t("previewModal.title", { count: totalCount })}
           </h2>
           <p className="text-sm text-on-secondary">
             {t("previewModal.subtitle")}
           </p>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onClose}
-          aria-label={t("common:actions.close")}
-          className="p-2 hover:bg-surface-raised rounded-full text-on-muted"
-        >
-          <X size={24} />
-        </Button>
+        <div className="flex shrink-0 items-center">
+          {recordMenu}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            aria-label={t("common:actions.close")}
+            className="p-2 hover:bg-surface-raised rounded-full text-on-muted"
+          >
+            <X size={24} />
+          </Button>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto flex flex-col md:flex-row md:overflow-hidden">

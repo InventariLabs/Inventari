@@ -15,6 +15,8 @@ import { PhotoTile } from "./PhotoTile";
 import HomeProductForm from "./HomeProductForm";
 import type { StoredShelfLife } from "./ShelfLifeSection";
 import { OtherBarcodes } from "./OtherBarcodes";
+import { PHONE_FORM_SECTION_TITLE } from "@/components/ui/fieldLabel";
+import { cn } from "@/lib/utils";
 
 export interface CategoriesFailure {
   error: unknown;
@@ -175,9 +177,9 @@ function FullProductForm({
   return (
     <div className="space-y-7">
       {/* Top Section - Image, Name & Storage (2 columns on desktop) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 md:gap-5">
         {/* Left Column - Image & Name */}
-        <div className="space-y-5">
+        <div className="space-y-3.5 md:space-y-5">
           <div className="flex flex-col sm:flex-row gap-4 sm:items-start">
             {setImagePreview && (
               <PhotoTile
@@ -258,7 +260,7 @@ function FullProductForm({
           {/* Below the control, not above it: a row of its own above the
               label started this column ~24px lower than the name field
               beside it, and the two never lined up. */}
-          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 mt-1.5">
+          <div className="mt-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 md:mt-1.5">
             {/* The note above an empty picker carries its own create button. */}
             {onAddStorage && !storageGate && (
               <Button
@@ -291,7 +293,12 @@ function FullProductForm({
           screen beside the name and the place without scrolling. */}
       {hasVisibleInventory && (
         <div className="space-y-4">
-          <h3 className="text-[10px] font-medium uppercase tracking-wider text-on-secondary">
+          <h3
+            className={cn(
+              "text-[10px] font-medium uppercase tracking-wider text-on-secondary",
+              PHONE_FORM_SECTION_TITLE,
+            )}
+          >
             {t("locationSection", { defaultValue: "Location & stock" })}
           </h3>
           <UnifiedFieldRenderer
@@ -309,7 +316,12 @@ function FullProductForm({
       {/* SECTION 2: IDENTITY */}
       {hasVisibleIdentity && (
         <div className="space-y-4">
-          <h3 className="text-[10px] font-medium uppercase tracking-wider text-on-secondary">
+          <h3
+            className={cn(
+              "text-[10px] font-medium uppercase tracking-wider text-on-secondary",
+              PHONE_FORM_SECTION_TITLE,
+            )}
+          >
             {t("identificationSection", {
               defaultValue: "Product Identification",
             })}
@@ -336,7 +348,12 @@ function FullProductForm({
       {/* SECTION 3: DATES & PRICES */}
       {hasVisibleDates && (
         <div className="space-y-4">
-          <h3 className="text-[10px] font-medium uppercase tracking-wider text-on-secondary">
+          <h3
+            className={cn(
+              "text-[10px] font-medium uppercase tracking-wider text-on-secondary",
+              PHONE_FORM_SECTION_TITLE,
+            )}
+          >
             {t("quantityAndDates", { defaultValue: "Dates & details" })}
           </h3>
           <UnifiedFieldRenderer
@@ -352,7 +369,12 @@ function FullProductForm({
       {/* SECTION 4: CUSTOM / DYNAMIC FIELDS */}
       {hasVisibleCustom && (
         <div className="space-y-4">
-          <h3 className="text-[10px] font-medium uppercase tracking-wider text-on-secondary">
+          <h3
+            className={cn(
+              "text-[10px] font-medium uppercase tracking-wider text-on-secondary",
+              PHONE_FORM_SECTION_TITLE,
+            )}
+          >
             {t("common:additionalInfo")}
           </h3>
           <UnifiedFieldRenderer
@@ -369,7 +391,12 @@ function FullProductForm({
       {/* SECTION 5: TRACEABILITY (SN / LOT) */}
       {hasVisibleTraceability && (
         <div className="space-y-4">
-          <h3 className="text-[10px] font-medium uppercase tracking-wider text-on-secondary">
+          <h3
+            className={cn(
+              "text-[10px] font-medium uppercase tracking-wider text-on-secondary",
+              PHONE_FORM_SECTION_TITLE,
+            )}
+          >
             {t("sections.traceability", { defaultValue: "Traceability" })}
           </h3>
           <UnifiedFieldRenderer

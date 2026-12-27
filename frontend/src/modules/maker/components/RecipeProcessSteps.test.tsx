@@ -64,18 +64,18 @@ describe("RecipeProcessSteps in-place editing", () => {
     renderSteps();
 
     const minutes = screen.getByTestId("maker-steps-minutes-0");
-    expect(minutes).toHaveClass("h-11", "md:h-10");
+    expect(minutes).toHaveClass("h-control", "md:h-10");
     expect(minutes).not.toHaveClass("h-8");
 
     const deleteButton = screen.getAllByRole("button", {
       name: "Delete",
     })[0];
     expect(deleteButton.parentElement).toHaveClass("items-end");
-    expect(deleteButton).toHaveClass("h-11", "md:h-10");
+    expect(deleteButton).toHaveClass("h-touch", "md:h-10");
     expect(deleteButton).not.toHaveClass("md:h-8");
 
     const addButton = screen.getByRole("button", { name: "Add step" });
-    expect(addButton).toHaveClass("h-11", "md:h-10");
+    expect(addButton).toHaveClass("h-control", "md:h-10");
     expect(addButton).not.toHaveClass("md:h-8");
   });
 

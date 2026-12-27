@@ -2,11 +2,10 @@ import hashlib
 from typing import Any, cast
 from uuid import UUID
 
-from fastapi import APIRouter, Cookie, Depends, Request, status
+from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import API_KEY_HEADER
 from app.core.contributions import OwnedFileMeta, contribution_registry
 from app.core.deps import get_async_db
 from app.core.exceptions import ForbiddenException, catalogue_status_refusal
@@ -16,10 +15,7 @@ from app.core.logging import get_logger
 from app.core.uploads.resolvers import CORE_RESOLVERS
 from app.core.utils import content_disposition
 from app.i18n.service import get_current_lang, get_error_message
-from app.services.identity_service import (
-    get_current_user,
-    user_from_refresh_cookie,
-)
+from app.services.identity_service import get_media_user
 
 logger = get_logger(__name__)
 
@@ -58,47 +54,20 @@ async def _resolve(
 
 
 async def get_media_organization_id(
-    request: Request,
-    refresh_token: str | None = Cookie(None),
-    db: AsyncSession = Depends(get_async_db, scope='function'),
+    user: Any = Depends(get_media_user),
 ) -> UUID:
-    """Auth for media serving: Bearer header first, refresh cookie fallback.
+    """The organization of :func:`get_media_user`, for serving media.
 
-    Authenticates like ``get_current_user`` for calls that carry a header, and also
-    accepts the HttpOnly ``refresh_token`` cookie for browser-native requests (``<img
-    src>``, attachment download) that cannot set one.
-
-    Answers only the user's organization id, because ownership is the only question this
-    route asks: neither the organization record nor the permissions are loaded for every
-    picture on a page. A user with no organization is refused with 403.
+    Ownership is the only question that route asks, so neither the organization
+    record nor the permissions are loaded for every picture on a page. A user
+    with no organization is refused with 403, as ``require_org`` refuses one.
     """
-    # 1. Bearer or API-key header — resolve through the standard dependency.
-    api_key = request.headers.get(API_KEY_HEADER)
-    auth_header = request.headers.get('Authorization') or ''
-    token = (
-        auth_header.split(' ', 1)[1]
-        if auth_header.lower().startswith('bearer ')
-        else None
-    )
-    if api_key or token:
-        user = await get_current_user(
-            request=request, token=token, api_key=api_key, db=db
-        )
-    else:
-        # 2. Refresh-token cookie fallback.
-        cookie_user = await user_from_refresh_cookie(db, refresh_token)
-        if cookie_user is None:
-            raise catalogue_status_refusal(
-                'not_authenticated',
-                status.HTTP_401_UNAUTHORIZED,
-                headers={'WWW-Authenticate': 'Bearer'},
-            )
-        user = cookie_user
-    if not user.organization_id:
+    organization_id: UUID | None = user.organization_id
+    if not organization_id:
         raise ForbiddenException(
             get_error_message('organization_required', get_current_lang())
         )
-    return user.organization_id
+    return organization_id
 
 
 #: A digest-named file never holds other bytes, so the browser keeps it a year without
@@ -124,7 +93,7 @@ async def serve_upload(
     request: Request,
     org_id: UUID = Depends(get_media_organization_id),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> Response:
     """Serve an uploaded file with organization ownership verification.
 
     Ownership is resolved by the upload path resolvers (core + module contributions),

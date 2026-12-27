@@ -111,7 +111,7 @@ export default function LabelScanPage() {
             {t("labels:scanNotFound")}
           </h2>
           <p className="text-on-secondary mb-2 font-mono text-sm">{code}</p>
-          <p className="text-on-muted text-sm mb-6">
+          <p className="text-on-muted text-sm mb-4 md:mb-6">
             {canWrite
               ? t("labels:scanNotFoundDesc")
               : t("labels:scanNotFoundReadOnlyDesc")}
@@ -185,7 +185,7 @@ export default function LabelScanPage() {
           <p className="text-on-secondary mb-1 font-medium">{data.item.name}</p>
         )}
         {data.message_key && (
-          <p className="text-on-muted text-sm mb-6">
+          <p className="text-on-muted text-sm mb-4 md:mb-6">
             {tDynamic(
               data.message_key,
               (data.message_params ?? {}) as Record<string, unknown>,
@@ -193,7 +193,7 @@ export default function LabelScanPage() {
           </p>
         )}
 
-        <div className="flex flex-col gap-3 mt-6">
+        <div className="flex flex-col gap-3 mt-4 md:mt-6">
           {/* "View / Actions" on an assigned label reads the item's quick
               actions; only the unassigned case is a write. */}
           {(isAssigned || canWrite) && (

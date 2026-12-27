@@ -112,7 +112,7 @@ export function OtherBarcodes({
           {codes.map((code) => (
             <li
               key={code}
-              className="flex min-h-11 items-center justify-between gap-2 px-3"
+              className="flex min-h-touch items-center justify-between gap-2 px-3"
             >
               <span className="min-w-0 break-all font-mono text-sm text-on">
                 {code}

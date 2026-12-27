@@ -139,7 +139,7 @@ export function DemoSandboxNotice() {
         variant="outline"
         size="contentSm"
         onClick={() => setContact(true)}
-        className="min-h-11 whitespace-nowrap md:min-h-6"
+        className="min-h-control-sm whitespace-nowrap md:min-h-6"
       >
         {t("demo.writeToUs")}
       </Button>

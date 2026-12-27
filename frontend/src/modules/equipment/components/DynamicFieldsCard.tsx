@@ -15,6 +15,7 @@ import {
   type LabelTranslate,
 } from "@/modules/equipment/components/assetUtils";
 import { CONSEQUENCE_STATUSES } from "@/modules/equipment/components/AssetStatusBadge";
+import { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
 
 const STATUS_LABEL_KEYS: Record<string, string> = {
   AVAILABLE: "status.available",
@@ -129,10 +130,7 @@ export function DynamicField({
   // for org-defined custom fields.
   const labelText = getFieldLabel(t, field, builtInCategory);
   const label = (
-    <label
-      htmlFor={labelId}
-      className="block text-xs font-medium uppercase text-on-secondary tracking-wide"
-    >
+    <label htmlFor={labelId} className={FIELD_LABEL_CLASS}>
       {labelText}
       {field.required && <span className="text-red-500 ml-1">*</span>}
     </label>

@@ -273,7 +273,7 @@ export default function AssetDetailPage() {
   const initialTab = TABS.find((tab) => tab.key === asked)?.key ?? "info";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="equipment" permission="equipment:write" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       <GoneNotice itemId={item.id} gone={isGone(item)} />
@@ -285,7 +285,7 @@ export default function AssetDetailPage() {
         gone={isGone(item)}
       />
       <Tabs defaultValue={initialTab}>
-        <TabsList className="w-full mb-5">
+        <TabsList className="w-full mb-3.5 md:mb-5">
           {TABS.map((tab) => (
             <TabsTrigger key={tab.key} value={tab.key}>
               {tab.label}
@@ -306,7 +306,7 @@ export default function AssetDetailPage() {
           </InfoTab>
         </TabsContent>
         <TabsContent value="timeline">
-          <div className="space-y-6">
+          <div className="space-y-4 md:space-y-6">
             <AssetTimeline item={item} />
             {/* What the asset was rented out for, from the rentals module
                 when it is on. The timeline records what happened to the

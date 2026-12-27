@@ -36,7 +36,7 @@ export function ValueTrackingSettings({
   const organizationCurrency = useOrganizationCurrency();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <Checkbox
         checked={valueTracking}
         onChange={(e) => {

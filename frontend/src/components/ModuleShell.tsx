@@ -172,7 +172,7 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
         <nav
           aria-label={t("navigation.moduleNavigation")}
           onClickCapture={guardClick}
-          className="hidden md:block px-3 lg:px-4 2xl:px-6 3xl:px-8 -mx-3 lg:-mx-4 2xl:-mx-6 3xl:-mx-8 -mt-3 lg:-mt-4 2xl:-mt-6 3xl:-mt-8 mb-4 md:mb-6 border-t border-b border-border touch:border-y-0 touch:shadow-[inset_0_1px_rgb(var(--border-default)),inset_0_-1px_rgb(var(--border-default))] bg-surface-card sticky top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))] z-[var(--z-module-nav)] h-11"
+          className="hidden md:block px-3 lg:px-4 2xl:px-6 3xl:px-8 -mx-3 lg:-mx-4 2xl:-mx-6 3xl:-mx-8 -mt-3 lg:-mt-4 2xl:-mt-6 3xl:-mt-8 mb-4 md:mb-6 border-t border-b border-border touch:border-y-0 touch:shadow-[inset_0_1px_rgb(var(--border-default)),inset_0_-1px_rgb(var(--border-default))] bg-surface-card sticky top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))] z-[var(--z-module-nav)] h-touch"
         >
           {/* The scroller is the inner row, not the bar: the bar's own borders
               run the full width of the page and a mask would fade them at the
@@ -193,7 +193,7 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
                   key={item.path}
                   to={item.path}
                   className={cn(
-                    "flex shrink-0 items-center gap-2 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px touch:mb-0 touch:min-h-11",
+                    "flex shrink-0 items-center gap-2 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px touch:mb-0 touch:min-h-touch",
                     // The underline and the weight carry "active"; the label
                     // stays on the neutral text token, because `primary-*` is
                     // repainted per product profile and a brand-on-surface pair
@@ -238,7 +238,7 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
         // No horizontal padding below `md`: AppShell already pads the page, and
         // the second layer cost 24px of a 390px phone screen before the first
         // character of content. Desktop keeps the wider gutter.
-        className="md:px-4 lg:px-6 pt-4 md:pt-6 pb-2 max-w-[1920px] mx-auto w-full"
+        className="md:px-4 lg:px-6 pt-1 md:pt-6 pb-2 max-w-[1920px] mx-auto w-full"
       />
 
       <div

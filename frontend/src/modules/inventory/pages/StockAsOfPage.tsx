@@ -9,7 +9,7 @@
  * comes back with the boundary named, and that sentence is the answer — so
  * it is printed where the table would be, not swallowed into a red toast.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { ArrowRightLeft, Boxes, FileDown, Info, Printer } from "lucide-react";
@@ -18,8 +18,18 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { DateInput } from "@/components/ui/DateInput";
-import { LocationCombobox } from "@/module-sdk";
-import { useLocationsById } from "@/module-sdk";
+import {
+  LocationCombobox,
+  PageActions,
+  PHONE_QUERY,
+  PhoneList,
+  PhoneListRow,
+  PhoneListTop,
+  TableOrCards,
+  useLocationsById,
+  useMediaQuery,
+  type PageAction,
+} from "@/module-sdk";
 import { EmptyState } from "@/components/ui/EmptyState";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import Pagination from "@/components/ui/Pagination";
@@ -55,6 +65,27 @@ function isDay(value: string): boolean {
 /** Rows per page: a phone reads fifty comfortably, and a page is one request. */
 const PAGE_SIZE = 50;
 
+/** The last lines of the report, which the wide table ends with. */
+function ReportTotals({
+  lines,
+}: {
+  lines: (false | { label: string; figure: string })[];
+}) {
+  return (
+    <dl className="space-y-1 px-3 text-sm font-medium text-on">
+      {lines.map(
+        (line) =>
+          line && (
+            <div key={line.label} className="flex justify-between gap-3">
+              <dt>{line.label}</dt>
+              <dd className="tabular-nums whitespace-nowrap">{line.figure}</dd>
+            </div>
+          ),
+      )}
+    </dl>
+  );
+}
+
 interface StockAsOfResultProps {
   report: StockAsOfReport;
   day: string;
@@ -66,6 +97,54 @@ interface StockAsOfResultProps {
     currency?: string | null,
   ) => string;
   t: TranslateFn;
+}
+
+/** The shelves on a phone, and the lines the wide table ends with. */
+function StockAsOfPhoneRows({
+  report,
+  showInventoryValue,
+  money,
+  t,
+}: Pick<
+  StockAsOfResultProps,
+  "report" | "showInventoryValue" | "money" | "t"
+>) {
+  const workInProgress = Number(report.work_in_progress_value ?? 0);
+  return (
+    <div className="space-y-2">
+      <PhoneList data-testid="stock-as-of-phone-list">
+        {report.items.map((row) => (
+          <PhoneListRow
+            key={row.product_template_id}
+            title={row.product_name ?? "—"}
+            value={formatQuantityLocalized(
+              t,
+              formatDecimalQty(row.quantity),
+              row.uom_symbol,
+            )}
+            subValue={
+              showInventoryValue &&
+              (row.value != null ? money(Number(row.value)) : "—")
+            }
+          />
+        ))}
+      </PhoneList>
+      {showInventoryValue && (
+        <ReportTotals
+          lines={[
+            workInProgress > 0 && {
+              label: t("inventory:asOf.workInProgress"),
+              figure: money(workInProgress),
+            },
+            report.total_value != null && {
+              label: t("inventory:asOf.total"),
+              figure: money(Number(report.total_value)),
+            },
+          ]}
+        />
+      )}
+    </div>
+  );
 }
 
 /**
@@ -104,79 +183,91 @@ function StockAsOfResult({
 
   return (
     <>
-      <div className="bg-surface-card rounded-xl sm:rounded-2xl shadow-sm border border-border overflow-hidden">
-        <div className="relative overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <caption className="sr-only">
-              {t("inventory:asOf.caption", {
-                date: formatDate(day),
-                organization: report.organization_name ?? "",
-              })}
-            </caption>
-            <thead>
-              <tr className="bg-surface-raised border-b border-border text-xs font-medium text-on-secondary uppercase tracking-wider">
-                <th scope="col" className="px-4 py-3">
-                  {t("inventory:asOf.columns.product")}
-                </th>
-                <th scope="col" className="px-4 py-3 text-right">
-                  {t("inventory:asOf.columns.quantity")}
-                </th>
-                {showInventoryValue && (
-                  <th scope="col" className="px-4 py-3 text-right">
-                    {t("inventory:asOf.columns.value")}
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr
-                  key={row.product_template_id}
-                  className="border-b border-border last:border-0 text-sm"
-                >
-                  <td className="px-4 py-2.5 text-on">
-                    {row.product_name ?? "—"}
-                  </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-on whitespace-nowrap">
-                    {formatQuantityLocalized(
-                      t,
-                      formatDecimalQty(row.quantity),
-                      row.uom_symbol,
+      <TableOrCards
+        cards={
+          <StockAsOfPhoneRows
+            report={report}
+            showInventoryValue={showInventoryValue}
+            money={money}
+            t={t}
+          />
+        }
+        table={
+          <div className="bg-surface-card rounded-xl sm:rounded-2xl shadow-sm border border-border overflow-hidden">
+            <div className="relative overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <caption className="sr-only">
+                  {t("inventory:asOf.caption", {
+                    date: formatDate(day),
+                    organization: report.organization_name ?? "",
+                  })}
+                </caption>
+                <thead>
+                  <tr className="bg-surface-raised border-b border-border text-xs font-medium text-on-secondary uppercase tracking-wider">
+                    <th scope="col" className="px-4 py-3">
+                      {t("inventory:asOf.columns.product")}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-right">
+                      {t("inventory:asOf.columns.quantity")}
+                    </th>
+                    {showInventoryValue && (
+                      <th scope="col" className="px-4 py-3 text-right">
+                        {t("inventory:asOf.columns.value")}
+                      </th>
                     )}
-                  </td>
-                  {showInventoryValue && (
-                    <td className="px-4 py-2.5 text-right tabular-nums text-on whitespace-nowrap">
-                      {row.value != null ? money(Number(row.value)) : "—"}
-                    </td>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr
+                      key={row.product_template_id}
+                      className="border-b border-border last:border-0 text-sm"
+                    >
+                      <td className="px-4 py-2.5 text-on">
+                        {row.product_name ?? "—"}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-on whitespace-nowrap">
+                        {formatQuantityLocalized(
+                          t,
+                          formatDecimalQty(row.quantity),
+                          row.uom_symbol,
+                        )}
+                      </td>
+                      {showInventoryValue && (
+                        <td className="px-4 py-2.5 text-right tabular-nums text-on whitespace-nowrap">
+                          {row.value != null ? money(Number(row.value)) : "—"}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                  {showInventoryValue && workInProgress > 0 && (
+                    <tr className="border-b border-border text-sm">
+                      <td className="px-4 py-2.5 text-on-secondary">
+                        {t("inventory:asOf.workInProgress")}
+                      </td>
+                      <td className="px-4 py-2.5" />
+                      <td className="px-4 py-2.5 text-right tabular-nums text-on-secondary whitespace-nowrap">
+                        {money(workInProgress)}
+                      </td>
+                    </tr>
                   )}
-                </tr>
-              ))}
-              {showInventoryValue && workInProgress > 0 && (
-                <tr className="border-b border-border text-sm">
-                  <td className="px-4 py-2.5 text-on-secondary">
-                    {t("inventory:asOf.workInProgress")}
-                  </td>
-                  <td className="px-4 py-2.5" />
-                  <td className="px-4 py-2.5 text-right tabular-nums text-on-secondary whitespace-nowrap">
-                    {money(workInProgress)}
-                  </td>
-                </tr>
-              )}
-              {showInventoryValue && report.total_value != null && (
-                <tr className="text-sm font-semibold bg-surface-raised">
-                  <td className="px-4 py-3 text-on">
-                    {t("inventory:asOf.total")}
-                  </td>
-                  <td className="px-4 py-3" />
-                  <td className="px-4 py-3 text-right tabular-nums text-on whitespace-nowrap">
-                    {money(Number(report.total_value))}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                  {showInventoryValue && report.total_value != null && (
+                    <tr className="text-sm font-semibold bg-surface-raised">
+                      <td className="px-4 py-3 text-on">
+                        {t("inventory:asOf.total")}
+                      </td>
+                      <td className="px-4 py-3" />
+                      <td className="px-4 py-3 text-right tabular-nums text-on whitespace-nowrap">
+                        {money(Number(report.total_value))}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+      />
 
       <div className="space-y-1 text-xs text-on-muted px-1">
         <p>
@@ -231,6 +322,7 @@ export default function StockAsOfPage() {
   const { t } = useTranslation(["inventory", "common"]);
   const { setHeader } = useModulePageHeader();
   const navigate = useNavigate();
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const money = useMoney();
   // The value is a business metric: the home profile presets it off and an
   // admin can flip it back. The report stays — what the shelves held is
@@ -263,20 +355,15 @@ export default function StockAsOfPage() {
   const locationId = String(filters.values.location);
   const { skip: offset, setSkip: setOffset, limit, setLimit } = filters;
 
-  useEffect(() => {
-    setHeader({
-      title: t("inventory:asOf.title"),
-      subtitle: showInventoryValue
-        ? t("inventory:asOf.subtitle")
-        : t("inventory:asOf.subtitleNoValue"),
-    });
-  }, [setHeader, t, showInventoryValue]);
-
-  const query = {
-    as_of: day,
-    location_id: locationId || undefined,
-    search: filters.search.trim() || undefined,
-  };
+  const searched = filters.search.trim();
+  const query = useMemo(
+    () => ({
+      as_of: day,
+      location_id: locationId || undefined,
+      search: searched || undefined,
+    }),
+    [day, locationId, searched],
+  );
   const {
     data: report,
     isLoading,
@@ -289,88 +376,162 @@ export default function StockAsOfPage() {
   // "the warehouse" answered for the whole organization instead.
   const selectedLocation = useLocationsById([locationId]).byId.get(locationId);
 
-  const download = async (kind: "xlsx" | "pdf") => {
-    try {
-      toast.loading(t("common:actions.exporting"), { id: "as-of-export" });
-      const blob =
-        kind === "xlsx"
-          ? await stockAsOfApi.exportXlsx(query)
-          : await stockAsOfApi.exportPdf(query);
-      downloadBlob(blob, `stock_${day}.${kind}`);
-      toast.success(t("common:actions.exportSuccess"), { id: "as-of-export" });
-    } catch (caught) {
-      toast.error(extractApiError(caught, t("common:actions.exportError")), {
-        id: "as-of-export",
+  const download = useCallback(
+    async (kind: "xlsx" | "pdf") => {
+      try {
+        toast.loading(t("common:actions.exporting"), { id: "as-of-export" });
+        const blob =
+          kind === "xlsx"
+            ? await stockAsOfApi.exportXlsx(query)
+            : await stockAsOfApi.exportPdf(query);
+        downloadBlob(blob, `stock_${day}.${kind}`);
+        toast.success(t("common:actions.exportSuccess"), {
+          id: "as-of-export",
+        });
+      } catch (caught) {
+        toast.error(extractApiError(caught, t("common:actions.exportError")), {
+          id: "as-of-export",
+        });
+      }
+    },
+    [query, day, t],
+  );
+
+  // Beside the day and the place there is no room for buttons on a phone:
+  // they are in the header's menu there.
+  const ready = Boolean(report);
+  useEffect(() => {
+    const actions: PageAction[] = [
+      {
+        id: "export",
+        label: t("common:actions.export"),
+        icon: <FileDown size={16} aria-hidden="true" />,
+        only: "phone",
+        disabled: !ready,
+        onSelect: () => void download("xlsx"),
+      },
+      {
+        id: "print",
+        label: t("inventory:asOf.print"),
+        icon: <Printer size={16} aria-hidden="true" />,
+        only: "phone",
+        disabled: !ready,
+        onSelect: () => void download("pdf"),
+      },
+    ];
+    if (showInventoryValue) {
+      actions.unshift({
+        id: "value-movement",
+        label: t("inventory:valueMovement.title"),
+        icon: <ArrowRightLeft size={16} aria-hidden="true" />,
+        only: "phone",
+        to: `/inventory/stock/value-movement?to=${day}`,
       });
     }
-  };
+    setHeader({
+      title: t("inventory:asOf.title"),
+      subtitle: showInventoryValue
+        ? t("inventory:asOf.subtitle")
+        : t("inventory:asOf.subtitleNoValue"),
+      actions: <PageActions actions={actions} />,
+    });
+  }, [setHeader, t, showInventoryValue, day, ready, download]);
 
   const rows = report?.items ?? [];
 
-  return (
-    <div className="space-y-6">
-      <ListControlBar
-        search={{
-          value: filters.searchInput,
-          onChange: filters.setSearchInput,
-          placeholder: t("inventory:asOf.searchPlaceholder"),
-        }}
+  const search = {
+    value: filters.searchInput,
+    onChange: filters.setSearchInput,
+    placeholder: t("inventory:asOf.searchPlaceholder"),
+  };
+  const filterFields = (
+    <>
+      <DateInput
+        label={t("inventory:asOf.date")}
+        value={day}
+        onChange={(value) => filters.setFilter("day", value || today)}
+        presets={["today", "yesterday", "minus1Month"]}
+        wrapperClassName="w-full sm:w-48"
       />
-      <Card className="p-4">
-        <div className="flex flex-wrap items-end gap-3">
-          <DateInput
-            label={t("inventory:asOf.date")}
-            value={day}
-            onChange={(value) => filters.setFilter("day", value || today)}
-            presets={["today", "yesterday", "minus1Month"]}
-            wrapperClassName="w-full sm:w-48"
-          />
-          <LocationCombobox
-            label={t("inventory:asOf.location")}
-            title={t("inventory:asOf.location")}
-            creatable={false}
-            wrapperClassName="w-full sm:w-64"
-            value={locationId}
-            onChange={(value) => filters.setFilter("location", value)}
-            placeholder={t("inventory:asOf.everywhere")}
-            searchPlaceholder={t("common:actions.search")}
-            emptyMessage={t("common:noResults")}
-            clearable
-            clearLabel={t("inventory:asOf.everywhere")}
-          />
-          <div className="flex flex-wrap gap-2 sm:ml-auto">
-            {showInventoryValue && (
-              // The movement behind two such days: what the stock was worth
-              // when a period opened, what moved it, and when it closed.
-              <Button
-                variant="outline"
-                leftIcon={<ArrowRightLeft size={16} />}
-                onClick={() =>
-                  navigate(`/inventory/stock/value-movement?to=${day}`)
-                }
-              >
-                {t("inventory:valueMovement.title")}
-              </Button>
-            )}
-            <Button
-              variant="outline"
-              leftIcon={<FileDown size={16} />}
-              onClick={() => void download("xlsx")}
-              disabled={!report}
-            >
-              {t("common:actions.export")}
-            </Button>
-            <Button
-              variant="outline"
-              leftIcon={<Printer size={16} />}
-              onClick={() => void download("pdf")}
-              disabled={!report}
-            >
-              {t("inventory:asOf.print")}
-            </Button>
-          </div>
-        </div>
-      </Card>
+      <LocationCombobox
+        label={t("inventory:asOf.location")}
+        title={t("inventory:asOf.location")}
+        creatable={false}
+        wrapperClassName="w-full sm:w-64"
+        value={locationId}
+        onChange={(value) => filters.setFilter("location", value)}
+        placeholder={t("inventory:asOf.everywhere")}
+        searchPlaceholder={t("common:actions.search")}
+        emptyMessage={t("common:noResults")}
+        clearable
+        clearLabel={t("inventory:asOf.everywhere")}
+      />
+    </>
+  );
+
+  return (
+    <div className="space-y-2 md:space-y-6">
+      {isPhone ? (
+        <PhoneListTop
+          search={search}
+          summary={[
+            formatDate(day),
+            locationId
+              ? selectedLocation?.name
+              : t("inventory:asOf.everywhere"),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          sheet={{
+            activeCount: (day === today ? 0 : 1) + (locationId ? 1 : 0),
+            onClear: () => {
+              filters.setFilter("day", today);
+              filters.setFilter("location", "");
+            },
+            children: filterFields,
+          }}
+        />
+      ) : (
+        <>
+          <ListControlBar search={search} />
+          <Card className="p-4">
+            <div className="flex flex-wrap items-end gap-3">
+              {filterFields}
+              <div className="flex flex-wrap gap-2 sm:ml-auto">
+                {showInventoryValue && (
+                  // The movement behind two such days: what the stock was worth
+                  // when a period opened, what moved it, and when it closed.
+                  <Button
+                    variant="outline"
+                    leftIcon={<ArrowRightLeft size={16} />}
+                    onClick={() =>
+                      navigate(`/inventory/stock/value-movement?to=${day}`)
+                    }
+                  >
+                    {t("inventory:valueMovement.title")}
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  leftIcon={<FileDown size={16} />}
+                  onClick={() => void download("xlsx")}
+                  disabled={!report}
+                >
+                  {t("common:actions.export")}
+                </Button>
+                <Button
+                  variant="outline"
+                  leftIcon={<Printer size={16} />}
+                  onClick={() => void download("pdf")}
+                  disabled={!report}
+                >
+                  {t("inventory:asOf.print")}
+                </Button>
+              </div>
+            </div>
+          </Card>
+        </>
+      )}
 
       {isLoading ? (
         <LoadingSpinner />

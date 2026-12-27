@@ -109,7 +109,7 @@ export default function AddFromRecipesModal({
             <div className="p-2 bg-violet-50 text-violet-600 rounded-xl">
               <BookOpen size={20} />
             </div>
-            <h3 className="text-lg font-semibold text-on">
+            <h3 className="text-base md:text-lg font-semibold text-on">
               {t("addFromRecipes.title", {
                 defaultValue: "Add from recipes",
               })}

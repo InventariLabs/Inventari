@@ -89,7 +89,7 @@ export function LabelPickerInput({
           onClick={() => setOpen((v) => !v)}
           variant="outline"
           size="contentSm"
-          className="flex-1 h-auto min-h-[38px] px-3 py-2 justify-start text-left gap-2 hover:border-primary-400 hover:bg-surface-card"
+          className="flex-1 h-auto min-h-control md:min-h-[38px] px-3 py-2 justify-start text-left gap-2 hover:border-primary-400 hover:bg-surface-card"
         >
           {value ? (
             <>

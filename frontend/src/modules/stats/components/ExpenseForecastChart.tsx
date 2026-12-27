@@ -70,7 +70,7 @@ export default function ExpenseForecastChart({
 
   if (!hasEnoughHistory) {
     return (
-      <div className="space-y-8">
+      <div className="space-y-5 md:space-y-8">
         <Card className="p-8 border border-transparent text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-surface-raised text-on-muted">
             <TrendingUp size={24} />
@@ -112,7 +112,7 @@ export default function ExpenseForecastChart({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 md:space-y-8">
       {/* Main Forecast Cards. One column on a phone: an amount with its
           currency is wider than half of it. */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

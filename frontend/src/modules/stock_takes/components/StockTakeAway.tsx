@@ -72,7 +72,7 @@ export default function StockTakeAway({ line, productName, onAnswer }: Props) {
           type="button"
           variant="ghost"
           size="content"
-          className="relative z-10 min-h-11 px-0 text-sm text-on-primary hover:bg-transparent md:min-h-8"
+          className="relative z-10 min-h-touch px-0 text-sm text-on-primary hover:bg-transparent md:min-h-8"
           onClick={() => onAnswer(!answered)}
           aria-label={t("away.changeFor", { name: productName })}
         >

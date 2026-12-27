@@ -165,5 +165,8 @@
     "FREEZER": "Congélateur",
     "FRIDGE": "Réfrigérateur",
     "PANTRY": "Garde-manger"
-  }
+  },
+  "count_one": "{{count}} catégorie",
+  "count_other": "{{count}} catégories",
+  "archived": "Archivée"
 }

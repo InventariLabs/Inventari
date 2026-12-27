@@ -81,7 +81,7 @@ export function MobileModuleNav({
                     )}
                     aria-current={active ? "page" : undefined}
                   >
-                    <Icon size={20} strokeWidth={active ? 2.5 : 2} />
+                    <Icon size={20} />
                     <span className="text-[10px] mt-1 leading-tight flex items-center gap-1 max-w-full">
                       <span className="truncate max-w-full min-w-0">
                         {tDyn(labelKey)}
@@ -112,7 +112,7 @@ export function MobileModuleNav({
                       onClick={() => setMoreOpen(false)}
                       className="flex flex-col items-center justify-center py-2.5 rounded-xl text-on-secondary hover:text-on hover:bg-surface-raised/50 transition-colors"
                     >
-                      <Icon size={20} strokeWidth={2} />
+                      <Icon size={20} />
                       <span className="text-[10px] mt-1 leading-tight truncate max-w-full">
                         {mod.displayName}
                       </span>
@@ -138,7 +138,7 @@ export function MobileModuleNav({
               className={cn(
                 "flex flex-col w-full min-w-0 items-center justify-center py-2 rounded-xl transition-colors",
                 active
-                  ? // Weight and the heavier icon stroke carry "active";
+                  ? // Weight and colour carry "active";
                     // the label stays on the neutral token — the desktop
                     // band's reason verbatim (UI_GUIDELINES §1.1).
                     "font-semibold text-on"
@@ -147,7 +147,7 @@ export function MobileModuleNav({
               aria-label={tDyn(labelKey)}
               aria-current={active ? "page" : undefined}
             >
-              <Icon size={20} strokeWidth={active ? 2.5 : 2} />
+              <Icon size={20} />
               <span className="text-[10px] mt-0.5 leading-tight flex items-center gap-1 max-w-full">
                 {/* the label truncates, the badge never clips — the
                     old `truncate max-w-[60px]` on the wrapper pushed the
@@ -180,7 +180,7 @@ export function MobileModuleNav({
             aria-label={t("navigation.more", { defaultValue: "More" })}
             aria-expanded={moreOpen}
           >
-            <MoreHorizontal size={20} strokeWidth={moreOpen ? 2.5 : 2} />
+            <MoreHorizontal size={20} />
             <span className="text-[10px] mt-0.5 leading-tight">
               {t("navigation.more", { defaultValue: "More" })}
             </span>

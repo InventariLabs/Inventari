@@ -135,7 +135,7 @@ function PlanCards({ terms, canWrite, onRecord }: TermListProps) {
     </>
   );
   const rowClass =
-    "flex min-h-11 w-full items-center gap-3 px-3 py-3 text-left";
+    "flex min-h-touch w-full items-center gap-3 px-3 py-3 text-left";
 
   return (
     <Card className="divide-y divide-border overflow-hidden">
@@ -198,7 +198,7 @@ export function AssetPlans({ item, canWrite, retired }: AssetPlansProps) {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-on">
+        <h2 className="text-sm md:text-base font-semibold text-on">
           {t("inspections.asset_plans")}
         </h2>
         {canWrite && !retired && (

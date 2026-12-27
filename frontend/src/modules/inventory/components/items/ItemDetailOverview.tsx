@@ -159,7 +159,7 @@ function LabelCode({ item, code }: { item: Item; code: string }) {
         <Button
           size="content"
           variant="ghost"
-          className="min-h-11 px-2 text-xs sm:min-h-0 sm:py-1"
+          className="min-h-touch px-2 text-xs sm:min-h-0 sm:py-1"
           disabled={isFreeing}
           aria-label={t("labels:actions.freeLabelNamed", { code })}
           onClick={() => void freeLabel(code, item.name)}

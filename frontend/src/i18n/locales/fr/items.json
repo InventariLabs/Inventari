@@ -517,7 +517,8 @@
     "notesLabel": "Note",
     "notesPlaceholder": "De quoi s'agissait-il ?",
     "aboveAvailable": "Il n’y a que {{max}} en rayon.",
-    "confirmNoAmount": "Retirer"
+    "confirmNoAmount": "Retirer",
+    "notHeld": "{{amount}} n’est pas un multiple de {{step}}, la plus petite quantité comptée pour ce stock."
   },
   "history": {
     "title": "Historique des modifications",

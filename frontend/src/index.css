@@ -238,6 +238,29 @@
   .field-row:has([data-field-note], [role="alert"]) {
     align-items: start;
   }
+
+  /* The bar at the foot of a sheet, a dialog or a screen: what stands in it is
+     40px high on a phone, one step above a field. */
+  @media (max-width: 767.98px) {
+    .bar-controls {
+      --control: var(--control-lg);
+    }
+  }
+
+  /* A finger's room around a control drawn smaller than 44px: 4px above and
+     below it, a border's width less where it has one, which nobody sees. Two controls 8px apart each take half of the
+     gap, so their targets meet and never overlap; a pair that stands closer
+     drops it with `max-md:after:hidden`. */
+  @media (max-width: 767.98px) {
+    .hit-y {
+      position: relative;
+    }
+    .hit-y::after {
+      content: "";
+      position: absolute;
+      inset: -4px 0;
+    }
+  }
 }
 
 @layer utilities {
@@ -283,6 +306,16 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  /* === CONTROL SIZES ===
+     The heights a control is drawn at, named in `tailwind.config.js`: `h-control`,
+     `min-h-record-row`. */
+  --control: 2.75rem;
+  --control-sm: 2.75rem;
+  --control-lg: 3rem;
+  --record-row: 3.5rem;
+  /* What a finger needs, whatever is drawn inside it. */
+  --touch: 2.75rem;
 
   /* === PRIMARY (Teal) === */
   --color-primary-50: 240 253 250;
@@ -482,6 +515,16 @@
   --z-notification: 1000;
 }
 
+/* The phone's scale; every named height on a phone follows from here. */
+@media (max-width: 767.98px) {
+  :root {
+    --control: 2.25rem;
+    --control-sm: 2rem;
+    --control-lg: 2.5rem;
+    --record-row: 3rem;
+  }
+}
+
 /* The bar is fixed and the module tabs stick under it, so a field the browser
    scrolls into view (a focus with the keyboard open, in a low window) would
    land beneath them. On a phone the module navigation is fixed to the bottom
@@ -560,14 +603,28 @@ textarea,
   font-size-adjust: inherit;
 }
 
-/* `h-11` and `min-h-11` name the 44px a finger needs, and a `sm:` or `md:` step
-   after them is the size for a mouse. A tablet and a phone held sideways are as
-   wide as a desktop window, so the pointer decides: under a finger the named
-   size stays the floor. A floor, not a size, so what the step lets grow with
-   its content still grows. */
+/* A `sm:` or `md:` step after a named height is the size for a mouse. A tablet
+   and a phone held sideways are as wide as a desktop window, so the pointer
+   decides: under a finger the named size stays the floor. A floor, not a size,
+   so what the step lets grow with its content still grows. `h-11` is here for
+   modules from outside the repository. */
 @media (pointer: coarse) {
-  :root :is([class~="h-11"], [class~="min-h-11"]) {
-    min-height: 2.75rem;
+  :root :is([class~="h-control"], [class~="min-h-control"]) {
+    min-height: var(--control);
+  }
+
+  :root :is([class~="h-control-sm"], [class~="min-h-control-sm"]) {
+    min-height: var(--control-sm);
+  }
+
+  :root
+    :is(
+      [class~="h-touch"],
+      [class~="min-h-touch"],
+      [class~="h-11"],
+      [class~="min-h-11"]
+    ) {
+    min-height: var(--touch);
   }
 
   /* The width only where it is named, and for an icon alone. On any button it
@@ -575,34 +632,48 @@ textarea,
      a tight row. */
   :root
     :is(
+      [class~="w-control"],
+      button[class~="h-control"][aria-label]:has(> svg:only-child)
+    ) {
+    min-width: var(--control);
+  }
+
+  :root
+    :is(
+      [class~="w-control-sm"],
+      button[class~="h-control-sm"][aria-label]:has(> svg:only-child)
+    ) {
+    min-width: var(--control-sm);
+  }
+
+  :root
+    :is(
+      [class~="w-touch"],
+      [class~="min-w-touch"],
       [class~="w-11"],
       [class~="min-w-11"],
-      button[class~="h-11"][aria-label]:has(> svg:only-child)
+      button:is([class~="h-touch"], [class~="h-11"])[aria-label]:has(
+          > svg:only-child
+        )
     ) {
-    min-width: 2.75rem;
+    min-width: var(--touch);
   }
 
   /* A bare box's 44px square is laid over the room around it. A table row
      holds that height, or the squares of two rows meet. */
   :is(td, th):has(> label > input[type="checkbox"]) {
-    height: 2.75rem;
+    height: var(--touch);
   }
 }
 
 /* An iPhone or iPad zooms the page when a field under 16px takes the focus,
    and does not zoom back. Every field gets the size here, whatever `text-*`
-   class it or its caller carries, and so does the button of a list or a date,
-   which stands between fields. The second query is a touch screen wider than
+   class it or its caller carries. The second query is a touch screen wider than
    `md`: a tablet, or a phone held sideways. A field drawn larger on purpose
    keeps its size. */
 @media (max-width: 767.98px), (pointer: coarse) {
   :root
-    :is(input, textarea, select, button[role="combobox"]):not(
-      .text-lg,
-      .text-xl,
-      .text-2xl,
-      .text-3xl
-    ) {
+    :is(input, textarea, select):not(.text-lg, .text-xl, .text-2xl, .text-3xl) {
     font-size: 1rem;
     line-height: 1.5;
   }
@@ -621,6 +692,23 @@ textarea,
 
   :root :is(input, textarea).text-xs::placeholder {
     font-size: 0.75rem;
+  }
+}
+
+/* The browser sets the hint on the baseline of the 16px text it stands for,
+   which puts its smaller letters below the middle of the field. */
+@media (max-width: 767.98px) {
+  :root input:not(.text-lg, .text-xl, .text-2xl, .text-3xl)::placeholder {
+    transform: translateY(-1px);
+  }
+}
+
+/* The button of a list or a date never zooms. On a touch screen wide enough
+   for fields side by side it takes the size of the fields it stands between. */
+@media (min-width: 768px) and (pointer: coarse) {
+  :root button[role="combobox"]:not(.text-lg, .text-xl, .text-2xl, .text-3xl) {
+    font-size: 1rem;
+    line-height: 1.5;
   }
 }
 

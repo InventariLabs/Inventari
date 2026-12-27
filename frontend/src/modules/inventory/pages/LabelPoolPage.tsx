@@ -1,6 +1,6 @@
 import { extractApiError } from "@/lib/errors";
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Plus, Loader2 } from "lucide-react";
+import { CheckSquare, Plus, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { LabelPool } from "@/types";
@@ -39,8 +39,14 @@ import { BulkActionBar } from "@/modules/inventory/components/labels/BulkActionB
 import { PrintQueuePanel } from "@/modules/inventory/components/labels/PrintQueuePanel";
 import { useLabelStatusTabs } from "@/modules/inventory/hooks/useLabelStateName";
 import { LabelPageSelectAll } from "@/modules/inventory/components/labels/LabelPageSelectAll";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { PageActions } from "@/module-sdk";
+import { LabelRecordMenu } from "@/modules/inventory/components/labels/LabelRecordMenu";
+import {
+  PageActions,
+  PHONE_QUERY,
+  PhoneList,
+  PhoneListTop,
+  useMediaQuery,
+} from "@/module-sdk";
 
 const PAGE_SIZE = 50;
 
@@ -102,10 +108,14 @@ export default function LabelPoolPage() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
   const [showGenForm, setShowGenForm] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
-  // A list of labels becomes cards on a phone: the table's six columns put
-  // the row's actions past the screen edge, most visibly once a state word
-  // as long as "Archived" widens the row.
-  const isPhone = useMediaQuery("(max-width: 767px)");
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  // Rows ticked in the wide table stay ticked when the window narrows.
+  const [choosing, setChoosing] = useState(false);
+  const selecting = choosing || selectedIds.length > 0;
+  const stopSelecting = useCallback(() => {
+    setChoosing(false);
+    setSelectedById(new Map());
+  }, []);
 
   useEffect(() => {
     setHeader({
@@ -113,20 +123,39 @@ export default function LabelPoolPage() {
       actions: canWrite ? (
         <PageActions
           size="default"
-          actions={[
-            {
-              id: "generate",
-              label: t("actions.generate"),
-              icon: <Plus size={16} aria-hidden="true" />,
-              role: "create",
-              variant: "primary",
-              onSelect: () => setShowGenForm(true),
-            },
-          ]}
+          actions={
+            isPhone && selecting
+              ? [
+                  {
+                    id: "cancel",
+                    label: t("common:actions.cancel"),
+                    role: "create",
+                    variant: "outline",
+                    onSelect: stopSelecting,
+                  },
+                ]
+              : [
+                  {
+                    id: "generate",
+                    label: t("actions.generate"),
+                    icon: <Plus size={16} aria-hidden="true" />,
+                    role: "create",
+                    variant: "primary",
+                    onSelect: () => setShowGenForm(true),
+                  },
+                  {
+                    id: "select",
+                    label: t("actions.selectLabels"),
+                    icon: <CheckSquare size={16} aria-hidden="true" />,
+                    only: "phone",
+                    onSelect: () => setChoosing(true),
+                  },
+                ]
+          }
         />
       ) : undefined,
     });
-  }, [t, setHeader, canWrite]);
+  }, [t, setHeader, canWrite, isPhone, selecting, stopSelecting]);
   const [printSettings, setPrintSettings] = useState<PrintSettings>(() => {
     const size = labelSizeFor(
       {
@@ -262,8 +291,8 @@ export default function LabelPoolPage() {
   // The dialog waits for the request: a refused delete keeps the question on
   // screen with the server's reason.
   const handleDeleteLabel = useCallback(
-    (id: string, e: React.MouseEvent) => {
-      e.stopPropagation();
+    (id: string, e?: React.MouseEvent) => {
+      e?.stopPropagation();
       void showConfirm({
         title: t("common:actions.delete"),
         message: t("labels:deleteOne", { code: codeOf(labels, id) }),
@@ -276,6 +305,7 @@ export default function LabelPoolPage() {
             next.delete(id);
             return next;
           });
+          setShowPreview(false);
           toast.success(t("labelDeleted"));
         },
       });
@@ -339,14 +369,21 @@ export default function LabelPoolPage() {
     }
   };
 
+  const showStatus = (status: string) => {
+    setFilterStatus(status);
+    setOffset(0);
+  };
+
+  const countLabel = t("filters.found", { count: total });
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-2 md:space-y-6">
       <ReadOnlyNotice module="items" />
       {selectedIds.length > 0 && canWrite && (
         <BulkActionBar
           selectedIds={selectedIds}
           bulkDeleteMutation={bulkDeleteMutation}
-          onClearSelection={() => setSelectedIds([])}
+          onClearSelection={stopSelecting}
           onDeleteSelected={() => {
             const chosen = selectedLabels;
             const deletable = chosen.filter((label) => !label.is_assigned);
@@ -445,19 +482,35 @@ export default function LabelPoolPage() {
         />
       )}
 
-      <ListControlBar
-        primaryTabs={{
-          value: filterStatus,
-          onChange: (v) => {
-            setFilterStatus(v);
-            setOffset(0);
-          },
-          options: statusTabs,
-        }}
-        viewToggle={{ mode: viewMode, onChange: setViewMode }}
-        resultCount={isError ? undefined : total}
-        resultCountLabel={t("filters.found", { count: total })}
-      />
+      {isPhone ? (
+        <PhoneListTop
+          summary={data && `${total} ${countLabel}`}
+          sheet={{
+            activeCount: filterStatus === "ALL" ? 0 : 1,
+            onClear: () => showStatus("ALL"),
+            children: (
+              <ListControlBar
+                primaryTabs={{
+                  value: filterStatus,
+                  onChange: showStatus,
+                  options: statusTabs,
+                }}
+              />
+            ),
+          }}
+        />
+      ) : (
+        <ListControlBar
+          primaryTabs={{
+            value: filterStatus,
+            onChange: showStatus,
+            options: statusTabs,
+          }}
+          viewToggle={{ mode: viewMode, onChange: setViewMode }}
+          resultCount={isError ? undefined : total}
+          resultCountLabel={countLabel}
+        />
+      )}
 
       <div>
         {isLoading ? (
@@ -472,7 +525,7 @@ export default function LabelPoolPage() {
              first labels" would print a second set of the same numbers. */
           <QueryError error={error} onRetry={refetch} />
         ) : labels && labels.length > 0 ? (
-          viewMode === "grid" ? (
+          viewMode === "grid" && !isPhone ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 gap-4">
               {labels.map((label) => (
                 <LabelCard
@@ -487,36 +540,33 @@ export default function LabelPoolPage() {
               ))}
             </div>
           ) : isPhone ? (
-            <ul
-              data-testid="label-phone-list"
-              className="bg-surface-card rounded-2xl shadow-sm border border-border divide-y divide-border"
-            >
-              <li className="flex items-center gap-2 px-3 py-2">
-                <LabelPageSelectAll
-                  labels={labels}
-                  selectedIds={selectedIds}
-                  setSelectedIds={setSelectedIds}
-                />
-                {/* The checkbox carries this name for a screen reader. */}
-                <span
-                  aria-hidden
-                  className="text-xs font-medium text-on-secondary"
-                >
-                  {t("common:actions.selectAll")}
-                </span>
-              </li>
-              {labels.map((label) => (
-                <LabelPhoneRow
-                  key={label.id}
-                  label={label}
-                  isSelected={selectedIds.includes(label.id)}
-                  onToggleSelect={() => handleToggleSelect(label)}
-                  onPreviewSingle={() => handlePreviewSingle(label.id)}
-                  onDelete={(e) => handleDeleteLabel(label.id, e)}
-                  canWrite={canWrite}
-                />
-              ))}
-            </ul>
+            <div className="space-y-2">
+              {selecting && (
+                <div className="flex items-center">
+                  <LabelPageSelectAll
+                    labels={labels}
+                    selectedIds={selectedIds}
+                    setSelectedIds={setSelectedIds}
+                  />
+                  {/* The checkbox carries this name for a screen reader. */}
+                  <span aria-hidden className="text-xs text-on-secondary">
+                    {t("common:actions.selectAll")}
+                  </span>
+                </div>
+              )}
+              <PhoneList data-testid="label-phone-list">
+                {labels.map((label) => (
+                  <LabelPhoneRow
+                    key={label.id}
+                    label={label}
+                    isSelected={selectedIds.includes(label.id)}
+                    selecting={selecting}
+                    onToggleSelect={() => handleToggleSelect(label)}
+                    onPreviewSingle={() => handlePreviewSingle(label.id)}
+                  />
+                ))}
+              </PhoneList>
+            </div>
           ) : (
             <div className="bg-surface-card rounded-xl sm:rounded-2xl shadow-sm border border-border overflow-hidden">
               <table className="w-full text-left border-collapse">
@@ -570,10 +620,7 @@ export default function LabelPoolPage() {
             filtered={filterStatus !== "ALL"}
             onGenerate={() => setShowGenForm(true)}
             canWrite={canWrite}
-            onShowAll={() => {
-              setFilterStatus("ALL");
-              setOffset(0);
-            }}
+            onShowAll={() => showStatus("ALL")}
           />
         )}
       </div>
@@ -608,6 +655,18 @@ export default function LabelPoolPage() {
         printSettings={printSettings}
         setPrintSettings={setPrintSettings}
         onDownload={handleDownloadPreview}
+        recordMenu={
+          isPhone &&
+          canWrite &&
+          previewIds.length === 1 &&
+          previewLabels[0] && (
+            <LabelRecordMenu
+              label={previewLabels[0]}
+              onDelete={() => handleDeleteLabel(previewLabels[0].id)}
+              onFreed={() => setShowPreview(false)}
+            />
+          )
+        }
       />
 
       <ConfirmDialog

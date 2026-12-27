@@ -95,7 +95,10 @@ export function RunPortions({
       aria-labelledby="run-portions-title"
       data-holds-input={holdsWork || undefined}
     >
-      <h2 id="run-portions-title" className="text-base font-medium text-on">
+      <h2
+        id="run-portions-title"
+        className="text-sm md:text-base font-medium text-on"
+      >
         {t("progress.portions")}
       </h2>
       {canWrite && canMoveStock && (

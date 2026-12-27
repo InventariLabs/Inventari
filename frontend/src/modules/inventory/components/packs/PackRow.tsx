@@ -29,10 +29,10 @@ export function PackRow({
   const daysLeft = useDaysLeft()(pack);
   const body = (
     <>
-      <span className="w-16 shrink-0 text-base font-medium tabular-nums text-on">
+      <span className="whitespace-nowrap text-sm md:text-base font-medium tabular-nums text-on">
         {amount}
       </span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-2">
           <PackDate pack={pack} eatFirst={eatFirst} />
           {isOpenedRecord(pack) && (
@@ -47,13 +47,15 @@ export function PackRow({
       </span>
     </>
   );
+  // The columns are the list's, so the amounts of all packs line up under the
+  // widest of them.
   const shape = cn(
-    "flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left",
+    "col-span-full grid min-h-record-row w-full grid-cols-subgrid items-center gap-3 px-3 py-2 text-left",
     eatFirst && "bg-amber-50",
   );
 
   return (
-    <li data-testid="pack-row">
+    <li data-testid="pack-row" className="col-span-full grid grid-cols-subgrid">
       {onOpen ? (
         <Button
           type="button"
@@ -64,14 +66,14 @@ export function PackRow({
           // as the list, its ring inside the list's border.
           className={cn(
             shape,
-            "justify-start rounded-none font-normal focus-visible:ring-inset focus-visible:ring-offset-0 active:scale-100",
+            "rounded-none font-normal focus-visible:ring-inset focus-visible:ring-offset-0 active:scale-100",
           )}
         >
           {body}
           <ChevronRight
             size={16}
             aria-hidden="true"
-            className="shrink-0 text-on-muted"
+            className="text-on-muted"
           />
         </Button>
       ) : (

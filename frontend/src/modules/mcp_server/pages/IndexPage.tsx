@@ -43,7 +43,7 @@ export default function IndexPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <p className="max-w-2xl text-sm text-muted-foreground">
         {t("description")}
       </p>

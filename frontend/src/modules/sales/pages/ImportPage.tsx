@@ -102,10 +102,12 @@ export default function ImportPage() {
   const result = run.data;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3.5 md:gap-5">
       <ReadOnlyNotice module="sales" />
       <Card className="flex flex-col gap-3 p-4">
-        <h2 className="m-0 text-base font-semibold">{t("import.heading")}</h2>
+        <h2 className="m-0 text-sm md:text-base font-semibold">
+          {t("import.heading")}
+        </h2>
         <p className="m-0 text-sm text-on-muted">{t("import.hint")}</p>
         <p className="m-0 text-sm text-on-muted">
           {t("import.needs")}{" "}
@@ -154,7 +156,7 @@ export default function ImportPage() {
       </Card>
       {headers.length > 0 && file ? (
         <Card className="flex flex-col gap-3 p-4">
-          <h2 className="m-0 text-base font-semibold">
+          <h2 className="m-0 text-sm md:text-base font-semibold">
             {t("import.columns", { rows })}
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -207,7 +209,7 @@ export default function ImportPage() {
       ) : null}
       {result ? (
         <Card className="flex flex-col gap-2 p-4" role="status">
-          <h2 className="m-0 text-base font-semibold">
+          <h2 className="m-0 text-sm md:text-base font-semibold">
             {t("import.done", {
               created: result.created,
               refused: result.refused,

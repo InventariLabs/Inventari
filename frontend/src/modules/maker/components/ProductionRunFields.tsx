@@ -56,7 +56,7 @@ export function ProductionRunFields({
   );
 
   return (
-    <div className="space-y-5 min-w-0">
+    <div className="space-y-3.5 md:space-y-5 min-w-0">
       {form.canRecordMade && (
         <ChoiceGroup
           label={t("create.mode.label")}

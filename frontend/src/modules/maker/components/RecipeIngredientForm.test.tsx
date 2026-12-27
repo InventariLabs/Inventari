@@ -159,7 +159,7 @@ describe("RecipeIngredientForm", () => {
     const user = userEvent.setup();
     await user.click(screen.getByText("pick a product"));
     const selected = screen.getByTestId("maker-composition-child-selected");
-    expect(selected).toHaveClass("h-11", "md:h-10");
+    expect(selected).toHaveClass("h-control", "md:h-10");
     expect(selected.parentElement).toHaveClass("space-y-1.5");
   });
 

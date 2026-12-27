@@ -152,6 +152,7 @@ export const RecipeCard = memo(function RecipeCard({
             className="w-full aspect-video object-cover"
           />
         ) : (
+          // ui-patterns: allow control-height — a band in the picture's place.
           <div
             data-testid="recipe-image-placeholder"
             className="w-full h-12 bg-surface-raised/40 border-b border-border flex items-center justify-center text-on-muted"
@@ -185,7 +186,7 @@ export const RecipeCard = memo(function RecipeCard({
                   variant="ghost"
                   size="iconSm"
                   aria-label={t("common:a11y.favorite")}
-                  className="relative z-10 text-on-muted hover:text-amber-500 min-h-11 min-w-11 md:min-h-0 md:min-w-0"
+                  className="relative z-10 text-on-muted hover:text-amber-500 min-h-touch min-w-touch md:min-h-0 md:min-w-0"
                 >
                   {recipe.is_favorite ? (
                     <Star size={16} className="text-amber-500 fill-amber-500" />
@@ -302,7 +303,7 @@ export const RecipeCard = memo(function RecipeCard({
             variant="outline"
             size="iconSm"
             aria-label={t("common:a11y.edit")}
-            className="shadow-sm hover:text-primary-600 hover:border-primary-300 hover:bg-transparent min-h-11 min-w-11 md:min-h-0 md:min-w-0"
+            className="shadow-sm hover:text-primary-600 hover:border-primary-300 hover:bg-transparent min-h-control-sm min-w-touch md:min-h-0 md:min-w-0"
           >
             <Pencil size={16} />
           </Button>
@@ -312,7 +313,7 @@ export const RecipeCard = memo(function RecipeCard({
             variant="outline"
             size="iconSm"
             aria-label={t("recipes:actions.duplicate")}
-            className="shadow-sm hover:text-primary-600 hover:border-primary-300 hover:bg-transparent min-h-11 min-w-11 md:min-h-0 md:min-w-0"
+            className="shadow-sm hover:text-primary-600 hover:border-primary-300 hover:bg-transparent min-h-control-sm min-w-touch md:min-h-0 md:min-w-0"
           >
             <Copy size={16} />
           </Button>
@@ -322,7 +323,7 @@ export const RecipeCard = memo(function RecipeCard({
             variant="ghostDanger"
             size="iconSm"
             aria-label={t("recipes:actions.delete_for", { name: recipe.name })}
-            className="shadow-sm min-h-11 min-w-11 md:min-h-0 md:min-w-0"
+            className="shadow-sm min-h-control-sm min-w-touch md:min-h-0 md:min-w-0"
           >
             <Trash2 size={16} />
           </Button>

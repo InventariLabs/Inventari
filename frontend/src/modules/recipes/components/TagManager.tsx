@@ -140,7 +140,7 @@ function TagRow({
         variant="ghost"
         size="content"
         onClick={() => onTagClick?.(tag.name)}
-        className="min-h-11 min-w-0 flex-1 justify-start py-2 text-left [overflow-wrap:anywhere] text-on-secondary font-medium hover:text-on transition md:min-h-10"
+        className="min-h-touch min-w-0 flex-1 justify-start py-2 text-left [overflow-wrap:anywhere] text-on-secondary font-medium hover:text-on transition md:min-h-10"
       >
         {tag.name}
       </Button>

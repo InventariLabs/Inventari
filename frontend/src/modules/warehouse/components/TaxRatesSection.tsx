@@ -248,7 +248,7 @@ export function TaxRatesSection() {
   if (d.rates === null || d.categories === null) return null;
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-4 md:space-y-6">
       <div>
         <SettingsSectionHeader
           title={t("taxRates.title")}

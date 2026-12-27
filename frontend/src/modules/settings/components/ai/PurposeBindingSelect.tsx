@@ -131,7 +131,7 @@ export function PurposeBindingSelect({
 
   return (
     <div className="grid grid-rows-subgrid row-span-3 gap-y-1.5 space-y-0">
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-on-muted uppercase tracking-wide">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-on-muted uppercase max-md:normal-case max-md:tracking-normal tracking-wide">
         {t(purpose.label_key, { defaultValue: purpose.key })}
         {/* Which module asked for this. The purposes read as one flat list,
             so two of them phrased alike gave no way to tell whose setting

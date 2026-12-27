@@ -122,7 +122,9 @@ function State({
   return (
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="m-0 text-base font-semibold">{t("tab.title")}</h2>
+        <h2 className="m-0 text-sm md:text-base font-semibold">
+          {t("tab.title")}
+        </h2>
         <Badge variant={works ? "success" : "secondary"}>
           {t(STATE[link?.state ?? "none"])}
         </Badge>
@@ -321,7 +323,9 @@ function Orders({
   return (
     <Card className="p-0">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
-        <h2 className="m-0 text-base font-semibold">{t("tab.orders")}</h2>
+        <h2 className="m-0 text-sm md:text-base font-semibold">
+          {t("tab.orders")}
+        </h2>
         <Link
           to={`/partners/${partnerId}?tab=sales`}
           className={buttonVariants({ variant: "outline", size: "sm" })}
@@ -381,7 +385,9 @@ function History({ history }: { history: PartnerLink["history"] }) {
 
   return (
     <Card className="flex flex-col gap-2 p-4">
-      <h2 className="m-0 text-base font-semibold">{t("tab.history")}</h2>
+      <h2 className="m-0 text-sm md:text-base font-semibold">
+        {t("tab.history")}
+      </h2>
       <ul className="m-0 list-none p-0">
         {history.map((entry, index) => (
           <li

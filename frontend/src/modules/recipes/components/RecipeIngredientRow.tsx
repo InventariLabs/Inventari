@@ -274,7 +274,7 @@ export default function RecipeIngredientRow({
             // same row carries, and a thumb landing next to it opens the row
             // instead. Above `md` the height stays the content's own and the
             // width returns to the label it shows beside the glyph.
-            className="p-1 min-h-11 md:min-h-0 min-w-11 md:min-w-0 rounded-md text-xs gap-1 shrink-0 text-on-muted hover:text-on-secondary"
+            className="p-1 min-h-touch md:min-h-0 min-w-touch md:min-w-0 rounded-md text-xs gap-1 shrink-0 text-on-muted hover:text-on-secondary"
             aria-expanded={moreOptions.has(ing._key)}
             aria-label={t("form.ingredient_more_options")}
           >
@@ -293,7 +293,7 @@ export default function RecipeIngredientRow({
             size="iconSm"
             onClick={() => onRemove(ing._key)}
             // 44x44 below `md`, like the chevron beside it.
-            className="rounded-md text-on-muted hover:text-red-500 shrink-0 min-h-11 min-w-11 md:min-h-0 md:min-w-0"
+            className="rounded-md text-on-muted hover:text-red-500 shrink-0 min-h-touch min-w-touch md:min-h-0 md:min-w-0"
             aria-label={t("form.remove_ingredient")}
           >
             <Trash2 size={16} />

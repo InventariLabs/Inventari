@@ -2,6 +2,7 @@ import { GripVertical, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/Button";
+import { FIELD_LABEL_CLASS } from "@/module-sdk";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { RoleMembersPicker } from "@/modules/approvals/components/RoleMembersPicker";
@@ -46,7 +47,7 @@ export function ApprovalStageCard({
     <div className="rounded-lg border border-border p-4">
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto]">
         <div className="contents" data-testid={`stage-header-${stage.order}`}>
-          <div className="col-start-1 row-start-1 flex h-11 items-center gap-2 self-end text-on-muted md:h-10">
+          <div className="col-start-1 row-start-1 flex h-control items-center gap-2 self-end text-on-muted md:h-10">
             <GripVertical size={18} />
             <span className="w-5 text-center text-sm font-medium tabular-nums">
               {stage.order}
@@ -95,10 +96,7 @@ export function ApprovalStageCard({
             aria-labelledby={approversCaptionId}
             className="col-[1/4] row-start-4 mt-4 space-y-1.5 sm:col-[2/4] sm:row-start-2"
           >
-            <p
-              id={approversCaptionId}
-              className="text-xs font-medium uppercase tracking-wide text-on-secondary"
-            >
+            <p id={approversCaptionId} className={FIELD_LABEL_CLASS}>
               {t("workflows.approvers")}
             </p>
             <UserMultiSelect

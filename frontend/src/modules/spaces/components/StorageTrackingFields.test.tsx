@@ -115,7 +115,7 @@ describe("StorageTrackingFields", () => {
       );
       const row = screen.getByText("Notes").closest("button");
       const classes = row?.className.split(/\s+/) ?? [];
-      expect(classes).toContain("min-h-11");
+      expect(classes).toContain("min-h-control");
       expect(classes).toContain("py-2");
       expect(classes).toContain("text-left");
       unmount();

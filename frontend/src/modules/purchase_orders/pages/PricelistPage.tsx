@@ -242,7 +242,7 @@ export default function PricelistPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="purchase_orders" />
       {/* The supplier is the page's scope, so it reads as a toolbar control
           rather than a panel of its own — a select alone in a card, with the

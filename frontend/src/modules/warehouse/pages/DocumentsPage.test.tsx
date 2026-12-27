@@ -629,7 +629,7 @@ describe("DocumentsPage", () => {
     // not the 16 px of the box and its words.
     expect(
       screen.getByRole("checkbox", { name: "Select all" }).closest("label"),
-    ).toHaveClass("min-h-11");
+    ).toHaveClass("min-h-touch");
     expect(
       screen.queryByRole("button", { name: /^Select$/ }),
     ).not.toBeInTheDocument();

@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -11,6 +12,7 @@ import { BrowserRouter, MemoryRouter, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import StockTakesPage from "./StockTakesPage";
 import { useAuthStore } from "@/store/authStore";
+import { mockPhoneViewport } from "@/test/viewport";
 import { serveLocations } from "@/test/serveLocations";
 import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 import { server } from "@/test/mocks/server";
@@ -667,6 +669,48 @@ describe("StockTakesPage — what its controls do", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(deleted).toEqual(["1"]));
+  });
+
+  it("gives a phone a row that leads to the count, or to the report of a finished one", async () => {
+    mockPhoneViewport();
+    serveList(2, [
+      { ...summary("1", "Weekly", "in_progress"), discrepancies_count: 2 },
+      summary("2", "Yearly", "completed"),
+    ]);
+    renderAt();
+
+    expect(await screen.findByRole("link", { name: "Weekly" })).toHaveAttribute(
+      "href",
+      "/inventory/stock-takes/1/counting",
+    );
+    expect(screen.getByRole("link", { name: "Yearly" })).toHaveAttribute(
+      "href",
+      "/inventory/stock-takes/2/report",
+    );
+    const [weekly] = within(
+      screen.getByTestId("stock-take-phone-list"),
+    ).getAllByRole("listitem");
+    expect(weekly).toHaveTextContent("In progress");
+    expect(weekly).toHaveTextContent("5 / 10");
+    expect(weekly).toHaveTextContent("50%");
+    // A count is deleted from its own screen.
+    expect(
+      screen.queryByRole("button", { name: "Delete stock take" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("asks for a status from the phone's sheet", async () => {
+    mockPhoneViewport();
+    const queries = serveList(1);
+    renderAt();
+    await screen.findByText("Stock Take 1");
+
+    await userEvent.click(screen.getByTestId("list-filters"));
+    const sheet = within(await screen.findByRole("dialog"));
+    await userEvent.click(sheet.getByRole("tab", { name: "Completed" }));
+    await waitFor(() =>
+      expect(queries.at(-1)?.get("status_filter")).toBe("completed"),
+    );
   });
 
   it("offers to start the first stock take from an empty board", async () => {

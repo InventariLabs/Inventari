@@ -52,7 +52,7 @@ describe("disclosure-indicator", () => {
   });
 
   it("accepts size 18 on a control of the shared height", () => {
-    for (const h of ["h-9", "h-10", "h-11", "min-h-10", "h-[calc(2rem+2px)]"]) {
+    for (const h of ["h-9", "h-10", "h-11", "min-h-10", "min-h-control", "h-[calc(2rem+2px)]"]) {
       const { findings } = detector.run(
         ds(`<button className="${h} flex">\n  <ChevronDown size={18} />\n</button>`),
       );

@@ -89,7 +89,7 @@ export function ExpectedLossEditor({ recipe }: { recipe: MakerRecipe }) {
       <Button
         size="contentSm"
         variant="ghost"
-        className="h-7 min-h-11 md:min-h-0 shrink-0"
+        className="h-7 min-h-touch md:min-h-0 shrink-0"
         onClick={() => setDraft(decimalForInput(stated))}
         aria-label={t("expectedLoss.edit")}
         data-testid="maker-expected-loss-edit"

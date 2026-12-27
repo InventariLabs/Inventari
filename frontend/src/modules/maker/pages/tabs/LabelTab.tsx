@@ -20,7 +20,7 @@ import type {
 } from "@/modules/maker/types/maker";
 
 const HEADING =
-  "text-xs uppercase tracking-widest text-on-muted font-medium mb-2";
+  "text-xs uppercase max-md:normal-case max-md:tracking-normal tracking-widest text-on-muted font-medium mb-2";
 
 /** The list as a label writes it: allergens emphasised, a made
  *  ingredient's own list in brackets after it. */

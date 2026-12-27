@@ -26,7 +26,7 @@ describe("content-size-unpadded", () => {
   });
 
   it("accepts a stated height, floor or padding", () => {
-    for (const className of ["h-11", "min-h-11", "py-2", "p-2", "h-[44px]", "h-full"]) {
+    for (const className of ["h-11", "h-touch", "min-h-control", "py-2", "p-2", "h-[44px]", "h-full"]) {
       expect(
         run(`<Button size="content" className="${className}">Open</Button>`),
         className,

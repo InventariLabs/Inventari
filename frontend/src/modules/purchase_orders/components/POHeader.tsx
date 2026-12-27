@@ -26,7 +26,7 @@ export function POHeader({
   return (
     <div className="flex items-center justify-between p-5 border-b border-border flex-shrink-0">
       <div>
-        <h2 id={titleId} className="font-semibold text-on text-lg">
+        <h2 id={titleId} className="font-semibold text-on text-base md:text-lg">
           {isEdit ? titleEdit : titleCreate}
         </h2>
         <p className="text-xs text-on-muted mt-0.5 hidden sm:block">

@@ -165,5 +165,8 @@
     "FREEZER": "Gefrierschrank",
     "FRIDGE": "Kühlschrank",
     "PANTRY": "Vorrat"
-  }
+  },
+  "count_one": "{{count}} Kategorie",
+  "count_other": "{{count}} Kategorien",
+  "archived": "Archiviert"
 }

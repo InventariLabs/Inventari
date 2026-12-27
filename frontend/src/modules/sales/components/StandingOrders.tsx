@@ -65,7 +65,9 @@ export function StandingOrders({
   return (
     <Card className="p-0">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
-        <h2 className="m-0 text-base font-semibold">{t("standing.title")}</h2>
+        <h2 className="m-0 text-sm md:text-base font-semibold">
+          {t("standing.title")}
+        </h2>
         {canWrite ? (
           <Button variant="outline" onClick={() => setEditing(null)}>
             {t("standing.add")}

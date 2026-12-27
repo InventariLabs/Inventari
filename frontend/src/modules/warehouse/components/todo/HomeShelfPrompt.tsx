@@ -103,7 +103,7 @@ export function HomeShelfPrompt({
           <Button
             variant="outline"
             size="content"
-            className="min-h-11 w-full py-2 whitespace-normal md:min-h-10"
+            className="min-h-control w-full py-2 whitespace-normal md:min-h-10"
             disabled={pending}
             onClick={() =>
               silence.mutate(offer.product_template_id, {

@@ -226,7 +226,7 @@ function CandidateCard({
           // The line names the warehouse record, which may be an opened
           // package whose remainder is stock.
           allowOpenRemainder
-          className="h-12 md:h-12 text-center text-lg font-semibold"
+          className="h-control-lg md:h-12 text-center text-lg font-semibold"
           wrapperClassName="w-28"
         />
         <Button

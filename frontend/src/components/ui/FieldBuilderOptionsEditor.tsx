@@ -45,7 +45,7 @@ export default function FieldBuilderOptionsEditor({
     <div className="space-y-1.5">
       <label
         htmlFor="field-builder-option"
-        className="block text-[10px] font-medium uppercase tracking-widest text-on-muted"
+        className="block text-[10px] max-md:text-xs font-medium uppercase max-md:normal-case max-md:tracking-normal tracking-widest text-on-muted"
       >
         {t("modules:fieldBuilder.options.label")}
       </label>

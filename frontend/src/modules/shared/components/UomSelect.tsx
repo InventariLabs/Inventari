@@ -110,7 +110,7 @@ const UomChip: React.FC<{
     onClick={onClick}
     className={cn(
       "relative flex-col gap-0.5 select-none rounded-xl border active:scale-95",
-      "py-2 px-0.5 w-full min-h-[3.25rem]",
+      "py-2 px-0.5 w-full min-h-record-row md:min-h-[3.25rem]",
       selected
         ? "border-primary-500 bg-primary-50 text-primary-700 shadow-sm shadow-primary-100"
         : "border-border bg-surface-card text-on-secondary hover:border-border hover:bg-surface",

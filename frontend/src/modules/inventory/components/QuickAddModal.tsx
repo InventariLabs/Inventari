@@ -131,7 +131,7 @@ export default function QuickAddModal({
       <div className="p-5 border-b flex-shrink-0">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-xl font-semibold text-on">
+            <h3 className="text-base md:text-xl font-semibold text-on">
               {t("quickAdd.title")}
             </h3>
             {labelCode && (
@@ -191,7 +191,7 @@ export default function QuickAddModal({
                   variant="ghost"
                   aria-pressed={activeTab === "vision"}
                   size="contentSm"
-                  className={`min-h-11 md:min-h-0 min-w-11 md:min-w-0 flex-1 font-semibold text-sm ${activeTab === "vision" ? "bg-surface-card text-on shadow-sm" : "text-on-secondary hover:text-on"}`}
+                  className={`min-h-control-sm md:min-h-0 min-w-touch md:min-w-0 flex-1 font-semibold text-sm ${activeTab === "vision" ? "bg-surface-card text-on shadow-sm" : "text-on-secondary hover:text-on"}`}
                 >
                   <Camera size={16} />
                   {t("quickAdd.tabVision")}
@@ -202,7 +202,7 @@ export default function QuickAddModal({
                   variant="ghost"
                   aria-pressed={activeTab === "manual"}
                   size="contentSm"
-                  className={`min-h-11 md:min-h-0 min-w-11 md:min-w-0 flex-1 font-semibold text-sm ${activeTab === "manual" ? "bg-surface-card text-on shadow-sm" : "text-on-secondary hover:text-on"}`}
+                  className={`min-h-control-sm md:min-h-0 min-w-touch md:min-w-0 flex-1 font-semibold text-sm ${activeTab === "manual" ? "bg-surface-card text-on shadow-sm" : "text-on-secondary hover:text-on"}`}
                 >
                   <Edit size={16} />
                   {t("quickAdd.tabManual")}

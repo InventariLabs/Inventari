@@ -74,7 +74,11 @@ export function ManualTab({
   )?.context_tag;
 
   return (
-    <form id="quick-add-form" onSubmit={handleSubmit} className="space-y-6">
+    <form
+      id="quick-add-form"
+      onSubmit={handleSubmit}
+      className="space-y-4 md:space-y-6"
+    >
       {/* Two fields can be filled in without anybody on this screen having
           filled them in. Unmarked, that is indistinguishable from a choice —
           which is how tins of peas ended up filed under cold cuts. Saying
@@ -95,7 +99,7 @@ export function ManualTab({
               type="button"
               variant="link"
               onClick={onClearCarriedOver}
-              className="text-xs shrink-0 min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+              className="text-xs shrink-0 min-h-touch md:min-h-0 min-w-touch md:min-w-0"
             >
               {t("common:actions.clear")}
             </Button>

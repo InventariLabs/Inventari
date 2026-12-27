@@ -2,7 +2,7 @@ import React from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isMarkedInvalid } from "./isMarkedInvalid";
-import { RequiredStar } from "./fieldLabel";
+import { FIELD_LABEL_CLASS, RequiredStar } from "./fieldLabel";
 
 export interface NativeSelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
@@ -78,8 +78,8 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
           aria-invalid={error ? true : ariaInvalid}
           aria-describedby={describedByIds}
           className={cn(
-            // 44px touch target below `md:`, desktop density above it.
-            "w-full h-11 md:h-10 pl-3 pr-10 rounded-lg",
+            // The shared control height (UI_GUIDELINES §2.2).
+            "w-full h-control md:h-10 pl-3 pr-10 rounded-lg",
             // A chosen option longer than the field ends in an ellipsis, not
             // in half a letter; the open list shows it whole.
             "appearance-none truncate",
@@ -114,7 +114,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
           size={18}
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute top-1/2 -translate-y-1/2 shrink-0 text-on-muted",
+            "pointer-events-none absolute top-1/2 -translate-y-1/2 shrink-0 text-on-muted max-md:size-4",
             plain || rowIcon ? "right-2" : "right-3",
           )}
         />
@@ -141,7 +141,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
               // See Input.tsx — `block` keeps the label out of an inherited
               // line box, so the field starts at the same height as its
               // neighbours.
-              "block text-xs font-medium uppercase text-on-secondary tracking-wide",
+              FIELD_LABEL_CLASS,
               labelClassName,
             )}
           >

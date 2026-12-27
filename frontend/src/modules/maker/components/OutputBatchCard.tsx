@@ -120,7 +120,7 @@ export function OutputBatchCard({ order }: { order: ProductionOrder }) {
               className={
                 home
                   ? "text-xs text-on-muted font-mono"
-                  : "text-base text-on font-semibold font-mono"
+                  : "text-sm md:text-base text-on font-semibold font-mono"
               }
               data-testid="maker-output-batch-code"
             >

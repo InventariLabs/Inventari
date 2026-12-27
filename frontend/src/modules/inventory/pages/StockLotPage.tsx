@@ -196,10 +196,10 @@ export default function StockLotPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice module="items" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
-      <Card className="p-6 space-y-5">
+      <Card className="p-6 space-y-3.5 md:space-y-5">
         <div className="flex flex-wrap items-center gap-3">
           <LotStatusBadge status={lot.status} />
           {/* Why, next to what. This is the screen somebody opens on the day
@@ -250,7 +250,7 @@ export default function StockLotPage() {
       </Card>
 
       <section>
-        <h2 className="text-lg font-semibold text-on mb-4 px-1">
+        <h2 className="text-sm md:text-lg font-semibold text-on mb-4 px-1">
           {t("inventory:lot.whereHeading")}
         </h2>
         {lot.locations.length === 0 ? (
@@ -286,7 +286,7 @@ export default function StockLotPage() {
       <LotTrace lotId={lot.id} />
 
       <section>
-        <h2 className="text-lg font-semibold text-on mb-4 px-1">
+        <h2 className="text-sm md:text-lg font-semibold text-on mb-4 px-1">
           {t("inventory:lot.trailHeading")}
         </h2>
         {/* The decisions come first: a quarantine with its reason, author

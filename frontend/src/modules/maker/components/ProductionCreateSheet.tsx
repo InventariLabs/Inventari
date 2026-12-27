@@ -105,14 +105,14 @@ export function ProductionCreateSheet({
         aria-label={t("create.title")}
       >
         <div className="px-6 pt-6 pb-4 border-b border-border">
-          <div className="flex items-center gap-2 text-lg font-semibold text-on">
+          <div className="flex items-center gap-2 text-base md:text-lg font-semibold text-on">
             <Hammer size={20} />
             {t("create.title")}
           </div>
           <p className="text-sm text-on-muted mt-1">{t("create.subtitle")}</p>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto p-6 grid gap-6 md:grid-cols-2">
+        <div className="flex-1 min-h-0 overflow-y-auto p-6 grid gap-4 md:gap-6 md:grid-cols-2">
           <ProductionRunFields
             form={form}
             overproduction={overproduction}
@@ -145,7 +145,7 @@ export function ProductionCreateSheet({
         </div>
 
         <div
-          className="px-6 py-4 border-t border-border flex flex-wrap items-center justify-between gap-3"
+          className="bar-controls px-6 py-4 border-t border-border flex flex-wrap items-center justify-between gap-3"
           data-testid="maker-create-footer"
         >
           <Button variant="ghost" onClick={onClose}>

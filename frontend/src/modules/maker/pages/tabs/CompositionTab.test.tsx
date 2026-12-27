@@ -214,11 +214,11 @@ describe("CompositionTab yield editing", () => {
     fireEvent.click(screen.getByTestId("maker-yield-edit"));
 
     const input = screen.getByTestId("maker-yield-input");
-    expect(input).toHaveClass("h-11", "md:h-10");
+    expect(input).toHaveClass("h-control", "md:h-10");
     expect(input).not.toHaveClass("h-8");
     for (const name of ["Save", "Cancel"]) {
       const button = screen.getByRole("button", { name });
-      expect(button).toHaveClass("h-11", "md:h-10");
+      expect(button).toHaveClass("h-touch", "md:h-10");
       expect(button).not.toHaveClass("md:h-8");
     }
   });

@@ -512,7 +512,7 @@
     "md_placeholder_bold": "tekst",
     "md_placeholder_italic": "tekst",
     "md_empty": "Brak instrukcji…",
-    "review_parse_warning": "Parsowanie AI nie powiodło się — użyto prostego parsera. Nazwy składników i jednostki NIE zostały przetłumaczone; sprawdź je uważnie.",
+    "review_parse_warning": "AI nie odczytało w pełni składników, więc użyto prostszej metody. Nazwy mogą być nieprzetłumaczone, a jednostek może brakować; sprawdź nazwy, ilości i alergeny.",
     "unit_not_recognized": "Nierozpoznana jednostka — wybierz ręcznie",
     "review_unit_unrecognized_label": "Nierozpoznana",
     "review_unit_unread": "„{{unit}}” to jednostka, której ta instancja nie zna — wybierz inną",

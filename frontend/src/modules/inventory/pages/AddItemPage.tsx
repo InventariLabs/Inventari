@@ -172,7 +172,13 @@ export default function AddItemPage() {
                 panels={false}
               >
                 <TabsList className="w-full">
-                  <TabsTrigger value="vision" icon={<Camera size={16} />}>
+                  {/* The long label takes a second line on a narrow phone:
+                      a choice of two is read whole, not scrolled to. */}
+                  <TabsTrigger
+                    value="vision"
+                    icon={<Camera size={16} />}
+                    className="max-md:shrink max-md:whitespace-normal max-md:leading-tight max-md:[&>svg]:shrink-0"
+                  >
                     {t("labels:quickAdd.tabVision")}
                   </TabsTrigger>
                   <TabsTrigger value="manual" icon={<Edit size={16} />}>

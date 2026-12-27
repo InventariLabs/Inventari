@@ -318,7 +318,7 @@ export default function RecipeDetailPage() {
       {/* Screen content — hidden when printing */}
       {/* Sections space themselves, so a card that is conditionally hidden takes
           no spacing with it. */}
-      <div className="flex flex-col gap-6 max-md:gap-4 pb-28 print:hidden animate-in fade-in duration-300 motion-reduce:animate-none">
+      <div className="flex flex-col gap-4 md:gap-6 max-md:gap-4 pb-28 print:hidden animate-in fade-in duration-300 motion-reduce:animate-none">
         <ReadOnlyNotice module="recipes" />
         <StaleRecordNotice
           error={recipeQuery.error}

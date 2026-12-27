@@ -175,7 +175,10 @@ function ItemNotFound({ onClose }: { onClose: () => void }) {
         <div className="w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center mx-auto">
           <AlertCircle size={28} className="text-amber-500" />
         </div>
-        <h2 id="item-not-found-title" className="text-lg font-semibold text-on">
+        <h2
+          id="item-not-found-title"
+          className="text-base md:text-lg font-semibold text-on"
+        >
           {t("items:itemNotFound", {
             defaultValue: "Item could not be loaded",
           })}
@@ -433,7 +436,11 @@ export default function ItemEditModal({
         />
 
         <div className="flex-1 overflow-y-auto">
-          <form id="edit-item-form" onSubmit={submit} className="p-5 space-y-8">
+          <form
+            id="edit-item-form"
+            onSubmit={submit}
+            className="p-5 space-y-5 md:space-y-8"
+          >
             <ReadOnlyNotice module="items" />
 
             <SubmitError errors={errors} conflict={conflict} />
@@ -450,7 +457,7 @@ export default function ItemEditModal({
                 next field added is read-only by having been added. */}
             <fieldset
               disabled={!canWrite}
-              className="m-0 min-w-0 space-y-8 border-0 p-0"
+              className="m-0 min-w-0 space-y-5 md:space-y-8 border-0 p-0"
             >
               <ProductFormContent
                 formData={formData}

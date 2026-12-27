@@ -514,7 +514,8 @@
     "notesLabel": "Notiz",
     "notesPlaceholder": "Was war es?",
     "aboveAvailable": "Nur {{max}} im Regal.",
-    "confirmNoAmount": "Entfernen"
+    "confirmNoAmount": "Entfernen",
+    "notHeld": "{{amount}} ist kein Vielfaches von {{step}}, der kleinsten Menge, die dieser Bestand zählt."
   },
   "history": {
     "title": "Änderungsverlauf",

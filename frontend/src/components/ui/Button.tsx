@@ -49,19 +49,20 @@ const buttonVariants = cva(
         link: "text-on-primary underline-offset-4 hover:underline",
       },
       size: {
-        // 44px for a finger; the `md:` step is a mouse's density. Font size
-        // and padding still separate the sizes — only the touch height is
-        // shared, because a thumb is the same size whichever button it lands on.
-        default: "h-11 px-4 text-sm gap-2 rounded-lg md:h-10",
-        sm: "h-11 px-3 text-xs gap-1.5 rounded-lg md:h-8",
-        md: "h-11 px-4 text-sm gap-2 rounded-lg md:h-10",
-        lg: "h-12 px-6 text-base gap-2.5 rounded-xl",
+        // The named heights are the phone's (`src/index.css`); the `md:` step
+        // is a mouse's density.
+        default:
+          "hit-y h-control px-4 text-sm gap-2 rounded-lg md:h-10 max-md:[&>svg]:size-4",
+        sm: "hit-y h-control-sm px-3 text-xs gap-1.5 rounded-lg md:h-8 max-md:[&>svg]:size-3.5",
+        md: "hit-y h-control px-4 text-sm gap-2 rounded-lg md:h-10 max-md:[&>svg]:size-4",
+        lg: "hit-y h-control-lg px-6 text-base gap-2.5 rounded-xl max-md:text-sm max-md:[&>svg]:size-4",
         // `gap-2` like every other size. An icon-only button has nothing to
         // space, so it costs nothing there — but the moment a call site widens
         // the button to show its label beside the icon (`md:w-auto md:px-3`),
         // the glyph and the word were touching, and that is what the row of
         // partner actions shipped as.
-        icon: "h-11 w-11 p-2 gap-2 rounded-lg md:h-10 md:w-10",
+        // Its height and width depend on the frame: see `compoundVariants`.
+        icon: "p-2 gap-2 rounded-lg md:h-10 md:w-10",
         // Deliberately free of responsive modifiers. `cn()` is `twMerge`, and
         // twMerge does not drop `md:h-10` for a plain `h-8` — an override in
         // `className` wins below `md` and loses on every desktop, silently.
@@ -90,6 +91,27 @@ const buttonVariants = cva(
         contentSm: "h-auto px-3 text-xs gap-1.5 rounded-lg",
       },
     },
+    compoundVariants: [
+      {
+        size: "icon",
+        variant: [
+          "default",
+          "primary",
+          "danger",
+          "destructive",
+          "outline",
+          "secondary",
+          "success",
+        ],
+        className: "hit-y h-control w-control max-md:[&>svg]:size-4",
+      },
+      // No frame to draw: the box is the target.
+      {
+        size: "icon",
+        variant: ["ghost", "ghostDanger", "link"],
+        className: "h-touch w-touch",
+      },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

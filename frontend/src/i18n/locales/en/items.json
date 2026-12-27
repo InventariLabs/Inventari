@@ -514,7 +514,8 @@
     "notesLabel": "Note",
     "notesPlaceholder": "What was it?",
     "aboveAvailable": "There is only {{max}} on the shelf.",
-    "confirmNoAmount": "Remove"
+    "confirmNoAmount": "Remove",
+    "notHeld": "{{amount}} is not a whole number of steps of {{step}}, the smallest this record counts."
   },
   "history": {
     "title": "Change history",

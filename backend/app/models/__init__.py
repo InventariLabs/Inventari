@@ -21,6 +21,7 @@ from app.models.location_relocation import LocationRelocation
 from app.models.module_installation import ModuleInstallation  # noqa: F401
 from app.models.notification import Notification
 from app.models.organization import Organization, OrganizationInvitation
+from app.models.organization_export_job import OrganizationExportJob
 from app.models.partner import Partner
 from app.models.product_barcode import ProductBarcode
 from app.models.product_template import ProductTemplate
@@ -44,6 +45,7 @@ __all__ = [
     'User',
     'Organization',
     'OrganizationInvitation',
+    'OrganizationExportJob',
     'StorageType',
     'StorageLocation',
     'Category',

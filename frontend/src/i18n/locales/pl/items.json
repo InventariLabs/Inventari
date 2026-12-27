@@ -560,7 +560,8 @@
     "notesLabel": "Notatka",
     "notesPlaceholder": "Co to było?",
     "aboveAvailable": "Tylko {{max}} na półce.",
-    "confirmNoAmount": "Zdejmij"
+    "confirmNoAmount": "Zdejmij",
+    "notHeld": "{{amount}} to nie jest wielokrotność {{step}} — tyle wynosi najmniejsza ilość liczona na tym zapasie."
   },
   "history": {
     "title": "Historia zmian",

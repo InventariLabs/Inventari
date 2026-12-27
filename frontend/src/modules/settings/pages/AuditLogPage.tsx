@@ -169,6 +169,7 @@ const ACTION_VARIANT: Record<string, ActionVariant> = {
   MOVE: "secondary",
   USE: "secondary",
   IMPORT: "secondary",
+  DOWNLOAD: "secondary",
   DISPOSE: "warning",
   RESTORE: "success",
   SOFT_DELETE: "warning",

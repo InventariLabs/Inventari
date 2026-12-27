@@ -51,7 +51,7 @@ export function PickOrderSection() {
   usePageSavePart("pickOrder", choice !== null && choice !== stored, save);
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-4 md:space-y-6">
       <div>
         <h2 className="text-sm font-semibold text-on">
           {t("profile.pickOrderStrategy")}

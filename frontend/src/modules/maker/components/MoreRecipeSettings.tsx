@@ -76,7 +76,7 @@ function NestedRecipes({ recipe }: { recipe: MakerRecipe }) {
         type="button"
         variant="ghost"
         onClick={() => setOpen((v) => !v)}
-        className="px-1 min-h-11 md:min-h-0 gap-1 text-sm text-on hover:bg-transparent active:bg-transparent"
+        className="px-1 min-h-touch md:min-h-0 gap-1 text-sm text-on hover:bg-transparent active:bg-transparent"
         aria-expanded={open}
         aria-describedby="maker-composition-tree-hint"
         data-testid="maker-composition-tree-toggle"

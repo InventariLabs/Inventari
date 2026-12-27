@@ -219,7 +219,7 @@ export function OrderForm({
       >
         {offered && content.delivery_address ? (
           <Card className="flex flex-col gap-1 p-4 lg:hidden">
-            <h2 className="m-0 text-base font-semibold">
+            <h2 className="m-0 text-sm md:text-base font-semibold">
               {t("public.delivery")}
             </h2>
             <p className="m-0 whitespace-pre-line text-sm text-on">

@@ -426,7 +426,9 @@ describe("the equipment overview", () => {
     const { container } = renderPage();
     await screen.findByText("SN-0001");
     await settle();
-    const grid = container.querySelector(".grid.gap-6") as HTMLElement;
+    const grid = container.querySelector(
+      ".grid.gap-4.md\\:gap-6",
+    ) as HTMLElement;
     expect(grid.className).not.toContain("lg:grid-cols");
   });
 
@@ -435,7 +437,9 @@ describe("the equipment overview", () => {
     const { container } = renderPage();
     await screen.findByText("SN-0001");
     await settle();
-    const grid = container.querySelector(".grid.gap-6") as HTMLElement;
+    const grid = container.querySelector(
+      ".grid.gap-4.md\\:gap-6",
+    ) as HTMLElement;
     // Below lg the single column is implicit `auto`, which sizes to the
     // valuation table's min-content and pushes both cards past a phone
     // screen (the root's overflow-x-hidden then clips them unreachable).
@@ -448,7 +452,9 @@ describe("the equipment overview", () => {
     const { container } = renderPage();
     await screen.findByText("SN-0001");
     await screen.findByText(/Fleet Valuation/);
-    const grid = container.querySelector(".grid.gap-6") as HTMLElement;
+    const grid = container.querySelector(
+      ".grid.gap-4.md\\:gap-6",
+    ) as HTMLElement;
     expect(grid.className).toContain(
       "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
     );
@@ -463,7 +469,9 @@ describe("the equipment overview", () => {
     await screen.findByText("SN-0001");
     await settle();
     expect(screen.queryByText(/Fleet Valuation/)).not.toBeInTheDocument();
-    const grid = container.querySelector(".grid.gap-6") as HTMLElement;
+    const grid = container.querySelector(
+      ".grid.gap-4.md\\:gap-6",
+    ) as HTMLElement;
     expect(grid.className).not.toContain("lg:grid-cols-");
   });
 

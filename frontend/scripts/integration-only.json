@@ -17,6 +17,11 @@
     "undated one of the other three."
   ],
   "routes": {
+    "/api/v1/organizations/data-export/{job_id}/file": {
+      "owner": "maintainers",
+      "verdict": "integration-only",
+      "reason": "The Settings screen offers it as a plain link, so that the browser writes a large ZIP to disk as it arrives instead of the page holding it in memory. This check reads client calls only and does not see a link."
+    },
     "/api/v1/sales/invoice-records": {
       "owner": "maintainers",
       "verdict": "integration-only",

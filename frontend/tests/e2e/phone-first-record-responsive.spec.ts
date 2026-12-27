@@ -102,7 +102,7 @@ const ROUTES: ListRoute[] = [
   {
     name: "archived products",
     path: "/inventory/items/archived",
-    record: css("main tbody tr"),
+    record: css('[data-testid="archived-phone-list"] > li'),
   },
   // Warehouse.
   {

@@ -96,14 +96,14 @@ export default function BookingDetailPage() {
   const data = booking.data;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3.5 md:gap-5">
       <ReadOnlyNotice module="rentals" />
       <StaleRecordNotice
         error={booking.error}
         onRetry={() => void booking.refetch()}
       />
-      <div className="flex flex-wrap items-start gap-5 max-md:gap-4">
-        <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5 max-md:gap-4">
+      <div className="flex flex-wrap items-start gap-3.5 md:gap-5 max-md:gap-4">
+        <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-3.5 md:gap-5 max-md:gap-4">
           <BookingHeader booking={data} canWrite={canWrite} />
           {data.status === "PICKED_UP" && canWrite ? (
             <ReturnForm
@@ -161,7 +161,7 @@ function BookingHeader({
       {/* The basis makes the buttons wrap under the title on a narrow screen
           instead of squeezing it to a word per line. */}
       <div className="min-w-0 flex-1 basis-64">
-        <h2 className="m-0 break-words text-xl font-semibold">
+        <h2 className="m-0 break-words text-lg md:text-xl font-semibold">
           {booking.borrower_name}
         </h2>
         <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -685,7 +685,7 @@ function ReturnForm({
           </span>
           {conflict.free_units.length ? (
             <>
-              <label className="flex min-h-10 items-center gap-2.5">
+              <label className="flex min-h-touch md:min-h-10 items-center gap-2.5">
                 <input
                   type="checkbox"
                   className="h-5 w-5 accent-primary-600"
@@ -795,7 +795,7 @@ function ReturnForm({
 
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
-      <h2 className="border-b border-border px-4 py-3.5 text-base font-semibold">
+      <h2 className="border-b border-border px-4 py-3.5 text-sm md:text-base font-semibold">
         {t("detail.returnTitle")}
       </h2>
       {goneUnits.length ? (
@@ -1143,9 +1143,11 @@ function BookingFacts({ booking }: { booking: Booking }) {
   const onPhone = useRecordOnPhone();
   if (onPhone) return <BookingFactsPhone booking={booking} />;
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3.5 md:gap-5">
       <Card className="flex flex-col gap-3 px-4 py-3.5">
-        <h2 className="m-0 text-base font-semibold">{t("detail.summary")}</h2>
+        <h2 className="m-0 text-sm md:text-base font-semibold">
+          {t("detail.summary")}
+        </h2>
         <Fact label={t("detail.who")}>
           <span className="block">{booking.borrower_name}</span>
           {booking.borrower_email ? (
@@ -1189,7 +1191,9 @@ function BookingFacts({ booking }: { booking: Booking }) {
         ) : null}
       </Card>
       <Card className="flex flex-col gap-2 px-4 py-3.5">
-        <h2 className="m-0 text-base font-semibold">{t("detail.history")}</h2>
+        <h2 className="m-0 text-sm md:text-base font-semibold">
+          {t("detail.history")}
+        </h2>
         {historyRows(booking, t, timezone, names).map((entry) => (
           <HistoryRow
             key={entry.key}

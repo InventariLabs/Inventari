@@ -53,7 +53,7 @@ export function HelpField({
           // A size with no padding: any would leave the icon no width.
           size="inline"
           // 44px under a finger, without making the label row any taller.
-          className="-my-3.5 h-11 w-11 shrink-0 justify-center rounded-full text-on-secondary md:-my-1 md:h-6 md:w-6"
+          className="-my-3.5 h-touch w-touch shrink-0 justify-center rounded-full text-on-secondary md:-my-1 md:h-6 md:w-6"
           aria-label={t("a11y.whatIs", { field: label })}
           aria-expanded={open}
           aria-controls={open ? helpId : undefined}

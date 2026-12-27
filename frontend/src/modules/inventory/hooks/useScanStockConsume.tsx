@@ -78,9 +78,9 @@ export function useScanStockConsume(
     <ConsumeDialog
       open
       item={askingItem}
-      onConfirm={async (quantity, reason, notes) => {
+      onConfirm={async (...answer) => {
         // The dialog's reason picks the endpoint, as on the product list.
-        await stockExit.mutateAsync(askingItem.id, quantity, reason, notes);
+        await stockExit.mutateAsync(askingItem.id, ...answer);
         setAskingItem(null);
         await refreshStockSheet();
       }}

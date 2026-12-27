@@ -72,7 +72,7 @@ export function TagFilterChips({
           onClick={() => setExpanded((v) => !v)}
           variant="link"
           size="contentSm"
-          className="min-h-11 md:min-h-0 min-w-11 md:min-w-0 px-0 ml-1 text-xs text-on-muted hover:text-on-secondary underline"
+          className="min-h-touch md:min-h-0 min-w-touch md:min-w-0 px-0 ml-1 text-xs text-on-muted hover:text-on-secondary underline"
         >
           {expanded ? showLessText : showMoreText}
         </Button>
@@ -83,7 +83,7 @@ export function TagFilterChips({
           onClick={onClearTags}
           variant="link"
           size="contentSm"
-          className="px-0 ml-1 text-xs text-on-muted hover:text-on-secondary underline min-h-11 md:min-h-0 min-w-11 md:min-w-0"
+          className="px-0 ml-1 text-xs text-on-muted hover:text-on-secondary underline min-h-touch md:min-h-0 min-w-touch md:min-w-0"
         >
           {clearTagsText}
         </Button>

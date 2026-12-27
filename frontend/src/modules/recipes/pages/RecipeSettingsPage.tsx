@@ -32,7 +32,7 @@ export default function RecipeSettingsPage() {
   ];
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 motion-reduce:animate-none">
+    <div className="space-y-4 md:space-y-6 animate-in fade-in duration-300 motion-reduce:animate-none">
       <Tabs
         defaultValue="nutrition"
         value={activeTab}

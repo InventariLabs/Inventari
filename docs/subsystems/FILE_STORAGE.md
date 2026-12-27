@@ -49,6 +49,7 @@ namespace.
 | Item attachment | `<org>/attachments/<item_id>/<uuid>.<ext>` | `backend/app/services/attachment_service.py` |
 | Equipment attachment | `<org>/equipment/<item_id>/<uuid>.<ext>` | `backend/app/modules/equipment/attachment_service.py` |
 | Organization logo | `<org>/organizations/logo.<ext>` | `POST /organizations/logo` (`backend/app/api/organizations.py`) |
+| Copy of all data | `<org>/data-exports/<job_id>.zip`, deleted within a day | `backend/app/services/organization_export/_job.py` |
 
 A cover's `<digest>` is the first twelve hex digits of the SHA-256 of its bytes,
 so a replaced picture is a new address. Replacing does not delete the previous

@@ -38,7 +38,7 @@ function ActionTile({
       onClick={onClick}
       className={cn(
         "items-center gap-2.5 rounded-xl border p-3 text-left whitespace-normal shadow-sm transition-shadow hover:shadow-md md:flex-col md:items-start md:gap-1.5 md:p-5",
-        "min-h-14 md:min-h-32",
+        "min-h-record-row md:min-h-32",
         primary
           ? "border-primary-700 bg-primary-700 text-white hover:bg-primary-800"
           : "border-border bg-surface-card text-on hover:bg-surface-card",

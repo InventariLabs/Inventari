@@ -49,8 +49,8 @@ function LinkProblemCard({
         <h2 className="text-xl font-semibold text-on mb-2">
           {t("settings.organization.linkNotFound")}
         </h2>
-        <p className="text-on-secondary mb-6">{description}</p>
-        {next && <p className="text-sm text-on-muted mb-6">{next}</p>}
+        <p className="text-on-secondary mb-4 md:mb-6">{description}</p>
+        {next && <p className="text-sm text-on-muted mb-4 md:mb-6">{next}</p>}
         <Button
           type="button"
           onClick={() => navigate(isAuthenticated ? "/" : "/login")}
@@ -83,7 +83,7 @@ function WrongAccountCard() {
         <h2 className="text-xl font-semibold text-on mb-2">
           {t("settings.organization.linkOtherAddress")}
         </h2>
-        <p className="text-on-secondary mb-6">
+        <p className="text-on-secondary mb-4 md:mb-6">
           {t("settings.organization.linkOtherAddressDesc", {
             email: signedIn?.email ?? "",
           })}
@@ -122,7 +122,7 @@ function ErrorCard({
         <h2 className="text-xl font-semibold text-on mb-2">
           {t("messages.error")}
         </h2>
-        <p className="text-on-secondary mb-6">{message}</p>
+        <p className="text-on-secondary mb-4 md:mb-6">{message}</p>
         {onRetry && (
           <Button
             type="button"

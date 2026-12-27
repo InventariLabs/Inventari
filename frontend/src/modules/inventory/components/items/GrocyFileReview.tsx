@@ -51,7 +51,7 @@ export function GrocyFileReview({
   const creates = created.some((group) => group.names.length > 0);
 
   return (
-    <div className="space-y-6 text-left">
+    <div className="space-y-4 md:space-y-6 text-left">
       <div>
         <p className="text-[10px] font-medium text-on-muted uppercase tracking-widest mb-2">
           {t("items:import.grocyMove.inFile")} · {fileName}

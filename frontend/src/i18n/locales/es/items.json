@@ -517,7 +517,8 @@
     "notesLabel": "Nota",
     "notesPlaceholder": "¿Qué fue?",
     "aboveAvailable": "Solo hay {{max}} en el estante.",
-    "confirmNoAmount": "Retirar"
+    "confirmNoAmount": "Retirar",
+    "notHeld": "{{amount}} no es un múltiplo de {{step}}, la cantidad más pequeña que cuenta esta existencia."
   },
   "history": {
     "title": "Historial de cambios",

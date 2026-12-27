@@ -49,6 +49,15 @@ class InMemoryStorage(StorageProvider):
     async def get_url(self, file_path, expires_in_seconds=None) -> str:
         return f'mem://{file_path}'
 
+    async def list_files(self, prefix) -> list[str]:
+        return sorted(path for path in self.objects if path.startswith(prefix))
+
+    async def iter_chunks(self, file_path):
+        yield (await self.get(file_path)).getvalue()
+
+    async def save_path(self, file_path, source, content_type='') -> None:
+        self.objects[file_path] = source.read_bytes()
+
 
 @pytest.fixture
 def bucket():

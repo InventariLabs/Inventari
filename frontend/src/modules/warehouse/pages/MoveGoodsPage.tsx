@@ -166,7 +166,10 @@ function MoveForm({
       </Card>
 
       <section aria-labelledby="move-lines" className="space-y-3">
-        <h2 id="move-lines" className="text-base font-semibold text-on">
+        <h2
+          id="move-lines"
+          className="text-sm md:text-base font-semibold text-on"
+        >
           {t("move.linesTitle")}
         </h2>
         <ActionLines
@@ -231,7 +234,7 @@ export default function MoveGoodsPage() {
   }, [setHeader, t, backTo, canWrite]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <ReadOnlyNotice
         module="warehouse"
         instead={{

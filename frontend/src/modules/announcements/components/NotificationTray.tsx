@@ -21,7 +21,7 @@ import {
   useDeleteNotification,
 } from "@/modules/announcements/hooks/useNotifications";
 import { Button } from "@/components/ui/Button";
-import { QueryError } from "@/module-sdk";
+import { QueryError, cn } from "@/module-sdk";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 export default function NotificationTray() {
@@ -83,7 +83,10 @@ export default function NotificationTray() {
       >
         <Bell
           size={22}
-          className={unreadCount > 0 ? "animate-swing origin-top" : ""}
+          className={cn(
+            "max-md:size-5",
+            unreadCount > 0 && "animate-swing origin-top",
+          )}
         />
         {unreadCount > 0 && (
           // The name above carries the count. The badge shows the same
@@ -124,7 +127,7 @@ export default function NotificationTray() {
                   <div>
                     <h3
                       id="notification-tray-title"
-                      className="font-semibold text-xl text-on leading-none mb-1"
+                      className="font-semibold text-base md:text-xl text-on leading-none md:leading-none mb-1"
                     >
                       {t("notifications.title")}
                     </h3>
@@ -171,10 +174,10 @@ export default function NotificationTray() {
                   <QueryError error={error} onRetry={() => void refetch()} />
                 ) : notifications?.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-20 px-10 text-center">
-                    <div className="w-20 h-20 bg-surface text-on-muted rounded-3xl flex items-center justify-center mb-6">
+                    <div className="w-20 h-20 bg-surface text-on-muted rounded-3xl flex items-center justify-center mb-4 md:mb-6">
                       <BellOff size={40} />
                     </div>
-                    <h4 className="text-lg font-semibold text-on mb-2">
+                    <h4 className="text-base md:text-lg font-semibold text-on mb-2">
                       {t("notifications.allCaughtUp")}
                     </h4>
                     <p className="text-sm text-on-secondary leading-relaxed">

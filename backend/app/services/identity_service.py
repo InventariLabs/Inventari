@@ -1,7 +1,7 @@
 from uuid import UUID
 
 import jwt
-from fastapi import Depends, Request
+from fastapi import Cookie, Depends, Request
 from fastapi.security import APIKeyHeader, OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import lazyload
@@ -300,3 +300,45 @@ async def get_current_user_context(
     API key the role is 'api_key' and the permissions are the key's list.
     """
     return await _load_user_context(db, current_user)
+
+
+async def get_media_user(
+    request: Request,
+    refresh_token: str | None = Cookie(None),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> User:
+    """Auth for a request the browser makes itself: Bearer header first, refresh
+    cookie fallback.
+
+    Authenticates like ``get_current_user`` for calls that carry a header, and also
+    accepts the HttpOnly ``refresh_token`` cookie for browser-native requests (``<img
+    src>``, a download) that cannot set one.
+    """
+    # 1. Bearer or API-key header — resolve through the standard dependency.
+    api_key = request.headers.get(API_KEY_HEADER)
+    auth_header = request.headers.get('Authorization') or ''
+    token = (
+        auth_header.split(' ', 1)[1]
+        if auth_header.lower().startswith('bearer ')
+        else None
+    )
+    if api_key or token:
+        return await get_current_user(
+            request=request, token=token, api_key=api_key, db=db
+        )
+    # 2. Refresh-token cookie fallback.
+    cookie_user = await user_from_refresh_cookie(db, refresh_token)
+    if cookie_user is None:
+        raise UnauthenticatedRejectionError('not_authenticated')
+    return cookie_user
+
+
+async def get_media_user_context(
+    user: User = Depends(get_media_user),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> UserContextDTO:
+    """The context of :func:`get_media_user`, for a download that asks what the
+    user may do."""
+    # The refresh cookie loads its user without the organization.
+    await db.refresh(user, ['organization'])
+    return await _load_user_context(db, user)

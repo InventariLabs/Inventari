@@ -86,7 +86,7 @@ export default function RotationAnalysisCard({
     });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 md:space-y-8">
       {/* Summary Metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="p-5 border border-transparent">
@@ -188,7 +188,7 @@ export default function RotationAnalysisCard({
       {/* Category Breakdown */}
       {data.rotation_by_category && data.rotation_by_category.length > 0 && (
         <Card className="p-6 border border-transparent">
-          <h3 className="text-sm font-semibold text-on-muted uppercase tracking-[0.2em] mb-6 ml-1">
+          <h3 className="text-sm font-semibold text-on-muted uppercase tracking-[0.2em] mb-4 md:mb-6 ml-1">
             {t("stats:analytics.rotation.byCategory")}
           </h3>
           <div className="space-y-4">

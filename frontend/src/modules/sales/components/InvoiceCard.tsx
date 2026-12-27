@@ -88,7 +88,9 @@ export function InvoiceCard({
   return (
     <Card className="p-0">
       <div className="flex flex-col gap-2 p-4">
-        <h2 className="m-0 text-base font-semibold">{t("invoice.title")}</h2>
+        <h2 className="m-0 text-sm md:text-base font-semibold">
+          {t("invoice.title")}
+        </h2>
         <p className="m-0 text-sm text-on-muted">{t("invoice.hint")}</p>
         {nothing}
       </div>

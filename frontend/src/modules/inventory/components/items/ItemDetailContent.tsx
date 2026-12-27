@@ -97,7 +97,7 @@ export default function ItemDetailContent({ item }: { item: Item }) {
   }, [item, setHeader, canWrite, inVirtualPlace, navigate]);
 
   return (
-    <div className="space-y-6 max-md:space-y-4">
+    <div className="space-y-4 md:space-y-6 max-md:space-y-4">
       <ReadOnlyNotice module="items" permission="items:write" />
       <Tabs
         defaultValue="overview"

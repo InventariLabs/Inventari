@@ -488,7 +488,7 @@ describe("StockActionSheet", () => {
         const button = container.querySelector(
           `button[aria-label^="${label}"]`,
         );
-        expect(button).toHaveClass("h-11", "w-11");
+        expect(button).toHaveClass("h-touch", "w-touch");
         expect(button).not.toHaveClass("h-8");
       }
     });

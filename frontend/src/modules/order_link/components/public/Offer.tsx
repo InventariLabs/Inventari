@@ -97,7 +97,7 @@ export function Offer({
           <h2
             ref={headingRef}
             tabIndex={-1}
-            className="m-0 text-base font-semibold"
+            className="m-0 text-sm md:text-base font-semibold"
           >
             {t("public.offer")}
           </h2>

@@ -1,9 +1,10 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { isMarkedInvalid } from "./isMarkedInvalid";
-import { RequiredStar } from "./fieldLabel";
+import { FIELD_LABEL_CLASS, RequiredStar } from "./fieldLabel";
 import { LengthLimitNote } from "./LengthLimitNote";
 import { useLengthLimit } from "./useLengthLimit";
+import { useSuffixRoom } from "./useSuffixRoom";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: React.ReactNode;
@@ -12,6 +13,11 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   rightIcon?: React.ReactNode;
   description?: string;
   suffix?: string;
+  /**
+   * The field grows past the width it was given where its suffix would leave
+   * the figure no room.
+   */
+  keepRoomForFigure?: boolean;
   wrapperClassName?: string;
   labelClassName?: string;
   /**
@@ -46,6 +52,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       rightIcon,
       description,
       suffix,
+      keepRoomForFigure,
       wrapperClassName,
       labelClassName,
       id,
@@ -76,8 +83,11 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const errorId = `${inputId}-error`;
     const limitId = `${inputId}-limit`;
     const descriptionId = `${inputId}-description`;
+    // The unit is part of what the field asks for, so it is read with it.
+    const suffixId = `${inputId}-suffix`;
     const describedByIds =
       [
+        suffix ? suffixId : null,
         error ? errorId : null,
         limit.reached ? limitId : null,
         description ? descriptionId : null,
@@ -85,26 +95,13 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       ]
         .filter(Boolean)
         .join(" ") || undefined;
-    // The suffix is drawn inside the field, 12px from its right edge. Its
-    // rendered width decides how much right padding the field needs; a
-    // character count over-reserves on a long unit like "zł / kg" and cuts
-    // the typed figure off in a narrow column.
-    const suffixRef = React.useRef<HTMLDivElement>(null);
-    const [suffixWidth, setSuffixWidth] = React.useState(0);
-    React.useLayoutEffect(() => {
-      const node = suffixRef.current;
-      if (!node) return;
-      // A hidden field measures zero; the observer reports its width once
-      // the suffix is laid out.
-      const measure = () => setSuffixWidth(node.getBoundingClientRect().width);
-      measure();
-      const observer = new ResizeObserver(measure);
-      observer.observe(node);
-      return () => observer.disconnect();
-    }, [suffix]);
+    const suffixRoom = useSuffixRoom(suffix, keepRoomForFigure, props.value);
 
     return (
-      <div className={cn("w-full space-y-1.5", wrapperClassName)}>
+      <div
+        className={cn("w-full space-y-1.5", wrapperClassName)}
+        style={suffixRoom.wrapper}
+      >
         {label && (
           <label
             htmlFor={inputId}
@@ -113,7 +110,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               // box sized by the wrapper's inherited line-height, which pushed
               // the field ~8px lower than the `block`-labelled controls beside
               // it (DateInput, Select) in the same grid row.
-              "block text-xs font-medium uppercase text-on-secondary tracking-wide",
+              FIELD_LABEL_CLASS,
               labelClassName,
             )}
           >
@@ -136,8 +133,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={error ? true : ariaInvalid}
             aria-describedby={describedByIds}
             className={cn(
-              // 44px touch target below `md:`, desktop density above it.
-              "flex h-11 md:h-10 w-full rounded-lg border border-border bg-surface-card px-3 py-2 text-sm text-on placeholder:text-on-muted",
+              // The shared control height (UI_GUIDELINES §2.2).
+              "flex h-control md:h-10 w-full rounded-lg border border-border bg-surface-card px-3 py-2 text-sm text-on placeholder:text-on-muted",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/20 focus-visible:border-primary-500",
               "transition-all duration-200",
               "disabled:opacity-50 disabled:cursor-not-allowed",
@@ -153,16 +150,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               // sits 12px from the right edge.
               suffix && "pr-12",
             )}
-            style={
-              suffix && suffixWidth
-                ? {
-                    ...style,
-                    // The suffix's own width, the 12px it sits from the right
-                    // edge, and an 8px gap before the figure.
-                    paddingRight: `calc(${suffixWidth}px + 1.25rem)`,
-                  }
-                : style
-            }
+            style={{ ...style, ...suffixRoom.input }}
             ref={ref}
             {...props}
           />
@@ -173,7 +161,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           )}
           {suffix && (
             <div
-              ref={suffixRef}
+              ref={suffixRoom.ref}
+              id={suffixId}
               className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-on-muted"
             >
               {suffix}

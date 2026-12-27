@@ -247,7 +247,7 @@ describe("book again", () => {
         `Fotografia · ${t("kits.memberCount", { count: 2 })}`,
       ),
     );
-    expect(kitPicker).toHaveClass("min-h-11", "md:min-h-10");
+    expect(kitPicker).toHaveClass("min-h-control", "md:min-h-10");
     expect(screen.getByLabelText(t("form.model"))).toHaveValue("Projektor 4K");
 
     // The original week is in the past, so the new booking starts tomorrow at
@@ -262,8 +262,8 @@ describe("book again", () => {
     expect(pickupDate).toHaveTextContent(formatDateNumeric(tomorrow));
     // A numeric day only: a written month made the year run out of the box.
     expect(pickupDate.textContent).not.toMatch(/[A-Za-z]/);
-    expect(pickupDate).toHaveClass("h-11", "md:h-10");
-    expect(pickupTime).toHaveClass("h-11", "md:h-10");
+    expect(pickupDate).toHaveClass("h-control", "md:h-10");
+    expect(pickupTime).toHaveClass("h-control", "md:h-10");
     // The date owns the wider share of the row, with room for the longest
     // numeric day ("09.12.2026") plus its calendar icon; both tracks can
     // shrink so the time control stays inside a two-column sheet beside a

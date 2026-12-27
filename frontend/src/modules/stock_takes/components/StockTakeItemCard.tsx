@@ -146,10 +146,9 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
 
         {isInProgress && (
           // below the xs breakpoint (475 px) the controls move to
-          // their own full-width row under the product name — at 390 px the
-          // previous single-row layout pushed "+" and the save button past
-          // the right edge of the card with no horizontal scroll. 44 px
-          // (h-11) touch targets for the main counting controls.
+          // their own full-width row under the product name — at 390 px a
+          // single row pushes "+" and the save button past the right edge of
+          // the card, with no horizontal scroll.
           <div className="flex flex-wrap items-center gap-2 w-full xs:flex-nowrap xs:w-auto">
             {discrepancy && !awaitingRecount && (
               // The first answer to a difference nobody expected is to count

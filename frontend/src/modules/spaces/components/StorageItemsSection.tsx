@@ -65,7 +65,7 @@ export default function StorageItemsSection({
       {/* The tree and the parent's list count positions, so the header names
           them too once one product stands in several. */}
       <div className="mb-4 flex flex-wrap items-baseline gap-x-2 px-1">
-        <h2 className="text-lg font-semibold text-on">
+        <h2 className="text-sm md:text-lg font-semibold text-on">
           {t("locations:detail.products", { count: products })}
         </h2>
         {positions !== products && (

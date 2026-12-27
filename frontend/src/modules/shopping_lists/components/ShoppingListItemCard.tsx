@@ -62,9 +62,15 @@ export function ShoppingListItemCard({
             className={`shrink-0 rounded-full ${item.is_purchased ? "bg-accent-500" : ""}`}
           >
             {item.is_purchased ? (
-              <CheckCircle size={24} />
+              <CheckCircle
+                size={24}
+                className="max-md:size-5 max-md:stroke-[1.75]"
+              />
             ) : (
-              <Circle size={24} />
+              <Circle
+                size={24}
+                className="max-md:size-5 max-md:stroke-[1.75]"
+              />
             )}
           </Button>
         ) : (
@@ -80,9 +86,15 @@ export function ShoppingListItemCard({
             }
           >
             {item.is_purchased ? (
-              <CheckCircle size={24} />
+              <CheckCircle
+                size={24}
+                className="max-md:size-5 max-md:stroke-[1.75]"
+              />
             ) : (
-              <Circle size={24} />
+              <Circle
+                size={24}
+                className="max-md:size-5 max-md:stroke-[1.75]"
+              />
             )}
           </span>
         )}

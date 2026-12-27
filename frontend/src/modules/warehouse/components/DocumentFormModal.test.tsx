@@ -922,8 +922,9 @@ describe("DocumentFormModal", () => {
     const prices = screen.getAllByLabelText("Unit price");
     expect(prices).toHaveLength(2);
     for (const price of prices) {
+      // The currency printed in the field is read with it, before the refusal.
       expect(price).toHaveAccessibleDescription(
-        "Must be less than or equal to 99999999.99",
+        "PLN Must be less than or equal to 99999999.99",
       );
       expect(price).toBeInvalid();
     }

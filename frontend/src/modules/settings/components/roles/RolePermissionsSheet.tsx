@@ -171,7 +171,7 @@ export function RolePermissionsSheet({
     >
       <SheetHeader onClose={discard.requestClose}>
         <div className="min-w-0 flex-1">
-          <h2 className="font-semibold text-on text-lg break-words">
+          <h2 className="font-semibold text-on text-base md:text-lg break-words">
             {displayName}
           </h2>
           <p className="text-xs text-on-muted mt-0.5">

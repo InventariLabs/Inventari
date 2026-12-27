@@ -186,6 +186,8 @@ describe("ListControlBar", () => {
       expect(inactive.className).toContain("bg-surface-raised");
       expect(inactive.className.split(/\s+/)).not.toContain("border");
       expect(active.className).toContain("ring-1");
+      expect(active).toHaveClass("font-medium", "md:font-semibold");
+      expect(active).toHaveClass("hit-y", "h-control-sm", "md:h-7");
       expect(active.className.split(/\s+/)).not.toContain("border");
     });
   });
@@ -263,6 +265,8 @@ describe("ListControlBar", () => {
       render(
         <ListControlBar filterButton={{ activeCount: 0, onClick: vi.fn() }} />,
       );
+      // With no tabs beside it, it is a button among buttons.
+      expect(screen.getByRole("button")).toHaveClass("h-control", "text-sm");
       expect(screen.getByText("Filter")).toBeInTheDocument();
     });
 
@@ -527,7 +531,7 @@ describe("ListControlBar", () => {
 
       const button = screen.getByRole("button", { name: "Filter" });
       expect(button.closest(".overflow-x-auto")).toBeNull();
-      expect(button).toHaveClass("shrink-0");
+      expect(button).toHaveClass("shrink-0", "h-control-sm");
     });
 
     it("keeps the primary action outside the scroll track", () => {

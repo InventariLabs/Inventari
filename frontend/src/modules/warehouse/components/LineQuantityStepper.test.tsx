@@ -56,19 +56,18 @@ describe("LineQuantityStepper", () => {
       <LineQuantityStepper value={0} onChange={vi.fn()} label="Quantity" />,
     );
 
-    // The phone's list of goods with no order drew 28px buttons beside the
-    // receiving session's 44px stepper. jsdom has no layout, so this pins
+    // jsdom has no layout, so this pins
     // the classes the screen sizes them by.
     for (const name of [/decrease/i, /increase/i]) {
       expect(screen.getByRole("button", { name })).toHaveClass(
-        "h-11",
-        "w-11",
+        "h-control",
+        "w-control",
         "md:h-10",
         "shrink-0",
       );
     }
     expect(screen.getByRole("spinbutton", { name: "Quantity" })).toHaveClass(
-      "h-11",
+      "h-control",
       "md:h-10",
     );
   });

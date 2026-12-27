@@ -57,7 +57,7 @@ export function BufferRulesSection({
 
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
-      <h2 className="border-b border-border px-4 py-3.5 text-base font-semibold">
+      <h2 className="border-b border-border px-4 py-3.5 text-sm md:text-base font-semibold">
         {t("buffers.title")}
       </h2>
       <p className="px-4 py-2 text-sm text-on-muted">{t("buffers.help")}</p>

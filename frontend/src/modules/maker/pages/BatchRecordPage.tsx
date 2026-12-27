@@ -77,7 +77,7 @@ export default function BatchRecordPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <StaleRecordNotice
         className="print:hidden"
         error={error}

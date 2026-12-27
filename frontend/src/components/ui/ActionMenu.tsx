@@ -126,7 +126,7 @@ function MenuRows({
             action.onSelect();
           }}
           className={cn(
-            "w-full justify-start gap-2 text-left",
+            "w-full justify-start gap-2 text-left max-md:h-control-lg max-md:after:hidden",
             action.destructive
               ? "text-on-danger hover:text-on-danger hover:bg-red-100"
               : "text-on-secondary hover:text-on",
@@ -199,7 +199,7 @@ function SheetMenu({ actions, label, triggerClassName }: ActionMenuProps) {
           <MenuRows
             actions={actions}
             onClose={close}
-            rowClassName="h-auto min-h-12 gap-3 px-3 py-2 text-base font-normal [&>svg]:size-5 [&>svg]:shrink-0"
+            rowClassName="h-auto max-md:h-auto min-h-control-lg gap-3 px-3 py-2 font-normal [&>svg]:shrink-0"
           />
         </SheetBody>
       </Sheet>

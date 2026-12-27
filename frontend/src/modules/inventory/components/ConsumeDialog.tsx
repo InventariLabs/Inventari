@@ -4,7 +4,11 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
 import { NativeSelect } from "@/components/ui/NativeSelect";
-import { useQuantityStepCheck, useUomPrecision } from "@/hooks/useUomPrecision";
+import {
+  quantityStepMessage,
+  useQuantityStepCheck,
+  useUomPrecision,
+} from "@/hooks/useUomPrecision";
 import { formatQuantity, formatQuantityValue } from "@/utils/formatters";
 import {
   CONSUMPTION_REASONS,
@@ -12,7 +16,8 @@ import {
 } from "@/modules/inventory/constants/stockReasons";
 import type { Item } from "@/types";
 import { unitLabel } from "@/lib/i18nHelpers";
-import { asksForRemoveAmount } from "../lib/removeAmount";
+import { useRemovalUnit } from "../hooks/useRemovalUnit";
+import { asksForRemoveAmount, type SaidAmount } from "../lib/removeAmount";
 
 interface ConsumeDialogProps {
   open: boolean;
@@ -21,7 +26,16 @@ interface ConsumeDialogProps {
    * Returning a promise keeps the dialog open until the change settles, and
    * keeps the quantity and reason as typed when it fails — see ConfirmDialog.
    */
-  onConfirm: (quantity: number, reason: string, notes?: string) => unknown;
+  /**
+   * `quantity` is in the record's unit. `said` comes with it where the reader
+   * picked another one: the request and the confirmation speak in that.
+   */
+  onConfirm: (
+    quantity: number,
+    reason: string,
+    notes?: string,
+    said?: SaidAmount,
+  ) => unknown;
   onCancel: () => void;
 }
 
@@ -47,11 +61,15 @@ export function ConsumeDialog({
   });
   const [reason, setReason] = useState("USED");
   const [notes, setNotes] = useState("");
+  // Picking another unit keeps the typed number, as the pack dialog does; the
+  // button names what will leave.
+  const unit = useRemovalUnit(item);
   // The unit's own step is the smallest amount that can leave a shelf: 1 for
   // a piece, 0.001 for a gram. This dialog used a floor of one whole unit for
   // every unit of measure, so half a kilogram could not be taken off — 0.5
   // was raised to 1 without a word and a whole kilogram left the shelf.
-  const precision = useUomPrecision(item?.uom_id);
+  const precision = useUomPrecision(unit.id);
+  const recordPrecision = useUomPrecision(item?.uom_id);
   const stepCheck = useQuantityStepCheck();
 
   if (!item) return null;
@@ -63,31 +81,55 @@ export function ConsumeDialog({
   const canConfirm = !needsNote || notes.trim() !== "";
 
   const available = Number(item.quantity);
-  const maxQuantity = Math.max(available, precision.min);
+  const maxQuantity = Math.max(unit.fromRecord(available), precision.min);
   // What the reader typed, never a number quietly put in its place. A value
   // the shelf cannot honour is said out loud and the button stops offering
   // to send it; it never clamps the request to min(max(requested, 1), max),
   // which would send "0,5" as 1.
   const requested = typeof quantity === "number" ? quantity : NaN;
+  const leaving = unit.toRecord(requested);
   // Below the step and off the step are the unit's own verdicts, and the
   // field says them itself; what is left for this dialog is its own bound —
-  // there is only so much on the shelf.
-  const unitError = stepCheck(quantity, { uomId: item.uom_id });
+  // there is only so much on the shelf — and, for another unit, whether the
+  // record's unit can hold what the amount comes to.
+  const unitError = stepCheck(quantity, { uomId: unit.id });
+  const amount = (value: number) =>
+    formatQuantity(value, unitLabel(t, unit.symbol), unit.rounding);
   const aboveAvailable = Number.isFinite(requested) && requested > maxQuantity;
-  const rangeError = aboveAvailable
-    ? t("items:consumeDialog.aboveAvailable", {
-        max: formatQuantity(
-          maxQuantity,
-          unitLabel(t, item.uom?.symbol),
-          item.uom?.rounding,
-        ),
-      })
-    : "";
+  const notHeld =
+    unit.other !== null &&
+    leaving !== available &&
+    quantityStepMessage(leaving, recordPrecision, t) !== "";
+  let rangeError = "";
+  if (aboveAvailable) {
+    rangeError = t("items:consumeDialog.aboveAvailable", {
+      max: amount(maxQuantity),
+    });
+  } else if (notHeld) {
+    rangeError = t("items:consumeDialog.notHeld", {
+      amount: amount(requested),
+      step: formatQuantity(
+        recordPrecision.step,
+        unitLabel(t, item.uom?.symbol),
+        item.uom?.rounding,
+      ),
+    });
+  }
   const quantityReady =
-    Number.isFinite(requested) && !aboveAvailable && unitError === "";
+    Number.isFinite(requested) &&
+    !aboveAvailable &&
+    !notHeld &&
+    unitError === "";
 
   const handleConfirm = () => {
-    return onConfirm(requested, reason, notes.trim() || undefined);
+    const note = notes.trim() || undefined;
+    if (!unit.other) return onConfirm(requested, reason, note);
+    return onConfirm(leaving, reason, note, {
+      quantity: requested,
+      uomId: unit.other.id,
+      symbol: unit.other.symbol,
+      rounding: unit.other.rounding,
+    });
   };
 
   return (
@@ -110,11 +152,7 @@ export function ConsumeDialog({
         // "Remove 0" would be naming one.
         Number.isFinite(requested)
           ? t("items:consumeDialog.confirmAmount", {
-              quantity: formatQuantity(
-                requested,
-                unitLabel(t, item.uom?.symbol),
-                item.uom?.rounding,
-              ),
+              quantity: amount(requested),
             })
           : t("items:consumeDialog.confirmNoAmount")
       }
@@ -125,18 +163,36 @@ export function ConsumeDialog({
       onCancel={onCancel}
     >
       <div className="space-y-3">
-        <QuantityInput
-          label={t("items:consumeDialog.quantityLabel")}
-          uomId={item.uom_id}
-          max={maxQuantity}
-          value={quantity}
-          error={rangeError}
-          onChange={(e) => {
-            const next = e.target.value.trim();
-            const parsed = Number(next);
-            setQuantity(next === "" || Number.isNaN(parsed) ? "" : parsed);
-          }}
-        />
+        <div className="flex items-start gap-2">
+          <QuantityInput
+            wrapperClassName="flex-1"
+            label={t("items:consumeDialog.quantityLabel")}
+            uomId={unit.id}
+            unitShownBeside={unit.units.length > 1}
+            max={maxQuantity}
+            value={quantity}
+            error={rangeError}
+            onChange={(e) => {
+              const next = e.target.value.trim();
+              const parsed = Number(next);
+              setQuantity(next === "" || Number.isNaN(parsed) ? "" : parsed);
+            }}
+          />
+          {unit.units.length > 1 && (
+            <NativeSelect
+              wrapperClassName="w-28"
+              label={t("items:packs.unit")}
+              value={unit.id ?? ""}
+              onChange={(e) => unit.pick(e.target.value)}
+            >
+              {unit.units.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {unitLabel(t, u.symbol)}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </div>
         <NativeSelect
           label={t("items:consumeDialog.reasonLabel")}
           value={reason}

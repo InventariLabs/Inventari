@@ -51,7 +51,7 @@ export function RecipesAiSettings() {
 
   return (
     <div>
-      <div className="flex items-center gap-3 mb-6">
+      <div className="flex items-center gap-3 mb-4 md:mb-6">
         <div className="w-9 h-9 bg-primary-50 text-on-secondary rounded-lg flex items-center justify-center">
           <ChefHat size={18} strokeWidth={2.5} />
         </div>

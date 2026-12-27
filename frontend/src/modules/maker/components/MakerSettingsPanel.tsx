@@ -45,7 +45,7 @@ function AdvancedSection({ children }: { children: ReactNode }) {
         data-testid="maker-settings-advanced-toggle"
       >
         <span className="min-w-0">
-          <span className="block text-base font-semibold text-on">
+          <span className="block text-sm md:text-base font-semibold text-on">
             {t("settings.advanced")}
           </span>
           <span className="block text-xs font-normal text-on-secondary mt-0.5">
@@ -62,7 +62,7 @@ function AdvancedSection({ children }: { children: ReactNode }) {
         />
       </Button>
       {open && (
-        <div id="maker-settings-advanced" className="space-y-6">
+        <div id="maker-settings-advanced" className="space-y-4 md:space-y-6">
           {children}
         </div>
       )}
@@ -174,7 +174,7 @@ export function MakerSettingsPanel() {
   return (
     // No heading of its own: the module page header already names this screen,
     // and two "Maker settings" titles stacked is one title too many.
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <p className="text-xs text-on-muted">{t("settings.immediateNote")}</p>
 
       {/* Reference direction */}

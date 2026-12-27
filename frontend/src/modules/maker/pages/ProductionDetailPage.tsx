@@ -300,7 +300,7 @@ export default function ProductionDetailPage() {
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="space-y-4 md:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <ReadOnlyNotice module="maker" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       <RunToolbar

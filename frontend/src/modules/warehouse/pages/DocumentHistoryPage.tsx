@@ -50,8 +50,8 @@ export default function DocumentHistoryPage() {
   }));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start gap-6">
+    <div className="space-y-4 md:space-y-6">
+      <div className="flex flex-wrap items-start gap-4 md:gap-6">
         <div className="min-w-0 flex-[999_1_40rem] space-y-4">
           {isPhone ? (
             <HistoryPhoneTop history={history} kinds={kinds} />

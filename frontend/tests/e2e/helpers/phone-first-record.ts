@@ -33,12 +33,15 @@ export async function expectFirstRecordAboveFold(
 /**
  * Fails when fewer than `count` of the rows are whole on the screen together.
  * The tallest are counted, so that no order of the rows decides the outcome.
+ * They are counted from `first`, the list's own first row, where records of
+ * others may stand over them.
  */
 export async function expectRowsAboveFold(
   page: Page,
   path: string,
   rows: Locator,
   count: number,
+  first: Locator = rows.first(),
 ): Promise<void> {
   // A module with one screen has no bar at the bottom.
   const bars = await page
@@ -57,9 +60,10 @@ export async function expectRowsAboveFold(
     .map((box) => box.height)
     .sort((a, b) => b - a)
     .slice(0, count);
+  const top = (await first.boundingBox())!.y;
   expect(tallest, `${path}: rows to measure`).toHaveLength(count);
   expect(
-    boxes[0].y + tallest.reduce((sum, h) => sum + h, 0),
+    top + tallest.reduce((sum, h) => sum + h, 0),
     `${path}: ${count} rows of ${tallest.join(", ")} px`,
   ).toBeLessThanOrEqual(fold);
 }

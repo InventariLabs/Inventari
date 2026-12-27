@@ -17,7 +17,8 @@
     "freeLabelNamed": "Liberar la etiqueta {{code}}",
     "freeLabelConfirm": "La etiqueta {{code}} dejará de apuntar a {{name}}. Se podrá asignar a otro producto o reutilizar.",
     "freeLabelFailed": "No se pudo liberar la etiqueta",
-    "previewLabel": "Vista previa de impresión de la etiqueta {{code}}"
+    "previewLabel": "Vista previa de impresión de la etiqueta {{code}}",
+    "selectLabels": "Seleccionar etiquetas"
   },
   "filters": {
     "statusAll": "Todos los estados",

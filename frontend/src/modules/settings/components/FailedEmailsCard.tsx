@@ -39,7 +39,7 @@ export default function FailedEmailsCard() {
           <MailWarning size={20} strokeWidth={2.5} />
         </div>
         <div>
-          <h2 className="text-lg font-semibold text-on leading-tight">
+          <h2 className="text-sm md:text-lg font-semibold text-on leading-tight md:leading-tight">
             {t("settings.failedEmails.title")}
           </h2>
           <p className="text-[10px] font-medium text-on-muted uppercase tracking-widest mt-0.5">

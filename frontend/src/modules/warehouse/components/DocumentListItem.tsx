@@ -578,7 +578,7 @@ const DocumentListItem = memo(function DocumentListItem(
       <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-4">
         {onToggleSelect && (
           // The label is the 44 px target; the input inside stays 16 px.
-          <label className="relative z-10 -m-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center sm:m-0 sm:h-auto sm:w-auto touch:-m-3">
+          <label className="relative z-10 -m-3 flex h-touch w-touch shrink-0 cursor-pointer items-center justify-center sm:m-0 sm:h-auto sm:w-auto touch:-m-3">
             <input
               type="checkbox"
               checked={isSelected}
@@ -603,7 +603,7 @@ const DocumentListItem = memo(function DocumentListItem(
               variant="ghost"
               size="contentSm"
               onClick={handleNumberClick}
-              className="min-h-11 items-center px-0 py-0 font-medium after:absolute after:inset-0 cursor-pointer active:![transform:none] sm:min-h-0 text-on row-name text-left justify-start hover:bg-transparent hover:text-primary-600"
+              className="min-h-touch items-center px-0 py-0 font-medium after:absolute after:inset-0 cursor-pointer active:![transform:none] sm:min-h-0 text-on row-name text-left justify-start hover:bg-transparent hover:text-primary-600"
             >
               {documentTitle(t, doc)}
             </Button>

@@ -125,7 +125,7 @@ export default function StockValueMovementPage() {
   if (!visibility) return <ValueHidden />;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <Card className="p-4">
         <div className="flex flex-wrap items-end gap-3">
           <DateInput
@@ -192,7 +192,7 @@ function ValueHidden() {
           {isAdmin ? (
             <Link
               to="/settings/modules/stats"
-              className="inline-flex min-h-11 items-center font-medium text-on-primary underline md:min-h-6"
+              className="inline-flex min-h-touch items-center font-medium text-on-primary underline md:min-h-6"
             >
               {t("inventory:valueMovement.openStatsSettings")}
             </Link>

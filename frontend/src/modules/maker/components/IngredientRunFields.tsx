@@ -332,7 +332,7 @@ function Estimate({
   const skipped = estimate.skipped ?? [];
   return (
     <>
-      <p className="text-base font-semibold text-on">
+      <p className="text-sm md:text-base font-semibold text-on">
         {t("fromIngredients.estimate", {
           qty: formatQuantityLocalized(t, estimate.planned_qty, unit),
         })}

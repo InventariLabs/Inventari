@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ConsumeDialog } from "@/modules/inventory/components/ConsumeDialog";
 import { DeleteReasonDialog } from "@/modules/inventory/components/DeleteReasonDialog";
 import type { Item } from "@/types";
+import type { SaidAmount } from "@/modules/inventory/lib/removeAmount";
 
 interface Props {
   /** The selection a bulk delete is asking a reason for, or null. */
@@ -15,6 +16,7 @@ interface Props {
     quantity: number,
     reason: string,
     notes?: string,
+    said?: SaidAmount,
   ) => unknown;
   onConsumeCancel: () => void;
 }
@@ -52,9 +54,9 @@ export function ItemsPageDialogs({
         key={consumeDialogItem?.id ?? "closed"}
         open={consumeDialogItem !== null}
         item={consumeDialogItem}
-        onConfirm={(quantity, reason, notes) =>
+        onConfirm={(quantity, reason, notes, said) =>
           consumeDialogItem
-            ? onConsume(consumeDialogItem, quantity, reason, notes)
+            ? onConsume(consumeDialogItem, quantity, reason, notes, said)
             : undefined
         }
         onCancel={onConsumeCancel}

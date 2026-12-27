@@ -11,7 +11,18 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { Pagination, useAllowPermanentDelete, useCanPurge } from "@/module-sdk";
+import {
+  Pagination,
+  PHONE_QUERY,
+  PhoneList,
+  PhoneListTop,
+  Switch,
+  TableOrCards,
+  useAllowPermanentDelete,
+  useCanPurge,
+  useMediaQuery,
+} from "@/module-sdk";
+import { ArchivedItemPhoneRow } from "@/modules/inventory/components/items/ArchivedItemPhoneRow";
 import { ItemsSortSelect } from "@/modules/inventory/components/items/ItemsSortSelect";
 import { HeldItemsHeaderActions } from "./ItemsPage/ItemsHeaderActions";
 import { Textarea } from "@/components/ui/Textarea";
@@ -40,11 +51,6 @@ const PAGE_SIZE = 50;
 /** The product list's own cell geometry, so the two tables read as one table
  *  showing the same records in two states. */
 const bodyCell = "px-4 py-2 align-middle border-b border-border";
-
-/** Columns that give way below `sm`: five columns of a table are wider than
- *  a phone, and the way back (Restore) sat in the one that fell off the right
- *  edge. The reason and the date move under the name. */
-const wideOnly = "hidden sm:table-cell";
 
 const REASON_COLORS: Record<string, string> = {
   USED: "bg-primary-100 text-primary-800",
@@ -92,46 +98,23 @@ function ArchivedReason({ reason }: { reason?: string | null }) {
 
 /** The product's name and, under it, what was written when it was deleted.
  *  The archive is where restoring or purging is decided, so the note from the
- *  delete dialog is read here. Below `sm` the reason and the date also live
- *  under the name, since their own columns are hidden there: a reason chip
- *  beside the name left the name a few letters wide. */
+ *  delete dialog is read here. */
 function ArchivedNameCell({
   name,
   note,
-  reason,
-  deletedAt,
-  quantityText,
-  placeText,
 }: {
   name: string;
   note?: string | null;
-  reason?: string | null;
-  deletedAt?: string | null;
-  quantityText: string;
-  placeText: string;
 }) {
   const { t } = useTranslation("items");
   return (
     <>
-      <span className="text-sm font-semibold text-on [overflow-wrap:anywhere] block sm:truncate">
+      <span className="text-sm font-semibold text-on block truncate">
         {name}
-      </span>
-      <span className="mt-0.5 block text-xs text-on-secondary [overflow-wrap:anywhere] sm:hidden">
-        <span className="font-medium">{t("table.quantity")}:</span>{" "}
-        {quantityText} ·{" "}
-        <span className="font-medium">{t("table.location")}:</span> {placeText}
       </span>
       {note && (
         <span className="mt-0.5 block text-xs text-on-secondary [overflow-wrap:anywhere]">
           <span className="font-medium">{t("archivedNoteLabel")}:</span> {note}
-        </span>
-      )}
-      <span className="mt-1 block text-xs sm:hidden">
-        <ArchivedReason reason={reason} />
-      </span>
-      {deletedAt && (
-        <span className="mt-0.5 block text-xs text-on-secondary tabular-nums sm:hidden">
-          {formatDate(deletedAt)}
         </span>
       )}
     </>
@@ -178,6 +161,7 @@ function useArchivePage(
 
 export default function ArchivedItemsPage() {
   const navigate = useNavigate();
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const { t } = useTranslation(["items", "common"]);
   const { setHeader } = useModulePageHeader();
   // The same debounced search the active list runs on — the phrase goes to
@@ -224,6 +208,11 @@ export default function ArchivedItemsPage() {
   const [purgeReason, setPurgeReason] = useState("");
   const [restoreTarget, setRestoreTarget] = useState<string | null>(null);
 
+  const askToPurge = (itemId: string) => {
+    setPurgeTarget(itemId);
+    setPurgeReason("");
+  };
+
   const handleRestore = (itemId: string) => {
     restoreMutation.mutate(itemId, {
       onSuccess: () => {
@@ -267,30 +256,60 @@ export default function ArchivedItemsPage() {
     });
   }, [setHeader, t, canRestore]);
 
+  const search = {
+    value: f.searchInput,
+    onChange: f.setSearchInput,
+    placeholder: t("items:archivedSearchPlaceholder"),
+  };
+  // Used-up products are in the active list, so the switch leads there.
+  const usedUp = {
+    key: "used_up",
+    label: t("items:showUsedUp"),
+    active: false,
+    onToggle: () => navigate("/inventory/items?filter=used-up"),
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-2 md:space-y-6">
       <ReadOnlyNotice module="items" permission="items:write" />
       {/* The search stays while the archive loads and over an empty one, and
           the active list's filter and sort keep their room unseen: the tabs
           stand in the same place on both pages, whatever the lists hold. */}
-      <ListControlBar
-        primaryTabs={archiveTabs}
-        search={{
-          value: f.searchInput,
-          onChange: f.setSearchInput,
-          placeholder: t("items:archivedSearchPlaceholder"),
-        }}
-        filterButton={{ activeCount: 0, onClick: () => {}, held: true }}
-        secondaryFilters={[
-          {
-            key: "used_up",
-            label: t("items:showUsedUp"),
-            active: false,
-            onToggle: () => navigate("/inventory/items?filter=used-up"),
-          },
-        ]}
-        primaryAction={<ItemsSortSelect held />}
-      />
+      {isPhone ? (
+        <PhoneListTop
+          search={search}
+          summary={
+            archivedQuery.data &&
+            `${
+              pagination.totalCapped
+                ? t("common:pagination.moreThan", { count: pagination.total })
+                : pagination.total
+            } ${t("items:recordsCount", { count: pagination.total })}`
+          }
+          sheet={{
+            activeCount: 1,
+            onClear: () => navigate("/inventory/items"),
+            children: (
+              <>
+                <ListControlBar primaryTabs={archiveTabs} />
+                <Switch
+                  label={usedUp.label}
+                  checked={usedUp.active}
+                  onCheckedChange={usedUp.onToggle}
+                />
+              </>
+            ),
+          }}
+        />
+      ) : (
+        <ListControlBar
+          primaryTabs={archiveTabs}
+          search={search}
+          filterButton={{ activeCount: 0, onClick: () => {}, held: true }}
+          secondaryFilters={[usedUp]}
+          primaryAction={<ItemsSortSelect held />}
+        />
+      )}
       {showActions && <PurgeOffHint />}
       <QueryResult
         query={archivedQuery}
@@ -350,136 +369,146 @@ export default function ArchivedItemsPage() {
              values unlabelled, and its actions were the only labelled buttons
              on any list in the product. */
           return (
-            <div className="overflow-x-auto">
-              <Table caption={t("items:archivedItems")}>
-                <thead>
-                  <tr>
-                    <Th>{t("items:table.product")}</Th>
-                    <Th className={wideOnly}>{t("items:table.category")}</Th>
-                    <Th className={wideOnly}>{t("items:table.quantity")}</Th>
-                    <Th className={wideOnly}>{t("items:table.location")}</Th>
-                    <Th className={wideOnly}>
-                      {t("items:archivedReasonLabel")}
-                    </Th>
-                    <Th className={wideOnly}>
-                      {t("items:archivedDeletedAtLabel")}
-                    </Th>
-                    {showActions && (
-                      <Th className="text-right">{t("items:table.actions")}</Th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
+            <TableOrCards
+              cards={
+                <PhoneList data-testid="archived-phone-list">
                   {archivedItems.map((item) => (
-                    <tr key={item.id} className="group">
-                      <td className={bodyCell}>
-                        <ArchivedNameCell
-                          name={item.name}
-                          note={item.deletion_notes}
-                          reason={item.deletion_reason}
-                          deletedAt={item.deleted_at}
-                          quantityText={quantityText(item)}
-                          placeText={placeText(item)}
-                        />
-                      </td>
-                      <td
-                        className={cn(bodyCell, "text-on-secondary", wideOnly)}
-                      >
-                        {item.category
-                          ? categoryLabel(
-                              t,
-                              item.category.code,
-                              item.category.name,
-                            )
-                          : "—"}
-                      </td>
-                      <td
-                        className={cn(
-                          bodyCell,
-                          "text-on-secondary tabular-nums",
-                          wideOnly,
+                    <ArchivedItemPhoneRow
+                      key={item.id}
+                      item={item}
+                      quantityText={quantityText(item)}
+                      placeText={placeText(item)}
+                      busy={
+                        restoreMutation.isPending || purgeMutation.isPending
+                      }
+                      onRestore={
+                        canRestore ? () => setRestoreTarget(item.id) : undefined
+                      }
+                      onPurge={canPurge ? () => askToPurge(item.id) : undefined}
+                    />
+                  ))}
+                </PhoneList>
+              }
+              table={
+                <div className="overflow-x-auto">
+                  <Table caption={t("items:archivedItems")}>
+                    <thead>
+                      <tr>
+                        <Th>{t("items:table.product")}</Th>
+                        <Th>{t("items:table.category")}</Th>
+                        <Th>{t("items:table.quantity")}</Th>
+                        <Th>{t("items:table.location")}</Th>
+                        <Th>{t("items:archivedReasonLabel")}</Th>
+                        <Th>{t("items:archivedDeletedAtLabel")}</Th>
+                        {showActions && (
+                          <Th className="text-right">
+                            {t("items:table.actions")}
+                          </Th>
                         )}
-                      >
-                        {quantityText(item)}
-                      </td>
-                      <td
-                        className={cn(bodyCell, "text-on-secondary", wideOnly)}
-                      >
-                        {placeText(item)}
-                      </td>
-                      <td className={cn(bodyCell, wideOnly)}>
-                        <ArchivedReason reason={item.deletion_reason} />
-                      </td>
-                      <td
-                        className={cn(
-                          bodyCell,
-                          "text-on-secondary tabular-nums",
-                          wideOnly,
-                        )}
-                      >
-                        {item.deleted_at ? formatDate(item.deleted_at) : "—"}
-                      </td>
-                      {showActions && (
-                        <td className={bodyCell}>
-                          {/* Two icons, the shape every other list uses. Each
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {archivedItems.map((item) => (
+                        <tr key={item.id} className="group">
+                          <td className={bodyCell}>
+                            <ArchivedNameCell
+                              name={item.name}
+                              note={item.deletion_notes}
+                            />
+                          </td>
+                          <td className={cn(bodyCell, "text-on-secondary")}>
+                            {item.category
+                              ? categoryLabel(
+                                  t,
+                                  item.category.code,
+                                  item.category.name,
+                                )
+                              : "—"}
+                          </td>
+                          <td
+                            className={cn(
+                              bodyCell,
+                              "text-on-secondary tabular-nums",
+                            )}
+                          >
+                            {quantityText(item)}
+                          </td>
+                          <td className={cn(bodyCell, "text-on-secondary")}>
+                            {placeText(item)}
+                          </td>
+                          <td className={bodyCell}>
+                            <ArchivedReason reason={item.deletion_reason} />
+                          </td>
+                          <td
+                            className={cn(
+                              bodyCell,
+                              "text-on-secondary tabular-nums",
+                            )}
+                          >
+                            {item.deleted_at
+                              ? formatDate(item.deleted_at)
+                              : "—"}
+                          </td>
+                          {showActions && (
+                            <td className={bodyCell}>
+                              {/* Two icons, the shape every other list uses. Each
                             carries `aria-label` and `title` with the same
                             words (§11.4), and the destructive one is divided
                             off and coloured at rest (§2.13a). */}
-                          <div className="flex items-center justify-end gap-1">
-                            {canRestore && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => setRestoreTarget(item.id)}
-                                disabled={restoreMutation.isPending}
-                                aria-label={t("items:restoreItemNamed", {
-                                  name: item.name,
-                                })}
-                                title={t("items:restoreItemNamed", {
-                                  name: item.name,
-                                })}
-                              >
-                                <RotateCcw size={16} />
-                              </Button>
-                            )}
-                            {canPurge && (
-                              <>
-                                {/* The rule divides the destructive action
+                              <div className="flex items-center justify-end gap-1">
+                                {canRestore && (
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => setRestoreTarget(item.id)}
+                                    disabled={restoreMutation.isPending}
+                                    aria-label={t("items:restoreItemNamed", {
+                                      name: item.name,
+                                    })}
+                                    title={t("items:restoreItemNamed", {
+                                      name: item.name,
+                                    })}
+                                  >
+                                    <RotateCcw size={16} />
+                                  </Button>
+                                )}
+                                {canPurge && (
+                                  <>
+                                    {/* The rule divides the destructive action
                                     from the safe one; with no safe one to
                                     divide from it is a stray line. */}
-                                {canRestore && (
-                                  <span
-                                    aria-hidden="true"
-                                    className="w-px h-5 shrink-0 bg-border mx-1"
-                                  />
+                                    {canRestore && (
+                                      <span
+                                        aria-hidden="true"
+                                        className="w-px h-5 shrink-0 bg-border mx-1"
+                                      />
+                                    )}
+                                    <Button
+                                      variant="ghostDanger"
+                                      size="icon"
+                                      onClick={() => askToPurge(item.id)}
+                                      disabled={purgeMutation.isPending}
+                                      aria-label={t("items:purgeItemNamed", {
+                                        name: item.name,
+                                      })}
+                                      title={t("items:purgeItemNamed", {
+                                        name: item.name,
+                                      })}
+                                    >
+                                      <Trash2 size={16} />
+                                    </Button>
+                                  </>
                                 )}
-                                <Button
-                                  variant="ghostDanger"
-                                  size="icon"
-                                  onClick={() => {
-                                    setPurgeTarget(item.id);
-                                    setPurgeReason("");
-                                  }}
-                                  disabled={purgeMutation.isPending}
-                                  aria-label={t("items:purgeItemNamed", {
-                                    name: item.name,
-                                  })}
-                                  title={t("items:purgeItemNamed", {
-                                    name: item.name,
-                                  })}
-                                >
-                                  <Trash2 size={16} />
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
+                              </div>
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </div>
+              }
+            />
           );
         }}
       </QueryResult>

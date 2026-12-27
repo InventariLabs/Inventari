@@ -27,9 +27,13 @@ from app.models.idempotency_key import IdempotencyKey
 from app.models.item_export_job import ItemExportJob
 from app.models.item_import_job import ItemImportJob
 from app.models.notification import Notification
+from app.models.organization_export_job import OrganizationExportJob
 from app.services.email_jobs import _STATUS_FAILED, _STATUS_SENT
 from app.services.items._export_job import KEEP_FOR as EXPORT_KEPT_FOR
 from app.services.items._import_job import KEEP_FOR as IMPORT_KEPT_FOR
+from app.services.organization_export._job import (
+    KEEP_FOR as ORGANIZATION_EXPORT_KEPT_FOR,
+)
 
 logger = get_logger(__name__)
 
@@ -130,6 +134,26 @@ async def purge_old_export_jobs(db: AsyncSession) -> int:
     )
 
 
+async def purge_old_organization_exports(db: AsyncSession) -> int:
+    """Delete the copies of an organization's data past their time, each with
+    its archive: it holds everything, so it is not left lying about."""
+    asked_before = datetime.now(UTC) - ORGANIZATION_EXPORT_KEPT_FOR
+    paths = await db.scalars(
+        select(OrganizationExportJob.file_path).where(
+            OrganizationExportJob.created_at < asked_before
+        )
+    )
+    storage = FileStorageService()
+    for path in paths.all():
+        if path is None:  # the job never finished: there is no file
+            continue
+        with suppress(StoredFileNotFoundError):
+            await storage.delete(path)
+    return await _delete_in_batches(
+        db, OrganizationExportJob, OrganizationExportJob.created_at < asked_before
+    )
+
+
 async def purge_old_import_jobs(db: AsyncSession) -> int:
     """Delete import jobs a week after they last moved, each with its answer.
 
@@ -159,6 +183,7 @@ _PURGES: tuple[tuple[str, Callable[[AsyncSession], Awaitable[int]]], ...] = (
     ('email_jobs', purge_finished_email_jobs),
     ('notifications', purge_old_notifications),
     ('item_export_jobs', purge_old_export_jobs),
+    ('organization_export_jobs', purge_old_organization_exports),
     ('item_import_jobs', purge_old_import_jobs),
     ('idempotency_keys', purge_expired_idempotency_keys),
 )

@@ -18,6 +18,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'uom_not_found': 'Unit not found',
         'import_job_not_found': 'Import not found',
         'export_job_not_found': 'Export not found',
+        'data_export_not_found': 'Data copy not found',
         'user_not_found': 'User not found',
         'user_email_required': 'This account has no email address, so it has no assets to show.',
         'user_inactive': 'Your account is pending approval by an administrator.',
@@ -355,6 +356,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'import_job_interrupted': 'The import was interrupted before it finished.',
         'export_job_failed': 'The export stopped because of an unexpected error.',
         'export_job_interrupted': 'The export was interrupted before it finished.',
+        'data_export_failed': 'The copy could not be made because of an unexpected error. Ask for it again.',
+        'data_export_interrupted': 'Making the copy was interrupted before it finished. Ask for it again.',
         'import_column_not_a_number': 'Column "{column}": "{value}" is not a number',
         'import_quantity_not_positive': 'Column "{column}": the quantity has to be greater than zero, "{value}" is not',
         'import_column_location_not_found': 'Column "{column}": location "{value}" not found',
@@ -400,6 +403,9 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'uom_quantity_non_negative': 'Quantity must be non-negative',
         'uom_conversion_unavailable': (
             'Quantity in {unit} cannot be converted to the stock unit {stock_unit}'
+        ),
+        'uom_record_has_no_unit': (
+            'This record has no unit, so an amount in {unit} cannot be taken off it'
         ),
         'webhook_not_found': 'Webhook not found',
         'putaway_rule_not_found': 'Putaway rule not found',
@@ -1415,6 +1421,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'uom_not_found': 'Jednostka miary nie została znaleziona',
         'import_job_not_found': 'Nie znaleziono importu',
         'export_job_not_found': 'Nie znaleziono eksportu',
+        'data_export_not_found': 'Nie znaleziono kopii danych',
         'user_not_found': 'Użytkownik nie został znaleziony',
         'user_email_required': 'To konto nie ma adresu e-mail, więc nie ma wydanych zasobów do pokazania.',
         'user_inactive': 'Twoje konto oczekuje na akceptację przez administratora.',
@@ -1761,6 +1768,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'import_job_interrupted': 'Import został przerwany, zanim się zakończył.',
         'export_job_failed': 'Eksport zatrzymał się z powodu nieoczekiwanego błędu.',
         'export_job_interrupted': 'Eksport został przerwany, zanim się zakończył.',
+        'data_export_failed': 'Nie udało się przygotować kopii z powodu nieoczekiwanego błędu. Poproś o nią ponownie.',
+        'data_export_interrupted': 'Przygotowywanie kopii zostało przerwane, zanim się zakończyło. Poproś o nią ponownie.',
         'import_column_not_a_number': 'Kolumna „{column}”: „{value}” nie jest liczbą',
         'import_quantity_not_positive': 'Kolumna „{column}”: ilość musi być większa od zera, a „{value}” nie jest',
         'import_column_location_not_found': 'Kolumna „{column}”: nie ma miejsca „{value}”',
@@ -1808,6 +1817,10 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'uom_conversion_unavailable': (
             'Ilości w jednostce {unit} nie da się przeliczyć na jednostkę '
             'magazynową {stock_unit}'
+        ),
+        'uom_record_has_no_unit': (
+            'Ten zapas nie ma jednostki, więc nie da się z niego zdjąć ilości '
+            'w jednostce {unit}'
         ),
         'webhook_not_found': 'Webhook nie został znaleziony',
         'putaway_rule_not_found': 'Nie znaleziono reguły rozmieszczania',

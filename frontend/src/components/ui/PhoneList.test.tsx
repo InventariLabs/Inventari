@@ -72,6 +72,27 @@ describe("PhoneListTop without a search", () => {
     expect(chip).toHaveTextContent("Late");
     expect(filters).toBe(screen.getByTestId("list-filters"));
     expect(filters.parentElement).toContainElement(chip);
+    // One row, one height.
+    expect(chip).toHaveClass("h-control-sm");
+    expect(filters).toHaveClass("h-control-sm", "w-control-sm");
+  });
+});
+
+describe("PhoneListTop with nothing to search", () => {
+  it("keeps the filter button and the count, and draws no search field", async () => {
+    const user = userEvent.setup();
+    render(
+      <PhoneListTop
+        sheet={{ activeCount: 1, onClear: () => {}, children: <p>Dates</p> }}
+        chips={[{ key: "all", label: "All", active: true, onToggle: () => {} }]}
+        summary="3 movements"
+      />,
+    );
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByTestId("filter-all")).toBeInTheDocument();
+    expect(screen.getByText("3 movements")).toBeInTheDocument();
+    await user.click(screen.getByTestId("list-filters"));
+    expect(await screen.findByText("Dates")).toBeInTheDocument();
   });
 });
 

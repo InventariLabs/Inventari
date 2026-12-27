@@ -57,7 +57,7 @@ function PreparedReceiptDecision({
       className="flex flex-col gap-4 p-4 sm:p-6"
     >
       <div className="space-y-1">
-        <h2 className="text-base font-semibold text-on">
+        <h2 className="text-sm md:text-base font-semibold text-on">
           {doc.created_by_name
             ? t("preparedReceipt.title", { name: doc.created_by_name })
             : t("preparedReceipt.titleUnnamed")}

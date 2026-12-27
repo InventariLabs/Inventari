@@ -4,6 +4,8 @@
  * over `src/`, prints each failing rule with its sentence and its file:line,
  * and exits 1 only when something is found.
  */
+import { symlinkSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { BLOCKING } from "./ui-patterns/index.mjs";
@@ -20,6 +22,11 @@ const DEMOTE_BORDER_WEIGHT = {
 
 const run = (files, options = {}) => {
   repo = makeRepo();
+  // A detector parses with the compiler, which the scratch tree resolves here.
+  symlinkSync(
+    resolve(import.meta.dirname, "../node_modules"),
+    join(repo.frontend, "node_modules"),
+  );
   repo.write(
     Object.fromEntries(
       Object.entries(files).map(([name, text]) => [

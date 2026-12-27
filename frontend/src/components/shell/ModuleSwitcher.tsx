@@ -82,7 +82,7 @@ export function ModuleSwitcher({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex min-w-0 max-w-full items-center gap-0.5 sm:gap-1 md:gap-1.5 rounded-lg px-1 sm:px-1.5 py-1.5 min-h-11 md:py-1 md:min-h-0 md:mx-1 text-sm font-semibold text-on hover:bg-surface-raised transition-colors"
+        className="flex min-w-0 max-w-full items-center gap-0.5 sm:gap-1 md:gap-1.5 rounded-lg px-1 sm:px-1.5 py-1.5 min-h-touch md:py-1 md:min-h-0 md:mx-1 text-sm font-semibold text-on hover:bg-surface-raised transition-colors"
       >
         {/* The icon yields its room to the name on a phone; above `sm`
             there is space for both. */}
@@ -123,7 +123,7 @@ export function ModuleSwitcher({
                 onClick={() => setOpen(false)}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-2.5 px-4 py-2 touch:min-h-11 text-sm transition-colors",
+                  "flex items-center gap-2.5 px-4 py-2 max-md:min-h-control-lg md:touch:min-h-touch text-sm transition-colors",
                   isActive
                     ? "bg-primary-50 text-on font-semibold"
                     : "text-on-secondary hover:bg-surface-raised",
@@ -143,7 +143,7 @@ export function ModuleSwitcher({
               to={isAdmin ? "/settings/my-modules" : "/launcher"}
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2 touch:min-h-11 text-sm text-on-secondary hover:bg-surface-raised transition-colors"
+              className="flex items-center gap-2.5 px-4 py-2 max-md:min-h-control-lg md:touch:min-h-touch text-sm text-on-secondary hover:bg-surface-raised transition-colors"
             >
               <LayoutGrid size={15} className="shrink-0" />
               {isAdmin

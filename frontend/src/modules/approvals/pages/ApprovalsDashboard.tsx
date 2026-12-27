@@ -148,7 +148,7 @@ export default function ApprovalsDashboard() {
   const total = data?.total ?? 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* The self-approval escape hatch lives under this module's settings
           screen, which nothing in the app linked to — an organization whose
           workflow could only be saved by it had no way to arrive. */}
@@ -275,7 +275,7 @@ function QueueEmptyState({
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
         <SearchX size={48} className="text-on-muted/40 mb-4" />
-        <h3 className="text-lg font-medium text-on">
+        <h3 className="text-sm md:text-lg font-medium text-on">
           {t("dashboard.noMatch", { search })}
         </h3>
         <p className="mt-1 max-w-md text-sm text-on-muted">
@@ -307,7 +307,7 @@ function QueueEmptyState({
       {/* The list is filtered by `approvals:approve` on the server, so
           without the grant it can only ever hold this reader's own
           requests — never the ones the generic hint describes. */}
-      <h3 className="text-lg font-medium text-on">
+      <h3 className="text-sm md:text-lg font-medium text-on">
         {emptyTitle(t, statusFilter, canDecide)}
       </h3>
       {statusFilter === OPEN_STATES && (
@@ -439,7 +439,7 @@ function RequestCard({ request }: { request: ApprovalRequest }) {
               ) : (
                 <TargetTypeBadge targetType={request.target_type} />
               )}
-              <span className="text-lg font-semibold text-on tracking-tight">
+              <span className="text-sm md:text-lg font-semibold text-on tracking-tight">
                 {summary?.number ??
                   (isDoc ? (
                     // For documents an absent summary means exactly one
@@ -516,7 +516,7 @@ function RequestCard({ request }: { request: ApprovalRequest }) {
                 </span>
               )}
               {summary.total_value != null && (
-                <span className="inline-flex items-center gap-1.5 text-base font-semibold text-on">
+                <span className="inline-flex items-center gap-1.5 text-sm md:text-base font-semibold text-on">
                   <Coins size={14} className="text-on-muted" />
                   {t("dashboard.targetSummary.netAmount", {
                     amount: formatMoney(summary.total_value, currency ?? null),

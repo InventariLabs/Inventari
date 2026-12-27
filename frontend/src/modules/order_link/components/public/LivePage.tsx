@@ -88,7 +88,9 @@ export function LivePage({
       <header className="border-b border-border bg-surface-card">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <p className="m-0 text-lg font-semibold text-on">{seller.name}</p>
+            <p className="m-0 text-base md:text-lg font-semibold text-on">
+              {seller.name}
+            </p>
             <CardTitle
               as="h1"
               className="break-words text-sm font-normal text-on-secondary"
@@ -108,7 +110,7 @@ export function LivePage({
           <div className="flex flex-wrap gap-x-4 text-sm">
             {seller.phone ? (
               <a
-                className="flex min-h-11 items-center gap-2 text-primary-700 md:min-h-0"
+                className="flex min-h-touch items-center gap-2 text-primary-700 md:min-h-0"
                 href={`tel:${seller.phone.replace(/\s+/g, "")}`}
               >
                 <Phone size={16} aria-hidden />
@@ -117,7 +119,7 @@ export function LivePage({
             ) : null}
             {seller.email ? (
               <a
-                className="flex min-h-11 items-center gap-2 break-all text-primary-700 md:min-h-0"
+                className="flex min-h-touch items-center gap-2 break-all text-primary-700 md:min-h-0"
                 href={`mailto:${seller.email}`}
               >
                 <Mail size={16} aria-hidden />

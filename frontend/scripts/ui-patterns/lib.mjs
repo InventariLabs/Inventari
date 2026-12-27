@@ -7,6 +7,9 @@ import { join, relative } from "node:path";
 
 export const SRC = new URL("../../src/", import.meta.url).pathname;
 
+/** The heights `tailwind.config.js` names, as they stand after `h-`. */
+export const NAMED_SIZE = "(?:control(?:-sm|-lg)?|record-row|touch)";
+
 let cached = null;
 let cachedScripts = null;
 

@@ -277,7 +277,7 @@ export default function WmsShortReceiveDialog({
             the line it skips. This dialog exists to record what actually
             arrived; offering the same verb a second time here made two
             answers to one question. */}
-        <SheetActions className="mt-5">
+        <SheetActions className="mt-3.5 md:mt-5">
           <Button variant="ghost" onClick={onCancel} disabled={isLoading}>
             {t("common:form.cancel")}
           </Button>

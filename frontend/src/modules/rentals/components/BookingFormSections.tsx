@@ -101,7 +101,7 @@ export function BorrowerSection({
   return (
     <fieldset className="flex flex-col gap-2.5">
       <legend className="mb-2 text-sm font-semibold">{t("form.who")}</legend>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2 md:gap-1.5">
         {(["partner", "member", "external"] as Who[]).map((kind) => (
           <Button
             key={kind}
@@ -499,10 +499,10 @@ function LineEditor({
           </div>
           {/* The count keeps the picker's height on a desktop row. On a phone
               it drops under the picker instead of taking a fixed 144px beside
-              it: a 44px touch stepper there left the model name clipped. */}
+              it: a stepper there left the model name clipped. */}
           {/* The shared actions name the buttons: on a phone the navigation
               bar also carries a More button, so the stepper never shares it. */}
-          <div className="flex h-11 items-center justify-end gap-1 justify-self-end md:h-10 xs:w-[7.5rem] xs:justify-self-auto">
+          <div className="flex h-control items-center justify-end gap-1 justify-self-end md:h-10 xs:w-[7.5rem] xs:justify-self-auto">
             {canAdd ? (
               <>
                 <Button
@@ -530,7 +530,7 @@ function LineEditor({
                 </Button>
               </>
             ) : check?.ok ? (
-              <span className="flex h-11 items-center rounded-full bg-success-50 px-2.5 text-xs font-medium text-success-800 md:h-10">
+              <span className="flex h-control items-center rounded-full bg-success-50 px-2.5 text-xs font-medium text-success-800 md:h-10">
                 {t("form.fits")}
               </span>
             ) : null}
