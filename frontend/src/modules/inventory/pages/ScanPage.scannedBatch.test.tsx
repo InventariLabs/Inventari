@@ -189,7 +189,7 @@ describe("ScanPage — the lot and date on a supplier's code", () => {
 
       expect(
         await screen.findByText(
-          `Scanned pack: Batch AB12, expiry date ${formatDate(PACK_DATE)}`,
+          `Scanned code: Batch AB12, expiry date ${formatDate(PACK_DATE)}`,
         ),
       ).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Add to location" }));
@@ -248,7 +248,7 @@ describe("ScanPage — the lot and date on a supplier's code", () => {
     );
 
     expect(await screen.findByText("Garage")).toBeInTheDocument();
-    expect(screen.getByText(/^Scanned pack: Batch AB12/)).toBeInTheDocument();
+    expect(screen.getByText(/^Scanned code: Batch AB12/)).toBeInTheDocument();
   });
 
   it("are not offered for a carton, whose code no product carries", async () => {

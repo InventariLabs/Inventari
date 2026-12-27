@@ -10,7 +10,7 @@ import { toAmount } from "@/utils/formatters";
 
 import type { PackStep } from "./PackSheet";
 
-/** What stands over the card: a pack's sheet, one of its forms, or Add pack. */
+/** What stands over the card: a pack's sheet, one of its forms, or the one that adds more. */
 export type Over =
   | { kind: "add" }
   | { kind: "pack" | "consume" | "move" | "correct"; packId: string }

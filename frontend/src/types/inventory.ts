@@ -176,6 +176,8 @@ export interface ScannedTemplate {
   weight_uom_id?: string | null;
   volume_value?: number | null;
   volume_uom_id?: string | null;
+  /** How many days a sealed pack keeps, when the card names it. */
+  shelf_life_days?: number | null;
   /** How many days a pack keeps once opened, when the card names it. */
   opened_shelf_life_days?: number | null;
   image_url?: string | null;

@@ -369,7 +369,7 @@ function PackOverlays({
       {over?.kind === "add" && (
         <AddPack
           product={item}
-          beside={lead}
+          goesTo={lead.location_id}
           units={units}
           placeName={(id) => placeName(id, null)}
           onClose={close}

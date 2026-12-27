@@ -159,7 +159,7 @@
     "partlyTitle": "¿Cuánto queda?",
     "partlyHint": "Indique cuánto queda, en {{unit}} como en el envase",
     "partlyNoMeasure": "El producto no indica cuánto contiene una pieza, así que solo se puede registrar la apertura y el consumo total.",
-    "partlyPackNoMeasure": "Los paquetes no se pueden medir en fracciones, aunque se registre su peso o volumen. Puedes marcar un paquete como abierto o terminado.",
+    "partlyPackNoMeasure": "Este producto no se puede medir en fracciones, aunque se registre su peso o volumen. Puedes marcarlo como abierto o terminado.",
     "quarter3": "3/4",
     "half": "1/2",
     "quarter1": "1/4",

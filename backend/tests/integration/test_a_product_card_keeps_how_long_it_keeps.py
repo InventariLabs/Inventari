@@ -8,6 +8,7 @@ shared catalogue card is not one organization's to change.
 
 from __future__ import annotations
 
+import uuid
 from typing import Any
 
 import pytest
@@ -60,6 +61,25 @@ def test_a_new_record_writes_the_days_on_its_card_and_reads_them_back(
     )
     assert product.status_code == 200, product.text
     assert [product.json()[field] for field in DAYS] == [21, 4, 60]
+
+
+def test_a_scan_names_the_days_a_new_pack_is_dated_by(
+    client, auth_headers, test_storage_location
+) -> None:
+    barcode = f'76{uuid.uuid4().int % 10**11:011d}'
+    _create_item(
+        client,
+        auth_headers,
+        test_storage_location.id,
+        'Butter',
+        barcode=barcode,
+        shelf_life_days=30,
+    )
+
+    scan = client.get(f'/api/v1/labels/scan/{barcode}', headers=auth_headers)
+
+    assert scan.status_code == 200, scan.text
+    assert scan.json()['stock_summary']['template']['shelf_life_days'] == 30
 
 
 def test_the_lookup_a_form_asks_names_the_sealed_days(

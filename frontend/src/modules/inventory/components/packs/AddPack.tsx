@@ -7,32 +7,50 @@ import { keepsUntil, LocationCombobox } from "@/module-sdk";
 import { useCreateItem } from "@/modules/inventory/hooks/useItemMutations";
 import { pricePerUnit } from "@/modules/inventory/lib/packs";
 import type { Item, Uom } from "@/types";
+import { toAmount } from "@/utils/formatters";
 
 import { PackDialog, type PackValues } from "./PackDialog";
 
+/** What a new pack takes from its product. */
+export type PackProduct = Pick<Item, "name"> &
+  Partial<Pick<Item, "brand" | "template_id" | "category_id" | "uom_id">> & {
+    template?: {
+      uom_id?: string | null;
+      shelf_life_days?: number | null;
+    } | null;
+  };
+
 /**
  * Another pack of a product the home already has: the product says what it is
- * and the pack beside it where it goes, so only the pack itself is asked.
+ * and its other packs where it goes, so only the pack itself is asked.
  */
 export function AddPack({
   product,
-  beside,
+  goesTo,
+  expiry: stated = "",
   units,
   placeName,
   onClose,
+  onAdded = onClose,
 }: {
-  product: Item;
-  /** The pack the new one is put next to unless another place is picked. */
-  beside: Item;
+  product: PackProduct;
+  /** The place unless another is picked; "" when nothing names one. */
+  goesTo: string;
+  /** The date the scanned code states. */
+  expiry?: string;
   units: Uom[];
   placeName: (locationId: string) => string;
   onClose: () => void;
+  onAdded?: () => void;
 }) {
   const { t } = useTranslation("items");
   const create = useCreateItem();
-  const [locationId, setLocationId] = useState(beside.location_id);
-  const [picking, setPicking] = useState(false);
-  const keeps = product.template?.shelf_life_days;
+  const [locationId, setLocationId] = useState(goesTo);
+  const [picking, setPicking] = useState(!goesTo);
+  const keeps = stated ? null : product.template?.shelf_life_days;
+  // Things counted whole are bought by the piece; a weight differs every time.
+  const unit = units.find(({ id }) => id === product.uom_id);
+  const countedWhole = (toAmount(unit?.rounding) ?? 0) >= 1;
 
   const add = ({ quantity, uomId, expiry, price }: PackValues) => {
     create.mutate(
@@ -51,7 +69,7 @@ export function AddPack({
       {
         onSuccess: () => {
           toast.success(t("packs.added"));
-          onClose();
+          onAdded();
         },
       },
     );
@@ -63,11 +81,13 @@ export function AddPack({
       submitLabel={t("packs.add")}
       units={units}
       initial={{
-        quantity: "",
+        quantity: countedWhole ? 1 : "",
         uomId: product.uom_id ?? "",
-        expiry: keepsUntil(keeps),
+        expiry: stated || keepsUntil(keeps),
         price: null,
       }}
+      startOnDate={countedWhole}
+      complete={!!locationId}
       expiryHint={
         keeps
           ? t("packs.keepsHint", { name: product.name, count: keeps })
@@ -82,6 +102,7 @@ export function AddPack({
           label={t("packs.goesTo")}
           scope={{ purpose: "stock" }}
           creatable
+          required
           value={locationId}
           onChange={setLocationId}
         />

@@ -38,6 +38,8 @@ export function PackDialog({
   units,
   initial,
   openRemainder = false,
+  startOnDate = false,
+  complete = true,
   expiryHint,
   pending,
   children,
@@ -51,6 +53,10 @@ export function PackDialog({
   initial: Omit<PackValues, "quantity"> & { quantity: number | "" };
   /** The pack is opened, so part of a piece may be left in it. */
   openRemainder?: boolean;
+  /** The amount is already right as a rule, so the date is what is asked. */
+  startOnDate?: boolean;
+  /** Whether what stands under the fields is filled in. */
+  complete?: boolean;
   expiryHint?: string;
   pending: boolean;
   /** What stands under the fields. */
@@ -68,13 +74,16 @@ export function PackDialog({
   const [price, setPrice] = useState(
     initial.price === null ? "" : String(initial.price),
   );
-  // The amount is what is typed first. The sheet's own focus trap has run by
-  // now, having put the focus on Close.
+  // The sheet's own focus trap has run by now, having put the focus on Close.
   const amountRow = useRef<HTMLDivElement>(null);
+  const dateRow = useRef<HTMLDivElement>(null);
+  const [startsOnDate] = useState(startOnDate);
   useEffect(() => {
-    amountRow.current?.querySelector("input")?.focus();
-  }, []);
+    if (startsOnDate) dateRow.current?.querySelector("button")?.focus();
+    else amountRow.current?.querySelector("input")?.focus();
+  }, [startsOnDate]);
   const ready =
+    complete &&
     typeof quantity === "number" &&
     quantity > 0 &&
     (openRemainder || !stepCheck(quantity, { uomId }));
@@ -121,7 +130,7 @@ export function PackDialog({
               </NativeSelect>
             )}
           </div>
-          <div>
+          <div ref={dateRow}>
             <DateInput
               label={t("packs.bestBefore")}
               value={expiry}

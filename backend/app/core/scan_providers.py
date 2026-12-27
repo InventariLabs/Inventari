@@ -295,6 +295,8 @@ def _template_payload(
         'volume_uom_id': str(source_template.volume_uom_id)
         if source_template and source_template.volume_uom_id
         else None,
+        # The form that adds a pack proposes its best-before from this.
+        'shelf_life_days': source_template.shelf_life_days if source_template else None,
         # The sheet that opens a pack proposes its use-by from this.
         'opened_shelf_life_days': source_template.opened_shelf_life_days
         if source_template
