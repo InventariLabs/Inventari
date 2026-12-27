@@ -28579,6 +28579,11 @@ export interface components {
             brand?: string | null;
             /** Barcode */
             barcode?: string | null;
+            /**
+             * Extra Barcodes
+             * @description Further barcodes of the product; None when not loaded
+             */
+            extra_barcodes?: string[] | null;
             /** Sku */
             sku?: string | null;
             /**

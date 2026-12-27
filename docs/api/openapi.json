@@ -94748,6 +94748,21 @@
             ],
             "title": "Barcode"
           },
+          "extra_barcodes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Barcodes",
+            "description": "Further barcodes of the product; None when not loaded"
+          },
           "sku": {
             "anyOf": [
               {

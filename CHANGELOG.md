@@ -60,7 +60,11 @@ under each release's tag:
   it is overdue.
 - A product can have several barcodes: add the codes of another supplier or a
   new package under **Other barcodes** on the product's **Edit**, and each of
-  them scans as the same product. A move from Grocy brings them too.
+  them scans as the same product. A move from Grocy brings them too. On the
+  phone, a document line typed with one of the codes is found by a scan of any
+  other.
+- For a module: `ProductTemplateDTO` carries `extra_barcodes`, the further
+  barcodes of the product.
 - A shipment with Hermes links to the parcel's tracking page without any setup.
 - Assistants: an account for an AI agent or an automation, with its own name,
   what it may do and its own keys, and no e-mail or password. With the API Keys

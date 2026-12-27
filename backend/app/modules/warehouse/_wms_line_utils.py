@@ -14,7 +14,7 @@ from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.barcode import normalize_barcode
-from app.core.contracts import StorageDTO
+from app.core.contracts import ProductTemplateDTO, StorageDTO
 from app.core.exceptions import ServiceRejectionError
 from app.core.module_sdk import parse_gs1
 
@@ -153,19 +153,23 @@ def _line_template_id(line: DocumentLine) -> UUID | None:
 
 
 def _line_matches_scan(
-    line: DocumentLine | None, template_id: UUID, scanned_barcode: str
+    line: DocumentLine | None, template: ProductTemplateDTO, scanned_barcode: str
 ) -> bool:
-    """Whether a scan of *template_id* is a scan of this document line.
+    """Whether a scan that named *template* is a scan of this document line.
 
     The line's product decides. A hand-typed line naming none answers by its
-    barcode, normalized like the scan's (a UPC-A equals its EAN-13).
+    barcode: the scanned code or any other barcode of the product, normalized
+    (a UPC-A equals its EAN-13).
     """
     if line is None:
         return False
     line_template = _line_template_id(line)
     if line_template is not None:
-        return line_template == template_id
+        return line_template == template.id
     stored = normalize_barcode(line.barcode)
+    if stored is None:
+        return False
     gs1 = parse_gs1(scanned_barcode)
     scanned = gs1.product_code if gs1 else normalize_barcode(scanned_barcode)
-    return stored is not None and stored == scanned
+    product_codes = (template.barcode, *(template.extra_barcodes or ()))
+    return stored == scanned or stored in map(normalize_barcode, product_codes)

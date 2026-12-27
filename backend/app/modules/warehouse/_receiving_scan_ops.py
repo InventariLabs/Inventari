@@ -649,7 +649,7 @@ async def scan_receive_async(
         return _unknown_code_answer(barcode, gs1)
 
     def _line_matches(doc_line: DocumentLine | None) -> bool:
-        return _line_matches_scan(doc_line, template.id, barcode)
+        return _line_matches_scan(doc_line, template, barcode)
 
     # One query for every DocumentLine the loops below consult.
     line_ids = [ln.document_line_id for ln in all_session_lines]

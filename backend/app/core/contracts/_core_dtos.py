@@ -318,6 +318,9 @@ class ProductTemplateDTO(BaseModel):
     name: str
     brand: str | None = None
     barcode: str | None = None
+    extra_barcodes: list[str] | None = Field(
+        None, description='Further barcodes of the product; None when not loaded'
+    )
     sku: str | None = None
     removal_strategy: str | None = Field(
         None, description='FIFO or FEFO; None follows the default (FIFO)'

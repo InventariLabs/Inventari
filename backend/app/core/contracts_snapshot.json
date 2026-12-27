@@ -3802,6 +3802,10 @@
           "required": false,
           "type": "str | None"
         },
+        "extra_barcodes": {
+          "required": false,
+          "type": "list[str] | None"
+        },
         "frozen_shelf_life_days": {
           "required": false,
           "type": "int | None"
