@@ -1,7 +1,7 @@
 """Pointing every row that names one record at another, whichever table holds it.
 
 The foreign keys are read from the database's own catalogue, so a table of a
-module Core does not know, or of one no longer installed, is not left behind
+module Core does not know, or of one that is not installed, is not left behind
 to be deleted with the record.
 """
 
@@ -130,7 +130,7 @@ def _twin_condition(
 
 async def drop_repeated_rows_async(
     db: AsyncSession, reference: Reference, old: UUID, new: UUID
-) -> list[dict[str, Any]]:
+) -> list[dict[str, object]]:
     """Delete *old*'s rows where *new* has its own under the same unique key.
 
     Returns the rows deleted, for the journal. A row something else still refers
@@ -140,7 +140,7 @@ async def drop_repeated_rows_async(
     if not reference.unique_keys:
         return []
     users = await references_to_async(db, reference.table_name)
-    dropped: list[dict[str, Any]] = []
+    dropped: list[dict[str, object]] = []
     for key in reference.unique_keys:
         condition = _twin_condition(target, reference, key, old, new)
         repeated = select(target.c.id).where(condition)

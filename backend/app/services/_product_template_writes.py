@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import exists, func, or_, select
@@ -375,19 +375,20 @@ async def update_product_template_async(
 
 
 async def _change_sides_async(
-    db: AsyncSession, tpl: ProductTemplate, before: dict[str, Any]
-) -> dict[str, dict[str, Any]]:
+    db: AsyncSession, tpl: ProductTemplate, before: dict[str, object]
+) -> dict[str, dict[str, object]]:
     """What moved from *before*, as the journal's two sides; empty when nothing did."""
     after = {field: getattr(tpl, field, None) for field in _AUDITED}
     moved = [f for f in _AUDITED if audit_key(before[f]) != audit_key(after[f])]
     if not moved:
         return {}
-    sides = {}
+    sides: dict[str, dict[str, object]] = {}
     for side, values in (('before', before), ('after', after)):
         sides[side] = {f: audit_value(values[f]) for f in moved}
         sides[side].update(
             await _uom_words_async(
-                db, {f: values[f] for f in moved if f in _UNIT_FIELDS}
+                db,
+                {f: cast('UUID | None', values[f]) for f in moved if f in _UNIT_FIELDS},
             )
         )
     return sides

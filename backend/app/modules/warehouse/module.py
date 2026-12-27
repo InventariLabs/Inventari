@@ -4,10 +4,11 @@ from uuid import UUID
 
 from app.core.context import ModuleContext
 from app.core.define_module import define_module
-from app.core.module_sdk import register_away_goods
+from app.core.module_sdk import register_away_goods, register_product_merge
 
 from ._away_goods import away_goods_async
 from ._over_receipt import migrate_ceiling_setting
+from .home_shelf_service import keep_one_home_async
 
 
 def _register_period_guard() -> None:
@@ -56,15 +57,8 @@ def _register_held_back_locations() -> None:
 _register_held_back_locations()
 
 
-def _register_product_merge() -> None:
-    """Keep one home shelf when two products become one."""
-    from app.core.module_sdk import register_product_merge
-    from app.modules.warehouse.home_shelf_service import keep_one_home_async
-
-    register_product_merge('warehouse', keep_one_home_async)
-
-
-_register_product_merge()
+# Keep one home shelf when two products become one.
+register_product_merge('warehouse', keep_one_home_async)
 
 
 # Tell Core what documents have picked or hold on a shelf, for a count of it.

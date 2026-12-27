@@ -399,7 +399,7 @@ async def merge_product_templates(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     _delete: object = require_permission(SystemPermission.ITEMS_DELETE),
-) -> Any:
+) -> object:
     """Merge another product into this one. Cannot be undone.
 
     Its stock, stock value, movements, batches and history move here, and its

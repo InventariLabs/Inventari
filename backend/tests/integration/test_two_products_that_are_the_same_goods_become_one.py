@@ -8,7 +8,7 @@ both go on scanning.
 from __future__ import annotations
 
 from collections import Counter
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -324,6 +324,7 @@ class TestTheCodes:
         assert (answer['barcode'], answer['extra_barcodes']) == (code, [])
 
 
+@pytest.mark.usefixtures('frozen_clock')
 class TestTheBatches:
     async def _batch(
         self, db: AsyncSession, org_id: UUID, product: UUID, **fields: Any
@@ -332,7 +333,7 @@ class TestTheBatches:
             organization_id=org_id,
             product_template_id=product,
             name='L-7',
-            **{'expiry_date': date(2027, 5, 1), **fields},
+            **{'expiry_date': date.today() + timedelta(days=120), **fields},
         )
         db.add(lot)
         await db.commit()
@@ -373,7 +374,7 @@ class TestTheBatches:
         assert await db.get(StockLot, merged_lot) is None
 
     @pytest.mark.parametrize(
-        'other', [{'expiry_date': date(2027, 6, 1)}, {'status': LotStatus.QUARANTINED}]
+        'other', [{'expiry_date': date(2020, 6, 1)}, {'status': LotStatus.QUARANTINED}]
     )
     async def test_two_batches_that_differ_are_not_joined(
         self, client: AsyncClient, db: AsyncSession, org_id: UUID, other: dict[str, Any]

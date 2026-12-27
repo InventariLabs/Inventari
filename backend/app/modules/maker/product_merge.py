@@ -8,7 +8,6 @@ ingredients, and an allergen list somebody confirmed.
 
 from __future__ import annotations
 
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -141,7 +140,7 @@ async def _settle_runs_async(db: AsyncSession, merge: ProductMerge) -> None:
     await db.flush()
 
 
-def _renamed(row: dict[str, Any], old: str, new: str) -> dict[str, Any]:
+def _renamed(row: dict[str, object], old: str, new: str) -> dict[str, object]:
     """*row* with *new* for *old*; a product does not stand in for itself."""
     used = new if row['template_id'] == old else row['template_id']
     fills = new if row.get('fills') == old else row.get('fills')

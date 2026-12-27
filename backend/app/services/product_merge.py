@@ -108,7 +108,7 @@ async def merge_products_async(
     await _join_batches_async(db, org_id, kept_id, merged_id)
     await _move_holds_async(db, org_id, kept_id, merged_id)
     await _move_records_async(db, org_id, kept, merged, user_id=user_id)
-    dropped: list[dict[str, Any]] = []
+    dropped: list[dict[str, object]] = []
     for reference in await references_to_async(db, 'product_templates'):
         if reference.table_name in _MOVED_HERE:
             continue

@@ -28,7 +28,7 @@ from app.modules.warehouse.tests.integration._documents import (
 )
 from app.modules.warehouse.tests.integration._records import sow
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 def test_the_rest_is_picked_by_the_old_label_and_leaves_the_kept_product(
