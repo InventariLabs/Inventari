@@ -3,7 +3,7 @@ import type { DocumentMetaData, DraftLineView } from "@/lib/moduleRegistry";
 import type { PartnerRole } from "@/hooks/partnerRoles";
 import type { DocumentDiscrepancyCode } from "@/modules/warehouse/types";
 
-/** A line of the receipt form while it is being typed — not the wire's `ReceiptLineSchema`. */
+/** A line of the receipt form while it is being typed, not the wire's `ReceiptLineSchema`. */
 export interface ReceiptDraftLine {
   _key: string;
   item_id?: string;
@@ -21,8 +21,10 @@ export interface ReceiptDraftLine {
   notes: string;
   unit_price?: string;
   tax_rate?: string;
-  /** What a saved receipt draft holds back of the line, and why. The form
-   *  shows it, can clear it, and sends it back with every save. */
+  /**
+   * What a saved receipt draft holds back of the line, and why. The form shows
+   * it, can clear it, and sends it back with every save.
+   */
   held?: {
     quantity: number;
     code: DocumentDiscrepancyCode;
@@ -38,8 +40,8 @@ export interface ReceiptDraftLine {
 }
 
 /**
- * *meta* with one module's values put under its name: replaced, or removed
- * when there are none. Every other module's key is kept as it was.
+ * *meta* with one module's values replaced, or removed when there are none.
+ * Every other module's key is kept.
  */
 export function withModuleValues(
   meta: DocumentMetaData | null | undefined,
@@ -52,7 +54,7 @@ export function withModuleValues(
     : others;
 }
 
-/** What a new document sends: nothing at all when no module wrote anything. */
+/** A new document sends no metadata at all when no module wrote any. */
 export function sentMetaData(
   meta: DocumentMetaData | null | undefined,
 ): DocumentMetaData | undefined {
@@ -61,7 +63,7 @@ export function sentMetaData(
 
 /**
  * Marks a line that names a product, by a scanned barcode or a code entered in
- * the Item box: its record was not chosen.
+ * the Item box, without a chosen record.
  */
 export const SCANNED_PRODUCT_MARKER = "scanned_product";
 /** Marks a line a summed undated shelf row added: it names no chosen batch. */
@@ -69,7 +71,6 @@ export const SUMMED_STOCK_MARKER = "merged_stock_row";
 export type StockChoiceMarker =
   typeof SCANNED_PRODUCT_MARKER | typeof SUMMED_STOCK_MARKER;
 
-/** Whether the line carries one of the warehouse's stock-choice markers. */
 export function hasStockMarker(
   meta: DocumentMetaData | null | undefined,
   marker: StockChoiceMarker,
@@ -78,9 +79,8 @@ export function hasStockMarker(
 }
 
 /**
- * *meta* with the stock-choice markers set as *markers* says: a true marker
- * is written, a false or missing one is removed. Other warehouse fields and
- * other modules' fields stay as they are.
+ * A true marker is written, a false or missing one is removed. Other warehouse
+ * fields and other modules' fields stay as they are.
  */
 export function withStockMarkers(
   meta: DocumentMetaData | null | undefined,
@@ -126,8 +126,7 @@ export interface QuickAddLineDraft {
   sku: string;
   image_url?: string;
   /**
-   * Null while the quantity field is empty — the field reports null rather
-   * than guessing a number, and submit refuses a line without one.
+   * Null while the quantity field is empty; submit refuses a line without one.
    */
   quantity: number | null;
   uom_id?: string | null;
@@ -154,13 +153,15 @@ export function createEmptyQuickAddLineDraft(): QuickAddLineDraft {
   };
 }
 
-/** What the line editor shows under a row's name, quantity and price fields. */
+/** Shown under a row's name, quantity and price fields. */
 export type LineFieldErrors = Record<
   string,
   { name?: string; quantity?: string; unit_price?: string }
 >;
 
-/** The partner picker's role, reading the document type when the caller has none. */
+/**
+ * The partner picker's role: the caller's, else the one the document type implies.
+ */
 export function partnerFieldRole(
   partnerRole: PartnerRole | null | undefined,
   docType: string,
@@ -173,9 +174,8 @@ export function partnerFieldRole(
 }
 
 /**
- * The i18n key for the required-partner error in the field's role. The
- * workspace validation names the generic key; the field and its submit toast
- * each name the role the reader sees.
+ * The required-partner error for the role the reader sees; the workspace
+ * validation names only the generic key.
  */
 export function partnerRequiredErrorKey(
   partnerRole: PartnerRole | null | undefined,
@@ -189,10 +189,9 @@ export function partnerRequiredErrorKey(
 
 /**
  * The form's errors regrouped per line, keyed by the line's stable `_key`.
- * "Needs a product" and "needs a stock record" both surface on the name
- * field, the record taking precedence. Client errors are i18n keys
- * (`errors.*`) and are translated; a 422 carries the server's own sentence,
- * which passes through as it is.
+ * "Needs a product" and "needs a stock record" both show on the name field, the
+ * record taking precedence. Client errors are i18n keys (`errors.*`) and are
+ * translated; a 422 carries the server's own sentence, passed through as it is.
  */
 export function lineFieldErrors(
   errors: Record<string, string>,

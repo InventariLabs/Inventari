@@ -41,11 +41,8 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
   // The back arrow is guarded inside PageHeader.
   const { guardClick, confirmDialogProps } = useNavLeaveGuard();
 
-  // The shell follows the same resolution as AppShell: normally the module
-  // whose route tree this is (a hidden module opened by direct link keeps its
-  // own shell), except that a core section the focus module adopted renders
-  // under the focus module's banner, tabs and theme. When no adoption claims
-  // the path this resolves back to `moduleName` and nothing below changes.
+  // As in AppShell: the route's own module, except a core section the focus
+  // module adopted takes its banner, tabs and theme.
   const shellModule = moduleRegistry.getShellModule(
     location.pathname,
     enabledModules,
@@ -90,9 +87,7 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
 
   const sortedItems: ModuleNavItem[] = useMemo(() => {
     if (!moduleNav) return [];
-    // `mod` is the registry entry behind the effective shell module; when it
-    // is missing there is nothing to adopt with, and the module's own items
-    // are the whole answer.
+    // Without a registry entry the module's own items are all there is.
     const items = mod
       ? moduleRegistry.getShellNavItems(mod, focusModule)
       : moduleNav.items;
@@ -140,15 +135,9 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
   );
 
   /**
-   * The nav item whose page this *is*, not the one it sits under.
-   *
-   * The tab underline follows the prefix, because a screen nested under a
-   * section still belongs to that section. The page header must not: the
-   * title and subtitle on a nav item describe that item's own screen, so a
-   * prefix match handed the creation form the list's description ("Browse and
-   * manage products") and made a zone's error screen introduce itself as the
-   * storage list. Nested screens set their own header; where they set none,
-   * an empty header is the honest answer.
+   * The nav item whose own page this is, by exact path: the tab underline follows
+   * the prefix, but the header title and subtitle describe that screen only.
+   * Nested screens set their own header or none.
    */
   const exactItem = useMemo(
     () => sortedItems.find((item) => location.pathname === item.path),
@@ -174,12 +163,9 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
           onClickCapture={guardClick}
           className="hidden md:block px-3 lg:px-4 2xl:px-6 3xl:px-8 -mx-3 lg:-mx-4 2xl:-mx-6 3xl:-mx-8 -mt-3 lg:-mt-4 2xl:-mt-6 3xl:-mt-8 mb-4 md:mb-6 border-t border-b border-border touch:border-y-0 touch:shadow-[inset_0_1px_rgb(var(--border-default)),inset_0_-1px_rgb(var(--border-default))] bg-surface-card sticky top-[calc(var(--app-bar-height)+var(--app-notice-height,0px))] z-[var(--z-module-nav)] h-touch"
         >
-          {/* The scroller is the inner row, not the bar: the bar's own borders
-              run the full width of the page and a mask would fade them at the
-              edges. Six tabs already overflow a 768px viewport.
-              Under a finger the links take the bar's whole 44px, so its two
-              lines are drawn as a shadow and the row is taller than the bar by
-              the padding of its own track. */}
+          {/* The inner row scrolls, not the bar, whose borders a mask would
+              fade. On touch the links fill the bar's 44px, so the lines are
+              shadows and the row is taller than the bar by the track padding. */}
           <ScrollRow
             containerClassName="h-full touch:flow-root"
             className="flex items-center gap-0.5 h-full touch:h-[calc(100%+0.5rem)]"
@@ -194,10 +180,8 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
                   to={item.path}
                   className={cn(
                     "flex shrink-0 items-center gap-2 px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px touch:mb-0 touch:min-h-touch",
-                    // The underline and the weight carry "active"; the label
-                    // stays on the neutral text token, because `primary-*` is
-                    // repainted per product profile and a brand-on-surface pair
-                    // cannot be kept above 4.5:1 centrally.
+                    // Underline and weight mark "active"; the label stays neutral,
+                    // as profiles repaint `primary-*` and contrast cannot be kept.
                     active
                       ? "text-on font-semibold border-primary-600"
                       : "text-on-secondary hover:text-on hover:bg-surface-raised/50 border-transparent",
@@ -235,9 +219,7 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
         backTo={headerData.backTo}
         parent={headerData.parent}
         statusBadge={headerData.statusBadge}
-        // No horizontal padding below `md`: AppShell already pads the page, and
-        // the second layer cost 24px of a 390px phone screen before the first
-        // character of content. Desktop keeps the wider gutter.
+        // No side padding below `md`: AppShell already pads the page.
         className="md:px-4 lg:px-6 pt-1 md:pt-6 pb-2 max-w-[1920px] mx-auto w-full"
       />
 

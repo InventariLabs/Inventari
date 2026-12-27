@@ -20,8 +20,10 @@ import type { ShipmentCreate } from "@/modules/warehouse/api/shipments";
 import type { ConfirmAction } from "@/modules/warehouse/hooks/useDocumentActions";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 
-/** The question the execution screen answers when a completion stops on a
- * record kept in another unit than the card its door adopts. */
+/**
+ * Asked when a completion stops on a record kept in another unit than the card
+ * its door adopts.
+ */
 export interface UnitMismatchPrompt {
   product: string;
   templateUnit: string;
@@ -54,17 +56,17 @@ interface DocumentDetailModalsProps {
   unitMismatch?: UnitMismatchPrompt | null;
   onUnitMismatchConfirm?: () => void;
   onUnitMismatchClose?: () => void;
-  /** The receipt line whose lot a completion or a one-step posting is
-   * waiting on: its lot and expiry, or which of two dates is right. The
-   * dialog asks for one line at a time. */
+  /**
+   * The receipt line whose lot a completion or one-step posting waits on: its
+   * lot and expiry, or which of two dates is right. One line at a time.
+   */
   receiptExpiry?: ReceiptExpiryPrompt | null;
 }
 
-/** The question a receipt waits on about one line's lot. */
 function ReceiptLotQuestion({ ask }: { ask: ReceiptExpiryPrompt }) {
   const { lineId, product, conflict } = ask.prompt;
-  // The page is behind either question, not another sheet: at the nested
-  // layer the date popover would open underneath it.
+  // The page is behind either question, not another sheet: at the nested layer
+  // the date popover would open underneath it.
   if (conflict) {
     return (
       <LotDateQuestion
@@ -79,8 +81,8 @@ function ReceiptLotQuestion({ ask }: { ask: ReceiptExpiryPrompt }) {
   }
   return (
     <WmsLotExpiryDialog
-      // One instance per line: the sheet keeps what it was typed, and
-      // the next line is another pack to read, not an answer to reuse.
+      // One instance per line: the sheet keeps what was typed, and the next
+      // line is another pack, not an answer to reuse.
       key={lineId}
       productName={product}
       isLoading={false}
@@ -91,8 +93,7 @@ function ReceiptLotQuestion({ ask }: { ask: ReceiptExpiryPrompt }) {
   );
 }
 
-/** What the confirm dialog asks and what its two buttons are called; an action
- * without words of its own takes the dialog's defaults. */
+/** An action without words of its own takes the dialog's defaults. */
 function dialogWords(
   action: ConfirmAction,
   doc: WarehouseDocument,
@@ -214,8 +215,8 @@ export default function DocumentDetailModals({
           onPack={
             isPackedType(doc.type)
               ? (shipment) => {
-                  // Closed without completing: the Pack step comes first,
-                  // and takes the carrier already typed along with it.
+                  // Closed without completing: the Pack step comes first, and
+                  // takes the carrier already typed.
                   onPickingClose(false);
                   navigate(PACKING_HASH, {
                     replace: true,
@@ -242,8 +243,8 @@ export default function DocumentDetailModals({
           title={words.title}
           message={words.message}
           variant={confirmVariant}
-          // Cancel and delete name what the button does and what the other
-          // one keeps; "Cancel" beside "Cancel document" read as opposites.
+          // Cancel and delete name both buttons: "Cancel" beside "Cancel
+          // document" would read as opposites.
           confirmLabel={words.confirm}
           cancelLabel={words.keep}
           onConfirm={() => {

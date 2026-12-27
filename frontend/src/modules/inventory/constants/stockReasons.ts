@@ -1,14 +1,6 @@
 /**
- * The vocabulary for "where did it go".
- *
- * Two dialogs ask that question with different lists: one deleting a record and
- * one taking stock down. Both draw the words from one key family, so "Used" is
- * written once and cannot drift apart.
- *
- * The two questions are genuinely different: a record goes away for reasons a
- * quantity never does (it was somebody's test data), and stock goes down for
- * reasons a record does not (it was thrown out). So they take different
- * subsets — of one vocabulary, spelled once.
+ * The vocabulary for "where did it go". Deleting a record and taking stock down ask it
+ * with different subsets of one key family, so each word is written once.
  */
 export const STOCK_REASONS = {
   USED: "USED",
@@ -47,10 +39,10 @@ export const CONSUMPTION_REASONS: readonly StockReason[] = [
   STOCK_REASONS.OTHER,
 ];
 
-/** The reasons that mean the goods were thrown out, not consumed. The
- *  discard endpoint files them under DISPOSED, which is what separates a
- *  disposal from a use in the ledger, the journal and the waste report —
- *  routing them through consume made every bin read as 0.00 wasted. */
+/**
+ * Reasons that mean thrown out: the discard endpoint files them under DISPOSED,
+ * separating a disposal from a use in the ledger, journal and waste report.
+ */
 const DISPOSAL_REASONS: readonly StockReason[] = [
   STOCK_REASONS.DISPOSED,
   STOCK_REASONS.DAMAGED,

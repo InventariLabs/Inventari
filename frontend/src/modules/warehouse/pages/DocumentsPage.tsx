@@ -57,8 +57,7 @@ export default function DocumentsPage() {
   const navigate = useNavigate();
   const canWrite = useCanWrite("warehouse");
   const [newDocType, setNewDocType] = useState<DocumentType | null>(null);
-  // A list row carries no lines; the form edits the whole document, read
-  // from its own endpoint when the row asks for it.
+  // A list row carries no lines; editing reads the whole document.
   const [editingId, setEditingId] = useState<string | null>(null);
   const editing = useDocument(editingId ?? undefined);
   const editingDocument = editing.data;
@@ -95,10 +94,7 @@ export default function DocumentsPage() {
     clearPartnerFilter,
   } = list;
 
-  // Fifteen controls for narrowing a list with nothing in it, sitting above
-  // the three steps that explain how to put something in it. They return with
-  // the first document, and whenever the reader has narrowed the list and
-  // needs a way to widen it again.
+  // Hidden on an empty list, back with the first document or while narrowed.
   const showFilters = isLoading || total > 0 || isNarrowed;
 
   // The places of every row on the page, in one read.
@@ -122,11 +118,7 @@ export default function DocumentsPage() {
       );
       navigate(`/warehouse/documents/${dup.id}`);
     } catch (error: unknown) {
-      // A 403 is not a malfunction. Replacing the server's sentence with our
-      // own "failed to duplicate" left the reader unable to tell "you may
-      // not" from "it broke", so they either asked an administrator to fix
-      // something that works or kept retrying. `extractApiError` already
-      // draws the line: a 4xx detail is a translated sentence, a 5xx is not.
+      // Keep the server's sentence: a 403 must not read as a malfunction.
       toast.error(extractApiError(error, t("actions.duplicateError")));
     }
   };
@@ -196,8 +188,7 @@ export default function DocumentsPage() {
     doc,
     placeName,
     columns: list.moduleColumns,
-    // The day the register files it under, which is also what the list
-    // sorts and filters by — not the day it was typed in.
+    // The day the list sorts and filters by, not the day it was typed in.
     formattedDate: formatDate(doc.scheduled_date ?? doc.created_at),
     onOpenDetails: (id: string) => navigate(`/warehouse/documents/${id}`),
     onEdit: (edited: WarehouseDocumentRow) => setEditingId(edited.id),
@@ -206,8 +197,8 @@ export default function DocumentsPage() {
       selected: WarehouseDocumentRow,
     ) => setConfirmAction({ type, doc: selected }),
     onDuplicate: canWrite ? handleDuplicate : undefined,
-    // The sheet opens over this document alone; the server answers with the
-    // session already open over it, however many dispatches it covers.
+    // The server answers with the session already open over it, whatever it
+    // covers.
     onResumePicking: (documentId: string) => setPickingIds([documentId]),
     isDuplicatePending: duplicateDocument.isPending,
     canWrite,
@@ -243,9 +234,7 @@ export default function DocumentsPage() {
           onRetry={() => void refetch()}
         />
       ) : documents.length === 0 && !isNarrowed ? (
-        // A viewer can do none of the three steps, so the notice above is
-        // the whole answer: instructions that name buttons they do not have
-        // read as a broken screen.
+        // A viewer can do none of the steps, so the notice above is the answer.
         canWrite ? (
           <DocumentsGettingStarted
             onCreateFirst={() => setNewDocType("IN")}
@@ -253,9 +242,8 @@ export default function DocumentsPage() {
           />
         ) : null
       ) : documents.length === 0 ? (
-        // The two empties of a filtered list are different answers. This one
-        // never gives the other's answer: the "No documents yet" prompt is for an
-        // empty warehouse, not for a search that matched nothing.
+        // Never the "No documents yet" prompt for a search that matched
+        // nothing.
         <EmptyState
           icon={SearchX}
           title={t("empty.noResultsTitle")}
@@ -270,11 +258,7 @@ export default function DocumentsPage() {
         />
       ) : (
         <div className="space-y-2">
-          {/* One mechanism, not two: the row checkboxes are always there and
-              "Select all" acts on them. The old "Select" button toggled a mode
-              whose only job was to unhide those checkboxes, while select-all
-              worked with the mode off — two controls of nearly the same name
-              for one job. */}
+          {/* The row checkboxes are always there; no separate select mode. */}
           {selectAllShown && (
             <div className="flex items-center justify-between">
               <label className="flex min-h-touch items-center gap-2 text-xs text-on-secondary cursor-pointer select-none md:min-h-0">
@@ -341,9 +325,8 @@ export default function DocumentsPage() {
         <OpeningStockImportModal onClose={() => setShowOpeningStock(false)} />
       )}
 
-      {/* The dispatches a session is open over, fixed when it starts so that
-          ticking another row behind the sheet cannot change it. Held here,
-          not in the selection bar, which goes with an emptied list. */}
+      {/* Fixed when the session starts, so ticking behind the sheet cannot
+          change it. Held here: the selection bar goes with an emptied list. */}
       {pickingIds && (
         <ListPickingSheet
           documentIds={pickingIds}

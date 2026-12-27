@@ -19,12 +19,9 @@ import type { Item } from "@/types";
 import type { SaidAmount } from "../lib/removeAmount";
 
 /**
- * Taking stock off a record, with the reason the reader picked.
- *
- * Every host of the amount dialog (the product list, the product page, the
- * scan sheet) sends its answer through this one hook, so a disposal reason
- * reaches the discard endpoint and a use reaches consume, and the toast that
- * follows says back what the reader chose and offers to undo the removal.
+ * Takes stock off with the picked reason. Every host of the amount dialog uses it, so
+ * disposal reasons reach discard and uses reach consume, and the toast names the reason
+ * and offers undo.
  */
 export function useStockExit() {
   const { t } = useTranslation(["items", "labels", "common"]);
@@ -33,17 +30,14 @@ export function useStockExit() {
   const discardItemMutation = useDiscardItem();
   const addQuantityMutation = useAddItemQuantity();
   return useMemo(() => {
-    // The reader picked a reason; the confirmation has to say it back —
-    // "used up" after picking "Expired" reports a different event than the
-    // one that just happened.
+    // Say back the picked reason: "used up" after "Expired" reports another event.
     const finishedMessage = (reason: string) =>
       reason === "USED"
         ? t("labels:quickAdd.finished")
         : t("items:quickActions.finishedWithReason", {
             reason: t(reasonLabelKey(reason as StockReason)),
           });
-    // The dialog lets the reader remove any amount, so the confirmation names
-    // the amount that was asked for, not a fixed single unit.
+    // Name the amount asked for, not one unit.
     const consumedMessage = (
       reason: string,
       updatedItem: Item,
@@ -74,9 +68,8 @@ export function useStockExit() {
             remaining,
           });
     };
-    // Undoing the removal adds the amount back as a correction of the record
-    // read under the lock. A used-up record is brought back to the shelf it
-    // left by the same step, so the undo lands where the goods stood.
+    // Undo adds the amount back as a correction, which also returns a used-up record to
+    // the shelf it left.
     const undo = async (itemId: string, quantity: number) => {
       try {
         const restored = await addQuantityMutation.mutateAsync({
@@ -103,9 +96,8 @@ export function useStockExit() {
       label: t("common:actions.undo"),
       onClick: () => void undo(itemId, quantity),
     });
-    // Consuming the last unit files the record under the virtual Consumed
-    // location, so it vanishes from this list — say so, hand the way back to
-    // the record, and keep the undo beside it.
+    // The last unit files the record under virtual Consumed, so it leaves the list: say
+    // so, link to it, keep undo.
     const usedUpToastOptions = (itemId: string, quantity: number) => ({
       description: t("items:quickActions.recordLeftList"),
       action: undoAction(itemId, quantity),
@@ -134,10 +126,8 @@ export function useStockExit() {
         });
       }
     };
-    // Thrown out is not used up: a disposal reason goes to the discard
-    // endpoint, whose action the ledger, the journal and the waste report
-    // can tell apart from a use. Routed through consume, every bin read as
-    // 0.00 wasted and the journal said "Use" beside the word "DISPOSED".
+    // Disposal reasons go to discard, so the ledger, journal and waste report tell them
+    // from use.
     const stockExitMutation = (reason: string) =>
       isDisposalReason(reason) ? discardItemMutation : consumeItemMutation;
     const request = (

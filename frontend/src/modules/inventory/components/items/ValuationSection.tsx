@@ -16,12 +16,9 @@ interface ValuationSectionProps {
 }
 
 /**
- * The average rate of the cost layers still on hand — stock value.
- *
- * A profile that does not show stock value (`show_inventory_value`) keeps
- * no ledger for this rate to be read back from, so the whole section is
- * absent rather than empty. The product's own purchase price is a field, not
- * this aggregate, and follows the field rules.
+ * Stock value: the average rate of the cost layers on hand. A profile without
+ * `show_inventory_value` keeps no ledger to read it from, so the section is absent. The
+ * product's purchase price is a field and follows the field rules.
  */
 export function ValuationSection({
   template,

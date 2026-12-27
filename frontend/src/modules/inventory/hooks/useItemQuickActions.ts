@@ -51,36 +51,22 @@ interface Options {
   /** Opens the low-stock level of the record. */
   onStockAlert: () => void;
   /**
-   * Called instead of `onDone` once the record is gone. The sheet closes
-   * either way; the record's own page has to leave, because the address it
-   * sits at no longer resolves.
+   * Called instead of `onDone` when the record is gone: the record's page must leave,
+   * as its address no longer resolves.
    */
   onDeleted?: () => void;
   /**
-   * The record stands in a system place, where stock is not counted: the
-   * server refuses a unit added there, so it is not offered. Move brings it
-   * back to a shelf first.
+   * A system place does not count stock and the server refuses adding there, so it is
+   * not offered; Move brings it back first.
    */
   inVirtualPlace?: boolean;
 }
 
 /**
- * What a reader can do to a product.
- *
- * The product card a list opens and the header of the product's own page both
- * read this hook, which keeps each action's words and rules the same in the
- * two places.
- *
- * Every one of them changes the record, so an account holding `items:read`
- * alone is offered none. Asking here rather than in the two consumers is what
- * keeps them from disagreeing: a card and a detail page that answer the same
- * question differently is how a reader learns that the answer is arbitrary.
- *
- * Delete asks a second question, because the API does: `PUT` and the quantity
- * moves are `items:write`, while `DELETE` is `items:delete` — a key built-in
- * roles grant only to the administrator. Topping up a shelf and erasing the
- * record are different rights, so the discard action is offered only with the
- * second.
+ * The product card and product page share these actions, so their words and rules
+ * match. All change the record, so a read-only account gets none. Delete needs
+ * `items:delete` (built-in roles give it only to the administrator), so discard is
+ * offered only with it.
  */
 export function useItemQuickActions(
   item: Item,
@@ -93,8 +79,8 @@ export function useItemQuickActions(
     inVirtualPlace = false,
   }: Options,
 ) {
-  // Without "equipment": naming it would fetch that module's catalog for every
-  // record, switched on or not. An asset's one key asks for it itself.
+  // Not "equipment": naming it would fetch that module's catalog for every record,
+  // enabled or not.
   const { t } = useTranslation(["labels", "common", "items"]);
   const canWrite = useCanWrite("items");
   const canReadLocations = useCanReadLocations();
@@ -108,9 +94,7 @@ export function useItemQuickActions(
   const { bringBack, isPending: isBringingBack } = useBringBackItem();
   const canBringBack = inVirtualPlace && emptiedFromId(item) !== null;
 
-  // One question for taking stock off a record, wherever the button stands:
-  // the amount-and-reason dialog, so the reader can say how much leaves and
-  // why.
+  // One way to take stock off: the amount-and-reason dialog.
   const [isConsumeDialogOpen, setConsumeDialogOpen] = React.useState(false);
   const consume = () => setConsumeDialogOpen(true);
 
@@ -120,9 +104,8 @@ export function useItemQuickActions(
     notes?: string,
     said?: SaidAmount,
   ) => {
-    // Awaited by the dialog, which stays open on a refusal and says why. The
-    // exit routes a disposal reason to discard and says the result back, as
-    // the product list does.
+    // Awaited by the dialog, which stays open on a refusal. The exit routes disposal
+    // reasons to discard, as the list does.
     try {
       await stockExit.mutateAsync(item.id, quantity, reason, notes, said);
     } catch (error: unknown) {
@@ -135,9 +118,8 @@ export function useItemQuickActions(
 
   /** The record is deleted, and the reason dialog says so. */
   const confirmDelete = async (reason: string, notes: string) => {
-    // Awaited rather than fired: the dialog closes on the way out of a delete
-    // that happened, and stays put — reason and note intact — on one that did
-    // not, so the two outcomes look different.
+    // Awaited: the dialog closes only on a successful delete and otherwise keeps reason
+    // and note.
     try {
       await deleteItemMutation.mutateAsync({ itemId: item.id, reason, notes });
     } catch (error: unknown) {
@@ -160,7 +142,6 @@ export function useItemQuickActions(
   const actions: ItemQuickAction[] = (
     canWrite
       ? [
-          // Non-equipment only: consume
           !isEquipmentItem && {
             id: "consume",
             // Names one unit only where the dialog opens on one.
@@ -170,10 +151,9 @@ export function useItemQuickActions(
             isLoading: stockExit.isPending,
             disabled: (toAmount(item.quantity) ?? 0) <= 0,
           },
-          // One serial number names one unit, and an asset is one unit of the
-          // register; neither takes a second from a row or a page. The word
+          // A serial number or an asset is one unit and takes no second from here;
           // "return" belongs to the asset page's check-in, which records the
-          // assignment a unit added here would not.
+          // assignment.
           canBringBack &&
             !isEquipmentItem && {
               id: "bring_back",
@@ -191,7 +171,6 @@ export function useItemQuickActions(
               onClick: () => addOne(item.id, onDone),
               isLoading: isAdding,
             },
-          // A move is a choice of location.
           canReadLocations && {
             id: "move",
             label: t("items:quickActions.move"),
@@ -210,14 +189,10 @@ export function useItemQuickActions(
             icon: Edit2,
             onClick: onEdit,
           },
-          // Adding to a shopping list belongs to the shopping_lists module, which
-          // contributes it through the `quick_action_extra` slot. Core kept its own
-          // copy of the same action, so the sheet offered it twice — and offered it
-          // at all on an installation without the module.
-          // Equipment actions are not offered here. "Check out" and "Decommission"
-          // belong to the asset's own detail page, where they ask what they need
-          // to ask; a button named after a movement that opens a form is worse
-          // than no button, because it reads as though the movement was recorded.
+          // Shopping lists add their action through the `quick_action_extra` slot.
+          // Equipment check-out and decommission live on the asset's page, where they
+          // ask what they need: a movement-named button that opens a form reads as
+          // recorded.
           canDelete && {
             id: "discard",
             label: isEquipmentItem
@@ -225,8 +200,7 @@ export function useItemQuickActions(
               : t("items:quickActions.delete"),
             icon: Trash2,
             danger: true,
-            // The same dialog the list and the edit modal open: taking
-            // something off the shelf is one question, with one answer sheet.
+            // The same dialog as the list and the edit modal.
             onClick: () => setDeleteDialogOpen(true),
             isLoading: deleteItemMutation.isPending,
           },
@@ -234,11 +208,8 @@ export function useItemQuickActions(
       : []
   ).filter(Boolean) as ItemQuickAction[];
 
-  // The vocabulary above switches with the record's category: an asset is
-  // returned and disposed, a product is topped up and deleted. The switch
-  // reads as arbitrary on the one screen where both kinds of record live, so
-  // the note travels with the actions and says why they sound different —
-  // and stays away from an account offered none of them.
+  // The vocabulary differs for assets (returned, disposed) and products; where both
+  // live, this note says why, only when actions are offered.
   const vocabularyNote =
     isEquipmentItem && actions.length > 0
       ? t("items:quickActions.equipmentNote")

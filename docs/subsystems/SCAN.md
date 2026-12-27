@@ -47,6 +47,15 @@ records that have no card (or carry a unit's own tag): the precedence
 ours?" meant asking a column that is empty in practice — a product already
 on the shelf scanned as "new product".
 
+`ProductTemplate.barcode` is the main code, the one labels and documents
+print. The same goods from another supplier or in a new package carry further
+ones, which are rows of `product_barcodes` and `extra_barcodes` in the API. A
+code names one product of an organization, so a lookup by code never compares
+the main column alone: `app.services.product_barcodes.names_product` is the
+condition for both, and `another_product_carries_async` the check of every
+door that gives a product a code. `set_extra_barcodes_async` is the one writer
+of the further codes.
+
 ## A supplier's GS1 code
 
 A GS1 element string (bracketed, or raw with its FNC1 separators and the
@@ -71,7 +80,8 @@ pack, which gives way to the lot's own. Goods join a record already in stock
 only when both are of the same lot, or both of none.
 
 A carton's GTIN (indicator digit 1–9, `app.core.barcode.is_carton_gtin`) is no
-product's barcode. A product that already carries it is found as by any code;
+product's barcode, and is refused as a further one: it would count as one
+piece. A product that already carries it is found as by any code;
 otherwise nothing offers it for a new product: the scan page says what it is,
 and the two receiving screens have the person choose the product and type the
 quantity, keeping the code's lot and date. The products database is not asked

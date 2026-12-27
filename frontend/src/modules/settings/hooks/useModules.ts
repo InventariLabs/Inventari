@@ -25,12 +25,8 @@ export function useAvailableModules() {
 }
 
 /**
- * Single-module focus state of the organization.
- *
- * `focusModule` names the module the organization is focused on, and is
- * `null` while the state is loading, while not in focus mode, or when the
- * response names no module — callers only need to know which module, if
- * any, owns the screen right now.
+ * Single-module focus state of the organization. `focusModule` is `null` while
+ * loading, when not in focus mode, and when the response names no module.
  */
 export function useFocusModule() {
   const query = useQuery<FocusModeResponse>({
@@ -54,10 +50,8 @@ export function useToggleModule() {
 }
 
 /**
- * Ask a module what switching it on would put into motion.
- *
- * Read-only, so a plain `useMutation` like the focus preview: the caller
- * decides what to do with the number, and nothing needs invalidating.
+ * Ask a module what switching it on would put into motion. Read-only, so
+ * nothing needs invalidating.
  */
 export function useModuleEnablePreview() {
   return useMutation<ModuleEnablePreview, Error, string>({
@@ -66,11 +60,8 @@ export function useModuleEnablePreview() {
 }
 
 /**
- * Preview entering single-module focus without committing it.
- *
- * A plain `useMutation` (mirroring `useProfileSwitchPreview`): the request is
- * read-only, so no caches need invalidation — the caller decides what to do
- * with the returned diff.
+ * Preview entering single-module focus. Read-only, so nothing needs
+ * invalidating.
  */
 export function useFocusModePreview() {
   return useMutation<FocusModeResponse, Error, string>({
@@ -79,9 +70,8 @@ export function useFocusModePreview() {
 }
 
 /**
- * Enter single-module focus on a module. Mirrors the profile-switch apply
- * hook: the enabled set changes, so the module list, the focus state and the
- * organization all refresh, and stats counts may shift with them.
+ * Enter single-module focus. The enabled set changes, so the module list, the
+ * focus state and the organization refresh, and the stats with them.
  */
 export function useFocusModeApply() {
   const { t } = useTranslation("modules");

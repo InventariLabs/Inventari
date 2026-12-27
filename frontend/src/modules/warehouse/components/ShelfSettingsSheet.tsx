@@ -51,35 +51,27 @@ export interface ShelfSettingsTarget {
 }
 
 interface ShelfSettingsSheetProps {
-  /** The shelf whose settings the panel edits. */
   location: ShelfSettingsTarget;
-  /** This account may change the mix flag and the limits (`warehouse:write`). */
+  /** May change the mix flag and the limits (`warehouse:write`). */
   canWrite: boolean;
   /**
-   * This account may change the walk order (`locations:write`).
-   *
-   * The walk order is a property of the storage register, while the mix and
-   * the limits belong to this module; each control follows its own endpoint's
-   * permission rather than the screen's.
+   * May change the walk order (`locations:write`): it belongs to the storage
+   * register, while the mix and the limits belong to this module, and each
+   * control follows its own endpoint's permission.
    */
   canWriteStorages: boolean;
   /**
-   * Layer for a panel that opens over another surface — the rule editor
-   * (UI_GUIDELINES §4.1: a nested modal takes `--z-modal-nested`). A panel
-   * opened from a page keeps the standard tier.
+   * Layer for a panel opened over another surface, the rule editor
+   * (UI_GUIDELINES §4.1: a nested modal takes `--z-modal-nested`). Opened from
+   * a page it keeps the standard tier.
    */
   zIndex?: SheetZTier;
   onClose: () => void;
 }
 
 /**
- * The shelf-settings panel: walk order, product mixing and the per-product
- * limits, saved together by one button.
- *
- * Nothing saves on change here — the capacity card this replaces saved the
- * mix switch on change and the limit on a button, which is two save models
- * on one card and neither of them visible. The panel holds the edit until
- * "Save changes", and says so while there is one.
+ * Walk order, product mixing and the per-product limits, saved together by one
+ * button. Nothing saves on change; the panel says so while it holds an edit.
  */
 export function ShelfSettingsSheet({
   location,
@@ -90,9 +82,8 @@ export function ShelfSettingsSheet({
 }: ShelfSettingsSheetProps) {
   const { t } = useTranslation(["warehouse", "locations"]);
   const { confirm, confirmDialogProps } = useConfirm();
-  // The panel's unsaved work lives in the form; the close paths belong to the
-  // sheet (Escape, the backdrop, the header's X), so the form reports the
-  // state up rather than each path learning to ask.
+  // The unsaved work lives in the form and the close paths (Escape, the
+  // backdrop, the header's X) in the sheet, so the form reports its state up.
   const dirtyRef = useRef(false);
   const onDirtyChange = useCallback((value: boolean) => {
     dirtyRef.current = value;
@@ -192,7 +183,7 @@ export function ShelfSettingsSheet({
 }
 
 interface LimitDraft {
-  /** A stable key: the entry id, or `new-<n>` for a row not saved yet. */
+  /** The entry id, or `new-<n>` for a row not saved yet. */
   key: string;
   entryId: string | null;
   productTemplateId: string;
@@ -222,9 +213,8 @@ function toDraft(entry: PutawayCapacityEntry, t: TranslateFn): LimitDraft {
 }
 
 /**
- * What a limit still open in the add row is missing, with no entry when the
- * row is empty. The row is part of the panel's work, so Save checks it like
- * a limit already in the list instead of closing over it.
+ * What a limit still open in the add row is missing; empty when the row is
+ * empty. Save checks the row like a limit already in the list.
  */
 function pendingLimitProblems(
   product: CatalogueSearchResult | null,
@@ -254,8 +244,8 @@ function pendingLimitProblems(
 }
 
 /**
- * What the panel still has to say before a Save: the walk order, every limit
- * in the list, and the limit left in the add row.
+ * What stops a Save: the walk order, the limits in the list, and the one left
+ * in the add row.
  */
 function shelfSettingsProblems(
   sequence: string,
@@ -290,8 +280,8 @@ function shelfSettingsProblems(
 
 /**
  * How many products stand on a shelf now: choosing One product does not move
- * them, and the panel says so instead of saving without a word. The overview
- * is the one the occupancy screen already holds.
+ * them, and the panel says so. Reads the same overview query as the occupancy
+ * screen.
  */
 function useProductsOnShelf(locationId: string): number {
   const { data: overview } = useQuery({
@@ -306,12 +296,11 @@ function useProductsOnShelf(locationId: string): number {
   );
 }
 
-/** One Save of the panel, split into the requests it sends. */
 interface ShelfSettingsWrite {
   locationId: string;
-  /** The walk order to write; absent when it did not change. */
+  /** The walk order to write; undefined when unchanged, null to clear it. */
   sequence?: number | null;
-  /** The mixing choice to write; null when it did not change. */
+  /** The mixing choice to write; null when unchanged. */
   singleProduct: boolean | null;
   limits: LimitDraft[];
   /** The limit still open in the add row, written with the same Save. */
@@ -333,13 +322,10 @@ interface ShelfSettingsWriteResult {
 }
 
 /**
- * Write the panel's changes one request at a time and report what landed.
- *
- * One Save spans several endpoints and the server takes them one at a time,
- * so a refusal halfway cannot take back what came before it. Reporting each
- * success instead of failing the whole batch is what lets the same Save
- * finish after the person corrects the refused row: the caller folds the
- * successes into its drafts, and the next attempt sends only what is left.
+ * Writes the changes one request at a time and reports what landed. One Save
+ * spans several endpoints, so a refusal halfway cannot undo what came before
+ * it. The caller folds the successes into its drafts, and the next Save sends
+ * only what is left.
  */
 async function writeShelfSettings(
   write: ShelfSettingsWrite,
@@ -459,9 +445,8 @@ function ShelfSettingsForm({
 
   const initialSequence = valueOf(location.sequence);
   const [sequence, setSequence] = useState(initialSequence);
-  // What the server holds, kept beside the draft: a Save that the server
-  // refuses halfway leaves the steps before it persisted, so the panel
-  // remembers them and the next Save retries only what did not land.
+  // What the server holds, kept beside the draft: after a Save refused halfway,
+  // the next one retries only what did not land.
   const [savedSequence, setSavedSequence] = useState(initialSequence);
   const [singleProduct, setSingleProduct] = useState(setting.single_product);
   const [savedSingleProduct, setSavedSingleProduct] = useState(
@@ -481,8 +466,7 @@ function ShelfSettingsForm({
   const dirty =
     sequence !== savedSequence ||
     singleProduct !== savedSingleProduct ||
-    // Work still in the add row is work: closing the panel has to ask
-    // about it, and Save below has to take it, not drop it.
+    // The add row counts as work too: closing asks about it, and Save takes it.
     product !== null ||
     quantity.trim() !== "" ||
     limits.some(
@@ -501,9 +485,9 @@ function ShelfSettingsForm({
 
   useAsksBeforeClosing(dirty);
 
-  // The sheet owns the close question; this only says whether there is work
-  // to ask about. Clearing on the way out keeps a saved or discarded shelf
-  // from arming the next open.
+  // The sheet owns the close question; this only says whether there is work to
+  // ask about. Clearing on unmount keeps a saved or discarded shelf from arming
+  // the next open.
   useEffect(() => {
     onDirtyChange(dirty);
   }, [dirty, onDirtyChange]);
@@ -583,8 +567,6 @@ function ShelfSettingsForm({
 
     setIsSaving(true);
     try {
-      // One Save over several endpoints: see writeShelfSettings for why a
-      // refused step must not send the steps beside it again.
       // `undefined` keeps the walk order as it is; `null` clears it.
       let nextSequence: number | null | undefined;
       if (canWriteStorages && sequence !== savedSequence) {
@@ -646,9 +628,8 @@ function ShelfSettingsForm({
         setQuantity("");
       }
 
-      // The replenishment side of the same pair may now ask for more than
-      // the shelf holds; the old card said so when this was saved, and the
-      // warning still belongs to the moment the limit is set.
+      // The reorder level of the same pair may now ask for more than the shelf
+      // holds; say so when the limit is set.
       const over = result.writtenEntries.find(
         (entry) => entry.reorder_over_capacity === true,
       );
@@ -664,9 +645,8 @@ function ShelfSettingsForm({
         );
       }
 
-      // Refresh for what did land even when a later step was refused: the
-      // table is the record of the server, and it cannot keep showing the
-      // state from before a save that changed half of it.
+      // Refresh for what did land even when a later step was refused, or the
+      // table keeps showing the state before a half-landed save.
       if (result.savedAnything) {
         void queryClient.invalidateQueries({
           queryKey: queryKeys.documents.putawayCapacityAll,
@@ -680,15 +660,14 @@ function ShelfSettingsForm({
         void queryClient.invalidateQueries({
           queryKey: queryKeys.documents.putawayOccupancyAll,
         });
-        // The table reads `storages.tree`; the flat list is a separate key, so
-        // invalidating only that one left a new walk order on the server and
-        // the old one on the screen. The shared helper clears both.
+        // The table reads `storages.tree`, a separate key from the flat list;
+        // the shared helper clears both.
         invalidation.storages(queryClient);
       }
 
       if (result.failures.length > 0) {
-        // The panel stays open with the refused work still in its fields, so
-        // the next Save sends just that and finishes the panel.
+        // The panel stays open with the refused work in its fields, so the next
+        // Save sends just that.
         toast.error(
           extractApiError(
             result.failures[0],
@@ -783,7 +762,10 @@ function ShelfSettingsForm({
   );
 }
 
-/** A setting an account can read and not change: words, not a greyed field. */
+/**
+ * For an account that can read the setting and not change it: words, not a
+ * greyed field.
+ */
 function ReadValue({ label, value }: { label: string; value: string }) {
   return (
     <div>

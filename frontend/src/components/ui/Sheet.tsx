@@ -12,10 +12,7 @@ import {
   registerOverlaySheet,
 } from "./overlayStack";
 
-/**
- * Z-index tiers per UI_GUIDELINES §4.1 (: no numeric literals — the
- * layer system is the single source of truth).
- */
+/** Z-index tiers (UI_GUIDELINES §4.1); no numeric literals. */
 export type SheetZTier = "modal" | "modal-nested" | "confirm" | "fullscreen";
 
 export const Z_TIER_TO_VAR: Record<SheetZTier, string> = {
@@ -31,77 +28,44 @@ interface SheetProps {
   children: React.ReactNode;
   className?: string;
   maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl" | "6xl";
-  /**
-   * z-index tier (per UI_GUIDELINES §4.1).
-   * "modal" default; "modal-nested" for nested modals, "confirm" for
-   * confirm dialogs, "fullscreen" for fullscreen wizards.
-   */
+  /** z-index tier (UI_GUIDELINES §4.1), "modal" by default. */
   zIndex?: SheetZTier;
-  /**
-   * Backdrop opacity (50 default, 60 for sheets with busy backgrounds,
-   * 80 for image/scan viewers).
-   */
+  /** Backdrop opacity: 50 default, 60 over busy backgrounds, 80 for image and scan viewers. */
   backdropOpacity?: 50 | 60 | 80;
   /**
-   * Accessible name for the dialog (sets aria-label on the content panel).
-   * Use this when the modal has no visible heading, or when the heading
-   * text would be too long/noisy to announce.
-   * If the modal has a visible heading inside children, prefer
-   * `aria-labelledby` and point it at that heading's id.
+   * aria-label for a dialog with no visible heading, or one too long to announce;
+   * otherwise prefer `aria-labelledby`.
    */
   "aria-label"?: string;
-  /**
-   * Id of the visible heading that names this dialog. The better of the two
-   * when there is one: a screen reader then announces the same words the
-   * screen shows, and the two cannot drift apart.
-   */
+  /** Id of the visible heading; preferred, as the announced and shown words cannot drift apart. */
   "aria-labelledby"?: string;
-  /**
-   * Accessible description for the dialog (sets aria-describedby on the
-   * content panel).
-   */
+  /** Sets aria-describedby on the panel. */
   "aria-describedby"?: string;
-  /**
-   * Id of the panel, for a control that names it with `aria-controls` — the
-   * trigger of a picker that opens as a sheet below `sm:`.
-   */
+  /** Panel id for a trigger's `aria-controls` (a picker that is a sheet below `sm:`). */
   id?: string;
   /** Whether clicking the backdrop closes the sheet (default true) */
   closeOnBackdropClick?: boolean;
   /**
-   * Full-bleed working surface on mobile (no backdrop, no rounding, full
-   * height), standard centered modal from `sm` up.
-   *
-   * For operator-facing flows — picking, receiving, scanning — where the
-   * phone should show the task edge-to-edge rather than a bottom sheet.
-   * Implies no backdrop-click-to-close: on mobile the "backdrop" *is* the
-   * surface, so a click anywhere would dismiss the screen.
+   * Full-bleed on mobile (no backdrop or rounding), centred modal from `sm`: for
+   * operator flows like picking, receiving, scanning. No backdrop-click close on
+   * mobile.
    */
   fullBleedOnMobile?: boolean;
   /**
-   * Full-bleed at every width: the panel *is* the viewport, with no backdrop
-   * to click and nothing to round.
-   *
-   * The shape the fullscreen layer is named for (UI_GUIDELINES §4.1) — a
-   * wizard standing in front of the application rather than a card over it.
-   * Supersedes `fullBleedOnMobile`, and ignores `maxWidth`: a panel that fills
-   * the screen has no width of its own to cap.
+   * Full-bleed at every width: the panel is the viewport (UI_GUIDELINES §4.1
+   * fullscreen). Supersedes `fullBleedOnMobile` and ignores `maxWidth`.
    */
   fullBleed?: boolean;
   /**
-   * A dialog holding something the user cannot get back — a one-time secret,
-   * a generated key — must not close by accident (default true, i.e. it may).
-   * Set to false and both accidental exits go away at once: Escape and the
-   * backdrop click. Escape is still swallowed, so it does not travel down to
-   * the layer underneath.
+   * False for content that cannot be recovered (a one-time secret): Escape and
+   * backdrop click do not close it. Escape is still swallowed, so it does not
+   * reach the layer below.
    */
   dismissible?: boolean;
 }
 
-// Spelled out rather than built from a template — Tailwind only extracts
-// class names it can see statically. A bottom sheet is full width on a phone
-// and only capped once it is centred from `sm:` up: a `max-w-sm` cap at 390px
-// leaves a 3px sliver of backdrop on each side.
+// Spelled out because Tailwind only sees static class names. Capped only from
+// `sm:` up: a cap at 390px leaves a sliver of backdrop on each side.
 const maxWidthSmClasses: Record<NonNullable<SheetProps["maxWidth"]>, string> = {
   sm: "sm:max-w-sm",
   md: "sm:max-w-md",
@@ -138,16 +102,9 @@ const backdropOpacitySmClasses: Record<
 };
 
 /**
- * Bottom sheet on mobile, centered modal on desktop — or, with `fullBleed`,
- * the fullscreen layer's own surface at every width.
- * Follows UI_GUIDELINES.md Section 4.3.
- *
- * Provides:
- * - role="dialog" + aria-modal="true" on the content panel
- * - aria-label / aria-describedby on the content panel
- * - Focus trap (Tab cycling, focus save/restore)
- * - ESC closes the sheet when it is the highest one open
- * - Body scroll lock while open
+ * Bottom sheet on mobile, centred modal on desktop, fullscreen with `fullBleed`
+ * (UI_GUIDELINES §4.3). A modal dialog with focus trap, focus restore, scroll
+ * lock, and Escape for the topmost sheet.
  */
 export function Sheet({
   open,
@@ -173,9 +130,8 @@ export function Sheet({
   useEffect(() => {
     onCloseRef.current = onClose;
   });
-  // A press that starts inside the panel and ends on the backdrop
-  // (because the content shrank under the cursor) delivers its `click` to the
-  // backdrop. Only a press that *started* on the backdrop may close the sheet.
+  // A press that started in the panel and ends on the backdrop (content shrank)
+  // clicks the backdrop; only a press started there closes.
   const pressStartedOnBackdrop = useRef(false);
 
   const handleBackdropMouseDown = useCallback(
@@ -199,10 +155,8 @@ export function Sheet({
   useEffect(() => {
     if (!open) return;
 
-    // Tells the dialog underneath — if there is one — that a layer is stacked
-    // on top of it, so Escape closes this and not both. The panel travels
-    // with the registration so focus has a place to fall back to when the
-    // element a question came from is gone.
+    // Registers as a stacked layer so Escape closes only the top one; the panel
+    // is where focus falls back if its source is gone.
     const sheet = registerOverlaySheet(
       containerRef.current,
       dismissible ? () => onCloseRef.current() : undefined,
@@ -213,36 +167,27 @@ export function Sheet({
 
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      // The highest sheet owns the press. A sheet standing under another —
-      // the wizard under the list its first step opens — stands idle: acting
-      // here closed it, or raised its discard question, over a list the
-      // keystroke was aimed at.
+      // Only the topmost sheet acts, so a sheet under another neither closes nor
+      // raises its discard question.
       if (!sheet.isTopmost()) return;
-      // A list opened from inside the sheet — units, an ingredient
-      // suggestion, a date — owns this press. Radix closes it from its own
-      // listener; closing the sheet as well threw away everything typed into
-      // it, on a keystroke aimed at the list.
+      // A list opened inside the sheet (Radix popper) owns this press; closing
+      // the sheet too would lose what was typed. The product picker's own list
+      // likewise closes first.
       if (hasPopperLayerOpen()) return;
       // The product picker is a list of its own, closed by its input's key
       // handler: the first Escape closes it, the next one the sheet.
       if (hasListboxOpen()) return;
-      // A question raised over the sheet owns the press too — a discard guard.
-      // Radix dismisses it from a listener of its own, in the same phase this
-      // one runs in; a sheet that also acted on the press would close, or ask
-      // the same question a second time, in the keystroke meant to answer it.
+      // So does an alert dialog over the sheet (a discard question), which Radix
+      // dismisses in this same phase.
       if (hasAlertDialogOpen()) return;
       // Swallowed either way: an undismissable sheet that let Escape through
       // would close the form behind it instead of itself.
       e.preventDefault();
       if (dismissible) onCloseRef.current();
     };
-    // Capture, so this decision is taken before Radix reads `defaultPrevented`.
-    // The press that closes an empty sheet may raise a second layer — "you
-    // have typed something, discard it?" — and that layer mounts inside the
-    // flush this handler triggers. Radix registers its own Escape listener
-    // during that flush, while the key event is still travelling, and finds
-    // the press prevented — so the question stands rather than being dismissed
-    // by the keystroke that asked it.
+    // Capture, so `defaultPrevented` is set before Radix reads it: a discard
+    // question this press raises mounts mid-event and must not be dismissed by
+    // the same keystroke.
     document.addEventListener("keydown", handleEscape, { capture: true });
 
     return () => {
@@ -264,10 +209,8 @@ export function Sheet({
   const overlay = (
     <div
       className={cn(
-        // `!m-0`: rendered in place the overlay is a flow sibling of the page
-        // around it, and a spaced container (`space-y-6`) hands it that
-        // space as a top margin — 24px of the app bar left undimmed and
-        // clickable behind the modal. It is not portaled, so the margin goes.
+        // `!m-0`: not portaled, so a spaced parent (`space-y-6`) would give the
+        // overlay a top margin and leave a clickable undimmed strip.
         "fixed inset-0 !m-0 justify-center animate-in fade-in duration-200",
         fullBleed
           ? "flex flex-col bg-surface-card pt-[env(safe-area-inset-top,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]"
@@ -297,9 +240,8 @@ export function Sheet({
         aria-labelledby={ariaLabelledBy}
         aria-describedby={ariaDescribedBy}
         className={cn(
-          // The panel takes the focus when a question raised over the sheet
-          // gives it back and the element it came from is gone; a ring around
-          // a whole screen would say nothing.
+          // The panel takes focus when a question's source element is gone; a
+          // ring around the whole screen would say nothing.
           "w-full flex flex-col outline-none",
           // The home indicator, below `sm` where the panel ends at the screen's
           // edge. A `SheetFooter` and the camera screen clear it themselves.
@@ -326,22 +268,15 @@ export function Sheet({
     </div>
   );
 
-  // The full-bleed panel *is* the viewport. Rendered in place it is a flow
-  // sibling of the page around it, and a spaced page container — `space-y-6`
-  // on the storages screen — hands it that space as a top margin, so the
-  // application showed through a 24px strip above a screen meant to cover it.
-  // Nothing in the body can do that to a portal. A panel that bleeds on a
-  // phone only is the viewport there in the same way — the receiving and
-  // picking screens open from a document page laid out in such a column.
+  // A panel that is the viewport (at every width, or on a phone) is portaled,
+  // else a spaced page container (`space-y-6`) gives it a top margin that lets
+  // the app show through.
   return fullBleed || fullBleedOnMobile
     ? createPortal(overlay, document.body)
     : overlay;
 }
 
-/**
- * Heading for a `Sheet`. Plain `<h2>` — `Sheet` is hand-rolled, not Radix,
- * so there is no primitive to forward to (unlike `Dialog.Title`).
- */
+/** Plain `<h2>`: `Sheet` is not Radix, so there is no title primitive. */
 export function SheetTitle({
   className,
   ...props
@@ -358,13 +293,9 @@ export function SheetTitle({
 }
 
 /**
- * Scroll layer for a `Sheet`. The panel itself is `overflow-hidden`,
- * so content longer than the panel needs a shrinkable, scrollable child —
- * `min-h-0` is what lets a flex child shrink below its content size, without
- * it `overflow-y-auto` never engages.
- *
- * Use it for the body of every sheet whose content can grow; a sticky
- * `SheetHeader` and a footer stay outside it and keep their place.
+ * Scrollable body for content that can outgrow the panel (which is
+ * `overflow-hidden`); `min-h-0` lets it shrink. Header and footer stay outside
+ * it.
  */
 export function SheetBody({
   className,
@@ -379,19 +310,9 @@ export function SheetBody({
 }
 
 /**
- * Action bar at the bottom of a `Sheet`: separator, padding, safe area, and
- * a place that never scrolls away.
- *
- * Hand-rolled, this row was written thirteen ways — `p-6 border-t bg-surface`,
- * `p-8 bg-surface border-t`, `px-5 pt-3 pb-[calc(1.5rem+env(…))]`, and once
- * `pb-safe-bottom`, which is not a utility this project defines and therefore
- * did nothing at all. The bottom inset is the part worth centralising: it is
- * invisible on a desktop and on the simulator, so a footer that forgets it is
- * only wrong on the hardware nobody tests on.
- *
- * Put the buttons in a `SheetActions` inside it; anything else in the footer
- * (a hint, a second row, a destructive action set apart from the rest) is a
- * sibling of that row.
+ * Footer that never scrolls away, with separator, padding and the bottom safe
+ * area, which only shows on real hardware. Buttons go in a `SheetActions`;
+ * anything else is its sibling.
  */
 export function SheetFooter({
   className,
@@ -411,20 +332,9 @@ export function SheetFooter({
 }
 
 /**
- * The row of buttons in a footer: full width on a phone, intrinsic width and
- * aligned to the end from `sm:` up.
- *
- * The widths are declared here, on the row, rather than by each button —
- * because when the call site declared them it wrote `flex-1` and stopped.
- * That half of the rule is the phone layout; without the `sm:` half a dialog
- * on a desktop is split down the middle and Cancel carries the same weight as
- * Save, which UI_GUIDELINES §4.3 asks it not to. The rule cannot be forgotten
- * if the call site does not state it.
- *
- * A child that must keep its own width (an icon button, a link styled as one)
- * says so with `!flex-none` — the row's selector outranks a plain utility.
- * Content that belongs on the left, like a count of what is about to be
- * saved, takes `mr-auto`.
+ * Footer buttons: full width on a phone, intrinsic and end-aligned from `sm:`
+ * (UI_GUIDELINES §4.3), set here so call sites cannot forget. A child keeping its
+ * own width needs `!flex-none`; left-side content takes `mr-auto`.
  */
 export function SheetActions({
   className,
@@ -449,10 +359,7 @@ interface SheetHeaderProps {
   title?: React.ReactNode;
   /** When provided, renders the trailing close button. */
   onClose?: () => void;
-  /**
-   * Accessible name for the close button.
-   * Defaults to `common:a11y.close`.
-   */
+  /** Defaults to `common:a11y.close`. */
   closeLabel?: string;
   /** Extra content between the title and the close button. */
   children?: React.ReactNode;
@@ -460,14 +367,7 @@ interface SheetHeaderProps {
   className?: string;
 }
 
-/**
- * Title row for a `Sheet`: heading on the left, close button on the right.
- *
- * Replaces the hand-rolled `<div className="flex items-center justify-between">`
- * + `<h2>` + ghost `<Button>` block that every sheet repeated. Defaults match
- * the most common existing spelling (`p-5`, bottom border); pass `className`
- * where a sheet needs different padding.
- */
+/** Title row for a `Sheet` with a close button; pass `className` for other padding. */
 export function SheetHeader({
   title,
   onClose,

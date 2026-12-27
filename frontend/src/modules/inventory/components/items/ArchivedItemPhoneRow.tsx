@@ -19,8 +19,8 @@ interface Props {
 }
 
 /**
- * One archived product on a phone. It has no page of its own, so the row says
- * why and when it was archived, and the note written then.
+ * One archived product on a phone. With no page of its own, the row says why and when
+ * it was archived, and the note.
  */
 export function ArchivedItemPhoneRow({
   item,
@@ -66,7 +66,7 @@ export function ArchivedItemPhoneRow({
     <PhoneListRow
       title={item.name}
       badges={
-        // A reason is up to a whole sentence when an API client wrote it.
+        // An API client's reason can be a whole sentence.
         <Badge
           variant="outline"
           className="whitespace-normal [overflow-wrap:anywhere]"
@@ -77,8 +77,8 @@ export function ArchivedItemPhoneRow({
       value={quantityText}
       action={
         actions.length > 0 && (
-          // In a menu even when it is Restore alone: a button beside the
-          // text leaves a narrow phone only a few rows.
+          // A menu even for Restore alone: a button beside the text leaves a narrow
+          // phone little room.
           <ActionMenu
             label={t("common:a11y.actionsNamed", { name: item.name })}
             actions={actions}

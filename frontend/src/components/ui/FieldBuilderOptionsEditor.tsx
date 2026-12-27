@@ -12,10 +12,8 @@ interface FieldBuilderOptionsEditorProps {
 }
 
 /**
- * Tag-style options editor for `select` / `multi-select` custom fields.
- *
- * Backend (`FieldDefinitionCreate`) requires a non-empty `options` list for
- * these types, so the parent form must block submission when the list is empty.
+ * Tag-style options for `select` / `multi-select` fields. The backend requires at
+ * least one, so the parent form must block an empty list.
  */
 export default function FieldBuilderOptionsEditor({
   value,

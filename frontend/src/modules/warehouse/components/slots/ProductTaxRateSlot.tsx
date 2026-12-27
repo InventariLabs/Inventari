@@ -13,12 +13,10 @@ import { extractApiError } from "@/lib/errors";
 
 /**
  * The tax rate a product's document and order lines take, on its edit form.
- *
- * A product names one of the organization's rates, or leaves it to its
- * category and then to the document default. The choice is the warehouse
- * module's own record, saved the moment it is picked — the form's Save
- * writes the product's Core fields only. Nothing renders while the
- * organization keeps no rates to pick from.
+ * Left empty, the product takes its category's rate, then the document default.
+ * The choice is the warehouse module's own record, saved the moment it is
+ * picked, while the form's Save writes the product's Core fields only. Nothing
+ * renders while the organization keeps no rates.
  */
 export default function ProductTaxRateSlot({ data }: { data: { item: Item } }) {
   const { t } = useTranslation("warehouse");

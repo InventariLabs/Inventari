@@ -2,11 +2,8 @@ import * as React from "react";
 import { SCROLL_CUE_WIDTH } from "@/components/ui/scrollCue";
 
 /**
- * Scrolls a sideways track to the entry that says where the reader is.
- *
- * It moves when that entry becomes the current one, and only then: a later
- * render leaves the reader's own scrolling be. The track alone moves;
- * `scrollIntoView` would scroll the page too.
+ * Scrolls a sideways track to the current entry only when it becomes current, so
+ * the reader's own scrolling stays. `scrollIntoView` would move the page too.
  */
 export function useRevealCurrent(
   trackRef: React.RefObject<HTMLElement | null>,

@@ -24,11 +24,9 @@ const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * A date or a timestamp, written the way the backend writes them.
- *
- * Deliberately narrow: `2026` parses as a date and is a number, and
- * `2026-09` is a period, not a day somebody picked. `Date.parse` has to
- * agree as well — the pattern alone accepts `2026-13-45`.
+ * A date or a timestamp, as the backend writes them. Deliberately narrow:
+ * `2026` is a number and `2026-09` a period. `Date.parse` has to agree as well,
+ * because the pattern alone accepts `2026-13-45`.
  */
 const ISO_DATE_TIME_PATTERN =
   /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
@@ -37,53 +35,41 @@ const ISO_DATE_TIME_PATTERN =
 const ENUM_CODE_PATTERN = /^[A-Z][A-Z0-9_]*$/;
 
 /**
- * A decimal the database serialised as text — `2.000`, `-0.500`.
- *
- * A Decimal column crosses the wire as a string, so the journal printed half
- * a row in the reader's numbers (`0`) and half in the store's scale
- * (`2.000`). A whole number arrives as a JSON number, which keeps its own
- * branch; this one catches what the scale added.
+ * A Decimal column's value: it crosses the wire as a string in the store's
+ * scale (`2.000`, `-0.500`).
  */
 const DECIMAL_STRING_PATTERN = /^-?\d+\.\d+$/;
 
 /**
- * How deep the walk goes before a value is printed whole.
- *
- * A product's `meta_data` from a food database nests three levels, and past
- * that a path stops being something a reader can hold in their head.
+ * How deep the walk goes before a value is printed whole. A product's
+ * `meta_data` from a food database nests three levels.
  */
 const MAX_DEPTH = 4;
 
 /**
- * The keys a snapshot uses to say which record it is about.
- *
- * Most records are known by a name. A document and a purchase order are known
- * by their number and write it under `number`, never under `name`. The Target
- * column takes the first one present, so that key is not also a change line. A
- * snapshot carrying both — an order link entry names the customer and the
- * order — keeps the other key in the Details column, where it still says
- * which order was received or withdrawn.
+ * The keys a snapshot names its own record by; a purchase order writes
+ * `number`, never `name`. The Target column takes the first one present, so
+ * that key is not also a change line. The other stays one: an order link entry
+ * names the customer and the order.
  */
 const IDENTITY_KEYS = ["name", "number"] as const;
 
-/** A document is named by its number: a `name` in its entry is the product
- *  the entry is about, a change line like any other. */
+/**
+ * A document is named by its number: a `name` in its entry is the product the
+ * entry is about, a change line like any other.
+ */
 const DOCUMENT_IDENTITY_KEYS = ["number", "name"] as const;
 
 /**
- * The key a product entry names the owning module under. It says which kind of
- * record the Target column shows, so it is not also a change line.
+ * The key a product entry names its owning module under. The Target column
+ * shows it as the kind of record, so it is not a change line.
  */
 const OWNER_MODULE_KEY = "module_name";
 
 /**
- * The key an update's snapshot uses to say which fields moved.
- *
- * The list is written in field names, not values — `fields: ["brand"]` —
- * so its elements read through the same catalogue the change lines' keys do:
- * a writer that named the field, the reader can name too. A field no
- * catalogue carries stays raw, exactly as that field's own line would; with
- * no translator the list reads as it was written.
+ * The key an update's snapshot lists its moved fields under, as names (`fields:
+ * ["brand"]`). They read through the change lines' catalogue; a name it lacks,
+ * or any name without a translator, stays raw.
  */
 const FIELDS_KEY = "fields";
 
@@ -94,12 +80,8 @@ const STORAGE_BLOCK_KEY = "meta_data";
 const APPROVAL_TARGET_KEY = "approves";
 
 /**
- * The acts a module writes in a snapshot's `action` beside an UPDATE row.
- *
- * A rental booking is one record under several acts — handed out, taken back,
- * extended, cancelled — and the journal's Action column is where the act
- * belongs. Written out in the Detail column as well, the reader met the code
- * (`action: EXTEND`) instead of the word.
+ * The acts a rental booking writes in a snapshot's `action` beside an UPDATE
+ * row. The Action column words them, so the Detail column leaves out the code.
  */
 const WORKFLOW_ACTIONS: ReadonlySet<string> = new Set([
   "PICKUP",
@@ -109,12 +91,8 @@ const WORKFLOW_ACTIONS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The acts a sales order or price list writes in a snapshot's `act` beside an
- * UPDATE row.
- *
- * The Action column words them, the way a rental booking's `action` reads
- * there. Written out in the Detail column too, the reader met the code
- * (`act: close`) instead of the word the screen uses.
+ * The acts a sales order or price list writes in a snapshot's `act`. The Action
+ * column words them, so the Detail column leaves out the code.
  */
 const SALES_ACTS: ReadonlySet<string> = new Set([
   "create",
@@ -139,8 +117,7 @@ const SALES_ACTS: ReadonlySet<string> = new Set([
 
 /**
  * The acts an order link writes in a snapshot's `act` beside its CREATE or
- * UPDATE row. The Action column words them, and the Detail column hides the
- * code the same way it hides a sales order's act.
+ * UPDATE row, worded and hidden like a sales order's.
  */
 const ORDER_LINK_ACTS: ReadonlySet<string> = new Set([
   "issued",
@@ -151,12 +128,7 @@ const ORDER_LINK_ACTS: ReadonlySet<string> = new Set([
   "order_withdrawn",
 ]);
 
-/**
- * How a snapshot names its own record, or null when it does not.
- *
- * The identity is already in the record: reading it costs no query, which is
- * what a journal cannot afford per row.
- */
+/** How a snapshot names its own record, or null when it does not. */
 function identityKey(
   snapshot: Record<string, unknown>,
   targetType?: string,
@@ -180,24 +152,18 @@ export function snapshotIdentity(
   return typeof value === "string" ? value : null;
 }
 
-/** A name for an id, when the page already knows one.
+/**
+ * A name for an id, or null when the page knows none.
  *
- * *kind* is the reference the field names — `organization` for
- * `organization_id`, `storage_location` for `storage_location_id`, and
- * nothing at all for a value that is not a reference. A caller that can say
- * which kind it is asking about gets the name that belongs to that kind, and
- * a caller that cannot says so, rather than taking whatever the page holds.
+ * *kind* is what the field refers to (`storage_location` for
+ * `storage_location_id`), and undefined for a value that is not a reference, so
+ * an answer can only be a name of that kind.
  */
 export type IdResolver = (uuid: string, kind?: string) => string | null;
 
 /**
- * The journal's name for the kind a snapshot field names.
- *
- * The two vocabularies were written apart: a field says
- * `storage_location_id` while the row about that shelf is typed `storage`,
- * and a field says `template_id` against `product_template`. Everything else
- * is spelled the same on both sides, which is why this table holds the
- * exceptions and not the rule.
+ * The journal's target type for the kind a snapshot field names, where the two
+ * are spelled differently.
  */
 const REFERENCE_TARGET_TYPES: Record<string, string> = {
   storage_location: "storage",
@@ -211,11 +177,8 @@ export function referenceTargetType(kind: string): string {
 }
 
 /**
- * The reference kind a field names, when it names one.
- *
- * `organization_id` names an organization; `reason` names nothing that can be
- * looked up. The kind travels with the id to the resolver so that a name can
- * only ever come from a row of the kind the field asked about.
+ * The reference kind a field names (`organization` for `organization_id`), or
+ * undefined for a field like `reason`.
  */
 function referenceKindOf(path: string): string | undefined {
   const field = path.split(".").pop() ?? "";
@@ -230,13 +193,9 @@ const REFERENCE_NAME_SUFFIX = "_name";
 const REFERENCE_CODE_SUFFIX = "_code";
 
 /**
- * The references the app names by code, keyed by the reference's base.
- *
- * A seeded category is stored under its seed's English (`Dairy`) and read by
- * every screen through the code it carries. A journal that prints the record's
- * own name answers with a word the product screen never uses — one category,
- * one name — so when the snapshot carries the code, the label comes from the
- * same resolver the rest of the app reads it through.
+ * The references the app names by code, keyed by the reference's base. A seeded
+ * category is stored under its English name (`Dairy`), while every screen reads
+ * it through its code, so the journal does too.
  */
 const REFERENCE_CODE_RESOLVERS: Record<
   string,
@@ -251,15 +210,12 @@ function isEmptyValue(text: string): boolean {
 }
 
 /**
- * The name the snapshot hung beside a reference id, when it hung one there.
+ * The name the snapshot recorded beside a reference id, or null. It is the id's
+ * label, not a change of its own.
  *
- * A journal row that says `Location: 67d57628` answers nothing the reader
- * asked: the snapshot carries the name the record had when the change was
- * written, because the row it points at can be renamed afterwards. That name
- * is the id's label, not a change of its own. Where the snapshot also carries
- * the reference's code and the app reads that reference by code, the code's
- * label wins — and a code no catalogue knows falls back to the name written
- * down, then to the shortened id.
+ * Where the snapshot also carries the reference's code and the app reads that
+ * reference by code, the code's label wins; a code no catalogue knows falls
+ * back to the recorded name.
  */
 function referenceNameOf(
   container: Record<string, unknown>,
@@ -276,9 +232,9 @@ function referenceNameOf(
     const label = resolver(t, code, "");
     if (label) return label;
   }
-  // A unit is recorded by its symbol (`pcs`), which the app's own screens
-  // print as the interface language writes it (`szt.`); the journal does too.
-  // A symbol nobody translated (a unit the organization made) stays as it is.
+  // A unit is recorded by its symbol (`pcs`) and printed in the interface
+  // language (`szt.`). One the organization made has no translation and stays
+  // as it is.
   if (t && recorded && (base === "uom" || base.endsWith("_uom"))) {
     return unitLabel(t, recorded);
   }
@@ -286,9 +242,9 @@ function referenceNameOf(
 }
 
 /**
- * A price as money, when the entry carries its currency beside it. An entry
- * written without one keeps the bare number: a currency guessed now may not
- * be the one the price was typed in.
+ * A price as money, when the entry carries its currency beside it. Without one
+ * the caller keeps the bare number: a guessed currency may not be the one the
+ * price was typed in.
  */
 function priceOf(
   container: Record<string, unknown>,
@@ -337,10 +293,10 @@ const QUANTITY_FIELDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * A purchase price per the unit the product page quotes it in, from one side
- * of an entry. The stored figure is per the record's own unit, which an edit
- * names `price_unit` and a new record `quantity_unit`. Null where the side
- * names no money or no unit.
+ * A purchase price per the unit the product page quotes it in, from one side of
+ * an entry. The stored figure is per the record's own unit, which an edit names
+ * `price_unit` and a new record `quantity_unit`. Null where the side names no
+ * money or no unit.
  */
 function quotedPriceText(
   record: unknown,
@@ -359,8 +315,8 @@ function quotedPriceText(
 }
 
 /**
- * A quantity with its unit and a price as money per unit, where the entry
- * says what they are in. One written without keeps the bare number.
+ * A quantity with its unit and a price as money per unit, where the entry says
+ * what they are in; the bare number where it does not.
  */
 function measured(
   changes: AuditChange[],
@@ -377,15 +333,15 @@ function measured(
   const priceUnit = text("price_unit");
   const currency = text("price_currency");
   // What one piece of the product weighs, when the entry says: a part of a
-  // piece then reads in that measure, as the product list reads it.
+  // piece then reads in that measure, as in the product list.
   const pieceSize = Number(text("piece_measure"));
   const pieceUnit = text("piece_measure_unit");
   const recordedSide = (side: "before" | "after") => {
     const record = snapshot[side];
     return isPlainObject(record) ? record.quantity : undefined;
   };
-  // The unit a price is per is read with the price: a changed one is not a
-  // line of its own, the change of unit already is.
+  // The price's unit is read with the price; a changed one shows as the change
+  // of unit.
   const lines = changes.filter((change) => change.path !== "price_unit");
   return lines.map((change) => {
     if (change.path === "purchase_price") {
@@ -423,8 +379,8 @@ function measured(
     if (change.path === "approval_threshold" && text("currency")) {
       const formatSide = (side: string) =>
         isEmptyValue(side) ? side : formatMoney(side, text("currency"));
-      // The line holds the number as the reader writes it; money is formatted
-      // from the number as recorded.
+      // The line holds the number as the reader writes it, but money is
+      // formatted from the recorded one.
       const recorded = (side: "before" | "after", shown: string) => {
         const record = snapshot[side];
         const value = isPlainObject(record) ? record.approval_threshold : null;
@@ -479,10 +435,8 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 /**
  * One side of a change as a record to walk into, or null when it is not one.
  *
- * Nothing at all is an empty record: the two sides of a field that just
- * appeared have to be the same shape for the walk to name the fields instead
- * of printing the whole value. Anything that is neither an object nor absent
- * stays null — an array beside a record is a value, not a pair to descend.
+ * An absent side is an empty record, so the walk can name the fields of one
+ * that just appeared. An array beside a record is a value, so null.
  */
 function absentAsEmpty(value: unknown): Record<string, unknown> | null {
   if (isPlainObject(value)) return value;
@@ -490,35 +444,16 @@ function absentAsEmpty(value: unknown): Record<string, unknown> | null {
 }
 
 /**
- * A value as the journal shows it.
+ * A value as the journal shows it. The CSV export writes the snapshot itself,
+ * so none of this changes the evidence.
  *
- * Floats are rounded. A nutrition figure stored as a 32-bit float reads back
- * as `1.7999999523162842`, and eighteen digits of a rounding artefact is not
- * something anybody meant to record. The value in the data — and in the CSV
- * export, which writes the snapshot itself — is untouched.
- *
- * A timestamp is formatted, not printed. The backend writes dates as ISO
- * (`deadline: 2026-09-25T23:59:59.999999+00:00`), and that string is never
- * shown as written — microseconds, offset and all — in a
- * column whose every other row says `18.09.2026, 14:41`. The same formatter
- * the column beside it uses, so one date has one spelling on one screen.
- *
- * A value in capitals is a code the backend chose, and it goes through the
- * catalogue before it is printed: `Scope type: ALL` reads `Typ zakresu:
- * Wszystkie`, and `Nowy status: CONFIRMED` reads `Potwierdzone` — the word
- * the record's own list shows, in the same catalogue the other codes read.
- * One code carries one word: a completed order and a closed attestation
- * spell their close differently in some languages, and the row names the
- * record, so the reader is not left guessing which one it is. Only when the
- * catalogue has no word — an unlisted code stays as it arrived, which is
- * where it was before this line existed.
- *
- * UUIDs are evidence, not reading: they shorten unless the page can name
- * what they point at — and *kind* says which kind of thing this one is, so
- * the page can only answer with a name of that kind.
- *
- * A record inside the entry reads as its fields, each under the name the
- * journal gives it; braces and quotes are the store's notation.
+ * - Floats are rounded: a 32-bit float reads back as `1.7999999523162842`.
+ * - An ISO date or timestamp uses the formatter of the date column.
+ * - A value in capitals is a backend code (`ALL`, `CONFIRMED`), worded from the
+ *   catalogue; one the catalogue lacks stays as it is.
+ * - A UUID is shortened unless the page can name it; *kind* says what it refers
+ *   to, so the name can only be of that kind.
+ * - A nested record reads as its fields, each under its journal name.
  */
 export function formatAuditValue(
   value: unknown,
@@ -527,7 +462,7 @@ export function formatAuditValue(
   kind?: string,
 ): string {
   if (Array.isArray(value)) {
-    // A record is itself a comma-separated list, so records part by more.
+    // Commas separate a record's own fields, so records need another mark.
     const separator = value.some(isPlainObject) ? "; " : ", ";
     return (
       value
@@ -537,10 +472,8 @@ export function formatAuditValue(
   }
   if (value === null || value === undefined) return "—";
   if (typeof value === "boolean") {
-    // A boolean is an answer, not a code: "Analytics enabled: true → false"
-    // is English grammar wearing a Polish label. The catalogue carries the
-    // pair the way it carries enum codes, and a catalogue that is not loaded
-    // yet leaves the raw literal — the reader loses nothing they had.
+    // The catalogue words a boolean like an enum code; without the word the raw
+    // literal stays.
     const word = t?.(`common:settings.audit.values.${value ? "YES" : "NO"}`, {
       defaultValue: "",
     });
@@ -549,8 +482,8 @@ export function formatAuditValue(
   }
   if (typeof value === "number") {
     if (!Number.isFinite(value)) return String(value);
-    // `toPrecision` rather than a fixed number of decimals: it keeps a small
-    // value (0.0001234) that rounding to three places would flatten to zero.
+    // `toPrecision`, because a fixed number of decimals would flatten a small
+    // value (0.0001234) to zero.
     return Number.isInteger(value)
       ? String(value)
       : String(Number(value.toPrecision(6)));
@@ -561,20 +494,17 @@ export function formatAuditValue(
     return resolveId?.(text, kind) ?? text.slice(0, 8);
   }
   if (ISO_DATE_TIME_PATTERN.test(text) && !Number.isNaN(Date.parse(text))) {
-    // A day is not a moment: `expiry_date` carries `2026-01-01`, and
-    // formatting it as a timestamp printed a midnight nobody recorded.
+    // A day is not a moment: `2026-01-01` formatted as a timestamp would show a
+    // midnight nobody recorded.
     return text.includes("T") ? formatDateTime(text) : formatDate(text);
   }
   if (DECIMAL_STRING_PATTERN.test(text)) {
-    // The reader's number, the same one the quantity fields show: the
-    // store's scale ("2.000") is not a shape anybody typed.
+    // In the reader's format, without the store's scale ("2.000").
     return formatQuantityLocale(text);
   }
   if (ENUM_CODE_PATTERN.test(text)) {
-    // The catalogue lives in `common`, and this function is reached from
-    // screens whose `t` is bound to another namespace (the item card reads
-    // its history with the `items` translator): without the explicit
-    // namespace a boolean or a code never found its word there.
+    // The namespace is explicit because a caller's `t` may be bound to another
+    // one (the item card uses `items`), where the word would not be found.
     const word = t?.(`common:settings.audit.values.${text}`, {
       defaultValue: "",
     });
@@ -601,11 +531,8 @@ function recordText(
 }
 
 /**
- * The writer's word for a secret that moved, whose value the journal does
- * not carry. Two identical masks on either side of an arrow read as nothing
- * happening, and the line was dropped — so a rotated API key showed up as a
- * dash in the Details column. The backend sends this instead of a second
- * mask; the reader gets it in their own language.
+ * What the backend writes for a changed secret, whose value the journal does
+ * not carry. Two identical masks would read as no change and drop the line.
  */
 const ROTATED_VALUE = "ROTATED_VALUE";
 
@@ -671,14 +598,9 @@ function mappedWord(
 }
 
 /**
- * The value dictionaries the reader shares with the screens that own them.
- *
- * One event, one vocabulary: the asset screen's history read
- * `Dostępny → Wycofany` while the journal read `AVAILABLE → RETIRED` for
- * the same change — two screens, two dictionaries, one status. The keys
- * here are the owning screen's own (`equipment:status.*`, the roles screen's
- * `settings.organization.memberRoles.*`), so a word changed there changes
- * here, and a code no dictionary carries stays as the record wrote it.
+ * The owning screens' own dictionaries (`equipment:status.*`,
+ * `settings.organization.memberRoles.*`), so a status reads the same there and
+ * here. An empty answer leaves the code as the record wrote it.
  */
 const VALUE_RESOLVERS: Record<
   string,
@@ -688,8 +610,8 @@ const VALUE_RESOLVERS: Record<
   focus_module: (t, code) => auditModuleName(t, code, ""),
   // The module a copied layout belongs to: the name its card carries.
   module: (t, code) => auditModuleName(t, code, ""),
-  // A category is tagged with the module it belongs to; a tag that names no
-  // module stays as written.
+  // A category's tag names the module it belongs to; one that names no module
+  // stays as written.
   context_tag: (t, code) => auditModuleName(t, code, ""),
   equipment_status: (t, code) =>
     t(`equipment:status.${code.toLowerCase()}`, { defaultValue: "" }),
@@ -698,7 +620,6 @@ const VALUE_RESOLVERS: Record<
     t(`equipment:assignments.condition_${code.toLowerCase()}`, {
       defaultValue: "",
     }),
-  // What a location is for: the system's own word, not a column value.
   // i18n-keys: internal | customer | inventory | production
   usage: (t, code) => t(`locations:usage.${code}`, { defaultValue: "" }),
   role: (t, code) =>
@@ -711,20 +632,18 @@ const VALUE_RESOLVERS: Record<
       ? t(`warehouse:profile.${PRINT_LAYOUT_NAMES[code]}`, { defaultValue: "" })
       : "",
   // A restore writes the reason the product was deleted for as a field of its
-  // own; the archive and the delete entry word the same code from `reasons`.
+  // own; the archive words the same code from `reasons`.
   deletion_reason: (t, code) =>
     t(`common:settings.audit.reasons.${code}`, { defaultValue: "" }),
-  // What was decided on a purchase order: the journal writes the word of the
-  // act (`requested`, `approved`, `rejected`), not a capitalised code.
+  // The journal writes the act in lowercase (`requested`, `approved`,
+  // `rejected`), not a capitalised code.
   approval: (t, code) =>
     t(`common:settings.audit.values.approval_${code}`, { defaultValue: "" }),
-  // A partner's kind, in the partners screen's own words. A document's type
-  // shares the field name; the partners file has no word for it, and it
-  // falls through to the journal's own values.
+  // A partner's kind. A document's type shares the field name; the partners
+  // file has no word for it, so it falls through to the journal's own values.
   type: (t, code) => t(`partners:types.${code}`, { defaultValue: "" }),
-  // Why a counted quantity differs: the words the counting screen offers. A
-  // code it has no word for (an order line's shortage) falls through to the
-  // journal's own values.
+  // A code the counting screen has no word for (an order line's shortage) falls
+  // through to the journal's own values.
   discrepancy_code: (t, code) => mappedWord(t, DISCREPANCY_CODE_KEYS, code),
   // What kind of maintenance was done: the words the maintenance form offers.
   maintenance_type: (t, code) => mappedWord(t, MAINTENANCE_TYPE_KEYS, code),
@@ -732,8 +651,8 @@ const VALUE_RESOLVERS: Record<
   inspection_result: (t, code) => mappedWord(t, INSPECTION_RESULT_KEYS, code),
   // What a person reported on an attestation: the attestation screen's words.
   dispute_type: (t, code) => mappedWord(t, DISPUTE_TYPE_KEYS, code),
-  // A service block's author. Other writers use the key for a source of
-  // data, which stays as written.
+  // A service block's author. Other writers use the key for a source of data,
+  // which stays as written.
   source: (t, code) => mappedWord(t, BLOCK_SOURCE_KEYS, code),
   // What a module row is about: the configuration it changed, in words.
   subject: (t, code) => subjectWord(t, code),
@@ -759,8 +678,8 @@ const NAMED_SUBJECTS: Record<string, string> = {
 
 /**
  * The configuration a module's journal row is about, as the writer coded it:
- * `reorder-rule`, `pricelist`, `workflow:<target type>`. A subject the reader
- * has no word for stays as it was written.
+ * `reorder-rule`, `pricelist`, `workflow:<target type>`. A subject without a
+ * word stays as it was written.
  */
 function subjectWord(t: TranslateFn, code: string): string {
   const plain = PLAIN_SUBJECTS[code];
@@ -788,13 +707,9 @@ function subjectWord(t: TranslateFn, code: string): string {
 }
 
 /**
- * An order line as the journal writes it: the parts, not a sentence.
- *
- * The name and quantity always come, the rest only when the line has it — see
- * `_line_state` in the purchase-orders journal. The words between the parts
- * are the reader's, which is why the entry holds data: a sentence written
- * once in English stays English for every reader after. A line written before
- * that as a plain string is printed as it was.
+ * An order line as the journal writes it (`_line_state` in the purchase-orders
+ * journal): the name and quantity always, the rest only when the line has it.
+ * It is stored as data so each reader gets it in their own language.
  */
 function purchaseOrderLineText(
   line: Record<string, unknown>,
@@ -847,10 +762,8 @@ function purchaseOrderLineText(
 }
 
 /**
- * The fields that hold module names, one or many. A profile switch writes the
- * set it enabled and the set it disabled; onboarding writes the whole set the
- * organization starts with. Raw, that is `announcements, categories, core` —
- * the keys of the code, in a journal read by the people who run the business.
+ * The fields that hold module names, one or many: the sets a profile switch
+ * enabled and disabled, and the set onboarding starts an organization with.
  */
 const MODULE_LIST_FIELDS: ReadonlySet<string> = new Set([
   "enabled_modules",
@@ -859,12 +772,9 @@ const MODULE_LIST_FIELDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * A module's name as the module catalogue prints it (`modules.<key>.name`,
- * docs/MODULE_NAMES.md), or *fallback* when the catalogue has none (a
- * community module the build does not know). The base is the one entry that
- * carries `title` instead of `name`. The journal keeps no vocabulary of its
- * own: onboarding writes every built-in key into the set an organization
- * starts with, and each of them is a catalogue entry.
+ * A module's name as the module catalogue prints it (docs/MODULE_NAMES.md), or
+ * *fallback* when the catalogue has none (a community module). `core` is the
+ * one entry with `title` instead of `name`.
  */
 export function auditModuleName(
   t: TranslateFn,
@@ -888,14 +798,12 @@ export function auditProfileName(
 }
 
 /**
- * How a leaf value reads on a journal line — formatAuditValue, except for
- * the writer's sentinels and the dictionaries the owning screens carry. The
- * equipment status machine's UNKNOWN reads as the absence it names: the
- * writers stopped recording it, and rows that already carry it still have to
- * read as what they mean, an asset that simply had no status before, not a
- * state nobody declared. A replaced secret reads as the fact that it was
- * replaced. A value that is not there reads as the dash every other column
- * prints: `Description: abc →` was an arrow at nothing.
+ * How a leaf value reads on a journal line: formatAuditValue, except for the
+ * writer's sentinels and the owning screens' dictionaries.
+ *
+ * The equipment status UNKNOWN, still in older rows, reads as no status before;
+ * a replaced secret as the fact that it was replaced; a missing value as a
+ * dash.
  */
 function leafText(
   path: string,
@@ -911,10 +819,9 @@ function leafText(
     );
   }
   if (t && Array.isArray(value) && leaf === "permissions") {
-    // A key's permissions read by the labels its dialog shows: the page
-    // names the ones the permission catalogue knows (`resolveId` with the
-    // kind "permission"), this module's own wording comes next. A permission
-    // no screen has a sentence for stays as the key was issued with it.
+    // A key's permissions, by the labels its dialog shows: first the page's
+    // permission catalogue (`resolveId` with the kind "permission"), then this
+    // module's own wording. One without either stays as issued.
     return (
       value
         .map(
@@ -946,11 +853,9 @@ function leafText(
     return "—";
   }
   if (t && typeof value === "string" && path.startsWith("meta_data.")) {
-    // A select field of the product form stores the option as written
-    // ("Yes"), and a field the platform seeds carries a catalogue entry for
-    // each option so the form can say it in the reader's language. The
-    // history reads the same entry; an option nobody catalogued (a field the
-    // organization made) is the owner's own word and stays as written.
+    // A select field stores the option as written ("Yes"). A field the platform
+    // seeds has a catalogue entry for each option; one the organization made
+    // does not, and stays as written.
     const word = t(`items:fieldOptions.${leaf}.${value}`, { defaultValue: "" });
     if (word) return word;
   }
@@ -964,8 +869,8 @@ function leafText(
 /**
  * A stored value in the word of the field it sits under: the owning screen's
  * dictionary (`VALUE_RESOLVERS`), or, for a field with none, the catalogue's
- * `<field>_<value>`. A lowercase code (`usage: internal`) is not one of the
- * capitalised codes `formatAuditValue` words, so it is named by its field:
+ * `<field>_<value>`. Lowercase codes (`usage: internal`) are not worded by
+ * `formatAuditValue`, so they need their field:
  * `settings.audit.values.usage_internal`.
  */
 function fieldValueWord(
@@ -995,9 +900,8 @@ const STOCK_TAKE_STATUS_KEYS = new Map([
 ]);
 
 /**
- * A stock take's status in the words of its own screen. The journal stores it
- * in lowercase (`in_progress`), which the capitalised codes of the catalogue
- * never match.
+ * A stock take's status in the words of its own screen. Stored in lowercase
+ * (`in_progress`), it never matches the catalogue's capitalised codes.
  */
 function stockTakeStatusWord(
   leaf: string,
@@ -1010,12 +914,8 @@ function stockTakeStatusWord(
 }
 
 /**
- * The units a return brought back, each with the condition it came in.
- *
- * The writer keeps them as `{name, condition, note}` so the journal can say
- * "Łoś -10°C — Uszkodzony" instead of a map of unit ids to codes. A condition
- * reads through the dictionary the equipment screens use, the same way a
- * check-in's condition does everywhere else.
+ * The units a return brought back, stored as `{name, condition, note}`, each
+ * with its condition in the equipment screens' words.
  */
 function returnedUnitsText(
   leaf: string,
@@ -1043,9 +943,11 @@ function returnedUnitsText(
     .join("; ");
 }
 
-/** The `lines` of an order entry, or what did not arrive when it closed,
- * worded for the reader — or null when the value is not that shape (a recipe
- * counts its lines; an old entry holds text). */
+/**
+ * The `lines` of an order entry, or what did not arrive when it closed. Null
+ * when the value is not that shape (a recipe counts its lines; an old entry
+ * holds text).
+ */
 function purchaseOrderLinesText(
   leaf: string,
   value: unknown,
@@ -1098,8 +1000,8 @@ type Definition = Record<string, unknown>;
 
 /** A definition as a person names it: "Thread size (Dropdown, required)". */
 function fieldDefinitionText(d: Definition, t: TranslateFn): string {
-  // A system field is stored under the catalogue's English word; the field
-  // builder names it from `items:fields.<key>`, and so does the journal.
+  // A system field is stored under its English label; the field builder names
+  // it from `items:fields.<key>`, and so does the journal.
   const stored = String(d.label || d.key || "—");
   const label =
     (d.is_system === true &&
@@ -1115,8 +1017,8 @@ function fieldDefinitionText(d: Definition, t: TranslateFn): string {
 
 /**
  * A category's field definitions as the fields added, removed or changed,
- * matched by key, each definition on its own line rather than as JSON. Null when
- * a side is not a list of definitions, so the generic walk still applies.
+ * matched by key. Null when a side is not a list of definitions, so the generic
+ * walk still applies.
  */
 function fieldDefinitionChange(
   before: unknown,
@@ -1150,8 +1052,8 @@ function fieldDefinitionChange(
     }),
     ...was.filter((d) => !isBy.has(keyOf(d))).map((d) => say("removed", d)),
   ];
-  // The same fields with the same content in another order: say so, rather
-  // than falling through to the lists printed as JSON.
+  // The same fields in another order: say so, rather than printing both lists
+  // as JSON.
   if (!lines.length && was.map(keyOf).join("\n") !== is.map(keyOf).join("\n")) {
     lines.push(t("common:settings.audit.fieldDefinitions.reordered"));
   }
@@ -1161,9 +1063,9 @@ function fieldDefinitionChange(
 }
 
 /**
- * The fields a category carried, named without a verb — what a flat snapshot
- * (a deletion keeps the list as it stood) can honestly say: nothing was added
- * by it. Null when the value is not a list of definitions.
+ * The fields in a flat snapshot (a deletion keeps the list as it stood),
+ * without a verb: nothing was added by it. Null when the value is not a list of
+ * definitions.
  */
 function fieldDefinitionNames(value: unknown, t?: TranslateFn): string | null {
   if (!t || !Array.isArray(value) || !value.every(isPlainObject)) return null;
@@ -1181,11 +1083,9 @@ function walk(
   afterName?: string | null,
   t?: TranslateFn,
 ): void {
-  // An absent side reads as an empty record so a pair can still be walked. A
-  // nested setting written for the first time arrives as `null → {api_key}`,
-  // and needing *both* sides to be objects meant the whole value was printed
-  // as JSON — `Jina: — → {"api_key":"**********"}` — where the field names
-  // were the answer. The same holds in reverse, when a value is cleared.
+  // An absent side counts as an empty record: a nested setting written for the
+  // first time arrives as `null → {api_key}`, and would otherwise be printed
+  // whole as JSON. The same holds when a value is cleared.
   if (prefix.split(".").pop() === FIELD_DEFINITIONS_KEY) {
     const change = fieldDefinitionChange(before, after, t);
     if (change) {
@@ -1200,19 +1100,15 @@ function walk(
       ...Object.keys(beforeFields),
       ...Object.keys(afterFields),
     ])) {
-      // The name belongs to the id on the same line, so it is read, not
-      // printed under it as a change of its own.
+      // The name is read on its id's line, not printed as a change of its own.
       if (
         isReferenceLabel(key, beforeFields) ||
         isReferenceLabel(key, afterFields)
       )
         continue;
-      // `before`/`after` are the envelope's own names, never a field of the
-      // record. They are read at the top level (that is what makes a change
-      // an arrow rather than a list); meeting one down here means a nested
-      // snapshot wrapped its own two sides, and printing it would hand the
-      // reader the journal's structure instead of the record's — 5246 rows
-      // apiece on the day this was measured.
+      // `before`/`after` are the envelope's own names. Down here they mean a
+      // nested snapshot wrapped its own two sides, which is the journal's
+      // structure, not the record's.
       if (key === "before" || key === "after") continue;
       walk(
         beforeFields[key],
@@ -1234,32 +1130,15 @@ function walk(
   }
   const was = beforeName ?? leafText(prefix, before, resolveId, t);
   const is = afterName ?? leafText(prefix, after, resolveId, t);
-  // A line saying `name: X → X` is not a change, and an entry made of nothing
-  // else buries the one field that did move. Entries written before the
-  // snapshot was narrowed to the actual difference still carry those, so the
-  // reading side drops them too. Neither is a line reading `Description: — →`:
-  // an empty value turning into an empty value is nothing happening, and on a
-  // location move it was the line that pushed the parent off the row.
+  // Not a change: `name: X → X`, which older entries still carry, or an empty
+  // value turning into another empty value.
   if (was === is || (isEmptyValue(was) && isEmptyValue(is))) return;
   out.push({ path: prefix, from: was, to: is });
 }
 
 /**
- * What an entry records, one line per leaf that moved.
- *
- * A dictionary-valued field is not printed whole on both sides of the arrow:
- * a product's nutrition document from a food database would appear twice in
- * one table cell. Only the paths that differ are named, so the size of the
- * document stops deciding the size of the row.
- *
- * *t* is the reader's translator, when there is one: a reference the app
- * reads by code is printed in the word that code resolves to, the same word
- * every other screen uses.
- */
-/**
- * A restore's lines. Its badge already says the deletion mark came off, and
- * the reason the record had been deleted for is a fact about that deletion,
- * not a value that moved to nothing.
+ * A restore's lines. The badge already says the deletion mark came off, and the
+ * reason of the deletion is a fact, not a value that moved to nothing.
  */
 function restoreLines(changes: AuditChange[]): AuditChange[] {
   return changes
@@ -1271,6 +1150,13 @@ function restoreLines(changes: AuditChange[]): AuditChange[] {
     );
 }
 
+/**
+ * What an entry records, one line per leaf that moved, so a product's nutrition
+ * document is never printed whole on both sides of the arrow.
+ *
+ * With *t*, a reference the app reads by code is printed in the word that code
+ * resolves to.
+ */
 export function auditChanges(
   snapshot: unknown,
   action: string,
@@ -1297,14 +1183,10 @@ function snapshotChanges(
   if (isPlainObject(before) && isPlainObject(after)) {
     const out: AuditChange[] = [];
     walk(before, after, "", 0, out, resolveId, undefined, undefined, t);
-    // The fields beside the two sides say which part of the record moved —
-    // which ingredient line of a recipe, which cost line. Without them a
-    // reader gets "Qty per batch: 2 → 5" about a recipe with nine
-    // ingredients. They are facts, not differences, so they read like a
-    // create's fields do, and they come after what changed.
-    // A field the diff already speaks is not context as well: an update that
-    // moves a webhook's address carries `url` flat beside the sides, and the
-    // address then read twice in one cell under one key.
+    // The fields beside the two sides say which part of the record moved (which
+    // ingredient line of a recipe), so they come after the changes, read like a
+    // create's fields. One the diff already names is left out: a webhook's
+    // update carries `url` flat beside the sides.
     const moved = new Set(out.map((change) => change.path));
     return [
       ...out,
@@ -1316,20 +1198,15 @@ function snapshotChanges(
       ).filter((change) => !moved.has(change.path)),
     ];
   }
-  // A flat snapshot is not only a CREATE's shape. A stock take closed says
-  // what the count produced (counted, adjusted, how many differences were
-  // accepted beyond the tolerance); a document confirmed names its new
-  // status; an approval stage names why it skipped itself. All of that is
-  // the record of what happened, and an UPDATE row shows it rather than a dash.
-  // Same reading as a CREATE: what the entry came with, minus
-  // the identity (the Target column already shows it) and minus the empties.
+  // A flat snapshot is not only a create's: a closed stock take, a confirmed
+  // document or a skipped approval stage also records what happened that way.
   return flatFields(snapshot, resolveId, t, targetType);
 }
 
 /**
  * The snapshot without the storage block in its list of moved fields, once the
- * diff names what moved inside it: "Fields: Additional data" repeats those
- * lines in the words of how the record is stored.
+ * diff names what moved inside it: "Fields: Additional data" would only repeat
+ * those lines.
  */
 function withoutSpokenBlock(
   snapshot: Record<string, unknown>,
@@ -1351,13 +1228,10 @@ function withoutSpokenBlock(
 }
 
 /**
- * A scan session's status, in the reader's word.
- *
- * The session journal writes the status as the session machine spells it —
- * `active`, `cancelled` — lowercase, so it is not one of the capitalised codes
- * the catalogue lookup in `formatAuditValue` recognises. The words live in
- * the same catalogue under `wms_session_<status>`; a status nobody listed
- * stays as it was written.
+ * A scan session's status, in the reader's word. The journal stores it in
+ * lowercase (`active`, `cancelled`), which `formatAuditValue` does not word, so
+ * it is kept under `wms_session_<status>`. One without an entry stays as
+ * written.
  */
 function sessionStatusWord(
   key: string,
@@ -1376,9 +1250,9 @@ function sessionStatusWord(
 const PURPOSE_LABEL_KEY = "purpose_label_key";
 
 /**
- * An AI binding's purpose in the words its module gave it ("Read a product
- * from a photo"), from the label key the entry carries beside `vision.extract`.
- * Null when the entry has none (an older one) or the catalogue has no word.
+ * An AI binding's purpose in the words its module gave it ("Read a product from
+ * a photo"), from the label key beside `vision.extract`. Null when the entry
+ * has none (an older one) or the catalogue has no word.
  */
 function purposeWord(
   snapshot: Record<string, unknown>,
@@ -1393,12 +1267,9 @@ function purposeWord(
 }
 
 /**
- * The fields a writer says moved, in the reader's words.
- *
- * The item update writes the names as a list, the sales order and terms
- * writers as one comma-joined string; both are field names, so both read
- * through the same catalogue. A name no catalogue knows stays raw, exactly
- * as that field's own line would.
+ * The fields a writer says moved, in the reader's words. The item update writes
+ * a list, the sales order and terms writers one comma-joined string. A name no
+ * catalogue knows stays raw.
  */
 function fieldsListText(value: unknown, t: TranslateFn): string | null {
   const fields = Array.isArray(value)
@@ -1434,21 +1305,16 @@ const UNLISTED_KEYS: ReadonlySet<string> = new Set([
   OWNER_MODULE_KEY,
   // A scan session is not a record anybody can open by its id.
   "wms_session_id",
-  // The purpose's own word, written beside its key: it is how `purpose`
-  // reads, not a field of the record.
+  // The word `purpose` reads by, not a field of the record.
   PURPOSE_LABEL_KEY,
-  // What an approval stands in front of is the entry's target, named in the
-  // Target column by its number.
+  // The approval's target, named in the Target column by its number.
   APPROVAL_TARGET_KEY,
 ]);
 
 /**
- * The snapshot's own fields, minus its identity and minus the two sides.
- *
- * What an entry came with, read the same way whether it is all an entry has
- * (a create) or context beside a change (which ingredient line moved). A
- * name hung beside a reference id is not one of those fields: it is how that
- * id reads, and it goes on the id's own line.
+ * The snapshot's own fields, minus its identity and minus the two sides: all of
+ * a create's entry, or context beside a change. A name recorded beside a
+ * reference id goes on the id's own line.
  */
 function flatFields(
   snapshot: Record<string, unknown>,
@@ -1463,15 +1329,14 @@ function flatFields(
         key !== identity &&
         key !== "before" &&
         key !== "after" &&
-        // The act is the row's badge; the snapshot's verb only tells the
-        // journal which word that badge carries.
+        // The row's badge words the act.
         !(
           key === "action" &&
           typeof value === "string" &&
           WORKFLOW_ACTIONS.has(value)
         ) &&
-        // The same rule for the act a sales order, price list or order link
-        // writes as `act`: the Action column names it from the same table.
+        // The same for the act a sales order, price list or order link writes
+        // as `act`.
         !(
           key === "act" &&
           typeof value === "string" &&
@@ -1480,8 +1345,8 @@ function flatFields(
         !UNLISTED_KEYS.has(key) &&
         !isMeasureKey(key, snapshot) &&
         !isReferenceLabel(key, snapshot) &&
-        // A location a person makes is always an internal place; the stored
-        // routing word says nothing to whoever named the shelf.
+        // A location a person makes is always internal, so the stored routing
+        // word tells them nothing.
         !(key === "usage" && value === "internal") &&
         value !== null &&
         value !== undefined &&
@@ -1516,9 +1381,8 @@ function flatFields(
 }
 
 /**
- * A typed ingredient price has a before and an after written as two flat
- * keys. Shown as two unrelated lines the new price had no old one beside it;
- * one change reads the way every other price in the journal does.
+ * A typed ingredient price, written as two flat keys, joined into one change
+ * from the old price to the new.
  */
 function asTypedPriceMove(
   lines: AuditChange[],
@@ -1547,9 +1411,8 @@ function asTypedPriceMove(
 }
 
 /**
- * A status that moved, written flat as its old and new value, is one line
- * from one to the other. As two lines the new status would sit behind "Show
- * the whole change", leaving the row without what the record became.
+ * A status written flat as its old and new value, joined into one line. As two
+ * lines the new status would sit behind "Show the whole change".
  */
 function asStatusMove(lines: AuditChange[]): AuditChange[] {
   const was = lines.find((line) => line.path === "old_status");
@@ -1564,51 +1427,39 @@ function asStatusMove(lines: AuditChange[]): AuditChange[] {
 }
 
 /**
- * A field's name as a person would say it.
- *
- * Three answers, asked in this order:
- *
- * 1. The module's own schema, when the entry belongs to a module's settings:
- *    the settings screen names each field by its ``title_key``, and a journal
- *    row reading "Allow admin self approve" said something the reader could
- *    not find anywhere in the interface. The key is resolved here, at reading
- *    time, so the entry itself stays in one language and reads back in
- *    whichever one the reader uses.
- * 2. The catalogue (`settings.audit.fields.<segment>`), when it has the word.
- * 3. The segment as the record wrote it — `min_quantity` — and not tidied into
- *    "Min quantity". Tidying it would give `storage_location_id` the shape
- *    "Storage location", which no reader can tell from a translated label, in
- *    a journal whose reader is Polish. A raw
- *    key says the one true thing — nobody has named this field in your
- *    language yet — and the gate beside this file
- *    (`scripts/check-audit-fields.mjs`) fails when the backend declares a key
- *    no catalogue knows, so the state is loud rather than plausible. The gate
- *    sees declared keys only, which is exactly why the last answer must not
- *    pretend: a field arriving as data has no declaration to be caught by.
- *
- * A nested path keeps its parents so `meta_data.nutrition.fat` still says
- * which document it came out of.
- */
-/**
- * Fields the journal names with the word the product form uses, not a word of
- * its own: the journal said "Shelf / position" for what the form, the product
- * page and the export call "Shelf Location".
+ * Fields the journal names with the word the product form uses, so the reader
+ * finds the same label on both screens.
  */
 export const NAMED_BY_THE_FORM: Record<string, string> = {
   shelf_location: "items:itemShelfLocation",
-  // Keyed by path where the same word names other records' fields too: an
-  // asset's notes read as the asset form and page call them.
+  // By path, because the same word names other records' fields too.
   "meta_data.equipment.notes": "equipment:form.sections.notes",
 };
 
 /**
- * A product field the platform seeds (an asset's manufacturer, asset tag,
- * RAM), worded by the form that edits it; empty for any other key.
+ * A product field the platform seeds (an asset's manufacturer, asset tag, RAM),
+ * worded by the form that edits it; empty for any other key.
  */
 function seededFieldWord(segment: string, t: TranslateFn): string {
   return t(`items:fields.${segment}`, { defaultValue: "" });
 }
 
+/**
+ * A field's name, from the first of these that has one:
+ *
+ * 1. The module's own schema (`title_key`), when the entry belongs to a
+ *    module's settings, so the row uses the settings screen's name.
+ * 2. The word the product form uses (`NAMED_BY_THE_FORM`).
+ * 3. The catalogue (`settings.audit.fields.<segment>`), then the word of a
+ *    seeded product field.
+ * 4. The segment as the record wrote it, `min_quantity`. Do not tidy it into
+ *    "Min quantity", which would pass for a translated label. The gate
+ *    `scripts/check-audit-fields.mjs` fails on a key the backend declares and
+ *    no catalogue knows, but a field arriving as data has no declaration.
+ *
+ * A nested path keeps its parents, so `meta_data.nutrition.fat` still says
+ * which document it came from.
+ */
 export function auditFieldLabel(
   path: string,
   t: TranslateFn,
@@ -1645,12 +1496,11 @@ export function auditFieldLabel(
 /**
  * The names a row gives its own fields, keyed by path.
  *
- * Two writers share the snapshot key `lines` and mean different things by it:
- * a production recipe counts its ingredients, a document or a purchase order
- * counts its lines. The catalogue holds one word per key, and the journal is
- * immutable, so the key cannot be split in the rows already written; the row's
- * target type is what tells the two apart. *moduleTitles* are the names a
- * module's settings give their fields, when the row is about one.
+ * Two writers share the snapshot key `lines`: a production recipe counts its
+ * ingredients, a document or a purchase order its lines. The journal is
+ * immutable, so the key cannot be split; the row's target type tells the two
+ * apart. *moduleTitles* are the names a module's settings give their fields,
+ * when the row is about one.
  */
 export function auditFieldTitles(
   targetType: string,
@@ -1658,8 +1508,7 @@ export function auditFieldTitles(
   snapshot?: unknown,
 ): Record<string, string> | undefined {
   if (targetType === "maker_recipe") return moduleTitles;
-  // A booking's `lines` are the equipment it promised, not the ingredients
-  // or the document lines other writers mean by the same key.
+  // A booking's `lines` are the equipment it promised.
   if (targetType === "rental_booking") {
     return {
       lines: "settings.audit.fields.rental_equipment",
@@ -1678,9 +1527,8 @@ export function auditFieldTitles(
       ...moduleTitles,
     };
   }
-  // A purchase order's edit holds the lines themselves; a document's count
-  // holds a number. The value says which, so the label does not call a list
-  // "Number of lines".
+  // A purchase order's edit holds the lines themselves, a document's entry
+  // their count.
   const lines = holdsLineList(snapshot)
     ? "settings.audit.fields.order_lines"
     : "settings.audit.fields.line_count";
@@ -1699,9 +1547,9 @@ export function hasUnnamedCategory(snapshot: unknown): boolean {
 }
 
 /**
- * What a buffer rule's row is titled by: the model or the category the rule
- * is for. A category reads by its code, as on every other screen, and one the
- * entry holds only the id of is asked of the page.
+ * What a buffer rule's row is titled by: the model or the category it is for. A
+ * category reads by its code; one the entry holds only the id of is asked of
+ * the page.
  */
 export function bufferRuleTitle(
   targetType: string,

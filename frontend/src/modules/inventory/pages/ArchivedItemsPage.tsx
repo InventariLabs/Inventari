@@ -48,8 +48,7 @@ import type { ArchivedItem } from "@/types";
 
 const PAGE_SIZE = 50;
 
-/** The product list's own cell geometry, so the two tables read as one table
- *  showing the same records in two states. */
+/** The product list's cell geometry, so both tables read as one. */
 const bodyCell = "px-4 py-2 align-middle border-b border-border";
 
 const REASON_COLORS: Record<string, string> = {
@@ -61,13 +60,12 @@ const REASON_COLORS: Record<string, string> = {
   RETIRED: "bg-purple-100 text-purple-800",
   TEST_DATA: "bg-teal-100 text-teal-800",
   OTHER: "bg-gray-100 text-gray-700",
-  // Written by module flows (equipment register, storage archive) rather
-  // than by a person naming a reason — a neutral state, not a judgement.
+  // Written by module flows (equipment register, storage archive), not a person, so
+  // neutral.
   ARCHIVED: "bg-surface-raised text-on",
 };
 
-/** Normalize the DB ``deletion_reason`` (lowercase in requests, UPPERCASE
- *  in locale keys) to the UPPERCASE key form. */
+/** ``deletion_reason`` is lowercase in requests, UPPERCASE in locale keys. */
 function reasonKey(reason: string): string {
   return reason.toUpperCase();
 }
@@ -81,9 +79,8 @@ function ArchivedReason({ reason }: { reason?: string | null }) {
       <span className="text-on-muted">{archivedReasonLabel(t, null)}</span>
     );
   }
-  // A reason the catalogue does not know is shown as written, up to a whole
-  // sentence from an API client: the chip wraps, or it widens the table and
-  // takes Restore off a phone screen.
+  // An unknown reason is shown as written (maybe a sentence from an API client): the
+  // chip must wrap, or the table widens and Restore leaves a phone screen.
   return (
     <Badge
       className={cn(
@@ -96,9 +93,7 @@ function ArchivedReason({ reason }: { reason?: string | null }) {
   );
 }
 
-/** The product's name and, under it, what was written when it was deleted.
- *  The archive is where restoring or purging is decided, so the note from the
- *  delete dialog is read here. */
+/** Name with the delete dialog's note, read where restore or purge is decided. */
 function ArchivedNameCell({
   name,
   note,
@@ -121,10 +116,10 @@ function ArchivedNameCell({
   );
 }
 
-/** One page of the archive and the bar that turns it. The archive only grows,
- *  so the server pages it by the last row seen: the next page is asked for
- *  with the cursor the page on screen carried, and a new question (the
- *  phrase, the module-data policy) starts again from its first page. */
+/**
+ * The archive only grows, so the server pages by cursor; a new question (phrase,
+ * module-data policy) starts from page one.
+ */
 function useArchivePage(
   paging: ReturnType<typeof useFilteredList>,
   excludeModuleContexts: boolean,
@@ -142,16 +137,15 @@ function useArchivePage(
       skip: paging.page * PAGE_SIZE,
       limit: PAGE_SIZE,
       total: page?.total ?? 0,
-      // The archive only grows, so its first page counts only so far.
+      // The first page counts only so far.
       totalCapped: page?.total_capped ?? false,
       keyset: {
         rows: page?.items?.length ?? 0,
         hasNext: Boolean(page?.next_cursor),
       },
       onPrev: paging.goPrev,
-      // The cursor on screen belongs to the page it came with; while the next
-      // page loads the old rows are still shown, and their cursor must not be
-      // taken for the new page's.
+      // While the next page loads, the old rows' cursor must not be taken for the new
+      // page's.
       onNext: () => {
         if (!archivedQuery.isPlaceholderData) paging.goNext(page?.next_cursor);
       },
@@ -164,12 +158,10 @@ export default function ArchivedItemsPage() {
   const isPhone = useMediaQuery(PHONE_QUERY);
   const { t } = useTranslation(["items", "common"]);
   const { setHeader } = useModulePageHeader();
-  // The same debounced search the active list runs on — the phrase goes to
-  // the server, so a match on a later page answers.
+  // Debounced like the active list; the server searches, so later pages match.
   const f = useFilteredList({}, { searchDebounceMs: 400, limit: PAGE_SIZE });
-  // The archive is the active list in another state, so it follows the same
-  // module-data policy — a restore is confirmed on the tab the row reappears
-  // on, and two tabs of one screen must describe one population.
+  // Same module-data policy as the active list: a restored row reappears there, so both
+  // tabs must describe one population.
   const excludeModuleContexts = !useShowModuleData();
   const { archivedQuery, pagination } = useArchivePage(
     f,
@@ -197,8 +189,8 @@ export default function ArchivedItemsPage() {
     formatQuantityLocalized(t, item.quantity, item.uom_symbol);
   const restoreMutation = useRestoreItem();
   const purgeMutation = usePurgeItem();
-  // The organization's policy and this account's rights are two questions
-  // (`usePermanentDelete`); Restore needs `items:write` as well.
+  // The organization's policy and the account's rights are separate
+  // (`usePermanentDelete`); Restore also needs `items:write`.
   const allowPermanentDelete = useAllowPermanentDelete();
   const canRestore = useCanWrite("items");
   const canPurge = useCanPurge();
@@ -237,16 +229,13 @@ export default function ArchivedItemsPage() {
 
   const restoreItem = items?.find((i) => i.id === restoreTarget);
 
-  // The same pair of tabs the active list carries — the archive is that list
-  // in another state, and the way back has to be where the way in was.
+  // The same tabs as the active list, so the way back is where the way in was.
   const archiveTabs = useArchiveTabs("archived", (tab) => {
     if (tab === "active") navigate("/inventory/items");
   });
 
-  // The archive is no longer a tab in the module's navigation, so the shell
-  // has no nav item to read a title from — the page names itself.
-  // The line under the title and the list's buttons, unseen, keep the header
-  // as tall as the list's, so the tabs under it stay where they were.
+  // No nav item to take a title from. The subtitle and unseen buttons keep the header
+  // as tall as the list's, so the tabs do not move.
   useEffect(() => {
     setHeader({
       title: t("items:archivedItems"),
@@ -272,9 +261,8 @@ export default function ArchivedItemsPage() {
   return (
     <div className="space-y-2 md:space-y-6">
       <ReadOnlyNotice module="items" permission="items:write" />
-      {/* The search stays while the archive loads and over an empty one, and
-          the active list's filter and sort keep their room unseen: the tabs
-          stand in the same place on both pages, whatever the lists hold. */}
+      {/* Search stays while loading or empty, and the active list's filter and sort
+          keep their room, so the tabs stand in the same place on both pages. */}
       {isPhone ? (
         <PhoneListTop
           search={search}
@@ -342,10 +330,9 @@ export default function ArchivedItemsPage() {
                 icon={Archive}
                 title={t("items:noArchivedItems")}
                 description={
-                  // The sentence names only what this account can do here:
-                  // permanent removal is an organization setting, off by
-                  // default (the line above the list says where it is), and
-                  // an account that may not write products has neither.
+                  // Name only what this account can do: permanent removal is an
+                  // organization setting, off by default, and a read-only account has
+                  // neither action.
                   !canRestore
                     ? t("items:noArchivedItemsDescViewOnly")
                     : allowPermanentDelete
@@ -363,11 +350,7 @@ export default function ArchivedItemsPage() {
               />
             );
           }
-          /* The archive is a list of records, so it is a `<table>` (§14.1) —
-             and the same table the product list is, since it is the same
-             records in another state. It was a stack of `div` rows with the
-             values unlabelled, and its actions were the only labelled buttons
-             on any list in the product. */
+          /* A `<table>` (§14.1), the same one as the product list. */
           return (
             <TableOrCards
               cards={
@@ -451,10 +434,9 @@ export default function ArchivedItemsPage() {
                           </td>
                           {showActions && (
                             <td className={bodyCell}>
-                              {/* Two icons, the shape every other list uses. Each
-                            carries `aria-label` and `title` with the same
-                            words (§11.4), and the destructive one is divided
-                            off and coloured at rest (§2.13a). */}
+                              {/* Icons with matching `aria-label` and `title` (§11.4);
+                                  the destructive one is divided off and coloured
+                                  (§2.13a). */}
                               <div className="flex items-center justify-end gap-1">
                                 {canRestore && (
                                   <Button
@@ -474,9 +456,7 @@ export default function ArchivedItemsPage() {
                                 )}
                                 {canPurge && (
                                   <>
-                                    {/* The rule divides the destructive action
-                                    from the safe one; with no safe one to
-                                    divide from it is a stray line. */}
+                                    {/* No divider without a safe action to divide from. */}
                                     {canRestore && (
                                       <span
                                         aria-hidden="true"

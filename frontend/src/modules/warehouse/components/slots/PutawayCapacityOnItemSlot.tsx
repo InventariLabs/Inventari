@@ -11,12 +11,9 @@ import type { Item } from "@/types";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 
 /**
- * The capacity sentence on a product's page: "A-12 mieści 200".
- *
- * The item names a shelf and a catalogue product; the capacity is the
- * warehouse module's answer about that pair. Nothing renders when nobody
- * set a limit — an unlimited shelf is the org-wide default and saying so
- * on every product page would be noise.
+ * The capacity sentence on a product's page ("A-12 holds 200"): the warehouse
+ * module's answer about the item's shelf and catalogue product. Nothing renders
+ * when nobody set a limit, as an unlimited shelf is the default.
  */
 export default function PutawayCapacityOnItemSlot({
   data,
@@ -27,8 +24,7 @@ export default function PutawayCapacityOnItemSlot({
   const templateId = data.item.template_id;
   const locationId = data.item.location_id;
 
-  // Named by path: the sentence stands on a product's page, where a bare
-  // "Shelf 1" does not say which warehouse's.
+  // Named by path: a bare "Shelf 1" does not say which warehouse's.
   const placeName = useStorageLocationLabels([locationId]);
 
   const { data: entries } = useQuery({

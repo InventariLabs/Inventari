@@ -108,7 +108,6 @@ test.describe("Moving in from Grocy", () => {
       ["Locations switched off in Grocy", 1],
       ["Product groups switched off in Grocy", 1],
       ["Stores switched off in Grocy", 1],
-      ["Extra barcodes (a product here keeps one)", 1],
       ["Recipes", 1],
       ["Chores", 1],
     ] as const)

@@ -22,6 +22,7 @@ from app.models.product_template import ProductTemplate
 from app.models.stock_move import StockMove
 from app.models.uom import Uom
 from app.services.audit_service import audit_key, audit_value, log_action_async
+from app.services.product_barcodes import another_product_carries_async
 from app.services.sku_service import SkuService
 
 #: The fields the journal records: those whose change alters what a record written
@@ -138,8 +139,15 @@ async def _flush_new_template_async(
 
     Two requests can both find a barcode or SKU free; the second hits the unique
     constraint. The savepoint keeps the transaction usable and the answer is a
-    ConflictRejectionError, not a 500.
+    ConflictRejectionError, not a 500. A further barcode of another product is
+    refused here too, where no constraint would.
     """
+    if (
+        barcode
+        and tpl.organization_id is not None
+        and await another_product_carries_async(db, tpl.organization_id, barcode)
+    ):
+        raise ConflictRejectionError('barcode_already_exists', barcode=barcode)
     try:
         async with db.begin_nested():
             db.add(tpl)
@@ -170,16 +178,6 @@ async def create_stub_template_async(
     the stub keeps the code instead of drawing the next generated one, and is
     kept in that unit instead of pieces.
     """
-    if barcode:
-        existing = await db.scalar(
-            select(ProductTemplate).where(
-                ProductTemplate.organization_id == org_id,
-                ProductTemplate.barcode == barcode,
-            )
-        )
-        if existing:
-            raise ConflictRejectionError('barcode_already_exists', barcode=barcode)
-
     sku = sku or await _generate_sku_async(db, org_id)
 
     # A stub gets "pieces" too: the unit guard and the stock screen read the unit.
@@ -360,6 +358,8 @@ async def update_product_template_async(
     if brand is not None:
         tpl.brand = brand
     if barcode is not None:
+        if await another_product_carries_async(db, org_id, barcode, tpl.id):
+            raise ConflictRejectionError('barcode_already_exists', barcode=barcode)
         tpl.barcode = barcode
     if description is not None:
         tpl.description = description

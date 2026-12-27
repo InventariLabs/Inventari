@@ -1,15 +1,9 @@
 /**
- * StockValueMovementPage — /inventory/stock/value-movement
- *
- * What the stock was worth when a period opened, what moved it, and what it
- * was worth when it closed — the three figures a bookkeeper asks for. The
- * opening and the closing are the stock-on-a-date report for the evening
- * before the first day and for the last one; the lines between are what the
- * cost layers say came in and went out.
- *
- * Like that report it refuses rather than guesses: a period that opens
- * before the ledger's first movement comes back with the boundary named, and
- * that sentence is printed where the table would be.
+ * /inventory/stock/value-movement: stock value at a period's opening, what moved it,
+ * and at its closing. Opening and closing are the stock-on-a-date report for the eve of
+ * the first day and for the last; the lines between come from cost layers. A period
+ * opening before the ledger's first movement is refused with the boundary named,
+ * printed where the table would be.
  */
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -57,14 +51,13 @@ export default function StockValueMovementPage() {
   const { t } = useTranslation(["inventory", "common"]);
   const { setHeader } = useModulePageHeader();
   const money = useMoney();
-  // The statement is nothing but value: where the organization withholds the
-  // figure the screen says so instead of printing it, and offers no period to
-  // pick and no file.
+  // The statement is all value: where the organization withholds it, say so and offer
+  // no period or file.
   const visibility = useInventoryValueVisibility();
   const showInventoryValue = visibility === true;
 
-  // The period lives in the address, so a refresh keeps the statement and a
-  // copied link opens the same one. It opens on the current month.
+  // The period lives in the address (refresh and copied links keep it); it opens on the
+  // current month.
   const [today] = useState(todayIso);
   const filters = useFilteredList(
     {
@@ -76,11 +69,9 @@ export default function StockValueMovementPage() {
   const to = isDay(String(filters.values.to))
     ? String(filters.values.to)
     : today;
-  // No first day picked (a fresh page, or a link that names only the last
-  // day — the stock-on-a-date screen's): the server opens the period on the
-  // month that day is in, or on the first day its ledger can open on, so a
-  // new organization is shown a statement and not a refusal. The field then
-  // shows the day the statement came back for.
+  // With no first day (fresh page, or the as-of screen's link naming only the last),
+  // the server opens on the 1st of that day's month, or the ledger's first openable
+  // day, so a new organization gets no refusal; the field shows the day returned.
   const pickedFrom = isDay(String(filters.values.from))
     ? String(filters.values.from)
     : null;
@@ -101,9 +92,7 @@ export default function StockValueMovementPage() {
     error,
     refetch,
   } = useStockValueMovement(query, showInventoryValue);
-  // Only a day the server was asked for or answered for: while the statement
-  // loads, or is refused, the field is empty rather than naming a day of its
-  // own.
+  // Empty while loading or refused rather than a day of its own.
   const from = pickedFrom ?? statement?.date_from ?? "";
 
   const download = async () => {
@@ -159,8 +148,8 @@ export default function StockValueMovementPage() {
       ) : isError && !isServerRefusal(error) ? (
         <QueryError error={error} onRetry={() => void refetch()} />
       ) : isError ? (
-        // The refusal is the answer: it names the day the ledger starts, or
-        // says the period ends before it begins.
+        // The refusal is the answer: the ledger's start day, or a period ending before
+        // it begins.
         <Card className="p-4">
           <div className="flex items-start gap-2 text-on-secondary" role="note">
             <Info size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -217,15 +206,12 @@ function Statement({ statement, money }: StatementProps) {
   const excludedMovements =
     (statement.excluded_currency_receipts ?? 0) +
     (statement.excluded_currency_issues ?? 0);
-  // Stock can be priced only in the former currency while nothing moves at
-  // all: the stock on hand, not a movement, is then what the statement
+  // With no movement, stock in the former currency alone can be what the statement
   // cannot state.
   const excludedProducts = statement.excluded_currency_products ?? 0;
 
-  // An organization that keeps no cost history has quantities and no
-  // figure: say that, instead of a column of dashes dressed as a statement.
-  // A history kept in another currency is not that case — the layers hold
-  // amounts, just not in this money.
+  // No cost history means quantities and no figure: say so. History in another currency
+  // is not that case.
   if (statement.value_source == null || statement.opening_value == null) {
     return (
       <Card className="p-4">
@@ -251,10 +237,7 @@ function Statement({ statement, money }: StatementProps) {
     );
   }
 
-  // The lines between the opening and the closing. The first three always
-  // print — a period in which nothing was used says so; the rest print only
-  // when they hold something, so a statement is not padded with rows that
-  // apply to few organizations.
+  // The first three lines always print; the rest only when non-zero.
   const lines: { key: LineKey; label: string; always: boolean }[] = [
     {
       key: "receipts",

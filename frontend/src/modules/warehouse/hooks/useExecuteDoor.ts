@@ -5,13 +5,10 @@ import { PACKING_HASH } from "@/modules/warehouse/components/packing/packingHash
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 
 /**
- * How a confirmed document gets completed from its page.
- *
- * A picked dispatch is completed in the Pack step, which carries the carrier
- * and the tracking number, so the page keeps one door: the header's Execute
- * leads there and the execution panel stays closed. While a picking session is
- * still open over it the step is not on the page, and every other document has
- * none: those open the execution panel.
+ * How a confirmed document is completed from its page. A picked dispatch goes
+ * through the Pack step (it carries carrier and tracking number) once no
+ * picking session is open over it; every other document opens the execution
+ * panel.
  */
 export function useExecuteDoor(
   doc: WarehouseDocument | undefined,

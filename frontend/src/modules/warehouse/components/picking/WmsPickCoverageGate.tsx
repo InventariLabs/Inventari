@@ -5,20 +5,17 @@ import type { WmsPickUncoveredDocument } from "@/modules/warehouse/api/documents
 import WmsPickCoverageDialog from "./WmsPickCoverageDialog";
 
 interface Props {
-  /** The dispatches the person chose to pick. */
   documentIds: string[];
-  /** The dispatches to start the session over — all of them, or those stock covers. */
+  /** The dispatches to start the session over: all of them, or those stock covers. */
   onReady: (documentIds: string[]) => void;
   /** Nothing is started: the sheet is closed, or nothing was left to pick. */
   onClose: () => void;
 }
 
 /**
- * Asks what stock cannot cover before a pick walk starts, and lets the
- * person decide while the walk is still free to change.
- *
- * Nothing short: the start goes ahead. A check that fails is no reason to
- * refuse it either — the session says what it must.
+ * Asks what stock cannot cover before a pick walk starts. With nothing short
+ * the start goes ahead, and also when the check fails: the session says what it
+ * must.
  */
 export default function WmsPickCoverageGate({
   documentIds,

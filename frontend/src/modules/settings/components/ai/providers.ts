@@ -3,11 +3,11 @@ import type { LucideIcon } from "lucide-react";
 import type { LlmCapability, LlmProvider } from "@/types/ai";
 
 /**
- * Provider descriptor — single source of truth for the provider picker UI.
- * Mirrors backend LlmProvider enum (17 values: sixteen model providers and the
- * Jina page reader, which has no model client at all). Most providers route
- * through the OpenAI-compatible client; only `anthropic` and `google` use
- * native SDKs.
+ * Provider descriptor, the single source of truth for the provider picker.
+ *
+ * Mirrors the backend's LlmProvider enum: sixteen model providers and the Jina
+ * page reader, which has no model client. Most go through the OpenAI-compatible
+ * client; only `anthropic` and `google` use native SDKs.
  */
 type ProviderGroup = "cloud" | "aggregator" | "specialist" | "local" | "custom";
 
@@ -15,13 +15,9 @@ interface ProviderDescriptor {
   id: LlmProvider;
   name: string;
   /**
-   * The catalogue key, for the one entry whose name is a description.
-   *
-   * Sixteen of the seventeen are brands: OpenAI, Anthropic, DeepSeek and the
-   * rest are written the same way in every language, so their `name` is
-   * their name. "Custom OpenAI-compatible" is not a brand — it says what
-   * the entry is for, and a description belongs in the catalogue like the
-   * line under it.
+   * The catalogue key for the entry whose name is a description ("Custom
+   * OpenAI-compatible"). The others are brands, written the same in every
+   * language.
    */
   nameKey?: string;
   group: ProviderGroup;
@@ -38,37 +34,26 @@ interface ProviderDescriptor {
   /** "Get API key" external link. */
   docsUrl?: string;
   /**
-   * Show the base URL input field. True for every provider that has a real
-   * endpoint (cloud, aggregator, specialist, local, custom). False only for
-   * providers that use a native SDK with no configurable base URL (Google
-   * Gemini — the SDK derives the endpoint from the API key). Hiding the
-   * field for SDK providers avoids an empty input that would mislead users
-   * into thinking they need to fill it.
+   * Show the base URL field. False for a provider whose endpoint cannot be
+   * configured, such as Google Gemini, whose SDK derives it from the API key:
+   * an empty input would look like something to fill in.
    */
   showBaseUrl: boolean;
   /**
-   * Show the model field. False only for a provider that is not a model at
-   * all — the reader's credential names a service, and a Model input with
-   * another provider's placeholder would ask a question with no answer.
+   * Show the model field. False only for a provider that is not a model at all.
    */
   hasModel?: boolean;
   /** Whether this provider typically needs an API key (false for local). */
   needsApiKey: boolean;
 }
 
-/**
- * The catalog key describing what a provider is good for.
- *
- * The descriptions are catalog keys, not English literals in this file: sixteen
- * of them, on a screen translated into six languages.
- */
+/** The catalog key describing what a provider is good for. */
 export const providerDescriptionKey = (id: LlmProvider): string =>
   `config.providerDescription.${id}`;
 
 /**
- * The group headings. The icon is a component, not a character in the
- * translation: the label is plain text ("Cloud"), since no translator can be
- * expected to keep an emoji inside a translated string.
+ * The group headings. The icon is a component, because a translator cannot be
+ * expected to keep an emoji inside a translated label.
  */
 export const PROVIDER_GROUPS: ReadonlyArray<{
   id: ProviderGroup;
@@ -224,18 +209,15 @@ export const PROVIDERS: ReadonlyArray<ProviderDescriptor> = [
     needsApiKey: true,
   },
 
-  // A reader, not a model: the credential imports a recipe from a URL
-  // through, and the connection test reads one page instead of listing
-  // models. No base URL to configure — the endpoint is the service — and
-  // no model to name either.
+  // A page reader, not a model: recipes are imported from a URL through it, and
+  // the connection test reads one page. The endpoint is the service, so neither
+  // a base URL nor a model is configured.
   {
     id: "jina",
     name: "Jina Reader",
     group: "specialist",
     defaultBaseUrl: "",
-    // A value, like the three key prefixes above it — the reader's keys
-    // start with their own prefix, and an OpenRouter shape here would
-    // describe a key this service never issued.
+    // This service's own key prefix.
     apiKeyPlaceholder: "jina_…",
     docsUrl: "https://jina.ai/reader",
     showBaseUrl: false,
@@ -278,15 +260,12 @@ export const PROVIDERS: ReadonlyArray<ProviderDescriptor> = [
   {
     id: "custom",
     name: "Custom OpenAI-compatible",
-    // Not a brand, so it is not the same string in six languages.
+    // A description, not a brand, so it is translated.
     nameKey: "config.providerName.custom",
     group: "custom",
     icon: "Settings",
     defaultBaseUrl: "",
-    // A value, like the three key prefixes above it — this entry is
-    // OpenAI-compatible by definition, so that is the shape its key has.
-    // It read "API Key": a label sitting where the rest of the list shows
-    // examples, in English, on a translated screen.
+    // This entry is OpenAI-compatible by definition, so its key has that shape.
     apiKeyPlaceholder: "sk-...",
     showBaseUrl: true,
     needsApiKey: true,
@@ -297,42 +276,31 @@ export const getProviderDescriptor = (
   id: LlmProvider,
 ): ProviderDescriptor | undefined => PROVIDERS.find((p) => p.id === id);
 
-/** A provider as the reader is shown it: a brand's own name, or — for the
- *  entry named by what it is for — the catalogue's sentence. */
+/**
+ * A brand's own name, or the catalogue's text for the entry named by what it is
+ * for.
+ */
 export const providerName = (
   provider: ProviderDescriptor,
   t: (key: string) => string,
 ): string => (provider.nameKey ? t(provider.nameKey) : provider.name);
 
 /**
- * Returns the capabilities a connection of this provider should declare by
- * default. The user can widen (e.g. add vision to a custom text-only model)
- * but not narrow below this baseline. Used by the form on provider change.
- */
-/**
- * What to tick for a provider before anybody says otherwise — a starting
- * point, never a verdict.
- *
- * The list is a suggestion, and the form draws each capability as a checkbox
- * the reader can clear: a protocol is not a model. A connection to
- * `deepseek-v4-flash` through an OpenAI-compatible endpoint gets VISION from
- * the shape of the API, and the reader can tell that the model does not read
- * images.
- *
- * Whether a model can actually do the job is a question with an answer: the
- * connection test asks it. See `capability_checks` on the connection.
+ * What to tick for a provider at first: a suggestion the reader can clear,
+ * because a protocol is not a model (an OpenAI-compatible endpoint may serve
+ * one that reads no images). The connection test checks what the model can do;
+ * see `capability_checks` on the connection.
  */
 export const providerDefaultCapabilities = (
   provider: LlmProvider,
 ): LlmCapability[] => {
-  // The reader is not a model at all: its capability is the page fetch
-  // itself, and ticking vision or text on it would put it in purpose
-  // pickers where it cannot serve.
+  // The reader's only capability is the page fetch. Vision or text would put it
+  // in purpose pickers where it cannot serve.
   if (provider === "jina") return ["url_fetch"];
   const descriptor = getProviderDescriptor(provider);
   if (!descriptor) return ["text"];
   // Cloud providers whose flagship models read images start with both ticked;
-  // local/custom start conservative (text-only).
+  // local and custom start with text only.
   const visionCapable: ReadonlySet<LlmProvider> = new Set([
     "openai",
     "anthropic",
@@ -356,13 +324,9 @@ export const CAPABILITIES: ReadonlyArray<{
 ];
 
 /**
- * What choosing a provider fills in — the whole of it, in one place.
- *
- * The dialog applies these from the provider-change handler and also when it
- * opens on a provider, so the two required fields are filled. The shortest
- * path through the form — accept the provider already selected, type the key,
- * save — works without a detour, and a base URL with the wrong scheme is named
- * by the form: "AI connection base URL must use http or https".
+ * What choosing a provider fills in. The dialog applies it on a provider change
+ * and when it opens, so accepting the selected provider and typing a key is
+ * enough to save.
  */
 export const providerDefaults = (
   provider: LlmProvider,

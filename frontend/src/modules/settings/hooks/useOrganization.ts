@@ -19,9 +19,8 @@ export function useOrganization(options?: { enabled?: boolean }) {
   return useQuery<Organization>({
     queryKey: queryKeys.organization.detail,
     enabled: options?.enabled ?? true,
-    // The formatters read the organization's country to pick English's
-    // regional variant; set it before the data reaches a component, so the
-    // first render already writes dates the organization's way.
+    // The formatters read the organization's country to pick English's regional
+    // variant, so it is set before the data reaches a component.
     queryFn: async () => {
       const org = await organizationsApi.getMe();
       setOrganizationCountry(org.country);
@@ -33,12 +32,9 @@ export function useOrganization(options?: { enabled?: boolean }) {
 /**
  * Whether the general lists show data a vertical module claims as its own.
  *
- * Off is the default and stays the default while the organization loads:
- * laptops among the cucumbers is nobody's intent, and starting permissive
- * would show a mixed list for a beat before tidying itself. Turning it on is
- * for the organization that wants one list of everything — and for reaching
- * data a module left behind after being switched off, which stays hidden
- * otherwise (the claim outlives the module, by design).
+ * Off by default and while the organization loads, so a mixed list never
+ * flashes. Turning it on is also the only way to reach data of a module
+ * switched off: the claim outlives the module.
  */
 export function useShowModuleData(): boolean {
   const { data: org } = useOrganization();
@@ -46,17 +42,17 @@ export function useShowModuleData(): boolean {
 }
 
 /**
- * Whether this is a public demo, where the organization on screen is a sandbox
- * the visitor neither set up nor joined. Off until the answer arrives.
+ * Whether this is a public demo, where the organization is a sandbox the
+ * visitor neither set up nor joined. False until the answer arrives.
  */
 export function useIsDemo(): boolean {
   return useInitStatus().data?.is_demo === true;
 }
 
 /**
- * One page of the organization's members, as a query: the hook below mounts
- * it, and a caller that needs the answer at once (a save that must not
- * outrun a check) fetches the same entry from the cache.
+ * One page of the organization's members, as a query: the hook below mounts it,
+ * and a caller that needs the answer at once (a save that must wait for a
+ * check) fetches the same cache entry.
  */
 export function organizationMembersQuery(
   offset = 0,
@@ -201,10 +197,9 @@ export function useJoinOrganization() {
 /**
  * Whether a join link still opens, asked without an account.
  *
- * The /join page runs this before it forwards a signed-out visitor anywhere:
- * a dead link answers here, as "invalid or expired" on the screen, instead of
- * coming back later as a registration form that refuses at submit — or as the
- * silent drop on /login.
+ * The /join page asks before it forwards a signed-out visitor, so a dead link
+ * says "invalid or expired" there instead of as a registration form that
+ * refuses at submit.
  */
 export function useInvitationCheck(code: string | null, enabled: boolean) {
   return useQuery({

@@ -43,6 +43,7 @@ erDiagram
     ORGANIZATION ||--o{ DOCUMENT_TEMPLATE : owns
 
     PRODUCT_TEMPLATE |o--o{ ITEM : instantiates
+    PRODUCT_TEMPLATE ||--o{ PRODUCT_BARCODE : also_scans_as
     CATEGORY |o--o{ ITEM : classifies
 
     ITEM ||--o{ ITEM_HISTORY : logs
@@ -207,6 +208,7 @@ owner the quant key names.
 | **USER_ROLE** | `user_roles` | Grant of a role to a user |
 | **ITEM** | `items` | Unique instance (SKU-tracked) or stock item (barcode); one record is one batch of one owner on one shelf — the stock itself |
 | **PRODUCT_TEMPLATE** | `product_templates` | Reusable product definition (name, barcode, UoM) |
+| **PRODUCT_BARCODE** | `product_barcodes` | A further barcode the product scans by, unique in the organization |
 | **CATEGORY** | `categories` | Classification with context_tag and field_definitions |
 | **STORAGE_LOCATION** | `storage_locations` | Hierarchical storage of any depth (ADR-018) |
 | **STORAGE_TYPE** | `storage_types` | Kind of location (shelf, storage room, …); system types are seeded by Core and the active profile, organizations add their own |

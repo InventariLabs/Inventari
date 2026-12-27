@@ -47,9 +47,8 @@ const DESKTOP_PAGE_SIZE = 50;
 const NARROW_PAGE_SIZE = 20;
 
 export function useDocumentsList(options: UseDocumentsListOptions = {}) {
-  // The width picks the *starting* page size only. A later resize must not
-  // reset the size or the page the user is on, and an explicit choice wins
-  // over the responsive default — so this is an initial value, not an effect.
+  // Only the starting size: a resize must not reset the size or page, and an
+  // explicit choice wins.
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [limit, setLimit] = useState(
     () => options.limit ?? (isDesktop ? DESKTOP_PAGE_SIZE : NARROW_PAGE_SIZE),
@@ -61,17 +60,11 @@ export function useDocumentsList(options: UseDocumentsListOptions = {}) {
   const [sortOrder, setSortOrder] = useState<DocumentSortOrder>("desc");
   const [offset, setOffset] = useState(0);
   const moduleFilters = useModuleFilters();
-  // Defer the search sent to the server so typing stays responsive and we
-  // do not fire a list request per keystroke (same pattern as
-  // PurchaseOrdersPage).
+  // Deferred, so typing stays responsive and each keystroke is not a request.
   const deferredSearch = useDeferredValue(search);
-  // The filters a person sets again on every visit — type, status and the
-  // date range — live in the URL and are read from it on every render, so
-  // they survive a reload and can be shared or bookmarked, and the screen
-  // follows the address when a link swaps the search string under an open
-  // list (a state copy seeded once would drift from it). The partner a card
-  // links here with is read the same way: a link that lands on an unfiltered
-  // list is worse than no link.
+  // Type, status, dates and partner are read from the URL on every render, so
+  // they survive reload, can be shared and follow a link that swaps the search
+  // string under an open list.
   const [searchParams, setSearchParams] = useSearchParams();
   const partnerId = searchParams.get("partner_id");
   const typeParam = searchParams.get("type") as DocumentType;
@@ -156,13 +149,8 @@ export function useDocumentsList(options: UseDocumentsListOptions = {}) {
     discrepancyFilter !== "ALL" ||
     moduleFilters.active.length > 0;
 
-  /**
-   * Put every filter back to "everything".
-   *
-   * A list narrowed to nothing has to offer the way out of the narrowing —
-   * clearing them one control at a time means finding all the controls
-   * first, and one of them is a banner that lives outside the filter bar.
-   */
+  /** Put every filter back to "everything", the partner banner outside the
+   * filter bar included. */
   const clearFilters = () => {
     setSearch("");
     setDiscrepancyFilter("ALL");
@@ -176,9 +164,8 @@ export function useDocumentsList(options: UseDocumentsListOptions = {}) {
   };
 
   /**
-   * What the phone's filter sheet holds, back to how the list opens. The
-   * search and the partner banner stand outside the sheet and stay. One write
-   * of the address: two in one press would each drop the other's.
+   * Reset what the phone's filter sheet holds; search and partner banner stay.
+   * One address write: two in one press would drop each other's.
    */
   const clearSheetFilters = () => {
     setDiscrepancyFilter("ALL");
@@ -202,9 +189,7 @@ export function useDocumentsList(options: UseDocumentsListOptions = {}) {
     documents,
     total,
     isLoading,
-    // Without these the page could only say "no documents" when the request
-    // failed — the same screen for "the list is empty" and "we could not
-    // load it", and no way to try again.
+    // So a failed load is not shown as an empty list, and can be retried.
     isError,
     error,
     refetch,
@@ -216,8 +201,7 @@ export function useDocumentsList(options: UseDocumentsListOptions = {}) {
     discrepancyFilter,
     dateFrom,
     dateTo,
-    // What enabled modules add: the columns some row on the page fills, and
-    // their filters, which the server answers.
+    // Module columns some row fills, and module filters the server answers.
     moduleColumns: contributed.columns,
     moduleFilters: contributed.filters,
     isNarrowed,

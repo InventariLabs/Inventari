@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 
 /**
- * The product a document line names, leading to where it stands now. A line
- * written by hand, with no product behind it, stays text.
+ * A document line's product, linked to its page. A line written by hand, with
+ * no product behind it, stays text.
  */
 export function LineProductName({
   name,

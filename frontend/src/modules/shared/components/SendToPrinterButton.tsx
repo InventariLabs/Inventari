@@ -10,9 +10,11 @@ import type { PrintAgent, PrintOptions, PrintTarget } from "../lib/printQueue";
 interface SendToPrinterButtonProps {
   /** What to print; `null` while nothing is chosen. */
   target: PrintTarget | null;
-  /** The download's caption, QR-only, copies and size, when it has them.
-   *  A screen with no preview leaves the size out and the job takes the size
-   *  remembered for that content, or the wide default for labels with bars. */
+  /**
+   * The download's caption, QR-only, copies and size, when it has them. Without
+   * a size the job takes the one remembered for that content, or the wide
+   * default for labels with bars.
+   */
   options?: PrintOptions;
   variant?: ButtonProps["variant"];
   size?: ButtonProps["size"];
@@ -22,11 +24,11 @@ interface SendToPrinterButtonProps {
 }
 
 /**
- * "Send to printer" — queues the labels for the print agent next to a printer.
+ * "Send to printer": queues the labels for the print agent next to a printer.
  *
- * Absent while the organization has no printer: an agent registers itself
- * when it starts, and until one has, the button would only lead to an error.
- * With one printer it sends straight away; with several it asks which.
+ * Absent while the organization has no printer: an agent registers itself when
+ * it starts, and until then the button would only lead to an error. With one
+ * printer it sends straight away; with several it asks which.
  */
 export function SendToPrinterButton({
   target,
@@ -40,8 +42,8 @@ export function SendToPrinterButton({
   const { agents, send, isPending } = useSendToPrinter(target, options, onSent);
   const [choosing, setChoosing] = useState(false);
 
-  // No printer known — none registered, or the list could not be read — is
-  // no button: the label pool's printer panel is where a failed read is said.
+  // A list that could not be read also hides the button; the label pool's
+  // printer panel reports that failure.
   if (!agents || agents.length === 0) return null;
 
   const choose = (agent: PrintAgent) => {

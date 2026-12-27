@@ -9,8 +9,7 @@ import { SettingsSectionHeader } from "./SettingsSectionHeader";
 
 /**
  * The products the put-away was told not to ask about, each with the way back.
- * Absent while there are none, so a warehouse that never said "do not ask
- * again" never meets the section.
+ * Absent while there are none.
  */
 export function SilencedHomeShelves({ canWrite }: { canWrite: boolean }) {
   const { t } = useTranslation("warehouse");

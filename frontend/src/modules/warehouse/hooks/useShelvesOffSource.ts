@@ -2,13 +2,8 @@ import { useQueries } from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/queries/keys";
 import { storagesApi } from "@/lib/api/storages";
 
-/**
- * Which of the places lie below the source.
- *
- * Asked of the server for just those places: a zone's shelves are not
- * downloaded to answer it. A source that is itself a shelf has nothing below
- * it.
- */
+/** Which of *places* lie below the source, asked of the server without
+ * downloading a zone's shelves. */
 export async function placesInsideSource(
   places: readonly string[],
   sourceId: string | null | undefined,
@@ -27,12 +22,8 @@ export async function placesInsideSource(
 }
 
 /**
- * The shelves that are neither the source nor below it, and the ones the
- * server has not answered for yet. A shelf still waiting is not in the first
- * list, so the caller must not read a missing flag as an answer.
- *
- * One question per shelf, so an answer already given stays while another line
- * is being asked about.
+ * Shelves outside the source, and those not answered yet: a waiting one is not
+ * in `off`. One question per shelf, so answers stay while another is asked.
  */
 export function useShelvesOffSource(
   shelves: readonly string[],

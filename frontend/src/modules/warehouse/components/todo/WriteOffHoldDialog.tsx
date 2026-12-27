@@ -21,10 +21,9 @@ import {
 import type { QuarantineHold } from "@/modules/warehouse/types";
 
 /**
- * Writes a batchless hold off in one step, the way Issue goods does for
- * "Damaged or expired": the reader says why, the write-off document is
- * created and posted together, and the goods leave the quarantine shelf.
- * The office's New document form stays for the cases that need it.
+ * Writes a batchless hold off in one step: the reader says why, the write-off
+ * document is created and posted together, and the goods leave the quarantine
+ * shelf. The office's New document form stays for the cases that need it.
  */
 export default function WriteOffHoldDialog({
   hold,
@@ -35,9 +34,9 @@ export default function WriteOffHoldDialog({
 }) {
   const { t } = useTranslation("warehouse");
   const post = usePostNewDocument();
-  // No reason is chosen for the reader: the hold's own code explains why
-  // the goods are held, not why they are being scrapped now, and a required
-  // field that already holds an answer is one nobody read.
+  // No reason is prefilled: the hold's own code explains why the goods are
+  // held, not why they are being scrapped now, and nobody reads a required
+  // field that already holds an answer.
   const [code, setCode] = useState<ScrapReasonCode | "">("");
   const [note, setNote] = useState("");
   const [attempted, setAttempted] = useState(false);
@@ -72,8 +71,8 @@ export default function WriteOffHoldDialog({
       },
       {
         onSuccess: (posted) => {
-          // A workflow that wants approval parks the document: nothing has
-          // left the shelf yet, so "Wrote off" would be untrue.
+          // A workflow that wants approval parks the document: nothing has left
+          // the shelf yet, so "Wrote off" would be untrue.
           toast.success(
             posted.status === "PENDING_APPROVAL"
               ? t("toast.pendingApproval")

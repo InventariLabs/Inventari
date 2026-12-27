@@ -26,20 +26,16 @@ export default function ResetPasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [done, setDone] = useState(false);
-  // A refusal stays on the screen as a state of this page — a toast was
-  // gone before anyone had read it, and the form below went on asking for
-  // a password a dead link can never save.
+  // A refusal is page state, not a toast: a toast is gone before it is read,
+  // and the form would go on asking for a password a dead link can never save.
   const [linkInvalid, setLinkInvalid] = useState(false);
-  // The save did not happen for a reason that is not the link — the server
-  // broke, the network dropped, or too many attempts came from this address:
-  // the link may be perfectly good, so the form stays and says which.
+  // The save failed for a reason that is not the link (the server, the network,
+  // too many attempts from this address), so the form stays and says which.
   const [failure, setFailure] = useState<
     "requestFailed" | "tooManyAttempts" | null
   >(null);
-  // A link from an old e-mail is the usual way to land here with a token that
-  // is spent or expired: ask before showing a form for a password it can
-  // never save. Until the answer comes the card holds no form, so a dead link
-  // never flashes one.
+  // A link from an old e-mail is often spent or expired, so ask first. Until
+  // the answer comes the card holds no form, so a dead link never flashes one.
   const [checking, setChecking] = useState(Boolean(token));
 
   useEffect(() => {
@@ -51,9 +47,9 @@ export default function ResetPasswordPage() {
     authApi
       .checkPasswordReset(token)
       .catch((error: unknown) => {
-        // Only a refusal of the token condemns the link; a server or network
-        // failure, or a rate limit, leaves the form, and submitting it
-        // reports what happened.
+        // Only a refusal of the token condemns the link. A server or network
+        // failure, or a rate limit, leaves the form, and submitting it reports
+        // what happened.
         if (current && refusesTheLink(error)) setLinkInvalid(true);
       })
       .finally(() => {
@@ -66,9 +62,7 @@ export default function ResetPasswordPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Every rule, named: the server applies all four, and a client that
-    // checks only the length sends the reader back with "invalid" for a rule
-    // nothing on the screen ever mentioned.
+    // The server applies every rule, so each is checked and named here.
     const broken = firstBrokenRule(newPassword);
     if (broken) {
       toast.error(t(`passwordPolicy.errors.${broken}` as const), {
@@ -93,9 +87,7 @@ export default function ResetPasswordPage() {
     setFailure(null);
     try {
       await authApi.confirmPasswordReset(token, newPassword);
-      // The success card replaces the form, and the refusal that belonged to
-      // the old attempt must not sit over it saying the password did not
-      // match the one just saved.
+      // The refusal of an earlier attempt must not stay over the success card.
       toast.dismiss(FORM_ERROR_TOAST);
       setDone(true);
     } catch (error) {
@@ -151,8 +143,8 @@ export default function ResetPasswordPage() {
             </Button>
           </div>
         ) : checking && !linkInvalid ? (
-          // Said, not just held: a blank card on a slow connection read as
-          // a page that had failed to load.
+          // A blank card on a slow connection would read as a page that failed
+          // to load.
           <p
             role="status"
             data-testid="reset-checking"
@@ -178,12 +170,12 @@ export default function ResetPasswordPage() {
                   "Reset links work once and expire 30 minutes after they are sent.",
               })}
             </p>
-            {/* The way out, not just the verdict — the attestation screen's
-                refusal card is the pattern: say who can reissue the link. */}
+            {/* The way out, not just the verdict: say who can reissue the
+                link. */}
             <p className="mt-3 text-sm leading-relaxed">
-              {/* A reset link is usually opened from an e-mail on a phone:
-                  the same 44 px target and contrast as the login page's
-                  "Forgot password?" link. */}
+              {/* A reset link is usually opened from an e-mail on a phone: the
+                  same 44 px target and contrast as the login page's "Forgot
+                  password?" link. */}
               <Link
                 to="/forgot-password"
                 className="inline-flex min-h-touch items-center md:min-h-0 font-medium text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 underline decoration-2 underline-offset-4 transition-colors"

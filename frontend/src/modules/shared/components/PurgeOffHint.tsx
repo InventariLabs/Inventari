@@ -4,14 +4,12 @@ import { resolveAllowPermanentDelete, useHasPermission } from "@/module-sdk";
 import { useOrganization } from "@/modules/settings/hooks/useOrganization";
 
 /**
- * Where permanent deletion is switched on, said on the archive that would
- * offer it. An archive lists records that can only be restored while the
- * organization's switch is off; both the product and the equipment archive
- * carry this line. Shown once the organization has loaded and only while the
- * switch is off.
+ * Says on an archive that permanent deletion is switched off, and where to
+ * switch it on. Shown on the product and the equipment archive, once the
+ * organization has loaded and only while the switch is off.
  *
- * The switch saves only for an administrator, so only one gets the link;
- * anyone else reads who can turn it on, as `HiddenRecordsNotice` does.
+ * The switch saves only for an administrator, so only one gets the link; anyone
+ * else reads who can turn it on.
  */
 export function PurgeOffHint() {
   const { t } = useTranslation("common");

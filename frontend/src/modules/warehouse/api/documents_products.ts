@@ -4,9 +4,8 @@ import { api } from "@/lib/api/client";
 export type ProductSearchResult = components["schemas"]["ProductSearchResult"];
 
 /**
- * A catalogue hit always names a template — only a stock search can answer with
- * an item that was never catalogued. Callers that need a template id (putaway
- * rules, pricelists) search the catalogue and get that guarantee in the type.
+ * A catalogue hit always names a template; only a stock search can answer with
+ * an uncatalogued item.
  */
 export type CatalogueSearchResult = ProductSearchResult & {
   product_template_id: string;
@@ -40,21 +39,11 @@ export const documentsProductsApi = {
   },
 
   /**
-   * The stock on hand, narrowed to one location when given: a shelf is
-   * exact, a zone also offers the shelves below it.
-   *
-   * Every result names an item, which is what a line taking goods off a shelf
-   * has to reference — the stock executors move stock by record and refuse a
-   * line without one. A document with no source location yet (a scrap before
-   * the place is chosen) searches the organization; once the place is chosen,
-   * the record the person picks leaves from that shelf.
-   *
-   * `partnerId` is the partner the document serves: the places that stand at
-   * any other partner are not offered, and a row at a partner's place names
-   * that partner in `at_partner_name`.
-   *
-   * `reserved` answers instead with the matching records whose stock is all
-   * reserved, which says why a search offered nothing.
+   * The stock on hand (a shelf is exact, a zone includes the shelves below);
+   * every result names an item, which the executors need. With no location it
+   * searches the organization. `partnerId` leaves out other partners' places
+   * and names the partner in `at_partner_name`. `reserved` answers with the
+   * records whose stock is all reserved, to explain an empty result.
    */
   stockSearch: async (
     query: string,
@@ -72,8 +61,7 @@ export const documentsProductsApi = {
           limit,
           stock: true,
           ...(locationId ? { location_id: locationId } : {}),
-          // Only the executors that pull across records may take a merged
-          // row — a transfer moves a single record.
+          // Only for executors that pull across records, never a transfer.
           ...(merge ? { merge: true } : {}),
           ...(partnerId ? { partner_id: partnerId } : {}),
           ...(reserved ? { reserved: true } : {}),

@@ -58,7 +58,6 @@ export default function WmsPickingActive({
   const barcodeRef = useRef<HTMLInputElement>(null);
   const lotRef = useRef<HTMLInputElement>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
-  // A code the camera reads takes the same path as one typed and confirmed.
   const camera = useScanCamera({
     open: cameraOpen,
     onCodeScanned: (code) => submitScan(code),
@@ -74,8 +73,8 @@ export default function WmsPickingActive({
     </>
   );
   const pendingLines = lines.filter((ln) => ln.status === "pending");
-  // Throwing the scans away asks first once the session holds any work: on
-  // a phone one stray tap would otherwise empty it.
+  // Once the session holds any work, discarding it asks first: on a phone one
+  // stray tap would empty it.
   const [discardAsk, setDiscardAsk] = useState(false);
   const hasWork = lines.some(
     (ln) => ln.picked_quantity > 0 || ln.status === "short",
@@ -87,14 +86,14 @@ export default function WmsPickingActive({
     nextLine?.uom_symbol,
     nextLine ? nextLine.expected_quantity - nextLine.picked_quantity : 0,
   );
-  // Every line answered on a transfer that confirms its destination: the
-  // sheet asks for that label instead of another product.
+  // A transfer that confirms its destination asks for that label once every
+  // line is answered.
   const awaitingDestination = awaitsDestination(session, lines);
 
   const openCamera = () => {
-    // Already open and working: the camera is the answer, not another start.
-    // An open panel showing a refusal is retried, because on a phone this
-    // button is what the picker reaches for after allowing the camera.
+    // An open, working camera is not started again. A panel showing a refusal
+    // is retried: on a phone this button is what the picker reaches for after
+    // allowing the camera.
     if (cameraOpen && !camera.scannerError) return;
     camera.restartCamera();
     setCameraOpen(true);
@@ -105,16 +104,14 @@ export default function WmsPickingActive({
     setCameraOpen(false);
   };
 
-  // One scan is one handling. Receiving has always asked how much; picking
-  // closed the whole line on the first scan, so a picker holding one of four
-  // reported four.
-  // A code from a hardware scanner or the camera takes the same path as one
-  // typed into the field and confirmed.
+  // One scan is one handling, so it carries the quantity in hand, not the whole
+  // line. A code from a hardware scanner or the camera takes the same path as
+  // one typed into the field and confirmed.
   const submitScan = (scanned?: string) => {
     const barcode = (scanned ?? barcodeRef.current?.value)?.trim();
     if (!barcode) {
-      // The field is empty: the button opens the camera instead of doing
-      // nothing, and the panel itself says why a refused camera refused.
+      // An empty field opens the camera; its panel says why a refused camera
+      // refused.
       openCamera();
       return;
     }
@@ -155,7 +152,7 @@ export default function WmsPickingActive({
             onClick={onClose}
             variant="ghost"
             // The way out of a full-screen sheet, in the corner a thumb reaches
-            // last: the 44 px target, not the compact one of a row.
+            // last: the 44 px target, not a row's compact one.
             size="icon"
             className="text-on-muted hover:text-on-secondary shrink-0 ml-2"
             aria-label={t("common:a11y.close")}
@@ -172,8 +169,8 @@ export default function WmsPickingActive({
       )}
 
       {/* The step and the lines scroll as one: an open camera is taller than
-          what a phone leaves between the title and the footer, and the footer
-          stays on screen. */}
+          what a phone leaves between the title and the footer, which stays on
+          screen. */}
       <div className="flex-1 min-h-0 overflow-y-auto">
         {(nextLine || awaitingDestination) && (
           <WmsPickStep
@@ -259,9 +256,9 @@ export default function WmsPickingActive({
           </Button>
           <Button
             onClick={onComplete}
-            // only unresolved lines block finishing. Requiring at least
-            // one received/picked line left a session where everything was
-            // skipped with no way out but Cancel — which means something else.
+            // Only unresolved lines block finishing. A session where everything
+            // was skipped must have a way out other than Cancel, which means
+            // something else.
             disabled={
               isLoading || pendingLines.length > 0 || awaitingDestination
             }

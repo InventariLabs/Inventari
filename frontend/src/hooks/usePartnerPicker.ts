@@ -35,9 +35,8 @@ function isOffered({
 }
 
 /**
- * A list that failed says nothing about whether a partner exists, and the
- * picker would read as "no partners". `error` is set only when the read
- * failed; `failure` is the same pair in the shape `SearchableCombobox` takes.
+ * A failed list must not read as "no partners". `failure` is in the shape
+ * `SearchableCombobox` takes.
  */
 function listFailure(query: {
   isError: boolean;
@@ -53,24 +52,17 @@ function listFailure(query: {
 }
 
 /**
- * The partner field of a document or an order: active partners of the given
- * role set, looked up on the server by name, tax ID or code as the reader
- * types. The list is one page, never the register, so an organization with a
- * thousand partners finds the last of them the same way as the first.
- *
- * A partner already chosen may not be on that page. It is read on its own,
- * so the field can show its name and a form can tell whether the role set
- * and the active flag still allow it (`selectedOffered`) — `undefined` while
- * that is not yet known, so a form does not call a loading field empty.
+ * The partner field of a document or order: active partners of the role set,
+ * searched on the server by name, tax ID or code, one page at a time. The chosen
+ * one is read by id; `selectedOffered` says whether role and active flag still
+ * allow it, `undefined` while unknown.
  */
 export function usePartnerPicker(
   types: readonly PartnerType[],
   selectedId?: string,
   /**
-   * Name the chosen partner even when the role set does not offer it. A form
-   * reads such a partner as an empty field and asks again; a saved record
-   * has to keep saying who it is for (a return of a delivery is a receipt
-   * whose partner is a customer).
+   * Name the chosen partner even outside the role set: a saved record must say
+   * who it is for (a delivery return is a receipt with a customer).
    */
   keepSelected = false,
 ) {
@@ -88,9 +80,8 @@ export function usePartnerPicker(
   const selectedQuery = usePartner(onPage ? null : selectedId);
   const selected = selectedQuery.data;
 
-  // The partner is named from the page it was picked on. Once the panel
-  // closes that page is gone and the by-id read has not landed yet, so
-  // without this the field reads the placeholder for one round trip.
+  // Remember the picked partner's name so the field has it between the panel
+  // closing and the by-id read landing.
   const [remembered, setRemembered] = useState<PartnerOption | null>(null);
   const seen = listed?.find((p) => p.id === selectedId) ?? selected;
   if (seen && (remembered?.id !== seen.id || remembered.name !== seen.name)) {

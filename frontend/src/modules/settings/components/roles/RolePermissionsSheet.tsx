@@ -42,8 +42,8 @@ interface RolePermissionsSheetProps {
 }
 
 /**
- * What the header says about the permissions. "Granted" is what is stored: a
- * draft that is not saved yet, or whose save failed, is a selection.
+ * "Granted" is what is stored; a draft not saved yet, or whose save failed, is
+ * a selection.
  */
 function sheetSubtitle(
   t: TFunction,
@@ -60,12 +60,9 @@ function sheetSubtitle(
 /**
  * What one role may do, edited one role at a time.
  *
- * Master–detail rather than a matrix: an administrator asks "what can this role
- * do?" and "let this role also do X" far more often than "who else holds this
- * one permission?", and a grid of roles × permissions answers only the last of
- * the three. Here each permission gets its label *and* the description the
- * catalog has always sent and the matrix threw away — a column header eight
- * characters wide could never carry it.
+ * Master–detail rather than a roles × permissions matrix: administrators ask
+ * about one role at a time, and here each permission has room for its
+ * description.
  */
 export function RolePermissionsSheet({
   role,
@@ -80,7 +77,6 @@ export function RolePermissionsSheet({
   const [renaming, setRenaming] = useState(false);
   const [newName, setNewName] = useState(role.name);
   const [deleting, setDeleting] = useState(false);
-  // Only while the dialog is open: their names matter at that one moment.
   const { data: holders } = useRoleMembers(deleting ? role.id : null);
 
   const [granted, setGranted] = useState<Set<string>>(
@@ -97,22 +93,22 @@ export function RolePermissionsSheet({
     );
   }, [granted, role.permissions]);
 
-  // Every way out but a save or a delete — Escape, the backdrop, the close
-  // button, Cancel — asks first once a permission has been ticked or cleared.
+  // Every way out but a save or a delete asks first once a permission has been
+  // ticked or cleared.
   const discard = useDiscardGuard(
     dirty,
     onClose,
     t("settings.rbac.editTitle", { name: displayName }),
   );
 
-  // Keys from a module that is no longer enabled. They have no checkbox, so
-  // without carrying them the save would revoke access nobody touched.
+  // Keys from a module that is no longer enabled. They have no checkbox, so a
+  // save without them would revoke access nobody touched.
   const carried = useMemo(
     () => invisiblePermissions(granted, groups),
     [granted, groups],
   );
 
-  // Reads the granted modules' screens list but this role does not hold: the
+  // Reads the granted modules' screens need but this role does not hold: the
   // member would see the module and a refusal on every list in it.
   const unreadable = useMemo(
     () => (readOnly ? [] : missingReads(granted, groups)),
@@ -178,8 +174,8 @@ export function RolePermissionsSheet({
             {sheetSubtitle(t, readOnly, dirty, granted.size)}
           </p>
         </div>
-        {/* Renaming and deleting act on the role, not on this edit, so they
-            stand beside the close button rather than adding a footer row. */}
+        {/* Renaming and deleting act on the role, not on this edit, so they are
+            not in the footer. */}
         {!readOnly && (
           <ActionMenu
             label={t("settings.rbac.roleActions", { name: displayName })}
@@ -307,9 +303,8 @@ export function RolePermissionsSheet({
         />
       </ConfirmDialog>
 
-      {/* Held roles get an informational dialog, not a confirmation: the
-          answer is to change those people's role first, and a red button
-          offering to do it anyway would be offering the wrong thing. */}
+      {/* A held role cannot be deleted until those people's role is changed, so
+          this dialog then only informs. */}
       <ConfirmDialog
         open={deleting}
         variant="danger"
@@ -334,8 +329,8 @@ export function RolePermissionsSheet({
               toast.success(t("settings.rbac.deleteSuccess"));
               onClose();
             },
-            // The holders this sheet read are a snapshot; the server is the
-            // authority and says which rule stopped the delete.
+            // The holders read here are a snapshot; the server decides and
+            // names the rule that stopped the delete.
             onError: (err: unknown) =>
               toast.error(extractApiError(err, t("settings.rbac.deleteError"))),
           });
@@ -345,8 +340,8 @@ export function RolePermissionsSheet({
         {holders && holders.length > 0 && (
           <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg bg-surface-raised p-3 text-sm">
             {holders.map((holder) => (
-              // One string rather than two nodes: a name and an address read
-              // out as separate fragments is not how anyone says a person.
+              // One string, so a screen reader does not read the name and the
+              // address as separate fragments.
               <li key={holder.id} className="truncate text-on-secondary">
                 {/* An assistant has no mailbox: its name says what it is. */}
                 {holder.full_name && !holder.is_assistant

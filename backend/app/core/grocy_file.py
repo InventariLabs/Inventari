@@ -19,6 +19,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from app.core.barcode import normalize_barcode
 from app.core.exceptions import ServiceRejectionError
 from app.core.shelf_life import SHELF_LIFE_MAX_DAYS
 from app.core.upload_validation import MAX_IMPORT_ROWS
@@ -103,8 +104,10 @@ class GrocyProduct:
     #: The unit every stock amount of the product is in.
     unit_id: int | None
     min_stock: Decimal
-    #: In the order added; a scan finds the first one first.
+    #: The codes that stand for one of the product, in the order added.
     barcodes: tuple[str, ...]
+    #: The codes Grocy counts as several at once.
+    pack_barcodes: tuple[str, ...]
     has_picture: bool
     has_parent: bool
     #: Grocy's default best-before days: sealed, opened, frozen. None where it
@@ -306,11 +309,12 @@ def _named(tables: _Tables, table: str) -> dict[int, GrocyNamed]:
 
 
 def _products(tables: _Tables) -> dict[int, GrocyProduct]:
-    barcodes: dict[int, list[str]] = {}
-    for row in tables.rows('product_barcodes', ('id', 'product_id', 'barcode')):
-        code = _text(row['barcode'])
-        if code and row['product_id'] is not None:
-            barcodes.setdefault(row['product_id'], []).append(code)
+    barcodes: dict[int, list[dict[str, Any]]] = {}
+    for row in tables.rows(
+        'product_barcodes', ('id', 'product_id', 'barcode', 'amount', 'qu_id')
+    ):
+        if _text(row['barcode']) and row['product_id'] is not None:
+            barcodes.setdefault(row['product_id'], []).append(row)
     products: dict[int, GrocyProduct] = {}
     for row in tables.rows(
         'products',
@@ -335,7 +339,18 @@ def _products(tables: _Tables) -> dict[int, GrocyProduct]:
             'barcode',
         ),
     ):
-        own = [c.strip() for c in (_text(row['barcode']) or '').split(',') if c.strip()]
+        kept = barcodes.get(row['id'], [])
+        packs = [
+            c
+            for c in kept
+            if _names_a_pack(c['amount'], c['qu_id'], row['qu_id_stock'])
+        ]
+        own = _codes((_text(row['barcode']) or '').split(','))
+        own += _codes(c['barcode'] for c in kept if c not in packs)
+        several = _codes(c['barcode'] for c in packs)
+        if not own:
+            # The only code a product has is still what it is found by.
+            own, several = several[:1], several[1:]
         products[row['id']] = GrocyProduct(
             id=row['id'],
             name=_text(row['name']) or str(row['id']),
@@ -346,7 +361,8 @@ def _products(tables: _Tables) -> dict[int, GrocyProduct]:
             store_id=row['shopping_location_id'],
             unit_id=row['qu_id_stock'],
             min_stock=_decimal(row['min_stock_amount']) or Decimal(0),
-            barcodes=tuple(own + barcodes.get(row['id'], [])),
+            barcodes=tuple(dict.fromkeys(own)),
+            pack_barcodes=tuple(several),
             has_picture=bool(_text(row['picture_file_name'])),
             has_parent=row['parent_product_id'] is not None,
             sealed_days=_days(row['default_best_before_days']),
@@ -356,6 +372,21 @@ def _products(tables: _Tables) -> dict[int, GrocyProduct]:
             is not None,
         )
     return products
+
+
+def _codes(values: Iterable[object]) -> list[str]:
+    """The codes among *values*, in the shape a product keeps them."""
+    return [code for value in values if (code := normalize_barcode(_text(value)))]
+
+
+def _names_a_pack(amount: object, unit: object, stock_unit: object) -> bool:
+    """Whether Grocy books more or less than one stock unit when it reads the code.
+
+    A code without an amount stands for one of the product.
+    """
+    if not (booked := _decimal(amount)):
+        return False
+    return booked != 1 or unit not in (None, stock_unit)
 
 
 def _stock_rows(tables: _Tables) -> list[dict[str, Any]]:

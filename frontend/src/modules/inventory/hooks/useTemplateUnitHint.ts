@@ -6,8 +6,10 @@ import { lookupProduct } from "@/modules/shared/lib/productLookup";
 /** How long the form waits after the last keystroke before asking. */
 const TEMPLATE_HINT_DELAY_MS = 400;
 
-/** The product template the name or barcode would land on, if the catalogue
- * has one — the unit it keeps travels with it. */
+/**
+ * The product template the name or barcode would land on, if the catalogue has one,
+ * with the unit it keeps.
+ */
 export interface TemplateUnitHint {
   templateId: string;
   /** The matched product's name, which is not always the typed one. */
@@ -16,20 +18,18 @@ export interface TemplateUnitHint {
   /** The unit's symbol (`kg`), and its name (`Kilogram`). */
   uomSymbol: string;
   uomName: string;
-  /** How many days the product keeps sealed and frozen, when its card says:
-   * the form proposes the new record's dates from them. */
+  /**
+   * Days the product keeps sealed and frozen, when its card says: the form proposes the
+   * new record's dates from them.
+   */
   shelfLifeDays: number | null;
   frozenShelfLifeDays: number | null;
 }
 
 /**
- * Which unit the catalogue will count this product in.
- *
- * Asked of the same endpoint the create path resolves its template through,
- * and with the same fields the form will submit, so the hint shown before a
- * save and the unit the record lands with are one answer rather than two.
- * The hint comes from the backend, which settles the record's unit itself, and
- * not from whatever the picker holds.
+ * Which unit the catalogue will count this product in. It asks the endpoint the create
+ * path resolves the template through, with the same fields, so the hint and the saved
+ * unit agree; it comes from the backend, not from the picker.
  */
 export function useTemplateUnitHint(
   name: string | undefined,
@@ -59,9 +59,8 @@ export function useTemplateUnitHint(
         ...(trimmedBarcode ? { barcode: trimmedBarcode } : {}),
         ...(debouncedName ? { name: debouncedName } : {}),
       });
-      // An OFF answer is knowledge about the packaging, not a catalogue row
-      // this organization keeps, so there is no template unit to hold the
-      // record to and nothing to hint at.
+      // An OFF answer describes the packaging, not a catalogue row of this
+      // organization: no template unit, nothing to hint.
       if (
         !result?.product_template_id ||
         !result.uom_id ||

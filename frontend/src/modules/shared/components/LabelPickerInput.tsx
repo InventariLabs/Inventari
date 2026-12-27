@@ -16,10 +16,8 @@ interface LabelPickerInputProps {
 }
 
 /**
- * Generic label picker — lets the user pick an existing unassigned label
- * from the pool or generate a new one on the fly.
- * Lives in shared because the labels API is Core and both equipment and
- * printing render it; neither module owns it.
+ * Picks an unassigned label from the pool or generates a new one. Shared
+ * because the labels API is Core and both equipment and printing render it.
  */
 export function LabelPickerInput({
   value,
@@ -59,8 +57,8 @@ export function LabelPickerInput({
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
-  // `mutate`: the button awaits nothing, so a refused generate is read only
-  // through the factory's toast.
+  // `mutate`, because nothing awaits it: a refusal shows as the factory's
+  // toast.
   const handleGenerate = () => {
     generateMutation.mutate(
       { count: 1, label_type: "ITEM" },

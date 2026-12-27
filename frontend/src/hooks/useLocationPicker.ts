@@ -46,9 +46,10 @@ export function useAtPartnerName(): AtPartnerName {
   );
 }
 
-/** A place as a picker row: its own name first, the way to it as the caption.
- *  A place at a partner says so beside its name, given `atPartner`: its goods
- *  are offered to nobody else, and a bare name would read as one's own shelf. */
+/**
+ * A place as a picker row: name, then path. With `atPartner`, a partner's place
+ * says so, as its goods are offered to no one else.
+ */
 export function locationOption(
   location: Pick<StorageLocationSummary, "id" | "name" | "full_path"> &
     Partial<
@@ -74,10 +75,8 @@ export function locationOption(
 }
 
 /**
- * A search may also match places the scope leaves out: a module's own, which
- * the reader sees in that module's location tree. They are asked for beside
- * the answer, so the panel can say why they are not here — whether the scope
- * offered some places or none.
+ * Matches the scope leaves out (a module's own places), asked for beside the
+ * answer so the panel can say why they are missing.
  */
 function useKeptOutPlaces(params: StoragePageParams, searching: boolean) {
   return useQuery({
@@ -93,14 +92,10 @@ function useKeptOutPlaces(params: StoragePageParams, searching: boolean) {
 }
 
 /**
- * The location field of a form: the places a scope offers, looked up on the
- * server by name, code or path as the reader types. The list is one page,
- * never the catalogue, so an organization with two thousand shelves finds the
- * last of them the same way as the first.
- *
- * A place already chosen may not be on that page; it is read on its own so the
- * field can name it. `keepId` places stay selectable whatever the scope says
- * (opening a record never blanks the place it stands in).
+ * A form's location field: the scope's places searched on the server by name,
+ * code or path, one page at a time. The chosen place is read by id. `keepId`
+ * places stay selectable whatever the scope, so opening a record never blanks its
+ * place.
  */
 export function useLocationPicker(
   scope: LocationScope,
@@ -152,10 +147,8 @@ export function useLocationPicker(
   return {
     options: told,
     setSearch,
-    // Typed text the server has not answered yet is also "on its way": the
-    // rows on screen answer the previous query. So is an empty answer whose
-    // left-out matches are still being asked for. One unbroken wait, so that
-    // the panel's "create" button does not show, go and come back.
+    // Unanswered typed text and pending left-out matches count as loading too, so
+    // the "create" button does not flicker.
     loading:
       list.isLoading ||
       list.isPlaceholderData ||

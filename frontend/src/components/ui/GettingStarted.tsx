@@ -25,11 +25,8 @@ export interface GettingStartedProps {
 }
 
 /**
- * Empty-state with numbered "getting started" steps.
- *
- * Convention: translate the title via `<moduleName>:gettingStarted.title`
- * and each step via `<moduleName>:gettingStarted.step<N>.title` /
- * `<moduleName>:gettingStarted.step<N>.description`.
+ * Empty state with numbered steps. Keys: `<moduleName>:gettingStarted.title`
+ * and `.step<N>.title` / `.step<N>.description`.
  *
  * Example (equipment module):
  *   <GettingStarted
@@ -71,13 +68,9 @@ export function GettingStarted({
           <div className="flex flex-wrap items-center justify-center gap-2">
             {ctaSteps.map((step, index) => {
               const testId = index === 0 ? "getting-started-cta" : undefined;
-              // The page's header already carries the one filled action
-              // (UI_GUIDELINES §11.7): the empty state repeats it as an
-              // outline, never as a second filled button competing for the
-              // first move.
-              //
-              // A callback has no address, and an <a> without href is neither
-              // a link nor a tab stop: the keyboard skipped the only CTA.
+              // The page header carries the one filled action (UI_GUIDELINES
+              // §11.7), so this is an outline. A callback needs a button: an <a>
+              // without href is not focusable.
               if (step.onCta) {
                 return (
                   <Button

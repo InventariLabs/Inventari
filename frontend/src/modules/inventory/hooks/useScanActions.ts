@@ -9,9 +9,8 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 /**
- * "Use partially" from a scan: open the package or say how much is left, then
- * read the scan again. The split changes which records the product has, so the
- * sheet is refreshed from the server rather than patched in place.
+ * "Use partially" from a scan: open the package or say what is left, then rescan, since
+ * the split changes which records the product has.
  */
 export function useScanUsePartially(
   scanned: LabelScanView | null,
@@ -58,10 +57,8 @@ export function useScanAddQuantity() {
 }
 
 /**
- * Put the scanned product on the newest active shopping list, making one when
- * there is none. The lists are the shopping-lists module's, written over its
- * HTTP routes with this module's own client: that module is optional here,
- * and an import of its files cannot be.
+ * Puts the scanned product on the newest active shopping list, making one if none. The
+ * optional shopping-lists module is written over HTTP with this module's client.
  */
 export function useScanAddToShoppingList() {
   const { t: tScan } = useTranslation("scan");

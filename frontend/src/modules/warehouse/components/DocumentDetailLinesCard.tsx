@@ -57,10 +57,9 @@ export function DocumentDetailLinesCard({
 }: DocumentDetailLinesCardProps) {
   const { t, i18n } = useTranslation("warehouse");
   const currency = useDocumentCurrency(document.currency);
-  // Price and gross columns belong to the documents that carry a value —
-  // receipts and issues — and only while the profile tracks it. A stored
-  // value on a transfer is still stored and registered; this card just
-  // does not print it.
+  // Only receipts and issues show price and gross, and only while the profile
+  // tracks value. A transfer's value is still stored; this card just does not
+  // print it.
   const showValue = useShowDocumentValue(document.type);
   const placeOf = useAdjustmentLinePlaces(document);
 
@@ -95,9 +94,8 @@ export function DocumentDetailLinesCard({
           <p className="text-sm text-on-secondary">{t("detail.noLines")}</p>
         </div>
       ) : (
-        /* From `sm` up the lines are a real table (UI_GUIDELINES §14.1).
-           Below it they would need more width than the screen has, and the
-           first column to fall off the edge was the line status. */
+        /* From `sm` up a real table (UI_GUIDELINES §14.1); below it the line
+           status would be the first column off the edge. */
         <TableOrCards
           below="sm"
           cards={
@@ -177,14 +175,13 @@ export function DocumentDetailLinesCard({
                 </thead>
                 <tbody>
                   {document.lines.map((line) => {
-                    // Quantities ride the wire as decimal strings, so the raw
-                    // fields become numbers once, here — everything below
-                    // compares or formats them.
+                    // Quantities arrive as decimal strings; made numbers once,
+                    // here.
                     const expectedQuantity = Number(
                       line.expected_quantity ?? line.quantity,
                     );
-                    // What the line stands at now: completed corrections
-                    // restate what was first booked without rewriting it.
+                    // Includes completed corrections, which restate the line
+                    // without rewriting what was first booked.
                     const doneQuantity = lineExecutedQuantity(
                       line,
                       document.status,
@@ -194,16 +191,14 @@ export function DocumentDetailLinesCard({
                       line,
                       document.status,
                     );
-                    // Once any line has moved, a line whose done quantity is not
-                    // its plan — short, unmoved or over-received — prints what
-                    // came in as its number and the plan beside it: the planned
-                    // number alone reads as arrived, and a surplus never shows
-                    // the quantity that entered stock. The quantities ride the
-                    // wire as decimal strings, so the comparison is numeric:
-                    // "3.000" < "10.000" is false lexicographically.
+                    // Once any line has moved, a line whose done quantity
+                    // differs from its plan (short, unmoved or over-received)
+                    // prints what came in, with the plan beside it: the plan
+                    // alone reads as arrived. Compare the numbers, not the wire
+                    // strings: "3.000" < "10.000" is false.
                     //
                     // A count typed on the receive sheet and then raised was
-                    // never a plan, so it prints no plan beside what came in.
+                    // never a plan, so none is printed.
                     const raisedTypedCount = isRaisedTypedCount(
                       line,
                       doneQuantity,
@@ -295,11 +290,10 @@ export function DocumentDetailLinesCard({
                                     : expectedQuantity,
                                 )}
                               </div>
-                              {/* The received number printed, not parked
-                                      in a tooltip: it was invisible on touch,
-                                      in print and in copied text. `font-sans`:
-                                      the cell is mono and the sentence is
-                                      prose. */}
+                              {/* Printed, not a tooltip, so it is there on
+                                  touch, in print and in copied text.
+                                  `font-sans`: the cell is mono, the sentence
+                                  is prose. */}
                               {owesExecutionSummary && (
                                 <span className="font-sans text-xs text-on-secondary">
                                   {executionSummary}
@@ -312,11 +306,10 @@ export function DocumentDetailLinesCard({
                                   formatQuantity={formatQuantity}
                                 />
                               )}
-                              {/* Only while execution is genuinely part-done. An
-                              empty track under every number in a read-only
-                              table reads as an underlined input field, and a
-                              full one says nothing the status badge does not.
-                              The bar is also a meter, so it says so. */}
+                              {/* Only while the line is part-done: an empty
+                                  track in a read-only table looks like an
+                                  underlined input, and a full one repeats the
+                                  status badge. */}
                               {doneQuantity > 0 &&
                                 doneQuantity < expectedQuantity && (
                                   <div
@@ -409,7 +402,7 @@ interface LineNameCellProps {
   /** The shelf an adjustment's line corrects. */
   place: string | null;
   discrepancyLabel: string | null;
-  /** What a short line received and still misses, when it declared a shortage. */
+  /** What a line with a declared shortage received and still misses. */
   shortageSummary: string | null;
   /** What a line that holds goods back still misses beside them. */
   heldShortfall: string | null;
@@ -418,11 +411,9 @@ interface LineNameCellProps {
 }
 
 /**
- * The item column of a table row: the name and every sentence the line has
- * to say about itself — where it will land, the shelf the worker named,
- * where it did land, the shelf it takes from, notes, and the recorded
- * discrepancy. Its own component
- * because together those branches outgrew the row's render function.
+ * The name and every sentence the line has about itself: where it will land or
+ * did, the shelf it takes from, notes, the discrepancy. Its own component
+ * because those branches outgrew the row's render function.
  */
 function LineNameCell({
   document,

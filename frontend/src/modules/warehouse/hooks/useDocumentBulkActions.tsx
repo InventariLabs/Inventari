@@ -30,8 +30,8 @@ export function useDocumentBulkActions(
     documents,
     deleteMutation,
     confirmMutation,
-    // One summary for the whole selection: how many went through, and every
-    // document that did not, by number and with the reason it gave.
+    // One summary: how many went through, and each refusal by number and
+    // reason.
     onConfirmed: (confirmed, refused, awaitingApproval) => {
       if (confirmed > 0)
         toast.success(t("bulk.confirmSuccess", { count: confirmed }));

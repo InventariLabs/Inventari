@@ -12,10 +12,8 @@ interface ScanCodeButtonProps {
 }
 
 /**
- * A button that opens the camera to fill one field from a printed code.
- *
- * One read fills the field and puts the camera away: a field holds one code,
- * and a camera left running would overwrite a correction.
+ * A button that opens the camera to fill one field from a printed code. One read fills
+ * it and closes the camera: left running it would overwrite a correction.
  */
 export function ScanCodeButton({ label, onCode }: ScanCodeButtonProps) {
   const [open, setOpen] = useState(false);

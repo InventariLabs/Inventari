@@ -5,9 +5,8 @@ import { cn } from "@/lib/utils";
 export type StatTone =
   "default" | "info" | "warning" | "danger" | "success" | "muted";
 
-// The value takes the colour, the label never does: a figure that means
-// something says so once, in the one place the eye lands. `text-on-*` is the
-// half of each pair that flips with the theme (UI_GUIDELINES §1.1).
+// Only the value is coloured; `text-on-*` flips with the theme (UI_GUIDELINES
+// §1.1).
 const TONE: Record<StatTone, string> = {
   default: "text-on",
   info: "text-on-info",
@@ -37,10 +36,8 @@ export interface StatItem {
 
 const HALF = "basis-[calc(50%-1px)]";
 
-// The share of the row a cell starts from, by cell count. Cells grow to fill
-// their row, so the hairlines never show an empty cell, and none gets narrower
-// than its longest unbreakable run: an amount with its currency wider than its
-// share sends a cell to the next row instead of breaking inside itself.
+// Cell basis by count: cells grow to fill the row, and none shrinks below its
+// longest unbreakable run (an amount with currency moves to the next row).
 function basisFor(count: number, phoneRow: boolean): string {
   switch (count) {
     case 1:
@@ -98,12 +95,7 @@ function Cell({ item, tight }: { item: StatItem; tight: boolean }) {
   return <div className={cell}>{body}</div>;
 }
 
-/**
- * The figures at the top of an overview: one surface, one row of cells,
- * hairlines between them. The label sits above the figure and both are
- * left-aligned — a row of grey boxes with centred captions reads as a
- * template; one ruled strip reads as a summary.
- */
+/** The overview's headline figures: one ruled strip, label above figure, left aligned. */
 export function StatStrip({
   items,
   className,
@@ -111,10 +103,7 @@ export function StatStrip({
 }: {
   items: readonly StatItem[];
   className?: string;
-  /**
-   * Keeps three short counts side by side on a phone, where three cells
-   * otherwise stack to leave room for amounts with their currency.
-   */
+  /** Three short counts side by side on a phone instead of stacked. */
   phoneRow?: boolean;
 }) {
   const tight = phoneRow && items.length === 3;

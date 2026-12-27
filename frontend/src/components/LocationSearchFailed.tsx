@@ -3,11 +3,8 @@ import { Button } from "@/components/ui/Button";
 import { isForbiddenError } from "@/lib/errors";
 
 /**
- * What a location picker's panel says when its search failed.
- *
- * A search that failed says nothing about whether there are places, so the
- * panel says it failed and offers a retry — never "no results". A refusal
- * (403) says so instead and offers none: asking again is refused again.
+ * A location picker's failed search: a retry, never "no results". A 403 says so
+ * instead, with no retry.
  */
 export function LocationSearchFailed({
   error,

@@ -6,10 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { readSessionJson, writeSessionJson } from "@/lib/localStorage";
 import { cn } from "@/lib/utils";
 
-/**
- * The parts one record's screen is made of on a phone (UI_GUIDELINES §11.10):
- * a frame per subject, and rows in it.
- */
+/** Parts of one record's screen on a phone (UI_GUIDELINES §11.10). */
 
 interface RecordFrameProps {
   title?: string;
@@ -68,10 +65,7 @@ export interface RecordField {
 const isEmpty = (value: ReactNode) =>
   value === null || value === undefined || value === "" || value === false;
 
-/**
- * Whether a fold of this screen stands open, kept for the browser tab: a
- * record's form is a screen of its own, and coming back draws this one anew.
- */
+/** Fold state kept for the browser tab, as returning from the record's form redraws this screen. */
 function useKeptOpen(id: string, byDefault = false) {
   const key = `inventari.record-open:${window.location.pathname}:${id}`;
   const [kept, setKept] = useState(() =>
@@ -112,10 +106,8 @@ export function FieldRow({
 }
 
 /**
- * Fields as rows, the name on the left and the value on the right. A value too
- * long to share the line goes under its name: the name takes the spare width,
- * so a value wrapped onto a line of its own starts at the left edge. Empty
- * fields wait behind one line.
+ * Name left, value right; a long value wraps under the name from the left edge.
+ * Empty fields wait behind one line.
  */
 export function FieldRows({ fields }: { fields: readonly RecordField[] }) {
   const { t } = useTranslation("common");
@@ -209,10 +201,7 @@ interface LineRowProps {
   testId?: string;
 }
 
-/**
- * One line of a record: name and a quiet line on the left, amount on the
- * right. A line with something behind it opens in place.
- */
+/** One record line: name and detail left, amount right; opens in place if there is more. */
 export function LineRow({
   name,
   detail,
@@ -327,10 +316,7 @@ export function LinkRow({
   );
 }
 
-/**
- * A rarely used part: one row with an arrow that opens it. A native
- * `<details>`, so what it holds stays mounted while closed.
- */
+/** A native `<details>`, so its content stays mounted while closed. */
 export function FoldRow({
   title,
   hint,

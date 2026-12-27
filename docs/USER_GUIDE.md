@@ -345,6 +345,7 @@ optional.
 | **Serial Number**, **Description / Notes** | |
 | **SKU** | The product's own stock-keeping number, letters, digits, dashes, underscores and slashes, up to 50 characters, kept in upper case. Leave it empty and the organization's numbering gives one, where it is switched on. It belongs to the product: changing it on **Edit** changes it for every record of it, and the change is in the audit log |
 | **Product code** | The barcode. Shown by default (a location that lists the fields it tracks decides for itself), and filled in for you when you add a product by scanning. A product that came without one gets one from **Generate code** (chapter 5) |
+| **Other barcodes** | On **Edit** only: the further barcodes of the same product, from another supplier or in a new package. Type or scan one and press **Add**; a scan, an import and a search then find the product by any of them. Labels print the product code. A code another product already has is refused, and so is a carton's |
 
 Some fields appear only where they make sense: a location can limit the
 product form to its own tracked fields, and a category can add fields of its
@@ -405,8 +406,12 @@ would have your browser tell that server what you scanned — so add your own in
   folder (in Docker, the volume mounted at `/config/data` or
   `/var/www/data`); Grocy itself writes no export. Before anything is written
   it shows what the file holds, what it would create and what stays in Grocy
-  — recipes, chores, pictures, extra barcodes, whatever is switched off in
-  Grocy and the like. Every batch of stock becomes a record with its
+  — recipes, chores, pictures, barcodes Grocy counts as a whole pack, whatever
+  is switched off in Grocy and the like. A product keeps all its other
+  barcodes, except one that a different product here already has. A product
+  whose barcode is already on one here is added to that one, whatever the two
+  are called; where the names differ, the pair is listed before the move and
+  in its summary, so that a wrong barcode can be corrected first. Every batch of stock becomes a record with its
   best-before date, price, purchase date, shelf, store and opened mark, and
   each product keeps Grocy's default days sealed, after opening and frozen
   (only the days after thawing stay behind);
@@ -515,9 +520,9 @@ alert** and a **Sublocation**.
   otherwise it opens as a sheet, on a phone from the bottom. The name is a
   link: a middle or Ctrl click opens the product's page in a new tab.
 - In a *Food & Home* organization the card is usually the whole product's: it
-  lists each pack with its amount, best-before date and location, marks the
+  lists each entry with its amount, best-before date and location, marks the
   one to **Eat first** and totals them. Its actions include **Use**,
-  **Add pack**, **Edit product**, **Details and history** and **Delete
+  **Add more**, **Edit product**, **Details and history** and **Delete
   product**.
 - On a phone, the button at the end of the search field opens **Filters and
   sorting**, and **⋯** beside the title lets you select several products.
@@ -525,7 +530,7 @@ alert** and a **Sublocation**.
   left to take all of it off stock: answer **Consumed** or **Thrown away**, and
   after five seconds, unless you press **Undo**, that is booked. A record that
   holds nothing has nothing to swipe off, and neither has a row that stands
-  for several packs.
+  for several entries.
 - Tick several rows to **Edit** their location, category, price, brand or
   expiry date in one go, to **Delete** them, or to **Print labels** with their
   barcodes (chapter 5).
@@ -665,7 +670,7 @@ scan. It reads QR codes, DataMatrix and GS1-128 codes and EAN/UPC barcodes.
 | A label already on a product | The product's card (3.2). |
 | A label of a deleted product | Its archive record, with **Reuse label**. |
 | A document number | The document (with Warehouse on). |
-| A barcode you have in stock | *In Stock*: every location with **+** and **−**, **Remove 1 pcs. (opened pack first)** (in the product's unit), **Add to location**, **Add to shopping list** (with Shopping Lists on) and **View all details**. |
+| A barcode you have in stock | *In Stock*: every location with **+** and **−**, **Remove 1 pcs. (opened pack first)** (in the product's unit), **Add to location** (in a *Food & Home* organization **Add more**, which asks for the amount, the best-before date and the price alone), **Add to shopping list** (with Shopping Lists on) and **View all details**. |
 | A barcode you have had before, now at zero | The product as **Out of stock**, with **Add to location**. A new product form, filled in from it, only when every record of the product has been deleted. |
 | An unknown barcode | A new product form, filled in from Open Food Facts when that database is installed. |
 

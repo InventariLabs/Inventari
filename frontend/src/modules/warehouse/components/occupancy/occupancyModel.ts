@@ -5,7 +5,6 @@ export type OccupancyNode = PutawayOccupancyOverview["nodes"][number];
 export type OccupancyCell = NonNullable<OccupancyNode["cell"]>;
 export type OccupancyEntry = OccupancyCell["entries"][number];
 
-/** The filters of the screen; `all` filters nothing. */
 export type OccupancyFilter = "all" | "full" | "over" | "empty" | "noLimit";
 
 export const OCCUPANCY_FILTERS: OccupancyFilter[] = [
@@ -16,7 +15,6 @@ export const OCCUPANCY_FILTERS: OccupancyFilter[] = [
   "noLimit",
 ];
 
-/** A product standing on a shelf, with the quantity the search found. */
 export interface OccupancyHit {
   productId: string;
   name: string;
@@ -24,10 +22,10 @@ export interface OccupancyHit {
   unit: string | null;
 }
 
-/** What a search found, per shelf; null while nothing is searched. */
+/** Per shelf; null while nothing is searched. */
 export type HitsByLocation = Map<string, OccupancyHit[]> | null;
 
-/** Whether a shelf belongs under a filter. "Full" includes over the limit. */
+/** "Full" includes over the limit. */
 export function passesFilter(
   cell: OccupancyCell,
   filter: OccupancyFilter,
@@ -46,7 +44,6 @@ export function passesFilter(
   }
 }
 
-/** What a "where is…" search found on one shelf. */
 export function hitsAt(
   hits: HitsByLocation,
   locationId: string,
@@ -55,16 +52,19 @@ export function hitsAt(
 }
 
 /**
- * The product a shelf of one product holds. The floor's overview counts a
- * shelf's products and names them only where it takes one to say what lies
- * there — the bar's limited products, and the one product of such a shelf.
+ * The product a shelf of one product holds. The overview names a shelf's
+ * products only where it takes one to say what lies there: the bar's limited
+ * products, and the one product of such a shelf.
  */
 export function onlyProduct(cell: OccupancyCell): OccupancyEntry | null {
   if (cell.products !== 1) return null;
   return cell.entries.find((entry) => Number(entry.quantity) > 0) ?? null;
 }
 
-/** Whether a location itself, not one inside it, answers a filter and a search. */
+/**
+ * Whether the location itself, not one inside it, answers the filter and the
+ * search.
+ */
 function matches(
   node: OccupancyNode,
   filter: OccupancyFilter,
@@ -78,8 +78,8 @@ function matches(
 }
 
 /**
- * The locations that answer a filter and a search, from the whole warehouse
- * and in walk order, without the ones above them.
+ * The matches from the whole warehouse, in walk order, without the locations
+ * above them.
  */
 export function matchingNodes(
   nodes: OccupancyNode[],
@@ -90,8 +90,8 @@ export function matchingNodes(
 }
 
 /**
- * The location a node is shown under, or null at the top. A location whose
- * parent is not on the floor (an archived one) stands at the top as well.
+ * The location a node is shown under, or null at the top. One whose parent is
+ * not on the floor (an archived one) stands at the top as well.
  */
 export function parentOf(
   byId: Map<string, OccupancyNode>,
@@ -100,7 +100,7 @@ export function parentOf(
   return (node.parent_id && byId.get(node.parent_id)) || null;
 }
 
-/** The locations directly inside one, or the top-level ones for null. */
+/** The top-level ones for null. */
 export function childrenOf(
   nodes: OccupancyNode[],
   byId: Map<string, OccupancyNode>,
@@ -112,10 +112,9 @@ export function childrenOf(
 }
 
 /**
- * The ids a filter and a search leave on screen: a shelf that passes both,
- * and every location above it. `null` when nothing filters, which every
- * caller reads as "show everything". `hits` is the search's answer, null
- * while there is none.
+ * The ids a filter and a search leave on screen: a shelf that passes both, and
+ * every location above it. `null` when nothing filters, meaning "show
+ * everything"; `hits` is null while there is no search.
  *
  * The list is depth first with each parent before its children, so one pass
  * from the end sees every child before the parent that needs it.
@@ -137,10 +136,7 @@ export function visibleNodeIds(
   return visible;
 }
 
-/**
- * The rows of the tree as the reader sees them: the nodes that pass the
- * filter, minus everything under a folded location.
- */
+/** The nodes that pass the filter, minus everything under a folded location. */
 export function visibleNodes(
   nodes: OccupancyNode[],
   visible: Set<string> | null,
@@ -163,7 +159,6 @@ export function visibleNodes(
   return rows;
 }
 
-/** Tailwind classes for a status: the bar, and the number beside it. */
 export function statusTone(status: OccupancyCell["status"]): {
   bar: string;
   text: string;

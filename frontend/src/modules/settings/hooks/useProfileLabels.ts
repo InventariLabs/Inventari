@@ -11,14 +11,12 @@ export interface ProfileLabels {
 /**
  * Resolves the user-visible workspace-mode name and description.
  *
- * Single source of truth: `profiles.<id>.name` / `profiles.<id>.description`
- * in the `common` i18n namespace (see docs/MODULE_NAMES.md § "Workspace mode
- * names"). The registry's `name` / `description` are only a fallback for
- * profiles outside this distribution, which the frontend cannot know at build
- * time — the same contract `useModuleLabels` has with manifest `display_name`.
+ * They come from `profiles.<id>.name` / `.description` in the `common`
+ * namespace (docs/MODULE_NAMES.md § "Workspace mode names"). The registry's
+ * `name` / `description` are only a fallback for profiles outside this
+ * distribution.
  *
- * Returns a resolver rather than the labels so it is safe to call per item
- * inside a list render without breaking the rules of hooks.
+ * Returns a resolver, so it can be called per item inside a list render.
  */
 export function useProfileLabels() {
   const { t } = useTranslation("common");

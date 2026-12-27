@@ -11,14 +11,9 @@ import type {
 } from "@/modules/warehouse/types";
 
 /**
- * Saving an edited draft from the document form, naming the copy it was made
- * on.
- *
- * The form is filled once, from the document it opened with, and does not
- * follow a refetch: that copy is the one a save names, even when the screen
- * behind the form has since read a newer one. When somebody else saved in
- * between, the save is refused and the conflict's refresh closes the form
- * over the document as it stands now.
+ * Saves an edited draft, naming the copy the form was filled from. The form
+ * does not follow a refetch, so if someone else saved in between, the save is
+ * refused and the conflict's refresh closes the form.
  */
 export function useDocumentEdit(
   document: WarehouseDocument | undefined,

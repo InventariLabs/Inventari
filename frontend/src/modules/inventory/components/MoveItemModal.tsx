@@ -21,11 +21,9 @@ interface MoveItemModalProps {
 }
 
 /**
- * The date a record moved into a freezer keeps to: today plus the days its
- * card says the goods keep frozen. Proposed only for a move from a place
- * that does not freeze into one that does, and only when the card names the
- * days; the person may change it, and an emptied field keeps the record's
- * own date.
+ * The expiry proposed for a move into a freezer from a place that does not freeze:
+ * today plus the card's frozen days, when it names them. The person may change it; an
+ * emptied field keeps the record's date.
  */
 function useFreezingExpiry(item: Item, targetId: string | undefined) {
   const { byId } = useLocationsById([targetId ?? "", item.location_id ?? ""]);
@@ -50,9 +48,8 @@ export function MoveItemModal({
 }: MoveItemModalProps) {
   const { t } = useTranslation(["common", "items", "labels"]);
   const moveItemMutation = useMoveItem();
-  // A record used up by hand stands in a system place, which is not a
-  // destination and whose stored name is not what the reader knows it by:
-  // the move opens on no choice instead of naming that place.
+  // A used-up record stands in a system place, which is not a destination and whose
+  // stored name means nothing to the reader: the move opens on no choice.
   const { byId: places } = useLocationsById([item.location_id]);
   const currentIsVirtual = isVirtualUsage(places.get(item.location_id)?.usage);
   const [chosenStorageId, setChosenStorageId] = useState<string | null>(null);
@@ -135,10 +132,9 @@ export function MoveItemModal({
               })}
         </p>
 
-        {/* One question, one answer: the destinations are the set the product
-            form's picker offers — a stock flow's, never a module's place —
-            and the place the item stands in is named by its id, so the
-            sheet never opens on a value the list cannot name. */}
+        {/* The destinations are a stock flow's, never a module's location, and the
+            current place is named by id so the sheet never opens on a value the list
+            cannot name. */}
         <LocationCombobox
           scope={{ purpose: "stock" }}
           creatable

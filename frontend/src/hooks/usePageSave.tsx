@@ -30,13 +30,8 @@ interface PageSaveContextValue {
 const PageSaveContext = createContext<PageSaveContextValue | null>(null);
 
 /**
- * The one Save of a settings page (UI_GUIDELINES §11.9).
- *
- * A page made of several sections, each with its own request, carries one Save
- * for the page, not one per fragment, since a reader could not tell which edits
- * a given button would keep. Here every section registers itself as a part
- * while it holds an edit; the page shows a single Save when any part is dirty
- * and writes them in turn.
+ * The one Save of a settings page (UI_GUIDELINES §11.9): sections register while
+ * they hold an edit, and it writes them in turn.
  */
 export function PageSaveProvider({ children }: { children: ReactNode }) {
   const parts = useRef(new Map<string, PageSavePart>());
@@ -131,9 +126,8 @@ export function usePageSave() {
 }
 
 /**
- * Registers a section's edit with the page's Save. Outside a provider it does
- * nothing and returns `false`, so a form that is also used on its own can keep
- * its own button when this answers `false`.
+ * Registers a section's edit with the page's Save. Returns `false` outside a
+ * provider, so a standalone form keeps its own button.
  */
 export function usePageSavePart(
   key: string,

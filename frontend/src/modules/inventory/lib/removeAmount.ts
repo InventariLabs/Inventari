@@ -14,8 +14,8 @@ export interface SaidAmount {
 const SMALL_MEASURES = new Set(["mg", "g", "ml"]);
 
 /**
- * Whether taking some of the record asks how much rather than offering one
- * unit: one gram of an 800 g bag is not an amount anybody takes.
+ * Whether removing asks how much rather than offering one unit: 1 g of an 800 g bag is
+ * not an amount anybody takes.
  */
 export function asksForRemoveAmount(
   item: { uom?: { symbol?: string | null } | null } | null | undefined,
@@ -23,11 +23,7 @@ export function asksForRemoveAmount(
   return SMALL_MEASURES.has(item?.uom?.symbol ?? "");
 }
 
-/**
- * The words on the button that opens the remove sheet. They promise one unit
- * only where the sheet opens on one, so the button never names an amount the
- * sheet does not offer.
- */
+/** The remove button's words name one unit only where the sheet opens on one. */
 export function removeTriggerLabel(t: TranslateFn, item: Item): string {
   if (asksForRemoveAmount(item)) return t("items:actions.consume");
   const amount = formatQuantityLocalized(

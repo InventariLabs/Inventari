@@ -3,13 +3,9 @@ import { formatQuantityLocale } from "@/utils/formatters";
 import type { PutawayPreviewLine } from "@/modules/warehouse/api/putaway";
 
 /**
- * Why this line goes where it goes, in one sentence.
- *
- * The same vocabulary the saved document uses (`detail.planned*`), so a
- * reader who has seen the plan on a document reads this one without
- * learning a second phrasing. The only addition is the destination itself:
- * the document page prints it in the header, while this screen has no
- * header to lean on and must name it on every row.
+ * Why this line goes where it goes, in the words the saved document uses
+ * (`detail.planned*`). It also names the destination, which this screen has no
+ * header to print.
  */
 export function PutawayPlanSentence({
   plan,
@@ -20,9 +16,8 @@ export function PutawayPlanSentence({
 }) {
   const { t } = useTranslation("warehouse");
 
-  // No plan yet is the shelf select's own default option ("follow the
-  // plan"); saying it again above the select pushed the select off the
-  // row's line, so only the preview in flight is worth a line.
+  // No plan yet is the shelf select's own default option, so only a preview in
+  // flight is worth a line here.
   if (!plan) {
     return checking ? (
       <span className="text-xs text-on-muted">

@@ -17,8 +17,8 @@ interface WorkspaceSlotProps {
 }
 
 /**
- * Other modules' fields among the document-level fields. What they write
- * goes into the workspace and is sent with the document.
+ * Other modules' fields among the document-level fields. What they write goes
+ * into the workspace and is sent with the document.
  */
 export function WorkspaceFormExtra({
   action,
@@ -28,7 +28,6 @@ export function WorkspaceFormExtra({
   lines,
 }: WorkspaceSlotProps & {
   partnerId: string | null;
-  /** The lines the screen holds. */
   lines: ReceiptDraftLine[];
 }) {
   return (

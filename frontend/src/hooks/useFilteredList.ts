@@ -3,17 +3,8 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { useQueuedSearchParams } from "@/hooks/useQueuedSearchParams";
 
 /**
- * Whether a list screen should render its narrowing tools.
- *
- * An empty list means two different things — "there is nothing here yet" and
- * "your filter found nothing" — and a screen that cannot tell them apart
- * offers eight ways to sort nothing. The tools come back with the first row,
- * and whenever the reader has narrowed the list themselves and needs a way to
- * widen it again.
- *
- * Pages using `useFilteredList` pass its `isNarrowed`; pages holding their own
- * filter state compute the same question locally. Either way the rule itself
- * lives here once.
+ * Whether a list shows its narrowing tools: once it has rows, or while the reader
+ * has narrowed it and needs a way back. An empty, unnarrowed list offers none.
  */
 export function showListControls(state: {
   isLoading: boolean;
@@ -25,34 +16,26 @@ export function showListControls(state: {
 
 type FilterValue = string | boolean | number;
 
-/**
- * Configuration for a single filter managed by useFilteredList.
- */
+/** One filter managed by useFilteredList. */
 interface FilterConfig<V> {
   /** Value when the address names none; it stays out of the address. */
   default: V;
   /** URL search-param key; the filter's own name when omitted. */
   urlKey?: string;
   /**
-   * For boolean filters that share a `urlKey` (e.g. `?filter=expiring` vs
-   * `?filter=expired`), set this to the param value that should flip the
-   * boolean to `true`.  When omitted and the default is boolean, any
-   * non-empty param value sets the boolean to `true`.  Several such filters
-   * can be on at once: the param then carries their values comma-separated
-   * (`?filter=expired,low-stock`), so each filter keeps its own place in it.
+   * For boolean filters sharing a `urlKey`: the param value that turns this one
+   * on (without it, any non-empty value does). Several can be on, stored
+   * comma-separated: `?filter=expired,low-stock`.
    */
   urlValue?: string;
   /**
-   * False for a choice that orders the list or picks its view without taking
-   * rows away: it does not make `isNarrowed`, and `clearFilters` keeps it.
+   * False for a choice that orders or picks a view without removing rows: not
+   * part of `isNarrowed`, and `clearFilters` keeps it.
    */
   narrows?: boolean;
 }
 
-/**
- * Configuration object for useFilteredList.
- * Each key becomes a filter; the value is its config.
- */
+/** Each key is a filter. */
 type FilterDefinitions = Record<string, FilterConfig<FilterValue>>;
 
 /** The page number, 1-based; absent on the first page. */
@@ -62,9 +45,8 @@ const LIMIT_KEY = "per_page";
 /** The cursors of a keyset-paged list, one per page walked, oldest first. */
 const CURSOR_KEY = "cursor";
 /**
- * How many pages back a keyset list remembers. Each cursor is some 150
- * characters, and an address a server refuses on reload is worse than a
- * "previous" that returns to the first page after this many.
+ * How many previous keyset cursors are kept; each is ~150 characters and a server
+ * may refuse an overlong address. Beyond it, "previous" goes to page one.
  */
 const CURSORS_KEPT = 20;
 
@@ -129,12 +111,9 @@ function dropPosition(next: URLSearchParams) {
 }
 
 /**
- * The search field's own text, kept in the address.
- *
- * The field is state of its own, because the router commits an address in a
- * transition and a field fed from it would drop keystrokes. The address is
- * still the authority when somebody else changes it (a link, Back): the field
- * follows, and the echoes of its own writes are told apart from that.
+ * The search text, kept in the address. It is its own state because the router
+ * commits in a transition, which would drop keystrokes; an outside address change
+ * (link, Back) still wins over the echoes of its own writes.
  */
 function useSearchField(
   urlKey: string,
@@ -175,13 +154,10 @@ function useSearchField(
 }
 
 /**
- * The state of a list screen: its search, its filters and the page it is on,
- * all kept in the address. A screen opened from the list and left with Back,
- * a reload and a shared link find the list as the reader left it.
- *
- * Changing the search, a filter or the page size returns to the first page.
- * A list paged by number reads `skip`/`limit`; one paged by the last row seen
- * reads `cursor` and walks with `goNext`/`goPrev`.
+ * A list screen's search, filters and page, kept in the address so Back, reload
+ * and shared links restore them. Changing search, a filter or page size returns
+ * to page one. Numbered lists read `skip`/`limit`; keyset ones read `cursor`
+ * and use `goNext`/`goPrev`.
  *
  * @example
  * const f = useFilteredList({
@@ -222,9 +198,7 @@ export function useFilteredList<T extends FilterDefinitions>(
     ]),
   );
 
-  /**
-   * Update a single filter value by key.
-   */
+  /** Update one filter by key. */
   const setFilter = (key: string, value: FilterValue) => {
     const cfg = filterDefs[key];
     writeParams((next) => {
@@ -303,12 +277,8 @@ export function useFilteredList<T extends FilterDefinitions>(
   );
 
   /**
-   * Whether the reader has narrowed the list.
-   *
-   * An empty list means two different things — "there is nothing here yet"
-   * and "your filter found nothing" — and a screen that cannot tell them
-   * apart offers narrowing tools over zero rows and calls the result "not
-   * found".
+   * Whether search or a narrowing filter is active, so an empty list can say "not
+   * found" rather than "nothing yet".
    */
   const isNarrowed =
     search.trim().length > 0 ||
@@ -342,12 +312,10 @@ export function useFilteredList<T extends FilterDefinitions>(
     setFilter,
     clearFilters,
     /**
-     * Edit the address through the same queue the filters write through, for
-     * a control of the screen's own that keeps its state in the address too
-     * — an open dialog, say. A write past it starts from the address on screen
-     * and drops a filter written in the same moment. The write replaces the
-     * entry on screen; `{ push: true }` adds one, for a state Back should
-     * leave (a dialog).
+     * Writes the screen's own address state (e.g. an open dialog) through the
+     * filters' queue; a direct write would drop a filter written at the same
+     * moment. Replaces the history entry; `{ push: true }` adds one, so Back
+     * closes it.
      */
     writeParams,
   };

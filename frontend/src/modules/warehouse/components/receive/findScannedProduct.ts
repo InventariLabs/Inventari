@@ -2,12 +2,16 @@ import { documentsProductsApi } from "@/modules/warehouse/api/documents_products
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
 import type { ScannedLot } from "./receiveDraft";
 
-/** A plain barcode is 8–14 digits (`backend/app/core/barcode.py`); anything
- *  else in the field is a name a person typed, or a code that wraps one. */
+/**
+ * A plain barcode is 8–14 digits (`backend/app/core/barcode.py`); anything else
+ * in the field is a name a person typed, or a code that wraps one.
+ */
 export const PLAIN_BARCODE = /^\d{8,14}$/;
 
-/** A GTIN-14 with an indicator digit (`is_carton_gtin` in the same file): a
- *  pack of a product or a variable-measure item, never a product's barcode. */
+/**
+ * A GTIN-14 with an indicator digit (`is_carton_gtin` in the same file): a pack
+ * of a product or a variable-measure item, never a product's barcode.
+ */
 export function isCartonGtin(code: string): boolean {
   if (!/^[1-9]\d{13}$/.test(code)) return false;
   const sum = [...code.slice(0, -1)]
@@ -16,7 +20,6 @@ export function isCartonGtin(code: string): boolean {
   return (10 - (sum % 10)) % 10 === Number(code.slice(-1));
 }
 
-/** What a code read off the goods leads to. */
 export interface ScannedProduct {
   /** What the product is looked up and saved by: the GTIN of a supplier's
    *  GS1 code, else the code as read. */

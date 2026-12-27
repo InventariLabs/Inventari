@@ -19,15 +19,11 @@ function collect(
 }
 
 /**
- * How each module's settings call themselves, for the rows of the journal.
+ * The `title_key` of each settings field by module, so the audit log names a
+ * setting as the settings screen does.
  *
- * A module's settings schema carries the ``title_key`` of every field — the
- * same key the settings screen renders — and the journal row for a settings
- * change knew nothing about it: it tidied the stored `snake_case` into "Allow
- * admin self approve", words that appear on no screen. Only the modules the
- * visible rows mention are fetched, and through the same query key the
- * settings screen uses, so opening the journal after changing a setting does
- * not ask the server the same question twice.
+ * Only the modules the visible rows mention are fetched, under the settings
+ * screen's own query key, so the two share the answer.
  */
 export function useModuleSettingTitles(
   moduleNames: (string | null)[],
@@ -40,7 +36,7 @@ export function useModuleSettingTitles(
     queries: names.map((name) => ({
       queryKey: queryKeys.modules.settings(name),
       queryFn: () => modulesApi.getSettings(name),
-      // A module's schema moves with a deployment, not while a reader scrolls.
+      // A module's schema changes only with a deployment.
       staleTime: 5 * 60_000,
       retry: false,
     })),

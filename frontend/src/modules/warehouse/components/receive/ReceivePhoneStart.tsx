@@ -40,7 +40,6 @@ interface Props {
   children: ReactNode;
 }
 
-/** The lot and the date of a row, as far as they are known. */
 function lotCaption(
   t: (key: string, values?: Record<string, unknown>) => string,
   line: ReceiveDraftLine,
@@ -117,8 +116,8 @@ const PhoneGoodsList = forwardRef<
             </li>
           );
         })}
-        {/* The bar gives its place to the receiving button once goods are
-            listed; the next pack without a code is still added by name. */}
+        {/* Once goods are listed the bar gives its place to the receiving
+            button, so adding by name moves here. */}
         <li className="py-1">
           <TypeNameButton
             variant="ghost"
@@ -157,13 +156,13 @@ function TypeNameButton({
 
 /**
  * Receiving on a phone, up to the counting: the goods are scanned or named in
- * any order with the delivery's own fields, the bar at the bottom keeps the
- * camera in reach, and what was taken in stands above the form.
+ * any order with the delivery's own fields, with the camera in reach in the
+ * bottom bar and what was taken in listed above the form.
  *
  * The goods are then counted one at a time on the session a receipt document
- * opens — the count and the suggested location live there. A waiting order
- * already lists its goods, so the rows it brought are not repeated here; what
- * a supplier brought beside the order, or with no order at all, is.
+ * opens. A waiting order already lists its goods, so the rows it brought are
+ * not repeated here; what a supplier brought beside the order, or with no order
+ * at all, is.
  */
 export function ReceivePhoneStart({
   door,
@@ -189,8 +188,8 @@ export function ReceivePhoneStart({
     inCamera,
     onDone: close,
   });
-  // A hardware scanner needs no button pressed first; the field a name is
-  // typed into takes its codes itself.
+  // A hardware scanner needs no button pressed first; the field a name is typed
+  // into takes its codes itself.
   useScannerInput(scanned.read, { enabled: open !== "name" && !counting });
   // Leaving the camera shows what it read, wherever the form was scrolled to.
   const listRef = useRef<HTMLDivElement>(null);
@@ -203,7 +202,8 @@ export function ReceivePhoneStart({
 
   const listed = goods.lines.filter(isTakenIn);
   const scan = {
-    // The camera gives the focus back to it, wherever in the bar it is by then.
+    // By this id the camera gives the focus back, wherever in the bar the
+    // button is by then.
     id: "scan",
     label: t("scan.open"),
     onClick: () => {
@@ -258,9 +258,9 @@ export function ReceivePhoneStart({
                   : t("receive.phone.receiveLines", {
                       count: goods.lines.length,
                     }),
-                // While the supplier's orders are read, the goods of one of
-                // them may still be on their way onto the sheet, as is the
-                // product of a code still being looked up.
+                // While the supplier's orders are read, the goods of one may
+                // still be on their way onto the sheet, as is the product of a
+                // code still being looked up.
                 disabled: (ordersLoading && !hasOrder) || scanned.searching,
                 isLoading: door.starting,
                 onClick: door.onStart,

@@ -23,6 +23,7 @@ from app.core.contracts import UserContextDTO
 from app.core.exceptions import ServiceRejectionError
 from app.core.import_sheet import cell_text, read_rows, row_get, sku_from_cell
 from app.models.item import Item
+from app.models.product_barcode import ProductBarcode
 from app.models.product_template import ProductTemplate
 from app.schemas.item import ImportMatchedBy
 from app.services._product_template_writes import PLACEHOLDER_SKU_PREFIX
@@ -94,7 +95,8 @@ class StockRecord:
     sku: str | None
     brand: str | None
     name: str | None
-    template_barcode: str | None
+    #: The product's main barcode and its further ones.
+    product_barcodes: frozenset[str]
     record_barcode: str | None
     expiry_date: date | None = None
 
@@ -119,10 +121,17 @@ class ExistingStock:
 
     @classmethod
     async def load(cls, db: AsyncSession, org_id: UUID | None) -> ExistingStock:
-        """Read every live record in one query, before the first row."""
+        """Read every live record, before the first row."""
         stock = cls()
         if org_id is None:
             return stock
+        further: dict[UUID, set[str]] = defaultdict(set)
+        for template_id, code in await db.execute(
+            select(ProductBarcode.template_id, ProductBarcode.barcode).where(
+                ProductBarcode.organization_id == org_id
+            )
+        ):
+            further[template_id].add(code)
         rows = await db.execute(
             select(
                 Item.id,
@@ -133,6 +142,7 @@ class ExistingStock:
                 Item.name,
                 Item.brand,
                 Item.expiry_date,
+                Item.template_id,
                 ProductTemplate.sku,
                 ProductTemplate.barcode,
                 ProductTemplate.name,
@@ -151,11 +161,15 @@ class ExistingStock:
             name,
             brand,
             expiry_date,
+            template_id,
             sku,
             product_barcode,
             product_name,
             product_brand,
         ) in rows.all():
+            product_barcodes = frozenset(
+                further.get(template_id, set()) | ({product_barcode} - {None, ''})
+            )
             record = StockRecord(
                 item_id,
                 location_id,
@@ -163,7 +177,7 @@ class ExistingStock:
                 sku,
                 product_brand if product_name else brand,
                 product_name or name,
-                product_barcode,
+                product_barcodes,
                 barcode,
                 expiry_date,
             )
@@ -172,7 +186,7 @@ class ExistingStock:
                 stock.by_label[label.strip().lower()].append(record)
             if sku:
                 stock.by_sku[sku].append(record)
-            for code in {barcode, product_barcode} - {None, ''}:
+            for code in product_barcodes | ({barcode} - {None, ''}):
                 stock.by_barcode[code].append(record)
             stock.by_name[product_name or name].append(record)
         return stock
@@ -219,7 +233,7 @@ class ExistingStock:
 
     @staticmethod
     def _barcode_names_record(row: RowIdentity, record: StockRecord) -> bool:
-        if record.template_barcode == row.barcode:
+        if row.barcode in record.product_barcodes:
             return True
         if record.record_barcode != row.barcode or not row.name:
             return False

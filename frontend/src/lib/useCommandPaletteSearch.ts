@@ -51,7 +51,8 @@ export function matchOf(item: Item, query: string): ItemMatch {
   if (
     contains(item.barcode) ||
     contains(item.label_code) ||
-    contains(item.template?.barcode)
+    contains(item.template?.barcode) ||
+    item.template?.extra_barcodes?.some(contains)
   ) {
     return { rank: CODE_RANK, field: "code" };
   }
@@ -89,9 +90,12 @@ function matchReason(
   if (field === "code") {
     // A record can carry several codes; the reason names the one the reader's
     // string hit, not the first that is filled.
-    const value = [item.barcode, item.label_code, item.template?.barcode].find(
-      said,
-    );
+    const value = [
+      item.barcode,
+      item.label_code,
+      item.template?.barcode,
+      ...(item.template?.extra_barcodes ?? []),
+    ].find(said);
     if (value) return t("commandPalette.matchedByCode", { value });
   }
   if (field === "serial" && item.serial_number) {

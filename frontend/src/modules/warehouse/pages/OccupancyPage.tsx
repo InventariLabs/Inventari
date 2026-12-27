@@ -50,12 +50,9 @@ const NO_FOLDS: Set<string> = new Set();
 const START = "/warehouse/occupancy";
 
 /**
- * The page's name and the way up.
- *
- * On a phone's level the title is the location, under a link naming the one
- * above it. The link lands on what it names: it pops the entry the reader came
- * down from, and takes the place of this one where that entry is the list of a
- * search — keeping the note that says so, since the list is still behind it.
+ * The page's name and the way up. The phone's up link pops the entry the reader
+ * came down from, or replaces this one when that entry is a search's list,
+ * keeping the note that says so.
  */
 function useOccupancyHeader(
   level: OccupancyNode | null,
@@ -73,8 +70,8 @@ function useOccupancyHeader(
     if (state?.fromResults) navigate(up, { replace: true, state });
     else popOrReplace();
   };
-  // The header holds the way up from the render that set it; the entry it is
-  // about is the one on screen when the link is tapped.
+  // The header keeps the link of the render that set it; it must act on the
+  // entry current at the tap.
   const latestGoUp = useRef(goUp);
   useEffect(() => {
     latestGoUp.current = goUp;
@@ -104,19 +101,10 @@ function useOccupancyHeader(
 }
 
 /**
- * Every warehouse and shelf on one screen: a tree with a fill bar per
- * location, and a heat map of the same data, with a "where is…" search that
- * works in both.
- *
- * The server answers with the whole floor in walk order and the roll-ups
- * already added, so this screen filters and folds a list it was given and
- * never adds up shelves itself. The floor's answer carries each shelf's fill,
- * not every product on it: the products of a shelf the reader opens are read
- * then, and a search asks the server where the products it names lie.
- *
- * The tree and the map are for a wide screen. A phone shows one level at a
- * time, and the address says which, so Back, a reload and a link all keep it;
- * a search or a filter there answers from the whole warehouse, as a flat list.
+ * Every warehouse and shelf on one screen, as a tree or a heat map. The server
+ * sends the floor in walk order with roll-ups, so nothing is summed here; a
+ * shelf's products are read when it is opened. A phone shows one level, named
+ * by the address; a search or filter there spans the whole warehouse.
  */
 export default function OccupancyPage() {
   const { t } = useTranslation("warehouse");
@@ -217,10 +205,8 @@ function WholeFloor({ nodes, byId, narrowing }: FloorProps) {
     () => visibleNodeIds(nodes, filter, hits),
     [nodes, filter, hits],
   );
-  // A search lays out the way to every shelf it found: a fold must not hide
-  // the answer. `visible` already holds only those shelves and their parents.
-  // Until the server has answered there is no answer to lay out, and the
-  // folds stay as the reader left them.
+  // A search unfolds the way to every hit (`visible` holds only those), once
+  // the server has answered.
   const shownFolds = hits ? NO_FOLDS : folded;
   const treeRows = useMemo(
     () => visibleNodes(nodes, visible, shownFolds),
@@ -299,9 +285,8 @@ function WholeFloor({ nodes, byId, narrowing }: FloorProps) {
 }
 
 /**
- * A phone: the locations directly inside one (`level`, or the top-level ones),
- * under what stands on that location itself — or, for a search or a filter,
- * every location that answers it.
+ * A phone: what a location directly holds, or for a search or filter every
+ * location that answers it.
  */
 function FloorLevel({
   nodes,

@@ -18,27 +18,19 @@ import { useProfileLabels } from "@/modules/settings/hooks/useProfileLabels";
 import type { ProductProfile, ProfileSwitchDiff } from "@/types";
 
 /**
- * WorkspaceModeSettings — admin-only UI to switch the active product profile.
+ * Admin-only UI to switch the active product profile.
  *
- * Flow:
- *   1. User picks a different profile from the radio list → the preview
- *      (POST /switch-profile with dry_run=true) fires automatically and the
- *      diff renders as soon as it loads.
- *   2. User clicks "Apply" → a ConfirmDialog summarises the modules being
- *      disabled → confirm issues POST /switch-profile with dry_run=false.
- *   3. The active profile's card carries "Apply again" — a re-apply, not a
- *      switch. Nothing enables or disables; the profile's setup runs again
- *      in this session's language, which is the one move that reaches names
- *      seeded by profiles the organization left behind (a checked radio
- *      cannot be re-picked, so the path is a button, not the radio).
+ * Picking another profile runs the preview (POST /switch-profile with
+ * dry_run=true) and shows the diff. "Apply" asks for confirmation, naming the
+ * modules being disabled, then sends dry_run=false.
  *
- * The active profile is highlighted and disabled in the list. Module ids in
- * the diff are rendered with their catalog display names when available.
+ * The active profile's card carries "Apply again": nothing is enabled or
+ * disabled, but the profile's setup runs again in this session's language,
+ * which is the only way to rename things seeded by profiles the organization
+ * left.
  *
- * Every profile label on this screen — card, radio aria-label, "Target: …",
- * the diff subtitle and the confirm title — goes through `useProfileLabels`,
- * so a Polish user never reads the registry's English (docs/MODULE_NAMES.md
- * § "Workspace mode names").
+ * Every profile label here goes through `useProfileLabels`, never the
+ * registry's English (docs/MODULE_NAMES.md § "Workspace mode names").
  */
 export function WorkspaceModeSettings() {
   const { t } = useTranslation(["launcher", "common"]);
@@ -56,15 +48,9 @@ export function WorkspaceModeSettings() {
   const { data: moduleCatalogue } = useAvailableModules();
   const profileLabels = useProfileLabels();
   /**
-   * Name a module the way the rest of the app names it, and say nothing about
-   * the ones this screen has no business naming.
-   *
-   * The diff names each module by its translated label, not by the
-   * `display_name` in its manifest, which is English in a Polish interface
-   * (`Approvals`, `Purchase Orders`); shell modules with no manifest at all
-   * would show the bare identifier (`categories`, `core`). Those four are always on, so listing them as part of a profile
-   * switch was noise on top of being unreadable: they are dropped, and the
-   * rest goes through `modules.<name>.name` (docs/MODULE_NAMES.md).
+   * The module's translated name (docs/MODULE_NAMES.md), or null for one
+   * without a catalogue entry: the shell modules (`categories`, `core`), which
+   * are always on and do not belong in a profile switch.
    */
   const describeModule = useCallback(
     (id: string): string | null => {
@@ -132,9 +118,8 @@ export function WorkspaceModeSettings() {
     );
   }
 
-  // "No workspace modes available." describes the installation. It is the wrong
-  // thing to tell an administrator who came here to change how the workspace
-  // works and whose list simply did not arrive.
+  // A failed read must not show "No workspace modes available.", which
+  // describes the installation.
   if (profilesFailed) {
     return (
       <Card className="p-6">
@@ -163,8 +148,7 @@ export function WorkspaceModeSettings() {
   return (
     <div className="space-y-4">
       <Card className="p-6">
-        {/* Two cards share the page now, so this one names itself. The page's
-            subtitle is the shell header's, 40px above. */}
+        {/* Two cards share the page, so this one names itself. */}
         <h2 className="text-sm md:text-base font-semibold text-on">
           {t("common:settings.myModules.setTitle")}
         </h2>
@@ -176,8 +160,8 @@ export function WorkspaceModeSettings() {
           {profiles.map((profile) => {
             const isActive = profile.id === activeId;
             const isSelected = profile.id === selectedId;
-            // The radio group always has a checked value: the explicit pick,
-            // or the active profile when nothing was picked yet.
+            // The radio group always has a checked value: the explicit pick, or
+            // the active profile when nothing was picked yet.
             const isChecked = profile.id === (selectedId ?? activeId);
             const labels = profileLabels(profile);
             return (
@@ -194,11 +178,9 @@ export function WorkspaceModeSettings() {
                 <label
                   className={cn(
                     "flex items-start gap-3 p-3 cursor-pointer",
-                    // From md up the active card carries the re-apply button
-                    // on its right edge, and the text keeps its width so it
-                    // wraps instead of running under the button. Below md the
-                    // button gets its own row under the text, so the text
-                    // keeps the card's full width.
+                    // From md up the re-apply button sits on the card's right
+                    // edge, so the text keeps clear of it. Below md the button
+                    // gets its own row.
                     isActive && "md:pr-40",
                   )}
                 >
@@ -228,17 +210,9 @@ export function WorkspaceModeSettings() {
                     </p>
                   </div>
                 </label>
-                {/*
-                  Re-applying the current profile has no radio to click — it
-                  is already checked, and a second click on a checked radio
-                  fires nothing. The button sits outside the label (a click
-                  inside a label belongs to the radio), and says what it does
-                  before the dialog repeats it: the setup runs again, so
-                  names the profile once seeded — storage types included —
-                  are rewritten in this session's language. That is the one
-                  move that reaches rows profiles the organization left
-                  behind.
-                */}
+                {/* A button, because a click on the already checked radio fires
+                    nothing. It sits outside the label, where a click belongs to
+                    the radio. */}
                 {isActive && (
                   <div className="pb-3 pl-10 pr-3 md:absolute md:right-3 md:top-3 md:p-0">
                     <Button

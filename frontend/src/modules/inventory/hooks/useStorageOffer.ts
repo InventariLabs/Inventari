@@ -9,15 +9,13 @@ import {
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 
 /**
- * What a product form's location field offers, answered without reading the
- * organization's locations: whether one place is all there is (the form puts
- * it in the field), and whether the place the field holds is one the picker
+ * What a product form's location field offers, without reading all locations: whether
+ * there is only one (the form fills it in) and whether the held place is one the picker
  * would offer (a remembered pick may be gone, archived or a module's).
  *
- * `scope` undefined is a form that checks nothing — an existing product keeps
- * its own place whether or not it would be offered today. `keepId` is a place
- * the form arrived holding: it stays offered whatever the scope says, for as
- * long as it exists.
+ * An undefined `scope` checks nothing: an existing product keeps its place. `keepId`,
+ * the place the form arrived holding, stays offered whatever the scope, as long as it
+ * exists.
  */
 export function useStorageOffer(
   scope: LocationScope | undefined,
@@ -40,9 +38,8 @@ export function useStorageOffer(
     enabled: !!scope && !!chosenId && !kept,
   });
 
-  // A place the form arrived holding is offered whatever the scope says, but
-  // it still has to exist: one removed while the context was held would show
-  // an empty-looking field the form could not save into.
+  // The held place must still exist: a removed one would show an empty-looking field
+  // the form could not save into.
   const exists = useQuery({
     queryKey: [...queryKeys.storages.all, "exists", chosenId],
     queryFn: () => storagesApi.getPage({ ids: [chosenId], limit: 1 }),

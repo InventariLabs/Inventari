@@ -7,12 +7,7 @@ import { HelpField } from "./HelpField";
 export interface ChoiceOption {
   id: string;
   label: string;
-  /**
-   * One line saying what choosing this option means. For a choice between
-   * two consequences a label alone cannot carry ("Different products" —
-   * and then what?), the explanation belongs inside the option rather than
-   * in a hint that reads over both.
-   */
+  /** What choosing this option means, shown inside it. */
   description?: string;
   /** Classes for the chosen state, when this option tints differently. */
   selectedClassName?: string;
@@ -29,25 +24,19 @@ export interface ChoiceGroupProps {
   value: string;
   onChange: (id: string) => void;
   /**
-   * Draws the star and announces the group as required. A `radiogroup` is one
-   * of the roles `aria-required` is defined on, which is half the reason this
-   * is a radio group and not a row of toggle buttons.
+   * Draws the star and announces the group as required; `aria-required` is
+   * defined on `radiogroup`, not `group`.
    */
   required?: boolean;
   /**
-   * What is missing, once the form has been asked to save without an answer.
-   *
-   * A required group with no default is a dead end otherwise: the save button
-   * greys out and nothing on the screen says which of six fields is the reason
-   * — measured on the service-entry dialog, where Save stayed disabled with no
-   * toast, no text and no `aria-invalid` anywhere.
+   * What is missing, after a save attempt without an answer; else save greys out
+   * with nothing saying why.
    */
   error?: string;
   /**
-   * `wrap` flows chips along the line; `grid` gives every option a column
-   * (stacked on a phone when the options carry descriptions);
-   * `grid2` is for a pair of options whose explanations need the width;
-   * `pair` keeps two short answers side by side on a phone too.
+   * `wrap`: chips on a line; `grid`: a column per option (stacked on a phone with
+   * descriptions); `grid2`: two long explanations; `pair`: two short answers side
+   * by side on a phone too.
    */
   layout?: "wrap" | "grid" | "grid2" | "pair";
   className?: string;
@@ -58,24 +47,9 @@ const SELECTED_DEFAULT =
 const UNSELECTED = "border-border text-on-secondary hover:border-primary-400";
 
 /**
- * A row of chips where exactly one is chosen.
- *
- * Three dialogs hand-rolled this: a `<label>` above a `<div>` of buttons. A
- * label can only name a form control, so it named nothing — a reader heard the
- * options with no idea what question they answered, and the chosen one was
- * distinguishable by colour alone. The group carries its own name here, and
- * every option says whether it is the chosen one.
- *
- * It is a `radiogroup`, not a `group` of toggle buttons. The difference is not
- * cosmetic: `role="group"` gives `aria-required` no defined meaning, so the
- * requiredness reached nobody who could not see a greyed-out button, and five
- * independent toggles were announced instead of "Type, required, 1 of 5".
- * With the role come the manners that go with it — arrow keys move the choice,
- * and the group holds a single tab stop rather than one per chip.
- *
- * One rule for every consumer, whichever way it goes: a required group is
- * never a dead end. It either arrives with a default — the way the return
- * dialog's condition does — or it says what is missing through `error`.
+ * Chips with exactly one chosen: a `radiogroup` (not toggle buttons), so
+ * requiredness is announced, arrows move the choice and there is one tab stop. A
+ * required group either has a default or says what is missing through `error`.
  */
 export function ChoiceGroup({
   label,

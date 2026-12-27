@@ -19,23 +19,15 @@ import type { FieldFormValues } from "./FieldBuilderFieldForm";
 import { listedFields, needsOptions, type FieldType } from "./fieldTypes";
 
 /**
- * Settles the field the reader typed but did not confirm, for the form that
- * holds the builder to call when it saves.
- *
- * Returns the fields the form should save — the builder's own, with the
- * pending field added (or its edit applied) when it is valid — or `null`
- * when the field is unfinished and the save has to stop: the builder has
- * already said what is missing and left its form open.
+ * Commits the unconfirmed field when the host form saves. Returns the fields to
+ * save, with the pending one added or edited, or `null` when it is unfinished
+ * (the builder shows why) and the save must stop.
  */
 export type FieldBuilderCommit = () => FieldDefinition[] | null;
 
 /**
- * What a form holding a `FieldBuilder` needs to save it honestly.
- *
- * Pass `ref` to the builder as `commitRef`, and call `commit()` where the form
- * saves: it returns the fields to send (the form's own `fields` when the
- * builder holds nothing unconfirmed), or `null` when the reader left a field
- * half-typed and the save has to wait.
+ * For a form holding a `FieldBuilder`: pass `ref` as `commitRef` and call
+ * `commit()` on save; `null` means wait.
  */
 export function useFieldBuilderCommit(fields: FieldDefinition[]) {
   const ref = useRef<FieldBuilderCommit | null>(null);
@@ -95,9 +87,10 @@ export default function FieldBuilder({
   const missingOptions = (data: FieldFormValues) =>
     needsOptions(data.type) && (data.options ?? []).length === 0;
 
-  /** The list with the edit applied, or the reason it cannot be. An edit
-   *  that turns a field into a dropdown without options is refused like an
-   *  add: saved, the server refused it and the reader lost the whole form. */
+  /**
+   * The edited list, or why it cannot be: a dropdown without options is refused
+   * here, as the server would reject the whole form.
+   */
   const withEdit = (
     key: string,
     data: FieldFormValues,
@@ -168,8 +161,8 @@ export default function FieldBuilder({
     setIsAddFormOpen(false);
   };
 
-  // A field typed into the form and never confirmed was dropped when the
-  // host saved, and the host reported success. The host asks here first.
+  // The host asks here before saving, so a field typed into the form and
+  // never confirmed is not dropped.
   useEffect(() => {
     if (!commitRef) return;
     commitRef.current = () => {

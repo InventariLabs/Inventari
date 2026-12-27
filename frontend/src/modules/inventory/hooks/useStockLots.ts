@@ -18,11 +18,8 @@ export function useStockLots(filters: StockLotFilters = {}) {
 }
 
 /**
- * Hold a batch back, or let it go again.
- *
- * Invalidates the shelves as well as the batches: a recalled batch is
- * flagged on every quant that carries it, and a stale list would go on
- * offering stock the picker may no longer touch.
+ * Hold a batch back or release it. Also invalidates the shelves: a recalled batch is
+ * flagged on its quants, and a stale list would offer stock no longer to be touched.
  */
 export function useSetLotStatus() {
   return useAppMutation(

@@ -32,7 +32,6 @@ export interface ModuleWrites {
   stockTakes: boolean;
 }
 
-/** What this account may write in the modules a task can open. */
 export function useModuleWrites(): ModuleWrites {
   return {
     purchaseOrders: useCanWrite("purchase_orders"),
@@ -41,12 +40,13 @@ export function useModuleWrites(): ModuleWrites {
   };
 }
 
-/** The grants a task's own button can need, keyed as the picker answers.
- *
- * A document's action and a putaway write to documents; a count, a production
- * run and a replenishment open another module's screen and need that module's
- * write. Reviewing an approval is open to whoever the queue named, which the
- * picker cannot enumerate, so its holders are the approve grant's. */
+/**
+ * The grants a task's own button can need, keyed as the picker answers. A
+ * document's action and a putaway write to documents; a count, a production run
+ * and a replenishment open another module's screen and need its write.
+ * Reviewing an approval is open to whoever the queue named, which the picker
+ * cannot enumerate, so its holders are the approve grant's.
+ */
 function itemActionGrants(item: WorkItem): string[] {
   if (item.source_kind === "replenishment") {
     return ["warehouse:write", "purchase_orders:write"];
@@ -84,22 +84,21 @@ export function assignableMembers(
   );
 }
 
-/** Whether the account may press the task's button. A document's action
- * and a putaway write to documents; every other task opens a screen whose
- * work is a write in its own module, so the button is offered to an account
- * that holds that grant — a reader is not sent to a screen that shows it
- * nothing it may do. Reviewing an approval is open to whoever the queue
- * named. */
+/**
+ * Whether the account may press the task's button. A document's action and a
+ * putaway write to documents; every other task needs the write of the module
+ * whose screen it opens. Reviewing an approval is open to whoever the queue
+ * named.
+ */
 export function canAct(
   item: WorkItem,
   canWrite: boolean,
   writes: ModuleWrites,
 ): boolean {
   if (!item.next_action && !item.action_href) return false;
-  // Putting away posts a move, which is a write to documents.
   if (item.source_kind === "putaway") return canWrite;
-  // Filling a pick face from reserve is a transfer too, and the proposal
-  // and the move are the orders module's routes.
+  // Filling a pick face from reserve is a transfer too, and the proposal and
+  // the move are the orders module's routes.
   if (item.source_kind === "replenishment") {
     return canWrite && writes.purchaseOrders;
   }
@@ -140,8 +139,10 @@ function DueText({ item, short }: { item: WorkItem; short?: boolean }) {
   );
 }
 
-/** How a badge with no colour of its own is drawn: framed in a phone's line of
- * facts, filled beside a desktop row's sentence. */
+/**
+ * A badge with no colour of its own is framed in a phone's line of facts and
+ * filled beside a desktop row's sentence.
+ */
 type NeutralBadge = "outline" | "secondary";
 
 /** Whether the stock a backorder waits for is on the shelves, as the server read it. */
@@ -165,7 +166,6 @@ function StockCoverBadge({
   }
 }
 
-/** Whether the desktop's person picker belongs on this row. */
 function canChooseAssignee(
   item: WorkItem,
   canWrite: boolean,
@@ -203,9 +203,11 @@ function TaskSentence({
   );
 }
 
-/** Whether the account may throw this task's draft away from the list. A
- * draft that already carries the register's number is not discarded: it is
- * cancelled on its own page so the number stays on record. */
+/**
+ * Whether the account may throw this task's draft away from the list. A draft
+ * that already carries the register's number is cancelled on its own page
+ * instead, so the number stays on record.
+ */
 function mayDiscard(item: WorkItem, canWrite: boolean): boolean {
   return (
     canWrite &&
@@ -235,7 +237,6 @@ function StageBadge({
   );
 }
 
-/** The step's words on the row's button. */
 function rowVerb(t: TranslateFn, item: WorkItem, compact: boolean) {
   // A phone's row has room for the step alone: "Receive", not what it is of.
   return compact &&
@@ -254,8 +255,7 @@ interface RowMarkProps {
   onToggleDone: (item: WorkItem, done: boolean) => void;
 }
 
-/** The boxes that stand before a phone's task: done, for one's own, and the pick
- * tick. */
+/** The boxes before a phone's task: done, for one's own, and the pick tick. */
 function PhoneCheckboxes({
   item,
   sentence,
@@ -292,9 +292,11 @@ function PhoneCheckboxes({
   );
 }
 
-/** A desktop row's first column: a round mark for one's own task done, a square
+/**
+ * A desktop row's first column: a round mark for one's own task done, a square
  * box for a dispatch to pick with others. It keeps its width while empty, so
- * the sentences start at one edge under every filter. */
+ * the sentences start at one edge.
+ */
 function RowMark({
   item,
   sentence,
@@ -331,13 +333,17 @@ function RowMark({
   );
 }
 
-/** The person column's cell. The picker reaches into the gap before the column
- * by its own padding, so its icon stands on the column's edge. */
+/**
+ * The person column's cell. The picker reaches into the gap before the column
+ * by its own padding, so its icon stands on the column's edge.
+ */
 const PERSON_CELL = "col-start-3 pl-6";
 const PERSON_PICKER = "-ml-2 max-w-80";
 
-/** Holds the person column at the width of the longest name any row offers, so
- * that it does not move when somebody is chosen. Not seen, focused or read. */
+/**
+ * Holds the person column at the width of the longest name any row offers, so
+ * that it does not move when somebody is chosen. Not seen, focused or read.
+ */
 export function PersonColumnWidth({ names }: { names: string[] }) {
   const { t } = useTranslation("warehouse");
   return (
@@ -421,9 +427,8 @@ function RowPerson({
 
 /**
  * One task: the sentence, when it is due, who it is for, and the one button
- * that moves it on. Everything on it is read from the server's task; the row
- * keeps no state of its own. On a desktop its cells stand in the columns of the
- * list's grid, each in a named one because most of them can be missing.
+ * that moves it on. On a desktop its cells stand in the columns of the list's
+ * grid, each in a named one because most of them can be missing.
  */
 export function WorkItemRow({
   item,

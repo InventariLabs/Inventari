@@ -9,16 +9,15 @@ import type { WarehouseDocument } from "@/modules/warehouse/types";
 
 interface PreparedReceiptPanelProps {
   doc: WarehouseDocument;
-  /** Whether the receipt still waits for a person; nothing shows otherwise. */
+  /** The receipt still waits for a person; nothing shows otherwise. */
   waits: boolean;
-  /** Whether a person's approval only passes the draft on to an approver. */
+  /** A person's approval only passes the draft on to an approver. */
   sendsForApproval: boolean;
   onApprove: () => void;
   onCorrect: () => void;
   onReject: () => void;
 }
 
-/** See `PreparedReceiptDecision`; the page renders this over any document. */
 export function PreparedReceiptPanel({
   waits,
   ...decision
@@ -27,10 +26,10 @@ export function PreparedReceiptPanel({
 }
 
 /**
- * The decision a receipt waits for that somebody else read off the paper:
- * who prepared it, which lines still need a product, and one answer for the
- * whole document. A receipt already with an approver is decided in the
- * approval card below; here it can only be taken back to be corrected.
+ * The decision on a receipt somebody else read off the paper: who prepared it,
+ * which lines still need a product, and one answer for the whole document. A
+ * receipt already with an approver is decided in the approval card below; here
+ * it can only be taken back for correction.
  */
 function PreparedReceiptDecision({
   doc,

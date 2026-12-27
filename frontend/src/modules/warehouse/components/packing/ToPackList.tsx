@@ -7,13 +7,12 @@ import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 interface Props {
   /** The lines with something picked and not packed yet. */
   lines: PackingLineOut[];
-  /** Whether any package stands — "everything is packed" needs one. */
+  /** A package stands: "everything is packed" needs one. */
   packed: boolean;
   /** Tapping a line packs it; absent for a reader who may not write. */
   onTap?: (line: PackingLineOut) => void;
 }
 
-/** What is still to pack, each line a tap away from its quantity sheet. */
 export function ToPackList({ lines, packed, onTap }: Props) {
   const { t } = useTranslation("warehouse");
 

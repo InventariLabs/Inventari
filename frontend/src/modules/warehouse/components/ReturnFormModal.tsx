@@ -27,12 +27,18 @@ import { formatQuantityValue } from "@/utils/formatters";
 interface ReturnLineDraft {
   original_line_number: number;
   line_name: string;
-  /** What a return can still take: the line's done quantity less earlier returns. */
+  /**
+   * What a return can still take: the done quantity less earlier returns and
+   * corrections.
+   */
   max_quantity: number;
-  /** The shelf holds less than the document says is left, and sets the maximum. */
+  /**
+   * The shelf holds less than the document says is left, so the shelf sets the
+   * maximum.
+   */
   capped_by_shelf: boolean;
   return_quantity: number;
-  /** The line's unit — what the quantity is counted in, and its step. */
+  /** The unit the quantity is counted in; it also sets the step. */
   uom_id: string | null;
   reason: string;
 }
@@ -42,7 +48,7 @@ interface ReturnFormModalProps {
   onClose: () => void;
 }
 
-/** Which document type a return of this document creates (backend's map). */
+/** Which document type a return creates (the backend's map). */
 const RETURN_TYPE_OF: Record<string, string> = {
   IN: "OUT",
   OUT: "IN",
@@ -51,8 +57,8 @@ const RETURN_TYPE_OF: Record<string, string> = {
 
 export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
   const { t } = useTranslation(["warehouse", "common"]);
-  // The warning names the return type for this document's type, so a return of
-  // an internal transfer never promises a receipt it does not create.
+  // So a return of an internal transfer never promises a receipt it does not
+  // create.
   const returnType = RETURN_TYPE_OF[document.type] ?? document.type;
   const navigate = useNavigate();
   const createReturn = useCreateReturn();
@@ -64,8 +70,8 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
     document.lines.map((line) => ({
       original_line_number: line.line_number ?? 1,
       line_name: line.name ?? line.barcode ?? `Line ${line.line_number ?? 1}`,
-      // The server names what is left once returns and corrections are taken
-      // off; a document read without it falls back to what the line did.
+      // The server names what is left after returns and corrections; a document
+      // read without it falls back to what the line did.
       max_quantity: Number(
         line.returnable_quantity ?? line.done_quantity ?? line.quantity ?? 0,
       ),
@@ -76,8 +82,8 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
     })),
   );
 
-  // The quantities and the reason the reader has entered are work, so every
-  // exit asks before dropping them.
+  // The entered quantities and reason are work, so every exit asks before
+  // dropping them.
   const isDirty =
     reasonCode !== "" ||
     generalNotes.trim() !== "" ||
@@ -89,10 +95,9 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
   );
 
   const updateQuantity = (index: number, value: number) => {
-    // The number stays as typed: a quantity above the line's maximum is
-    // flagged on the line and holds the button back, never saved as another
-    // number. An empty field is Number("") = NaN — the same hole the
-    // correction form had — and counts as nothing.
+    // The number stays as typed: one above the line's maximum is flagged on the
+    // line and holds the button back, never saved as another number. An empty
+    // field (NaN) counts as zero.
     const quantity = Math.max(0, Number.isFinite(value) ? value : 0);
     setLines((prev) =>
       prev.map((line, i) =>
@@ -107,19 +112,19 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
     );
   };
 
-  // A line with nothing left has nothing to give back.
   const returnableLines = lines
     .map((line, index) => ({ line, index }))
     .filter(({ line }) => line.max_quantity > 0);
   const activeLines = lines.filter((l) => l.return_quantity > 0);
   const hasSelection = activeLines.length > 0;
-  // A quantity the unit cannot hold is refused by the service; the button
-  // stops offering to send it.
+  // The service refuses a quantity the unit cannot hold, so the button is held
+  // back too.
   const stepCheck = useQuantityStepCheck();
   const isOffStep = (line: ReturnLineDraft) =>
     stepCheck(line.return_quantity, { uomId: line.uom_id }) !== "";
-  // All that is left of a posted figure, such as an opened package's 0.8 of a
-  // piece, goes back as it is: the service holds only a part of it to the step.
+  // The whole remainder of a posted figure, such as an opened package's 0.8 of
+  // a piece, goes back as it is: the service holds only a part of it to the
+  // step.
   const isPostedRemainder = (line: ReturnLineDraft) =>
     !line.capped_by_shelf &&
     line.return_quantity === line.max_quantity &&
@@ -134,8 +139,8 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
 
   const handleSubmit = () => {
     if (!hasSelection || overMaxLine) return;
-    // Saying what is missing beats a button that will not press: the count on
-    // it is a count of lines, so a disabled one reads as "pick more lines".
+    // Say what is missing: the button counts lines, so a disabled one would
+    // read as "pick more lines".
     setTriedToSubmit(true);
     if (!reasonIsComplete(reasonCode, generalNotes) || reasonCode === "")
       return;
@@ -162,8 +167,8 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
           navigate(`/warehouse/documents/${returnDoc.id}`);
         },
         onError: (err: unknown) => {
-          // A generic toast hid rules the server states plainly ("return
-          // exceeds the executed quantity").
+          // The server's own sentence names the rule ("return exceeds the
+          // executed quantity").
           toast.error(extractApiError(err, t("errors.returnFailed")));
         },
       },
@@ -177,7 +182,6 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
       maxWidth="3xl"
       aria-label={t("returns.createTitle")}
     >
-      {/* Header */}
       <div className="flex items-center justify-between p-4 sm:p-5 border-b border-border flex-shrink-0">
         <div>
           <h2 className="font-semibold text-on">{t("returns.createTitle")}</h2>
@@ -197,7 +201,6 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
         </Button>
       </div>
 
-      {/* Warning banner */}
       <div className="mx-4 mt-4 sm:mx-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-800/50 dark:bg-amber-950/20 px-3 py-2.5">
         <AlertTriangle
           size={15}
@@ -210,7 +213,6 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
         </p>
       </div>
 
-      {/* Lines */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
         {returnableLines.length === 0 && (
           <p className="text-sm text-on-secondary">
@@ -239,12 +241,13 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
               </span>
               <LineQuantityStepper
                 value={line.return_quantity}
-                // A field holding no number returns nothing of the line —
-                // the window's own meaning for "cleared", not the field's.
+                // In this window a field holding no number returns nothing of
+                // the line.
                 onChange={(next) => updateQuantity(index, next ?? 0)}
                 min={0}
                 max={line.max_quantity}
-                // Without a unit the field has no step to refuse it by.
+                // Without a unit the field has no step to refuse the remainder
+                // by.
                 uomId={isPostedRemainder(line) ? null : line.uom_id}
                 label={t("returns.lineQuantity")}
                 error={
@@ -275,7 +278,6 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
         ))}
       </div>
 
-      {/* General notes + footer */}
       <div className="flex-shrink-0 border-t border-border p-4 sm:p-5 space-y-3">
         <ReasonCodeField
           testId="return-reason"

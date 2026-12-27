@@ -98,6 +98,7 @@ describe("rankItemsByRelevance", () => {
         id: "tpl-water",
         name: "Woda mineralna 0,5l",
         barcode: "5901234000017",
+        extra_barcodes: [],
         created_at: "2026-09-01T00:00:00Z",
         updated_at: "2026-09-01T00:00:00Z",
       },
@@ -131,6 +132,7 @@ describe("itemToResult — what the row admits", () => {
         id: "tpl-water",
         name: "Woda mineralna 0,5l",
         barcode: "5901234000017",
+        extra_barcodes: [],
         created_at: "2026-09-01T00:00:00Z",
         updated_at: "2026-09-01T00:00:00Z",
       },
@@ -139,6 +141,23 @@ describe("itemToResult — what the row admits", () => {
       const result = itemToResult(scanned, t, "5901234000017");
       expect(result.subtitle).toBe("trafienie po kodzie: 5901234000017");
     });
+  });
+
+  it("names a further barcode of the product when the reader typed that one", () => {
+    const scanned = item({
+      name: "Oat drink",
+      template: {
+        id: "tpl-oat",
+        name: "Oat drink",
+        barcode: "5901234000017",
+        extra_barcodes: ["4001234000014"],
+        created_at: "2026-09-01T00:00:00Z",
+        updated_at: "2026-09-01T00:00:00Z",
+      },
+    });
+    expect(itemToResult(scanned, t, "400123").subtitle).toBe(
+      "matched on code: 4001234000014",
+    );
   });
 
   it("says the record hit on its serial number", async () => {

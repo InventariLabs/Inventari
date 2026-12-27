@@ -5,13 +5,9 @@ import { useFormGuardStore } from "@/store/formGuardStore";
 import { useConfirm } from "@/hooks/useConfirm";
 
 /**
- * The shared gate between a form holding unsaved work and the navigation
- * that would throw it away.
- *
- * A form registers itself in {@link formGuardStore} while dirty; every
- * persistent exit — the module tabs, the mobile bar, the page header's back
- * arrow — routes its navigation through here and asks first. The browser's
- * own back button reaches it through `BackButtonGuard`.
+ * The gate between a dirty form (registered in {@link formGuardStore}) and
+ * navigation: module tabs, mobile bar and header back arrow ask through it;
+ * browser back reaches it through `BackButtonGuard`.
  */
 export function useNavLeaveGuard() {
   const { t } = useTranslation("common");
@@ -23,9 +19,7 @@ export function useNavLeaveGuard() {
   /** The exit last asked for while a form's saves are being waited for. */
   const waitingRef = useRef<(() => void) | null>(null);
 
-  /** Runs `go` (a navigation) unless a dirty form is registered and the
-   * reader declines to leave. A form with a save on its way is asked about
-   * only after it has answered. */
+  /** Runs `go` unless a dirty form's reader declines; a save in flight is waited for first. */
   const guardNavigate = useCallback(
     (go: () => void) => {
       if (!dirtyForm) {
@@ -67,9 +61,8 @@ export function useNavLeaveGuard() {
   );
 
   /**
-   * Capture handler for a container of router `<Link>`s: a click on a link
-   * to a different page is stopped before the router sees it and turned
-   * into a guarded navigation.
+   * Capture handler for a container of router `<Link>`s: stops a click to another
+   * page and turns it into a guarded navigation.
    */
   const guardClick = useCallback(
     (e: React.MouseEvent) => {

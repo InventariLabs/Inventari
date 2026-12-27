@@ -2,11 +2,9 @@ import type { components } from "@/types/api-generated";
 import { api, getEveryPage } from "@/lib/api/client";
 
 /**
- * The organization's tax rates, and the products and categories naming one.
- *
- * Backend: app/modules/warehouse/tax_rate_router.py. A new document or order
- * line that states no rate takes its product's, then its category's, then
- * the profile's or the country's default.
+ * The organization's tax rates, and the products and categories naming one. A
+ * new document or order line stating no rate takes its product's, then its
+ * category's, then the profile's or the country's default.
  */
 export type TaxRate = components["schemas"]["TaxRateOut"];
 export type TaxRateCreate = components["schemas"]["TaxRateCreate"];

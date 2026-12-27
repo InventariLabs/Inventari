@@ -1184,6 +1184,7 @@ class ErrorMessages(TypedDict):
     stock_insufficient_for_template: str
     stock_lot_not_consumable: str
     barcode_in_use: str
+    barcode_is_a_carton_code: str
     serial_number_exists: str
     item_currency_mismatch: str
     organization_currency_missing: str

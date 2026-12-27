@@ -33,14 +33,12 @@ export default function AddItemPage() {
   const backToList = useBackToScreen("/inventory/items");
 
   const [showNewCategoryForm, setShowNewCategoryForm] = useState(false);
-  // The name typed into the location picker's search, when the reader asked
-  // for a new location from there; `null` is the sheet closed.
+  // The search text of a "new location" request; `null` means the sheet is closed.
   const [newStorageName, setNewStorageName] = useState<string | null>(null);
 
-  // What this screen was asked for, and nothing more. What the scanner or the
-  // previous product left behind is the form's business (`useQuickAdd`), which
-  // is the only place that can still tell the two apart, say so on screen and
-  // check that the place still exists: a place asked for is not checked.
+  // Only what the screen was asked for. Memory from the scanner or last product is
+  // `useQuickAdd`'s, which marks it on screen and checks the place exists; an asked-for
+  // place is not checked.
   const initialStorageId = searchParams.get("location_id") || undefined;
 
   const contextTag = searchParams.get("context_tag") || undefined;
@@ -86,12 +84,12 @@ export default function AddItemPage() {
     initialStorageId,
     initialData,
     contextTag,
-    // The form is finished: Back from the list must not open it again, blank.
+    // Back from the list must not reopen the finished form, blank.
     onSuccess: backToList,
   });
 
   const missingId = useId();
-  // The camera tab shows none of the fields, so it names none.
+  // The camera tab shows no fields, so it names none as missing.
   const missing =
     activeTab === "vision" ? [] : missingProductFields(formData, t);
 
@@ -99,19 +97,17 @@ export default function AddItemPage() {
     setHeader({ title: t("labels:quickAdd.title"), backTo: "/items" });
   }, [setHeader, t]);
 
-  // The nav-leave guard for this form is armed inside `useQuickAdd` — the
-  // hook both this page and QuickAddModal share. Registering here too would
-  // make the last-mounted writer win the guard's single slot.
+  // The nav-leave guard is armed in `useQuickAdd`; registering here too would fight for
+  // the guard's single slot.
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     await submit(e);
   };
 
-  // The storage field's own way out when the picker has nothing to offer —
-  // an empty list must not cost the whole form. Built here rather than in the
-  // form body: StorageRequired belongs to the spaces module, and this page
-  // is the composition root the boundary baseline already knows.
+  // The storage field's way out for an empty picker. Built here: StorageRequired
+  // belongs to the spaces module, and this page is a composition root the boundary
+  // baseline knows.
   const storageGate =
     noStorages === true ? (
       <StorageRequired
@@ -121,9 +117,8 @@ export default function AddItemPage() {
       />
     ) : undefined;
 
-  // The list that leads here asks first, so an account without the right
-  // never sees the button. Typing the address, or following an old link,
-  // is refused here, before the form opens, so no work ends in a 403.
+  // The list hides the button without the right; a typed or old address is refused
+  // before the form, so no work ends in a 403.
   if (!canWrite) {
     return (
       <div className="p-6 sm:max-w-6xl sm:mx-auto">
@@ -138,31 +133,23 @@ export default function AddItemPage() {
     );
   }
 
-  // Every product stands in a location, so without the list of them the form
-  // could not be saved.
+  // Without the list of locations the form cannot be saved.
   if (!canAddProduct) return <AccessRefused permission="locations:read" />;
 
-  // The page flows and scrolls with the shell, and the footer sticks to the
-  // bottom of the viewport. A fixed height written as "viewport minus some
-  // rem" had to guess how tall the chrome above it is, and guessed short: at
-  // 1440x1000 the form ended 170px below the fold, with the submit button out
-  // of reach until the page was scrolled.
+  // Flows with the shell, footer sticky: a height of "viewport minus N rem" guessed the
+  // chrome wrong and put submit below the fold.
   return (
     <div className="flex flex-col bg-surface-card sm:max-w-6xl sm:mx-auto sm:my-4 sm:rounded-2xl sm:shadow-md animate-in fade-in slide-in-from-bottom duration-300">
-      {/* The list never arrived. Without this branch the form rendered whole,
-          with a required "Storage location" that had nothing to pick and no
-          word about why — the reader filled the rest in and found out at save
-          time. An empty-but-loaded list is a different case: the form stays,
-          and the field itself carries the way out (the field variant of
-          StorageRequired, under the picker). */}
+      {/* The list failed: show the error rather than a required location with
+          nothing to pick. A loaded empty list keeps the form, with the way out under
+          the picker. */}
       {isStoragesError ? (
         <div className="flex-1 flex flex-col items-center justify-center p-8">
           <QueryError error={storagesError} onRetry={refetchStorages} />
         </div>
       ) : (
         <>
-          {/* Mode Tabs — only where reading a photo is a thing this
-              installation can do; `vision` is a module and can be off. */}
+          {/* Tabs only where the `vision` module can read a photo. */}
           {visionEnabled && (
             <div className="px-6 pt-5 flex-shrink-0">
               <Tabs
@@ -172,8 +159,7 @@ export default function AddItemPage() {
                 panels={false}
               >
                 <TabsList className="w-full">
-                  {/* The long label takes a second line on a narrow phone:
-                      a choice of two is read whole, not scrolled to. */}
+                  {/* The long label wraps on a narrow phone rather than scrolling. */}
                   <TabsTrigger
                     value="vision"
                     icon={<Camera size={16} />}
@@ -219,9 +205,8 @@ export default function AddItemPage() {
             )}
           </div>
 
-          {/* Footer — on a phone it sticks above the bottom navigation, which
-              is fixed and would otherwise cover it, and keeps its padding
-              short there: two bars stand on top of each other. */}
+          {/* On a phone the footer sticks above the fixed bottom navigation, with
+              short padding. */}
           <SheetFooter className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-0 z-[var(--z-sticky)] pt-1.5 pb-1.5 md:pt-3 md:pb-3 sm:rounded-b-2xl">
             <MissingFieldsNote
               id={missingId}
@@ -229,10 +214,8 @@ export default function AddItemPage() {
               className="mb-2"
             />
             <SheetActions>
-              {/* Cancel ends this task, so it names the list it belongs to
-                  rather than popping the history stack: entered by address
-                  or from another module, `navigate(-1)` leaves the reader
-                  wherever they came from. */}
+              {/* Cancel goes to the list, not `navigate(-1)`, which after an address
+                  or another module would leave elsewhere. */}
               <Button
                 variant="outline"
                 onClick={() => navigate("/inventory/items", { replace: true })}
@@ -242,8 +225,8 @@ export default function AddItemPage() {
               <Button
                 type="submit"
                 form="quick-add-form"
-                // Cancel gives way: a long label ("Produkt hinzufügen")
-                // otherwise broke in two on a phone.
+                // Cancel gives way, or a long label ("Produkt hinzufügen") breaks in
+                // two on a phone.
                 className="whitespace-nowrap"
                 disabled={
                   activeTab === "vision" ||
@@ -267,7 +250,6 @@ export default function AddItemPage() {
             }
           />
 
-          {/* Category Modal */}
           {showNewCategoryForm && (
             <CategoryCreateModal
               onClose={() => setShowNewCategoryForm(false)}
@@ -278,9 +260,8 @@ export default function AddItemPage() {
             />
           )}
 
-          {/* The unit the matched template does not keep waits here too: the
-              save is held until somebody answers, and on this screen nothing
-              else can ask. Without this the button was simply dead. */}
+          {/* The unit question waits here too: the save is held until answered and
+              nothing else here can ask. */}
           {pendingUnitChoice && (
             <UnitChoiceDialog
               choice={pendingUnitChoice}

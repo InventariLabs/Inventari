@@ -47,10 +47,9 @@ import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 const DOCK_FROM = "(min-width: 1280px)";
 
 /**
- * One builder for both item queries, so the footer sums can never drift from
- * the rows above them: the aggregate query is the list query minus
- * paging and sort. Lives outside the component because every `||` here would
- * count against ItemsPage's complexity budget.
+ * One builder for both item queries, so the footer sums never drift from the rows: the
+ * aggregate query is the list query minus paging and sort. Outside the component for
+ * the complexity budget.
  */
 function buildItemQueryParams(
   filters: ReturnType<typeof useItemFilters>,
@@ -67,11 +66,11 @@ function buildItemQueryParams(
     expiring_days: filters.expiringFilter ? 7 : undefined,
     only_low_stock: filters.lowStockFilter || undefined,
     needs_attention: filters.attentionFilter || undefined,
-    // The "show out of stock" chip: records with nothing left sit outside the
-    // internal-usage default, so they only join the rows when asked for.
+    // Out-of-stock records sit outside the internal-usage default and join only when
+    // asked.
     include_empty: filters.usedUpFilter || undefined,
-    // A module chip narrows to the templates it answered with; while its
-    // answer is loading this is undefined, so the list stays as it was.
+    // A module chip narrows to its templates; undefined while loading, so the list is
+    // unchanged.
     template_ids: templateIds?.join(",") || undefined,
   };
   return {
@@ -88,10 +87,9 @@ function buildItemQueryParams(
 }
 
 /**
- * The list's count (where it stopped, if it stopped — `total_capped`) and
- * the exact count for the places that name one: the list's own when it
- * counted to the end, else the footer's — undefined until the footer
- * arrives rather than the number the list stopped at.
+ * `total` is the list's count (where it stopped, with `total_capped`); `exactTotal` the
+ * list's own when it counted to the end, else the footer's, undefined until that
+ * arrives.
  */
 function itemTotals(
   page: ItemListResponse | undefined,
@@ -103,7 +101,7 @@ function itemTotals(
   return { total, exactTotal: totalCapped ? counted : total };
 }
 
-/** "positions", and how many different products they are of once that differs. */
+/** "positions", plus the product count when it differs. */
 function recordsLabel(
   t: TranslateFn,
   records: number,
@@ -119,9 +117,8 @@ function recordsLabel(
 }
 
 /**
- * The list behind the "needs attention" number the dashboard and the
- * statistics card show. A chip of its own, so a reader who followed the
- * number sees the list is narrowed and can widen it.
+ * The list behind the dashboard's "needs attention" number, as a chip the reader can
+ * see and widen.
  */
 function attentionChip(
   filters: ReturnType<typeof useItemFilters>,
@@ -158,15 +155,10 @@ function expiryChips(
 }
 
 /**
- * Puts the two date chips in their place in the chip row.
- *
- * They are offered where the workspace keeps dates — the same decision the
- * statistics screens read. That answer arrives after the row is drawn, so
- * they stand last: a chip already on screen does not move out from under a
- * tap. An address that names a date filter (a statistics card's link, Back)
- * has no answer to wait for: the two lead the row from the first paint, where
- * a phone shows the pressed one. Decided once per visit, so that a tap on a
- * chip reorders nothing.
+ * Places the two date chips, offered where the workspace keeps dates (as statistics
+ * screens do). That answer arrives late, so they stand last and no chip moves under a
+ * tap. An address already naming a date filter leads with them, where a phone shows the
+ * pressed one. Decided once per visit, so a tap reorders nothing.
  */
 function useDateChips(
   filters: ReturnType<typeof useItemFilters>,
@@ -188,12 +180,9 @@ function useDateChips(
 }
 
 /**
- * Where the rows on screen stand, read by id: the page needs the places it
- * shows (and the one the filter names), not the organization's catalogue.
- *
- * Pending while the first answer is on its way, and while the answer for the
- * previous rows is held in its place: after a search, a page or a chip the
- * new rows' places are still to come.
+ * The rows' places (and the filtered one), read by id rather than the whole catalogue.
+ * Pending until the first answer, and while the previous rows' answer is held after a
+ * search, page or chip.
  */
 function useRowPlaces(items: Item[], storageFilter: string) {
   const places = useLocationsById([
@@ -206,10 +195,9 @@ function useRowPlaces(items: Item[], storageFilter: string) {
 }
 
 /**
- * The records behind the selected rows, and the places they stand in, so a
- * bulk change can offer a field a location tracks even where the
- * inventory-value switch hides the aggregated figure. A row of a per-product
- * list stands for every pack of its product.
+ * The selected records and their places, so bulk edit can offer a location-tracked
+ * field even where the inventory-value switch hides the aggregate. A per-product row
+ * stands for all its packs.
  */
 function useSelectedRecords(items: ListRow[], selectedRowIds: string[]) {
   return useMemo(() => {
@@ -233,20 +221,16 @@ export default function ItemsPage() {
   const [searchParams] = useSearchParams();
 
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
-  // Selection mode is a property of the list, so its trigger lives in the
-  // header sheet — not on a single card. Below 1024px there is no
-  // other way to reach the bulk bar.
+  // Selection mode belongs to the list, so its trigger is in the header sheet; below
+  // 1024px it is the only way to the bulk bar.
   const [selectionMode, setSelectionMode] = useState(false);
   const [showBulkEdit, setShowBulkEdit] = useState(false);
-  // `?import=1` opens the wizard straight away, as the data card in settings
-  // links here. Only for a role the wizard would actually serve — the
-  // card hides itself behind `items:write`, so a deep link must not reopen
-  // the door the card just closed.
+  // `?import=1` (the settings data card's link) opens the wizard, but only for
+  // `items:write`, as the card does.
   const [showImportModal, setShowImportModal] = useState(
     () => canWrite && searchParams.get("import") === "1",
   );
-  // The retired stats inventory report grouped by category; the list
-  // took that over as a toggle, off by default.
+  // Grouping by category replaces the retired stats inventory report; off by default.
   const [groupByCategory, setGroupByCategory] = useState(false);
   const [consumeDialogItem, setConsumeDialogItem] = useState<Item | null>(null);
 
@@ -259,10 +243,8 @@ export default function ItemsPage() {
     filters.toggleModuleFilter,
   );
 
-  // The selection covers the rows on screen. A page, a filter, the sort or
-  // the search that changes which rows those are must not leave ids selected
-  // where the reader cannot see them, behind a count that still says they are
-  // coming on the next bulk action.
+  // Changing which rows are shown clears the selection, so bulk actions never hit ids
+  // the reader cannot see.
   useEffect(() => {
     setSelectedItemIds((prev) => (prev.length === 0 ? prev : []));
   }, [
@@ -288,11 +270,9 @@ export default function ItemsPage() {
 
   const withDateChips = useDateChips(filters, t);
 
-  // The organization decides whether the general lists carry module-owned
-  // data (Settings → General). That answer scopes what this page *offers* —
-  // the rows the query asks for. It does not scope naming: the places of the
-  // rows on screen are read by id, including one the products query kept
-  // because its category is unclaimed while its location belongs to a module.
+  // The "show module data" setting scopes which rows are offered, not naming: places
+  // are read by id, including one for a row whose category is unclaimed but whose
+  // location is a module's.
   const excludeModuleContexts = !useShowModuleData();
 
   const { all: allCategories, scoped: categories } = useScopedCategories(
@@ -311,8 +291,7 @@ export default function ItemsPage() {
     [categories, t],
   );
 
-  // A home reads its list by product: how much bacon there is, not how many
-  // packs it came in.
+  // A home reads its list by product, not by pack.
   const perProduct = useIsHomeProfile();
   const { listParams, aggregateParams } = buildItemQueryParams(
     filters,
@@ -320,31 +299,27 @@ export default function ItemsPage() {
     moduleFilters.templateIds,
     perProduct,
   );
-  // A module chip that answered with an empty set matches nothing, and the
-  // server reads an empty `template_ids` as "no filter" — so the page gives
-  // that answer itself instead of asking, and shows none of the rows or sums
-  // the previous filter left behind as placeholders.
+  // The server reads an empty `template_ids` as "no filter", so a chip matching nothing
+  // is answered here, without the previous filter's placeholder rows or sums.
   const matchesNothing = moduleFilters.templateIds?.length === 0;
   const listQuery = useItems(listParams, true, { enabled: !matchesNothing });
   const { isLoading, isError, error, refetch } = listQuery;
-  // A role may add and import products without reading them: the refusal
-  // stands for the list, and nothing that works on a list stands beside it.
+  // A role may add and import products without reading them: the refusal replaces the
+  // list and everything that works on it.
   const refused = isForbiddenError(error);
   const itemsResponse = matchesNothing ? undefined : listQuery.data;
   const isPlaceholderData = listQuery.isPlaceholderData && !matchesNothing;
   const aggregatesQuery = useItemAggregates(aggregateParams, {
     enabled: !matchesNothing,
   });
-  // The chips are narrowing as much as the filters are: with one on, an
-  // empty list is a filter's answer, and the controls stay to undo it.
+  // With a chip on, an empty list is the filter's answer, so the controls stay to undo
+  // it.
   const { isNarrowed } = filters;
 
   const items = useMemo(() => itemsResponse?.items ?? [], [itemsResponse]);
-  // A click on a row opens its card over or beside the list.
   const card = useOpenRow(items);
-  // The selection covers the rows on screen. A row that leaves the list — its
-  // own delete, or one gone before a batch answer arrived — goes from the
-  // selection too, so the bar cannot claim a row no checkbox can clear.
+  // A row that leaves the list (deleted, or gone before a batch answer) leaves the
+  // selection too, so the bar never claims a row no checkbox can clear.
   const visibleItemIds = useMemo(
     () => new Set(items.map((item) => item.id)),
     [items],
@@ -358,8 +333,6 @@ export default function ItemsPage() {
     });
   }, [visibleItemIds, selectedItemIds.length]);
   const rowPlaces = useRowPlaces(items, filters.storageFilter);
-  // Footer sums over the whole filtered set — the same params as the list
-  // above minus the paging, so the two can never disagree.
   const aggregates = matchesNothing ? undefined : aggregatesQuery.data;
   const { total, exactTotal } = itemTotals(
     itemsResponse,
@@ -378,9 +351,8 @@ export default function ItemsPage() {
     listQuery.isSuccess && !matchesNothing ? total : undefined,
     filters.searchInput !== filters.search || listQuery.isPlaceholderData,
   );
-  // Narrowing tools over an empty account are eight ways to sort nothing and
-  // three ways to filter it. They come back the moment there is a row — or the
-  // moment the reader narrows the list themselves and needs to widen it again.
+  // No narrowing tools over an empty account; they return with a row, or when the
+  // reader narrows and needs to widen again.
   const showControls = isLoading || total > 0 || isNarrowed;
   // Their room stays held either way: the tabs share the row with them.
   const usedUpChip = {
@@ -389,9 +361,8 @@ export default function ItemsPage() {
     active: filters.usedUpFilter,
     onToggle: () => filters.setUsedUpFilter(!filters.usedUpFilter),
   };
-  // The archive is a state of this list, not a place of its own — so the pair
-  // of tabs stays even when the narrowing tools go, or an account whose only
-  // products are archived would have no way back to them.
+  // The archive is a state of this list, so the tabs stay without tools: an account
+  // with only archived products still reaches them.
   const archiveTabs = useArchiveTabs("active", (tab) => {
     if (tab === "archived") navigate("/inventory/items/archived");
   });
@@ -414,9 +385,8 @@ export default function ItemsPage() {
         ...moduleFilters.chips,
       ])
     : // An empty default view is exactly the state a consumed record
-      // leaves behind: the one chip that asks whether something is
-      // hiding stays, so the way back does not depend on other rows
-      // existing.
+      // A consumed record leaves an empty default view: the used-up chip stays, so the
+      // way back does not depend on other rows.
       [usedUpChip];
 
   const handleToggleSelect = useCallback((id: string) => {
@@ -555,8 +525,8 @@ export default function ItemsPage() {
         hasFilters={isNarrowed}
         onClearFilters={filters.clearFilters}
         isPlaceholderData={isPlaceholderData}
-        // No place is printed while the places that name the rows are on their
-        // way; "Unknown" is for a place the arrived answer does not hold.
+        // No place is printed while pending; "Unknown" is for a place the answer does
+        // not hold.
         storages={rowPlaces.pending ? undefined : rowPlaces.storages}
         categories={allCategories}
         filters={{

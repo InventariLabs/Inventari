@@ -174,6 +174,32 @@ describe("useDocumentExecution — a scan the registry recognized", () => {
     expect(result.current.scannedLineId).toBe("line-1");
   });
 
+  it("counts a line that names no product by any barcode the product has", () => {
+    const { result } = renderWith(
+      lineOf({
+        item_id: null,
+        product_template_id: null,
+        barcode: "4001234000014",
+      }),
+    );
+
+    act(() => {
+      result.current.applyScanResult(
+        labelScan({
+          id: "item-1",
+          template_id: "tpl-1",
+          name: "Quark",
+          template: {
+            barcode: "5901234123457",
+            extra_barcodes: ["4001234000014"],
+          },
+        }),
+      );
+    });
+
+    expect(result.current.scannedLineId).toBe("line-1");
+  });
+
   it("says a product that is not on the document is not on it", () => {
     const { result } = renderWith(lineOf({}));
 

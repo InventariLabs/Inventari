@@ -1,9 +1,7 @@
 /**
- * How many rows a page says its list holds, and whether the list stopped
- * counting there (`total_capped`): a list that grows with the organization
- * counts at most ten thousand rows, and a screen then says "more than"
- * (`Pagination`'s `totalCapped`). Zero and false while the page has not
- * arrived.
+ * A page's total and whether counting stopped there (`total_capped`): a list growing
+ * with the organization counts at most ten thousand rows, and the screen says "more
+ * than" (`Pagination`'s `totalCapped`). Zero and false until the page arrives.
  */
 export function pageTotal(page?: { total: number; total_capped?: boolean }): {
   total: number;

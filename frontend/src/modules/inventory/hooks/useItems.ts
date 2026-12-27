@@ -5,10 +5,7 @@ import type { Item, ItemAggregates, ItemListResponse } from "@/types";
 import { queryKeys } from "@/hooks/queries/keys";
 
 export type ItemsParams = {
-  /**
-   * One row per product instead of one per record; each row then carries
-   * `packs`, the records it stands for.
-   */
+  /** One row per product, each carrying `packs`, the records it stands for. */
   per_product?: boolean;
   location_id?: string;
   category_id?: string;
@@ -20,10 +17,9 @@ export type ItemsParams = {
   only_low_stock?: boolean;
   needs_attention?: boolean;
   /**
-   * Also return records with nothing left, wherever they sit. Consuming the
-   * last unit files one under the virtual Consumed location, which the
-   * internal-usage default hides; the "show out of stock" chip asks for them
-   * without the reader naming a location.
+   * Also return empty records: consuming the last unit files one under the virtual
+   * Consumed location, hidden by the internal-usage default. For the "show out of
+   * stock" chip.
    */
   include_empty?: boolean;
   offset?: number;
@@ -31,18 +27,15 @@ export type ItemsParams = {
   sort_by?: "created_at" | "name" | "quantity" | "expiry_date";
   sort_order?: "asc" | "desc";
   /**
-   * Comma-separated product template ids. Neutral on purpose — modules supply
-   * the set (e.g. "the templates that have a formula") and the list narrows
-   * to it without Core learning what the set means.
+   * Comma-separated product template ids. Neutral on purpose: a module supplies the set
+   * and Core does not learn what it means.
    */
   template_ids?: string;
 };
 
 /**
- * Fetch items with optional filtering.
- * When params are passed, they are included in the query key so each
- * unique filter combination has its own cache entry.
- * Invalidating `queryKeys.items.all` = ['items'] will invalidate ALL items queries (prefix match).
+ * Items with optional filtering. Params are part of the query key, and invalidating
+ * `queryKeys.items.all` reaches all of them.
  */
 export function useItems(
   params?: ItemsParams,
@@ -63,10 +56,8 @@ export type ItemAggregatesParams = Omit<
 >;
 
 /**
- * Totals over the whole filtered set. The list paginates, so its
- * footer sums come from this query, keyed on the same filters minus the
- * paging — the footer and the rows read one cache family (`items`), so a
- * mutation that invalidates the list invalidates the sums with it.
+ * Totals over the whole filtered set (list filters minus paging). Same `items` cache
+ * family, so invalidating the list refreshes the sums too.
  */
 export function useItemAggregates(
   params?: ItemAggregatesParams,
@@ -81,13 +72,9 @@ export function useItemAggregates(
 }
 
 /**
- * How many rows the module filter keeps off the list — 0 until a probe says
- * more. An empty *filtered* answer can mean "nothing is here" or "it belongs
- * to a switched-off module", and the list cannot tell by looking at zero; a
- * *populated* one hides the same fact behind its own rows. One one-row query
- * without the module filter answers it — it runs beside the list for as long
- * as the reader has not narrowed the list themselves, and the counter is the
- * difference between what exists and what this list shows.
+ * How many rows the module filter hides; 0 until a probe says more. Neither an empty
+ * nor a populated list shows it, so a one-row query without the filter runs while the
+ * reader has not narrowed the list, and the count is the difference.
  */
 export function useHiddenItemCount(
   excludeModuleContexts: boolean,
@@ -103,24 +90,19 @@ export function useHiddenItemCount(
     true,
     { enabled: shouldProbe },
   );
-  // While the reader narrows the list themselves the counter steps aside:
-  // a stale probe answer must not speak over the filtering they are doing.
-  // So does a probe that failed: it has no count to give, and the list under
-  // it speaks for itself when its own request fails.
+  // No counter while the reader filters (a stale probe must not speak) or when the
+  // probe failed.
   if (!shouldProbe || isError) return 0;
-  // A count not known to its end (`total` undefined: the list stopped
-  // counting and the footer has not answered yet) or a probe that stopped at
-  // the cap has no difference to tell; the counter steps aside instead of
-  // claiming nothing is hidden.
+  // With `total` unknown or a capped probe there is no difference to tell; do not claim
+  // nothing is hidden.
   if (total === undefined || data?.total_capped) return 0;
   const unfilteredTotal = data?.total ?? 0;
   return Math.max(unfilteredTotal - total, 0);
 }
 
 /**
- * How many products an empty list leaves out because they are out of stock,
- * under the list's own search and filters. Null until the answer is in, so
- * the list does not say "nothing" first.
+ * How many products an empty list omits as out of stock, under its search and filters.
+ * Null until answered, so the list does not say "nothing" first.
  */
 export function useOutOfStockCount(
   listParams: ItemAggregatesParams,
@@ -148,8 +130,8 @@ export function useItem(itemId: string) {
 }
 
 /**
- * The archived product an address points at, for the screen that has to say
- * which one it is. Asked only once the plain read has answered "archived".
+ * The archived product an address points at; asked only after the plain read said
+ * "archived".
  */
 export function useArchivedItem(itemId: string, enabled: boolean) {
   return useQuery<Item>({
@@ -160,14 +142,9 @@ export function useArchivedItem(itemId: string, enabled: boolean) {
 }
 
 /**
- * Search the organization's products.
- *
- * `storageId` narrows the search to one place and everything below it before
- * the page is cut, and reads every page of it: a counted parent can hold more
- * matches than one page. The organization's page is ordered by creation, so a
- * shelf that holds a matching record can fall off it entirely behind a
- * hundred matches elsewhere; a screen that means "this place first" asks about
- * the place separately instead of reordering the organization's page.
+ * Search products. `storageId` narrows to that place and below before paging, and reads
+ * every page. The organization-wide page is ordered by creation, so a shelf's match can
+ * fall off it: a "this place first" screen asks for the place separately.
  */
 export function useItemSearch(query: string, storageId?: string) {
   return useQuery<ItemListResponse>({

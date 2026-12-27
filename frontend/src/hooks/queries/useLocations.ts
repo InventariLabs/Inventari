@@ -14,12 +14,9 @@ import type {
 } from "@/modules/shared/lib/locationPickerOffer";
 
 /**
- * Where a screen reads its places from, in the words of the flow behind it.
- *
- * A screen never reads the organization's locations whole: it searches them,
- * names the ones its rows stand in, or opens one branch of the tree. What it
- * may *offer* is still decided here, in one place, so every picker answers
- * the same question the same way.
+ * Where a screen's places come from. Screens never load all locations: they
+ * search, name the ids they hold, or open a tree branch, and what may be offered
+ * is decided here.
  */
 export interface LocationScope {
   /** `stock` offers what may hold goods; `general` follows the organization's
@@ -27,9 +24,10 @@ export interface LocationScope {
   purpose?: LocationPickerPurpose;
   /** One vertical module's own places (tagged for it, or holding its records). */
   moduleScope?: string;
-  /** With `moduleScope`, also the untagged places every module shares: a
-   *  module's record may be moved onto a warehouse shelf a document can take
-   *  it from. */
+  /**
+   * With `moduleScope`, also the untagged places, so a module record can move to
+   * a warehouse shelf a document can take from.
+   */
   includeUniversal?: boolean;
   /** Places tagged for one module (`__none__`: the untagged ones). */
   contextTag?: string;
@@ -70,12 +68,8 @@ const NAMING_CHUNK = 100;
 type Id = string | null | undefined;
 
 /**
- * The places a screen's rows stand in, named by id.
- *
- * Archived and virtual places come along: a record already on screen has to
- * be able to say where it is, even when the place has since been put away or
- * is a counterpart no picker offers. One request per hundred ids, only the
- * ids the screen holds — never the catalogue to look them up in.
+ * The places a screen's rows are in, by id, archived and virtual ones included.
+ * One request per hundred ids.
  */
 export function useLocationsById(
   ids: ReadonlyArray<Id>,
@@ -120,9 +114,8 @@ export function useLocationsById(
     byId,
     isLoading: query.isLoading,
     /**
-     * The ids changed and `byId` is still the answer for the previous ones,
-     * kept on screen until the new answer comes: a place missing from it may
-     * be on its way rather than unknown.
+     * `byId` still answers the previous ids until the new answer: a missing place
+     * may be on its way, not unknown.
      */
     isPlaceholderData: query.isPlaceholderData,
     isError: query.isError,
@@ -131,14 +124,7 @@ export function useLocationsById(
   };
 }
 
-/**
- * Which of these places a stock flow may use.
- *
- * A form that remembers the places it was last given asks whether they are
- * still on offer — by id, from the same scope the pickers search — instead of
- * reading the organization's locations to look them up, or taking a place's
- * name as proof that it may still receive goods.
- */
+/** Which of these places a stock flow may still use, asked by id from the pickers' own scope. */
 export function useOfferedLocations(
   ids: ReadonlyArray<string | null | undefined>,
   options?: { enabled?: boolean; excludeHeldBack?: boolean },
@@ -188,9 +174,8 @@ export function useLocationSearch(
 }
 
 /**
- * The places a scope offers, a page at a time, for a screen that lists them
- * as rows (a picker uses `useLocationSearch`). The search is answered by the
- * server; the record counts are asked for only when the rows print them.
+ * The offered places a page at a time, for screens listing them as rows (pickers
+ * use `useLocationSearch`). Counts are asked only when printed.
  */
 export function useLocationPages(
   scope: LocationScope,
@@ -215,12 +200,8 @@ export function useLocationPages(
 }
 
 /**
- * What a scope has to offer, without reading it: how many places there are,
- * the first two, and — when there are none — why.
- *
- * A flow that needs only to know whether there is a place to put goods
- * ("add a location first"), or that defaults to the one place there is,
- * asks this instead of listing the organization.
+ * What a scope offers without listing it: count, first two, and why when none;
+ * for "add a location first" or a single default.
  */
 export function useLocationOffer(
   scope: LocationScope = {},
@@ -238,9 +219,8 @@ export function useLocationOffer(
   });
   const purpose = scope.purpose ?? "general";
   const nothingOffered = offered.data !== undefined && offered.data.total === 0;
-  // Places the policy keeps out of a general list: the same ask without the
-  // exclusion. A stock flow keeps module places out on its own purpose, so
-  // the setting would reveal nothing there — it never advises the switch.
+  // Probe without the module-data exclusion. Only `general`: stock flows exclude
+  // module places by purpose, so the setting would reveal nothing.
   const needsProbe =
     nothingOffered &&
     purpose === "general" &&

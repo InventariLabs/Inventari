@@ -16,9 +16,8 @@ export function isOpenedRecord(item: Item): boolean {
 }
 
 /**
- * The use-by of an opened package: the day after which it should not be used,
- * which counts instead of the batch's date when it is earlier. Optional; it
- * can be set, changed or cleared at any time while the package is open.
+ * The use-by of an opened package, counting instead of the batch's date when earlier.
+ * Optional, editable while the package is open.
  */
 export default function ItemUseBy({ item }: { item: Item }) {
   const { t } = useTranslation(["items", "common"]);

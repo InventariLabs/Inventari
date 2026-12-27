@@ -3,10 +3,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * The stretch at a cut end where the row's content gives way to the arrow, in
- * pixels: the arrow's own 44, where nothing of the content shows, and 12 more
- * over which it fades. Whatever brings an entry into view leaves this much
- * room beside it, or the entry would stop under the arrow.
+ * Pixels at a cut end: the 44px arrow plus a 12px fade. Scrolling into view
+ * leaves this much room.
  */
 export const SCROLL_CUE_WIDTH = 56;
 const ARROW_WIDTH = 44;
@@ -51,9 +49,8 @@ export function useScrollEdges(
 }
 
 /**
- * The mask that fades a track's content out at each end in `edges`. With
- * `arrows` the content is gone where the arrow stands and fades beside it.
- * A mask rather than a gradient overlay, so the row works on any background.
+ * A mask, not a gradient overlay, so it works on any background; with `arrows`
+ * the content is gone under the arrow.
  */
 export function edgeMask(
   { start, end }: Edges,
@@ -73,14 +70,9 @@ export function edgeMask(
 }
 
 /**
- * An arrow at each end of a track that has content behind it, which moves the
- * track on by what it shows. It stands over the track, in a `relative` parent
- * of both.
- *
- * For a pointer only, so a hidden `span` and no button: the entries themselves
- * stay in the tab order and scroll into view on focus, and a keyboard or a
- * screen reader would meet the arrows as two stops that lead nowhere new. A
- * `tablist` may hold tabs alone besides.
+ * Arrows that scroll a track by a screenful, over it in a shared `relative`
+ * parent. Pointer only (hidden spans, not buttons): entries are already tabbable
+ * and a `tablist` may hold only tabs.
  */
 export function ScrollArrows({
   trackRef,

@@ -19,8 +19,8 @@ import { apiErrorStatus } from "@/lib/errors";
 /**
  * The generic, schema-driven settings screen. Mounted at
  * `/settings/modules/:name` and, via a module manifest's `settingsSections`,
- * under the module's own static settings path — pass `moduleName` there,
- * because a static route carries no `:name` param.
+ * under the module's own path: pass `moduleName` there, because a static route
+ * has no `:name` param.
  */
 export default function ModuleSettingsPage({
   moduleName,
@@ -34,17 +34,16 @@ export default function ModuleSettingsPage({
   const { data, isLoading, error, refetch, isFetching } =
     useModuleSettings(name);
   const modules = useModules();
-  // Its settings are read by nothing, and its own screens are not registered.
-  // A list still loading, or not read, says nothing either way.
+  // Nothing reads the settings of a module switched off. A list still loading,
+  // or not read, says nothing either way.
   const switchedOff =
     !!name &&
     !modules.isLoading &&
     !modules.modulesError &&
     !modules.enabledModules.includes(name);
 
-  // The header shows the module's translated name. The identifier stands in
-  // only for a module the API answered for: until then it is whatever the
-  // address says.
+  // The module's translated name. The identifier stands in only once the API
+  // answered for the module; until then it is whatever the address says.
   const moduleDef = name ? moduleRegistry.getModule(name) : undefined;
   const moduleLabel = useModuleLabels();
   const labels = name
@@ -60,8 +59,8 @@ export default function ModuleSettingsPage({
           : t("settings.moduleSettings.open");
   const description = labels?.description === name ? "" : labels?.description;
 
-  // The shell's header is the only title on this screen, and the space goes to
-  // describing this module rather than repeating the page's name.
+  // The shell's header is the only title on this screen, so its subtitle
+  // describes the module.
   useEffect(() => {
     if (!name) return;
     setHeader({
@@ -97,7 +96,7 @@ export default function ModuleSettingsPage({
 
   if (!data) {
     // No permission, no such module and a failed request each call for a
-    // different next step, so the status decides which sentence is shown.
+    // different next step.
     const status = apiErrorStatus(error);
 
     if (status === 403) {
@@ -155,11 +154,9 @@ export default function ModuleSettingsPage({
       );
     }
 
-    // The landing state for an enabled module this installation knows but
-    // that exposes nothing to configure — a registered module whose schema
-    // is empty, and an always-on feature (items, locations, categories)
-    // whose settings live nowhere. Both must read as "no settings here",
-    // not as an error and not as a module the installation lacks.
+    // An enabled module with nothing to configure: its schema is empty, or it
+    // is an always-on feature (items, locations, categories). Neither an error
+    // nor a missing module.
     return (
       <Card className="p-6">
         <div className="flex items-start gap-3">
@@ -183,8 +180,7 @@ export default function ModuleSettingsPage({
     );
   }
 
-  // No card, no second heading, no bottom link back to where the header's
-  // own back arrow already goes.
+  // No card, second heading or back link: the header has them.
   return (
     <>
       <StaleRecordNotice

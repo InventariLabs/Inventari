@@ -8,10 +8,8 @@ interface Props {
 
 /**
  * A tracking number, opening the carrier's tracking page where one is known.
- *
- * The server builds the link from the organization's templates and the
- * built-in ones; without a link the number is shown as it is, so a carrier
- * nobody configured still has its number on screen.
+ * The server builds the link from the organization's templates and the built-in
+ * ones; without a link the number is shown as it is.
  */
 export function TrackingLink({ trackingNumber, trackingUrl }: Props) {
   const { t } = useTranslation("warehouse");
@@ -22,8 +20,8 @@ export function TrackingLink({ trackingNumber, trackingUrl }: Props) {
       href={trackingUrl}
       target="_blank"
       rel="noopener noreferrer"
-      // Inline, not inline-flex: a number longer than its column wraps
-      // inside the text, with the icon after its last character.
+      // Inline, not inline-flex: a number longer than its column wraps inside
+      // the text, with the icon after its last character.
       className="font-mono text-on-primary hover:underline underline-offset-2"
       aria-label={t("shipping.trackAria", { number: trackingNumber })}
     >

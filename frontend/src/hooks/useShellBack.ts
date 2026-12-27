@@ -11,12 +11,9 @@ import { useReturnTarget } from "@/hooks/useReturnTarget";
 const trimmed = (path: string) => path.replace(/\/+$/, "") || "/";
 
 /**
- * The screen one level up inside a module: `/inventory/items/42` ->
- * `/inventory/items`. Never climbs out of the module — its root is the top —
- * and never lands on a path no screen answers: a path segment is not always a
- * screen (`/warehouse/documents/42` has no `/warehouse/documents` above it),
- * so it climbs past the empty ones and answers `null` when the module
- * registers no screen above this one at all.
+ * One level up within the module, never above its root, skipping paths with no
+ * screen (`/warehouse/documents/42` has no `/warehouse/documents`); null when the
+ * module has none above.
  */
 function parentWithinModule(
   pathname: string,
@@ -35,13 +32,9 @@ function parentWithinModule(
 }
 
 /**
- * Whether the history holds an earlier entry of this app to go back to.
- *
- * A `replace` hands the screen a fresh location `key` without adding an entry,
- * so the key alone cannot tell a screen reached by a link from one a person
- * opened in a new tab and then had replaced. The browser router counts its
- * entries in `history.state.idx`; that is the truth where it exists. Without
- * it (a memory router) the router's initial `"default"` key is all there is.
+ * Whether there is an earlier in-app entry to pop. A `replace` changes `key`
+ * without adding an entry, so trust `history.state.idx`; a memory router has only
+ * the initial "default" key.
  */
 export function hasHistoryToPop(location: Location): boolean {
   const idx: unknown = window.history.state?.idx;
@@ -49,11 +42,9 @@ export function hasHistoryToPop(location: Location): boolean {
 }
 
 /**
- * Where `target` is, relative to this entry, when a screen sends the reader
- * to it: by popping when the entry just before is that screen — or when the
- * shell never saw the entry before (a reload) and the browser counts an
- * earlier one, which is then the screen the reader came from — so the history
- * does not grow a second copy of it; by replacing this entry otherwise.
+ * Go to `target` by popping if it is the entry before, or if that entry is
+ * unknown (a reload) but exists; else replace this entry, so history gets no
+ * second copy.
  */
 function goTo(
   navigate: NavigateFunction,
@@ -71,17 +62,14 @@ function goTo(
 }
 
 /**
- * The path of the entry right before the current one, while the shell knows
- * it. The shell header and the screens under it both ask, so it lives at
- * module level: there is one shell per tab.
+ * The previous entry's path while known. Module level: header and screens both
+ * ask, and there is one shell per tab.
  */
 let entryBefore: string | undefined;
 
 /**
- * The entry before the current one survives a reload: the tab keeps it in
- * `sessionStorage` next to the router's key of the entry it belongs to. A
- * reload (a backgrounded phone tab) then still knows whether the entry before
- * is the screen a button names, instead of reading "unknown" as "pop".
+ * Kept in `sessionStorage` with the current entry's key, so a reload (a
+ * backgrounded phone tab) does not turn "unknown" into "pop".
  */
 const BEFORE_STORE = "inventari.shell-entry-before";
 
@@ -106,19 +94,13 @@ function saveBefore(key: string, path: string | undefined): void {
 }
 
 /**
- * What the phone header's Back arrow does. A label that says Back promises
- * the previous screen, so:
- *
- * 1. a screen reached from another module's screen goes where that screen
- *    named (`useReturnTarget`) — by popping when the entry just before is that
- *    screen, so the history does not grow a second copy of it that would send
- *    the next Back round again;
- * 2. a module's root is the top, and leads home (the launcher);
- * 3. anywhere else it pops the history, like the browser button — the list
- *    with its filter and scroll position, not the launcher;
- * 4. a screen opened by a direct link has no history to pop, so it climbs to
- *    the nearest screen above it that the module registers (`routeExists`) —
- *    and home when it registers none, never to a path that renders nothing.
+ * The phone header's Back arrow:
+ * 1. a screen reached from another module goes where that screen named
+ *    (`useReturnTarget`), popping if it is the entry before;
+ * 2. a module root leads home;
+ * 3. otherwise pop, keeping the list's filter and scroll;
+ * 4. with no history (direct link), climb to the nearest registered screen above,
+ *    else home.
  */
 export function useShellBack(
   basePath: string | undefined,
@@ -130,10 +112,8 @@ export function useShellBack(
   const navigationType = useNavigationType();
   const returnTarget = useReturnTarget();
 
-  // The path of the entry right before this one, while it is known: a push
-  // leaves the screen it came from there, a replace keeps what it had, and a
-  // pop (a browser button) says nothing about it; a reload reads it back from
-  // the tab's storage.
+  // A push records the screen it left, a replace keeps the value, a pop says
+  // nothing; a reload reads it from storage.
   const current = useRef({ key: location.key, path: location.pathname });
   const before = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -171,10 +151,8 @@ export function useShellBack(
 }
 
 /**
- * A button that leads back to a named screen the reader came from — "Back to
- * start" on a posted result. It pops when that screen is the entry before,
- * and puts it in place of this one otherwise, so Back from the start never
- * returns to the form that was just finished.
+ * A button back to a named screen: pops if that screen is the previous entry,
+ * else replaces this one, so Back never returns to the finished form.
  */
 export function useBackToScreen(target: string): () => void {
   const navigate = useNavigate();

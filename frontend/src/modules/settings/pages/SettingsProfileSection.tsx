@@ -20,19 +20,17 @@ import { useAuthStore } from "@/store/authStore";
 import ProfilePasswordCard from "../components/ProfilePasswordCard";
 
 /**
- * My profile — /settings/profile, open to every member.
+ * My profile: /settings/profile, open to every member.
  *
- * The signed-in person's own name, language and password. The e-mail address
- * is shown but not editable: a new address needs confirming before it can be
- * trusted for sign-in, and the server takes no address here.
+ * The e-mail address is shown but not editable: a new one needs confirming
+ * before it can be trusted for sign-in, and the server takes none here.
  */
 export default function SettingsProfileSection() {
   const { t } = useTranslation("common");
   const { setHeader } = useModulePageHeader();
 
-  // One gate for the page, fed by both cards that can hold unsaved work —
-  // the same arrangement as the organization screen, and for the same
-  // reason: the first card going clean must not disarm the second.
+  // One leave guard for the page, fed by both cards: the first card going clean
+  // must not disarm the second.
   const [dirtyCards, setDirtyCards] = useState({
     name: false,
     password: false,
@@ -154,8 +152,8 @@ function NameCard({
 }
 
 /**
- * The interface language — the same setting as the selector in the top bar,
- * read and written through the same hook, so the two always agree.
+ * The interface language, through the same hook as the selector in the top bar,
+ * so the two always agree.
  */
 function LanguageCard() {
   const { t } = useTranslation("common");

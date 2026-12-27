@@ -20,6 +20,7 @@ import UnifiedFieldRenderer from "../UnifiedFieldRenderer";
 import ExistingProductSuggestions from "./ExistingProductSuggestions";
 import { ManageLocationsLink } from "./ManageLocationsLink";
 import { PhotoTile } from "./PhotoTile";
+import { OtherBarcodes } from "./OtherBarcodes";
 import type { ProductFormContentProps } from "./ProductFormContent";
 import { asksShelfLife } from "./ShelfLifeSection";
 
@@ -316,12 +317,10 @@ function useFoldOpen(
 }
 
 /**
- * The product form of a home: what a person at home knows about a thing stands
- * in front, everything else under "More details".
- *
- * A new product asks how much, until when, where and what it cost. An existing
- * one asks about the product; the facts of the pack it was opened on wait under
- * the fold, as the card changes them pack by pack.
+ * A home's product form: what a person knows about a thing stands in front, the rest
+ * under "More details". A new product asks how much, until when, where and what it
+ * cost; an existing one asks about the product, with the opened pack's facts under the
+ * fold, as the card changes them pack by pack.
  */
 export default function HomeProductForm({
   formData,
@@ -530,6 +529,13 @@ export default function HomeProductForm({
               : f,
           ),
         )}
+        <OtherBarcodes
+          product={product}
+          formData={formData}
+          fieldDefinitions={fieldDefinitions}
+          onChange={onChange}
+          readOnly={readOnly}
+        />
         <div className="grid grid-cols-1 items-start gap-3.5 md:gap-5 md:grid-cols-2">
           {shown("sku") && (
             <Field name="sku">
@@ -581,7 +587,7 @@ export default function HomeProductForm({
         {!isNew && (
           <section className="space-y-4 border-t border-border pt-4">
             <h3 className="text-sm font-medium text-on">
-              {t("home.thisPack")}
+              {t("home.amountAndDate")}
             </h3>
             {storage}
             <div className="grid grid-cols-1 items-start gap-3.5 md:gap-5 md:grid-cols-2">

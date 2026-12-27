@@ -110,9 +110,9 @@ describe("StockActionSheet", () => {
     [
       "a date alone",
       { expiry_date: packExpiry },
-      `Scanned pack: expiry date ${formatDate(packExpiry)}`,
+      `Scanned code: expiry date ${formatDate(packExpiry)}`,
     ],
-    ["a lot alone", { lot_name: "AB12" }, "Scanned pack: Batch AB12"],
+    ["a lot alone", { lot_name: "AB12" }, "Scanned code: Batch AB12"],
     [
       "a lot whose end the code does not show",
       { lot_unclear: true },
@@ -177,7 +177,7 @@ describe("StockActionSheet", () => {
   });
 
   it("gives one action the main weight and keeps success out of the row", () => {
-    // "Remove 1 pcs. (opened pack first)" (primary, rgb(4,120,87)) and "Add to shopping list"
+    // "Remove 1 pcs. (opened first)" (primary, rgb(4,120,87)) and "Add to shopping list"
     // (success, rgb(6,95,70)) stood one above the other: two actions of
     // entirely different consequence in two nearly identical greens, which
     // reads as a rendering artefact rather than as a distinction.
@@ -295,7 +295,7 @@ describe("StockActionSheet", () => {
       screen.getByText("0.5 kg reserved, 2 kg available"),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Remove 1 kg (opened pack first)" }),
+      screen.getByRole("button", { name: "Remove 1 kg (opened first)" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /^Remove 1 kg from Pantry$/ }),
@@ -380,7 +380,7 @@ describe("StockActionSheet", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: "Remove (opened pack first)" }),
+      screen.getByRole("button", { name: "Remove (opened first)" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Remove from Pantry" }),

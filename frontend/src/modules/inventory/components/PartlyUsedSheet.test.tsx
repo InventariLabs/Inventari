@@ -159,7 +159,7 @@ describe("PartlyUsedSheet — a card that records what a piece holds", () => {
 });
 
 describe("PartlyUsedSheet — a card that does not say what a piece holds", () => {
-  it("explains the limitation for packs with a recorded weight", () => {
+  it("explains the limitation for a product with a recorded weight", () => {
     render(
       <PartlyUsedSheet
         itemName="Eggs"
@@ -170,7 +170,7 @@ describe("PartlyUsedSheet — a card that does not say what a piece holds", () =
       />,
     );
     expect(
-      screen.getByText(/packs cannot be measured as fractions/i),
+      screen.getByText(/cannot be measured in fractions/i),
     ).toBeInTheDocument();
   });
   it("only opens or finishes, and never invents a fraction", async () => {

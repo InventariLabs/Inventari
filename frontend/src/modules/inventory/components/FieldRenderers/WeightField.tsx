@@ -29,32 +29,17 @@ interface WeightFieldProps {
 }
 
 /**
- * Weight — or volume — of one unit of the product, with its unit picked
- * explicitly.
+ * Weight or volume of one unit, with an explicit unit: a 1.5 l bottle counted in pieces
+ * has no other place for its volume. Both are stored in thousandths of the reference
+ * unit (``app.services.items.weight``).
  *
- * Volume belongs here as much as weight: a 1.5 l bottle counted in pieces has
- * no other place to record what one piece holds, and locking the picker to
- * the Weight category left drinks unrecordable. The stored total treats both
- * the same way, in thousandths of the reference unit — see
- * ``app.services.items.weight``.
+ * The total shows the unit's rounding step but never fewer than the quantity columns'
+ * three places, since the step says how finely an amount is typed, not what a record
+ * holds. The formatter trims to four places before applying a step; no catalogue unit
+ * is finer than 0.001. No unit picked, no total.
  *
- * Precision: the total is shown with the unit's rounding step, but never with
- * fewer places than the quantity columns store (three), because the step says
- * how finely an amount is typed, not what a record holds. Every unit this
- * picker offers — the Weight and Volume categories, g through gal — has a step
- * of three places or fewer, so a total here shows three; a Length unit such as
- * a centimetre is unreachable from this field.
- *
- * Until a unit is picked there is no total: a bare number beside a count says
- * neither grams nor litres.
- *
- * One ceiling stands above all of this and is not the unit's: the formatter
- * trims to four decimal places before a step is applied at all. No unit in
- * the catalogue is finer than 0.001, so nothing reaches it today.
- *
- * The value belongs to the product template, not to this line (ADR-015); the
- * line's total is shown underneath as a read-only consequence of quantity ×
- * unit weight, which is exactly what the API computes.
+ * The value belongs to the product template (ADR-015); the line's total is read-only,
+ * quantity × unit weight, as the API computes it.
  */
 export function WeightField({
   id,
@@ -75,12 +60,10 @@ export function WeightField({
   const perUnit = parseFloat(String(value ?? ""));
   const qty = parseFloat(String(quantity ?? ""));
 
-  // The total is grams for a weight and millilitres for a volume; without the
-  // symbol the reader has to guess which, and half the time guesses wrong.
+  // The total is grams or millilitres, so show which.
   const weightUom = findUom(uomCategories, weightUomId);
   const weightUomSymbol = unitLabel(t, weightUom?.symbol);
   const showTotal = !!weightUom && !isNaN(perUnit) && !isNaN(qty) && qty > 1;
-  // What to enter and what it adds up to describe the input itself.
   const hintId = useId();
   const totalId = useId();
 
@@ -96,8 +79,8 @@ export function WeightField({
             max={MEASURE_MAX}
             step="any"
             value={String(value ?? "")}
-            // Named from the same source as the visible label the parent
-            // renders (`getLabel`), not left to the id/htmlFor pairing alone.
+            // Named from the same source as the visible label (`getLabel`), not only by
+            // htmlFor.
             aria-label={getLabel(field, tDyn)}
             aria-describedby={showTotal ? `${hintId} ${totalId}` : hintId}
             onChange={(e) => {
@@ -132,9 +115,8 @@ export function WeightField({
 
       {showTotal && (
         <p id={totalId} className="text-xs text-on-muted mt-0.5 font-medium">
-          {/* The product is a number the formatter reads directly; it shows at
-              least the quantity columns' three places, and more only when the
-              unit's own step is finer. */}
+          {/* The formatter reads the number directly: at least the three places of
+              the quantity columns, more only for a finer unit step. */}
           {t("items:weightTotalHint", {
             total: formatQuantity(
               perUnit * qty,

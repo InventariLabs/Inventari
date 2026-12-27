@@ -16,10 +16,8 @@ interface Props {
 }
 
 /**
- * How much of a tapped line goes into the package.
- *
- * Prefilled with everything left: the common box takes the whole line, and
- * the field is there for the box that takes part of it.
+ * How much of a tapped line goes into the package. Prefilled with everything
+ * left, as the common box takes the whole line.
  */
 export function PackLineSheet({
   line,

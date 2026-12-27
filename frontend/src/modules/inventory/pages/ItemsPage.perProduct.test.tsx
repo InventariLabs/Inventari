@@ -75,7 +75,7 @@ describe("The product list", () => {
     page();
 
     const row = await screen.findByTestId("item-row");
-    expect(row).toHaveTextContent("2 packs");
+    expect(row).toHaveTextContent("2 entries");
     expect(row).toHaveTextContent("1.2kg");
     expect(
       within(row).getByRole("link", { name: "Smoked bacon" }),

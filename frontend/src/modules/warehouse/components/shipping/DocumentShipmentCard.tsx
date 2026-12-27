@@ -7,22 +7,18 @@ import type { DocumentShipment } from "@/modules/warehouse/api/shipments";
 import { TrackingLink } from "./TrackingLink";
 
 interface Props {
-  /** The document's shipment; a document that never shipped shows no card. */
   shipment?: DocumentShipment | null;
 }
 
 /**
- * The hand-over a completed dispatch recorded: who took the parcels, the
- * number to follow them by, how many there were, and when and by whom they
- * left. The question asked of a dispatch a week later is "where is it", and
- * this card is the answer without leaving the page.
+ * The hand-over a completed dispatch recorded: who took the parcels, the number
+ * to follow them by, how many there were, and when and by whom they left.
  */
 export function DocumentShipmentCard({ shipment }: Props) {
   const { t } = useTranslation("warehouse");
   if (!shipment) return null;
-  // A carrier's number runs to 20-odd digits with no space to break at: on a
-  // phone's half-width column it may break anywhere rather than run past the
-  // card's edge.
+  // A carrier's number runs to 20-odd digits with no space to break at, so in a
+  // phone's half-width column it may break anywhere.
   const field = (label: string, value: ReactNode) => (
     <div className="min-w-0">
       <dt className="text-xs text-on-muted mb-0.5">{label}</dt>

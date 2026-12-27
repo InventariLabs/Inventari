@@ -7,9 +7,8 @@ import { useGenerateProductCode } from "@/modules/inventory/hooks/useItemMutatio
 import type { FieldDefinition } from "@/types";
 import { DefaultInputField } from "./DefaultInputField";
 
-// The camera reader is a two-library chunk of its own. Loaded once the
-// form has painted, it stays out of the first load of every screen that
-// carries this field — the product list that opens the form included.
+// The camera reader is a two-library chunk; loaded lazily, it stays out of the first
+// load of every screen with this field, the product list included.
 const ScanCodeButton = lazy(() =>
   import("./ScanCodeButton").then((m) => ({ default: m.ScanCodeButton })),
 );
@@ -25,14 +24,9 @@ interface BarcodeFieldProps {
 }
 
 /**
- * The product code: read off the pack by the camera, or — for a product that
- * came without — generated.
- *
- * A workshop's own goods carry no manufacturer's code, and the field was the
- * one place a scan door looks a product up by — so "Generate code" fills it
- * with an internal EAN-13 the product's label then prints. Only while the
- * field is empty: replacing a code would strand every label already on a
- * shelf.
+ * The product code: scanned by the camera or, for a product without one, generated as
+ * an internal EAN-13 the label then prints. Generating is offered only while the field
+ * is empty: replacing a code would strand the labels already on shelves.
  */
 export function BarcodeField({
   id,
@@ -46,14 +40,12 @@ export function BarcodeField({
   const hintId = useId();
   const code = String(value ?? "").trim();
   const empty = code === "";
-  // The range the generator draws from: an EAN-13 starting with 20, which
-  // GS1 keeps for a company's own goods. A code typed by hand can be in it
-  // too — another company's in-store code — so its sentence names no owner.
+  // An EAN-13 starting with 20 is GS1's range for a company's own goods. A typed code
+  // can be in it too (another company's), so its sentence names no owner.
   const internal = INTERNAL_CODE.test(code);
   const hint = empty ? "button" : internal ? "code" : null;
-  // Once the hint has stood under the field its place stays, empty, while
-  // the form is open: the first keystroke of a typed code would otherwise
-  // pull everything below the field up by the hint's height.
+  // The hint's place is kept while the form is open: the first keystroke of a typed
+  // code would otherwise pull up everything below the field.
   const [hintPlaceKept, keepHintPlace] = useState(hint !== null);
   if (hint !== null && !hintPlaceKept) keepHintPlace(true);
 
@@ -93,9 +85,8 @@ export function BarcodeField({
         </Suspense>
       </div>
       {hintPlaceKept && (
-        // Both sentences share one cell, so it is as tall as the longer one
-        // and swapping them moves nothing either; the one not in force is
-        // invisible, which also takes it out of the accessibility tree.
+        // Both sentences share one cell, sized by the longer one, so swapping moves
+        // nothing; the invisible one is also out of the accessibility tree.
         <div className="grid text-xs text-on-muted mt-1.5">
           {(
             [

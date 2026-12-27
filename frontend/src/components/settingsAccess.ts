@@ -1,24 +1,8 @@
 /**
- * Who may open which settings screen — one decision for the whole group.
- *
- * The old arrangement protected screens by hiding their sidebar links, and
- * each page that bothered enforced it its own way: `<Navigate>` in one,
- * `navigate()` inside an effect in two others, nothing at all in
- * `/settings` (index), `/settings/modules/:name` and `/settings/audit-log`.
- * A child route therefore walked straight past the protection of its parent,
- * and a manager who typed the address got a screen full of switches the API
- * refuses to save.
- *
- * A screen opens for whoever holds the permission its own API asks for to
- * change what the screen shows — the same key, so the screen and the server
- * cannot disagree about a custom role. For most of the group that key is
- * `admin:access`, which is what `get_current_admin_user` asks; the screens
- * whose API asks for a narrower key are listed below. A screen opened by
- * `admin:access` while its API asked for `org:settings:write` was a grant that
- * could only be used through the API.
- *
- * Default is "administrator only": a settings screen added tomorrow is
- * protected until someone deliberately lists it below.
+ * Who may open which settings screen, decided once for the group. A screen opens
+ * for the permission its API asks for to change what it shows: usually
+ * `admin:access`, narrower keys as listed below. A screen not listed stays
+ * administrator only.
  */
 
 /** Sub-paths of /settings any signed-in member may open. */
@@ -45,13 +29,10 @@ interface KeyedSection {
 }
 
 /**
- * The permission a path under /settings needs, or `null` when every signed-in
- * member may open it.
- *
- * Matching is by first segment, so `/settings/modules/equipment` inherits the
- * answer given to `/settings/modules` — that is the hole this closes. A module
- * section that names its own `permission` is matched on its whole path, which
- * may have two segments (`modules/approvals`).
+ * The permission a /settings path needs, or `null` for any member. Matched by
+ * first segment, so child routes inherit; a module section naming its own
+ * `permission` is matched on its whole path, possibly two segments
+ * (`modules/approvals`).
  */
 export function settingsRoutePermission(
   pathname: string,

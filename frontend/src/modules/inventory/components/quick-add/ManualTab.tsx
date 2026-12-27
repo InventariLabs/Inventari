@@ -23,8 +23,7 @@ interface ManualTabProps {
   categoriesFailure?: CategoriesFailure | null;
   imagePreview?: string | null;
   setImagePreview?: (url: string | null) => void;
-  /** Which fields are filled in from the previous product rather than from
-   * anything the reader did on this screen. */
+  /** Which fields are filled from the previous product rather than by the reader. */
   carriedOver?: { storage: boolean; category: boolean };
   onClearCarriedOver?: () => void;
   /** The storage field's way out when the picker has nothing to offer. */
@@ -79,11 +78,8 @@ export function ManualTab({
       onSubmit={handleSubmit}
       className="space-y-4 md:space-y-6"
     >
-      {/* Two fields can be filled in without anybody on this screen having
-          filled them in. Unmarked, that is indistinguishable from a choice —
-          which is how tins of peas ended up filed under cold cuts. Saying
-          where the values came from, and offering one move that takes them
-          off, is the whole of it. */}
+      {/* Carried-over values look like choices (tins of peas filed under cold cuts),
+          so say where they came from and offer to clear them. */}
       {(carriedOver?.storage || carriedOver?.category) && (
         <div className="bg-surface-raised border border-border rounded-xl px-4 py-2.5 flex items-center justify-between gap-3">
           <p className="text-xs text-on-secondary">

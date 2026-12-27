@@ -17,8 +17,10 @@ interface Props {
   /** Handed to other modules' fields on each row. */
   registerBeforeSubmit: RegisterBeforeSubmit;
   lines: ReceiveDraftLine[];
-  /** What the reader can do on an empty sheet: a delivery may wait on an
-   *  order, a return and an internal receipt have none. */
+  /**
+   * What the reader can do on an empty sheet: a delivery may wait on an order,
+   * a return and an internal receipt have none.
+   */
   emptyHint: string;
   plans: Map<string, PutawayPreviewLine>;
   planFetching: boolean;
@@ -50,7 +52,6 @@ interface Props {
   onTogglePrices: () => void;
 }
 
-/** The lines card: the scan field, the counts and the plan per row. */
 export function ReceiveLinesCard({
   registerBeforeSubmit,
   lines,
@@ -83,8 +84,7 @@ export function ReceiveLinesCard({
 
   return (
     <Card className="overflow-hidden p-0">
-      {/* The buttons take the search field's height, so the row reads as one
-          line of controls rather than a field with two smaller buttons. */}
+      {/* The buttons take the search field's height. */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
         <h2 className="text-sm md:text-base font-semibold text-on">
           {t("receive.linesTitle")}
@@ -122,8 +122,8 @@ export function ReceiveLinesCard({
       )}
 
       <div className="relative overflow-x-auto">
-        {/* An empty list needs no columns' width, which would cut its
-            sentence off on a tablet. */}
+        {/* The columns' width would cut an empty list's sentence off on a
+            tablet. */}
         <table
           className={cn(
             "w-full border-collapse",

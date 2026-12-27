@@ -4,10 +4,7 @@ import { Lock } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { makeTDynamic } from "@/lib/i18nHelpers";
 
-/**
- * Where the roles screen names a permission: core's own names first, then the
- * catalogue of the module the key belongs to.
- */
+/** Keys for a permission's name as the roles screen gives it: core's first, then the module's. */
 function permissionLabelKeys(permission: string): string[] {
   // Core's catalogue calls the places "storages"; the key says "locations".
   const core = permission.replace(/^locations:/, "storages:");
@@ -26,9 +23,8 @@ interface AccessRefusedProps {
 }
 
 /**
- * The one refusal a whole screen answers with: it stands in for the page, so
- * no control the reader cannot use is left beside it, and names the missing
- * permission in the words of the roles screen.
+ * A whole screen's refusal: replaces the page and names the missing permission as
+ * the roles screen does.
  */
 export function AccessRefused({
   permission,

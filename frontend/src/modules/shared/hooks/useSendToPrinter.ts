@@ -15,7 +15,8 @@ function printsBars(target: PrintTarget, options?: PrintOptions): boolean {
 
 /**
  * The organization's printers, and queueing the labels for one of them.
- * `agents` is undefined while the list is loading and when it could not be read.
+ * `agents` is undefined while the list is loading and when it could not be
+ * read.
  */
 export function useSendToPrinter(
   target: PrintTarget | null,

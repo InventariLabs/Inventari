@@ -11,17 +11,9 @@ import { documentsApi } from "@/modules/warehouse/api/documents";
 const DEFAULT_LIMIT = 50;
 
 /**
- * Fetch the documents awaiting the current user's approval.
- *
- * Pass ``enabled: false`` when the approvals module is disabled for the
- * org (e.g. from the nav badge) so the query does not fire uselessly —
- * the awaiting-approval endpoint returns an empty list when approvals is
- * off, but skipping the request entirely is cheaper and avoids QueryClient
- * noise. Mirrors the ``useDocumentApproval`` gating pattern.
- *
- * ``offset``/``limit`` drive server-side pagination. The query key always
- * includes both (defaulting to 0/50), so the nav badge and the queue page
- * at page 1 share the same cache entry.
+ * Documents awaiting the user's approval. Pass `enabled: false` with approvals
+ * off (the endpoint would answer empty). The key always holds offset and limit
+ * (0/50), so the badge and page one share a cache entry.
  */
 export function useAwaitingApprovalDocuments(options?: {
   enabled?: boolean;

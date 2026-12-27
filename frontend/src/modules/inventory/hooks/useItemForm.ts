@@ -57,17 +57,21 @@ import { frozenExpiry, useProposedExpiry } from "./useProposedExpiry";
 import { pricePerUnit } from "../lib/packs";
 import { withBatchFields, type ScannedBatch } from "../lib/scannedBatch";
 export interface ItemFormData {
-  // Index signature required because uom field is a nested object
-  // and consumers assign ItemFormData to Record<string, unknown>
+  // Index signature: uom is a nested object and consumers assign ItemFormData to
+  // Record<string, unknown>.
   [key: string]: unknown;
   name: string;
   location_id: string;
   quantity: string;
-  /** The only carrier of the unit. Everything that branches on a unit asks the
-   * UoM catalogue about this id, never a unit symbol. */
+  /**
+   * The only carrier of the unit: branch on a unit by asking the UoM catalogue about
+   * this id, never a unit symbol.
+   */
   uom_id?: string;
-  /** Weight of a single unit and the unit it is given in. Both belong to the
-   * product template, not to this line (ADR-015). */
+  /**
+   * Weight of one unit and its unit. Both belong to the product template, not to this
+   * line (ADR-015).
+   */
   weight_uom_id?: string;
   uom?: {
     id: string;
@@ -81,9 +85,11 @@ export interface ItemFormData {
   expiry_date: string;
   freeze_date: string;
   purchase_price: string;
-  /** The currency the stored price was written in, as the record carries it.
-   * It is not an input: the price is typed in the organization's currency,
-   * and the server moves the record there when the number changes. */
+  /**
+   * The currency of the stored price. Not an input: the price is typed in the
+   * organization's currency, and the server moves the record there when the number
+   * changes.
+   */
   currency?: string;
   shelf_location: string;
   category_id: string;
@@ -93,46 +99,45 @@ export interface ItemFormData {
   sku: string;
   serial_number: string;
   min_quantity: string;
-  /** The order the product's stock leaves in — the template's, like the
-   * threshold. Empty reads as FIFO. */
+  /**
+   * Order the stock leaves in; the template's, like the threshold. Empty reads as FIFO.
+   */
   removal_strategy?: string;
-  /** How many days the product keeps sealed, opened and frozen — the
-   * template's, like the threshold. Empty names no number. */
+  /**
+   * Days the product keeps sealed, opened and frozen; the template's, like the
+   * threshold. Empty names no number.
+   */
   shelf_life_days?: string;
   opened_shelf_life_days?: string;
   frozen_shelf_life_days?: string;
+  /** The further barcodes the product scans by — the template's. Unset on a
+   * form that creates a product, which has none yet. */
+  extra_barcodes?: string[];
   image_url?: string;
 }
 
-/** The order the product's stock leaves in, as the form edits it — the
- * template's, or empty (read as FIFO) when it sets none. */
-function templateStrategy(data: UseItemFormProps["initialData"]): string {
-  return data?.template?.removal_strategy ?? "";
-}
-
-/** How long the product keeps, as the form edits it — the template's three
- * numbers, each empty when it names none. */
-function templateShelfLife(data: UseItemFormProps["initialData"]) {
+/** What the form edits on the product, from its template: removal strategy (empty
+ * reads as FIFO), shelf-life numbers (empty when none) and further barcodes. */
+function templateFacts(data: UseItemFormProps["initialData"]) {
+  const template = data?.template;
   const days = (value: number | null | undefined) =>
     value == null ? "" : String(value);
   return {
-    shelf_life_days: days(data?.template?.shelf_life_days),
-    opened_shelf_life_days: days(data?.template?.opened_shelf_life_days),
-    frozen_shelf_life_days: days(data?.template?.frozen_shelf_life_days),
+    removal_strategy: template?.removal_strategy ?? "",
+    shelf_life_days: days(template?.shelf_life_days),
+    opened_shelf_life_days: days(template?.opened_shelf_life_days),
+    frozen_shelf_life_days: days(template?.frozen_shelf_life_days),
+    extra_barcodes: template?.extra_barcodes,
   };
 }
 
-/** The product's SKU, as the form edits it — the template's, or empty. */
 function templateSku(data: UseItemFormProps["initialData"]): string {
   return data?.template?.sku ?? "";
 }
 
 /**
- * The unit the matched product template keeps, as the form shows it.
- *
- * It travels with the form so the hint can sit beside the picker — "this
- * product is kept in kg" before anything is saved — and so a save can tell a
- * deliberate choice from the template's own unit.
+ * The matched product template's unit. The form carries it so the hint can sit beside
+ * the picker, and a save can tell a deliberate choice from the template's own unit.
  */
 export type { PendingUnitChoice, TemplateUnitPrompt } from "./useUnitChoice";
 
@@ -148,19 +153,17 @@ interface UseItemFormProps {
       shelf_life_days?: number | null;
       opened_shelf_life_days?: number | null;
       frozen_shelf_life_days?: number | null;
+      extra_barcodes?: string[];
     };
   };
-  // The categories endpoints answer CategoryDTO; the form narrows its
-  // field definitions inside computeFieldDefinitions.
+  // The endpoints answer CategoryDTO; computeFieldDefinitions narrows its field
+  // definitions.
   categories?: CategoryDTO[];
   /**
-   * The scope the location field offers. Given it, the form refuses to save
-   * into a place the reader cannot see in the field — a remembered id that
-   * has since been deleted or filtered out leaves the picker showing its
-   * placeholder, and the product would go somewhere the form cannot even
-   * name — and puts the one place there is in the field. Left out on the
-   * edit form on purpose: an existing product's own location has to stay
-   * saveable whether or not it would be offered today.
+   * The location field's scope. With it, the form refuses to save into a place the
+   * field cannot show (a remembered id since deleted or filtered out) and fills in the
+   * only place there is. The edit form leaves it out: an existing product's location
+   * must stay saveable even if not offered today.
    */
   storageScope?: LocationScope;
   /** A place the form arrived holding; offered whatever the scope says. */
@@ -169,19 +172,15 @@ interface UseItemFormProps {
   scanned?: ScannedBatch;
   onSubmit: (data: Partial<ItemCreate>) => void;
   /**
-   * Which core form this is, so enabled modules can contribute validation
-   * rules to it (see `useModuleValidation`). Defaults to creation.
+   * Core form, so enabled modules can add validation rules (`useModuleValidation`).
+   * Defaults to creation.
    */
   form?: CoreFormName;
 }
 
 /**
- * Names the system fields the picked category hides while they carry a value,
- * when there are any. computeFieldDefinitions answers what the
- * form will show, and the payload builder honours the same definitions —
- * whatever it hides leaves the submission together with the value the reader
- * typed into it, so the change has to say so while it happens, before any
- * save.
+ * Warns when the picked category hides system fields that carry a value: the payload
+ * builder drops them with what was typed, so say so before any save.
  */
 function warnIfCategoryHidesFilledFields(
   currentDefinitions: FieldDefinition[],
@@ -234,8 +233,10 @@ interface Restatement {
   to: Uom | null;
 }
 
-/** A unit change restates the typed quantity, or clears it where the new unit
- * measures something else. Neither is something to discover by looking. */
+/**
+ * A unit change restates the typed quantity, or clears it where the new unit measures
+ * something else; either must be announced.
+ */
 function announceRestatedQuantity(
   { before, after, from, to }: Restatement,
   t: (key: string, opts?: Record<string, unknown>) => string,
@@ -256,11 +257,9 @@ function announceRestatedQuantity(
 }
 
 /**
- * A stored decimal as the form's input should hold it. The API sends the
- * column's full scale ("20.000", "0.125000"), where the add form, the list
- * and the page say 20 and 0.125. The padding goes; the value does not
- * change. A quantity keeps four places and a price six, the precision its
- * column stores.
+ * A stored decimal for the form's input: the API pads to the column's scale ("20.000"),
+ * which is stripped without changing the value. Quantity keeps four places, price six,
+ * as their columns do.
  */
 function editableDecimal(
   value: unknown,
@@ -272,27 +271,20 @@ function editableDecimal(
     : formatDecimalQty(value as string | number, maxDecimals);
 }
 
-/**
- * A stored price as the form's input should hold it, to the six places its
- * column keeps.
- */
+/** A stored price for the form's input, to the six places its column keeps. */
 function editablePrice(value: unknown): string {
   return editableDecimal(value, "", 6);
 }
 
-/** What the form holds before anybody touches it.
- *
- * Three answers in order: the record the form was opened on, the two fields
- * batch mode remembers (where the goods go and what they are — see
- * `formMemoryStore`), or nothing at all. Written out here so the hook reads
- * as what it does with the state rather than as how the state is spelled.
+/**
+ * The untouched form's values, in order of precedence: the record it was opened on, the
+ * two fields batch mode remembers (`formMemoryStore`), else empty.
  */
 function initialFormState(
   initialData: UseItemFormProps["initialData"],
   lastItem: Partial<ItemCreate> | null,
   defaultQuantity: string,
 ): ItemFormData {
-  // If we have explicit initialData, use it
   if (
     initialData &&
     Object.keys(initialData).length > 0 &&
@@ -320,14 +312,12 @@ function initialFormState(
       serial_number: initialData?.serial_number || "",
       min_quantity:
         initialData?.min_quantity ?? initialData?.template?.min_quantity ?? "",
-      removal_strategy: templateStrategy(initialData),
-      ...templateShelfLife(initialData),
+      ...templateFacts(initialData),
     };
   }
 
-  // Otherwise, check if we have "memory" from previous item (Batch mode).
-  // Two fields describe the batch — where it is going and what it is — and
-  // they are the only two that carry over; see `formMemoryStore`.
+  // Else batch-mode memory. Only two fields carry over, where the goods go and what
+  // they are; see `formMemoryStore`.
   if (lastItem) {
     return {
       name: "",
@@ -349,7 +339,6 @@ function initialFormState(
     };
   }
 
-  // Default empty state
   return {
     name: "",
     location_id: "",
@@ -371,19 +360,13 @@ function initialFormState(
 }
 
 /**
- * The single location the picker offers, put in the field rather than
- * asked for: one place to put a product is no decision, and the reader's
- * click is worth more than confirming it.
+ * Puts the only place the picker offers into the field: one choice is no decision.
  *
- * One chance only — the first answer the endpoint gives decides. Seeding
- * again afterwards would fill a field the reader deliberately cleared.
- * The exception is a value the picker never offered: that is not the
- * reader's choice but a remembered pick on its way out (`useMissingPicks`
- * clears it), so the chance stays unspent until the field is genuinely empty
- * or holds what it is offered. The default goes into
- * `pristineRef` as well as into the form: a choice nobody made is not an
- * unsaved change, and the leave guard must not ask about a form the
- * reader never touched.
+ * One chance only, decided by the endpoint's first answer, so a field the reader
+ * cleared is not refilled. Exception: a remembered pick the picker never offered
+ * (cleared by `useMissingPicks`) leaves the chance unspent until the field is empty or
+ * holds what is offered. The default also goes into `pristineRef`, so the leave guard
+ * does not count it as an unsaved change.
  */
 function useSoleStorageSeed({
   soleId,
@@ -418,8 +401,8 @@ function useSoleStorageSeed({
 }
 
 /**
- * The record refetched under an open form, laid over it: the fields the
- * reader has not touched follow the record, the ones they changed stay.
+ * Lays a refetched record over the open form: untouched fields follow the record,
+ * changed ones stay.
  */
 function useRefillFromRecord(
   initialData: UseItemFormProps["initialData"],
@@ -430,15 +413,14 @@ function useRefillFromRecord(
   useEffect(() => {
     if (!initialData) return;
 
-    // Guard against infinite re-renders caused by unstable object references.
-    // React compares deps by reference, so a new object literal on every render
-    // would cause this effect to fire on every render → infinite loop.
+    // Compare by value: a new initialData literal on every render would loop the
+    // effect.
     const serialized = JSON.stringify(initialData);
     if (serialized === lastAppliedInitialDataRef.current) return;
     lastAppliedInitialDataRef.current = serialized;
 
-    // The item's own `weight` is a computed total; what the form edits is the
-    // product's unit weight, which comes off the template.
+    // The item's `weight` is a computed total; the form edits the product's unit
+    // weight, from the template.
     const displayData = { ...initialData, ...templateWeight(initialData) };
     delete displayData.template;
     if (initialData.quantity != null) {
@@ -454,9 +436,8 @@ function useRefillFromRecord(
       ...before,
       ...displayData,
       metadata: initialData.metadata || before.metadata || {},
-      // A product's code lives on the product, where a scan reads it and
-      // where the record's own save puts it, so the record's column is
-      // empty for nearly every product that has one.
+      // The code lives on the product, where scans read it and the record's save writes
+      // it, so the record's own column is usually empty.
       barcode: productCode(initialData) ?? before.barcode,
       sku: initialData.template?.sku ?? before.sku ?? "",
       min_quantity:
@@ -464,14 +445,11 @@ function useRefillFromRecord(
         initialData.template?.min_quantity ??
         before.min_quantity ??
         "",
-      removal_strategy: templateStrategy(initialData),
-      ...templateShelfLife(initialData),
+      ...templateFacts(initialData),
     };
     pristineRef.current = filled;
-    // The record is refetched under an open form whenever something else
-    // changes it (freeing its label from the same sheet, say). What the
-    // reader has already changed stays as typed; every other field takes the
-    // record's answer, so a form nobody touched still follows the record.
+    // The record refetches under an open form when something else changes it (e.g.
+    // freeing its label): typed changes stay, every other field follows the record.
     setFormData((prev) => ({ ...filled, ...changedSince(before, prev) }));
   }, [initialData, pristineRef, setFormData]);
 }
@@ -483,11 +461,8 @@ interface FormState {
 }
 
 /**
- * The form's state, with the notice each unit change owes the reader.
- *
- * React may run a state update more than once, or in a later render than the
- * one it was asked in. What a change did to the quantity is therefore part of
- * the state it produces, and is announced once that state has rendered.
+ * React may run a state update more than once or in a later render, so what a change
+ * did to the quantity is part of the state and announced after it renders.
  */
 function useFormState(
   initial: () => ItemFormData,
@@ -505,8 +480,10 @@ function useFormState(
     });
   }, []);
 
-  /** Moves the form to another unit. `restate` gets the fields the form holds
-   * when the update is applied. */
+  /**
+   * Moves the form to another unit. `restate` gets the fields held when the update is
+   * applied.
+   */
   const restateFormData = useCallback(
     (toUomId: string, restate: (held: ItemFormData) => Restatement) => {
       setState(({ data: held, restatements: earlier }) => {
@@ -542,9 +519,9 @@ export function useItemForm({
   const { t } = useTranslation(["items", "common"]);
   const tDyn = makeTDynamic(t);
   const { lastItem, setLastItem } = useFormMemoryStore();
-  // A warehouse catalogues goods before they arrive, so a new product there
-  // starts with no amount and saves 0; a home keeps its one piece. The
-  // warehouse can be the organization's profile or its one focused module.
+  // A warehouse catalogues goods before they arrive, so a new product starts with no
+  // amount and saves 0; a home keeps one piece. Warehouse means the organization's
+  // profile or its one focused module.
   const warehouseProfile = useIsWarehouseWorkspace();
   const defaultQuantity = warehouseProfile ? "" : "1";
   // A home is asked what the whole amount cost; the record keeps a unit's.
@@ -555,22 +532,19 @@ export function useItemForm({
     t,
   );
   const quantityTouchedRef = useRef(false);
-  // A new record opens with the form's one-piece default when nobody gave a
-  // quantity. That prefill is not a measured amount in whatever unit is
-  // picked later, so switching the unit leaves it at 1 instead of turning it
-  // into 0.001 kg.
+  // The one-piece prefill is not a measured amount, so switching the unit leaves it at
+  // 1 instead of turning it into 0.001 kg.
   const defaultQuantityUntouchedRef = useRef(initialData?.quantity == null);
 
   /**
-   * The form as it stood when it was last filled from the record — the
-   * yardstick for "are there unsaved changes". Seeded from the initial state
-   * so a form that was never re-filled still has one.
+   * The form as last filled from the record, for detecting unsaved changes. Seeded from
+   * the initial state for a form never re-filled.
    */
   const pristineRef = useRef<ItemFormData>(formData);
   useRefillFromRecord(initialData, pristineRef, setFormData);
 
-  // The profile can arrive after the form's first paint: drop the home
-  // default then, but only while it is still the prefill nobody touched.
+  // The profile can arrive after first paint: drop the home default then, only while it
+  // is still the untouched prefill.
   useEffect(() => {
     if (!warehouseProfile || quantityTouchedRef.current) return;
     if (form !== "item_create" || initialData?.quantity != null) return;
@@ -582,10 +556,7 @@ export function useItemForm({
     );
   }, [warehouseProfile, form, initialData, setFormData]);
 
-  /**
-   * The single location the picker offers, put in the field rather than
-   * asked for — see `useSoleStorageSeed`.
-   */
+  /** See `useSoleStorageSeed`. */
   const { soleId, chosenOffered } = useStorageOffer(
     storageScope,
     formData.location_id as string,
@@ -601,22 +572,22 @@ export function useItemForm({
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const runModuleRules = useModuleValidation(form);
-  /** The unit the record already carries — what "changed the unit" is read
-   * against on the edit form. */
+  /** The record's unit; the edit form reads "changed the unit" against it. */
   const initialUomId =
     typeof initialData?.uom_id === "string" ? initialData.uom_id : undefined;
 
   const { data: uomCategories } = useUoms();
 
-  /** Moves the form to another unit, restating the quantity from `fromUomId`
-   * or else from the unit the form holds when the update is applied. */
+  /**
+   * Moves the form to another unit, restating the quantity from `fromUomId`, else from
+   * the unit held when the update is applied.
+   */
   const changeUnit = useCallback(
     (toUomId: string, fromUomId?: string) => {
       const keepsQuantity = defaultQuantityUntouchedRef.current;
       restateFormData(toUomId, (held) => {
-        // Read off the held fields rather than off the render that started
-        // the change: a prefill landing in between would otherwise restate
-        // "500 g" from the unit the reader had replaced a moment ago.
+        // Read the held fields, not the starting render's: a prefill landing in between
+        // would restate from a replaced unit.
         const from = findUom(uomCategories, fromUomId ?? held.uom_id);
         const to = findUom(uomCategories, toUomId);
         const after = keepsQuantity
@@ -629,8 +600,8 @@ export function useItemForm({
   );
 
   /**
-   * Which unit the catalogue will count this product in, and the confirmation
-   * a different choice owes the server. See `useUnitChoice`.
+   * The catalogue's unit for this product and the confirmation a different choice
+   * needs; see `useUnitChoice`.
    */
   const adoptTemplateUnit = useCallback(
     (uomId: string) => {
@@ -666,8 +637,8 @@ export function useItemForm({
     onRevertToTemplateUnit: revertToTemplateUnit,
   });
 
-  // A new record of a product whose card says how long it keeps is dated
-  // from it; the date stays the reader's to change.
+  // A new record of a product with a shelf life is dated from it; the date stays
+  // editable.
   const setExpiry = useCallback(
     (date: string) => setFormData((prev) => ({ ...prev, expiry_date: date })),
     [setFormData],
@@ -683,8 +654,7 @@ export function useItemForm({
       ? matchedTemplate?.frozenShelfLifeDays
       : initialData?.template?.frozen_shelf_life_days;
 
-  // The chosen place is read by id: the form needs its type and fields, not
-  // the organization's catalogue.
+  // Read by id: the form needs the place's type and fields, not the whole catalogue.
   const { byId: chosenPlace } = useLocationsById([
     formData.location_id as string,
   ]);
@@ -700,15 +670,9 @@ export function useItemForm({
     [categories, formData.category_id],
   );
 
-  // The form no longer pre-fills pieces on a new item. Which unit a record
-  // carries is decided once, by the backend: a matched template is
-  // knowledge and its unit wins, pieces are the answer for a product the
-  // catalogue says nothing about. A form that shipped pcs itself was
-  // overruling the template before the backend ever saw the request — a
-  // record contradicting its own catalogue row, pieces counted as
-  // kilograms on the stock screen. Leaving the unit unset here lets the
-  // one rule own the answer; the selector starts empty and the saved
-  // record shows the unit that was actually applied.
+  // No unit is preset on a new item: the backend decides it (a matched template's unit
+  // wins, else pieces). A form sending pcs would overrule the template, so the selector
+  // starts empty and the saved record shows the applied unit.
 
   const uomCategoryName = useMemo(
     () => getUomCategoryName(uomCategories, formData.uom_id),
@@ -716,9 +680,8 @@ export function useItemForm({
   );
 
   const profileContext = useProfileContext();
-  // The visibility rules — the profile's context, the selected location's
-  // tracked fields and the inventory-value switch — live in the sibling hook;
-  // the form just consumes the list.
+  // Visibility rules (profile context, location's tracked fields, inventory-value
+  // switch) live in this sibling hook.
   const ownDefinitions = useFieldDefinitions({
     selectedCategory,
     selectedStorage,
@@ -748,16 +711,13 @@ export function useItemForm({
           defaultQuantityUntouchedRef.current = false;
         }
         if (name === "uom_id") {
-          // A unit the matched product is not counted in is a deliberate
-          // choice, and the server will not take it unconfirmed
-          // (docs/subsystems/UOM.md). Asking here keeps the refusal from being
-          // the first the reader hears of it. See `useUnitChoice`.
+          // The server refuses an unconfirmed unit the matched product is not counted
+          // in (docs/subsystems/UOM.md), so ask at pick time. See `useUnitChoice`.
           askIfDifferent(strValue);
           changeUnit(strValue);
         } else {
-          // See warnIfCategoryHidesFilledFields — a category change that
-          // drops a filled value from the submission must say so while it
-          // happens.
+          // A category change that drops a filled value from the submission must say
+          // so.
           if (name === "category_id" && strValue !== formData.category_id) {
             warnIfCategoryHidesFilledFields(
               fieldDefinitions,
@@ -810,7 +770,6 @@ export function useItemForm({
     ],
   );
 
-  // Backward compatibility alias
   const handleMetadataChange = useCallback(
     (key: string, value: unknown) => {
       handleInputChange(key, value, true);
@@ -835,8 +794,7 @@ export function useItemForm({
         newErrors.location_id = t("items:validation.storageUnavailable");
       }
 
-      // Module rules run last and never overwrite a core message: the core
-      // form owns its own fields, modules only add findings of their own.
+      // Module rules run last and never overwrite a core message.
       for (const [field, message] of Object.entries(
         runModuleRules(formData as Record<string, unknown>),
       )) {
@@ -845,14 +803,14 @@ export function useItemForm({
 
       if (Object.keys(newErrors).length > 0) {
         setErrors(newErrors);
-        // The first field with a problem may be far below the button that was
-        // pressed; without this the press looks dead.
+        // The first problem may be far below the button; without this the press looks
+        // dead.
         focusFirstInvalidField(Object.keys(newErrors));
         return;
       }
 
-      // Without the catalogue's answer the unit question is skipped, and the
-      // server then refuses the save. Say so now and ask again instead.
+      // Without the catalogue's answer the unit question is skipped and the server
+      // refuses the save: say so and retry.
       if (unitLookupFailed) {
         toast.error(t("items:messages.unitLookupFailed"));
         retryUnitLookup();
@@ -860,11 +818,8 @@ export function useItemForm({
       }
 
       const chosenUomId = formData.uom_id;
-      // A unit the matched product is not counted in is a choice the server
-      // will not take unconfirmed, whatever path set it. The picker asks
-      // first, so an unconfirmed one here means the form was handed a unit
-      // nobody was asked about yet — ask now, and hold the save until the
-      // reader answers.
+      // An unconfirmed unit here means it was set on a path that never asked: ask now
+      // and hold the save until answered.
       if (
         isDifferentFromTemplate(chosenUomId) &&
         !isConfirmedChoice(chosenUomId)
@@ -892,9 +847,8 @@ export function useItemForm({
         );
       }
 
-      // Only a new product feeds the batch-mode memory: fixing a category on an
-      // existing record must not set the default for the next new one, or a
-      // correction on one item becomes a wrong value on the next.
+      // Only a new product feeds batch memory: a correction on one item must not become
+      // the next new item's default.
       if (form === "item_create") setLastItem(submission);
       onSubmit(submission);
     },
@@ -926,21 +880,16 @@ export function useItemForm({
   rememberQuestionRef.current = rememberQuestion;
 
   /**
-   * Whether anything in the form differs from the record behind it.
-   *
-   * Compared key by key rather than by serialising the whole object: a new
-   * field added to the form would change the serialised order and report
-   * every untouched form as edited.
+   * Unsaved changes. Compared key by key: serialising the whole object would report
+   * untouched forms as edited when the key order differs.
    */
   const isDirty = useMemo(() => {
     const pristine = pristineRef.current as Record<string, unknown>;
     const current = formData as Record<string, unknown>;
     const keys = new Set([...Object.keys(pristine), ...Object.keys(current)]);
     for (const key of keys) {
-      // The template's own unit is not a change the reader made: it is the
-      // answer the save would get anyway, and the payload leaves it out (see
-      // `submit`). Counting it here reported every brand-new product the
-      // catalogue knows as edited the moment its form opened.
+      // The template's own unit is not the reader's change: the payload leaves it out
+      // (see `submit`), and counting it would mark every known new product as edited.
       if (key === "uom_id" && templateUomId === current.uom_id) {
         continue;
       }
@@ -964,14 +913,17 @@ export function useItemForm({
     handleMetadataChange,
     submit,
     selectedStorageType,
-    /** Whether the place the field holds is one the picker offers;
-     * `undefined` while that is not known (or the form checks nothing). */
+    /**
+     * Whether the picker offers the field's place; `undefined` while unknown or
+     * unchecked.
+     */
     storageOffered: chosenOffered,
-    /** Category of the selected unit ("Weight", "Volume", "Count", …) —
-     * the single answer to "is this item counted or weighed". */
+    /**
+     * Category of the selected unit ("Weight", "Count", …): whether the item is counted
+     * or weighed.
+     */
     uomCategoryName,
-    /** The unit the matched product template keeps, when the catalogue knows
-     * the product being typed — the hint beside the picker. */
+    /** The matched template's unit, when the catalogue knows the typed product. */
     templateUnit,
     /** A chosen unit the template does not keep, waiting on the reader. */
     pendingUnitChoice,

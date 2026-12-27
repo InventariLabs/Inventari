@@ -1,12 +1,9 @@
 import { Uom } from "@/types";
 import type { ItemFormData } from "./useItemForm";
 
-/** Restates a quantity in a new unit.
- *
- * Within one category the value converts through the units' factors — 500 g
- * is 0.5 kg, and leaving it at 500 would turn half a kilo into half a tonne.
- * Across categories there is no conversion (grams are not pieces), so the
- * quantity is cleared rather than silently reinterpreted.
+/**
+ * Restates a quantity in a new unit: converted through the factors within one category
+ * (500 g is 0.5 kg), cleared across categories, which have no conversion.
  */
 export function convertQuantity(
   quantity: string,
@@ -28,8 +25,10 @@ export function convertQuantity(
   return String(Number(converted.toFixed(6)));
 }
 
-/** The form edits the product's unit weight, which lives on its template —
- * the item itself carries only a computed total (ADR-015). */
+/**
+ * The form edits the product's unit weight, kept on its template; the item carries only
+ * a computed total (ADR-015).
+ */
 export function templateWeight(
   initialData: Partial<ItemFormData> | undefined,
 ): {

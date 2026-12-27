@@ -2,13 +2,9 @@ import { useCallback, useMemo, useRef } from "react";
 import type { RegisterBeforeSubmit } from "@/lib/moduleRegistry";
 
 /**
- * The callbacks other modules registered on a screen that builds a document
- * (Receive, Issue), run just before the screen saves or posts it.
- *
- * The document does not exist until the press that posts it, so a module's
- * own fields cannot be saved against it first. They are saved from here
- * instead, to the module's own API, and the module's pre-post check — asked
- * inside the posting — reads them back.
+ * Callbacks other modules registered on Receive or Issue, run just before the
+ * screen saves or posts. The document does not exist until then, so a module
+ * saves its fields to its own API here and its pre-post check reads them back.
  */
 export function useDraftExtensions() {
   const callbacks = useRef(new Set<() => void | Promise<void>>());

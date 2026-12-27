@@ -14,9 +14,8 @@ interface SettingsSaveBarProps {
 }
 
 /**
- * The page's one Save: it appears, stuck above the bottom nav, when any part
- * of the settings page holds an edit, and the page asks before it is left
- * with that edit unsaved (UI_GUIDELINES §11.9).
+ * The settings page's one Save, shown above the bottom nav while any part holds
+ * an edit; leaving unsaved asks first (UI_GUIDELINES §11.9).
  */
 export function SettingsSaveBar({
   guardLabel,

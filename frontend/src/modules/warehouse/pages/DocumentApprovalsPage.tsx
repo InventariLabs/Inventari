@@ -64,10 +64,8 @@ export default function DocumentApprovalsPage() {
     });
   const [confirmBulk, setConfirmBulk] = useState(false);
 
-  // A request parked where nobody can decide it never reaches this queue —
-  // the queue shows what the reader can act on, and there is nothing to act
-  // on. So it reads exactly like an empty queue unless it is named here; the
-  // approvals module names it.
+  // Requests parked where nobody can decide them never reach this queue; unless
+  // named here they read as an empty one.
   const parkedSection = (
     <TypedSlot
       name="approval_parked_requests"
@@ -110,9 +108,8 @@ export default function DocumentApprovalsPage() {
     );
     setBulkApproving(false);
 
-    // name the documents that did not go through. A bare count left
-    // the approver to work out which of the twenty they still had to handle,
-    // so the failures stay selected and the toast lists their numbers.
+    // Failures stay selected and are listed by number, so the approver knows
+    // which are left.
     const failedIds = ids.filter((_, i) => results[i].status === "rejected");
     const numberOf = (docId: string) =>
       documents.find((doc) => doc.id === docId)?.number ?? docId;
@@ -141,8 +138,7 @@ export default function DocumentApprovalsPage() {
   }
 
   if (isError) {
-    // The empty state of this queue reads "nothing waiting on you" — the last
-    // thing to show someone whose request simply failed.
+    // A failed request must not show as "nothing waiting on you".
     return (
       <QueryError
         error={error}
@@ -152,10 +148,8 @@ export default function DocumentApprovalsPage() {
     );
   }
 
-  // The server fills this queue from `approvals:approve`. Without the grant
-  // it answers 200 with nothing, for ever — so "documents you can approve
-  // appear here" is not a description of today, it is a promise that cannot
-  // be kept.
+  // Without `approvals:approve` the server answers 200 with nothing for ever,
+  // so don't promise that documents will appear here.
   if (documents.length === 0 && !canDecide) {
     return (
       <div className="space-y-3">
@@ -164,9 +158,8 @@ export default function DocumentApprovalsPage() {
           icon={LockIcon}
           title={t("approvalsQueue.emptyNoDecide")}
           description={t("approvalsQueue.emptyNoDecideHint")}
-          // The label names the documents list, so the way out opens that
-          // list: /warehouse is the module's landing and redirects to History,
-          // a feed of movements rather than the list the label promises.
+          // To the documents list the label names; /warehouse redirects to
+          // History.
           secondaryAction={
             <Button
               variant="outline"
@@ -190,9 +183,7 @@ export default function DocumentApprovalsPage() {
           title={t("approvalsQueue.empty")}
           description={t("approvalsQueue.emptyHint")}
           primaryAction={
-            // The hint names the Approvals module only where the workspace has it, and
-            // avoids "cross-module", a word from this project's architecture rather
-            // than from the reader's work.
+            // Names the Approvals module only where the workspace has it.
             enabledModules.includes("approvals") ? (
               <Link
                 to="/approvals"
@@ -202,10 +193,7 @@ export default function DocumentApprovalsPage() {
               </Link>
             ) : undefined
           }
-          // When the approvals module is disabled the primary action above is
-          // nothing, which left this screen a dead end. The documents list is
-          // always reachable, so it is the permanent way out of the queue —
-          // and it is the list the label names, not History under /warehouse.
+          // The documents list is the way out even with approvals disabled.
           secondaryAction={
             <Button
               variant="outline"
@@ -257,10 +245,7 @@ export default function DocumentApprovalsPage() {
         onNext={() => setOffset(offset + PAGE_SIZE)}
       />
 
-      {/* Approving in bulk confirms every one of these documents for
-          warehouse execution (the stock moves later, at the receipt) and
-          cannot be undone from here — the one action on this screen that
-          earns a confirmation. */}
+      {/* Bulk approval cannot be undone from here, so it asks first. */}
       <ConfirmDialog
         open={confirmBulk}
         title={t("approvalsQueue.bulkApproveConfirmTitle")}
@@ -287,10 +272,7 @@ function ApprovalRequestCard({
   onToggleSelected,
 }: ApprovalRequestCardProps) {
   const { t } = useTranslation("warehouse");
-  // A line stored before the name was written onto it carries only the
-  // item it moves: the preview read a bare "× 5 pcs." for a record the
-  // approver could not identify. The name comes from the item itself — the
-  // same read-time fallback the document detail reads its lines through.
+  // A line stored without a name takes it from its item, as on the detail page.
   const doc = useDocumentLineNames(storedDoc) ?? storedDoc;
   const { t: tApprovals } = useTranslation("approvals");
   const { data: approval } = useDocumentApproval(doc.id);
@@ -298,13 +280,10 @@ function ApprovalRequestCard({
   const rejectDocument = useRejectDocument();
   const currency = useDocumentCurrency(doc.currency ?? null);
   const money = useMoney();
-  // The amount a card quotes follows the same two rules the row in the
-  // document list follows: the organization tracks value, and this
-  // document is one whose lines carry a price.
+  // Same two rules as the list row: value tracked and lines carry a price.
   const showValue = useShowDocumentValue(doc.type);
 
-  // Human-readable doc type — mirrors the approvals dashboard
-  // so the queue reads the same as the cross-module inbox.
+  // Same labels as the approvals dashboard.
   const docTypeLabel = tApprovals(`dashboard.docTypes.${doc.type}`, {
     defaultValue: doc.type,
   });
@@ -322,26 +301,21 @@ function ApprovalRequestCard({
   return (
     <Card>
       <CardContent className="p-5">
-        {/* Two columns from xl (UI_GUIDELINES §3.2b): the document facts sit
-            beside the approval progress instead of stacking into a tall
-            half-empty card. Below xl they stack in reading order — what is
-            approved (order-1), then the decision (order-2). */}
+        {/* Two columns from xl (UI_GUIDELINES §3.2b); below, the facts
+            (order-1) then the decision (order-2). */}
         <div className="grid grid-cols-1 gap-x-8 gap-y-4 xl:grid-cols-12">
-          {/* the number is the link to the document. "Open document"
-              beside it pointed at the same place — two links, one target,
-              one row. The header row spans both columns. */}
+          {/* The number is the one link to the document. */}
           <div className="xl:col-span-12">
             <div className="flex flex-wrap items-center gap-2">
-              {/* The label is the 44 px target on a phone; the box inside
-                  stays 16 px. */}
+              {/* The label is the 44 px target on a phone; the box stays 16
+                  px. */}
               <label className="-m-3 flex h-touch w-touch shrink-0 cursor-pointer items-center justify-center sm:m-0 sm:h-auto sm:w-auto touch:-m-3">
                 <input
                   type="checkbox"
                   checked={selected}
                   onChange={onToggleSelected}
-                  /* twenty rows all announced as "Select" told a
-                     screen-reader user nothing about which document they
-                     were about to approve in bulk. */
+                  /* Without the number a screen reader hears twenty rows of
+                     "Select". */
                   aria-label={t("approvalsQueue.selectDocument", {
                     number: doc.number,
                   })}
@@ -351,9 +325,8 @@ function ApprovalRequestCard({
               <span className="inline-flex items-center rounded-md bg-surface-inset px-2 py-0.5 text-xs font-medium text-on-secondary uppercase tracking-wide">
                 {docTypeLabel}
               </span>
-              {/* The number is the one link to the document, so it
-                  has to look like one: without the icon the only way to the
-                  document was a hover state a touch screen never shows. */}
+              {/* Looks like a link: a touch screen never shows a hover
+                  state. */}
               <Link
                 to={`/warehouse/documents/${doc.id}`}
                 className="inline-flex items-center gap-1.5 text-sm md:text-lg font-semibold text-on tracking-tight underline-offset-4 hover:underline"
@@ -361,9 +334,7 @@ function ApprovalRequestCard({
                 {doc.number}
                 <ExternalLink size={14} className="text-on-muted" />
               </Link>
-              {/* the queue shows the approval-request state machine;
-                  the document state machine stays on the detail page. This
-                  matches the /approvals inbox badge for the same record. */}
+              {/* The approval request's state, as in the /approvals inbox. */}
               {approval ? (
                 <TypedSlot
                   name="approval_request_badge"
@@ -376,15 +347,11 @@ function ApprovalRequestCard({
             </div>
           </div>
 
-          {/* The facts of what is being decided. On a phone they come
-              first: the approver reads what the document is, who sent it and
-              what it is worth before the button that signs it off. */}
+          {/* On a phone the facts come before the button that signs off. */}
           <section className="flex flex-col gap-3 order-1 xl:order-1 xl:col-span-7">
-            {/* Requester prominent (mirrors ApprovalsDashboard); how long
-                the request has waited is part of the decision. Both are the
-                request's: the document's author and creation date are
-                another record, and nothing stands in for the request while
-                it loads. */}
+            {/* Requester and how long it has waited, both the request's: the
+                document's author and date are another record, so nothing stands
+                in while it loads. */}
             {approval?.created_by_name && (
               <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-on">
                 <UserIcon size={14} className="text-on-muted" />
@@ -393,8 +360,7 @@ function ApprovalRequestCard({
                   {t("approvalsQueue.requester")}
                 </span>
                 <span className="text-xs font-normal text-on-muted">
-                  {/* A phone wraps this row, and the dot would open the
-                      line with nothing to separate. */}
+                  {/* A wrapped phone row would open with the dot. */}
                   <span aria-hidden="true" className="hidden sm:inline">
                     ·{" "}
                   </span>
@@ -414,8 +380,8 @@ function ApprovalRequestCard({
               {route && (
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin size={14} className="text-on-muted" />
-                  {/* each end wrapped in its own element, so the two names
-                      read the way the ledger renders its places */}
+                  {/* Each end in its own element, as the ledger renders
+                      places. */}
                   <span>{doc.source_location_name}</span>
                   {doc.source_location_name && doc.target_location_name && (
                     <ArrowRight size={12} className="text-on-muted" />
@@ -423,7 +389,7 @@ function ApprovalRequestCard({
                   <span>{doc.target_location_name}</span>
                 </span>
               )}
-              {/* Net, and saying so: the threshold that sent it here is net. */}
+              {/* Net, and saying so: the approval threshold is net. */}
               {showValue && doc.total_net != null && (
                 <span className="inline-flex items-center gap-1.5 text-sm md:text-base font-semibold text-on">
                   <Coins size={14} className="text-on-muted" />
@@ -440,10 +406,8 @@ function ApprovalRequestCard({
               </span>
             </div>
 
-            {/* first lines with quantities so the approver sees
-                what they are signing off without opening the document. The
-                unit travels with the number — the same one-string rule the
-                ledger's quantity column follows. */}
+            {/* First lines, so the approver sees what they sign off; the unit
+                travels with the number. */}
             {previewLines.length > 0 && (
               <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-on-secondary">
                 {previewLines.map((line) => (
@@ -469,20 +433,13 @@ function ApprovalRequestCard({
             )}
           </section>
 
-          {/* The progress and the decision, in the narrower column with its
-              own rule: the shared panel keeps the caption and the action row
-              together at the column's edge. */}
+          {/* Progress and decision in the narrower column. */}
           {approval && (
             <section className="flex flex-col gap-4 order-2 xl:order-2 xl:col-span-5 xl:border-l xl:border-border xl:pl-8">
-              {/* Inline approve/reject via the shared decision panel. The
-                  adapters route through the document-specific endpoints so
-                  the approve triggers the atomic confirm transition and
-                  the reject triggers the rework loop (doc -> DRAFT +
-                  requester notification), and their invalidation refreshes the
-                  queue plus this card's approval query. Without these
-                  adapters the generic /approvals/requests/{id}/reject would
-                  leave the document stuck in PENDING_APPROVAL — exactly the
-                  dead-end the document-specific endpoints avoid. */}
+              {/* The adapters use the document endpoints: approve confirms the
+                  document, reject returns it to DRAFT and notifies. The generic
+                  /approvals/requests/{id}/reject would leave it stuck in
+                  PENDING_APPROVAL. */}
               <TypedSlot
                 name="approval_decision_panel"
                 data={{

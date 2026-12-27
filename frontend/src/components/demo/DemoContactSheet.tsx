@@ -39,10 +39,9 @@ function OutsideLink({
 }
 
 /**
- * Where a visitor of the demo writes, and what to put in the letter. The
- * letter leaves from the visitor's own mail program: the app has no field for
- * it, sends nothing and keeps nothing, which the demo's privacy page relies
- * on. The address and its Copy button serve whoever has no mail program here.
+ * Where a demo visitor writes. The letter leaves from their own mail program: the
+ * app sends and stores nothing, which the demo's privacy page relies on. Copy
+ * serves those without one.
  */
 export function DemoContactSheet({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation(["auth", "common"]);

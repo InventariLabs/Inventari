@@ -23,9 +23,8 @@ type FieldErrors = { current?: string; next?: string; confirm?: string };
 /**
  * A new password, asked for together with the current one.
  *
- * Each refusal is said at the field it is about. A success ends the session
- * (the server has invalidated it), so the confirmation is given by the
- * sign-in screen the reader lands on. Where there is no password to change (the
+ * A success ends the session (the server has invalidated it), so the sign-in
+ * screen gives the confirmation. Where there is no password to change (the
  * public demo, passwords turned off, an account that signs in through the
  * provider only) the card says so instead of offering a form the server would
  * refuse.
@@ -54,8 +53,7 @@ export default function ProfilePasswordCard({
     !next && tAuth("reset.newPasswordLabel"),
     !confirm && tAuth("reset.confirmPasswordLabel"),
   ].filter((field) => typeof field === "string");
-  // A refusal belongs to the value it was about: typing a new one takes it
-  // off the field instead of leaving it to contradict what is there now.
+  // A refusal is about the value sent, so typing a new one clears it.
   const editing =
     (field: keyof FieldErrors, setValue: (value: string) => void) =>
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -151,8 +149,8 @@ export default function ProfilePasswordCard({
               onChange={editing("confirm", setConfirm)}
               error={errors.confirm}
             />
-            {/* An untouched form waits for all three, as its stars already
-                say; the note is for one left half done. */}
+            {/* An untouched form shows no note; the note is for one left half
+                done. */}
             <MissingFieldsNote id={missingId} fields={isDirty ? missing : []} />
             <div className="flex justify-end">
               <Button

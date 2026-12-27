@@ -85,9 +85,8 @@ moduleRegistry.register({
         order: 30,
       },
       {
-        // The shelves and the ledger are the same conditional: an
-        // organization with none of these modules keeps no quants either,
-        // and its product list is the whole truth (ADR-004).
+        // An organization with none of these modules keeps no quants either; its
+        // product list is the whole truth (ADR-004).
         path: "/inventory/stock",
         icon: Boxes,
         labelKey: "inventory:nav.stock",
@@ -99,11 +98,9 @@ moduleRegistry.register({
         requiresModules: [...MOVEMENT_RECORDING_MODULES],
       },
       {
-        // Every organization records its movements (ADR-004); the entry
-        // is offered where a module that reads them is on (see
-        // `constants/movementModules.ts`). The household profile carries
-        // stock_takes, so a home without documents still has this screen —
-        // it is where "why did the number change" is answered there.
+        // Every organization records movements (ADR-004); the entry shows where a
+        // module that reads them is on (`constants/movementModules.ts`). The household
+        // profile has stock_takes, so a home can ask why a number changed.
         path: "/inventory/moves",
         icon: ArrowLeftRight,
         labelKey: "inventory:nav.moves",
@@ -165,8 +162,8 @@ moduleRegistry.register({
       component: ItemsPage,
       readPermission: ["items:read", "items:write"],
     },
-    // These two and the categories also open to the modules whose records
-    // they list, as their endpoints do.
+    // These two and the categories also open to the modules whose records they list, as
+    // their endpoints do.
     {
       path: "/inventory/items/archived",
       component: ArchivedItemsPage,

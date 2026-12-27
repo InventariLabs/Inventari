@@ -5,7 +5,7 @@ import type { WmsPickScanResult } from "@/modules/warehouse/api/documents_pickin
 /**
  * The sentence for a scan the dispatch does not take: a code no product
  * carries, a product that is not on the dispatch, or one whose line is already
- * picked or skipped. It names what the picker read.
+ * picked or skipped.
  */
 export function pickRefusal(
   t: TFunction,
@@ -29,8 +29,7 @@ export function pickRefusal(
     });
   }
   if (result?.status === "line_skipped") {
-    // Nothing was picked of it: the line was put off, and its card offers
-    // the Undo skip that brings it back.
+    // The line was put off, not picked, and its card offers the Undo skip.
     return t("warehouse:picking.toast.line_skipped", {
       product: result.product_name ?? "",
     });

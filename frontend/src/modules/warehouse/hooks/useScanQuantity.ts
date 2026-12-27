@@ -2,11 +2,9 @@ import { useState } from "react";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 
 /**
- * The quantity a scanning session's field holds for the line in hand.
- *
- * One scan is one piece of a counted unit. A measured one (g, ml, m) has no
- * such piece — "1" beside a 1000 ml line would record one millilitre per
- * tap — so the field starts at what the line still expects.
+ * The quantity field of a scanning session. A scan is one piece of a counted
+ * unit; a measured one (g, ml, m) starts at what the line still expects, since
+ * "1" would record one millilitre per tap.
  */
 export function useScanQuantity(
   symbol: string | null | undefined,

@@ -24,11 +24,11 @@ import { AuthLayout } from "./AuthLayout";
 import { joinCodeFromPath, signInInvitationContext } from "./invitationContext";
 
 /**
- * Where a session started on this page lands: the account's home, or for a
- * demo visitor meeting their organization for the first time the address they
- * asked for, the launcher when they asked for none.
- * Module scope, not a ref — signing in rebuilds the router once the modules
- * are registered, and the page that comes back is a new instance.
+ * Where a session started on this page lands: the account's home, or for a demo
+ * visitor's first time the address they asked for, else the launcher.
+ *
+ * Module scope, not a ref: signing in rebuilds the router once the modules are
+ * registered, and the page comes back as a new instance.
  */
 let landing = "/";
 
@@ -38,9 +38,9 @@ function SignOutNotice() {
   const signOutReason = useAuthStore((state) => state.signOutReason);
   return (
     <>
-      {/* The profile screen ends the session after a password change —
-            the server has already refused every token minted before it — so
-            the confirmation is said here, where the reader lands. */}
+      {/* The profile screen ends the session after a password change, because
+          the server refuses every token minted before it. The confirmation is
+          said here, where the reader lands. */}
       {signOutReason === "passwordChanged" && (
         <div
           role="status"
@@ -71,17 +71,15 @@ export default function LoginPage() {
     isLoading: isStatusLoading,
     failureCount: statusFailures,
   } = useInitStatus();
-  // The link must name what /register actually offers: on an empty
-  // installation it is the first-account bootstrap form ("Create new
-  // account"), afterwards it is the access-request form. An approved
-  // request creates an account with an organization of its own — never
-  // a place in an existing one, which only an invitation admits (see
-  // USER_GUIDE §1.1). Until the status answers, the request label
-  // stays: initialized installations are the common case.
+  // The link must name what /register offers: the first-account form on an
+  // empty installation, the access-request form afterwards. An approved request
+  // creates an account with an organization of its own; only an invitation
+  // admits to an existing one (USER_GUIDE §1.1). Until the status answers, the
+  // request label stays, the common case.
   const isUninitialized = initStatus?.is_initialized === false;
-  // Set only on the public demo, where every message the instance would send
-  // is caught in Mailpit beside it. The notice is the demo's own statement
-  // that this address is not private and nothing leaves the stack.
+  // Set only on the public demo, where every message the instance would send is
+  // caught in Mailpit. The notice says that this address is not private and
+  // nothing leaves the stack.
   const demoInboxUrl = initStatus?.demo_inbox_url;
   const location = useLocation();
   // Sign-up and joining by invitation send the address just used along, so
@@ -105,9 +103,8 @@ export default function LoginPage() {
   const asked = (location.state as { from?: unknown } | null)?.from;
   const from =
     typeof asked === "string" && /^\/(?![/\\])/.test(asked) ? asked : null;
-  // Registration hands the invitation along as the page to return to after
-  // sign-in: show it here too, and keep its code on the way back to
-  // registration, so nobody signs in or asks for access without it.
+  // Registration passes the invitation as the page to return to after sign-in.
+  // Show it here too, and keep its code on the way back to registration.
   const inviteCode = joinCodeFromPath(from);
   const invitation = useQuery({
     queryKey: queryKeys.organization.invitationPreview(inviteCode),
@@ -117,9 +114,9 @@ export default function LoginPage() {
   }).data;
   const inviteContext = signInInvitationContext(t, invitation);
 
-  // Chosen once per page instance: StrictMode replays the effect on the same
-  // instance after the module-scope landing was already spent, and the replay
-  // must not send the visitor somewhere else than the first run did.
+  // Chosen once per page instance: StrictMode replays the effect after
+  // `landing` was already spent, and the replay must not send the visitor
+  // somewhere else.
   const chosenTarget = useRef<string | null>(null);
   useEffect(() => {
     if (isAuthenticated) {
@@ -152,8 +149,8 @@ export default function LoginPage() {
       // `t` is fixed to the language this render started in; signing in may
       // have switched the interface to the account's own.
       toast.success(i18n.t("loginSuccess", { ns: "auth" }));
-      // The effect above takes the signed-in reader on, replacing this entry:
-      // a push of its own here would leave the address in history twice.
+      // The effect above moves the signed-in reader on, replacing this entry; a
+      // push here would leave the address in history twice.
     } catch (error: unknown) {
       toast.error(t(loginFailureKey(error)));
     } finally {
@@ -161,10 +158,10 @@ export default function LoginPage() {
     }
   };
 
-  // Until the first answer the page cannot tell a demo, which folds the
-  // account form away, from any other instance: painting the form first would
-  // swap the card under a demo visitor. A failed or paused request is not
-  // waited for — the form is the way in when nothing else can be learnt.
+  // Until the first answer the page cannot tell a demo, which folds the account
+  // form away; painting the form first would swap the card under a demo
+  // visitor. A failed or paused request is not waited for: the form is the way
+  // in when nothing else can be learnt.
   const awaitingStatus = isStatusLoading && statusFailures === 0;
   const showAccountForm =
     !awaitingStatus && (!initStatus?.is_demo || accountFormOpen);
@@ -192,9 +189,8 @@ export default function LoginPage() {
               <h2 className="text-xl font-semibold text-on mb-3 leading-none">
                 {t("login.title", { defaultValue: "Welcome back" })}
               </h2>
-              {/* A demo takes no requests: there is no superuser to read one, the
-              server refuses them, and the one-click sandbox above is the way
-              in — so the page offers no door to a form that cannot answer. */}
+              {/* A demo takes no access requests: the server refuses them, and
+                  the one-click sandbox above is the way in. */}
               {!initStatus?.is_demo && !passwordsOff && (
                 <p className="flex flex-wrap items-center justify-center gap-x-1 text-xs font-medium text-on-muted sm:justify-start">
                   {t("login.noAccount", { defaultValue: "No account yet?" })}

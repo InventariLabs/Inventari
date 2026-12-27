@@ -2,18 +2,12 @@ import type { components } from "@/types/api-generated";
 import { api } from "@/lib/api/client";
 
 /**
- * Finding a product by the barcode on its packaging, or by the name being
- * typed into a form.
+ * Finding a product by the barcode on its packaging, or by the name being typed
+ * into a form. Shared by the receipt form, order lines and the document line
+ * list.
  *
- * This is not a documents question — the endpoint is the item catalogue's —
- * but it lived in the documents API client because the receipt form needed it
- * first. Order lines and the document line list both scan the same codes, so
- * it belongs where either of them can reach it without importing the other
- * module's internals.
- *
- * The name door answers with the *same* matching the item create path uses,
- * so a form showing "this product is counted in kilograms" and the record
- * that lands after the save cannot disagree about the unit.
+ * The name lookup uses the same matching as the item create path, so the unit a
+ * form shows is the one the saved record gets.
  */
 export type ProductTemplateLookupResult =
   components["schemas"]["ProductTemplateLookupResult"];
@@ -26,9 +20,8 @@ export interface ProductLookupQuery {
 }
 
 /**
- * A product template by barcode and/or name — `null` when nothing matches.
- * The endpoint answers that `null` itself rather than a 404, which the
- * browser logged as an error for every new product a form typed.
+ * A product template by barcode and/or name. The endpoint answers `null`, not a
+ * 404, when nothing matches.
  */
 export async function lookupProduct(
   query: ProductLookupQuery,

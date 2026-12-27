@@ -1356,6 +1356,7 @@ ERRORS_FR: ErrorMessages = {
     'stock_insufficient_for_template': 'Stock insuffisant de « {product} » : {requested} nécessaires, {available} disponibles',
     'stock_lot_not_consumable': 'Le lot {lot} est {status} et ne peut être ni consommé ni réservé',
     'barcode_in_use': 'Code-barres déjà utilisé : {barcode}',
+    'barcode_is_a_carton_code': '{barcode} est un code de carton : il désigne un conditionnement, pas une unité de ce produit, et compterait pour une seule.',
     'serial_number_exists': 'Ce numéro de série existe déjà : {serial_number}',
     'item_currency_mismatch': "La devise de l'article ({item_currency}) doit correspondre à celle de l'organisation ({organization_currency})",
     'organization_currency_missing': "La devise de l'organisation n'est pas configurée",

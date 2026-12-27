@@ -9,19 +9,10 @@ export interface ModuleLabels {
 }
 
 /**
- * Resolves the user-visible module name and description.
- *
- * Single source of truth: `modules.<name>.name` / `modules.<name>.description`
- * in the `modules` i18n namespace (see docs/MODULE_NAMES.md). The manifest's
- * `display_name` / `description` are only a fallback for community modules the
- * frontend does not know at build time.
- *
- * Returns a resolver rather than the labels so it is safe to call per item
- * inside a list render without breaking the rules of hooks.
- *
- * Lives in the core, not in the settings module: naming a module is not a
- * settings concern — the 404 screen, the webhook form and the onboarding
- * wizard all need it, and core files may not import from modules.
+ * Module names and descriptions from `modules.<name>.*` in the `modules`
+ * namespace (docs/MODULE_NAMES.md); the manifest's are a fallback for community
+ * modules. Returns a resolver, so it can be called per list item. In core because
+ * core screens may not import the settings module.
  */
 export function useModuleLabels() {
   const { t } = useTranslation("modules");

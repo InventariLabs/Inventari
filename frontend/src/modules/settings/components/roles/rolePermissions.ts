@@ -6,13 +6,9 @@ import type {
 } from "@/modules/shared/lib/permissionGroups";
 
 /**
- * What to call a role on screen.
- *
- * A built-in level's `name` is its slug — "user", "viewer" — because that is
- * what `User.role` stores. The members list has always shown these under
- * their proper names, and two screens naming the same level two ways is how
- * a reader concludes they are two levels. A custom role is named by whoever
- * wrote it and needs no translating.
+ * What to call a role on screen. A built-in level's `name` is the slug
+ * `User.role` stores ("user", "viewer"), so it is translated with the members
+ * list's keys. A custom role is shown as named.
  */
 export function roleDisplayName(role: Role, t: TFunction<"common">): string {
   return role.is_system
@@ -22,13 +18,7 @@ export function roleDisplayName(role: Role, t: TFunction<"common">): string {
     : role.name;
 }
 
-/**
- * What a role can do, in the areas it touches.
- *
- * The list row answers "what does this role do?" without opening anything,
- * which a row of thirty-three checkboxes never did — reading it meant scrolling
- * sideways and counting ticks.
- */
+/** What a role can do, in the areas it touches, for its row in the list. */
 export interface RoleSummary {
   /** Total permissions held, including keys no enabled module declares. */
   count: number;
@@ -51,12 +41,12 @@ export function summarizeRole(
 }
 
 /**
- * Permissions a role holds that no group offers.
+ * Permissions a role holds that no group offers: from a disabled module, or a
+ * key its manifest dropped.
  *
- * They come from a module that was disabled, or one whose manifest dropped the
- * key. The editor never shows them, so it must not drop them either: the saved
- * set is sent verbatim, and rebuilding it from the visible checkboxes alone
- * would silently revoke access the administrator never touched.
+ * The editor does not show them, and the saved set is sent verbatim, so the
+ * caller has to add them back or the save revokes access the administrator
+ * never touched.
  */
 export function invisiblePermissions(
   granted: ReadonlySet<string>,
@@ -67,14 +57,12 @@ export function invisiblePermissions(
 }
 
 /**
- * The read permissions a role needs for the modules it grants and does not hold.
+ * The read permissions the modules a role grants need and the role does not
+ * hold.
  *
  * A module's screens list its own records and those of the modules it requires
- * (stock takes list products and locations). A role granting stock-take actions
- * without those reads opens a screen that answers 403 on every list, so the
- * editor names the missing reads before the role is saved. Only a read the
- * catalog offers is named: one that cannot be granted here is not a thing to
- * warn about.
+ * (stock takes list products and locations), and without those reads every such
+ * list answers 403. Only a read the catalog offers is named.
  */
 export function missingReads(
   granted: ReadonlySet<string>,

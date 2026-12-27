@@ -6,17 +6,14 @@ import { useScanCamera } from "@/hooks/useScanCamera";
 import { withoutGs1Marks } from "@/module-sdk";
 
 interface ScanToFillProps {
-  /** What the button says: which field the camera fills. */
+  /** Which field the camera fills. */
   label: string;
-  /** The code the camera read, for the field it belongs to. */
   onCode: (code: string) => void;
 }
 
 /**
- * A button that opens the camera to fill one field from a printed code.
- *
- * One read fills the field and puts the camera away: a field holds one code,
- * and a camera left running would overwrite a correction.
+ * A button that opens the camera to fill one field. One read fills it and
+ * closes the camera: left running, it would overwrite a correction.
  */
 export function ScanToFill({ label, onCode }: ScanToFillProps) {
   const [open, setOpen] = useState(false);

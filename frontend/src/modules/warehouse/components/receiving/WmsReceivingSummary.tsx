@@ -26,14 +26,13 @@ interface Props {
   onShown?: () => void;
   /** Takes a skip back: the line returns to the list to be received. */
   onUndoSkip?: (line: WmsReceiveLine) => void;
-  /** Answers a skipped line as nothing received, under the code the person
-   * chose: SHORTAGE records it as missing, OTHER as other. An order behind the
-   * line keeps the quantity either way; otherwise the rest is owed on a
-   * backorder or closed. */
+  /**
+   * Answers a skipped line as nothing received, under the chosen code: SHORTAGE
+   * records it as missing, OTHER as other. An order behind the line keeps the
+   * quantity either way; otherwise the rest is owed on a backorder or closed.
+   */
   onAnswerSkip?: (line: WmsReceiveLine, code: SkipOutcome) => void;
-  /** Disables the answers while one is on its way. */
   isLoading?: boolean;
-  /** What the server said when an answer was refused. */
   error?: string | null;
 }
 
@@ -53,7 +52,7 @@ export default function WmsReceivingSummary({
   const answersSkips = onUndoSkip !== undefined && onAnswerSkip !== undefined;
 
   // A skipped line is put off, not short: closing the summary completes the
-  // document, and it would book the line as nobody's decision.
+  // document and would book the line as nobody's decision.
   const close = () => {
     if (answersSkips && skipped.length > 0) {
       setSkipFault(t("receiving.summary.skippedDecide"));
@@ -68,19 +67,17 @@ export default function WmsReceivingSummary({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Every line the document expected stays on the list, skipped ones
-  // included: the counter above sums all expected units, so a line absent
-  // from the list would be a hole in exactly the record a stockkeeper
-  // files a claim from. A quantity is only that line's own measure: when
-  // several products share one unit, their sum says "80 of 76 pieces" about
-  // no product, so it carries the number of products it adds up. A unit
-  // whose lines all belong to one product names it — two batches of it are
-  // still that product's own quantity. The line list below keeps each
-  // line's own quantity.
+  // Every line the document expected stays on the list, skipped ones included,
+  // as the totals count them and a stockkeeper files claims from this record.
+  //
+  // Totals go by unit. Products that share a unit sum to a figure about no one
+  // product ("80 of 76 pieces"), so such a total says how many products it adds
+  // up; a unit whose lines all belong to one product names it, also over
+  // several batches.
   const groups = groupLinesByUnit(lines, (ln) => ln.uom_symbol);
-  // A line is handled once it was received in full or closed short; a
-  // pending or skipped line still waits for work. The clean full lines are
-  // done, and the handled lines with a discrepancy are the exceptions.
+  // A line is handled once it was received in full or closed short; a pending
+  // or skipped line still waits for work. Handled lines without a discrepancy
+  // are done, the others are the exceptions.
   const handledLines = lines.filter(
     (ln) =>
       ln.status === "short" ||
@@ -100,8 +97,8 @@ export default function WmsReceivingSummary({
       group.lines.map((ln) => ln.product_name ?? ln.document_line_id),
     ).size,
     received: group.lines.reduce((sum, ln) => sum + ln.received_quantity, 0),
-    // A typed count that was raised never was a plan: what arrived is
-    // the whole of it, as the closed receipt reads it.
+    // A typed count that was raised never was a plan: what arrived is the whole
+    // of it, as the closed receipt reads it.
     expected: group.lines.reduce(
       (sum, ln) =>
         sum +
@@ -117,15 +114,15 @@ export default function WmsReceivingSummary({
   return (
     <Sheet
       open
-      // The button completes the document; every other way out leaves it
-      // open, as received — the way the picking summary reads.
+      // Only the button completes the document; every other way out leaves it
+      // open, as received, like the picking summary.
       onClose={() => onLeave?.()}
       zIndex="modal"
       maxWidth="md"
       aria-label={t("receiving.summary.title")}
     >
-      {/* The sheet scrolls as one: a list with a scroll box of its own cut a
-          skipped line's answers in half on a phone. */}
+      {/* The sheet scrolls as one: a list with a scroll box of its own would
+          cut a skipped line's answers in half on a phone. */}
       <SheetBody className="p-6">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2">
@@ -148,8 +145,7 @@ export default function WmsReceivingSummary({
             </p>
           )}
           {totals.map((total) => {
-            // Beside units that mix products, a total has to say whose it
-            // is: the product, or how many products it adds up.
+            // Beside units that mix products, a total has to say whose it is.
             const owner = mixed
               ? figureOwner(t, total.productCount, total.productName)
               : null;
@@ -187,8 +183,8 @@ export default function WmsReceivingSummary({
                   {unitLabel(t, ln.uom_symbol)}
                 </span>
               </div>
-              {/* Chips under the name: beside it they were squeezed into three
-                  lines on a phone. */}
+              {/* Chips under the name: beside it a phone squeezes them into
+                  three lines. */}
               {(ln.status === "skipped" ||
                 Number(ln.held_quantity ?? 0) > 0) && (
                 <div className="mt-1 flex flex-wrap gap-1">
@@ -217,9 +213,8 @@ export default function WmsReceivingSummary({
                     }}
                     isLoading={isLoading}
                   />
-                  {/* What each answer does depends on whose the missing
-                      quantity is: an order keeps it expected, a line with no
-                      order gets a backorder draft or a closed gap. */}
+                  {/* An order keeps the missing quantity expected; a line
+                      with no order gets a backorder draft or a closed gap. */}
                   <p className="text-sm text-on-secondary">
                     {ln.from_order
                       ? t("receiving.summary.skippedNoteOrder")
@@ -244,8 +239,6 @@ export default function WmsReceivingSummary({
           })}
         </p>
 
-        {/* The end of the path said "Done" and led nowhere. It leads back
-            to the document, which is where the received lines are. */}
         <Button onClick={close} className="bar-controls mt-3.5 md:mt-5 w-full">
           {t("scanSession.complete")}
         </Button>

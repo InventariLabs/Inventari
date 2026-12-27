@@ -8,9 +8,8 @@ import { formatDate, getExpiryState } from "@/utils/helpers";
 import { EXPIRY_BADGE_VARIANT } from "./expiryBadge";
 
 /**
- * The expiry date of a record as a coloured badge, judged by the date that
- * counts: the batch's own or, if earlier, the use-by given when the package
- * was opened. Shows `fallback` (nothing by default) when there is no date.
+ * A record's expiry as a coloured badge, judged by the batch's date or an earlier
+ * use-by set on opening. Shows `fallback` (nothing by default) without a date.
  */
 export default function ExpiryChip({
   item,

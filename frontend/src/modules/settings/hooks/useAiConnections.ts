@@ -29,16 +29,12 @@ export function useAiPurposes() {
 /**
  * Whether the image automation can run in this organization.
  *
- * The registry answers with the same rule-set its client builder applies,
- * in its own field: `usable` is true exactly when the purpose will run —
- * the connection is in this organization, carries the capability, and its
- * recorded test for it did not fail; or, with nothing chosen, the env
- * fallback would serve. `bound_connection_id` is the org's raw choice and
- * answers a different question ("what did we pick"), so it says nothing
- * about whether the automation works. Only when the registry ANSWERED does
- * a "no" count as a fact: the caller's query state decides whether the
- * silence is a fact or a guess, and a screen that promises what the
- * automation will do must not speak on a guess.
+ * `usable` is the backend's verdict that the purpose will run: its connection
+ * has the capability and did not fail its test, or, with none chosen, the env
+ * fallback serves. `bound_connection_id` is only the organization's choice.
+ *
+ * Without purposes the answer is false, so the caller must check its query's
+ * state before presenting that as a fact.
  */
 export function isVisionConfigured(purposes: AiPurpose[] | undefined) {
   return (
@@ -89,14 +85,10 @@ export function useSetAiBinding(errorFallback?: string) {
     invalidateAiCaches,
     {
       errorFallback,
-      // Optimistic update: the select is controlled by the purposes query,
-      // so without this it visibly snaps back to the old value until the
-      // refetch lands — which read as "the dropdown cannot be changed".
-      // What it writes is the org's choice, and that is exactly what the
-      // field means, so the written value is true. `usable` is left to the
-      // refetch this write schedules: it is the backend's verdict, and a
-      // client-side guess at it would be the guess that field exists to
-      // retire.
+      // Optimistic: the select is controlled by the purposes query and would
+      // snap back to the old value until the refetch lands. Only the
+      // organization's choice is written; `usable` is the backend's verdict and
+      // is left to the refetch.
       onMutate: async (vars) => {
         await qc.cancelQueries({ queryKey: queryKeys.aiConnections.purposes });
         const previous = qc.getQueryData<AiPurpose[]>(
@@ -111,9 +103,8 @@ export function useSetAiBinding(errorFallback?: string) {
         );
         return { previous };
       },
-      // Rollback only on error; the toast is the factory's job. On success
-      // the invalidation refetch replaces the optimistic value with the
-      // server's.
+      // Rollback only on error, where the factory shows the toast. On success
+      // the refetch replaces the optimistic value.
       onSettled: (_data, error, _vars, context) => {
         const ctx = context as { previous?: AiPurpose[] } | undefined;
         if (error && ctx?.previous) {
@@ -125,13 +116,11 @@ export function useSetAiBinding(errorFallback?: string) {
 }
 
 /**
- * Test a connection draft before saving. Calls POST /ai-connections/test
- * with the inline provider + key + base_url + model + capabilities.
+ * Test a connection draft before saving.
  *
- * The backend checks credentials first, then sends one real request through
- * the feature's own parser, so the result says whether this model can do the
- * job — not merely whether the key is accepted. No cache invalidation: the
- * test does not mutate state.
+ * The backend checks the credentials, then sends one real request through the
+ * feature's own parser, so the result says whether this model can do the job.
+ * Nothing is stored, so no cache is invalidated.
  */
 export function useTestAiConnection() {
   return useMutation({

@@ -1,15 +1,7 @@
 /**
- * StockLotPage — /inventory/lots/:id
- *
- * The screen a warehouse opens once a year, on the day a supplier recalls a
- * batch, and that decides on that day whether the system was worth its
- * money: what this batch is, what state it is in, how much of it is still
- * standing and where, and everything that ever happened to it.
- *
- * Two records side by side on purpose. What is left comes from the shelf
- * (the quants); the trail below comes from the ledger. They are kept apart
- * because they are independent, and a reader who sees them disagree has
- * learned something a single derived number would have hidden.
+ * /inventory/lots/:id, for a recall: what the batch is, its state, how much stands
+ * where, and its history. What is left comes from the shelf (quants), the trail from
+ * the ledger; kept apart, so a disagreement shows.
  */
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
@@ -107,8 +99,7 @@ export default function StockLotPage() {
     return () => setHeader({});
   }, [lot, setHeader, t]);
 
-  // Returns the promise: the dialog waits on it, and a refusal keeps the
-  // dialog open with the reason still typed rather than losing both.
+  // Returns the promise: a refusal keeps the dialog open with the reason typed.
   const change = async (reason: string) => {
     if (!pending) return;
     const { lotId, status } = pending;
@@ -202,26 +193,21 @@ export default function StockLotPage() {
       <Card className="p-6 space-y-3.5 md:space-y-5">
         <div className="flex flex-wrap items-center gap-3">
           <LotStatusBadge status={lot.status} />
-          {/* Why, next to what. This is the screen somebody opens on the day
-              of a recall, and "quarantined" without the notice number is the
-              half of the answer they did not come for. */}
+          {/* The reason beside the state: a recall reader needs the notice number. */}
           {lot.status_reason && (
             <span className="text-sm text-on-secondary break-words">
               {lot.status_reason}
             </span>
           )}
-          {/* The number a recall notice is about, and the number the
-              warehouse has to act on, in the same line. */}
+          {/* The recall's batch number and the stock to act on, on one line. */}
           <span className="text-sm text-on-secondary">
             {t("inventory:lot.onHand")}:{" "}
             <span className="font-medium text-on tabular-nums">
               {quantity(lot.on_hand)}
             </span>
           </span>
-          {/* The decision belongs on the card: the reader has just seen the
-              batch's state, so changing it starts here and not only in the
-              list row. Beside that state, where the "⋯" says what it acts
-              on; in the header it floated on a line of its own on a phone. */}
+          {/* Status changes start here too, beside the state; in the header the menu
+              floated on its own line on a phone. */}
           {statusMenu && <div className="ml-auto">{statusMenu}</div>}
         </div>
 
@@ -254,9 +240,8 @@ export default function StockLotPage() {
           {t("inventory:lot.whereHeading")}
         </h2>
         {lot.locations.length === 0 ? (
-          // Not an error and not a gap: a batch that has been fully shipped
-          // is the normal end of a batch's life, and the trail below is
-          // exactly what a recall then asks for.
+          // Not an error: a fully shipped batch is normal, and its trail is what a
+          // recall asks for.
           <Card className="p-4 text-sm text-on-secondary">
             {t("inventory:lot.nothingLeft")}
           </Card>
@@ -281,17 +266,15 @@ export default function StockLotPage() {
         )}
       </section>
 
-      {/* The recall question, by supplier and customer: what an inspector
-          is handed. The full ledger stays below it for everything else. */}
+      {/* The recall view by supplier and customer; the full ledger stays below. */}
       <LotTrace lotId={lot.id} />
 
       <section>
         <h2 className="text-sm md:text-lg font-semibold text-on mb-4 px-1">
           {t("inventory:lot.trailHeading")}
         </h2>
-        {/* The decisions come first: a quarantine with its reason, author
-            and day is what a recall reader came for, and the movement
-            ledger never held it — it lives on the batch itself. */}
+        {/* Status decisions (reason, author, day) come first; they live on the
+            batch, not in the movement ledger. */}
         {lot.status_history.length > 0 && (
           <Card className="p-0 overflow-hidden mb-4">
             <div className="px-4 py-3 bg-surface-raised border-b border-border text-xs font-medium text-on-secondary uppercase tracking-wider">

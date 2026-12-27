@@ -2,14 +2,11 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Card } from "@/components/ui/Card";
 
 /**
- * The frame around the approvals slot.
- *
- * The approvals module decides what the slot says, and for a confirmed
- * document with no request and no workflow behind it that is nothing at all.
- * The page cannot know that without reaching into the module, so the frame
- * watches its own content and steps aside while there is none. It uses the
- * `hidden` attribute rather than a class: the stack spacing of the page skips
- * hidden children, so the gap closes with the card.
+ * The frame around the approvals slot. The slot may render nothing (no request
+ * and no workflow), and only the approvals module knows, so the frame watches
+ * its own content and hides while it is blank. It uses the `hidden` attribute,
+ * not a class: the page's stack spacing skips hidden children, so the gap
+ * closes too.
  */
 export function DocumentApprovalCard({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);

@@ -7,13 +7,8 @@ import { moduleRegistry } from "@/lib/moduleRegistry";
 import { makeTDynamic } from "@/lib/i18nHelpers";
 
 /**
- * Header marker that says the workspace shows one module only and names it.
- * Showing one module belongs to the whole organization, so only an admin gets
- * a way back: the marker leads to Settings → Workspace mode, where the toggle and
- * its confirmation live. Everyone else reads a label.
- *
- * Renders nothing outside that state and while the focus state is unknown —
- * "showing everything" is an answer the server has to give.
+ * Header marker naming the one shown module; for admins it links to Settings →
+ * Workspace mode. Nothing when not focused or unknown.
  */
 export function FocusModeMarker() {
   const { t } = useTranslation("common");

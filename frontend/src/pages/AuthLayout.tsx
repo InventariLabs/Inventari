@@ -10,22 +10,17 @@ interface AuthLayoutProps {
   /** What the screen is for, in the language on screen — the tab's title. */
   title: string;
   /**
-   * A page of text rather than a form: one column of a readable width, with
-   * no brand panel beside it.
+   * A page of text rather than a form: one column of a readable width, with no
+   * brand panel beside it.
    */
   reading?: boolean;
   children: ReactNode;
 }
 
 /**
- * Shared layout for authentication pages (login, register, forgot, reset).
- *
- * Left panel: branding (bg-accent-800, AA for the white h1 and the tagline) —
- * hidden on mobile, and at every width on a `reading` page.
- * Right panel: centered form slot with LanguageSelector, and a footer with
- * the privacy link and the copyright line.
- *
- * Replaces 4 copies of the same layout markup across auth pages.
+ * Shared layout for authentication pages: a brand panel on the left (hidden on
+ * mobile, and at every width on a `reading` page), the form or text with the
+ * LanguageSelector and footer on the right.
  */
 export function AuthLayout({
   title,
@@ -37,12 +32,12 @@ export function AuthLayout({
 
   return (
     <div className="min-h-dvh flex bg-surface">
-      {/* Left panel — branding (hidden on mobile). accent-800, not -600/-700:
-          both are unusable in dark — index.css remaps accent-700 to bright
-          emerald-500 there (2.54:1 under the white h1) and leaves accent-600
-          at 3.77:1 (too dim for the 20px tagline). accent-800 is not remapped
-          (6 95 70 in both themes): white h1 7.7:1, tagline 7.3:1 light and
-          7.7:1 dark (accent-50 flips dark in dark mode, hence dark:text-white). */}
+      {/* accent-800, not -600/-700, for contrast in dark mode: index.css
+          remaps accent-700 to a bright green there (2.54:1 under the white
+          heading), and accent-600 is at 3.77:1, too dim for the 20px
+          tagline. accent-800 is the same in both themes: heading 7.7:1,
+          tagline 7.3:1 light and 7.7:1 dark (accent-50 flips dark in dark
+          mode, hence dark:text-white). */}
       <div
         className={cn(
           "hidden lg:w-1/2 bg-accent-800 relative overflow-hidden flex-col items-center justify-center p-12",
@@ -62,12 +57,10 @@ export function AuthLayout({
               strokeWidth={1.5}
             />
           </div>
-          {/* p with a heading role, not an h1 tag: the mobile logo block below
-              carries the page's one real h1 (it is the only brand on screen
-              below 1024px), and two h1 tags in the markup read as a duplicate
-              first-level heading to every DOM scanner. Exactly one of the two
-              is in the accessibility tree at any width — the tag count is one,
-              the tree count is one, both measured (tests/e2e/auth-heading.spec.ts). */}
+          {/* A heading role, not an h1 tag: the mobile logo block below carries
+              the page's one h1, and two tags read as a duplicate to a DOM
+              scanner. At any width exactly one of the two is in the
+              accessibility tree (tests/e2e/auth-heading.spec.ts). */}
           <p
             role="heading"
             aria-level={1}
@@ -83,10 +76,10 @@ export function AuthLayout({
         </div>
       </div>
 
-      {/* Right panel — form. `min-w-0` lets it shrink to a phone screen:
-          otherwise an unbreakable child such as a long e-mail address keeps
-          its min-content width and widens the page past the viewport. The
-          inner column breaks inside such a token only when it cannot fit. */}
+      {/* `min-w-0` lets the panel shrink to a phone screen: an unbreakable
+          child such as a long e-mail address would otherwise widen the page
+          past the viewport. The inner column breaks inside such a token only
+          when it cannot fit. */}
       <div className="flex-1 min-w-0 flex items-center justify-center p-6 sm:p-8 relative">
         <div className="absolute top-6 right-6">
           <LanguageSelector align="right" />
@@ -107,17 +100,15 @@ export function AuthLayout({
                 strokeWidth={1.5}
               />
             </div>
-            {/* The page's one real h1: below 1024px this block is the only
-                brand on screen, so the heading lives here and the desktop
-                panel's brand carries the heading role instead of the tag. */}
+            {/* The page's one h1: below 1024px this block is the only brand on
+                screen. */}
             <h1 className="text-lg font-semibold text-on">Inventari</h1>
           </div>
 
           {children}
 
           <footer className="mt-10 flex flex-col items-center gap-2">
-            {/* Every screen a visitor without an account can reach — sign-in,
-                the demo's way in above it, the access request — says where
+            {/* Every screen a visitor without an account can reach says where
                 to read what this installation keeps about them. */}
             <NavLink
               to="/privacy"
@@ -125,9 +116,6 @@ export function AuthLayout({
             >
               {t("privacy.link")}
             </NavLink>
-            {/* "Inventari Ecosystem" was hard-coded; the catalogue carries it
-                in five languages, and the Polish screen no longer shows the
-                English words. */}
             <p className="text-center text-[10px] font-medium uppercase tracking-[0.3em] text-on-muted">
               {t("brandEcosystem")}
             </p>

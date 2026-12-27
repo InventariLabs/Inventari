@@ -16,15 +16,13 @@ interface TreeOptions {
   enabled?: boolean;
 }
 
-/** The organization's locations as a tree — a Core question, since every
- *  module that moves goods has to say where they stand. A screen that draws
- *  the whole tree asks for it whole; any other asks for the level it shows
- *  (`depth`), and opens a branch with `parentId` when the reader does. */
+/**
+ * The organization's locations as a tree, whole or one level at a time (`depth`,
+ * `parentId`). Core: every module moving goods needs it.
+ */
 export function useStoragesTree(usage?: string, options?: TreeOptions) {
   return useQuery<StorageLocationNode[]>({
-    // The exclusion and the usage scope are part of the cache identity: a
-    // filtered tree and a full one are different results for the same
-    // endpoint.
+    // Exclusion and usage scope are part of the cache key: different results.
     queryKey: [
       ...queryKeys.storages.tree,
       ...(options?.excludeModuleContexts ? ["exclude-module-contexts"] : []),

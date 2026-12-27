@@ -26,14 +26,8 @@ export interface ShelfEntries {
 }
 
 /**
- * Every product of the shelves the reader opened.
- *
- * The overview of the floor carries each shelf's fill and a count of what
- * stands there, not the products themselves — a hundred thousand products
- * on two thousand shelves made it tens of megabytes. A shelf opened in the
- * tree, or picked on the map, is read on its own, through the same per-location
- * read the receive screen uses. A shelf that is both opened and picked is
- * one read, not two observers of the same query.
+ * Every product of the opened shelves, one read each: the floor overview
+ * carries only fills and counts, since all products made it tens of megabytes.
  */
 export function useShelfEntries(requestedIds: string[]): ShelfEntries {
   const locationIds = [...new Set(requestedIds)];
@@ -73,13 +67,9 @@ export interface OccupancyHits {
 }
 
 /**
- * Where the products the reader typed lie: the stock list's own search —
- * name, brand, barcode, SKU or batch — summed per shelf and product.
- *
- * Asked of the server because the floor's overview no longer carries every
- * product of every shelf. The answer of the previous word stays on screen
- * while the next one is read, so the tree does not fall back to the whole
- * floor between two keystrokes.
+ * Where the typed products lie, by the stock list's search, summed per shelf
+ * and product. The previous answer stays while the next is read, so the tree
+ * does not fall back to the whole floor between keystrokes.
  */
 export function useOccupancyHits(needle: string): OccupancyHits {
   const search = useDebounce(needle.trim(), 250);

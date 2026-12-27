@@ -22,21 +22,16 @@ interface DocumentMetadataGridProps {
   onPartnerSearch?: (query: string) => void;
   partnersLoading?: boolean;
   onPartnerChange: (partnerId: string) => void;
-  /** Calendar days — `scheduled_date` is a DATE column, not an instant. */
+  /** Calendar days: `scheduled_date` is a DATE column, not an instant. */
   formatDate: (dateStr: string | null) => string;
-  /** Instants — created, confirmed and completed stamps carry a time. */
+  /** Instants: created, confirmed and completed stamps carry a time. */
   formatDateTime: (dateStr: string | null) => string;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
-/** One moment in the document's workflow: when it happened and by whose
- * hand. Confirmed, approved, completed and cancelled are the same cell twice
- * over — a stamp and an actor — so they are one list rather than eight copies
- * of the same JSX; the next workflow moment becomes one entry here.
- *
- * `approved` is the approval's own moment: the confirmation keeps its author
- * through the approval, so the hand that approved the document needs a place
- * of its own rather than overwriting the confirmer's.
+/**
+ * When each workflow step happened and by whose hand. `approved` has a place of
+ * its own: the confirmation keeps its author through the approval.
  */
 function workflowMoments(
   doc: WarehouseDocument,
@@ -82,9 +77,10 @@ function workflowMoments(
   ];
 }
 
-/** A draft with no partner yet gets the picker in place of the name. */
-/** Once the document is done the day is its own date, the one the register
- * files it under — "scheduled" would read as a plan nobody kept. */
+/**
+ * On a completed document the day is its own date, the one the register files
+ * it under; "scheduled" would read as a plan nobody kept.
+ */
 function dateLabel(
   status: string,
   t: (key: string, options?: Record<string, unknown>) => string,
@@ -103,8 +99,10 @@ function offersPartnerPicker(doc: WarehouseDocument, isDraft: boolean) {
   );
 }
 
-/** A putaway rule can send a delivery elsewhere than the document asked: a
- *  receipt names the shelves its lines go to, and falls back to the asked one. */
+/**
+ * A putaway rule can send a delivery elsewhere than the document asked: a receipt
+ * names the shelves its lines go to, else the asked place.
+ */
 function targetPlace(doc: WarehouseDocument): string | null | undefined {
   return receiptShelves(doc).join(", ") || doc.target_location_name;
 }
@@ -119,18 +117,17 @@ function targetLabel(
     : t("warehouse:fields.targetLocation");
 }
 
-/** Who wrote the document down, falling back to the id for a record that
- * carries no name (the account was deleted, or predates the name lookup). */
+/** The id stands in when the record carries no name. */
 function creatorName(doc: WarehouseDocument): string {
   return doc.created_by_name ?? doc.created_by;
 }
 
-/** The document a return reverses, linked under a translated label.
- *
- * This row is the return's pointer to its original: the server stores no
- * note sentence (one row has no language every later reader shares) and
- * exposes the ``returns`` relation beside the document instead. Kept out of
- * the grid's own body so the frozen function baseline does not grow. */
+/**
+ * The document a return reverses. The server stores no note sentence, as one
+ * stored language would not suit every reader, and exposes the ``returns``
+ * relation instead. Its own component so the frozen function baseline does not
+ * grow.
+ */
 function ReturnOfReference({
   doc,
   t,
@@ -155,8 +152,7 @@ function ReturnOfReference({
   );
 }
 
-/** The returns raised against this document, each a link to it. A draft
- * return is listed too, under the name a draft goes by. */
+/** The returns raised against this document, drafts included, each a link. */
 function ReturnsReference({
   doc,
   t,
@@ -187,9 +183,11 @@ function ReturnsReference({
   );
 }
 
-/** The correction that undid this document in one press, linked under a
- * translated label. Only a completed reversal is attached by the server, so
- * the row never claims stock went back that is still waiting for approval. */
+/**
+ * The correction that undid this document in one press. The server attaches
+ * only a completed reversal, so the row never claims that stock still waiting
+ * for approval went back.
+ */
 function ReversedByReference({
   doc,
   t,
@@ -214,10 +212,11 @@ function ReversedByReference({
   );
 }
 
-/** The purchase orders the document's lines were received against, each a
- * link to its order. The order lists its receipts; this is the way back for
- * whoever holds the receipt later. The server attaches them from the lines'
- * order links, and none while the orders module is off. */
+/**
+ * The purchase orders the lines were received against: the way back from the
+ * receipt to its order. The server attaches them from the lines' order links,
+ * and none while the orders module is off.
+ */
 function SourceOrderReference({
   doc,
   t,
@@ -248,10 +247,11 @@ function SourceOrderReference({
   );
 }
 
-/** The reference a document carries, unless it only repeats the order it
- * was received against — a receipt made from the order's own page keeps
- * the order number as its reference, and the order row already names it.
- * A reference another module wrote reads as words, linked to its page. */
+/**
+ * The reference, unless it only repeats the order the document was received
+ * against (a receipt made from the order's page), which the order row already
+ * names. A reference another module wrote reads as words, linked to its page.
+ */
 function ExternalReference({
   doc,
   t,
@@ -286,7 +286,6 @@ function ExternalReference({
   );
 }
 
-/** A draft's fields open for editing only to an account that may write. */
 function useEditableDraft(isDraft: boolean): boolean {
   const canWrite = useCanWrite("warehouse");
   return canWrite && isDraft;
@@ -310,12 +309,9 @@ export function DocumentMetadataGrid({
   const pickingPartner = offersPartnerPicker(doc, editable);
   const target = targetPlace(doc);
 
-  // The form refused to save without a reason; a card that never showed it
-  // asked the question and then hid the answer. Corrections name their
-  // dictionary, returns theirs — the two code sets are disjoint but "Other".
-  // The split reads doc.type, so a fourth document type that started writing
-  // reason_code would read the return dictionary; reason_code is written by
-  // exactly three paths today, and this note is the tripwire.
+  // Corrections, scraps and returns each have their own reason dictionary. Any
+  // other type falls through to the return one, so a new document type that
+  // writes reason_code needs a branch here.
   const reason = (() => {
     if (!doc.reason_code) return null;
     const ns =
@@ -338,9 +334,6 @@ export function DocumentMetadataGrid({
         </p>
         <p className="text-on">{formatDateTime(doc.created_at)}</p>
       </div>
-      {/* Who wrote the document down. The record carries the name and the
-            page showed only the date, so three months later nobody could say
-            whose document it was. */}
       <div>
         <p className="text-xs text-on-muted mb-0.5">
           {t("warehouse:fields.createdBy")}
@@ -352,15 +345,14 @@ export function DocumentMetadataGrid({
           <p className="text-xs text-on-muted mb-0.5">
             {dateLabel(doc.status, t)}
           </p>
-          {/* A day, not an instant: `scheduled_date` printed through the
-                timestamp formatter read "01/01/2026, 12:00 AM" — midnight,
-                an hour nobody schedules. */}
+          {/* A day: a timestamp formatter would print midnight, an hour
+              nobody schedules. */}
           <p className="text-on">{formatDate(doc.scheduled_date)}</p>
         </div>
       )}
       {(partnerName || (editable && doc.type !== "CORRECTION")) && (
-        // The picker takes the row below `sm:`; squeezed into half of a
-        // phone grid its placeholder had no room to read.
+        // The picker takes the whole row below `sm:`; half a phone grid leaves
+        // its placeholder no room.
         <div
           className={pickingPartner ? "col-span-2 sm:col-span-1" : undefined}
         >
@@ -492,7 +484,6 @@ interface DocumentNotesProps {
   onBlur: () => void;
 }
 
-/** The document's notes, typed in place on a draft correction. */
 export function DocumentNotes({
   doc,
   isDraft,

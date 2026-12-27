@@ -18,13 +18,11 @@ import { ShelfSettingsSheet } from "@/modules/warehouse/components/ShelfSettings
 
 /**
  * How the warehouse treats a place, in one read-only line on the location's
- * Settings tab: "walk order 15 · different products · limit: Rice — 40 pcs ·
- * 23%". Its button opens the panel of the Locations tab, so there is one form
- * for these facts and this is only the way to it from Inventory.
+ * Settings tab. Its button opens the panel of the Locations tab, so there is
+ * one form for these facts.
  *
  * A slot, not an import: the facts belong to this module and the page to
- * Spaces. With the module off the slot has no contributor and the page shows
- * nothing in its place.
+ * Spaces, which shows nothing in its place with the module off.
  */
 export default function StorageWarehouseStripSlot({
   data,
@@ -34,8 +32,8 @@ export default function StorageWarehouseStripSlot({
   const { t } = useTranslation("warehouse");
   const canWrite = useCanWrite("warehouse");
   const canWriteStorages = useCanWrite("locations");
-  // A custom role can grant storages without documents; the reads below
-  // would then fail and leave an error card in the line's place.
+  // A custom role can grant storages without documents; the reads below would
+  // then fail and leave an error card in the line's place.
   const mayRead = useHasPermission("warehouse:read");
   const [panelOpen, setPanelOpen] = useState(false);
 
@@ -76,8 +74,7 @@ export default function StorageWarehouseStripSlot({
   }
   if (!limits.data || !setting.data || !occupancy.data) return null;
 
-  // The panel is for this place alone; the occupancy read also lists
-  // everything inside it.
+  // The occupancy read also lists everything inside this place.
   const fill =
     occupancy.data.locations.find((cell) => cell.location_id === data.storageId)
       ?.fill ?? null;

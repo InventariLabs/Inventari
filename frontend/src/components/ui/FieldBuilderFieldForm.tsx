@@ -19,10 +19,8 @@ export interface FieldFormValues {
 }
 
 /**
- * The options with the text left in the add box appended. Typed and never
- * confirmed with Enter, it was neither on the list nor in the way of the save,
- * which then answered "requires at least one option" beside a box that held
- * one. The reader meant it; saving settles it.
+ * Appends text left in the add box without Enter, so saving does not refuse a
+ * dropdown that visibly has an option.
  */
 function withTypedOption(options: string[], typed: string): string[] {
   const text = typed.trim();
@@ -55,21 +53,14 @@ interface FieldBuilderFieldFormProps {
   typeLabels: Record<FieldType, string>;
   onSubmit: (values: FieldFormValues) => void;
   onCancel: () => void;
-  /** What the form holds, as it changes — `null` once it holds nothing worth
-   *  confirming (no label) or is gone. The builder reads it when the form
-   *  around it saves. */
+  /**
+   * Reports the form's values as they change, `null` when nothing is worth
+   * confirming (no label) or it is gone; read on the outer form's save.
+   */
   onDraftChange?: (values: FieldFormValues | null) => void;
 }
 
-/**
- * The one form behind "add a custom field" and "edit this one".
- *
- * They were two components with the same four pieces of state, the same
- * payload, and the same rule about clearing the options when the type
- * changes — kept in step by hand. What actually differs is the chrome: the
- * add form carries a title and a close cross, the edit form a Cancel next
- * to its Save.
- */
+/** The one form for adding and editing a custom field; only the chrome differs. */
 export default function FieldBuilderFieldForm({
   mode,
   field,

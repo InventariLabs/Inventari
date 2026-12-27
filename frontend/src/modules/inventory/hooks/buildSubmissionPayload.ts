@@ -1,9 +1,8 @@
 import type { FieldDefinition, ItemCreate } from "@/types";
 
 /**
- * Fields that carry the record's identity rather than a detail of it: the API
- * takes them as values, never as `null`. The form refuses to submit without
- * them, so an empty one here is a bug upstream, not a request to clear.
+ * Identity fields the API never takes as `null`. The form requires them, so an empty
+ * one is an upstream bug, not a clear.
  */
 const NEVER_CLEARED = new Set(["name", "quantity", "location_id", "metadata"]);
 
@@ -11,13 +10,8 @@ export function buildSubmissionPayload(
   formData: Record<string, unknown>,
   fieldDefinitions: FieldDefinition[],
   /**
-   * Whether this payload edits a record that already exists.
-   *
-   * It decides what an empty optional field means, and there is no reading
-   * that works for both: on a new product an empty field was never filled in,
-   * on an existing one it was emptied on purpose. Dropping the key in both
-   * modes would make clearing a category, a brand or a date
-   * impossible while the form still reported the save as done.
+   * Whether an existing record is edited: an empty optional field means "never filled"
+   * on create but "emptied on purpose" on update, so the key cannot just be dropped.
    */
   mode: "create" | "update" = "create",
 ): Partial<ItemCreate> {
@@ -26,15 +20,14 @@ export function buildSubmissionPayload(
   const quantityNum = submission.quantity ? Number(submission.quantity) : 0;
   submission.quantity = quantityNum || 0;
 
-  // The form's weight field holds the weight of a single unit; the API keeps
-  // it on the product template and computes the line total (ADR-015).
+  // The form's weight is one unit's; the API keeps it on the template and computes the
+  // line total (ADR-015).
   const unitWeight = submission.weight ? Number(submission.weight) : null;
   delete submission.weight;
   if (unitWeight !== null && !isNaN(unitWeight)) {
     submission.weight_value = unitWeight;
   } else if (mode === "update") {
-    // Emptied, and the unit goes with it: a weight unit on a product with no
-    // weight is a leftover, not a fact.
+    // No weight, no weight unit.
     submission.weight_value = null;
     submission.weight_uom_id = null;
   } else {
@@ -44,18 +37,14 @@ export function buildSubmissionPayload(
   if (submission.purchase_price)
     submission.purchase_price = Number(submission.purchase_price);
 
-  // An edit names no currency. The form holds the one the stored price was
-  // written in to say so beside the price, but sending it back would tell the
-  // server the price is still in that currency even when the person typed a
-  // new number into a form that shows the organization's currency. The
-  // server keeps the stored currency when the price is untouched and moves
-  // the record to the organization's when the price is restated.
+  // An edit sends no currency, or the server would think a newly typed price is still
+  // in the old one. It keeps the stored currency for an untouched price and moves a
+  // restated one to the organization's.
   if (mode === "update") delete submission.currency;
 
   Object.keys(submission).forEach((key) => {
     const value = submission[key];
-    // `undefined` is the form not having the field at all — nothing was
-    // emptied, so there is nothing to say about it.
+    // `undefined`: the form lacks the field, so nothing was emptied.
     if (value === undefined) {
       delete submission[key];
       return;
@@ -71,17 +60,9 @@ export function buildSubmissionPayload(
   fieldDefinitions
     .filter((f) => f.is_custom === false)
     .forEach((field) => {
-      // A hidden field is one this profile does not ask about, which is not
-      // the same as one the reader emptied: it leaves the payload entirely,
-      // and whatever the record holds stays put.
-      //
-      // Barcode is the one exception, and a narrow one: the quick-add form
-      // renders no input for it at all, so its only way in is handed to the
-      // form before the first render — `?barcode=` carried from a scan. The
-      // user could neither see it nor empty it, and dropping it silently
-      // lost the instruction. Every other hidden field (category_id, say)
-      // is seeded by the form's own memory and defaults, which the profile
-      // hiding the field has every right to keep out of the payload.
+      // A hidden field leaves the payload and the record keeps its value. Except
+      // barcode on create: quick-add has no input for it, only `?barcode=` from a scan.
+      // Other hidden fields are seeded by memory and defaults, which hiding may drop.
       const handedOnCreate =
         mode === "create" &&
         field.key === "barcode" &&

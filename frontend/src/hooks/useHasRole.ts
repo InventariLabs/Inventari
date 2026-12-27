@@ -1,8 +1,4 @@
-/**
- * useHasRole -- role-membership gate for UI that should only render for
- * specific roles (e.g. destructive actions restricted to admin/manager,
- * 1b). Superusers bypass all role gates.
- */
+/** Role gate for UI limited to some roles; superusers bypass. */
 import { useCallback } from "react";
 import { useAuthStore } from "@/store/authStore";
 
@@ -18,10 +14,8 @@ export function useHasRole(roles: string[]): boolean {
 }
 
 /**
- * The same gate as a predicate, for filtering lists of gated items.
- *
- * A list cannot call {@link useHasRole} per entry, and an ungated entry must
- * stay visible — so an empty or absent role list means "everyone".
+ * The same gate as a predicate for filtering lists; an empty or absent role list
+ * means everyone.
  */
 export function useRoleCheck(): (roles?: string[]) => boolean {
   const user = useAuthStore((s) => s.user);

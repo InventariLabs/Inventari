@@ -39,11 +39,8 @@ export function useDocument(id: string | undefined) {
   return named === query.data ? query : { ...query, data: named };
 }
 
-/** The document as the server has it now, fetched on demand.
- *
- * For a form that was opened before something else wrote to the same
- * document — the line import does, through its own endpoint — so the screen
- * can take the new lines instead of saving over them.
+/** The document fetched on demand, for a form opened before something else (the
+ * line import) wrote to it, so saving does not overwrite the new lines.
  */
 export function useFetchDocument() {
   const queryClient = useQueryClient();
@@ -58,10 +55,9 @@ export function useFetchDocument() {
 }
 
 /**
- * Write a DRAFT. A caller that keeps its own press passes its `key`; any
- * other save goes under one this hook holds for as long as the answer is
- * owed — the form's Save pressed again after a lost answer is answered with
- * the draft the first press wrote, and a form that changed is a new draft.
+ * Write a DRAFT. A caller with its own press passes `key`; otherwise the hook
+ * holds one while the answer is owed, so Save after a lost answer returns the
+ * same draft, and a changed form is a new one.
  */
 export function useCreateDocument() {
   const press = useRef<Press | null>(null);
@@ -109,9 +105,8 @@ export function useUpdateDocument() {
       version?: number;
     }) => documentsApi.update(id, data, version),
     (qc, _data, { id }) => {
-      // With the id, the document's own approval answer goes too: an edit can
-      // move a draft across the approval threshold, and the confirm dialog
-      // reads its sentence from that answer.
+      // With the id: an edit can cross the approval threshold, and the confirm
+      // dialog reads that answer.
       invalidation.documents(qc, id);
     },
   );
@@ -133,8 +128,8 @@ function usePostDocumentNow() {
       documentsApi.postNow(vars.id, vars.data),
     (qc, _data, vars) => {
       invalidation.documents(qc, vars.id);
-      // A one-step receipt may leave a backorder, and a stop at approval
-      // moves the document between the queues and the notification list.
+      // A receipt may leave a backorder; approval moves queues and
+      // notifications.
       invalidation.notifications(qc);
     },
   );
@@ -209,21 +204,18 @@ export function useCancelDocument() {
       ),
     (qc) => {
       invalidation.documents(qc);
-      // The server withdraws the document's open approval request with it,
-      // which marks the "waiting for your decision" notice read.
+      // Withdrawing the approval request marks its notice read.
       invalidation.notifications(qc);
     },
   );
 }
 
-/** Reverse a just-posted receipt, issue or move: the server writes the
- * correcting document and posts it, and the original names it from then on. */
+/** Reverse a just-posted receipt, issue or move in one call. */
 export function useUndoDocument() {
   return useAppMutation(
     (id: string) => documentsApi.undo(id),
     (qc, _data, id) => {
-      // The original's own answer goes too: its "reversed by" pointer is
-      // written by the same call.
+      // The original too: the same call writes its "reversed by".
       invalidation.documents(qc, id);
     },
   );
@@ -234,8 +226,7 @@ export function useDeleteDocument() {
     (id: string) => documentsApi.delete(id),
     (qc) => {
       invalidation.documents(qc);
-      // The server withdraws the document's open approval request with it,
-      // which marks the "waiting for your decision" notice read.
+      // Withdrawing the approval request marks its notice read.
       invalidation.notifications(qc);
     },
   );
@@ -249,10 +240,8 @@ export function useDocumentRegister(params: RegisterParams) {
   });
 }
 
-/** One group's documents, one page. The window filters travel
- * with the key, so a filter change starts a fresh page at offset 0. Pass
- * `enabled` when the reader must open something first — a collapsed group
- * needs no rows. */
+/** One page of a group's documents. The filters are in the key, so a change
+ * starts at offset 0; `enabled` is off while the group is collapsed. */
 export function useDocumentRegisterRows(
   params: RegisterRowsParams,
   enabled = true,

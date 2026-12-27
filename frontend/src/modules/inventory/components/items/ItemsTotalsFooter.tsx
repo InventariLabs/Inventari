@@ -12,49 +12,29 @@ type Props = {
 };
 
 /**
- * Sums over the whole filtered set — not over the page on screen.
+ * Sums over the whole filtered set, from /items/aggregates with the list's filters, not
+ * over the page on screen.
  *
- * The list paginates server-side, so adding up the visible rows would
- * contradict itself the moment the reader turns the page. These numbers come
- * from /items/aggregates with the same filters the list applied, so the
- * footer and the rows can never disagree.
+ * A zero weight or value hides its figure; the count always shows. Weight and volume
+ * are summed apart, each under its own unit.
  *
- * Zero weight or value hides its figure — an organization that weighs or
- * prices nothing gets no "0.0 kg" noise. The count always stands.
+ * Value comes from the cost ledger, as "Stock on a date" and statistics read it. A
+ * filtered view has no ledger figure (layers know products, not shelves), and the
+ * footer says so. Rows that could not be priced are named beside the figure.
  *
- * Weight and volume stand in two figures, each under its own unit: the API
- * sums kilograms and litres apart, and one figure labelled kg read 2 l of
- * milk as 2 kg. A litre-only list therefore shows its litres and no
- * kilogram total.
- *
- * The value is read where "Stock on a date" and the statistics read it —
- * the cost ledger, where the organization keeps one. A filtered view gets
- * no ledger figure at all: the layers know products, not shelves, so the
- * ledger holds no value for a slice, and the footer says that instead of
- * showing a number priced at rates other shelves earned. Rows the sum
- * could not price are named beside the figure, the way the stock-as-of
- * report names them: a total that quietly summed them as nothing said
- * "worth 0.00" about stock nobody had valued.
- *
- * Where the profile does not show stock value (`show_inventory_value`),
- * even that explanation goes: a home organization keeps no prices, and a
- * word about the stock value answers nothing on a shopping list. The count
- * and the weight still describe the slice.
+ * A profile hiding stock value (`show_inventory_value`) drops the explanations too.
  */
 export default function ItemsTotalsFooter({ aggregates }: Props) {
   const { t } = useTranslation("items");
   const money = useMoney();
   const orgCurrency = useOrganizationCurrency();
   const showInventoryValue = useShowInventoryValue();
-  // A per-product list has a row for a product, so it counts those.
+  // A per-product list counts products.
   const perProduct = useIsHomeProfile();
 
   if (!aggregates || aggregates.count === 0) return null;
-  // The switch, not the API, decides whether a figure is offered at all:
-  // a profile that does not show stock value reads as "none", and every
-  // sentence below that explains a figure silences with it. The
-  // withheld-under-filter note keeps its own condition — it must not stand
-  // in for the switch.
+  // The switch, not the API, decides whether value is offered. The
+  // withheld-under-filter note has its own condition.
   const totalValue = showInventoryValue ? aggregates.total_value : null;
 
   return (

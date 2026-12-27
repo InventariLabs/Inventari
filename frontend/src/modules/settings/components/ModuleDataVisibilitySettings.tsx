@@ -12,17 +12,11 @@ import {
 /**
  * Org-level switch for mixing vertical-module data into the general lists.
  *
- * The isolation it governs is a policy: one
- * organization runs equipment and groceries as separate worlds, another wants
- * a single list of everything it owns. Off is the default, and it is also the
- * only way to reach data a module left behind — the claim on a `context_tag`
- * outlives the module that made it, so turning this on is how an
- * administrator gets at assets after switching the module off.
+ * Off by default. Turning it on is also the only way to reach data of a module
+ * switched off: the claim on a `context_tag` outlives the module that made it.
  *
- * The switch saves on click, one card below a form that saves on a button.
- * Two save models on one screen are legitimate — a switch with its own Save
- * would be worse — as long as each says which it is, hence the line under the
- * description and the toast on the way back.
+ * The switch saves on click, below a form that saves on a button, so a line
+ * under the description says so.
  */
 export default function ModuleDataVisibilitySettings() {
   const { t } = useTranslation("common");
@@ -33,9 +27,8 @@ export default function ModuleDataVisibilitySettings() {
     refetch: refetchOrg,
   } = useOrganization();
   const updateOrg = useUpdateOrganization();
-  // `PUT /organizations` is admin-only, so a member could flip this switch and
-  // watch the save bounce. The policy is worth reading either way — it explains
-  // what the lists show — so the switch stays visible and says who owns it.
+  // `PUT /organizations` is admin-only. A member still sees the switch, because
+  // it explains what the lists show, with a note on who may change it.
   const isAdmin = useHasPermission("admin:access");
 
   const current = org?.settings?.show_module_data === true;
@@ -52,8 +45,8 @@ export default function ModuleDataVisibilitySettings() {
     );
   };
 
-  // Without the organization the switch would read "off" whatever is saved,
-  // and flipping it would write over the real settings.
+  // Without the organization the switch would read "off", and flipping it would
+  // write over the real settings.
   if (orgFailed) {
     return (
       <Card id="module-data" className="p-4">
@@ -63,11 +56,9 @@ export default function ModuleDataVisibilitySettings() {
   }
 
   return (
-    // The id is the target of the "/settings#module-data" deep link the
-    // hidden-data empty states point at — the switch must be what the reader
-    // lands on, not the top of this page. The row is the label: a 20x20
-    // square is a target a thumb misses, and the words toggling the switch
-    // grows the hit area without growing the square.
+    // The id is the target of the "/settings#module-data" link in the
+    // hidden-data empty states. The whole row is the label, because a 20x20
+    // square is a target a thumb misses.
     <Card id="module-data" className="p-0">
       <label className="flex items-center justify-between gap-4 p-4 cursor-pointer">
         <div className="min-w-0">

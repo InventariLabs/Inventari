@@ -22,9 +22,8 @@ import {
 } from "@/components/ui/Sheet";
 
 /*
- * A record list on a phone: the top that searches and filters it, and the
- * framed rows under that (UI_GUIDELINES §14.7). A page renders these below
- * `md:` in place of its `ListControlBar` and cards.
+ * A record list on a phone: search and filters, then framed rows (UI_GUIDELINES
+ * §14.7). Rendered below `md:` in place of `ListControlBar` and cards.
  */
 
 export interface PhoneListTopProps {
@@ -213,10 +212,7 @@ export function PhoneList({
   );
 }
 
-/**
- * What a tap on the row does: `to` leads to the record's own screen, `onOpen`
- * does anything else. A record with neither has a plain name.
- */
+/** `to` opens the record's screen, `onOpen` does anything else; with neither the name is plain. */
 type PhoneListRowTarget =
   { to?: string; onOpen?: never } | { to?: never; onOpen?: () => void };
 
@@ -228,9 +224,8 @@ export type PhoneListRowProps = Omit<
     /** The record's name: the row's link or button, stretched over the row. */
     title: React.ReactNode;
     /**
-     * What stands beside the name. The name's line then runs the row's width, so
-     * that a long status word stays beside it, and the value stands beside the
-     * quiet lines alone.
+     * Beside the name; the name line then spans the row and the value sits beside
+     * the quiet lines only.
      */
     badges?: React.ReactNode;
     /** The one or two quiet lines under the name. */
@@ -249,8 +244,8 @@ export type PhoneListRowProps = Omit<
      *  link then ticks it instead of leaving the list. */
     selection?: { checked: boolean; onChange: () => void; label: string };
     /**
-     * A row that opens in place: whether it is open now. The row then ends in an
-     * arrow, unless a control stands there.
+     * Whether a row that opens in place is open; it ends in an arrow unless a
+     * control stands there.
      */
     expanded?: boolean;
     /** What the open row holds, under the row and as wide as it. */

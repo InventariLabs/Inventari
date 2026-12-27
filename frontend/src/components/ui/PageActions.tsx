@@ -34,11 +34,9 @@ export interface PageAction extends Omit<
   /** The screen the action leads to. */
   to?: string;
   /**
-   * The action's place on a phone. `next` is the step that is due in the
-   * record's current state, `second` one more beside it; both stand in the
-   * bar at the bottom. `create` keeps its place in the header: a list's
-   * create button, or the way out of a mode. An action without a role is in
-   * the menu.
+   * The action's place on a phone: `next` (the due step) and `second` stand in
+   * the bottom bar, `create` stays in the header (a create button or a mode's way
+   * out); without a role it is in the menu.
    */
   role?: "next" | "second" | "create";
   /** The icon of its menu row on a phone, for a button that has none. */
@@ -61,18 +59,12 @@ export interface PageAction extends Omit<
   testId?: string;
 }
 
-/**
- * What the shell adds to every page's menu on a phone, where its own buttons
- * have no room beside the title.
- */
+/** Actions the shell adds to every page's phone menu. */
 export const HeaderMenuContext = createContext<PageAction[]>([]);
 
 /**
- * A page's actions, given to `setHeader({ actions })`. The page says what it
- * offers and which step is due; where each one stands is settled here, the
- * same for every screen (UI_GUIDELINES §11.4).
- *
- * The list is in the order the buttons have from `md` up.
+ * A page's actions for `setHeader({ actions })`, placed the same way on every
+ * screen (UI_GUIDELINES §11.4). Listed in their order from `md` up.
  */
 export function PageActions({
   actions,
@@ -159,10 +151,7 @@ function PhoneActions({ actions }: { actions: PageAction[] }) {
   );
 }
 
-/**
- * The create button beside the title. When its words do not fit there the
- * icon stands alone and the words stay for a screen reader.
- */
+/** When the words do not fit, the icon stands alone and they stay for screen readers. */
 function CreateButton({
   action,
   onPress,

@@ -1,9 +1,6 @@
 /**
- * The shelves as a table — the desktop reading.
- *
- * A list of records is a `<table>` (UI_GUIDELINES §14.1). Rows arrive
- * ordered by place, which is how a picker walks the building, so the place
- * column is the one carrying `aria-sort`.
+ * The shelves as a table, for desktop (UI_GUIDELINES §14.1). Rows come ordered by
+ * place, the way a picker walks, so that column carries `aria-sort`.
  */
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -90,9 +87,8 @@ export function StockQuantsTable({
                       ) : (
                         <span>{row.lot_name}</span>
                       )}
-                      {/* A recalled batch is invisible on the shelf
-                          otherwise, and the refusal only arrives at picking
-                          time. */}
+                      {/* Show a recalled batch here, or its refusal only arrives at
+                          picking time. */}
                       {row.lot_status && STATUS_TONE[row.lot_status] && (
                         <Badge variant={STATUS_TONE[row.lot_status]}>
                           {t(`inventory:lot.status.${row.lot_status}`, {
@@ -104,9 +100,8 @@ export function StockQuantsTable({
                   ) : (
                     !row.expiry_date && "—"
                   )}
-                  {/* Two records of one product on one shelf that name no
-                      batch differ by their date, and that is all the reader
-                      has to tell the lines apart. */}
+                  {/* Two batch-less records of one product on one shelf differ only
+                      by date. */}
                   {row.expiry_date && (
                     <span className="block text-xs text-on-muted">
                       {rowDateText(t, row)}
@@ -123,8 +118,7 @@ export function StockQuantsTable({
                 </td>
                 <td className="px-4 py-2.5 text-right tabular-nums font-medium text-on whitespace-nowrap">
                   {quantity(row.available_quantity, row.uom_symbol)}
-                  {/* Counted in the quantity, offered to nobody else: the
-                      reader is told why the shelf's stock is not free. */}
+                  {/* Say why this stock is counted but not free. */}
                   {row.at_partner_name && (
                     <span className="block text-xs font-normal text-on-muted">
                       {t("inventory:stock.atPartner", {

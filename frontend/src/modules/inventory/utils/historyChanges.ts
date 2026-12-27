@@ -11,11 +11,8 @@ import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 type Translate = TranslateFn;
 
 /**
- * What a reader needs besides the row itself.
- *
- * `locationName` resolves the ids a MOVED or an UPDATED row carries — the
- * caller holds the storage list; the fallback is a shortened id for a
- * location that is gone.
+ * `locationName` resolves the ids in MOVED and UPDATED rows; a location that is gone
+ * falls back to a shortened id.
  */
 interface ReadContext {
   t: Translate;
@@ -32,20 +29,12 @@ export interface HistoryUnit {
   rounding?: string | null;
 }
 
-/**
- * A quantity as the history holds it: the exact digits as a string, which is
- * how every quantity is written; a number in rows written before that.
- */
+/** A history quantity: a string with the exact digits, or a number in older rows. */
 type Amount = number | string;
 
 /**
- * An amount written the way the card writes it: with the record's unit.
- *
- * A row's numbers are in the unit of the record they belong to, but the
- * payload does not carry it — "290.667 → 499" left the reader to guess
- * between grams and pieces. Without a unit in hand the number stays bare,
- * though still in the reader's number format ("1,5" where the language
- * writes a comma).
+ * Written as the card writes it, with the record's unit, which the payload does not
+ * carry. Without a unit the number stays bare but still localized.
  */
 function amountText(amount: Amount, { t, unit }: ReadContext): string {
   return formatQuantityLocalized(t, amount, unit?.symbol, unit?.rounding);
@@ -59,21 +48,14 @@ type ChangeReader = (
 const ASSET_FIELDS_PATH = "meta_data.equipment.";
 
 /**
- * Human name for a field key recorded in an UPDATED row.
+ * Human name for a field key in an UPDATED row, so no column name reaches the screen:
+ * the item's field catalog, then the journal's shared one, then the tidied identifier.
  *
- * Three sources, in the order a reader benefits from: the item's own field
- * catalog, then the journal's shared catalog, then the identifier tidied up.
- * The last one exists so that a column name never reaches the screen —
- * `storage_location_id` reads as "Storage location", not as itself.
- *
- * Nested paths keep their parents, so `meta_data.nutrition.fat` still says
- * which document the figure came out of. An asset's own fields are the
- * exception: as in the journal, `meta_data.equipment` is where they are
- * stored and no part of their names.
+ * Nested paths keep their parents, except an asset's `meta_data.equipment`, which is
+ * storage, not part of the names (as in the journal).
  */
 function fieldDisplayName(key: string, t: Translate): string {
-  // A path the journal words by the form is worded the same here: an
-  // asset's notes.
+  // A path the journal words by the form is worded the same here (an asset's notes).
   const byForm = NAMED_BY_THE_FORM[key];
   const formWord = byForm ? t(byForm, { defaultValue: "" }) : "";
   if (formWord) return formWord;
@@ -89,10 +71,9 @@ function fieldDisplayName(key: string, t: Translate): string {
         const translated = t(sys.label, { defaultValue: "" });
         if (translated) return translated;
       }
-      // A field stored in `meta_data` (`lactose_free`, an asset's
-      // `manufacturer`) is named by the form's own catalogue entry, so the
-      // history says what the form says. Only there: the same catalogue also
-      // holds form captions ("Unit (pcs, kg, …)") that are not field names.
+      // A `meta_data` field is named by the form's catalogue entry. Only there: that
+      // catalogue also holds form captions ("Unit (pcs, kg, …)") that are not field
+      // names.
       if (segments[index - 1] === "meta_data" || (assetField && index === 0)) {
         const custom = t(`items:fields.${segment}`, { defaultValue: "" });
         if (custom) return custom;
@@ -137,14 +118,11 @@ function readQuantityChanged(
   if (oldQty !== undefined && newQty !== undefined) {
     parts.push(`${amountText(oldQty, ctx)} → ${amountText(newQty, ctx)}`);
   }
-  // The journal shows the same event with its reason, and so does this row: the
-  // write carries the why — a stock take correction names itself and, when the
-  // counter picked one, the code for what the count found. One event, one
-  // story, both screens.
+  // The reason the write carried, as the journal shows it: a stock take correction
+  // names itself and, if picked, the code for what the count found.
   const reason = changes.reason as string | undefined;
   if (reason) {
-    // A production run's reason is a code, and the code carries no number:
-    // two runs on one day would read the same without it.
+    // A run's reason code has no number, and two runs on one day would read the same.
     const run = changes.production_order_number as string | undefined;
     const label = t(`common:settings.audit.reasons.${reason}`, {
       defaultValue: reason,
@@ -165,13 +143,7 @@ function readQuantityChanged(
   return parts.join(" · ");
 }
 
-/**
- * How much left, why, and what the person typed about it.
- *
- * The quantity alone answers "how much left", never "why it left" — the
- * reason the dialog made the reader pick is the one thing that turns the
- * row into an answer.
- */
+/** How much left, why, and what the person typed: the reason is what explains the row. */
 function removalText(
   quantity: Amount | undefined,
   reason: string | undefined,
@@ -199,14 +171,7 @@ function readRemoval(
   );
 }
 
-/**
- * The record itself leaving the list, and coming back.
- *
- * These two describe undoing a mistake, and they were the only two actions
- * the reader had no branch for: they fell through to the dictionary dump
- * while a row about eating the same product read as a sentence. A deletion
- * carries the same three things a consumption does, under another key.
- */
+/** A deletion carries the same three things as a consumption, under another key. */
 function readDeleted(
   changes: Record<string, unknown>,
   ctx: ReadContext,
@@ -220,11 +185,8 @@ function readDeleted(
 }
 
 /**
- * A restore says where the record came back from, and why it had gone.
- *
- * The write also carries the moment of the deletion; the row above it in the
- * same list already carries that moment in the reader's own format, so an
- * ISO string here would only be the same fact spelled less legibly.
+ * Where the record came back from and why it had gone. The deletion time is skipped:
+ * the row above already shows it.
  */
 function readRestored(
   changes: Record<string, unknown>,
@@ -237,10 +199,8 @@ function readRestored(
 }
 
 /**
- * An opened package says how much was left, in the unit it was said in.
- *
- * The row above already carries the moment and the record the unit was split
- * from is a UUID nobody reads, so only the amount is worth a line.
+ * Only the amount is worth a line: the time is on the row and the split record is a
+ * UUID.
  */
 function readOpened(
   changes: Record<string, unknown>,
@@ -251,8 +211,7 @@ function readOpened(
   if (left === undefined) return "";
   if (Number(left) === 0) return t("items:history.openedNothingLeft");
   const unit = changes.left_unit as string | undefined;
-  // A call that sent an amount without its unit still left the record's own:
-  // the amount reads the way the USED row beneath it does.
+  // An amount sent without a unit is in the record's own.
   return t("items:history.openedLeft", {
     amount: unit
       ? formatQuantityLocalized(t, left, unit)
@@ -263,10 +222,7 @@ function readOpened(
 /** The reason a row carries when it records a unit chosen over the product's own. */
 export const UNIT_CHOSEN_REASON = "unit_chosen_over_template";
 
-/**
- * The choice the unit question promised to record: what was typed, in which
- * unit, and what the record kept.
- */
+/** What was typed, in which unit, and what the record kept. */
 function readUnitChosen(
   changes: Record<string, unknown>,
   { t }: ReadContext,
@@ -293,12 +249,11 @@ function readCreated(
 ): string {
   if (changes.reason === UNIT_CHOSEN_REASON)
     return readUnitChosen(changes, ctx);
-  // `initial_quantity` is what every creation records; `quantity` is what a
-  // writer that names its own amount sends.
+  // Creations record `initial_quantity`; a writer naming its own amount sends
+  // `quantity`.
   const qty = (changes.initial_quantity ?? changes.quantity) as
     Amount | undefined;
-  // `count` still picks the plural form; the number itself is printed with
-  // the record's unit, in the reader's format.
+  // `count` only picks the plural form; the number is printed with the record's unit.
   const parts: string[] = [];
   if (qty !== undefined) {
     parts.push(
@@ -315,13 +270,9 @@ function readCreated(
 }
 
 /**
- * A scan-created row names the code that minted it.
- *
- * The scan writes the label code, the barcode and the photo marker — never
- * a quantity, which is what the plain created reader looks for here, so a
- * scan-created row answered with an empty line under its action. A row
- * carrying nothing the scan can name stays quiet: the action label beside
- * it already says "Created via scan".
+ * A scan-created row names the label code, barcode and photo it wrote, never a
+ * quantity. With none of them it stays empty: the label already says "Created via
+ * scan".
  */
 function readCreatedViaScan(
   changes: Record<string, unknown>,
@@ -342,13 +293,8 @@ function readCreatedViaScan(
 }
 
 /**
- * An update names what moved, with both sides of the arrow.
- *
- * The organization journal renders this same event correctly and always did:
- * it walks the two snapshots and keeps the leaves that differ. This timeline
- * listed the union of their keys instead, so an edit sheet that PUTs the
- * whole record reported sixteen changed fields for one changed letter. The
- * difference engine is shared rather than written a second time.
+ * An update lists only the changed fields with both values, through the difference
+ * engine the journal uses: the edit sheet PUTs the whole record.
  */
 function updatedFields(
   changes: Record<string, unknown>,
@@ -356,11 +302,9 @@ function updatedFields(
 ): string[] {
   const oldValues = changes.old as Record<string, unknown> | null;
   const newValues = changes.new as Record<string, unknown> | null;
-  // The translator names what the journal names: a boolean reads as the
-  // word the catalogue carries, and an enum code reads through the same
-  // values catalogue. The reference resolver stays for the id a snapshot
-  // recorded no name beside — and an id nothing can name reads as the
-  // dash, never as eight characters of a UUID.
+  // Words as the journal does: booleans and enum codes through the catalogues. An id
+  // with no recorded name goes to `locationName`, and an unnameable one reads as a
+  // dash.
   const resolve = (id: string) => locationName?.(id) ?? "";
   return auditChanges(
     { before: oldValues ?? {}, after: newValues ?? {} },
@@ -383,13 +327,7 @@ function readUpdated(
 }
 
 /**
- * A scan that added stock to an existing record names the barcode and the
- * numbers it moved.
- *
- * The scan writes the barcode, the quantity before, the quantity after and
- * the increment. Read as a sentence: the arrow and the plus sign say what
- * happened in the language the rest of the timeline speaks, and the barcode
- * answers "which code did this" — the one question the row's label cannot.
+ * A scan that added stock to an existing record: the barcode and the numbers it moved.
  */
 function readQuantityIncreasedViaScan(
   changes: Record<string, unknown>,
@@ -422,11 +360,8 @@ function readUnknown(changes: Record<string, unknown>): string {
 }
 
 /**
- * An equipment transition, with the model's word for "no status" read as
- * the dash it is: UNKNOWN names an absence, and printed verbatim it looks
- * like a state nobody ever told the reader about. Real states take the
- * vocabulary the asset timeline speaks, so one event reads the same way
- * on both screens.
+ * UNKNOWN means "no status" and reads as a dash. Real states use the asset timeline's
+ * words.
  */
 function readStatusChanged(
   changes: Record<string, unknown>,
@@ -455,22 +390,14 @@ export const READERS: Record<string, ChangeReader> = {
 };
 
 /**
- * Actions whose history row carries nothing beyond the action label.
- *
- * The label is always there — it is what the action name translates to.
- * These are the writes that carry no `changes` payload worth reading, so
- * the reader returns "" for them and the row shows only the label.
- * Every member of the backend `ItemAction` enum must appear either in
- * `READERS` or here; the contract test enforces it.
+ * Actions whose row shows only the action label. Every backend `ItemAction` must appear
+ * here or in `READERS`; the contract test enforces it.
  */
 export const LABEL_ONLY_ACTIONS: ReadonlySet<string> = new Set();
 
 /**
- * One line under the action naming what changed.
- *
- * Every branch is read by a person standing in a warehouse: places are named,
- * the reason travels with the quantity, and an update names the fields that
- * moved instead of dumping both records as JSON.
+ * One line under the action naming what changed: places by name, the reason with the
+ * quantity, an update by the fields that moved.
  */
 export function parseChanges(
   action: string,
@@ -490,8 +417,8 @@ export function parseChanges(
 }
 
 /**
- * The heading of a row a file's import wrote: the file, so the row does not
- * read as typed by hand. `null` for any other row.
+ * The heading of a row a file import wrote: the file, so it does not read as typed by
+ * hand. `null` for any other row.
  */
 export function importTitle(
   changes: Record<string, unknown> | null,
@@ -504,8 +431,7 @@ export function importTitle(
 }
 
 /**
- * What a row says, for a screen with room for a line each: every field an
- * edit moved on its own, any other row as the one line it reads as.
+ * For a screen with a line each: one line per edited field, any other row as one line.
  */
 export function historyLines(
   action: string,

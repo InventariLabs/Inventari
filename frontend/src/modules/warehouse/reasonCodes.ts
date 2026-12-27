@@ -1,13 +1,9 @@
 import type { components } from "@/types/api-generated";
 
 /**
- * Why a correction is raised, why goods come back and why they are written off.
- *
- * The backend owns both lists (`reason_codes.py`); these are the generated
- * enums, listed in the order the pickers offer them. A code is what reports
- * count; the note beside it says what the code cannot, and stops being
- * optional when the code is "Other" — the shared `ReasonCodeField` owns that
- * rule, for every list that has one.
+ * Reasons for corrections, returns and write-offs: the backend's enums
+ * (`reason_codes.py`) in picker order. The note is required when the code is
+ * "Other" (`ReasonCodeField`).
  */
 export type CorrectionReasonCode =
   components["schemas"]["CorrectionReasonCode"];

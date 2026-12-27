@@ -1358,6 +1358,7 @@ ERRORS_DE: ErrorMessages = {
     'stock_insufficient_for_template': 'Nicht genug Bestand an „{product}“: benötigt {requested}, verfügbar {available}',
     'stock_lot_not_consumable': 'Die Charge {lot} hat den Status {status} und kann weder verbraucht noch reserviert werden',
     'barcode_in_use': 'Der Barcode wird bereits verwendet: {barcode}',
+    'barcode_is_a_carton_code': '{barcode} ist ein Kartoncode: Er bezeichnet ein Gebinde, nicht ein Stück dieses Produkts, und würde beim Scannen als eines zählen.',
     'serial_number_exists': 'Die Seriennummer existiert bereits: {serial_number}',
     'item_currency_mismatch': 'Die Artikelwährung ({item_currency}) muss der Währung der Organisation ({organization_currency}) entsprechen',
     'organization_currency_missing': 'Die Währung der Organisation ist nicht konfiguriert',

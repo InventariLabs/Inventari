@@ -9,7 +9,7 @@ import type {
   WarehouseDocument,
 } from "@/modules/warehouse/types";
 
-/** Marks the line of a prepared receipt whose product nobody has named. */
+/** Marks a prepared receipt's line whose product nobody has named. */
 export function UnmatchedLineBadge({
   document,
   line,

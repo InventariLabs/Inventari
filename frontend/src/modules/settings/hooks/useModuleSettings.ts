@@ -29,10 +29,8 @@ export function useUpdateModuleSettings(
       qc.invalidateQueries({
         queryKey: queryKeys.modules.settings(moduleName),
       });
-      // The approvals settings decide who may decide a request ("administrators
-      // may approve their own"), so every request the app holds was judged under
-      // the old rule: a panel saying nobody can decide stayed on the order
-      // until a reload.
+      // The approvals settings decide who may decide a request, so every
+      // request in the cache was judged under the old rule.
       if (moduleName === "approvals") invalidation.approvals(qc);
       if (!options?.quiet) toast.success(t("settings.moduleSettings.saved"));
     },

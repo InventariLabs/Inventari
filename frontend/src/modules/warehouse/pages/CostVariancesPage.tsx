@@ -13,13 +13,8 @@ import { formatDate } from "@/utils/formatters";
 import { useCostVariances } from "@/modules/warehouse/hooks/useExtraCosts";
 import type { CostVarianceList } from "@/modules/warehouse/api/extraCosts";
 
-/**
- * Every delivery cost that reached no product, and what they add up to.
- *
- * The sums belong to no stock value: a variance is the figure and its reason,
- * not a ledger entry. They are kept per currency, because a variance is never
- * converted.
- */
+/** Delivery costs that reached no product, with sums. Kept per currency (never
+ * converted) and outside any stock value. */
 const PAGE_SIZE = 50;
 
 interface VarianceListProps {

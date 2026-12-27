@@ -34,9 +34,11 @@ interface LabelPreset {
   autoWidth: boolean;
 }
 
-/** The pool's wide sizes: a label with bars carries a line of text and a 1D
- *  code. The 18 mm high tape preset fits a 24 mm cassette and takes the
- *  width its longest code needs. */
+/**
+ * The pool's wide sizes: a label with bars carries a line of text and a 1D
+ * code. The 18 mm tape preset fits a 24 mm cassette and takes the width its
+ * longest code needs.
+ */
 const PRESETS: readonly LabelPreset[] = [
   {
     word: "previewModal.preset.standard",
@@ -112,9 +114,11 @@ interface LabelSideInputProps {
   onChange: (raw: string) => void;
 }
 
-/** One side of the label, with the range it takes under the field. A value
- *  outside it is an error once the reader leaves the field: "5" on the way
- *  to "50" is not one. */
+/**
+ * One side of the label, with its allowed range under the field. A value
+ * outside it is an error only once the reader leaves the field: "5" may be on
+ * the way to "50".
+ */
 function LabelSideInput({ side, label, value, onChange }: LabelSideInputProps) {
   const { t } = useTranslation("common");
   const [typing, setTyping] = useState(false);
@@ -193,8 +197,10 @@ function printableLabels(
 const MAX_COPIES = 20;
 const MAX_BATCH_COPIES = 200;
 
-/** The download button's words. With nothing to print it counts no label:
- *  a count of one would contradict the message above it. */
+/**
+ * The download button's words. With nothing to print it names no count, which
+ * would contradict the message above it.
+ */
 function downloadWord(t: TFunction, printable: number): string {
   return printable > 0
     ? t("labels:previewModal.downloadBatch", { count: printable })
@@ -202,10 +208,10 @@ function downloadWord(t: TFunction, printable: number): string {
 }
 
 /**
- * Labels with bars for a selection — products', shelves' with the code large
- * in Code 128, or batches' with the batch code in bars: the preview is the
- * file the download gives (a batch's one label, which the download repeats),
- * and "Send to printer" queues the same labels for an agent.
+ * Labels with bars for a selection of products, shelves (code large, in Code
+ * 128) or batches (the batch code). The preview is the file the download gives,
+ * except that a batch's one label is repeated in the download. "Send to
+ * printer" queues the same labels for an agent.
  */
 export function BarcodeLabelSheet({
   target,
@@ -214,8 +220,8 @@ export function BarcodeLabelSheet({
   title: givenTitle,
 }: BarcodeLabelSheetProps) {
   const { t } = useTranslation(["labels", "common"]);
-  // Labels with bars need the wide standard label; the size remembered for a
-  // QR label does not apply to them.
+  // Labels with bars need the wide standard label, so the size remembered for
+  // QR labels does not apply.
   const [options, setOptions] = useState<BarcodeLabelOptions>({
     width: PRESETS[0].width,
     height: PRESETS[0].height,

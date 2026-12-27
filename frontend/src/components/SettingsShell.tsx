@@ -51,10 +51,7 @@ const PEOPLE_HASH = "#people";
 /** Where an entry leads: its page, and the section of it when it names one. */
 const destination = (item: SidebarItem) => item.to + (item.hash ?? "");
 
-/**
- * Whether `item` is the current entry. A section entry and the page that
- * contains it share a path, so the hash tells them apart.
- */
+/** A section entry and its page share a path; the hash tells them apart. */
 function isCurrent(
   item: SidebarItem,
   pathActive: boolean,
@@ -100,9 +97,8 @@ function SettingsSidebarItem({ item }: { item: SidebarItem }) {
 }
 
 /**
- * SettingsShell — sidebar layout for /settings/*.
- * Provides left sidebar navigation with static sections (General, Modules, Developer)
- * plus dynamic sections contributed by modules via `settingsSections`.
+ * Layout for /settings/*: a sidebar with static sections and module-contributed
+ * `settingsSections`.
  */
 export default function SettingsShell() {
   const { t } = useTranslation("common");
@@ -111,11 +107,8 @@ export default function SettingsShell() {
   const navigate = useNavigate();
   const [headerData, setHeaderData] = useState<PageHeaderData>({});
 
-  // The sidebar is a persistent exit from every settings form — the same
-  // class of click as the module tabs, which ask before throwing unsaved
-  // work away. Without this capture the tabs walked out in silence: the
-  // organization's renamed name sat in a text field one tab away from
-  // Poczta, and one click erased it.
+  // The sidebar leaves settings forms, so it asks a dirty one like the module
+  // tabs.
   const { guardClick, guardNavigate, confirmDialogProps } = useNavLeaveGuard();
 
   const user = useAuthStore((s) => s.user);
@@ -151,9 +144,7 @@ export default function SettingsShell() {
           exact: true,
           icon: Settings,
         },
-        // Inviting a colleague is the first thing a new administrator looks
-        // for, and it sat at the foot of General, below the currency and the
-        // time-zone list, with no way in from here.
+        // People gets its own entry: it sits at the foot of General.
         {
           label: t("settings.tabs.people"),
           to: "/settings",
@@ -284,9 +275,8 @@ export default function SettingsShell() {
             location,
           ),
         );
-        // The bar is the phone's page title, so it says what the page calls
-        // itself; a section of a page keeps its own name. A page the list
-        // does not name (`/settings/modules/:name`) is not General.
+        // The bar is the phone's page title: the page's own name, or a section's;
+        // an unlisted page (`/settings/modules/:name`) is not "General".
         const activeLabel =
           (active?.hash ? null : headerData.title) ||
           active?.label ||
@@ -325,9 +315,8 @@ export default function SettingsShell() {
               </h1>
             </div>
 
-            {/* Mobile nav bottom sheet — the shared primitive, so the sheet
-                inherits the role, the focus trap, the scroll lock and Escape
-                (which closes the sheet). */}
+            {/* The shared `Sheet` brings role, focus trap, scroll lock and
+                Escape. */}
             <Sheet
               open={mobileNavOpen}
               onClose={() => setMobileNavOpen(false)}
@@ -366,9 +355,8 @@ export default function SettingsShell() {
                           aria-current={isActive ? "page" : "false"}
                           onClick={(e) => {
                             e.preventDefault();
-                            // The sheet must close whichever way the
-                            // question lands — leaving for the new tab,
-                            // or staying to keep typing.
+                            // Close the sheet whether the reader leaves or stays. A section
+                            // of the current page is not an exit.
                             setMobileNavOpen(false);
                             // A section of the page the reader is on is not
                             // an exit, as for the sidebar's links.
@@ -416,9 +404,8 @@ export default function SettingsShell() {
             className="sm:px-4 lg:px-6 pt-3 md:pt-6 pb-2 max-md:[&_h1]:hidden"
           />
           <div className="px-0 sm:px-4 lg:px-6 pb-8 max-w-[1920px]">
-            {/* One decision for the whole group (see settingsAccess.ts). The
-                answer is a sentence, not a redirect that leaves the reader
-                wondering why the address bounced. */}
+            {/* A refusal is stated, not a silent redirect (see
+                settingsAccess.ts). */}
             {deniedKey !== null && !holdsPermission(user, deniedKey) ? (
               <AccessRefused
                 permission={deniedKey}

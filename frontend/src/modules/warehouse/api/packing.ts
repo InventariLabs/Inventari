@@ -1,8 +1,7 @@
 /**
  * Packing a picked dispatch: packages, what each holds, the slip and the label.
  *
- * Every write answers with the whole packing view, so the screen takes what
- * is left to pack from the same answer that says the write landed.
+ * Every write answers with the whole packing view.
  */
 import { api } from "@/lib/api/client";
 import { writeOnce } from "@/module-sdk";

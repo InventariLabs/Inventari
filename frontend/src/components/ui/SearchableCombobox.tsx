@@ -25,10 +25,7 @@ interface ComboboxOption {
   color?: string;
   /** Optional breadcrumb path shown under the name, e.g. "Workstations / Floor 1 - Row A". */
   path?: string;
-  /**
-   * Optional tag pill beside the name — e.g. which module a location belongs
-   * to when the picker offers module-owned locations.
-   */
+  /** Optional tag pill beside the name, e.g. the module that owns a location. */
   badge?: string;
 }
 
@@ -39,77 +36,62 @@ export interface SearchableComboboxProps {
   placeholder?: string;
   searchPlaceholder?: string;
   /**
-   * What the dropdown says when it has no options. A node, not a string:
-   * the honest answer is sometimes longer than a sentence and carries the
-   * way out — a link to the setting that is hiding the options.
+   * Shown when the dropdown has no options. A node, so it can carry the way out,
+   * e.g. a link to the setting that hides the options.
    */
   emptyMessage?: React.ReactNode;
   /**
-   * A sentence under the options, for when the list is a partial answer —
-   * e.g. the places it matched but does not offer, and why. Shown only
-   * beside rows: an empty list already has `emptyMessage` to explain it.
+   * A sentence under the options for a partial answer, e.g. places matched but
+   * not offered. Shown only beside rows; an empty list has `emptyMessage`.
    */
   listNote?: React.ReactNode;
   createLabel?: string;
   /**
-   * Offer the create door at the end of the list even before anything is
-   * typed. Off by default: in a register long enough to search, the door
-   * belongs under the answer the reader has narrowed to.
+   * Offer "create new" even before anything is typed. Off by default: in a long
+   * list it belongs under the narrowed answer.
    */
   alwaysOfferCreate?: boolean;
   /**
-   * The options are still on their way. An empty list is then not an answer:
-   * the panel says it is loading, and offers no "create new" door — the one
-   * it would offer is for a record the list may be about to show.
+   * Options still loading: the panel says so instead of "empty" and offers no
+   * "create new", which could duplicate a record about to be listed.
    */
   loading?: boolean;
   /**
-   * The options could not be read. The panel says so with a retry, never
-   * `emptyMessage`, and offers no "create new" door: the record it would
-   * make may be one the list could not show.
+   * The options could not be read: the panel shows a retry, never `emptyMessage`,
+   * and offers no "create new", which could duplicate an unlisted record.
    */
   failure?: { error: unknown; onRetry: () => void } | null;
   title?: string;
   /**
-   * The caller's own trigger, in place of the field. One element that takes
-   * a ref and spreads props — a `Button` — because on desktop the popover
-   * stamps its trigger props (`aria-expanded` among them) on this element
-   * itself, not on a wrapper that may not carry them.
+   * Caller's own trigger in place of the field. One element that takes a ref and
+   * spreads props (a `Button`): the desktop popover puts `aria-expanded` and the
+   * other trigger props on it, not on a wrapper.
    */
   trigger?: React.ReactElement;
   onClose?: () => void;
   /**
-   * Where the focus goes once a pick has closed the panel, in place of the
-   * trigger. A caller whose next field follows the choice — an order line
-   * sending it to the quantity — names it here: the panel is gone when this
-   * runs, and the trigger's hand-back is skipped, so the caller's move and
-   * the panel's cannot race. Absent, the trigger takes the focus.
+   * Takes focus after a pick closes the panel, instead of the trigger (an order
+   * line sends it to the quantity). Runs once the panel is gone, so the two
+   * cannot race.
    */
   onAfterSelect?: () => void;
   onCreateNew?: (query: string) => void;
   /**
-   * Hands the typed query to the caller, who looks it up on the server. The
-   * options are then taken as the answer to that query and not narrowed again
-   * here: a list too long to load whole cannot be filtered by the browser.
-   * Called with "" when the panel closes. While `loading` is set, Enter does
-   * not pick — the first row may belong to the previous query.
+   * Server-side search: the options are taken as the answer and not filtered
+   * again here. Called with "" when the panel closes. While `loading`, Enter does
+   * not pick: the first row may belong to the previous query.
    */
   onSearchChange?: (query: string) => void;
   /**
-   * Validation message. Same contract as Input and Textarea: the trigger
-   * gets aria-invalid and points at the message, which announces itself.
+   * Validation message, same contract as Input: the trigger gets aria-invalid and
+   * points at the message, which announces itself.
    */
   error?: string;
   /** Set on the trigger so a form can move focus to the first bad field. */
   id?: string;
   /**
-   * Whether "none of these" is an answer the reader is allowed to give.
-   *
-   * Off by default: on a required field an empty value is not a state the
-   * form can be saved in. Where the field is optional, leaving it out has to
-   * be reachable — without it the only move on a picker is swapping one value
-   * for another, and a category assigned by accident stays on the record for
-   * good.
+   * Lets the reader choose "none". For optional fields only: without it a value
+   * set by accident can only be swapped for another.
    */
   clearable?: boolean;
   /** What choosing nothing is called here, e.g. "No category". */
@@ -117,22 +99,16 @@ export interface SearchableComboboxProps {
   /** Visible label above the trigger, wired via htmlFor/id. Mirrors Input. */
   label?: string;
   /**
-   * Marks the field required: an aria-hidden star joins the label and
-   * `aria-required` carries the state on the trigger. No native
-   * `required` here — the control is a button, not a form input; its role
-   * is `combobox`, the one `aria-required` means something on.
+   * An aria-hidden star on the label and `aria-required` on the trigger. No
+   * native `required`: the trigger is a button with role `combobox`.
    */
   required?: boolean;
   labelClassName?: string;
   wrapperClassName?: string;
   /**
-   * The tier of the surface this picker was opened from.
-   *
-   * A picker paints above ordinary dialogs by default, which is enough almost
-   * everywhere. It is not enough inside a fullscreen one: the panel then opens
-   * *behind* the form that owns it, and the reader sees a list they cannot
-   * reach. Name the owner's tier and the panel joins it — same rule as
-   * `ActionMenu`'s `layer`.
+   * Tier of the surface the picker opens from. The default paints above ordinary
+   * dialogs but *behind* a fullscreen one; name its tier, as for `ActionMenu`'s
+   * `layer`.
    */
   layer?: SheetZTier;
   /** The trigger cannot be opened — a field the reader may not change. */
@@ -142,27 +118,21 @@ export interface SearchableComboboxProps {
   /** Names the trigger when the field has no visible label (a cell in a row). */
   "aria-label"?: string;
   /**
-   * Keep the chosen record on one line from `sm:` up: the name, then its
-   * path, each with an ellipsis and both whole in the title. For a form field
-   * in a row, where a second line would make it taller than the fields beside
-   * it. On a phone the fields stand in one column, with no neighbour to match
-   * and no hover for the title, so the record wraps there.
+   * Keep the chosen record on one line from `sm:` up (name and path, ellipsis,
+   * both whole in the title), so a form row keeps one height. On a phone it
+   * wraps: no neighbour to match and no hover.
    */
   singleLineWide?: boolean;
   /**
-   * The same one line at every width. For a toolbar control, which shares a
-   * height with the controls stacked above and below it on a phone.
+   * One line at every width, for a toolbar control that shares a height with its
+   * neighbours on a phone too.
    */
   singleLine?: boolean;
 }
 
 /**
- * "None of these", as a row in the list rather than a control beside it.
- *
- * In the list because that is where the other answers are, and because it
- * then works the same in the popover and in the sheet below `sm:` — a small
- * ✕ on the trigger would have to be built twice and would sit inside a touch
- * target that already means "open the list".
+ * "None of these" as a row in the list, so it works the same in popover and phone
+ * sheet and does not sit inside the trigger's touch target.
  */
 const ClearOption: React.FC<{
   shown: boolean;
@@ -201,10 +171,7 @@ interface ComboboxPanelProps {
   clearLabel?: string;
   handleSelect: (id: string) => void;
   handleOpenChange: (next: boolean) => void;
-  /**
-   * Closes without the `onClose` callback — what "create new" has always
-   * done, unlike the X in the header, which reports the close.
-   */
+  /** Closes without calling `onClose`, unlike the header's X; "create new" uses it. */
   setOpen: (next: boolean) => void;
   onCreateNew?: (query: string) => void;
   createLabel?: string;
@@ -213,14 +180,7 @@ interface ComboboxPanelProps {
   failure?: SearchableComboboxProps["failure"];
 }
 
-/**
- * Header, search and list — one markup for both branches, so the popover and
- * the sheet cannot drift apart.
- *
- * Its own component because the control around it holds the open/closed
- * plumbing and the trigger, and the two together ran past what the lint
- * budget calls one job.
- */
+/** Header, search and list, one markup for both the popover and the phone sheet. */
 const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
   titleId,
   title,
@@ -244,10 +204,8 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
 }) => {
   const { t } = useTranslation("common");
   const waiting = Boolean(loading) && visibleOptions.length === 0;
-  // A scan ends with Enter before the server's answer is back. The rows on
-  // screen are not the answer to this query yet, so the pick waits: the query
-  // is remembered and the first row of its answer is taken when it lands. A
-  // query typed past it drops the pending pick.
+  // A scan ends with Enter before the server answers, so the pick waits: the
+  // first row of that query's answer is taken when it lands. Typing on drops it.
   const pendingPick = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (loading || pendingPick.current === null) return;
@@ -258,10 +216,8 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
     pendingPick.current = null;
     if (visibleOptions.length > 0) handleSelect(visibleOptions[0].id);
   }, [loading, searchQuery, visibleOptions, handleSelect]);
-  // One column of names: a row without an icon keeps the icon's room beside
-  // rows that have one, and beside the "none of these" row, which always does.
-  // The branch's rule — some rows carry an icon, so the rest keep its room —
-  // is the `some` half of this; the clear row widens it.
+  // If any row has an icon, or the "none" row (which has one) is shown, rows
+  // without one keep its room so the names stay in one column.
   const iconColumn =
     (clearable && Boolean(value)) || visibleOptions.some((o) => o.icon);
   return (
@@ -294,13 +250,10 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={(e) => {
-              // The sheet renders inside the form it belongs to, so a bare
-              // Enter here would submit that form with the field still
-              // unanswered. Enter takes the first match instead — what the
-              // phone keyboard's "Go" key is asking for anyway. While the
-              // answer is still on its way it is remembered and taken when
-              // it arrives: a scanner ends the code with Enter before the
-              // search has answered.
+              // The phone sheet sits inside its form, so a bare Enter would
+              // submit it with this field unanswered; Enter takes the first match
+              // instead. While loading it is remembered for the answer: a scanner
+              // sends Enter before the search returns.
               if (e.key !== "Enter") return;
               e.preventDefault();
               if (loading) {
@@ -425,11 +378,9 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
           </div>
         )}
 
-        {/* The door shows for a typed query, and also for an empty one when
-            the list itself is empty: an organization with zero partners
-            opens this panel to the empty message and must find more than the header
-            close — nobody types into an empty register, so
-            the create way out has to be there before anything is typed. */}
+        {/* Shown for a typed query, and for an empty one when the list is
+            empty: with no partners yet, nobody types, and the way to create
+            one must be there. */}
         {onCreateNew &&
           createLabel &&
           !loading &&
@@ -437,9 +388,9 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
           (alwaysOfferCreate ||
             searchQuery.trim() ||
             visibleOptions.length === 0) && (
-            // The list scrolls inside a 4px gutter while the search box above
-            // keeps 12px; the door takes the search box's edges and leaves the
-            // sheet's bottom edge a gap of its own.
+            // The list has a 4px gutter and the search box 12px; this button
+            // lines up with the search box and leaves a gap at the sheet's
+            // bottom.
             <button
               type="button"
               onClick={() => {
@@ -567,11 +518,8 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   singleLineWide,
   singleLine,
 }) => {
-  // Below `sm:` the panel is a bottom sheet, not a popover (UI_GUIDELINES
-  // §4.3) — see the comment on the mobile branch for why.
-  // Same pattern Select.tsx settled on: an English literal in a default
-  // parameter is English in every language, and a caller that wants its own
-  // wording still passes one.
+  // Below `sm:` the panel is a bottom sheet (UI_GUIDELINES §4.3). Default texts
+  // are translated, not English literals in default parameters.
   const { placeholderText, searchPlaceholderText, emptyText, titleText } =
     useComboboxText({
       placeholder,
@@ -583,13 +531,9 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
 
   const isDesktop = useMediaQuery("(min-width: 640px)");
   const [open, setOpen] = React.useState(false);
-  // Radix hands focus back to the trigger when the panel closes. When it
-  // closed through "create new" and the layer that door opens has taken
-  // focus into its name field, the hand-back took it away again. A door
-  // that opens nothing focusable (a handler that only sets a value) leaves
-  // focus nowhere, so the trigger gets it back then. A pick whose caller
-  // moves the focus itself is the same case: the hand-back would come after
-  // the caller's move and take it away.
+  // Radix hands focus back to the trigger on close, which would steal it from the
+  // layer "create new" opens, or from the field `onAfterSelect` moves to. If
+  // nothing took focus, the trigger gets it back.
   const keepFocusOnClose = React.useRef(false);
   const afterSelect = React.useRef<(() => void) | null>(null);
   const [searchQuery, setQuery] = React.useState("");
@@ -603,10 +547,8 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   const titleId = `${triggerId}-title`;
   const panelId = `${triggerId}-panel`;
 
-  // Both scans are skipped where they would answer nothing. A screen may
-  // hold one closed picker per row over a list of a thousand, and a scan per
-  // row per render is the square of the list — paid on every keystroke
-  // somewhere else on the screen.
+  // Both scans are skipped where they would answer nothing: one closed picker per
+  // row over a thousand rows would cost the square of the list on every render.
   const selectedOption = value
     ? options.find((opt) => opt.id === value)
     : undefined;
@@ -627,10 +569,9 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
     if (onClose) onClose();
   };
 
-  // A close is done before this runs — the phone's sheet has already handed
-  // the focus back to its trigger, which is why the caller's move comes
-  // after it. On a wide screen the popover's own hand-back is a task of its
-  // own; `keepFocusOnClose` stops it from undoing this move.
+  // The phone sheet has handed focus back by now, so the caller's move comes
+  // after it; on desktop the popover hands back later, which `keepFocusOnClose`
+  // stops.
   React.useEffect(() => {
     if (open) {
       // A hand-back belongs to one close; the next close decides again.
@@ -647,9 +588,8 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
     ? (query: string) => {
         keepFocusOnClose.current = true;
         onCreateNew(query);
-        // Two frames on: the panel is gone and a layer the door opened has
-        // had its effects run. If nobody took focus, it is on the page body
-        // and the trigger is where it belongs.
+        // Two frames on, any layer the door opened has run its effects; focus
+        // still on the body goes back to the trigger.
         requestAnimationFrame(() =>
           requestAnimationFrame(() => {
             const active = document.activeElement;
@@ -675,10 +615,8 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
     <button
       ref={triggerRef}
       type="button"
-      // A button that opens a list of values to pick one from: what Radix
-      // makes the trigger of `Select`. It is also the role that carries
-      // `aria-required` — on a plain button axe reports the attribute as
-      // not allowed, and readers drop it. The label names it via `htmlFor`.
+      // `combobox`, as Radix's `Select` trigger: axe rejects `aria-required` on a
+      // plain button and readers drop it. The label names it via `htmlFor`.
       role="combobox"
       id={triggerId}
       onClick={() => setOpen(true)}
@@ -690,29 +628,20 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
       aria-invalid={error ? true : undefined}
       aria-required={required || undefined}
       aria-describedby={error ? errorId : undefined}
-      // Radix sets both on the desktop trigger; the sheet below `sm:` has no
-      // Radix around it, so the trigger states them itself and the two
-      // branches announce the same thing.
+      // Radix sets these on the desktop trigger; the phone sheet has no Radix, so
+      // the trigger states them itself.
       aria-haspopup="dialog"
       aria-expanded={open}
       // A combobox names the popup it opens. Ours, not Radix's id, so the
       // sheet below `sm:` carries the same one.
       aria-controls={panelId}
       className={cn(
-        // The shared control height (§2.2); 1px border and 12px padding are the
-        // field's look (UI_GUIDELINES §2.10).
-        // Filled is not a state: having a value never recolors the border or
-        // the weight — only error and focus do — so the trigger reads the
-        // same as the Input beside it (§2.10).
-        //
-        // A minimum height, not a height: the name of the chosen record
-        // wraps so a phone can read which place the field holds, and the
-        // trigger grows by a line instead of clipping it.
+        // Shared control height (§2.2) and the field's border and padding
+        // (§2.10). A value never recolors the border or weight; only error and
+        // focus do. A minimum height, so a long name wraps on a phone instead of
+        // clipping.
         "hit-y w-full min-h-control md:min-h-10 px-3 py-1.5 bg-surface-card border rounded-lg transition-all outline-none text-sm text-left flex items-center justify-between gap-3",
-        // The other half of that sentence: `outline-none` alone left the
-        // trigger with no focus indicator at all, and once `filled` stopped
-        // tinting the border there was nothing left to see. Same ring as
-        // Input, so keyboard focus reads identically across a form row.
+        // `outline-none` needs a visible focus ring; the same one as Input.
         "focus-visible:ring-2 focus-visible:ring-primary-500/20 focus-visible:border-primary-500",
         error
           ? "border-red-500 text-on focus-visible:ring-red-500/20 focus-visible:border-red-500"
@@ -755,20 +684,11 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   );
 
   /**
-   * Header, search and list — one markup for both branches, so the popover
-   * and the sheet cannot drift apart.
-   *
-   * The three are flex children of whatever wraps them: header and search
-   * keep their height, the list takes the rest and scrolls. `min-h-0` is
-   * what lets it shrink below its content size — without it `overflow-y-auto`
-   * never engages and the tail of a long list is unreachable.
+   * Flex children: header and search keep their height, the list scrolls.
+   * `min-h-0` lets it shrink, else a long list's tail is unreachable.
    */
-  // Built only while open. Both branches below mount it that way already —
-  // the sheet behind `open &&`, the popover because Radix unmounts closed
-  // content — but the element tree was constructed on every render either
-  // way. One closed picker per row, each holding every other row, is how the
-  // storage reorganization sheet came to build 1.7 million nodes for a list
-  // nobody had opened.
+  // Built only while open: with a closed picker per row, each holding all
+  // rows, that would be millions of elements on every render.
   const panel = !open ? null : (
     <ComboboxPanel
       titleId={titleId}
@@ -823,15 +743,9 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   );
 
   /**
-   * A phone gets the sheet, not the popover.
-   *
-   * The panel is around 550px tall — taller than the space under a trigger
-   * sitting halfway down a form — so Radix flipped it above the trigger and
-   * clamped it against the top of the *layout* viewport, which on a phone is
-   * behind the browser's own chrome. Measured on a 390x620 viewport: the
-   * panel started at -118px and the search field, the first thing the reader
-   * is meant to type into, sat entirely off-screen between -48px and -4px.
-   * A bottom sheet has no such geometry to get wrong.
+   * A phone gets a sheet: the ~550px popover flips above a mid-form trigger and
+   * is clamped to the layout viewport, hiding the search field behind browser
+   * chrome.
    */
   if (!isDesktop) {
     return field(
@@ -841,9 +755,8 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
           <Sheet
             open
             onClose={() => handleOpenChange(false)}
-            // Above the form it was opened from, whether that form is a sheet
-            // or a dialog — and level with it when the caller names a higher
-            // tier, because nothing paints above a fullscreen one.
+            // Above the form it was opened from, and level with it when the
+            // caller names a higher tier: nothing paints above a fullscreen one.
             zIndex={layer ?? "modal-nested"}
             aria-labelledby={titleId}
             id={panelId}
@@ -879,9 +792,8 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
           }}
           style={{
             width: "var(--radix-popover-trigger-width)",
-            // Never taller than the room Radix measured for it: a short
-            // window shrinks the list instead of pushing the search field
-            // off the top of the screen.
+            // Capped at the room Radix measured, so a short window shrinks the
+            // list instead of pushing the search field off screen.
             maxHeight:
               "min(600px, var(--radix-popover-content-available-height))",
           }}

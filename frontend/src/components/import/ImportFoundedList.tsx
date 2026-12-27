@@ -4,9 +4,7 @@ interface Props {
   names: string[];
 }
 
-/** What an import created beside the products, under a counted heading, so
- *  the reader learns it from the summary and not from new tiles later.
- *  Nothing is shown when the import created none. */
+/** What an import created besides products, named here so it does not surprise later. */
 export function ImportFoundedList({ heading, names }: Props) {
   if (names.length === 0) return null;
   return (

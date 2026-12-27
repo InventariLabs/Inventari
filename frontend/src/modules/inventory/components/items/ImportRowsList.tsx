@@ -11,8 +11,10 @@ const OUTCOMES = ["joined", "updated", "skipped", "added"] as const;
 /** How many rows of one outcome show before the reader asks for the rest. */
 const SHOWN = 10;
 
-/** Every row of a sheet that was not refused, under what became of it, with
- *  the product it was matched to and what of the row matched it. */
+/**
+ * Every row of a sheet that was not refused, grouped by outcome, with the product it
+ * matched and by what.
+ */
 export function ImportRowsList({ rows }: { rows: Row[] }) {
   const { t } = useTranslation(["items", "common"]);
   if (rows.length === 0) return null;
@@ -68,8 +70,10 @@ function RowsOfOneOutcome({ heading, rows }: { heading: string; rows: Row[] }) {
   );
 }
 
-/** Why the row ended where it did; a row that made a new product, or went under a product of
- *  its own name that the sheet made, has none. */
+/**
+ * Why the row ended where it did; none for a new product, or a row joined to one of its
+ * own name that the sheet made.
+ */
 function RowReason({ row }: { row: Row }) {
   const { t } = useTranslation(["items"]);
   const { name, product, matched_by, added_because, outcome } = row;

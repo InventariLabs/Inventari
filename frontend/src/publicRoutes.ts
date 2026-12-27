@@ -1,11 +1,10 @@
 /**
  * Which addresses are served without an account.
  *
- * `Root.tsx` reads this before importing either tree, so the answer has to be
- * a pure function of the path — no router provider, no store, no module
- * registry. A module declares its page in `modules/<name>/public.ts`, and
- * only the patterns declared there are public: a path that starts with
- * `/public/` but matches none is a mistyped address, and it belongs to the
+ * `Root.tsx` reads this before importing either tree, so the answer has to be a
+ * pure function of the path: no router provider, no store, no module registry.
+ * A module declares its page in `modules/<name>/public.ts`, and only those
+ * patterns are public: a `/public/` path that matches none gets the
  * application's own 404.
  */
 import { matchPath } from "react-router-dom";
@@ -18,9 +17,9 @@ export interface PublicPage extends PublicPageDeclaration {
 }
 
 /**
- * The declarations of *files* (path → declaration) that may be served: a
- * pattern outside `/public/` would take an address away from the signed-in
- * application, so it is passed over.
+ * The declarations of *files* (path → declaration) that may be served. A
+ * pattern outside `/public/` is skipped: it would take an address away from the
+ * signed-in application.
  */
 export function publicPagesFrom(
   files: Record<string, PublicPageDeclaration>,

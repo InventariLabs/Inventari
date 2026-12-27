@@ -16,7 +16,6 @@ const RECENT = 10;
 
 const nothing = () => {};
 
-/** The tab's loaded rows, their places named by path in one read. */
 function PartnerDocumentRows({
   docs,
   onOpenDetails,
@@ -42,12 +41,11 @@ function PartnerDocumentRows({
 }
 
 /**
- * The partner page's Documents tab: the partner's latest warehouse
- * documents, newest first, each opening its own page, and the way to all of
- * them in the documents list, where they are filtered, sorted and acted on.
- * The rows here are read-only for that reason. The button names no number:
- * the list counts drafts, the tab's count (the partners list's) does not,
- * and two numbers for one set would read as a contradiction.
+ * The partner page's Documents tab: the partner's latest warehouse documents,
+ * read-only, and the way to all of them in the documents list, where they are
+ * filtered, sorted and acted on. The button names no number: the list counts
+ * drafts, the tab's count does not, and two numbers for one set would read as a
+ * contradiction.
  */
 export default function PartnerDocumentsTab({
   data: { partner },

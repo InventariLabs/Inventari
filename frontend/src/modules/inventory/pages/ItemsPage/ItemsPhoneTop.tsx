@@ -35,8 +35,8 @@ interface ItemsPhoneTopProps {
 const PHONE_CHIPS = ["needs_attention", "low_stock", "expired"];
 
 /**
- * The product list's top on a phone: search, the sheet with every filter and
- * the order, the chips that ask for attention and the count.
+ * The product list's top on a phone: search, the sheet of all filters and the order,
+ * the attention chips and the count.
  */
 export function ItemsPhoneTop({
   filters,
@@ -56,8 +56,8 @@ export function ItemsPhoneTop({
   const sort = `${filters.sortBy}_${filters.sortOrder}`;
   const sorts = itemSortOptions(t);
 
-  // "Near expiry only" narrows the list as a chip does, so it takes "All" off
-  // too: an address can arrive with it on.
+  // "Near expiry only" narrows like a chip, so it clears "All" too: an address can
+  // arrive with it on.
   const narrowing = [...shortcuts, ...(expiring ? [expiring] : [])];
   const all = {
     key: "all",
@@ -98,7 +98,7 @@ export function ItemsPhoneTop({
     ...moduleChips.map((chip) => chip.active),
   ].filter(Boolean).length;
 
-  // Everything the sheet holds; the search and the chips stay as they are.
+  // Clears everything the sheet holds; search and chips stay.
   const clear = () => {
     filters.setStorageFilter("");
     filters.setCategoryFilter("");

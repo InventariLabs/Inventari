@@ -1,13 +1,7 @@
 /**
- * StockAsOfPage — /inventory/stock/as-of
- *
- * What was in stock on a day. An auditor, an accountant closing a
- * quarter and an insurer after a fire all ask it, and the application answers
- * "what was on the shelf on that day" as well as "what is on the shelf now".
- *
- * It refuses rather than guesses: a date before the ledger's first movement
- * comes back with the boundary named, and that sentence is the answer — so
- * it is printed where the table would be, not swallowed into a red toast.
+ * /inventory/stock/as-of: what was in stock on a day. A date before the ledger's first
+ * movement is refused with the boundary named, printed where the table would be rather
+ * than in a toast.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -51,9 +45,8 @@ import type { TranslateFn } from "@/types/i18n";
 import { useStockAsOf } from "../hooks/useStockAsOf";
 
 /**
- * Whether the address names a calendar day the report can close. The day goes
- * to the server as it is: the organization's calendar, not the browser's,
- * decides where it ends, as it does for the value statement.
+ * Whether the address names a real calendar day. It goes to the server as is: the
+ * organization's calendar, not the browser's, decides where the day ends.
  */
 function isDay(value: string): boolean {
   return (
@@ -62,7 +55,7 @@ function isDay(value: string): boolean {
   );
 }
 
-/** Rows per page: a phone reads fifty comfortably, and a page is one request. */
+/** Rows per page, one request each; fifty reads comfortably on a phone. */
 const PAGE_SIZE = 50;
 
 /** The last lines of the report, which the wide table ends with. */
@@ -90,7 +83,7 @@ interface StockAsOfResultProps {
   report: StockAsOfReport;
   day: string;
   showInventoryValue: boolean;
-  /** The report is narrowed to one place: values are kept whole-stock only. */
+  /** Narrowed to one place: values are kept for whole stock only. */
   locationFiltered: boolean;
   money: (
     amount: number | string | null | undefined,
@@ -148,12 +141,9 @@ function StockAsOfPhoneRows({
 }
 
 /**
- * The report proper: the shelves as a table, and the footnotes that qualify
- * it.
- *
- * The value switch lives here rather than as one condition per row, so a
- * profile that does not show stock value drops the money column, its total
- * and every cost-ledger note together, and keeps what the shelf held.
+ * The report table and its footnotes. The value switch sits here so a profile hiding
+ * stock value drops the money column, total and cost-ledger notes together, keeping
+ * quantities.
  */
 function StockAsOfResult({
   report,
@@ -164,21 +154,16 @@ function StockAsOfResult({
   t,
 }: StockAsOfResultProps) {
   const rows = report.items;
-  // A product is worth what its priced receipts still hold; one whose shelf
-  // holds nothing anybody priced is worth nothing anybody can state, and the
-  // total has to say how much of the shelf it could not price. No figure is
-  // stated where the profile does not show stock value, so nothing is "left
-  // out of" it either. The count is the server's, over every page.
+  // Products with no priced receipts, so the total says how much it could not price
+  // (server's count over all pages). Zero when value is hidden.
   const unpriced =
     showInventoryValue && report.value_source != null ? report.unpriced : 0;
-  // The money the withheld rows are priced in. It is a list because an
-  // imported receipt may carry a supplier's currency beside the one the
-  // organization used before a change in Settings.
+  // The currencies of the withheld rows: imported receipts and a changed setting can
+  // make several.
   const excludedCurrencies = report.excluded_currencies ?? [];
   const excludedCurrenciesText = excludedCurrencies.join(", ");
-  // What a production run under way holds has no record and so no row of its
-  // own; it is the difference between the rows above and the total. Shown as
-  // a line whenever the total includes some, so the two add up on screen.
+  // Work in progress has no record or row; shown as its own line so rows and total add
+  // up.
   const workInProgress = Number(report.work_in_progress_value ?? 0);
 
   return (
@@ -281,12 +266,9 @@ function StockAsOfResult({
         {showInventoryValue &&
           report.value_source == null &&
           excludedCurrencies.length === 0 && (
-            // A place filter leaves the layers alone — they are kept per
-            // product, not per shelf — so say that values need the whole
-            // stock rather than calling the ledger's cost history absent.
-            // Otherwise it is not a zero dressed as a valuation:
-            // `purchase_price` is a field on a form today and cannot say
-            // what a shelf was worth last month.
+            // Cost layers are kept per product, not per shelf, so with a place filter
+            // say values need whole stock, not that there is no cost history. Without
+            // one, print no zero: today's `purchase_price` cannot value a past shelf.
             <p>
               {locationFiltered
                 ? t("inventory:asOf.wholeStockOnly")
@@ -294,8 +276,7 @@ function StockAsOfResult({
             </p>
           )}
         {showInventoryValue && Boolean(report.excluded_currency_products) && (
-          // The history is there, in money this total cannot add. Saying
-          // "no cost history" here would deny the ledger's own rows.
+          // There is cost history, in a currency this total cannot add.
           <p>
             {t("inventory:asOf.formerCurrency", {
               count: report.excluded_currency_products ?? 0,
@@ -324,31 +305,23 @@ export default function StockAsOfPage() {
   const navigate = useNavigate();
   const isPhone = useMediaQuery(PHONE_QUERY);
   const money = useMoney();
-  // The value is a business metric: the home profile presets it off and an
-  // admin can flip it back. The report stays — what the shelves held is
-  // quantity, not a metric — but the money column, its total and the
-  // cost-ledger notes go with the switch.
+  // The home profile presets stock value off (an admin can turn it on). Quantities
+  // stay; money column, total and cost notes go.
   const showInventoryValue = useShowInventoryValue();
 
-  // The report opens on the reader's own day — `toISOString()` answers in
-  // UTC, which west of Greenwich is tomorrow for the whole evening. The day
-  // and the place live in the address, so a refresh keeps the report and a
-  // copied link opens the same one; today is the absence of a day, so a
-  // link to "now" still means now when it is opened next week. A warehouse
-  // of a hundred thousand products is read a page at a time, and another
-  // day or another place is another report: back to its first page.
+  // Today is the reader's local day (`toISOString()` is UTC, tomorrow all evening west
+  // of Greenwich). Day and place live in the address; today is the absence of a day, so
+  // a link to "now" stays "now". Another day or place starts at page one.
   const [today] = useState(todayIso);
   const filters = useFilteredList(
     {
       day: { default: today, urlKey: "date" },
       location: { default: "", urlKey: "location" },
     },
-    // The stock list links here with what it was narrowed to (`?search=`),
-    // so the reader keeps the product they were looking at.
+    // The stock list links here with `?search=`.
     { limit: PAGE_SIZE },
   );
-  // A day typed into the address, or a cleared field, must not take the
-  // page down with it: the report cannot end a day that does not exist.
+  // A typed or cleared day that does not exist must not break the page.
   const day = isDay(String(filters.values.day))
     ? String(filters.values.day)
     : today;
@@ -372,8 +345,7 @@ export default function StockAsOfPage() {
     refetch,
   } = useStockAsOf({ ...query, limit, offset });
 
-  // With one place picked, the empty answer is about that place — saying
-  // "the warehouse" answered for the whole organization instead.
+  // With one place picked, the empty state is about that place, not the organization.
   const selectedLocation = useLocationsById([locationId]).byId.get(locationId);
 
   const download = useCallback(
@@ -397,8 +369,7 @@ export default function StockAsOfPage() {
     [query, day, t],
   );
 
-  // Beside the day and the place there is no room for buttons on a phone:
-  // they are in the header's menu there.
+  // On a phone the buttons move to the header menu.
   const ready = Boolean(report);
   useEffect(() => {
     const actions: PageAction[] = [
@@ -499,8 +470,7 @@ export default function StockAsOfPage() {
               {filterFields}
               <div className="flex flex-wrap gap-2 sm:ml-auto">
                 {showInventoryValue && (
-                  // The movement behind two such days: what the stock was worth
-                  // when a period opened, what moved it, and when it closed.
+                  // The value statement: opening stock value, movements, closing.
                   <Button
                     variant="outline"
                     leftIcon={<ArrowRightLeft size={16} />}
@@ -536,12 +506,11 @@ export default function StockAsOfPage() {
       {isLoading ? (
         <LoadingSpinner />
       ) : isError && !isServerRefusal(error) ? (
-        // The server failing is not an answer about the date: say so, and
-        // let the reader ask again.
+        // A server failure says nothing about the date: offer a retry.
         <QueryError error={error} onRetry={() => void refetch()} />
       ) : isError ? (
-        // The refusal is the answer: it names the day the ledger starts and
-        // says that nothing before it is known -- not zero.
+        // The refusal is the answer: nothing before the ledger's first day is known,
+        // not zero.
         <Card className="p-4">
           <div className="flex items-start gap-2 text-on-secondary" role="note">
             <Info size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -549,8 +518,8 @@ export default function StockAsOfPage() {
               {extractApiError(error, t("inventory:asOf.cannotAnswer"))}
             </p>
           </div>
-          {/* With nothing ever moved the sentence points at today's stock,
-              which is another screen. */}
+          {/* With nothing ever moved, today's stock is the other screen it points
+              at. */}
           {extractApiErrorCode(error) === "STOCK_AS_OF_NO_HISTORY" && (
             <Button
               variant="outline"
@@ -566,8 +535,7 @@ export default function StockAsOfPage() {
       ) : rows.length === 0 || !report ? (
         <EmptyState
           icon={Boxes}
-          // A search that finds nothing says nothing about the shelf, which
-          // may have held plenty that day.
+          // An empty search says nothing about what the shelf held that day.
           title={
             filters.search.trim()
               ? t("inventory:asOf.empty.titleSearch")

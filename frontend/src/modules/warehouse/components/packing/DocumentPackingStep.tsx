@@ -30,7 +30,7 @@ import { PackingFooter } from "./PackingFooter";
 import { PackLineSheet } from "./PackLineSheet";
 import { ToPackList } from "./ToPackList";
 
-/** Goods leaving the warehouse — the types the server packs (`is_dispatch`). */
+/** Goods leaving the warehouse: the types the server packs (`is_dispatch`). */
 const DISPATCH_TYPES: ReadonlySet<string> = new Set([
   "OUT",
   "INTERNAL_OUT",
@@ -40,7 +40,6 @@ const DISPATCH_TYPES: ReadonlySet<string> = new Set([
 
 export const isPackedType = (type: string) => DISPATCH_TYPES.has(type);
 
-/** A dispatch whose packing can be offered once nothing is being picked. */
 function packingApplies(document: WarehouseDocument): boolean {
   return (
     isPackedType(document.type) &&
@@ -49,11 +48,10 @@ function packingApplies(document: WarehouseDocument): boolean {
   );
 }
 
-/** A dispatch that has left: its packages, if it had any, are a record. */
+/** Its packages, if it had any, are a record. */
 const isShippedDispatch = (document: WarehouseDocument) =>
   isPackedType(document.type) && document.status === "COMPLETED";
 
-/** The package whose quantity of a line grew between two views, by name. */
 function grownLine(
   before: PackingView | undefined,
   after: PackingView,
@@ -80,31 +78,27 @@ interface Props {
 
 /**
  * The Pack step of a picked dispatch: packages filled by scan or by tap, the
- * slip and the label for each, and the completion that ships them.
- *
- * Worked on between picking and completion: while a picking session is open
- * the goods are still coming off the shelf. Once the dispatch is completed
- * the packages stay, read-only, with their slips and labels — the slip of a
- * shipped dispatch is what a returned box is checked against, and the server
- * prints it after completion too.
+ * slip and the label for each, and the completion that ships them. It waits
+ * while a picking session is open, as the goods are still coming off the shelf.
+ * After completion the packages stay, read-only, with their slips and labels: a
+ * returned box is checked against its slip.
  */
 export function DocumentPackingStep(props: Props) {
   const working = usePackingStepShown(props.document);
   const { data: session, isError } = useDocumentScanSession(props.document.id, {
     enabled: working,
   });
-  // A session that could not be read may hold a skipped line, so completing
-  // is not announced as the step that is due.
+  // A session that could not be read may hold a skipped line, so completing is
+  // not announced as the step that is due.
   const answersLeft = session ? session.skippedLines > 0 : isError;
   if (!working && !isShippedDispatch(props.document)) return null;
   return <PackingStepBody {...props} answersLeft={answersLeft} />;
 }
 
 /**
- * Whether the Pack step stands on the document's page right now: a picked
- * dispatch with no picking session still open over it. Anything that leads
- * the reader to the step asks this, so it never leads to a step that is not
- * there.
+ * Whether the Pack step stands on the document's page right now. Anything that
+ * leads the reader to the step asks this, so it never leads to a step that is
+ * not there.
  */
 export function usePackingStepShown(
   document: WarehouseDocument | undefined,
@@ -114,12 +108,10 @@ export function usePackingStepShown(
     document?.id ?? "",
     { enabled: applies },
   );
-  // A finished session is the picking done: packing is what comes after it.
   const picking = session != null && session.status !== "finished";
   return applies && !isPending && !picking;
 }
 
-/** What the step says of itself: to pack, to look at, or what was shipped. */
 function subtitleText(
   t: TFunction,
   open: boolean,
@@ -136,7 +128,6 @@ function subtitleText(
     : t("warehouse:packing.subtitleReadOnly");
 }
 
-/** What there is to do while goods are left: pack them, or open a package. */
 function PackActions({
   documentId,
   started,
@@ -144,7 +135,7 @@ function PackActions({
   onPacked,
 }: {
   documentId: string;
-  /** A package is there already, so "all" is what is left. */
+  /** A package is there already, so "all" means what is left. */
   started: boolean;
   write: ReturnType<typeof usePackingWrite>;
   onPacked: (after: PackingView) => void;
@@ -208,8 +199,8 @@ function PackingStepBody({
     (line) => Number(line.remaining_quantity) > 0,
   );
   const editable = Boolean(view?.editable) && canWrite;
-  // The chosen package while it stands, else the newest: a package just
-  // opened is the one the next scan is for.
+  // The chosen package while it stands, else the newest, which the next scan is
+  // for.
   const selected =
     packages.find((p) => p.id === chosenId) ?? packages.at(-1) ?? null;
 
@@ -243,7 +234,7 @@ function PackingStepBody({
   }, [reveal, loaded]);
 
   if (error) {
-    // Still the Pack step, under its name: the page's banner points at it.
+    // Under the same name, as the page's banner points at it.
     return (
       <Card ref={cardRef} className="p-4 sm:p-6 space-y-3">
         <h2 className="text-sm md:text-lg font-semibold text-on">
@@ -258,7 +249,6 @@ function PackingStepBody({
     );
   }
   if (!view) return null;
-  // Shipped without packages: there is no record to show.
   if (!view.editable && packages.length === 0) return null;
 
   const packTapped = (quantity: number) => {

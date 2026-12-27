@@ -9,8 +9,8 @@ import { Link } from "react-router-dom";
 const OWN_CLICK = "a, button, input, label, select, textarea, [data-row-skip]";
 
 /**
- * The product's name. A plain click or Enter opens the card; a middle or a
- * Ctrl click follows the link to the page, in a tab of its own.
+ * The product's name: a plain click or Enter opens the card, a middle or Ctrl click
+ * opens the page in a new tab.
  */
 export function ProductNameLink({
   itemId,
@@ -38,8 +38,8 @@ export function ProductNameLink({
           return;
         }
         event.preventDefault();
-        // Not every browser focuses a clicked link, and the card hands the
-        // focus back to what held it.
+        // Not every browser focuses a clicked link, and the card returns focus to what
+        // held it.
         event.currentTarget.focus({ preventScroll: true });
         onOpen();
       }}
@@ -50,9 +50,9 @@ export function ProductNameLink({
 }
 
 /**
- * The click handler of the row around that name. A control in the row keeps
- * its own click, as do a click that ends a selection of text and one from a
- * dialog a cell has put elsewhere in the page.
+ * Click handler of the row around that name. A control in the row keeps its own click,
+ * as does a click ending a text selection or coming from a dialog a cell portals
+ * elsewhere.
  */
 export function openOnRowClick(onOpen: () => void) {
   return (event: React.MouseEvent<HTMLElement>) => {

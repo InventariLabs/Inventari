@@ -35,13 +35,15 @@ import type {
 
 interface PutawayRuleEditorDialogProps {
   open: boolean;
-  /** When set, the dialog edits an existing rule; otherwise creates a new one. */
+  /** When set, the dialog edits this rule; otherwise it creates one. */
   rule?: PutawayRule | null;
   onClose: () => void;
   onSubmit: (data: PutawayRuleCreate | PutawayRuleUpdate) => void;
   isPending: boolean;
-  /** server-side rejection (e.g. unknown context tag, 400) rendered
-   * inside the dialog so the failure is visible next to the form. */
+  /**
+   * Server-side rejection (e.g. unknown context tag, 400), shown inside the
+   * dialog next to the form.
+   */
   serverError?: string | null;
   /** The form changed: the caller drops the rejection it was showing. */
   onDraftChange?: () => void;
@@ -52,8 +54,10 @@ interface FormState {
   category_id: string;
   context_tag: string;
   location_type_code: string;
-  /** The rule's shelves in walking order — the resolver tries them one by
-   *  one, first fit wins, so the order is the policy. */
+  /**
+   * The rule's shelves in walking order: the resolver tries them one by one,
+   * first fit wins.
+   */
   location_ids: string[];
   priority: string;
   is_active: boolean;
@@ -71,7 +75,6 @@ const EMPTY_FORM: FormState = {
 
 type TargetOption = ShelfSettingsTarget & { path?: string };
 
-/** What a target says about its limit, from the shared fill read. */
 function targetSummary(
   state: PutawayTargetState,
   forProduct: boolean,
@@ -87,8 +90,8 @@ function targetSummary(
         limited: false,
       };
     }
-    // The symbol on the limit is the catalogue's ("pcs"); the reader's
-    // language writes it, and a unit nobody translated keeps its symbol.
+    // The limit carries the catalogue's symbol ("pcs"); shown in the reader's
+    // language, and a unit nobody translated keeps its symbol.
     const unit = unitLabel(t, state.limit.unit);
     const pair = `${formatQuantityLocale(state.used ?? "0")} / ${formatQuantityLocale(state.limit.max)}${unit ? ` ${unit}` : ""}`;
     const gloss =
@@ -107,9 +110,9 @@ function targetSummary(
 }
 
 /**
- * The chosen shelves in walking order, each movable or removable, with what
- * each holds and a way to its settings. Rendered only while the editor is
- * open, so the reads behind it are not made for a closed dialog.
+ * The chosen shelves in walking order, with what each holds and a way to its
+ * settings. Rendered only while the editor is open, so a closed dialog makes
+ * none of its reads.
  */
 function TargetLocationList({
   ids,
@@ -233,8 +236,8 @@ function TargetLocationList({
 }
 
 /**
- * Modal editor for a single putaway rule. At least one match key
- * (product template / category / context tag / storage type) must be set.
+ * Editor for one putaway rule. At least one match key (product template /
+ * category / context tag / storage type) must be set.
  */
 export function PutawayRuleEditorDialog({
   open,
@@ -246,8 +249,6 @@ export function PutawayRuleEditorDialog({
   onDraftChange,
 }: PutawayRuleEditorDialogProps) {
   const { t } = useTranslation("warehouse");
-  // The target picker follows the same policy as every general list: a rule
-  // routing goods into a module's location is the module's workflow.
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [selectedTemplate, setSelectedTemplate] =
     useState<CatalogueSearchResult | null>(null);
@@ -294,7 +295,8 @@ export function PutawayRuleEditorDialog({
             });
           })
           .catch(() => {
-            // Template may have been deleted; keep the raw id in form state.
+            // The template may have been deleted; the raw id stays in form
+            // state.
           });
         return () => {
           cancelled = true;
@@ -306,13 +308,12 @@ export function PutawayRuleEditorDialog({
     setError(null);
   }, [open, rule]);
 
-  // The shelves the rule already aims at are named by id; the picker below
-  // searches the rest on the server. The search is not narrowed to shelves:
-  // warehouses are targets too.
+  // The chosen shelves are named by id; the picker below searches the rest on
+  // the server, not only shelves: warehouses are targets too.
   const { byId: targetPlaces } = useLocationsById(form.location_ids);
   const locationOptions: TargetOption[] = useMemo(() => {
-    // A shelf the rule already names carries its own name; one just picked is
-    // named by the server's answer.
+    // The rule carries the names of its own shelves; one just picked is named
+    // by the server's answer.
     const ruleNames = new Map(
       (rule?.locations ?? []).map((l) => [l.location_id, l.location_name]),
     );
@@ -331,8 +332,7 @@ export function PutawayRuleEditorDialog({
     });
   }, [form.location_ids, targetPlaces, rule]);
 
-  // A refusal answers what was sent. Once the form says something else it
-  // would be read as the answer to that, so any change takes it away.
+  // A refusal answers what was sent, so any change to the form takes it away.
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     setError(null);
@@ -340,8 +340,7 @@ export function PutawayRuleEditorDialog({
   };
 
   // The server refuses a rule with no match key (`_validate_match_keys`) or no
-  // target, so the form does not offer one: a Create button that leads to a 400
-  // makes the reader earn the refusal by pressing it.
+  // target, so Create stays disabled rather than lead to a 400.
   const hasMatchKey = Boolean(
     form.product_template_id.trim() ||
     form.category_id.trim() ||
@@ -382,12 +381,9 @@ export function PutawayRuleEditorDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      {/* A 568px-tall phone showed this dialog 814px tall, centred, with no
-          scrolling of its own: the close button sat above the screen and
-          Create/Cancel below it, and the only exit was a page reload. The
-          cap keeps the frame inside the viewport; the field body is the one
-          scroll owner, so the frame's exits can never be scrolled away
-          (ModelEditModal is the sibling that established the shape). */}
+      {/* The cap keeps the frame inside a short phone's viewport. The field
+          body is the only scroll owner, so the close button and Create/Cancel
+          never scroll away (same shape as ModelEditModal). */}
       <DialogContent className="inset-0 m-auto h-fit !transform-none sm:max-w-lg max-h-[90dvh] flex flex-col overflow-hidden">
         <DialogHeader className="shrink-0">
           <DialogTitle>
@@ -409,15 +405,15 @@ export function PutawayRuleEditorDialog({
             />
 
             <div className="space-y-1.5">
-              {/* One picker, many shelves: choosing appends to the list.
-                  The order below is the walking order, and a reader can
-                  move a shelf up or down or take it off entirely. */}
+              {/* One picker, many shelves: choosing appends to the list,
+                  whose order is the walking order. */}
               <LocationField
                 label={t("putaway.fields.target_location", "Target locations")}
                 required
                 title={t("putaway.fields.target_location", "Target locations")}
-                // The save refuses a receiving area and the quarantine,
-                // so neither is offered.
+                // General places only: routing goods into a module's location
+                // is that module's workflow. The save refuses a receiving area
+                // and the quarantine, so neither is offered.
                 scope={{ purpose: "general", excludeHeldBack: true }}
                 except={form.location_ids}
                 value=""
@@ -448,10 +444,6 @@ export function PutawayRuleEditorDialog({
             </div>
 
             <div className="space-y-1.5">
-              {/* The shared control owns the label wiring: the hand-rolled
-                  `<label>` here had no `htmlFor`, so the field was announced
-                  as a spinbutton with no name and clicking the word did
-                  nothing. */}
               <Input
                 label={t("putaway.fields.priority", "Priority")}
                 type="number"
@@ -469,8 +461,6 @@ export function PutawayRuleEditorDialog({
               </p>
             </div>
 
-            {/* The shared control owns the label wiring and the focus ring
-                a hand-rolled `<input type="checkbox">` did not. */}
             <Checkbox
               checked={form.is_active}
               onChange={(e) => set("is_active", e.target.checked)}
@@ -506,11 +496,10 @@ export function PutawayRuleEditorDialog({
             </Button>
           </SheetActions>
         </form>
-        {/* A sheet opened from inside a dialog (the pattern the shared
-            combobox uses on a phone). Its `fixed` frame is placed against
-            the viewport only while no ancestor carries a transform, which is
-            why this dialog is centred with `inset-0 m-auto` rather than the
-            default translate. */}
+        {/* A sheet opened from inside a dialog. Its `fixed` frame follows the
+            viewport only while no ancestor carries a transform, which is why
+            this dialog is centred with `inset-0 m-auto`, not the default
+            translate. */}
         {settingsTarget && (
           <ShelfSettingsSheet
             location={settingsTarget}

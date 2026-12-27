@@ -4,14 +4,12 @@ import type { TranslateFn } from "@/types/i18n";
 /**
  * What a location delete rebuilds, in the sentence its question adds.
  *
- * Only the direct children move up a level: the server lifts them onto the
- * deleted place's parent. Records are not moved — one standing here blocks
- * the delete, so the screens refuse it before the click, and one standing in
- * a child stays in its own place as the child moves. The number of children
- * is counted on the server from the full organization tree: a child the
- * listing hides (archived, or dropped by its module filter) moves all the
- * same. Where the list shows fewer than move, the sentence says how many it
- * does not show — the true number stays, and nothing on screen contradicts it.
+ * Only the direct children move, up to the deleted place's parent. A record
+ * standing here blocks the delete, and one in a child stays there.
+ *
+ * The server counts the children in the full tree, because a child the listing
+ * hides (archived, or filtered by module) moves too; the sentence says how many
+ * the list does not show.
  *
  * `undefined` for a row the caller could not hand over: no sentence, never a
  * number the server did not count.

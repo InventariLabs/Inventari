@@ -1,9 +1,6 @@
 /**
- * The movement ledger on a phone — one card a movement.
- *
- * The desktop table is built for reading many rows at once; on a narrow
- * screen the same seven columns would wrap into gibberish, so the card branch
- * says the same things in a sentence order instead (UI_GUIDELINES §14.1).
+ * The movement ledger on a phone, one card a movement: the table's seven columns would
+ * wrap into gibberish (UI_GUIDELINES §14.1).
  */
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -27,8 +24,10 @@ interface StockMoveCardsProps {
   asRows?: boolean;
 }
 
-/** One end of a movement: a place's path, or the word for the world outside,
- * which stays on one line beside a path that takes the rest of the row. */
+/**
+ * One end of a movement: a place's path or the outside, which stays on one line while a
+ * path takes the rest of the row.
+ */
 function MoveEnd({
   place,
   outside,
@@ -65,8 +64,7 @@ export function StockMoveCards({
             }
           >
             <div className="flex items-start justify-between gap-3">
-              {/* Something has to anchor the card. Where the product is a
-                given, the date is what tells one movement from the next. */}
+              {/* With the product a given, the date tells movements apart. */}
               <span className="row-name font-medium text-on max-md:text-sm">
                 {!showProduct ? (
                   when.map((line) => (
@@ -109,8 +107,7 @@ export function StockMoveCards({
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-on-muted">
-              {/* Joined once, so dropping any one of them never leaves a
-                separator hanging at the front of the line. */}
+              {/* Joined once, so a dropped part never leaves a leading separator. */}
               <span>
                 {[
                   ...(showProduct ? when : []),

@@ -159,7 +159,7 @@
     "partlyTitle": "Quanto sobrou?",
     "partlyHint": "Informe o que sobrou em {{unit}} como na embalagem",
     "partlyNoMeasure": "Este produto não informa quanto cabe em uma unidade, então só é possível registrar a abertura e o fim.",
-    "partlyPackNoMeasure": "Pacotes não podem ser medidos em frações, mesmo com peso ou volume registrados. Você pode marcar um pacote como aberto ou terminado.",
+    "partlyPackNoMeasure": "Este produto não pode ser medido em frações, mesmo com peso ou volume registrados. Você pode marcá-lo como aberto ou terminado.",
     "quarter3": "3/4",
     "half": "1/2",
     "quarter1": "1/4",

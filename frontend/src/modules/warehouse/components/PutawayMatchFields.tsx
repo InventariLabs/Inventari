@@ -25,12 +25,9 @@ interface PutawayMatchFieldsProps {
 
 /**
  * The four keys a putaway rule can match on, and the sentence they add up to.
- *
  * The resolver fires on ANY filled key and ranks the match by how specific it
  * is (product -> category -> category group -> storage type); `priority` only
- * breaks ties inside one tier. Four fields stacked in a column say none of
- * that — they read as a conjunction, which is how a rule meant for
- * dairy ends up catching everything headed for a freezer.
+ * breaks ties inside one tier. Four stacked fields alone read as a conjunction.
  */
 export function PutawayMatchFields({
   form,
@@ -39,12 +36,10 @@ export function PutawayMatchFields({
   onTemplateChange,
 }: PutawayMatchFieldsProps) {
   const { t } = useTranslation("warehouse");
-  // This dialog writes a rule the resolver fires on incoming goods, so both
-  // the category and the category-group picker are *offers* on a general
-  // screen: a rule written on a category the policy keeps off the lists
-  // would never fire. `keepId` keeps the edited rule's own category
-  // selectable (and named below) even when a module owns it. A group already
-  // on the rule is named from every category for the same reason.
+  // The category pickers offer only what the policy keeps on general lists: a
+  // rule on any other category would never fire. `keepId` keeps the edited
+  // rule's own category selectable even when a module owns it, and a group
+  // already on the rule is named from every category for the same reason.
   const { all: allCategories = [], scoped: categories = [] } =
     useScopedCategories(form.category_id);
   const {
@@ -54,11 +49,8 @@ export function PutawayMatchFields({
     refetch: refetchStorageTypes,
   } = useStorageTypes();
 
-  // both of these were free-text boxes over a closed set the server
-  // already knows — it builds the same set in `_validate_match_keys`, but
-  // only to reject what the user typed. The values are here anyway: the
-  // dialog already loads the categories, and the storage types are one
-  // cached query the rest of the app shares.
+  // A closed set the server also builds, in `_validate_match_keys`, to reject
+  // anything else.
   const contextTagOptions = useMemo(() => {
     const tags = new Set(
       categories.flatMap((category) => category.context_tag ?? []),
@@ -84,11 +76,7 @@ export function PutawayMatchFields({
     return options;
   }, [form.location_type_code, storageTypes, t]);
 
-  // the resolver fires on ANY filled key and ranks the match by how
-  // specific it is (product → category → category group → storage type);
-  // `priority` only breaks ties inside one tier. Four stacked fields say
-  // none of that — they read as a conjunction. This is the same list in the
-  // same order, turned into the sentence the user is actually writing.
+  // The filled keys in the resolver's order, for the sentence below.
   const matchConditions = useMemo(() => {
     const category = categories.find((c) => c.id === form.category_id);
     const storageType = storageTypeOptions.find(
@@ -169,18 +157,16 @@ export function PutawayMatchFields({
             "putaway.placeholders.product_template",
             "Select product",
           )}
-          // The dialog's other match fields label their comboboxes with a
-          // sentence-case label in the field's own row; the shared combobox
-          // gets the same labelClassName to sit in that row.
+          // The combobox takes the sentence-case label of the dialog's other
+          // match fields.
           label={t("putaway.fields.product_template", "Product")}
         />
       </div>
 
       <SearchableCombobox
         label={t("putaway.fields.category", "Category")}
-        // Both pickers in this dialog defaulted to the name "Select",
-        // leaving a screen reader no way to tell the category apart
-        // from the location.
+        // Without a title every picker is named "Select", so a screen reader
+        // cannot tell the category from the location.
         title={t("putaway.fields.category", "Category")}
         options={categories.map((c) => ({
           id: c.id,
@@ -192,16 +178,13 @@ export function PutawayMatchFields({
         searchPlaceholder={t("common:actions.search", "Search")}
       />
 
-      {/* A picker with nothing in it is worse than no picker: it sends
-              the user looking for a value the organization has not defined
-              yet. Both fields stay away until there is something to pick —
-              and a failed storage-type list says so instead of vanishing. */}
+      {/* A field with nothing to pick stays away, as it would send the user
+          looking for a value the organization has not defined; a failed
+          storage-type list says so instead. */}
       {/* One column at every width. `grid-cols-1` is `minmax(0, 1fr)`: the
-          bare implicit column is `auto`, which a selected group's list of
-          category names stretched to its full line (849 px in a 334 px form
-          on a phone). Two half-width pickers side by side left ~170 px of
-          text room, which cut the placeholders in French, Portuguese and, for
-          the category group, every language. */}
+          bare implicit column is `auto`, which a selected group's long list
+          of category names stretches past a phone's form. Two half-width
+          pickers cut the placeholders. */}
       <div className="grid grid-cols-1 gap-3">
         {contextTagOptions.length > 0 && (
           <SearchableCombobox
@@ -241,10 +224,9 @@ export function PutawayMatchFields({
           data-testid="putaway-match-summary"
           className="rounded-md bg-surface-inset/60 px-3 py-2 text-xs text-on-secondary"
         >
-          {/* "fires for category group X" needs a genitive in pl/de/fr and
-              the label is a nominative — a sentence assembled from field
-              labels cannot decline. A colon list carries the same meaning
-              and survives every language. */}
+          {/* A colon list, because a sentence built from nominative field
+              labels cannot decline: "fires for category group X" needs a
+              genitive in pl/de/fr. */}
           {t("putaway.match.summary_prefix", "This rule fires when:")}{" "}
           {matchConditions
             .map((c) => `${c.label} = ${c.value}`)

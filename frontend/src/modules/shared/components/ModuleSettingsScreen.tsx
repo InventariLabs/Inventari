@@ -19,15 +19,11 @@ interface ModuleSettingsScreenProps {
 }
 
 /**
- * A module's own settings screen, inside the module it configures.
+ * A module's own settings screen, reached from the last entry of its nav bar
+ * (UI_GUIDELINES §2.14a).
  *
- * Per UI_GUIDELINES §2.14a the options that change a module's behaviour belong
- * to its nav bar, as the last entry — not only to the global settings shell,
- * which is reached from the App Store and leads back out to it.
- *
- * Reading them is an administrator's right, so this screen has to answer three
- * different questions — "you may not", "it did not load" and "there is nothing
- * to configure" — each gets its own sentence, not one about a failure.
+ * Reading the settings is an administrator's right, so "you may not", "it did
+ * not load" and "there is nothing to configure" each get their own sentence.
  */
 export function ModuleSettingsScreen({
   moduleName,

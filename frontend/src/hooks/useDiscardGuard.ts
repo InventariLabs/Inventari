@@ -3,18 +3,11 @@ import { useAsksBeforeClosing } from "@/hooks/useAsksBeforeClosing";
 import { useFormGuard } from "@/hooks/useFormGuard";
 
 /**
- * The question a sheet asks before it throws away what was typed into it.
- *
- * Escape, the close button, a click on the backdrop and the cancel button all
- * reach the same exit, so they all go through `requestClose`: a clean form
- * closes at once, a filled-in one raises the question and stays open until the
- * reader answers. Render `DiscardDraftDialog` with `dialogProps` beside the
- * sheet.
- *
- * A filled-in sheet is also reported to the shell-wide navigation gate under
- * `label` (already localized): the app header reaches above the overlay's
- * edge, so a click on the logo, the settings link or the command palette is an
- * exit that never passes through `requestClose`.
+ * The discard question of a sheet: Escape, close, backdrop and cancel all go
+ * through `requestClose`, which closes a clean form and asks for a filled one;
+ * render `DiscardDraftDialog` with `dialogProps`. A dirty sheet is also reported
+ * to the shell navigation gate under the localized `label`, as the app header
+ * stays clickable above the overlay.
  */
 export function useDiscardGuard(
   isDirty: boolean,

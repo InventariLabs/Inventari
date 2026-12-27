@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { ItemImportOutcome } from "@/components/import/types";
 import { ImportFoundedList } from "@/module-sdk";
 import { ImportRowsList } from "./ImportRowsList";
+import { GrocyBarcodeJoins } from "./GrocyBarcodeJoins";
 import { GrocyLeftBehindList } from "./GrocyLeftBehindList";
 
 interface Props {
@@ -11,10 +12,11 @@ interface Props {
   fromGrocy: boolean;
 }
 
-/** What an import did beside its counts: what became of each row, what it
- *  created on the way, what other modules brought from the same file, and
- *  what stayed where it came from — so the reader learns it here and not
- *  from new tiles later. Nothing is shown when there is none of it. */
+/**
+ * What an import did beside its counts: each row's outcome, what it created, what other
+ * modules brought from the file, and what stayed where it came from. Nothing when there
+ * is none.
+ */
 export function ImportResultDetails({ result, fromGrocy }: Props) {
   const { t } = useTranslation(["items"]);
   const skippedByMove = fromGrocy && result.skipped > 0;
@@ -24,6 +26,7 @@ export function ImportResultDetails({ result, fromGrocy }: Props) {
     result.created_locations.length > 0 ||
     result.created_categories.length > 0 ||
     result.created_suppliers.length > 0 ||
+    result.joined_by_barcode.length > 0 ||
     result.brought_by_modules.length > 0 ||
     result.left_behind.length > 0;
   if (!anything) return null;
@@ -53,6 +56,7 @@ export function ImportResultDetails({ result, fromGrocy }: Props) {
         })}
         names={result.created_suppliers}
       />
+      <GrocyBarcodeJoins joins={result.joined_by_barcode} />
       {/* What other modules brought from the same file, in their own words
           (the shopping lists, say). */}
       {result.brought_by_modules.map((brought) => (

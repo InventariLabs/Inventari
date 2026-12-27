@@ -19,12 +19,8 @@ interface Props {
 }
 
 /**
- * What a printed document looks like, before anyone has made one.
- *
- * The templates screen offered to copy built-in layouts and to write a new
- * one, and showed neither — so the only way to find out what the PDF would
- * contain was to generate a document and open it. The markup is rendered in
- * a sandboxed frame, exactly as the editor renders a draft.
+ * What the built-in layouts print, before anyone has copied one. The markup is
+ * rendered in a sandboxed frame, as the editor renders a draft.
  */
 export function BuiltInTemplatePreview({
   open,

@@ -66,16 +66,13 @@ function MoveForm({
   const entry = useRef<LineEntryHandle>(null);
   const { byId: sourcePlace } = useLocationsById([workspace.sourceLocationId]);
   const nameOf = (id: string) => sourcePlace.get(id)?.name ?? "";
-  // "Everything in" reads the records standing on the source itself. A
-  // location with places inside it keeps its stock on them, so offered there
-  // the button answered "Nothing more stands in Main warehouse" over full
-  // shelves: it is offered for a location nothing else sits in.
+  // "Everything in" reads records on the source itself; a location with places
+  // inside keeps stock on those, so it is not offered there.
   const sourceHoldsPlaces =
     (sourcePlace.get(workspace.sourceLocationId)?.direct_children_count ?? 0) >
     0;
 
-  // Everything standing on the source itself, each record whole. Records
-  // already on the list keep the quantity somebody set for them.
+  // Records already listed keep their set quantity.
   const takeEverything = async () => {
     const source = workspace.sourceLocationId;
     setLoadingShelf(true);
@@ -93,8 +90,7 @@ function MoveForm({
       if (added.length > 0) {
         toast.success(t("move.everythingAdded", { count: added.length }));
       } else if (
-        // Reserved is the reason only where nothing there is free: free
-        // records already on the list are what more stood there.
+        // "Reserved" is the reason only if nothing there is free.
         !items.some((item) => freeQuantityOf(item) > 0) &&
         items.some((item) => Number(item.reserved_quantity) > 0)
       ) {
@@ -178,8 +174,7 @@ function MoveForm({
           entry={entry}
           wholeRecord
           onLocationScanned={(id, name) => {
-            // The shelf the goods come from is scanned first, the one they
-            // go to once they are on the list.
+            // The source is scanned first, the target once lines exist.
             if (draft.entered.length === 0) {
               workspace.setSourceLocationId(id);
               toast.success(t("action.sourceScanned", { location: name }));
@@ -206,10 +201,8 @@ function MoveForm({
 }
 
 /**
- * Move goods on one screen: from where to where — chosen or scanned — and
- * what: lines by scan or search, or everything standing on the shelf. No
- * prices; one press posts the transfer, and the answer offers Undo. A phone
- * enters the goods one by one.
+ * Move goods on one screen, lines by scan, search or the whole shelf. No
+ * prices; one press posts and offers Undo. A phone enters goods one by one.
  */
 export default function MoveGoodsPage() {
   const { t } = useTranslation("warehouse");
@@ -227,7 +220,7 @@ export default function MoveGoodsPage() {
   useEffect(() => {
     setHeader({
       title: t("move.title"),
-      // The subtitle is an instruction, so it is for who can follow it.
+      // An instruction, so only for who can follow it.
       subtitle: canWrite ? t("move.subtitle") : undefined,
       backTo,
     });

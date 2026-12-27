@@ -17,21 +17,11 @@ interface ImportPreviewTableProps {
   notNumbers?: Record<string, number[]>;
 }
 
-/** What the mapping actually reads, on the rows the reader can see.
- *
- * An importer that asks for a mapping and shows no data leaves a sheet with
- * a shifted header row, or one pandas split on the wrong delimiter, looking
- * correctly mapped; the mismatch would only turn up after the rows had been
- * written. The columns are the mapped fields rather than
- * the file's own, because the question this answers is not "what is in the
- * file" but "is *this* the column I just called Quantity".
- *
- * Each field shows the reading its import takes: a date field the day it
- * will be stored, every other field the text as written — a batch or a
- * serial number that reads like a date is not turned into one on screen.
- *
- * Rows are numbered as the refusals are: data rows from 1, the header not
- * counted, so "row 3" names the same row on both screens.
+/**
+ * What the mapping reads from the rows, so a shifted header or wrong delimiter
+ * shows before anything is written. Columns are the mapped fields. Date fields
+ * show the stored day, others the text as written. Rows are numbered as in
+ * refusals: data rows from 1.
  */
 export function ImportPreviewTable({
   rows,

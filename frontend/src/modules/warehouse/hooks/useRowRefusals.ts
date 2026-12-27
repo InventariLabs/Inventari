@@ -20,11 +20,8 @@ export interface RowRefusal {
   messages: Partial<Record<RowValue, string>>;
 }
 
-/**
- * What each field of a row wears for the server's refusal: the sentence, and
- * the mark the focus looks for. A field wears both only while it holds the
- * value that was refused.
- */
+/** Each field's refusal sentence and focus mark, only while it holds the
+ * refused value. */
 export function refusedFields(
   refusal: RowRefusal | undefined,
   line: ReceiveDraftLine,
@@ -46,10 +43,9 @@ export function refusedFields(
 }
 
 /**
- * The values of the rows a request was refused for, so each field says its own
- * refusal. `onRefused` answers whether every sentence found a field the sheet
- * shows; otherwise the caller still has to say the refusal itself. The first
- * marked field takes the focus.
+ * Refused row values, so each field says its own. `onRefused` answers whether
+ * every sentence found a shown field; else the caller must still say it. The
+ * first marked field takes the focus.
  */
 export function useRowRefusals(
   lines: ReceiveDraftLine[],

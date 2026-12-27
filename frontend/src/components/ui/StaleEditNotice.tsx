@@ -5,20 +5,14 @@ import type { EditConflict } from "@/hooks/useEditConflict";
 
 interface StaleEditNoticeProps {
   conflict: EditConflict;
-  /**
-   * What happened and what refreshing does to what the reader typed: the
-   * screen knows whether it keeps the edits, so it writes the sentence.
-   */
+  /** What happened and what refreshing does to the typed input; only the screen knows. */
   message: string;
 }
 
 /**
- * Said when somebody else saved the record while this form was open, and the
- * form's save was refused for it (`useEditConflict`). Renders nothing until
- * then, so a form places it unconditionally.
- *
- * Saving again cannot help — it names the same old copy — so the notice
- * offers the one step that does: loading the record as it stands now.
+ * Shown when a save was refused because someone else saved first
+ * (`useEditConflict`), else nothing. Saving again would name the same old copy,
+ * so it offers a refresh.
  */
 export function StaleEditNotice({ conflict, message }: StaleEditNoticeProps) {
   const { t } = useTranslation("common");

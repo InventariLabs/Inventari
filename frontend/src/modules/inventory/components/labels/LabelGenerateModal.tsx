@@ -31,8 +31,10 @@ export interface GenData {
 interface LabelGenerateModalProps {
   open: boolean;
   onClose: () => void;
-  /** Called once the batch exists, before the sheet closes — lets a list
-   * that may be filtered to some other state bring the new labels into view. */
+  /**
+   * Called once the batch exists, before close, so a filtered list can bring the new
+   * labels into view.
+   */
   onGenerated?: () => void;
   genData: GenData;
   setGenData: Dispatch<SetStateAction<GenData>>;
@@ -52,9 +54,7 @@ export function LabelGenerateModal({
   const generateMutation = useGenerateLabels();
   const enabledModules = useEnabledModulesOptional();
 
-  // A purpose is only worth asking about when something other than plain
-  // products can own a label. With no module contributing one, the batch is
-  // untagged and the question does not appear.
+  // Purposes show only when a module contributes one.
   const purposes = useMemo(
     () => moduleRegistry.getLabelPurposes(enabledModules),
     [enabledModules],
@@ -73,9 +73,7 @@ export function LabelGenerateModal({
     setGenData((prev) => ({
       ...prev,
       context_tag: contextTag,
-      // The prefix follows the purpose so a printed sheet is recognisable by
-      // eye, but it stays editable — an installation may already print its
-      // asset labels under a code of its own.
+      // The prefix follows the purpose, to tell sheets apart, but stays editable.
       prefix: purpose?.defaultPrefix ?? defaultPrefix,
     }));
   };
@@ -111,9 +109,7 @@ export function LabelGenerateModal({
           autoFocus
           value={genData.count}
           onChange={(e) => {
-            // "" is the cleared field every manual entry passes through:
-            // putting "1" back at the keystroke turned clearing and typing
-            // "20" into "120".
+            // Keep "" while retyping: restoring "1" turned typing "20" into "120".
             const next = e.target.value.trim();
             const parsed = parseInt(next, 10);
             setGenData({
@@ -121,9 +117,7 @@ export function LabelGenerateModal({
               count: next === "" || Number.isNaN(parsed) ? "" : parsed,
             });
           }}
-          // What was typed stays as typed: a number above the limit is
-          // said out loud and the button stops offering it, never
-          // quietly turned into another one.
+          // An over-limit number is kept and said aloud, never changed.
           error={
             tooMany
               ? t("generateModal.countTooHigh", {
@@ -208,11 +202,8 @@ export function LabelGenerateModal({
                 },
               )
             }
-            // The field settles every other shape while the reader types —
-            // it strips anything outside [A-Z0-9] and caps the length, so
-            // what it holds always scans. An emptied field was the one
-            // exception, and it left as a request that came back a 422
-            // with no field attached to it.
+            // The field keeps [A-Z0-9] and length while typing; only an emptied prefix
+            // would reach the server as a 422 with no field.
             disabled={
               generateMutation.isPending ||
               genData.prefix.trim() === "" ||

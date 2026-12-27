@@ -27,12 +27,10 @@ import {
 } from "@/modules/warehouse/types";
 
 /**
- * What enabled modules add to a document's actions.
- *
- * Offered to a reader who may write documents, like the page's own actions.
- * One press at a time; when it resolves the document is read again, so what
- * the module changed — a field it filled, a hold it lifted — shows at once.
- * The module's own sentence says how it went, a refusal's included.
+ * What enabled modules add to a document's actions, for a reader who may write
+ * documents. One press at a time; when it resolves the document is read again,
+ * so what the module changed shows at once. The module's own sentence says how
+ * it went, a refusal included.
  */
 function useModuleActions(doc: WarehouseDocument): PageAction[] {
   const { t } = useTranslation();
@@ -84,14 +82,13 @@ type HeaderActionsProps = Omit<
   | "others"
 > & {
   doc: WarehouseDocument;
-  /** Completes the document with what its scan session counted. */
   onSessionComplete: ScanSessionDoors["onComplete"];
 };
 
 /**
- * Whether the picking scan of a dispatch has ended and its Pack step stands on
- * the page: packing and completing happen there, so the row offers neither way
- * of picking beside it.
+ * Whether a dispatch's picking scan has ended and its Pack step stands on the
+ * page: packing and completing happen there, so the row offers no way of
+ * picking.
  */
 function usePickedAndAtPacking(doc: WarehouseDocument): boolean {
   const packing = usePackingStepShown(doc);
@@ -103,8 +100,8 @@ function usePickedAndAtPacking(doc: WarehouseDocument): boolean {
 }
 
 /**
- * Whether an unfinished scan session holds the document open: its line
- * answers are the document's own, so the manual form would fight the scans.
+ * Whether an unfinished scan session holds the document open: its line answers
+ * are the document's own, so the manual form would fight the scans.
  */
 function useOpenScanSession(doc: WarehouseDocument, enabled: boolean): boolean {
   const { data: session } = useDocumentScanSession(doc.id, {
@@ -115,10 +112,9 @@ function useOpenScanSession(doc: WarehouseDocument, enabled: boolean): boolean {
 }
 
 /**
- * A document page's actions: the warehouse's own, read off the document's
- * state, then what enabled modules add after them. The state is
- * the one the document is worked in (`workingStatus`): one parked for a
- * module switched off since is worked as confirmed.
+ * The warehouse's own actions, then what enabled modules add. The state is
+ * `workingStatus`: a document parked for a module switched off since is worked
+ * as confirmed.
  */
 export function DocumentHeaderActions({
   doc,

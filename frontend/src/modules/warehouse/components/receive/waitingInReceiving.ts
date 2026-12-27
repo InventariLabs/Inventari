@@ -3,8 +3,7 @@ import type { WarehouseDocument } from "@/modules/warehouse/types";
 
 /**
  * The receiving area the goods of a receipt stand in, when their warehouse
- * receives in two steps: they are not on a shelf yet, and a putaway task
- * waits to take them there.
+ * receives in two steps and a putaway task waits to take them to a shelf.
  */
 export function waitingInReceiving(
   document: WarehouseDocument,

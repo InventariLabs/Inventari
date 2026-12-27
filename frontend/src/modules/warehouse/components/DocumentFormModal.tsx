@@ -82,16 +82,14 @@ interface Props {
   initialLines?: DocumentInitialLine[];
   onClose: () => void;
   /**
-   * Called with the created document instead of plain onClose. The next step
-   * after creating one is almost always to confirm it or add lines, and the
-   * list gave no way through — the user had to find the new row themselves.
+   * Called with the created document instead of onClose: the next step is
+   * almost always to confirm it or add lines, so the caller can open it.
    */
   onCreated?: (created: WarehouseDocument) => void;
 }
 
-// Pasting rows is opened on request: its own chunk keeps the paste panels and
-// the column mapping off the form a phone opens, even where that form is the
-// way into a quarantine decision on the start screen.
+// Its own chunk keeps the paste panels and the column mapping off the form a
+// phone opens; most forms never paste rows.
 const DocumentImportModal = lazy(() =>
   import("@/modules/warehouse/components/DocumentImportModal").then(
     (module) => ({ default: module.DocumentImportModal }),
@@ -103,7 +101,6 @@ function openSourceField() {
   document.getElementById(FIELD_IDS.source)?.click();
 }
 
-/** Records, per line, whether picking a product suggested a price. */
 function recordingPriceHints(
   setAnswers: Dispatch<SetStateAction<Record<string, boolean>>>,
 ) {
@@ -111,7 +108,6 @@ function recordingPriceHints(
     setAnswers((previous) => ({ ...previous, [lineKey]: suggested }));
 }
 
-/** Move focus to the first field the validator rejected. */
 function focusFirstInvalidField(errors: Record<string, string>) {
   const byId = [
     ["partner_id", FIELD_IDS.partner],
@@ -126,8 +122,8 @@ function focusFirstInvalidField(errors: Record<string, string>) {
     }
   }
 
-  // Line-level errors render inside the editor; the field carries
-  // aria-invalid, which is enough to find it without knowing the markup.
+  // Line-level errors render inside the editor; aria-invalid finds the field
+  // without knowing the markup.
   requestAnimationFrame(() => {
     const firstInvalid = document.querySelector<HTMLElement>(
       '[aria-invalid="true"]',
@@ -136,8 +132,7 @@ function focusFirstInvalidField(errors: Record<string, string>) {
   });
 }
 
-/** What a line says, so a line the caller handed in can be told from one the
- * user wrote or changed. */
+/** Tells a line the caller handed in from one the user wrote or changed. */
 function lineSignature(line: {
   item_id?: string | null;
   product_template_id?: string | null;
@@ -146,15 +141,16 @@ function lineSignature(line: {
   return `${line.item_id ?? ""}|${line.product_template_id ?? ""}|${Number(line.quantity)}`;
 }
 
-/** The signatures of the lines the form was opened with. */
 function initialLineSignatures(
   initialLines: DocumentInitialLine[] | undefined,
 ): Set<string> {
   return new Set((initialLines ?? []).map(lineSignature));
 }
 
-/** Whether a line says what it is about; the empty row the form opens with
- * does not, so it is neither counted nor missed a price on. */
+/**
+ * The empty row the form opens with names nothing, so it is neither counted nor
+ * warned about a missing price.
+ */
 function namesSomething(line: {
   item_id?: string | null;
   product_template_id?: string | null;
@@ -169,7 +165,7 @@ function namesSomething(line: {
   );
 }
 
-/** Whether any line on screen is the user's work rather than a handed-in one. */
+/** Any line on screen that is the user's work, not a handed-in one. */
 function hasUserFilledLine(
   lines: Array<{
     item_id?: string | null;
@@ -186,12 +182,11 @@ function hasUserFilledLine(
 }
 
 /**
- * Reports whether the form holds work to the form guard. A new form holds
- * work once the user has filled something in; an existing document opens
- * with its own partner, locations and lines, so there work is any difference
- * from what it opened with. An open new-product panel is work in both: no line
- * holds what it says yet. Returns what it reported, so closing the form
- * asks the same question the navigation gate does.
+ * Reports to the form guard whether the form holds work: on a new form,
+ * anything the user filled in; on an existing document, any difference from
+ * what it opened with; on both, an open new-product panel, whose content no
+ * line holds yet. Returns what it reported, so closing the form asks the same
+ * question as the navigation gate.
  */
 function useDocumentFormGuard(
   workspace: ReturnType<typeof useDocumentWorkspaceState>,
@@ -199,7 +194,7 @@ function useDocumentFormGuard(
   quickAddOpen: boolean,
 ): boolean {
   const { t } = useTranslation("warehouse");
-  // What Save would send, so a field the form carries cannot be left out.
+  // What Save would send, so no field the form carries is left out.
   const snapshot = JSON.stringify(workspace.toUpdatePayload());
   const opened = useRef(snapshot);
   const changed = workspace.isEdit
@@ -211,22 +206,18 @@ function useDocumentFormGuard(
   return holdsWork;
 }
 
-/** A location the user picked, as opposed to none or the one handed in. */
 function changedFrom(picked: string, prefilled?: string): boolean {
   return !!picked && picked !== prefilled;
 }
 
-/** The locations a form was opened with, so they are not mistaken for work. */
+/** The locations the form was opened with, so they do not count as work. */
 function openedAt(source?: string): { source?: string; target?: string } {
   return source ? { source } : {};
 }
 
 /**
- * What the submit button of a form says. One label per document
- * type, exhaustive over the union — the old ladder covered the four flow
- * families and let everything else fall through to "Create Receipt", so the
- * scrap and correction forms asked the operator to "create a receipt" while
- * doing the opposite.
+ * What the discard question says: an edit drops changes, a new form drops a
+ * document.
  */
 function discardCopy(t: TFunction, isEdit: boolean) {
   return isEdit
@@ -247,8 +238,8 @@ function submitLabelFor(
   isEdit: boolean,
 ): string {
   if (isEdit) return t("common:form.save");
-  // The organization's own label for the type, the one the register and the
-  // document number already use, joins the stock name instead of replacing it.
+  // The organization's own label for the type, which the register and the
+  // document number also use.
   const customName = typeLabels?.[docType];
   if (customName) {
     return t("picker.createNamed", {
@@ -269,16 +260,14 @@ function submitLabelFor(
   return labels[docType];
 }
 
-/** Whether a line still waits for a price. */
 function isUnpriced(line: { unit_price?: string | null }): boolean {
   return line.unit_price == null || line.unit_price === "";
 }
 
 /**
- * The value-completeness signal — a document whose lines carry no price has
- * no accounting value. Says nothing while every line is priced. It speaks of
- * the document only: what the price sources answered differs from line to
- * line, so that answer stands under the line it is about.
+ * A document whose lines carry no price has no accounting value. Says nothing
+ * while every line is priced. What the price sources answered differs per line,
+ * so that stands under each line.
  */
 function MissingValueWarning({ lines }: { lines: ReceiptDraftLine[] }) {
   const { t } = useTranslation("warehouse");
@@ -291,7 +280,7 @@ function MissingValueWarning({ lines }: { lines: ReceiptDraftLine[] }) {
   );
 }
 
-/** Under a line that went looking for a price and came back without one. */
+/** For a line that looked for a price and found none. */
 function LineNoPriceSource() {
   const { t } = useTranslation("warehouse");
   return (
@@ -301,7 +290,7 @@ function LineNoPriceSource() {
   );
 }
 
-/** What a saved draft holds back of the line and why, and the way to drop it. */
+/** What a saved draft holds back of the line, why, and the way to drop it. */
 function LineHeldBack({
   line,
   onClear,
@@ -334,8 +323,10 @@ function LineHeldBack({
   );
 }
 
-/** What sits under a line: what it holds back, the price sources' answer, then
- *  other modules' fields. */
+/**
+ * Under a line: what it holds back, the price sources' answer, then other
+ * modules' fields.
+ */
 function lineNotes(
   showsPrices: boolean,
   answers: Record<string, boolean>,
@@ -362,7 +353,6 @@ function lineNotes(
   };
 }
 
-/** What the partner field reads of the document being edited. */
 function partnerFieldDoc(
   type: DocumentType,
   document?: { return_of_id?: string | null },
@@ -370,25 +360,20 @@ function partnerFieldDoc(
   return { type, return_of_id: document?.return_of_id };
 }
 
-/** What the prefill reads besides the form it fills. */
 interface DocumentLocationPrefillInput {
   locationsLoaded: boolean;
-  /** The one place there is, when there is exactly one on offer. */
+  /** Set when exactly one location is on offer. */
   onlyLocationId: string | null;
   prefilledLocations: MutableRefObject<{ source?: string; target?: string }>;
 }
 
 /**
- * Where a new document's source and target start: the locations this
- * document type was last given, when they still exist — and, when the
- * organization has one location left and the type names exactly one of its
- * ends, that location, put in the field rather than asked for. A transfer
- * names both ends, and with a single location there is nowhere to transfer
- * to — it gets no default, since its two fields cannot hold the same place.
+ * Puts the organization's only location in the field when the type names
+ * exactly one of its ends. A transfer names both, which cannot be the same
+ * place, so it gets no default.
  *
- * Only empty fields are filled, and both kinds of fill are marked in
- * `prefilledLocations` like the ones the reader hands in: the discard guard
- * must not read a default for the reader's work as unsaved input.
+ * Only empty fields are filled, and the fill is marked in `prefilledLocations`
+ * so the discard guard does not take it for unsaved input.
  */
 function useDocumentLocationPrefill(
   {
@@ -409,11 +394,8 @@ function useDocumentLocationPrefill(
 ): void {
   useEffect(() => {
     if (isEdit || !locationsLoaded) return;
-    // A new document starts with both places empty, as it starts with no
-    // partner: a prefilled source read as a choice the form had already made.
-    // Only a place the organization cannot choose between — the one stock
-    // location it has — is put in the field, and it is named in the sentence
-    // the picker shows rather than picked from a list of one.
+    // Otherwise both places start empty, like the partner: a prefilled source
+    // would read as a choice already made.
     if (!onlyLocationId) return;
     if (requiresSource && !requiresTarget && !sourceLocationId) {
       setSourceLocationId(onlyLocationId);
@@ -438,8 +420,7 @@ function useDocumentLocationPrefill(
   ]);
 }
 
-/** The new-partner layer under the document's partner field; it hands the
- * focus back to that field when it closes. */
+/** Hands the focus back to the partner field when it closes. */
 function DocumentPartnerCreate(
   props: Omit<ComponentProps<typeof PartnerInlineCreate>, "returnFocusId">,
 ) {
@@ -458,26 +439,23 @@ export default function DocumentFormModal({
   onClose,
   onCreated,
 }: Props) {
-  // Move all hooks to top level to satisfy rules-of-hooks
   const { t } = useTranslation(["warehouse", "common"]);
-  // when the Partners module is disabled, the partner query is gated
-  // (empty list) and inline-create can't surface the new partner. Treat the
-  // partner as optional in that case and show a notice instead of a dead
-  // picker.
+  // With the Partners module off the partner query is gated to an empty list
+  // and inline-create cannot surface a new partner, so the partner is optional
+  // and a notice replaces the picker.
   const { isModuleEnabled } = useModules();
   const partnersEnabled = isModuleEnabled("partners");
 
   const { data: profile } = useDocumentProfile();
   // The server stamps this rate on every line that arrives without one
-  // (`_apply_simple_rate_tax`), so the form says so before a total is approved.
+  // (`_apply_simple_rate_tax`), so the form counts it in the total.
   const defaultTaxRate =
     profile?.tax_handling === "SIMPLE_RATE" && profile.default_tax_rate != null
       ? String(profile.default_tax_rate)
       : undefined;
-  // Same chain the server walks in `resolve_document_currency`: the
-  // document's own currency, then the profile's explicit override, then the
-  // organization. The profile alone starts empty on every new organization,
-  // which is how every amount here came out as "51.40 ?".
+  // The chain of the server's `resolve_document_currency`: the document's own
+  // currency, the profile's override, then the organization. The profile's is
+  // empty on a new organization, so it cannot stand alone.
   const linesCurrency = useDocumentCurrency(
     document?.currency ?? profile?.default_currency,
   );
@@ -528,43 +506,38 @@ export default function DocumentFormModal({
   } = workspace;
   // What other modules' fields on the form save before it is sent.
   const extensions = useDraftExtensions();
-  // Price, VAT, totals and the empty-price warning belong to the documents
-  // that carry a value — receipts and issues, internal ones included — and
-  // only while the profile tracks value. A transfer, a correction or a
-  // scrap is offered no price field, so nothing here asks the writer for
-  // one either.
+  // Price, VAT, totals and the empty-price warning belong to receipts and
+  // issues, internal ones included, and only while the profile tracks value. A
+  // transfer, a correction or a scrap has no price field.
   const showValueFields = useShowDocumentValue(docType);
   const showTaxField =
     showValueFields && (profile?.tax_handling ?? "NONE") !== "NONE";
-  // After the workspace: the picker reads the partner it holds, to name it
-  // and to say whether the role set still allows it.
+  // After the workspace: the picker reads the partner it holds, to name it and
+  // to say whether the role set still allows it.
   const picker = useDocumentPartnerOptions(
     partnerFieldDoc(docType, document),
     partnerId,
   );
   const partnerRole = partnerRoleOf(picker.partnerTypes);
-  // The picker folds shelf-total rows only where the executor can spend
-  // them — one executor truth, mirrored from document_types.py.
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   // Server (422) errors, set by handleApiError; cleared on input change.
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
-  // Per line: did the price sources answer the pick? A miss on the first line
-  // says nothing about the second, so the answer stands under its own line.
+  // Per line: did the price sources answer the pick? A miss on one line says
+  // nothing about the next.
   const [priceHintByLine, setPriceHintByLine] = useState<
     Record<string, boolean>
   >({});
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
-  // fills the locations from the last used ones. Those are not the
-  // user's work, so the discard guard must not count them as unsaved input.
+  // Prefilled locations are not the user's work, so the discard guard must not
+  // count them.
   const prefilledLocations = useRef(openedAt(initialSourceLocationId));
 
   const createMutation = useCreateDocument();
   const edit = useDocumentEdit(document, onClose);
   const isLoading = createMutation.isPending || edit.isPending;
 
-  // Live validation is derived in render (see `errors` below): once the
-  // user has attempted submit, client errors add and clear as fields are
-  // fixed. Server errors clear on the next input change.
+  // Server errors clear on the next input change; client errors are derived in
+  // render (see `errors` below).
   useEffect(() => {
     setServerErrors({});
   }, [lines, partnerId, sourceLocationId, targetLocationId, docType]);
@@ -603,21 +576,17 @@ export default function DocumentFormModal({
     appendImportedLines,
   });
 
-  // The shell-wide navigation gate (the command palette, the header) and the
-  // reader's own words after a session ended under the form both ask whether
-  // the form holds work.
+  // Asked by the shell-wide navigation gate (the command palette, the header)
+  // and by the notice shown after a session ended under the form.
   const holdsWork = useDocumentFormGuard(
     workspace,
     hasUnsavedInput,
     quickAdd.quickAddOpen,
   );
 
-  // when the inline partner-create popover is open, Esc/backdrop must
-  // close the popover first — not discard the whole document form.
-  //
-  // Escape on a form holding work asks before it throws away the partner, the
-  // locations and every line, since there is no way back. An existing
-  // document that has not been touched holds none: it is closed as it is.
+  // With the inline partner-create open, Esc or backdrop closes that first, not
+  // the document form. A form holding work asks before discarding it; an
+  // untouched existing document closes as it is.
   const handleSheetClose = useCallback(() => {
     if (partnerCreateOpen) {
       handlePartnerCreateCancel();
@@ -628,8 +597,8 @@ export default function DocumentFormModal({
     }
   }, [partnerCreateOpen, handlePartnerCreateCancel, holdsWork, onClose]);
 
-  // Map a backend line index to the current line's stable _key, so 422
-  // errors stay attached to the right row after reorder/remove.
+  // Maps a backend line index to the line's stable _key, so a 422 error stays
+  // on its row after reorder or remove.
   const indexToKey = useCallback((i: number) => lines[i]?._key, [lines]);
 
   const handleApiError = useCallback(
@@ -653,7 +622,7 @@ export default function DocumentFormModal({
     [indexToKey, t, isEdit, document],
   );
 
-  // Set only where lines name a stock record; null while no source is chosen.
+  // Undefined where lines need no stock record; null while no source is chosen.
   const stockLocationId = requiresItemId ? sourceLocationId || null : undefined;
 
   const {
@@ -712,9 +681,8 @@ export default function DocumentFormModal({
           ? partnerRequiredErrorKey(partnerRole, docType)
           : firstKey;
       toast.error(t(messageKey));
-      // Focus follows the first problem. Leaving it on the submit button
-      // means a keyboard or screen-reader user gets no route to the field
-      // that stopped the save.
+      // Left on the submit button, focus gives a keyboard or screen-reader user
+      // no route to the field that stopped the save.
       focusFirstInvalidField(validationErrors);
       return;
     }
@@ -724,27 +692,21 @@ export default function DocumentFormModal({
     void extensions.runBeforeSubmit().then(save, handleApiError);
   };
 
-  // Derived validation: client errors recompute in render once submit was
-  // attempted; server errors persist until the next input change.
+  // Client errors recompute in render once submit was attempted; server errors
+  // persist until the next input change.
   const errors: Record<string, string> = {
     ...serverErrors,
     ...placeErrors,
     ...(hasAttemptedSubmit ? validateForm(picker.selectedPartnerOffered) : {}),
   };
 
-  // The pickers offer a stock flow's set — what may hold stock, never a
-  // place a module owns: a receipt into a server rack is the module's
-  // transaction, not this form's, whatever the general lists mix. They search
-  // the places on the server as the reader types, and an edited document's
-  // own places are named by id, so opening one never silently clears where it
-  // moves from or to.
-  // What the form needs to know of the places before the reader opens a
-  // picker: asked by id and by count, never found in a list of every location.
+  // The pickers offer places that may hold stock, never one a module owns: a
+  // receipt into a server rack is that module's transaction. They search on the
+  // server as the reader types; the document's own places are asked for by id,
+  // and how many there are by count, so opening an edited document never
+  // silently clears where it moves from or to.
   const places = useDocumentPlaces({ stockLocationId });
 
-  // A new document's places stay empty unless the organization has exactly
-  // one it could use, in which case there is no choice to ask for; only
-  // empty fields are filled either way.
   useDocumentLocationPrefill(workspace, {
     locationsLoaded: places.locationsLoaded,
     onlyLocationId: places.onlyLocationId,
@@ -764,10 +726,9 @@ export default function DocumentFormModal({
         aria-label={isEdit ? t("form.editTitle") : t("form.createTitle")}
         className="sm:max-w-4xl xl:max-w-6xl 3xl:max-w-7xl"
       >
-        {/* `Sheet` already draws the panel — surface, radius, shadow and the
-            90dvh cap. Repeating the cap here made the inner panel ask for the
-            full 90dvh inside a parent whose border had already spent 2px of it,
-            so the form scrolled on content that fits. */}
+        {/* `Sheet` already draws the panel and its 90dvh cap. Repeating the
+            cap here ignores the parent's 2px border, so content that fits
+            would scroll. */}
         <div
           data-testid="document-form-modal-shell"
           className="flex min-h-0 w-full flex-1 flex-col"

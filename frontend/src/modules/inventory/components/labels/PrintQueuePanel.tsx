@@ -42,12 +42,10 @@ const STATUS_LABEL = {
 } as const satisfies Record<PrintJobStatus, string>;
 
 /**
- * The printers this organization has, and what was last sent to them.
- *
- * A print agent announces itself when it starts and then asks for work every
- * few seconds, so "online" is simply "asked recently". Before any agent has
- * started there is nothing to choose from — the panel then says how to start
- * one, because "Send to printer" stays hidden until then.
+ * The organization's printers and what was last sent to them. A print agent announces
+ * itself and then polls every few seconds, so "online" means asked recently. With no
+ * agent yet the panel says how to start one, since "Send to printer" stays hidden until
+ * then.
  */
 export function PrintQueuePanel() {
   const { t } = useTranslation("labels");
@@ -178,11 +176,9 @@ export function PrintQueuePanel() {
 }
 
 /**
- * A printer by name, and whether its agent is asking for work.
- *
- * A printer has no media profile or label size of its own: every label is one
- * file at the size the person chose, and the agent next to the printer fits it
- * there.
+ * A printer by name and whether its agent is polling. It has no media profile or label
+ * size: every label is one file at the chosen size, which the agent fits to the
+ * printer.
  */
 function AgentRow({ agent }: { agent: PrintAgent }) {
   const { t } = useTranslation("labels");

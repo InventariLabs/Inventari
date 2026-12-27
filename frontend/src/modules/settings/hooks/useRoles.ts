@@ -1,12 +1,7 @@
 /**
- * useRoles -- thin wrapper around GET /api/v1/roles.
- *
- * The RbacMatrix component uses
- * this to render the table of org roles. Mutations go through the
- * dedicated hooks below.
- *
- * Every route behind it asks for `system:config:write`, so the screen that
- * uses it opens to that key (SettingsShell, `components/settingsAccess.ts`).
+ * The organization's roles (GET /api/v1/roles) and the hooks that change them.
+ * Every route behind them asks for `system:config:write`, so the screen opens
+ * to that key (SettingsShell, `components/settingsAccess.ts`).
  */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { components } from "@/types/api-generated";
@@ -43,8 +38,10 @@ export interface PermissionCatalog {
   }>;
 }
 
-/** Not exported: the shared client lives in @/lib/api/admin — a second
- *  exported one is how two screens end up asking two servers. */
+/**
+ * Not exported: the shared client lives in @/lib/api/admin, and a second
+ * exported one would let two screens ask two servers.
+ */
 const rolesApi = {
   list: async (): Promise<Role[]> => {
     return getEveryPage<Role>("/roles");
@@ -83,8 +80,8 @@ const rolesApi = {
 
 export function useRoles(enabled = true) {
   return useQuery({
-    // The mutations below invalidate the "roles" prefix, so creating a role in
-    // the matrix refreshes the pickers that read this hook.
+    // The mutations below invalidate the "roles" prefix, which refreshes every
+    // picker that reads this hook.
     queryKey: queryKeys.roles.all,
     queryFn: () => rolesApi.list(),
     staleTime: 30_000,
@@ -98,8 +95,8 @@ export function useCreateRole() {
     mutationFn: rolesApi.create,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.roles.all });
-      // The rights of the session doing the editing may be among the ones
-      // just changed; they live in the auth store, filled once at boot.
+      // The rights of the session doing the editing may be among those just
+      // changed; they live in the auth store, filled once at boot.
       void useAuthStore.getState().refreshUser();
     },
   });
@@ -117,8 +114,7 @@ export function useUpdateRolePermissions() {
     }) => rolesApi.updatePermissions(roleId, permissions),
     onSuccess: () => {
       invalidation.rights(qc);
-      // The rights of the session doing the editing may be among the ones
-      // just changed; they live in the auth store, filled once at boot.
+      // See useCreateRole: this session's own rights may have changed.
       void useAuthStore.getState().refreshUser();
     },
   });
@@ -131,8 +127,7 @@ export function useRenameRole() {
       rolesApi.rename(roleId, name),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.roles.all });
-      // The rights of the session doing the editing may be among the ones
-      // just changed; they live in the auth store, filled once at boot.
+      // See useCreateRole: this session's own rights may have changed.
       void useAuthStore.getState().refreshUser();
     },
   });
@@ -144,15 +139,13 @@ export function useDeleteRole() {
     mutationFn: (roleId: string) => rolesApi.remove(roleId),
     onSuccess: (_removed, roleId) => {
       invalidation.rights(qc, roleId);
-      // The rights of the session doing the editing may be among the ones
-      // just changed; they live in the auth store, filled once at boot.
+      // See useCreateRole: this session's own rights may have changed.
       void useAuthStore.getState().refreshUser();
     },
   });
 }
 
-/** Who holds a role — fetched only while the delete dialog is open, because
- *  that is the one moment their names matter. */
+/** Who holds a role; pass null to ask nothing. */
 export function useRoleMembers(roleId: string | null) {
   return useQuery({
     queryKey: queryKeys.roles.members(roleId),
@@ -161,14 +154,12 @@ export function useRoleMembers(roleId: string | null) {
   });
 }
 
-/** The permission catalog the matrix renders.
+/**
+ * The permission catalog the role editor renders.
  *
- *  This replaces a hand-maintained copy of the backend `SystemPermission`
- *  enum. The copy could only ever show the twelve core permissions, so a
- *  module permission was undisplayable and therefore ungrantable — the
- *  endpoint guarding it would have rejected everyone forever. The catalog is
- *  org-scoped server-side: modules the organisation does not run contribute
- *  no columns. */
+ * Read from the server, not copied here: a module's permission missing from a
+ * copy could never be granted. It lists only the modules the organisation runs.
+ */
 export function usePermissionCatalog() {
   return useQuery({
     queryKey: queryKeys.roles.permissionCatalog,

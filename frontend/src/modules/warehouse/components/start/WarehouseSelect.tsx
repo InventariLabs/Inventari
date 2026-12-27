@@ -3,10 +3,9 @@ import { NativeSelect } from "@/components/ui/NativeSelect";
 import type { StorageLocationNode } from "@/types";
 
 /**
- * The warehouse the screen is showing. It appears only when the
- * organization keeps more than one top-level location; with a single one
- * there is nothing to choose, and a control that cannot change anything is
- * noise. "All warehouses" keeps the whole organization in view.
+ * The warehouse the screen is showing; "All warehouses" keeps the whole
+ * organization in view. Absent with a single top-level location, as there is
+ * nothing to choose.
  */
 export function WarehouseSelect({
   warehouses,

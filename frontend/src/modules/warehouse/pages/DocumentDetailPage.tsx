@@ -103,20 +103,12 @@ import { useHashWindow } from "@/modules/warehouse/hooks/useHashWindow";
 import type { ConfirmAction } from "@/modules/warehouse/hooks/useDocumentActions";
 import { useModules } from "@/contexts/ModulesContext";
 
-/** The request the banner and the approval card below may speak about.
+/** The request the banner and the approval card may speak about.
  *
- * A rejection is the document's present only while the document is still
- * the draft the rejection left behind: there the banner's "edit and
- * re-submit" is the next step and the card's "Rejected · Request
- * Approval" is the way back. Reworked and confirmed again — under the
- * threshold, so no approval was needed and none is open — the request is
- * history: the header says CONFIRMED, and restating the rejection beside
- * it gave the reader two statuses at once and an action on a document
- * that no longer waits for one. The history stays in the approvals
- * module, and `null` is the slot's own word for "nothing waits here".
- *
- * `undefined` is passed through unchanged: the read has not landed, and
- * the card keeps saying nothing until it does.
+ * A rejection is current only while the document is still a draft; once it is
+ * confirmed without a new request (under the threshold), the rejection is
+ * history and `null` ("nothing waits") hides it. `undefined` passes through:
+ * the read has not landed, and the card says nothing yet.
  */
 function speakingApproval<TApproval extends { status?: string }>(
   approval: TApproval | null | undefined,
@@ -127,8 +119,7 @@ function speakingApproval<TApproval extends { status?: string }>(
 }
 
 /** Whether the page asks a person to decide on a receipt an assistant
- * prepared. A draft its approver rejected has its answer: the rejection
- * banner speaks for it. */
+ * prepared. A rejected draft has its answer: the banner speaks for it. */
 function asksForADecision(
   doc: WarehouseDocument | undefined,
   approval: { status?: string } | null | undefined,
@@ -140,23 +131,14 @@ function asksForADecision(
   );
 }
 
-/** The three fields the approval slot gets from this page, kept here so the
- * page's render stays a render.
+/** The approval slot's fields.
  *
- * `approval` is the read that answers for the card — the type list cannot:
- * the server scopes it by `approvals:read`, so a request raised by somebody
- * else is invisible there and the card would offer "Request Approval" over an
- * open one. `docStatus` is what keeps that answer about the document as it
- * stands: a rejection the document has moved past is history (see
- * `speakingApproval`), and the card is handed none.
- *
- * `requestModule` names this module's own proxy endpoint, which the documents
- * router answers to `warehouse:write`, so the request button is gated on the
- * right the API checks.
- *
- * `requestConsequence` is the sentence the card asks with on a confirmed
- * document, where the request is a state change: the document goes back to
- * the approval queue and stays there.
+ * `approval` answers for the card because the type list cannot: the server
+ * scopes it by `approvals:read`, so somebody else's open request is invisible
+ * there. `requestModule` names this module's proxy endpoint, which answers to
+ * `warehouse:write`, so the request button is gated on the right the API
+ * checks. `requestConsequence` is asked on a confirmed document, where
+ * requesting sends it back to the approval queue.
  */
 function approvalSlotData<TApproval extends { status?: string }>(
   approval: TApproval | null | undefined,
@@ -177,9 +159,8 @@ function approvalSlotData<TApproval extends { status?: string }>(
   };
 }
 
-/** The approval card's status and actions. A failed read is not "there is no
- * request": the card would offer Request Approval over one that is already
- * waiting, so it shows the failure with a retry instead. */
+/** A failed approval read is not "no request": the card would offer Request
+ * Approval over a waiting one, so it shows the failure and a retry. */
 function DocumentApprovalSlot({
   docId,
   docStatus,
@@ -226,7 +207,6 @@ function DocumentApprovalSlot({
   );
 }
 
-/** Why a draft's posting is held back, with the way to ask again. */
 function ApprovalCheckFailed({
   isDraft,
   unknown,
@@ -248,7 +228,6 @@ function ApprovalCheckFailed({
   );
 }
 
-/** Says what is missing when a document waits because it has no value. */
 function WaitingForAPrice({
   docStatus,
   requirement,
@@ -266,16 +245,9 @@ function WaitingForAPrice({
 }
 
 /**
- * The facts the confirm sentence is built from, read once.
- *
- * The profile answers whether an exception to "confirms straight through"
- * exists at all — a threshold somebody configured — and the
- * approval-requirement endpoint answers whether this document waits for an
- * approval and whether anybody can give it one. Without a threshold there is
- * no exception to name, so the sentence names none. The module
- * switch is the fourth fact for the same reason: with the approvals module
- * off the server's gate stands down entirely, so there is no queue for any
- * sentence to name.
+ * The facts the confirm sentence is built from. Without a configured threshold,
+ * or with the approvals module off (the server's gate stands down), it names no
+ * exception.
  */
 function confirmFacts(
   requirement:
@@ -308,8 +280,8 @@ function confirmFacts(
   };
 }
 
-/** The confirm dialog's heading. The one-step action names its own, because
- * that sentence is built behind a branch the key checker cannot follow. */
+/** The confirm dialog's heading. The one-step title is built behind a branch
+ * the key checker cannot follow. */
 export function confirmDialogTitle(
   confirmAction: ConfirmAction,
   t: (key: string, options?: Record<string, unknown>) => string,
@@ -317,7 +289,7 @@ export function confirmDialogTitle(
 ): string {
   if (!confirmAction) return "";
   if (confirmAction === "postNow") {
-    // The button said "Send for approval"; the dialog it opens says the same.
+    // Same wording as the "Send for approval" button that opened it.
     return sendsForApproval
       ? t("confirmDialog.postNowApprovalTitle")
       : t("confirmDialog.postNowTitle");
@@ -349,15 +321,14 @@ interface ConfirmFacts {
   hasThreshold: boolean;
   approvalsEnabled: boolean;
   /**
-   * Set when the document would be sent to a stage nobody could decide for
-   * the person confirming: the sentence says so before the click instead of
-   * promising a queue the request would never reach.
+   * Set when nobody could decide the approval stage for the person confirming:
+   * the sentence says so before the click.
    */
   deadEnd?: { reason: string | null; stage: string | null } | null;
 }
 
-/** Reversing takes a receipt's goods off stock, sends a move's goods back
- *  where they were, and puts an issue's or a write-off's back on. */
+/** Reversing takes a receipt's goods off stock, returns a move's goods and
+ *  puts an issue's or write-off's back. */
 function undoDialogMessage(type: string, t: (key: string) => string): string {
   if (RECEIPT_TYPES.includes(type))
     return t("confirmDialog.undoReceiveMessage");
@@ -365,8 +336,9 @@ function undoDialogMessage(type: string, t: (key: string) => string): string {
   return t("confirmDialog.undoMessage");
 }
 
-/** The refusal to come when nobody can give the approval, worded for whether
- * the reader is the one who can change that. */
+/**
+ * Why nobody can give the approval, worded by whether the reader can fix it.
+ */
 function noWorkflowMessage(
   facts: ConfirmFacts,
   t: (key: string) => string,
@@ -376,12 +348,8 @@ function noWorkflowMessage(
     : t("confirmDialog.confirmMessageNoWorkflow");
 }
 
-/** The sentence the confirm dialog asks with, kept here so the page's render
- * stays a render. Each action names the consequence the server's own rules
- * settle, so the message cannot promise an outcome the server overrules.
- *
- * `doc` is structural on purpose: the sentence reads its type, its status and
- * whether another step already posted its movement, and nothing else.
+/** The confirm dialog's sentence. Each action names the consequence the
+ * server's own rules settle, so it cannot promise what the server overrules.
  */
 export function confirmDialogMessage(
   confirmAction: ConfirmAction,
@@ -389,26 +357,19 @@ export function confirmDialogMessage(
   facts: ConfirmFacts,
   t: (key: string, options?: Record<string, unknown>) => string,
 ): string {
-  // Cancelling a document that holds a reservation gives the reserved stock
-  // back, and that is the part worth saying out loud: it is the reason to
-  // reach for this on a document stuck at execution. A receipt never
-  // reserves — for it the sentence promised a return that never happened.
+  // Say the reserved stock is released: it is the reason to cancel a document
+  // stuck at execution. A receipt never reserves.
   if (confirmAction === "cancel" && cancelReleasesStock(doc.type, doc.status)) {
     return t("confirmDialog.cancelReservedMessage");
   }
   if (confirmAction === "postNow") {
-    // The one-step action posts the stock. Where the profile demands an
-    // approval, the same press only sends it there — say which one this is
-    // before the click, not after it.
+    // Where an approval is demanded, the one-step press only sends it there.
     if (facts.required) {
-      // Nobody can give the approval yet, so the press is refused outright,
-      // exactly as the confirm dialog says; promising the queue here was a
-      // promise the server disproved.
+      // With no workflow the press is refused outright.
       if (!facts.workflowConfigured) {
         return noWorkflowMessage(facts, t);
       }
-      // Same verdict the confirm dialog reads: the press parks the document
-      // either way, and the sentence must not call a dead end "the queue".
+      // A dead end must not be called "the queue".
       if (facts.deadEnd) {
         const stage = facts.deadEnd.stage ?? "";
         if (facts.deadEnd.reason === "named_approvers_cannot_decide") {
@@ -421,15 +382,11 @@ export function confirmDialogMessage(
       }
       return t("confirmDialog.postNowApprovalMessage");
     }
-    // The goods of a document another step already posted left the shelf
-    // then; this press only keeps the record. Promising a movement here was
-    // the sentence the screen disproved a second later.
+    // Another step already posted the movement: this press only records.
     if (doc.stock_already_applied) {
       return t("confirmDialog.postNowRecordOnlyMessage");
     }
-    // The rule answers for the type and the value it can weigh; an
-    // organization that set a threshold may still be overruled server-side,
-    // exactly as the confirm dialog says.
+    // A threshold set by the organization may still send it to approval.
     if (facts.hasThreshold && facts.approvalsEnabled) {
       return t("confirmDialog.postNowMessageConditional");
     }
@@ -441,15 +398,12 @@ export function confirmDialogMessage(
   }
   if (confirmAction === "confirm") {
     if (facts.required) {
-      // Confirmation is refused outright while the profile demands an
-      // approval nobody can give, so promising a place in the queue here
-      // was a promise the next click disproved with a 400.
+      // With no workflow to approve it, confirmation is refused with a 400.
       if (!facts.workflowConfigured) {
         return noWorkflowMessage(facts, t);
       }
-      // The same verdict the parked request would carry, asked before the
-      // request exists: confirming parks the document either way, and the
-      // sentence must not call a dead end "the approval queue".
+      // Confirming parks the document either way; a dead end is not "the
+      // queue".
       if (facts.deadEnd) {
         const stage = facts.deadEnd.stage ?? "";
         if (facts.deadEnd.reason === "named_approvers_cannot_decide") {
@@ -462,11 +416,8 @@ export function confirmDialogMessage(
       }
       return t("confirmDialog.confirmMessageApproval");
     }
-    // The type is not gated, and the value threshold still is server
-    // business — but an organization that has configured no threshold has
-    // no exception to name, so the sentence does not name one. Nor
-    // has one whose approvals module is off: the gate stands down with it,
-    // so nothing is sent anywhere and the threshold is inert.
+    // Name the value threshold only if one is configured and the approvals
+    // module is on; otherwise nothing is sent anywhere.
     if (facts.hasThreshold && facts.approvalsEnabled) {
       return t("confirmDialog.confirmMessageConditional");
     }
@@ -492,8 +443,8 @@ function DocumentLoadFailed({
   );
 }
 
-/** The line under the title: the document's kind, unless the title already
- * names it, as a draft's does. */
+/** The line under the title: the document's kind, unless the title, as a
+ * draft's does, already names it. */
 function headerSubtitle(
   t: Parameters<typeof documentTitle>[0],
   doc: { number: string; type: string; is_opening?: boolean },
@@ -506,8 +457,7 @@ function headerSubtitle(
   return [kind, opening].filter(Boolean).join(" · ") || undefined;
 }
 
-/** Sets the document's partner from the metadata grid and says how it went,
- * kept here so the page's render stays a render. An empty choice clears it. */
+/** Sets the document's partner and says how it went. Empty clears it. */
 function changePartner(
   updateDocument: ReturnType<typeof useUpdateDocument>,
   docId: string,
@@ -525,8 +475,8 @@ function changePartner(
 }
 
 /** Asks for approval from a scanning sheet that could not start, then closes
- * it. `mutate`, not an awaited `mutateAsync`: the start-failure screen's
- * button awaits nothing, so the factory's toast is where a refusal is read. */
+ * it. `mutate`, not `mutateAsync`: nothing awaits the press, and a refusal is
+ * read in the factory's toast. */
 function requestApprovalFromSheet(
   requestApproval: ReturnType<typeof useRequestDocumentApproval>,
   docId: string,
@@ -546,11 +496,8 @@ function requestApprovalFromSheet(
 
 /** Whether Undo can still reverse the whole document in one press.
  *
- * Nothing may have restated the document yet — a correction in flight has
- * already changed what is "left to undo", and the server would refuse the
- * whole-document reversal. A failed read of that list is not "no
- * corrections": the button waits rather than offering an action the server
- * may refuse for a reason the screen could not see. */
+ * Nothing may have restated the document yet, or the server refuses the
+ * reversal. A failed read of the corrections is not "none": no button. */
 function offersUndo(
   doc:
     | {
@@ -570,14 +517,11 @@ function offersUndo(
 ): boolean {
   if (!doc || doc.status !== "COMPLETED") return false;
   if (!UNDOABLE_DOCUMENT_TYPES.has(doc.type)) return false;
-  // A document that only records another step's movement posted nothing:
-  // there is no stock to take back, and the server refuses the undo.
+  // It posted no movement of its own, and the server refuses the undo.
   if (doc.stock_already_applied) return false;
-  // Later movements took some of the posted stock off the shelf: a one-press
-  // reversal would be refused, so the screen offers a correction instead.
+  // Later movements took some of the stock: offer a correction instead.
   if (doc.stock_used_since) return false;
-  // Goods a receipt held back are on the quarantine shelf, out of the
-  // reversal's reach: the server refuses, so the button is not offered.
+  // Held goods sit in quarantine, out of the reversal's reach.
   if (holdsGoodsBack(doc.lines)) return false;
   if (postedNothing(doc.lines)) return false;
   if (doc.reversed_by_id) return false;
@@ -585,10 +529,7 @@ function offersUndo(
   return !(corrections ?? []).some((c) => c.status !== "CANCELLED");
 }
 
-/**
- * The Undo button is not offered for a receipt that held goods back; the page
- * says why where the button would have been.
- */
+/** A receipt that held goods back has no Undo; this says why in its place. */
 function UndoRefusedNote({ doc }: { doc: WarehouseDocument }) {
   const { t } = useTranslation("warehouse");
   if (
@@ -605,11 +546,8 @@ function UndoRefusedNote({ doc }: { doc: WarehouseDocument }) {
   return <p className="text-sm text-on-muted">{t("posted.undoHeldGoods")}</p>;
 }
 
-/**
- * What a member who may write but not manage cannot do on this document,
- * said in words where the actions are read: the Delete they are not
- * offered on their own draft correction, and the disabled Cancel.
- */
+/** Says why a member who may write but not manage has no Delete on their draft
+ * correction and a disabled Cancel. */
 function ManagerOnlyNote({ doc }: { doc: WarehouseDocument }) {
   const { t } = useTranslation("warehouse");
   const canWrite = useCanWrite("warehouse");
@@ -694,17 +632,13 @@ function DocumentStateNotes({ doc }: { doc: WarehouseDocument }) {
   );
 }
 
-// Line quantities are counted in the interface language: at most three
-// decimals, and the mark a reader of that language writes.
+// At most three decimals, in the interface language's format.
 function formatQuantity(value: number): string {
   return formatQuantityLocale(String(value), 3);
 }
 
-/**
- * Whether an unfinished scan session holds the document open. An open session
- * owns the lines until it is continued, completed or discarded; the manual
- * form waits for that.
- */
+/** Whether an unfinished scan session holds the document: it owns the lines
+ * until continued, completed or discarded, so the manual form waits. */
 function useOpenScanSession(doc: WarehouseDocument | undefined): boolean {
   const { data: session } = useDocumentScanSession(doc?.id ?? "", {
     enabled:
@@ -746,8 +680,8 @@ const PHONE_ORDER: readonly PageSection[] = [
   "summary",
 ];
 
-/** The page's middle. Every section keeps its key in both orders, so a phone
- * turned on its side keeps what was typed into it. */
+/** The page's middle. Sections keep their keys in both orders, so a phone
+ * turned on its side keeps what was typed. */
 function OrderedSections({
   sections,
 }: {
@@ -794,21 +728,14 @@ export default function DocumentDetailPage() {
     error,
     refetch,
   } = useDocument(id ?? "");
-  // Gate the approval fetch on the module being
-  // enabled — fetching approval data for an org without the approvals
-  // module is wasted round-trips and (worse) creates QueryClient noise
-  // that triggers useModules from children components needlessly.
   const { isModuleEnabled } = useModules();
   const requestDocumentApproval = useRequestDocumentApproval();
   const approvalQuery = useDocumentApproval(id, {
     enabled: isModuleEnabled("approvals"),
   });
   const approval = approvalQuery.data;
-  // The confirm dialog names the consequence the server's own rule settles —
-  // the profile's listed types and threshold, and, when the profile names
-  // neither, an active approval workflow for documents. The page asks the
-  // server for that answer rather than recomputing the workflow half from the
-  // approvals module's list, which would be a second definition of one rule.
+  // Asked of the server: the answer also covers an active approval workflow,
+  // and recomputing that here would define the rule twice.
   const requirementQuery = useDocumentApprovalRequirement(id, {
     enabled: isModuleEnabled("approvals"),
   });
@@ -821,8 +748,6 @@ export default function DocumentDetailPage() {
   const status = doc ? workingStatus(doc) : undefined;
   const gate = useApprovalGate(status, approvalRequirement, approval);
   const scanSessionOpen = useOpenScanSession(doc);
-  // One read of the three facts the sentence is built from — see
-  // `confirmFacts`, kept out of the render so this stays a render.
   const facts = confirmFacts(
     approvalRequirement,
     documentProfile,
@@ -903,8 +828,8 @@ export default function DocumentDetailPage() {
           approvalRequired={facts.required}
           approvalUnknown={approvalUnknown}
           isPdfDownloading={isPdfDownloading}
-          // any active (non-terminal) approval request blocks
-          // execution — PENDING alone missed IN_PROGRESS requests.
+          // Any non-terminal approval request blocks execution, not only
+          // PENDING.
           {...gate}
           onApplyCorrection={handleApplyCorrection}
           onEdit={() => setEditOpen(true)}
@@ -955,9 +880,7 @@ export default function DocumentDetailPage() {
     openCorrection,
   ]);
 
-  // Open the page's modals from the URL hash (the rejected banner's #edit
-  // CTA, a scanned printout's #receive/#pick/#execute) — the effects and
-  // their reasons live in the hook, the page stays a render.
+  // Opens modals from the URL hash (#edit, #receive, #pick, #execute).
   useDocumentDetailHashOpen(
     useLocation().hash,
     doc,
@@ -994,9 +917,8 @@ export default function DocumentDetailPage() {
   const isDraft = doc.status === "DRAFT";
   const isConfirmed = status === "CONFIRMED";
   const isCorrection = doc.type === "CORRECTION";
-  // Approval actions are only meaningful for documents that can still be
-  // approved: COMPLETED/CANCELLED are terminal, and the approval history
-  // for those remains visible in the approvals module.
+  // COMPLETED and CANCELLED are terminal; their approval history stays in the
+  // approvals module.
   const showApprovalSlot =
     !isDraft && doc.status !== "COMPLETED" && doc.status !== "CANCELLED";
 
@@ -1111,12 +1033,8 @@ export default function DocumentDetailPage() {
         role={partnerRole}
       />
 
-      {/* The session is open over the document: say so where the reader
-          lands, with the two ways out — the same two the scanning sheet
-          offers once it is open. A session that finished over a document
-          nobody completed gets the completion its summary would have made.
-          The query and the kind's branching stay in the notice, so this
-          stays a render. */}
+      {/* An open session, said where the reader lands with resume and discard;
+          a finished one over an uncompleted document offers completion. */}
       <DocumentScanSessionNotice
         document={doc}
         onResumeReceiving={() => setReceivingOpen(true)}
@@ -1199,14 +1117,11 @@ export default function DocumentDetailPage() {
 
       <DocumentValueTotals document={doc} />
 
-      {/* Freight, duty and insurance belong in the value of the goods they
-          arrived with, and only a receipt can carry them. */}
+      {/* Only a receipt can carry freight, duty and insurance. */}
       {doc.type === "IN" && <DocumentDeliveryCosts documentId={doc.id} />}
 
-      {/* What the document actually did to stock, if anything can have
-          happened yet. The lines above say how much was expected and how
-          much was done; only the ledger says where it went and out of
-          which batch. */}
+      {/* What the document did to stock: where it went and from which
+          batch. */}
       <DocumentDetailExtra document={doc} />
 
       {corrections !== undefined && canCorrectDocument(doc) && (
@@ -1248,8 +1163,7 @@ export default function DocumentDetailPage() {
           )
         }
         receivingOpen={receivingOpen}
-        // Leaving the summary completes the document, which books the stock
-        // moves — the same step picking ends on.
+        // Leaving the summary completes the document, which books the moves.
         onReceivingClose={(completed) => {
           setReceivingOpen(false);
           if (completed) handleSessionComplete();

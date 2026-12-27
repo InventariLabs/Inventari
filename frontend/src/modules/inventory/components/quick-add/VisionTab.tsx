@@ -22,12 +22,8 @@ export function VisionTab({
   onEnterManually,
   isAnalyzing,
 }: VisionTabProps) {
-  // Only a registry that ANSWERED rules the sentences — the same rule the
-  // recipe import tab states over its own registry read: answered and
-  // bound, the promise; answered and unbound, the how-to, a door to
-  // Settings and a camera that does not lead into the backend's refusal;
-  // unanswered, neither sentence, because a promise would be a guess and
-  // a refusal a lie.
+  // Only an answered registry decides: bound shows the promise, unbound the how-to, a
+  // Settings link and no camera; unanswered neither, as either would be a guess.
   const {
     data: purposes,
     isSuccess: registryAnswered,
@@ -39,8 +35,8 @@ export function VisionTab({
   const { t } = useTranslation(["labels", "scan", "common"]);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
-  // The very photos a reading found nothing on. Adding, removing or clearing
-  // one makes a new list, so the sentence about them retires by itself.
+  // The photos a reading found nothing on; any change makes a new list, retiring the
+  // message.
   const [readNothingOn, setReadNothingOn] = useState<File[] | null>(null);
   const readNothing = readNothingOn === selectedFiles;
 
@@ -54,15 +50,14 @@ export function VisionTab({
     setImagePreviews([]);
   };
 
-  // The picker lives in the document, hidden, and the buttons click it: a
-  // file input made on the fly and never attached cannot be found by a
-  // selector, so a browser driver has nowhere to hand it a file.
+  // The input lives in the document, hidden: a browser driver cannot hand a file to a
+  // detached one.
   const fileInput = useRef<HTMLInputElement>(null);
   const addPhoto = () => fileInput.current?.click();
 
   const onPhotoChosen = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    // Emptied so choosing the same photo again still fires a change.
+    // Cleared so the same photo fires a change again.
     e.target.value = "";
     if (!file) return;
     setSelectedFiles((p) => [...p, file]);
@@ -90,9 +85,8 @@ export function VisionTab({
       />
       {imagePreviews.length === 0 ? (
         <div className="space-y-4 md:space-y-6">
-          {/* A camera, not a QR code: this feature photographs the product.
-              The app has a separate barcode scanner in the bottom navigation,
-              and the QR illustration pointed at that one. */}
+          {/* A camera, not a QR code: this photographs the product; scanning is
+              elsewhere. */}
           <div className="w-20 h-20 bg-primary-50 rounded-full flex items-center justify-center mx-auto text-primary-600">
             <Camera size={40} />
           </div>
@@ -128,10 +122,8 @@ export function VisionTab({
             type="button"
             variant="default"
             onClick={addPhoto}
-            // An answered-but-unbound registry means every read ends in the
-            // backend's refusal — the invitation stops here, next to the
-            // sentence that says why. An unanswered registry leaves the
-            // camera alone: the backend may well work.
+            // Disabled only when the registry answered unbound; unanswered, the backend
+            // may well work.
             disabled={registryAnswered && !visionConfigured}
             className="w-full gap-3 px-6 py-4 rounded-2xl font-semibold"
           >

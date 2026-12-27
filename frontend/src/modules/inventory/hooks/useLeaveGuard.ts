@@ -1,12 +1,9 @@
 import { useCallback, useEffect } from "react";
 
 /**
- * Every way out of a form goes through `requestLeave`, so an edit in progress
- * is never lost without a word: when `isDirty`, the destination is handed to
- * `hold` (which asks the reader) instead of being followed. Escape closes the
- * same way. A module slot rendered inside the form can navigate away too,
- * which is why `requestLeave` is handed to it: the slot has no way to know
- * what the form is holding.
+ * Every way out of a form goes through `requestLeave`: when `isDirty`, the destination
+ * goes to `hold`, which asks, instead of being followed; Escape too. A module slot
+ * inside the form is handed `requestLeave`, since it cannot know what the form holds.
  */
 export function useLeaveGuard(
   isDirty: boolean,

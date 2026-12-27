@@ -12,15 +12,11 @@ import { GrocyFileReview } from "./GrocyFileReview";
 import { grocyCategoryMatches } from "./grocyCategoryMatches";
 
 /**
- * The products import's second source: a move from Grocy's database file.
- *
- * Grocy writes no export, so its tile takes `grocy.db` itself. The file is
- * read first and reviewed in place of a sheet's column mapping — what it
- * holds, what the move would create, what stays in Grocy — and the move then
- * sends the Grocy groups this screen recognised as categories already here,
- * by the names it shows them under. `active` says the last file read was
- * Grocy's, so the summary words what it skipped as an earlier move's;
- * `forget` is called when a sheet is read instead.
+ * The products import's second source: Grocy's database file, `grocy.db`, since Grocy
+ * writes no export. It is reviewed instead of mapping columns, and the move sends the
+ * Grocy groups recognised here as existing categories, by their shown names. `active`
+ * says the last file read was Grocy's, so the summary words skips as an earlier move's;
+ * `forget` runs when a sheet is read instead.
  */
 export function useGrocySource(categories: CategoryDTO[] | undefined): {
   source: FileSource<ItemImportOutcome>;

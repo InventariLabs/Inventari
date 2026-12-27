@@ -1,18 +1,14 @@
 import { useTranslation } from "react-i18next";
 
 /**
- * Below this a `maxLength` is the fixed length of a code (a currency, a label
- * prefix): reaching it completes the value, and there is nothing to say.
+ * Below this, `maxLength` is a code's fixed length (currency, prefix): nothing to
+ * say when reached.
  */
 const SAID_FROM = 20;
 
 /**
- * What a text field says about its `maxLength`.
- *
- * A browser drops whatever goes past the limit of a typed or pasted text
- * without a word, so a field standing at its limit says so (`reached`). A
- * value set by the program can be longer than the limit, and is refused on
- * save: the field is marked for it (`over`).
+ * Says when a field reaches its `maxLength` (`reached`), as browsers drop excess
+ * silently, and marks a longer programmatic value the save would refuse (`over`).
  */
 export function useLengthLimit(value: unknown, maxLength: number | undefined) {
   const { t } = useTranslation("common");

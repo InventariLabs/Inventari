@@ -3,7 +3,7 @@ import type { InvitationCheck } from "@/lib/api/organizations";
 
 /**
  * The invitation sentence, without a second pair of quotation marks around a
- * name that carries its own: the two closing ones would end up side by side.
+ * name that carries its own.
  */
 function quotedOnce(sentence: string, name: string): string {
   if (!/[„“”"«»]/.test(name)) return sentence;
@@ -11,9 +11,8 @@ function quotedOnce(sentence: string, name: string): string {
 }
 
 /**
- * The invitation code carried by the in-app address a sign-in returns to
- * (`/join?code=…`, or an older `/join/<code>` link), if that is where the
- * reader came from.
+ * The invitation code in the in-app address a sign-in returns to
+ * (`/join?code=…`, or an older `/join/<code>` link), if there is one.
  */
 export function joinCodeFromPath(path: string | null): string | null {
   if (!path) return null;
@@ -34,9 +33,8 @@ export function joinCodeFromPath(path: string | null): string | null {
 
 function invitationVars(t: TFunction, invitation: InvitationCheck | undefined) {
   const role = invitation?.role;
-  // Built-in levels travel by key (`user`, `viewer`); every other screen
-  // calls `user` Member, so this one does too and leaves a custom role's
-  // name as its author typed it.
+  // Built-in levels travel by key. Every other screen calls `user` Member, so
+  // this one does too; a custom role's name stays as typed.
   let roleLabel: string | undefined;
   if (role) {
     // i18n-keys: admin | manager | user | viewer

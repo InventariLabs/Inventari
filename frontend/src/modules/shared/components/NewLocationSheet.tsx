@@ -32,14 +32,11 @@ interface NewLocationSheetProps {
 }
 
 /**
- * A new location, made from inside the form that needs one.
+ * A new location, made from inside the form whose picker does not list it.
  *
- * The product form's location picker offers this sheet when the place is not
- * on the list, instead of a link to the Storages screen in another tab and a
- * reload of the form on return. A location is a name and, optionally, the
- * place it stands in — both fit here, with the storage wizard's name chips
- * for the reader who has not decided what to call it. Anything more (codes,
- * tracking fields) stays on the location's own screen.
+ * It asks for a name and, optionally, the parent place, with the storage
+ * wizard's name chips. Codes and tracking fields stay on the location's own
+ * screen.
  */
 export function NewLocationSheet({
   open,
@@ -50,13 +47,13 @@ export function NewLocationSheet({
   const { t } = useTranslation(["locations", "common"]);
   const [name, setName] = useState(initialName);
   const [parentId, setParentId] = useState("");
-  // A name a chip put there stays swappable even when the chosen parent
-  // brings up a list of chips without it.
+  // A name a chip put there stays swappable even when the chosen parent brings
+  // chips without it.
   const [nameFromChip, setNameFromChip] = useState(false);
   const createStorage = useCreateStorage();
   const queryClient = useQueryClient();
-  // The same list the location pickers offer: a parent the reader could not
-  // pick for a product is not a place to hang a new one under either.
+  // The list the location pickers offer, so a parent the reader could not pick
+  // for a product is not offered here either.
   const offer = useLocationOffer({ purpose: "general" });
   const existing = useExistingLocations(parentId || null);
   const parent = useLocationsById(parentId ? [parentId] : []).byId.get(
@@ -65,11 +62,11 @@ export function NewLocationSheet({
   const { locationSuggestions, filteredParentSuggestions } =
     useWizardSuggestions(existing.rows, parent);
   // Under a chosen place the chips name what stands inside it; at the top
-  // level they name places themselves — the wizard's two steps in one field.
+  // level, places themselves.
   const suggestions = parent ? locationSuggestions : filteredParentSuggestions;
 
-  // Opened to type a name, so the name field takes the focus — after the
-  // sheet's own focus trap has placed it, the way the storage wizard does.
+  // The name field takes the focus after the sheet's own focus trap has placed
+  // it.
   const nameRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -81,8 +78,8 @@ export function NewLocationSheet({
   }, [open, initialName]);
 
   // `mutate`, not `mutateAsync`: a refusal (a duplicate name under the same
-  // parent) is the mutation's toast to show, and the sheet stays open with
-  // what was typed.
+  // parent) shows as the mutation's toast, and the sheet stays open with what
+  // was typed.
   const submit = () => {
     const trimmed = name.trim();
     if (!trimmed || createStorage.isPending) return;
@@ -92,9 +89,9 @@ export function NewLocationSheet({
         onSuccess: async (storage) => {
           toast.success(t("locations:addNew.created"));
           onClose();
-          // The pick waits for the list that holds it: a form drops a chosen
-          // location its picker does not offer, and handed the new one before
-          // the refetch landed, the product form emptied the field again.
+          // The pick waits for the refetched list: a form drops a chosen
+          // location its picker does not offer, so an earlier pick would be
+          // emptied again.
           await queryClient.invalidateQueries({
             queryKey: queryKeys.storages.all,
           });

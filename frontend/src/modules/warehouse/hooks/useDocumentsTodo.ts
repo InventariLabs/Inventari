@@ -11,13 +11,9 @@ const DOCUMENT_LIST_LIMIT = 200;
 export const MAX_TASKS = 1000;
 
 /**
- * What the floor has to do, as one list of tasks: documents to receive or
- * ship, orders expected, production planned, approvals waiting, counts due
- * and the tasks somebody added by hand. The server derives each task's state
- * and next action from the record behind it and counts every task, not the
- * rows of one page. The decisions beside it (quarantine holds) come in the
- * same answer. `limit` is how many tasks to list, up to `MAX_TASKS`; `view`
- * narrows them on the server, so a filter finds its tasks wherever they lie.
+ * The floor's tasks and the decisions beside them (quarantine holds). The
+ * server derives state and next action and counts every task, not one page;
+ * `view` narrows on the server, and `limit` goes up to `MAX_TASKS`.
  */
 export function useDocumentsTodo({
   limit = 100,
@@ -74,13 +70,7 @@ export function useDocumentsTodo({
   });
 }
 
-/**
- * How many things wait in To do — the launcher's badge count.
- *
- * Quarantine holds count too: a batch in quarantine is work somebody has to
- * answer for today, and a badge that ignored it would say "nothing to do"
- * over a page that asks for a decision.
- */
+/** To do's badge count; quarantine holds count too, being work to answer. */
 export function fetchDocumentsTodoCount(): Promise<number> {
   return documentsApi
     .todo({ date_to: todayIso(), limit: 1 })

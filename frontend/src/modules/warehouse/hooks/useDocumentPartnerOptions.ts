@@ -6,16 +6,11 @@ import {
 } from "@/hooks/partnerRoles";
 
 /**
- * The partner dropdown is filtered to the role set the document type
- * requires (supplier set for receipts, customer set for deliveries) and to
- * active partners only — the backend enforces the same rule on save. The OUT
- * dropdown is intentionally narrower than the backend, which also takes the
- * partner a return copies from its source document. A return swaps the two
- * sets: the goods go back to whoever they came from.
- *
- * `selectedOffered` is whether the partner already chosen is one this picker
- * could offer; a form reads a chosen partner the picker cannot show as the
- * empty field the reader sees.
+ * The partner dropdown: active partners of the role the type needs (suppliers
+ * for receipts, customers for OUT; a return swaps them), as the backend checks
+ * on save. OUT is deliberately narrower than the backend, which also takes the
+ * partner a return copies from its source. A form reads a chosen partner that
+ * is not `selectedOffered` as an empty field.
  */
 export function useDocumentPartnerOptions(
   doc:
@@ -35,9 +30,8 @@ export function useDocumentPartnerOptions(
   const picker = usePartnerPicker(
     partnerTypes,
     selectedId,
-    // A saved document names its own partner whatever the role: a return of
-    // a delivery is a receipt whose partner is a customer. A form still reads
-    // a partner the picker cannot offer as an empty field.
+    // A saved document names its own partner whatever the role (a return of a
+    // delivery has a customer).
     selectedId !== undefined && selectedId === doc?.partner_id,
   );
   return {

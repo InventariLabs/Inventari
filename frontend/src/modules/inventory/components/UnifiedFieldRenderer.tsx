@@ -40,11 +40,7 @@ interface UnifiedFieldRendererProps {
   categories?: CategoryDTO[];
   onAddCategory?: () => void;
   onConfigureCategoryFields?: (categoryId: string) => void;
-  /**
-   * The unit the matched product template keeps, when the catalogue knows the
-   * product being typed. Shown beside the picker as the unit the record will
-   * land with, so "a quantity of what" is answered before the save.
-   */
+  /** The matched template's unit, shown beside the picker as what the record will get. */
   templateUnit?: TemplateUnitPrompt | null;
   /** The record holds stock: the unit picker is disabled and says why. */
   unitLocked?: boolean;
@@ -62,10 +58,8 @@ function refusedControl(error: string | undefined, messageId: string) {
 }
 
 /**
- * Whether the control says its own error, linked to itself. The wrapper
- * prints the message for every other renderer; printing it for these too
- * showed an invalid field's "Required" twice. Mirrors the branches of
- * `renderField` below, in its order.
+ * Whether the control prints its own error, so the wrapper does not print it twice.
+ * Mirrors `renderField`'s branches, in order.
  */
 function controlSaysItsError(field: FieldDefinition): boolean {
   if (field.key === "category_id" || field.key === "weight") return false;
@@ -101,15 +95,11 @@ export default function UnifiedFieldRenderer({
   const { data: uomCategories } = useUoms();
   const organizationCurrency = useOrganizationCurrency();
 
-  // Type-safe accessors for known formData fields
   const fdUomId = formData.uom_id as string | undefined;
 
-  // The unit the price is *per*, when one has been picked. The field sits
-  // directly under "quantity 10" and a unit button, so "45" naturally reads as
-  // what the invoice says — the price of the ten kilos. It is the rate, and
-  // everything downstream treats it as one: a valuation layer is opened at
-  // this unit cost, AVCO comes off those layers, and a production cost is
-  // rate × quantity. Ten kilos of wax at 45 became 450 per candle.
+  // The unit the price is per. Under "quantity 10", "45" reads like an invoice total,
+  // but it is the rate: valuation layers and AVCO take it per unit, and a production
+  // cost is rate × quantity.
   const priceUnit =
     defaultPriceUnit(uomCategories, fdUomId) ??
     uomCategories
@@ -119,10 +109,8 @@ export default function UnifiedFieldRenderer({
   const fdQuantity = formData.quantity as string | undefined;
   const fdMetadata = formData.metadata as Record<string, unknown> | undefined;
 
-  // The currency a stored price was written in, when it is not the one the
-  // organization uses now. The price input stays in the organization's
-  // currency: a number typed there replaces the stored one, and the save
-  // moves the record to the current currency with it.
+  // A stored price's former currency. The input stays in the organization's currency:
+  // typing replaces the price and the save moves the record to the current one.
   const formerPriceCurrency =
     organizationCurrency &&
     typeof formData.currency === "string" &&
@@ -133,30 +121,24 @@ export default function UnifiedFieldRenderer({
       ? formData.currency
       : null;
 
-  // Each field's label needs an id to point at. Field keys are unique within
-  // one set of definitions, but the same renderer appears several times on a
-  // page (identity, storage, …) and twice over when a modal opens on top of a
-  // form — hence the per-instance prefix.
+  // Per-instance prefix for label targets: the renderer appears several times on a page
+  // and again when a modal opens over a form.
   const idPrefix = useId();
   const fieldId = (field: FieldDefinition) => `${idPrefix}${field.key}`;
 
-  // Unit renders a picker with no single focusable field, and multi-select is
-  // a group of checkboxes — in those two `htmlFor` would point at nothing, so
-  // the label stays plain text. Category takes the id on its combobox trigger
-  // (a `<button>` is labelable), which is what names the control.
+  // Unit (a picker with no single field) and multi-select (checkboxes) have nothing for
+  // `htmlFor`, so plain labels. Category puts the id on its combobox `<button>`.
   const takesFieldId = (field: FieldDefinition) =>
     field.key !== "unit" && field.type !== "multi-select";
 
   if (!fieldDefinitions || fieldDefinitions.length === 0) return null;
 
-  // Filter only visible fields
   const visibleFields = fieldDefinitions.filter((f) => f.visible);
 
   if (visibleFields.length === 0) return null;
 
-  // A price is a rate, so its label names the unit it is per once one is
-  // picked: "per unit" beside a millilitre reads as a price per millilitre
-  // while the field takes one per litre.
+  // Name the price's unit, or "per unit" beside ml reads as per millilitre while the
+  // field takes per litre.
   const labelOf = (field: FieldDefinition) =>
     field.key === "purchase_price" && priceUnit
       ? t("items:fields.purchasePricePer", {
@@ -164,7 +146,7 @@ export default function UnifiedFieldRenderer({
         })
       : getLabel(field, tDyn);
 
-  // Custom logic to group quantity and unit
+  // Group quantity with unit.
   const hasQuantity = visibleFields.some((f) => f.key === "quantity");
   const hasUnit = visibleFields.some((f) => f.key === "unit");
   const shouldGroupQuantityUnit = hasQuantity && hasUnit;
@@ -187,7 +169,6 @@ export default function UnifiedFieldRenderer({
       errors[field.key] ? "border-red-300 bg-red-50" : "border-border"
     }`;
 
-    // Special Handling for specific field types
     if (field.key === "category_id") {
       return (
         <CategoryField
@@ -330,7 +311,6 @@ export default function UnifiedFieldRenderer({
       );
     }
 
-    // Default: text, number, etc.
     return (
       <DefaultInputField
         id={id}
@@ -340,8 +320,7 @@ export default function UnifiedFieldRenderer({
         quantity={fdQuantity}
         uomId={fdUomId}
         uomCategories={uomCategories}
-        // A price kept in a former currency wears no symbol: the hint under
-        // it names both.
+        // A former-currency price shows no symbol: the hint names both.
         currency={formerPriceCurrency ? null : organizationCurrency}
         error={errors[field.key]}
         onChange={handleChange}
@@ -354,14 +333,10 @@ export default function UnifiedFieldRenderer({
       className={`grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3.5 md:gap-y-5 ${className}`}
     >
       {visibleFields.map((field) => {
-        // Weight visibility follows the unit's category and is decided in
-        // computeFieldDefinitions — a second rule here is how the two used
-        // to disagree.
+        // Weight visibility is decided only in computeFieldDefinitions.
 
-        // If we are grouping quantity and unit, and this is 'unit', skip it
         if (shouldGroupQuantityUnit && field.key === "unit") return null;
 
-        // If this is 'quantity' and we are grouping, render both
         if (shouldGroupQuantityUnit && field.key === "quantity") {
           return (
             <div
@@ -379,9 +354,7 @@ export default function UnifiedFieldRenderer({
                     type="number"
                     inputMode="decimal"
                     step="any"
-                    // `|| ""` blanked a quantity of 0: the field then looked
-                    // unset, and an item genuinely at zero could be saved back
-                    // as whatever the reader typed over the emptiness.
+                    // `??`, not `||`: a quantity of 0 must not blank the field.
                     value={fdQuantity ?? ""}
                     onChange={(e) => {
                       let val: string | null = e.target.value;
@@ -410,10 +383,7 @@ export default function UnifiedFieldRenderer({
                   />
                 </div>
               </div>
-              {/* Where the record's unit comes from, said before the save.
-                  The catalogue counts this product in one unit, and the save
-                  lands there unless the reader deliberately picks another —
-                  a picker that says nothing leaves them guessing which. */}
+              {/* Say before the save which unit the record lands in. */}
               {templateUnit && (
                 <p
                   className="text-xs text-on-muted"

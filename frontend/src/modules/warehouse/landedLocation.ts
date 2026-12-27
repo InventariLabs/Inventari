@@ -4,18 +4,11 @@ import type {
 } from "@/modules/warehouse/types";
 
 /**
- * The shelf a line's goods went to, when it is not the one the document asked
- * for.
+ * The shelf a line's goods went to when a putaway rule redirected them from the
+ * document's target.
  *
- * A putaway rule can redirect a delivery: the document names Floor 2, the rule
- * says Floor 1, and the goods go to Floor 1. The document reports where the
- * goods landed, so the record, the ledger and the header answer "where is this"
- * the same way.
- *
- * Returns `null` when the goods landed where the document said, which is the
- * ordinary case and needs no second sentence, and on a line a zone pinned to
- * the shelf it takes from: the executed place there is the shelf the goods
- * left, which the line already names as such.
+ * `null` when they landed where the document said, and on a line a zone pinned
+ * to the shelf it takes from, which the line already names.
  */
 export function landedElsewhere(
   document: Pick<WarehouseDocument, "target_location_id">,
@@ -31,14 +24,10 @@ export function landedElsewhere(
 }
 
 /**
- * The shelves a receipt's header names: where its lines landed, and, for
- * lines still waiting, where the plan sends them. Each shelf once, by id —
- * two shelves may carry the same name.
- *
- * Empty for a document that is no receipt, for a cancelled one, whose plan
- * nobody will carry out, and for a receipt with neither: the header then
- * names the document's own target. On a completed receipt a line that brought
- * nothing keeps its plan, and no goods stand there, so only landings count.
+ * The shelves a receipt's header names, each once by id: where lines landed and
+ * where waiting lines are planned (landings only once completed). Empty for a
+ * non-receipt, a cancelled one, or with no such shelf: the header then names
+ * the document's target.
  */
 export function receiptShelves(
   document: Pick<WarehouseDocument, "type" | "status" | "lines">,
@@ -61,27 +50,21 @@ export function receiptShelves(
 }
 
 /**
- * The shelf a receipt line's goods will land on, while they still wait.
- *
- * The backend computes this at read time with the same decision the executor
- * runs, so the sentence on the line and the booking it makes cannot disagree:
- * edit a rule and the next read says the new shelf. Returns `null` once the
- * line has executed — from then on `landedElsewhere` owns the story — on a
- * finished receipt, and for lines whose plan is the document's own target, as
- * long as that is the one shelf the header names.
+ * Where a waiting receipt line will land, computed by the backend with the
+ * executor's own decision. `plannedPutaway` returns `null` once the line
+ * executed, on a finished receipt, and for a plan that is just the document's
+ * target when the header names that one shelf.
  */
 export interface PlannedPutaway {
   locationName: string;
   source: string;
-  /** For a rule decision: the match key and the row it matched by, so the
-   *  line can say "reguła: kategoria Farby" instead of a bare rule id. */
+  /** For a rule decision: what it matched by, named instead of a rule id. */
   ruleMatchKey: string | null;
   ruleMatchName: string | null;
-  /** Set when a matching rule could not take the line — its target is
-   *  archived or virtual — and the plan fell to the next source. */
+  /** A matching rule could not take the line (archived or virtual target) and
+   *  the plan fell to the next source. */
   warning: string | null;
-  /** The plan names a shelf that is already too full: goods still go
-   *  there (they have arrived), and the numbers say by how much. */
+  /** The planned shelf is too full: the goods still go there. */
   overCapacity: boolean;
   capacityUsed: string | null;
   capacityMax: string | null;
@@ -107,14 +90,10 @@ export function plannedPutaway(
   >,
 ): PlannedPutaway | null {
   if (line.executed_location_id) return null;
-  // A line a finished receipt brought nothing on keeps its plan, and no goods
-  // went there.
+  // Nothing went there on a finished receipt, though the plan remains.
   if (document.status === "COMPLETED") return null;
-  // The document target is the header's own sentence; repeating it per line
-  // says nothing the reader did not already read. Two exceptions: a header
-  // that names several shelves does not say which one is this line's, and a
-  // warning — a matched rule that had to step aside (archived or virtual
-  // target) — is exactly why the line fell back to the document.
+  // The header already says the document's target, unless it names several
+  // shelves or a rule had to step aside (the warning says why).
   if (
     line.planned_source === "document" &&
     !line.planned_rule_warning &&
@@ -156,17 +135,8 @@ type PlannedFields = Pick<
 >;
 
 /**
- * The same plan, for a screen that has no header to lean on.
- *
- * ``plannedPutaway`` stays quiet when the plan is simply the document's own
- * target, because the office page prints that target at the top and a
- * per-line repetition says nothing. The WMS receiving screen prints it
- * nowhere: the worker holding the scanner sees rows and only rows. Staying
- * quiet there means the most ordinary delivery of all — no rule, no
- * override — is the one that arrives with no address on it.
- *
- * So the floor gets the shelf every time there is one. Same fields, same
- * planner, one suppression fewer.
+ * The same plan for the WMS receiving screen, which has no header naming the
+ * target: there every planned shelf is shown.
  */
 export function floorPutaway(line: PlannedFields): PlannedPutaway | null {
   if (!line.planned_location_id || !line.planned_location_name) return null;

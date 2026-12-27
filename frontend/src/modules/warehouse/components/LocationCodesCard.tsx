@@ -31,22 +31,21 @@ import { BarcodeLabelSheet } from "@/modules/shared/components/BarcodeLabelSheet
 import type { TranslateFn } from "@/types/i18n";
 
 interface LocationCodesCardProps {
-  /** Any location of the warehouse: the codes are its top-level location's,
-   *  and "Renumber by template" numbers this location's branch. */
+  /**
+   * Any location of the warehouse: the codes are its top-level location's, and
+   * "Renumber by template" numbers this location's branch.
+   */
   locationId: string;
   canWrite: boolean;
   confirm: ReturnType<typeof useConfirm>["confirm"];
-  /** Open the label sheet for these locations. */
   onPrint: (locations: ShelfLabelLocation[]) => void;
 }
 
 /**
- * The first code of each level a tree template numbers, the way the server's
+ * The first code of each level a tree template numbers, as the server's
  * generator writes it: a placeholder with a width is that many digits
  * (`{rack:02}` → 01), one without is a letter (`{zone}` → A), and the text
- * between them is kept. `{zone}-{rack:02}` gives A, then A-01. Read from the
- * template itself, so the explanation of `{zone:02}-{rack}` says 01, then
- * 01-A, as the codes will.
+ * between is kept. `{zone}-{rack:02}` gives A, then A-01.
  */
 function templateExamples(template: string): string[] {
   const examples: string[] = [];
@@ -66,14 +65,11 @@ function templateExamples(template: string): string[] {
 }
 
 /**
- * How the warehouse makes its location codes, and what waits to be
- * relabelled.
- *
- * A business numbers its shelves like the shelf reads (`A-02-01`); a
- * household's codes are random (`LOC-7KQ2`). Renumbering keeps each code it
- * replaces scanning as an alias, and lists the locations whose sticker should be
- * replaced — printed from here, so a warehouse in focus mode never leaves
- * the module.
+ * How the warehouse makes its location codes (`A-02-01` in a business, random
+ * `LOC-7KQ2` at home), and what waits to be relabelled. Renumbering keeps each
+ * replaced code scanning as an alias and lists the locations whose sticker needs
+ * replacing. They print from here, so a warehouse in focus mode never leaves the
+ * module.
  */
 export function LocationCodesCard({
   locationId,
@@ -127,11 +123,11 @@ export function LocationCodesCard({
     ) {
       return;
     }
-    // The branch the reader is looking at, not its whole warehouse: a zone
-    // renumbered leaves its sibling zones' stickers alone.
+    // Only the branch on screen: a renumbered zone leaves its sibling zones'
+    // stickers alone.
     renumber.mutate(locationId, {
-      // "0 codes changed" is an answer too, but it leaves the confirmation's
-      // promise of a list to print hanging; say there is none.
+      // The confirmation promises a list to print, so "0 codes changed" is said
+      // as there being none.
       onSuccess: (result) =>
         toast.success(
           result.changes.length === 0
@@ -269,7 +265,7 @@ function ReprintList({
   );
 }
 
-/** The warehouse's template, as a person types it; empty follows the profile. */
+/** The warehouse's own template; empty follows the profile. */
 function CodeTemplateSheet({
   codes,
   onClose,
@@ -293,7 +289,8 @@ function CodeTemplateSheet({
         toast.success(t("warehouse:putaway.locations.codes.saved"));
         onClose();
       },
-      // Said under the field, in the server's words: the template it read.
+      // The server's words name the template it read, so they stand under the
+      // field.
       onError: (error) =>
         setRefusal(
           extractApiError(
@@ -355,9 +352,9 @@ function CodeTemplateSheet({
 }
 
 /**
- * "Number this rack" over the selection: each chosen location and what is
- * under it gets its template code, parents first so a rack numbered in the
- * same pass is a numbered parent for its levels. Codes already right stay.
+ * "Number this rack" over the selection: each chosen location and what is under
+ * it gets its template code, parents first, so a rack numbered in the same pass
+ * is a numbered parent for its levels. Codes already right stay.
  */
 export async function numberBranches({
   ids,
@@ -396,21 +393,22 @@ export async function numberBranches({
   onDone();
 }
 
-/** A location as the print action needs it: the id to send, and whether it
- *  has a code to print. */
+/**
+ * What the print action needs: the id to send, and whether there is a code to
+ * print.
+ */
 export interface ShelfLabelLocation {
   id: string;
   name: string;
   shortCode?: string | null;
 }
 
-/** The shelf label sheet a screen opens for some locations: `print(locations)`
- *  opens it, `sheet` is what to render.
- *
- *  A location without a code has no label to draw. When none of the chosen
- *  ones has a code, the action says so and names them instead of opening a
- *  sheet that could only refuse; a mixed selection keeps every id, so the
- *  sheet still says how many were left out. */
+/**
+ * The shelf label sheet a screen opens: `print(locations)` opens it, `sheet` is
+ * what to render. When none of the chosen locations has a code, the action
+ * names them instead of opening a sheet that could only refuse; a mixed
+ * selection keeps every id, so the sheet still says how many were left out.
+ */
 export function useShelfLabelSheet() {
   const { t } = useTranslation("warehouse");
   const [ids, setIds] = useState<string[] | null>(null);

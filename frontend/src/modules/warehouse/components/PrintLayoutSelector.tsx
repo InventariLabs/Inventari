@@ -13,7 +13,6 @@ import { useHasPermission } from "@/hooks/useHasPermission";
 import { usePageSavePart } from "@/module-sdk";
 import { useOrganization } from "@/modules/settings/hooks/useOrganization";
 
-/** Whether the issuer block of a printout would come out empty. */
 function issuerIsEmpty(
   org: { tax_id?: string | null; address?: unknown } | undefined,
 ): boolean {
@@ -23,19 +22,14 @@ function issuerIsEmpty(
 }
 
 /**
- * Which layout a document printout uses: the automatic default, one of the
- * two built-in families or one of the organization's own templates.
+ * Which layout a printout uses: automatic, a built-in family, or one of the
+ * organization's own templates. A new organization starts on automatic: the
+ * Polish PZ form where its country is Poland, the standard layout elsewhere.
+ * Words and dates follow the language the printout is asked in.
  *
- * Automatic is what a new organization starts on: the Polish PZ form for an
- * organization whose country is Poland, the standard layout everywhere else.
- * Either way the words and dates are written in the language the printout is
- * asked in, so nobody has to find this screen to get a printout they can hand
- * to an accountant.
- *
- * The templates screen promises "copy a built-in to change the printout";
- * this selector is what makes the copy actually print — the profile stores
- * the choice as ``default_template_id``, and the PDF endpoint renders that
- * template's HTML instead of the filesystem family.
+ * This choice is what makes a copied template print: the profile stores it as
+ * ``default_template_id``, and the PDF endpoint renders that template's HTML
+ * instead of the filesystem family.
  */
 export function PrintLayoutSelector() {
   const { t } = useTranslation("warehouse");
@@ -48,12 +42,12 @@ export function PrintLayoutSelector() {
   } = useDocumentTemplates("warehouse");
   const updateMutation = useUpdateDocumentProfile();
   const { data: organization } = useOrganization();
-  // The issuer block is edited in Settings by an administrator only.
+  // Only an administrator can edit the issuer block, in Settings.
   const isAdmin = useHasPermission("admin:access");
 
   const stored =
     profile?.default_template_id ?? profile?.print_template ?? "auto";
-  // The pick waits for the page's Save; `null` is "not touched".
+  // Waits for the page's Save; `null` is "not touched".
   const [choice, setChoice] = useState<string | null>(null);
   const selected = choice ?? stored;
 
@@ -97,25 +91,22 @@ export function PrintLayoutSelector() {
             </option>
           ))}
         </NativeSelect>
-        {/* Without the organization's templates the list ends at the two
-            built-in layouts, and a saved custom choice has no option to show. */}
+        {/* Without the organization's templates only the built-in layouts are
+            listed, and a saved custom choice has no option to show. */}
         {templatesFailed && (
           <InlineQueryError
             error={templatesError}
             onRetry={() => void refetchTemplates()}
           />
         )}
-        {/* What the change reaches: this is the org-wide fallback, and a
-            template written for a document's type (Templates screen) still
-            wins for that type. Saving here re-dresses every printout
-            in the organization, so the screen has to say so. */}
+        {/* This is the organization-wide fallback; a template written for a
+            document's type (Templates screen) still wins for that type. */}
         <p className="text-xs text-on-muted">{t("profile.printLayoutScope")}</p>
         {selected === "auto" && (
           <p className="text-xs text-on-muted">{t("profile.layoutAutoRule")}</p>
         )}
-        {/* The issuer block is read from the organization, not from this
-            profile; left empty it prints a letterhead with no address and
-            no tax id, and nothing on the way to "Download PDF" said so. */}
+        {/* The issuer block comes from the organization, not this profile;
+            left empty it prints a letterhead with no address and no tax id. */}
         {issuerIsEmpty(organization) && (
           <p role="status" className="text-xs text-on-warning">
             {isAdmin ? (

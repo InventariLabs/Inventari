@@ -1,13 +1,10 @@
-// The defaults `models/profile.py` and `document_types.py` hold. They stand in
-// while the profile is still loading — and they are what an organization with
-// no profile row is numbered by anyway, so the example never names a number
-// from a second opinion about what "default" means.
+// Mirrors the defaults of `models/profile.py` and `document_types.py`, which
+// also number an organization with no profile row.
 const DEFAULT_NUMBERING_FORMAT = "{TYPE}/{YEAR}/{SEQ:03d}";
 const DEFAULT_NUMBER_PADDING = 3;
 
 /** The short code each type writes when no label is set. Mirrors
- *  `SHORT_CODES` in `document_types.py`, so a blank label field promises the
- *  code the number really uses rather than a word from another country. */
+ *  `SHORT_CODES` in `document_types.py`. */
 const DOCUMENT_TYPE_SHORT_CODES: Record<string, string> = {
   IN: "IN",
   OUT: "OUT",
@@ -36,21 +33,17 @@ interface NumberingShape {
 export interface NumberingSettings {
   numberingFormat?: string | null;
   typeLabels?: Record<string, string | null | undefined> | null;
-  /** Per-type formats (`DocumentTypeConfig.sequence_format`). The server
-   *  numbers a type by its own format when it has one, and by
-   *  `numberingFormat` only when it has none, so a type with its own format
-   *  keeps its prefix whatever the profile's format or labels say. */
+  /** Per-type formats (`DocumentTypeConfig.sequence_format`). A type with its
+   * own is numbered by it and keeps its prefix whatever the profile's format or
+   *  labels say. */
   sequenceFormats?: Record<string, string | null | undefined> | null;
-  /** True while the per-type formats are not known (still loading, or the
-   *  read failed). A type may then be numbered by a format of its own that the
-   *  comparison cannot see, so it answers for every label and format change
-   *  that could reach a prefix. */
+  /** True while the per-type formats are unknown (loading or failed): any label
+   *  or format change that could reach a prefix then counts. */
   sequenceFormatsUnknown?: boolean;
 }
 
-/** The types whose series a profile's numbering and labels shape. Sales
- *  orders (`SO`) number through the same engine and take their label from the
- *  same table, so a change to the table can split their series too. */
+/** The types whose series a profile's numbering and labels shape; sales orders
+ *  (`SO`) number through the same engine and label table. */
 const NUMBERED_TYPES = [
   "IN",
   "OUT",
@@ -122,17 +115,9 @@ function numberingPrefix({
 }
 
 /**
- * The first number a receipt dated today gets under this numbering: what the
- * helps beside a number illustrate with, so an example is always a number the
- * profile actually produces.
- *
- * It mirrors `_build_prefix` and `generate_number` in
- * `document_numbering_service.py`: `{TYPE}` writes the receipt's short code,
- * `{TYPE_LABEL}` the profile's own label for it and the short code when it has
- * named none, `{YEAR}` and `{MONTH}` the date the document carries, and the
- * sequence padded to the profile's `number_padding`. Examples written into the
- * catalogs — "PZ/2026/0001", "Receipt/2026/001" — named numbers a profile
- * without that label, or with a `{MONTH}` in its format, never gives out.
+ * The first number a receipt dated today gets under this numbering, so examples
+ * show only numbers the profile produces. Mirrors `_build_prefix` and
+ * `generate_number` in `document_numbering_service.py`.
  */
 export function exampleReceiptNumber({
   numberingFormat,
@@ -160,16 +145,11 @@ export function exampleReceiptNumber({
 }
 
 /**
- * Whether saving *next* over *saved* changes the prefix of any numbered
- * document type. Every prefix has its own counter and starts at 0001, so such
- * a change splits the types it reaches into a new series while the numbers
- * already issued stay on their old prefix — the settings screen warns before
- * that happens. A padding rewrite (the `{SEQ:Nd}` width) keeps the prefix and
- * warns nothing; a label edit only counts when the format writes `{TYPE_LABEL}`.
- *
- * Compared as templates, before `{YEAR}` and `{MONTH}` are filled in: a format
- * that writes a literal year for `{YEAR}` has the same prefix today and a
- * different one next year, and the warning is about the series it starts.
+ * Whether saving *next* over *saved* changes any numbered type's prefix: each
+ * prefix starts its own counter at 0001, so the settings screen warns. A
+ * padding change keeps the prefix; a label edit counts only with
+ * `{TYPE_LABEL}`. Compared as templates: a literal year matches `{YEAR}` today
+ * and not next year.
  */
 export function numberingSeriesWouldChange(
   saved: NumberingSettings,
@@ -193,12 +173,10 @@ export function numberingSeriesWouldChange(
   );
 }
 
-/** The answer when the per-type formats are not known: any edit of a label, or
- *  of the profile's format beyond its digits, may reach a type that is
- *  numbered by a format of its own, so it counts. A warning the formats would
- *  have spared is the lesser harm than a series split with no warning. The
- *  profile's format is compared with the real labels, so a format that drops
- *  or adds `{TYPE_LABEL}` around a saved label still counts. */
+/** With the per-type formats unknown, any label or format edit beyond the
+ *  digits counts: a needless warning is better than a silently split series.
+ *  The format is compared with the real labels, so adding or dropping
+ *  `{TYPE_LABEL}` around a saved label counts. */
 function mightChangeSeries(
   saved: NumberingSettings,
   next: NumberingSettings,

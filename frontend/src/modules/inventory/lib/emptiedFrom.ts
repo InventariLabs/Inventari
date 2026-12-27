@@ -3,9 +3,8 @@ import type { Item, StorageLocationSummary } from "@/types";
 import { getStorageLocationPath } from "@/utils/helpers";
 
 /**
- * The meta_data key the server keeps an emptied record's last shelf under.
- * Consuming or discarding the last unit files the record under a virtual
- * place and remembers the shelf it left, so the UI can name and restore it.
+ * The meta_data key where the server keeps an emptied record's last shelf: the last
+ * unit consumed or discarded files the record under a virtual place.
  */
 const EMPTIED_FROM = "emptied_from";
 

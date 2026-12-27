@@ -1,11 +1,7 @@
 import { readJson, writeJson } from "@/lib/localStorage";
 
-/**
- * remember the last used source/target location per document type,
- * so a fresh document form can prefill them. Stored in localStorage —
- * a convenience, not authoritative state; unknown/deleted location ids are
- * ignored by the caller.
- */
+/** Last used source and target per document type, to prefill a new form. Only a
+ * convenience: the caller ignores unknown or deleted ids. */
 
 const STORAGE_KEY = "warehouse:lastUsedLocations";
 
@@ -17,9 +13,8 @@ interface LastUsedEntry {
 type LastUsedMap = Partial<Record<string, LastUsedEntry>>;
 
 export function readLastUsedLocations(): LastUsedMap {
-  // `readJson` already answers a missing key, a corrupted value and storage
-  // being unavailable with the fallback; the shape check stays here because
-  // a generic parameter is a claim, not one.
+  // `readJson` falls back for a missing, corrupted or unavailable key; the
+  // shape still needs checking.
   const stored = readJson<unknown>(STORAGE_KEY, {});
   if (typeof stored !== "object" || stored === null || Array.isArray(stored)) {
     return {};
@@ -38,7 +33,6 @@ export function rememberLastUsedLocations(
     ...(sourceLocationId ? { source: sourceLocationId } : {}),
     ...(targetLocationId ? { target: targetLocationId } : {}),
   };
-  // A failed write is a prefill that will not happen, which `writeJson`
-  // swallows on purpose.
+  // A failed write only loses a prefill.
   writeJson(STORAGE_KEY, map);
 }

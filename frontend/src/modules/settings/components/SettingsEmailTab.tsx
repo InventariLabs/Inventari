@@ -64,29 +64,23 @@ function validateSmtp(
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     next.port = t("settings.smtp.errorPortRange");
   }
-  // Neither is required: a relay that asks for no login is valid. Half a
-  // login is not — the server would be offered one without the other, and
-  // the card would read "Not configured" with nothing saying why.
+  // Neither is required: a relay that asks for no login is valid. Half a login
+  // is not, and the card would read "Not configured" without saying why.
   if (settings.user && !settings.password) {
     next.password = t("settings.smtp.errorUserWithoutPassword");
   } else if (settings.password && !settings.user) {
     next.user = t("settings.smtp.errorPasswordWithoutUser");
   }
-  // from_email is optional; if non-empty it will be validated by the
-  // BE SmtpConfig schema (EmailStr) which returns 422. We avoid a
-  // redundant client-side regex so the two checks cannot drift apart.
+  // from_email is optional and checked only by the backend's SmtpConfig
+  // (EmailStr, 422), so two checks cannot drift apart.
   return next;
 }
 
 export default function SettingsEmailTab() {
   const { t } = useTranslation(["common"]);
-  // Unset until the reader opens or closes the card, or the first answer says
+  // Null until the reader opens or closes the card, or the first answer says
   // whether this installation can send mail.
   const [isOpen, setIsOpen] = useState<boolean | null>(null);
-  // The instance's own declaration, not a guess from the inbox URL: on the
-  // public demo the backend refuses to save these settings and never uses
-  // stored ones, so the form would be a control that does nothing. The
-  // notice replaces it and points at where mail actually ends up.
   const { data: initStatus } = useInitStatus();
   const isDemo = initStatus?.is_demo === true;
   const demoInboxUrl = initStatus?.demo_inbox_url;
@@ -99,12 +93,12 @@ export default function SettingsEmailTab() {
     refetch: refetchOrganization,
   } = useOrganization();
   // The server's answer, not the organization's own SMTP block: an
-  // installation-wide mail server sends for organizations that have none of
-  // their own — the same reading the invitations section takes.
+  // installation-wide mail server also sends for organizations without their
+  // own.
   const canSendEmail = organization?.can_send_email === true;
-  // Closed over a working mail server; open where there is none, which is
-  // what the links that send a reader here are about. Decided once, so saving
-  // the form does not fold it away.
+  // Closed over a working mail server, open where there is none, which the
+  // links to this page are about. Decided once, so saving does not fold it
+  // away.
   if (isOpen === null && organization) setIsOpen(!canSendEmail);
   const updateSettingsMutation = useUpdateOrganization();
   const testEmailMutation = useTestEmail();
@@ -140,8 +134,7 @@ export default function SettingsEmailTab() {
     }
   }, [organization]);
 
-  // A field that was reported wrong stops being reported once it is edited:
-  // the message under it described the value that was there.
+  // Editing a field clears its error, which described the old value.
   const change = (patch: Partial<SMTPSettings>) => {
     setSmtpSettings((current) => ({ ...current, ...patch }));
     setErrors((current) => {
@@ -186,11 +179,9 @@ export default function SettingsEmailTab() {
     });
   };
 
-  // A demo publishes its administrator login, and the backend refuses these
-  // settings there (they cannot be saved and stored ones are never used), so
-  // the form would be a control that does nothing. The card says what happens
-  // instead. Checked before the organization read: the notice is about the
-  // instance, not about the organization.
+  // A public demo refuses to save these settings and never uses stored ones, so
+  // a notice replaces the form and points at where mail ends up. Before the
+  // organization read, because it is about the instance.
   if (isDemo) {
     return (
       <Card className="p-6">
@@ -227,10 +218,8 @@ export default function SettingsEmailTab() {
     );
   }
 
-  // The badge below reads the organization's answer, so without one it says
-  // NOT CONFIGURED — a claim about the installation, and the reader's next
-  // move is to type a mail server over the working one. The form is the same
-  // trap with the fields blank, so neither is shown until the read succeeds.
+  // Without the organization the badge would say NOT CONFIGURED and the form
+  // would be blank, inviting the reader to overwrite a working mail server.
   if (organizationFailed) {
     return (
       <Card className="p-6">
@@ -267,14 +256,14 @@ export default function SettingsEmailTab() {
         onClick={() => setIsOpen(!isOpen)}
         className="min-h-touch md:min-h-0 min-w-touch md:min-w-0 w-full px-0 justify-between gap-4 text-left"
       >
-        {/* min-w-0: the text yields to the chevron, which must stay on a
-            phone screen. */}
+        {/* min-w-0: the text yields to the chevron, which must stay on a phone
+            screen. */}
         <div className="flex items-center gap-4 min-w-0 flex-1">
           <div className="w-10 h-10 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-500 rounded-xl flex items-center justify-center shrink-0">
             <Mail size={20} strokeWidth={2.5} />
           </div>
-          {/* On a phone the status stands under the title: beside it, it
-              squeezes the title into a narrow column. */}
+          {/* On a phone the status stands under the title; beside it, it would
+              squeeze the title into a narrow column. */}
           <div className="min-w-0 flex-1 space-y-2 sm:flex sm:items-center sm:justify-between sm:gap-3 sm:space-y-0">
             <div className="min-w-0">
               <h2 className="text-sm md:text-lg font-semibold text-on leading-tight md:leading-tight">
@@ -284,10 +273,9 @@ export default function SettingsEmailTab() {
                 {t("settings.smtp.subtitle")}
               </p>
             </div>
-            {/* Whether this installation can send mail at all is the first
-                thing the page is opened to find out. The fields shown in the
-                accordion are the organization's own, so an installation-wide
-                server leaves them empty while mail goes out fine. */}
+            {/* An installation-wide server leaves the organization's own fields
+                below empty while mail goes out fine, so the badge says whether
+                mail can be sent. */}
             <Badge
               variant={canSendEmail ? "success" : "secondary"}
               className="shrink-0"
@@ -308,8 +296,6 @@ export default function SettingsEmailTab() {
       </Button>
       {isOpen && (
         <div className="mt-4 md:mt-6 pt-6 border-t border-border space-y-3.5 md:space-y-5">
-          {/* What this configuration is for comes first; the actions come
-              after the fields they act on. */}
           <p className="text-xs text-on-muted flex items-start gap-2">
             <Info size={13} className="shrink-0 mt-0.5" />
             {t("settings.smtp.help")}

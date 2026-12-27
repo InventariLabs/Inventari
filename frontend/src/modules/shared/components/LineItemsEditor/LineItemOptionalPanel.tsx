@@ -63,10 +63,7 @@ export function LineItemOptionalPanel({
           className="px-2"
         />
 
-        {/* The expiry column is a field like the ones beside it: label on the
-            same line as SKU / Notes, control on the same line as theirs. The
-            no bordered card starts or ends between those lines, so the row
-            lines up. */}
+        {/* Label and control on the same lines as SKU and Notes beside it. */}
         <div className="space-y-1.5">
           {expiryFieldOpen ? (
             <>

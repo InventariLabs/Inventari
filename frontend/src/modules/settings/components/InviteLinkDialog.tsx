@@ -15,12 +15,9 @@ interface InviteLinkDialogProps {
 }
 
 /**
- * The link with a line-break opportunity after each URL separator.
- *
- * A phone has to show the whole invitation link, and the browser's own
- * break-anywhere cut the code in half, where a reader copying it by hand
- * could stop at the wrong character. Marking only the separators lets the
- * path and the query string wrap while the code stays one piece.
+ * The link with a line-break opportunity after each URL separator, so a phone
+ * can show all of it. The browser's break-anywhere would cut the code in half,
+ * where a reader copying it by hand could stop.
  */
 function BreakableLink({ link }: { link: string }) {
   const parts = link.split(/([?&=/#])/);
@@ -37,15 +34,11 @@ function BreakableLink({ link }: { link: string }) {
 }
 
 /**
- * The invitation link, shown deliberately.
+ * The invitation link, in a dialog like the API key's: something the reader has
+ * to carry somewhere themselves.
  *
- * It is shown in a dialog rather than a panel under the form, so a refresh
- * cannot take it away without notice. The same shape as the API-key dialog:
- * one habit to learn for "here is something you have to carry somewhere
- * yourself", not two.
- *
- * The hint says what is true: the invitation's row menu offers Copy link and
- * the API returns the code for as long as the invitation is pending.
+ * It is not shown only once: the invitation's row menu offers Copy link for as
+ * long as it is pending.
  */
 export default function InviteLinkDialog({
   email,
@@ -54,9 +47,8 @@ export default function InviteLinkDialog({
 }: InviteLinkDialogProps) {
   const { t } = useTranslation("common");
   const [copied, copy] = useAutoResetFlag(2000);
-  // This link is the only way to a second user in an organization that
-  // sends no mail, so a copy that did not land has to say how to carry it
-  // by hand rather than change the button and say nothing.
+  // In an organization that sends no mail this link is the only way to a second
+  // user, so a failed copy has to say how to carry it by hand.
   const [failed, setFailed] = useState(false);
 
   const handleCopy = async () => {

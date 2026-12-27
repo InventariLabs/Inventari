@@ -36,14 +36,16 @@ interface LineItemSearchDropdownProps {
   createLabel?: string;
   onCreate?: () => void;
   onSelect: (product: LineItemProduct) => void;
-  /** DOM id of the input this dropdown anchors to. When provided, the list
-   * renders in a portal positioned against the input — inside a
-   * modal, where an inline `absolute` list would be clipped by the scrolling form
-   * container. Without an anchor the legacy inline behaviour is kept. */
+  /**
+   * DOM id of the input this dropdown anchors to. When given, the list renders
+   * in a portal positioned against the input, because a modal's scrolling form
+   * would clip an inline `absolute` list. Without it the list is inline.
+   */
   anchorId?: string;
-  /** Called when a scroll moves the input while the dropdown is open in
-   * portal mode — the parent should close the dropdown (the fixed list must
-   * not detach from its input). */
+  /**
+   * Called when a scroll moves the input while the portal list is open: the
+   * parent should close it, because the fixed list cannot follow.
+   */
   onRequestClose?: () => void;
   /** DOM id for the list, so the input can point at it with aria-controls. */
   listboxId?: string;
@@ -66,10 +68,11 @@ function visibleSignature(product: LineItemProduct): string {
   ]);
 }
 
-/** Brand and id tail for a row that reads like a sibling. A stock hit
- *  carries its record id; a catalogue hit only its template's. A merged row
- *  is a shelf total, not the record its `item_id` happens to name, so it
- *  goes by its template's id like a catalogue hit. */
+/**
+ * Brand and id tail for a row that reads like a sibling. A stock hit gives its
+ * record id. A catalogue hit gives its template's, and so does a merged row,
+ * which is a shelf total and not the record its `item_id` names.
+ */
 function twinHint(product: LineItemProduct): string | null {
   const id = product.merged
     ? product.product_template_id
@@ -124,8 +127,8 @@ export function LineItemSearchDropdown({
       placedAt.current = { top: rect.top, left: rect.left };
       const itemCount = Math.max(results.length, 1);
       const estimatedHeight = Math.min(240, Math.max(48, itemCount * 44));
-      // What the person can see, not what the window measures: an on-screen
-      // keyboard shrinks the visual viewport and leaves the window as it was.
+      // An on-screen keyboard shrinks the visual viewport and leaves the window
+      // as it was.
       const visibleHeight = window.visualViewport?.height ?? window.innerHeight;
       setPos(
         placeListPanel(
@@ -145,13 +148,11 @@ export function LineItemSearchDropdown({
     };
   }, [showDropdown, results.length, anchor]);
 
-  // A fixed list must not stay behind when a scroll carries its input away.
-  // Only a scroll of something holding the input can do that, and even then
-  // the list goes only if the input really moved from where the panel was
-  // placed: a scroll event can reach us for a layout move that happened
-  // before the list opened, or for a container that scrolled without
-  // shifting the input. The list's own scroll and the input scrolling its own
-  // text move nothing either.
+  // A fixed list must not stay behind when a scroll carries its input away. It
+  // closes only if the scrolled element holds the input and the input really
+  // moved from where the panel was placed: a scroll event can also arrive for a
+  // layout move from before the list opened, or for a container that did not
+  // shift the input.
   useEffect(() => {
     if (!showDropdown || !anchor) return;
     const onScroll = (e: Event) => {
@@ -176,14 +177,12 @@ export function LineItemSearchDropdown({
     );
   }
 
-  // The panel exists only when it has something to say: results, or a
-  // finished search that found none. Focusing an untouched field must not
-  // open it with "no results" printed before anything was searched — and
-  // every open panel is what the sheet's Escape handling watches for.
+  // The panel exists only for results or a finished search that found none.
+  // Focusing an untouched field must not open it: "no results" would be untrue,
+  // and the sheet's Escape handling watches for every open panel.
   if (!showDropdown) return null;
 
-  // The record code is for rows that would otherwise read the same; on a
-  // row that already differs from its neighbours it is noise.
+  // The record code is only for rows that would otherwise read the same.
   const signatureCounts = new Map<string, number>();
   for (const product of results) {
     const signature = visibleSignature(product);
@@ -198,10 +197,9 @@ export function LineItemSearchDropdown({
     results.map((product, idx) => (
       <Button
         size="content"
-        // The stock search answers with records: two of them can share a
-        // template, and a record catalogued as nothing has no template at
-        // all. The record's own id is what tells the rows apart; the
-        // template's id only serves the catalogue search, which carries none.
+        // Two stock records can share a template or have none, so the record's
+        // own id tells rows apart. The catalogue search has only the template's
+        // id.
         key={product.item_id ?? product.product_template_id ?? `row-${idx}`}
         id={optionId?.(idx)}
         role="option"
@@ -240,11 +238,9 @@ export function LineItemSearchDropdown({
             {product.serial_number && (
               <span className="font-mono">{product.serial_number}</span>
             )}
-            {/* Twins that match on everything else the row prints — two
-                records created in the same minute share the landing date, two
-                catalogue products may share a name once their generated SKUs
-                are hidden — are told apart by their brand and the tail of
-                their id, which never ties. Only they get it. */}
+            {/* Rows that match on everything else printed (records made the
+                same day, catalogue products sharing a name) are told apart by
+                brand and id tail. */}
             {(signatureCounts.get(visibleSignature(product)) ?? 0) > 1 &&
               twinHint(product) && (
                 <span className="font-mono">{twinHint(product)}</span>
@@ -261,9 +257,8 @@ export function LineItemSearchDropdown({
                 {product.expiry_date}
               </span>
             )}
-            {/* A zone's search covers the shelves below it, so same-named
-                rows can stand on different shelves — the shelf is what tells them
-                apart, and where the picker walks. */}
+            {/* A zone's search covers the shelves below it, so the shelf tells
+                same-named rows apart and says where to walk. */}
             {product.location_name && (
               <span>
                 {storageLabel ? `${storageLabel}: ` : ""}
@@ -324,8 +319,8 @@ export function LineItemSearchDropdown({
       )}
       {scope && elsewhere.length > 0 && (
         <div className="border-t border-border px-3 py-2">
-          {/* Information, not options: a line for a product the source
-              location does not hold could not be carried out. */}
+          {/* Information, not options: a line for a product the source location
+              does not hold could not be carried out. */}
           <ul className="space-y-1 text-sm text-on">
             {elsewhere.map((product, idx) => (
               <li

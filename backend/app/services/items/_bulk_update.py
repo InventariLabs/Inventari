@@ -37,6 +37,7 @@ from ._update import (
     _price_terms,
     _reference_names,
     _restate_the_batch_date_async,
+    _sync_extra_barcodes_async,
     _sync_template_fields,
     _validate_quantity_and_currency,
     keep_record_in_card_unit_async,
@@ -285,8 +286,8 @@ async def _update_one_async(
     metadata, the custom fields, the unit and currency rules) for both doors.
     *quantity_as_named* is the number the caller typed, before the schema
     rounded it, for the precision gate. Schema fields that are not the
-    record's columns (the low-stock threshold, the unit weight, a freeze date)
-    are routed by the single edit's helpers, which take them off *data*, this
+    record's columns (the low-stock threshold, the unit weight, the further
+    barcodes, a freeze date) are routed by the single edit's helpers, which take them off *data*, this
     record's own copy of the payload.
     """
     version_read = item.version
@@ -352,7 +353,9 @@ async def _update_one_async(
             entered_quantity=entered_quantity,
             user_id=user.id,
         )
-    template_changes = await _sync_template_fields(db, item, data, user)
+    template_changes = await _sync_template_fields(
+        db, item, data, user
+    ) | await _sync_extra_barcodes_async(db, item, data, user)
     await stamp_card_change_async(db, item, template_changes, version_read=version_read)
     date_changes = {
         field: (before, legacy_date_in_meta(item.meta_data, field))

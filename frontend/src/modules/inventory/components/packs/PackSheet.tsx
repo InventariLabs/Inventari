@@ -36,8 +36,7 @@ export function PackSheet({
   onClose: () => void;
 }) {
   const { t } = useTranslation("items");
-  const amount = usePackAmount()(pack);
-  const title = t("packs.title", { amount });
+  const title = usePackAmount()(pack);
   const row = (
     step: PackStep,
     Icon: React.ElementType,

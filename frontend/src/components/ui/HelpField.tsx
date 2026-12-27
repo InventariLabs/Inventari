@@ -7,11 +7,8 @@ import { Button } from "./Button";
 import { FIELD_LABEL_CLASS, RequiredStar } from "./fieldLabel";
 
 /**
- * A field whose label carries a "?" for the one sentence that explains it.
- *
- * For a field few people meet: the sentence would be noise under every field,
- * and a hover bubble never opens under a finger. The button opens it on a
- * click or a tap, and when the keyboard reaches it.
+ * A field with a "?" explaining it, for fields few people meet. Opens on click,
+ * tap or keyboard focus, as hover does not exist under a finger.
  */
 export function HelpField({
   label,

@@ -2,24 +2,10 @@ import { useEffect, useRef } from "react";
 import { useFormGuardStore } from "@/store/formGuardStore";
 
 /**
- * Report this form to the navigation gate while it holds unsaved work.
- *
- * The three lines this replaces — read `setDirtyForm`, set it to the label
- * while dirty, clear it on unmount — were copied verbatim into every
- * consumer, and the store's own docstring told the next author to copy them
- * again. With a fourth consumer that stopped being a pattern and became a
- * hook: the cleanup is the part that is easy to leave out, and a form that
- * forgets it leaves the whole app asking about work the reader already saved.
- *
- * The same flag also guards the page itself: a reload, a phone's
- * pull-to-refresh or a closed tab ask the browser's own question, which the
- * in-app exits cannot reach.
- *
- * `label` travels already localized — the gate says it back to the reader,
- * and the store is not a translator.
- *
- * `settle` is for a form that saves on its own, on blur: it waits for the
- * saves on their way and answers whether anything is still unsaved.
+ * Registers the form with the navigation gate while dirty (and clears it on
+ * unmount), and makes the browser ask on reload, pull-to-refresh or tab close.
+ * `label` is already localized. `settle`, for a form that saves on blur, waits
+ * for saves in flight and answers whether anything is still unsaved.
  */
 export function useFormGuard(
   isDirty: boolean,

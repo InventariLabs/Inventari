@@ -29,12 +29,11 @@ interface DesktopActionLinesProps {
 }
 
 /**
- * The desktop's lines: the document form's line editor — scan (camera or
- * barcode reader) or search, the quantity typed on the row. A hardware
- * scanner's code is taken wherever the focus is, unless a dialog lies over
- * the screen. Prices stay out of the way behind one button unless the profile
- * requires them; a move never carries any. A phone never shows this editor, so
- * it loads on its own when the screen is wide.
+ * The desktop's lines: the document form's line editor. A hardware scanner's
+ * code is taken wherever the focus is, unless a dialog lies over the screen.
+ * Prices stay behind one button unless the profile requires them; a move never
+ * carries any. A phone never shows this editor, so it loads on its own when the
+ * screen is wide.
  */
 export default function DesktopActionLines({
   draft,
@@ -64,8 +63,8 @@ export default function DesktopActionLines({
   });
   useScannerInput((code) => {
     if (!hasModalLayerOpen()) {
-      // A number field shows its own typed text until it is left: entered
-      // again, it shows the piece this scan adds to its line.
+      // A number field shows its own typed text until it is left: leaving and
+      // re-entering it shows the piece this scan adds to its line.
       const field = document.activeElement;
       if (
         field instanceof HTMLInputElement &&

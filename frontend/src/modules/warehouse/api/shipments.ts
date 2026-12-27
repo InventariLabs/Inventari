@@ -1,9 +1,5 @@
-/**
- * Shipping a dispatch: the carriers the completion form suggests.
- *
- * The shipment itself travels with the completion (`documentsApi.complete`)
- * and comes back on the document; this is the one read of its own.
- */
+/** The carriers the completion form suggests; the shipment itself travels with
+ * `documentsApi.complete`. */
 import { api } from "@/lib/api/client";
 import type { components } from "@/types/api-generated";
 

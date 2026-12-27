@@ -16,10 +16,8 @@ interface SlotProps {
 type SlotComponent = (props: { data: unknown }) => React.ReactNode;
 
 /**
- * Slot component that renders content from multiple modules.
- * Supports priorities and fallback UI.
- *
- * For compile-time type safety use TypedSlot<K> instead.
+ * Renders a slot's contributions from modules by priority, with a fallback.
+ * Prefer `TypedSlot<K>` for type safety.
  */
 export const Slot: React.FC<SlotProps> = ({
   name,
@@ -54,8 +52,8 @@ export const Slot: React.FC<SlotProps> = ({
 };
 
 /**
- * One module's component in a slot. A failure stays inside it, and a lazy one
- * loads without holding up the page around it.
+ * One module's slot component: its failure stays inside, and a lazy one does not
+ * hold up the page.
  */
 export function SlotContent({
   component: Component,
@@ -77,11 +75,9 @@ export function SlotContent({
 }
 
 /**
- * The enabled modules' contributions to a slot, in priority order, for a
- * page that lays them out itself — each one a tab, with the name its `tab`
- * gives it. A contribution whose tab names a read the signed-in role does not
- * hold is left out: its content would open on a refusal. Render each with
- * `SlotContent`.
+ * Enabled modules' slot contributions by priority, for a page that lays them out
+ * itself (e.g. as tabs). One whose tab needs a read the role lacks is left out.
+ * Render with `SlotContent`.
  */
 export function useSlotContributions(
   name: keyof SlotDataMap,
@@ -112,8 +108,7 @@ interface TypedSlotProps<K extends keyof SlotDataMap> {
 }
 
 /**
- * Type-safe version of Slot.
- * The ``data`` prop is validated against ``SlotDataMap[name]`` at compile time.
+ * `Slot` with `data` checked against `SlotDataMap[name]`.
  *
  * @example
  * <TypedSlot name="item_edit_extra" data={{ item, formData, handleInputChange }} />

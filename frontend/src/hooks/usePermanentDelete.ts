@@ -1,10 +1,7 @@
 /**
- * "May this account permanently delete archived records here?"
- *
- * Two different questions, and a screen that offers the button asks both.
- * `allow_permanent_delete` is the organization's policy; `items:purge` is this
- * account's right, which the API checks on the other end. Offered without
- * either, the button ends in a refusal after the click.
+ * Permanent delete of archived records needs both the organization's
+ * `allow_permanent_delete` policy and this account's `items:purge`; offering it
+ * without either ends in a refusal.
  */
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useOrganization } from "@/modules/settings/hooks/useOrganization";

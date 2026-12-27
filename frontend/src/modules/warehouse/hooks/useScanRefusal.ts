@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 
-/**
- * What the last refused scan said, kept beside the scan field. The next scan
- * replaces it, and so does anything else recorded on a line: a sentence saying
- * that nothing was counted would read as the answer to a count made since.
- */
+/** The last refused scan's sentence. The next scan or any other count on a line
+ * clears it, or "nothing was counted" would read as about that count. */
 export function useScanRefusal<Line extends { id: string; status: string }>(
   lines: Line[],
   countOf: (line: Line) => number,

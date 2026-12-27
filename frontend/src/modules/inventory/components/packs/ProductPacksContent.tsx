@@ -53,8 +53,8 @@ interface ProductPacksContentProps {
 }
 
 /**
- * A home's product card: how much there is of it, every pack with its date
- * and place, the one to eat first marked, and another pack one button away.
+ * A home's product card: how much there is, every pack with date and place, the one to
+ * eat first marked, and another pack one button away.
  */
 export default function ProductPacksContent({
   item,
@@ -177,8 +177,8 @@ export default function ProductPacksContent({
         item={item}
         lead={lead}
         steps={steps}
-        // A sheet covers the list, so it closes once stock has left. The
-        // docked card stands beside the list and shows the new figures.
+        // A sheet covers the list, so it closes once stock has left; the docked card
+        // beside the list stays and shows the new figures.
         onConsumed={docked ? () => {} : onClose}
         chosen={chosen}
         eatFirstId={eatFirst?.id}
@@ -369,7 +369,7 @@ function PackOverlays({
       {over?.kind === "add" && (
         <AddPack
           product={item}
-          beside={lead}
+          goesTo={lead.location_id}
           units={units}
           placeName={(id) => placeName(id, null)}
           onClose={close}

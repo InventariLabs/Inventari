@@ -13,13 +13,9 @@ export function usePacking(documentId: string, enabled = true) {
   });
 }
 
-/**
- * One door for every packing write.
- *
- * Each write answers with the whole view, so the answer replaces the cached
- * one instead of asking again; the variable is the write itself, which lets
- * "open a package, then scan into it" travel as one mutation.
- */
+/** One door for every packing write. The answer replaces the cached view; the
+ * variable is the write itself, so "open a package, then scan" is one mutation.
+ * */
 export function usePackingWrite(documentId: string) {
   const { t } = useTranslation("warehouse");
   return useAppMutation(

@@ -13,8 +13,10 @@ interface BulkActionBarProps {
   draftCount: number;
   /** Selected drafts that may still be deleted; numbered ones are not. */
   deletableDraftCount: number;
-  /** Ticked confirmed dispatches, in the order the list shows them, which is
-   *  the order the session picks. */
+  /**
+   * Ticked confirmed dispatches in list order, which is the order the session
+   * picks.
+   */
   pickableIds: string[];
   isDeleting: boolean;
   /** Selected documents a printout exists for (confirmed or completed). */
@@ -26,12 +28,15 @@ interface BulkActionBarProps {
   onDeleteDrafts: () => void;
   onExportCsv: () => void;
   onClear: () => void;
-  /** Open a picking session over these dispatches. The page owns the sheet:
-   *  it must outlive this bar, which goes when a scan empties the list. */
+  /**
+   * Opens a picking session. The page owns the sheet: it must outlive this bar,
+   * which goes when a scan empties the list.
+   */
   onPick: (documentIds: string[]) => void;
-  /** False drops the delete action. Exporting what you may already read is
-   *  not a write; deleting drafts is, and the refusal comes before
-   *  the "this cannot be undone" dialog. */
+  /**
+   * False drops only the delete action, so the refusal comes before the "this
+   * cannot be undone" dialog; exporting is not a write.
+   */
   canWrite?: boolean;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
@@ -58,8 +63,8 @@ export function BulkActionBar({
   return (
     <div className="sticky top-[calc(var(--app-bar-height)+var(--app-notice-height,0px)+0.5rem)] md:top-[calc(var(--app-bar-height)+2.75rem+var(--app-notice-height,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-primary-200 bg-primary-50/95 px-3 py-2 backdrop-blur dark:border-primary-800 dark:bg-primary-950/80">
       <div className="flex items-center gap-3 text-sm">
-        {/* Beside the count, which has a line to itself on a phone: after the
-            actions it wraps onto a row of its own. */}
+        {/* Beside the count: after the actions it would wrap onto a row of
+            its own on a phone. */}
         <Button
           variant="ghost"
           size="sm"

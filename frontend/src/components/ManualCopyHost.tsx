@@ -5,12 +5,8 @@ import { Sheet, SheetBody } from "@/components/ui/Sheet";
 import { manualCopyStore } from "@/lib/clipboard";
 
 /**
- * Where a copy the browser refused ends up: the text, selected, in a field
- * the reader can copy from with Ctrl+C.
- *
- * Mounted once at the root, because `copyTextOrExplain` is called from
- * components, hooks and module registrations alike and none of them owns a
- * place on the screen for a value they do not otherwise show.
+ * Shows text the browser refused to copy, selected, for Ctrl+C. Mounted once at
+ * the root: `copyTextOrExplain` callers have no place on screen for it.
  */
 export default function ManualCopyHost() {
   const { t } = useTranslation("common");

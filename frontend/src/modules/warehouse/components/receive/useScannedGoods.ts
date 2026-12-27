@@ -17,7 +17,6 @@ import {
 export interface PhoneGoods {
   lines: ReceiveDraftLine[];
   scanRef: RefObject<HTMLInputElement>;
-  /** Puts a product on the sheet and says which row it is on. */
   onSelect: (
     product: ProductSearchResult,
     lot?: ScannedLot,
@@ -39,10 +38,8 @@ type KeptAnswer =
 
 /**
  * The goods a phone takes in, one code after another, and the answer to the
- * last of them.
- *
- * Codes wait for each other: a camera does not wait for the catalogue, and a
- * code read during a slow lookup is neither lost nor answered out of order.
+ * last of them. Codes wait for each other, so one read during a slow lookup is
+ * neither lost nor answered out of order.
  */
 export function useScannedGoods(goods: PhoneGoods) {
   const { t } = useTranslation("warehouse");
@@ -87,7 +84,7 @@ export function useScannedGoods(goods: PhoneGoods) {
   /** Whether what the person asked of this render may still answer. */
   const stillAsked = () => {
     if (asked === live.current) return true;
-    // A skip is the person's own no; goods lost to an ended round are said.
+    // A skip is the person's own no; goods lost to an ended round are told.
     if (asked.round !== live.current.round) notAdded();
     return false;
   };
@@ -161,14 +158,12 @@ export function useScannedGoods(goods: PhoneGoods) {
       if (stillAsked()) takeCarton(found);
     },
     skip,
-    /** Opens a row of the list for correcting. */
     edit: (key: string) => {
       endRound();
       setAnswer({ kind: "line", key, added: null });
     },
-    /** Takes the last answer off, for the next product. */
     clear,
-    /** The person is done: whatever is still looked up is not added. */
+    /** Whatever is still looked up is not added. */
     close: () => {
       endRound();
       clear();

@@ -5,11 +5,10 @@ import { ActionBar } from "@/module-sdk";
 import type { LineEntryHandle } from "./PhoneLineByLine";
 
 interface ActionFooterProps {
-  /** Lines on the list. */
   count: number;
   /** Why the last press did not post, in the server's words or the check's. */
   error: string | null;
-  /** Where the refusal can be put right, when it can: a link beside it. */
+  /** A link to where the refusal can be put right, when it can. */
   errorFix?: { to: string; label: string } | null;
   pending: boolean;
   /** The one verb of the screen: "Issue", "Move". */
@@ -23,10 +22,10 @@ interface ActionFooterProps {
 }
 
 /**
- * The bottom of a one-screen action: how many lines once there are any, why
- * posting stopped, and the one button that posts. Pinned to the bottom, so on
- * a phone the button stays in reach under a long list. There the camera
- * shares the bar, and until a line is listed it stands where posting will.
+ * The bottom of a one-screen action: the line count, why posting stopped, and
+ * the one button that posts. Pinned, so on a phone the button stays in reach
+ * under a long list; there the camera shares the bar, and until a line is
+ * listed it stands where posting will.
  */
 export function ActionFooter({
   count,
@@ -41,7 +40,8 @@ export function ActionFooter({
 
   const post = { label, disabled: pending, onClick: onPost };
   const scan = {
-    // The camera gives the focus back to it, wherever in the bar it is by then.
+    // By this id the camera gives the focus back, wherever in the bar the
+    // button is by then.
     id: "scan",
     label: t("scan.open"),
     onClick: () => entry?.current?.scan(),
@@ -60,12 +60,12 @@ export function ActionFooter({
     <ActionBar {...buttons}>
       {(count > 0 || error) && (
         <div className="min-w-0 space-y-1">
-          {/* Nothing entered has no count: the desktop's opening blank row
-              stands above, and "0 lines" would read as a count of it. */}
+          {/* Nothing entered has no count: "0 lines" would read as a count of
+              the desktop's opening blank row. */}
           {count > 0 && (
             <p className="text-sm text-on-secondary">
-              {/* Lines, the word the posted answer uses for the same count
-                  ("Issued 2 lines") and the receive footer beside it. */}
+              {/* "Lines", the word the posted answer ("Issued 2 lines") and
+                  the receive footer use for the same count. */}
               {t("receive.footerLines", { count })}
             </p>
           )}

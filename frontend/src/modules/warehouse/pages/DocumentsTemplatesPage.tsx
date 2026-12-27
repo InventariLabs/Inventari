@@ -28,11 +28,8 @@ import { downloadBlob } from "@/utils/helpers";
 import type { DocumentTemplate } from "@/modules/shared/lib/templates";
 import { toast } from "sonner";
 
-/** The types a template can be written for — the SAME seven the document
- * picker offers, under the SAME labels the documents list prints as
- * badges. A template's type is a promise about what it prints; offering
- * layout families here (the old "Standard"/"PL PZ") promised nothing the
- * print endpoint could read. */
+/** The types a template can be written for, the picker's seven under the list's
+ * labels. A type promises what it prints, so no layout families here. */
 const TEMPLATE_TYPES = [
   "IN",
   "OUT",
@@ -43,13 +40,12 @@ const TEMPLATE_TYPES = [
   "SCRAP",
 ] as const;
 
-/** Not a document type: the packing slip prints a dispatch's packages, one
- * sheet each, and its default template is the one the slip prints from. */
+/** Not a document type: a dispatch's packages, one sheet each, printed from its
+ * default template. */
 const PACKING_SLIP = "PACKING_SLIP";
 
-/** Not a document type either: the pick list prints a dispatch's or a pick
- * session's lines in walk order, and its default template is the one it
- * prints from. */
+/** Not a document type: a dispatch's or pick session's lines in walk order,
+ * printed from its default template. */
 const PICK_LIST = "PICK_LIST";
 
 /** The template types that are not document types. */
@@ -296,10 +292,8 @@ const PLACEHOLDER_DESCRIPTIONS = [
 export default function DocumentsTemplatesPage() {
   const { t } = useTranslation(["warehouse", "common"]);
   const { setHeader } = useModulePageHeader();
-  // Writing a template is a POST through the documents router, which asks for
-  // `warehouse:write`. This screen offered "Add Template", "Edit" and "Delete"
-  // to anyone who could reach it, opened the whole HTML editor, and let the
-  // refusal arrive after the work.
+  // Writing a template needs `warehouse:write`; don't open the editor for a
+  // refusal.
   const canWrite = useCanWrite("warehouse");
   const {
     data: templates,
@@ -321,8 +315,8 @@ export default function DocumentsTemplatesPage() {
     refetch: refetchBuiltIns,
   } = useBuiltInTemplates("warehouse");
   const [previewOpen, setPreviewOpen] = useState(false);
-  // Stable refs: the mutation result object is recreated every
-  // render; depending on it in the header effect loops forever.
+  // Stable refs: the mutation object is new every render, and depending on it
+  // in the header effect loops forever.
   const seedMutate = seedMutation.mutate;
   const seedIsPending = seedMutation.isPending;
   const { confirm, confirmDialogProps } = useConfirm();
@@ -335,8 +329,8 @@ export default function DocumentsTemplatesPage() {
     DocumentTemplate | undefined
   >();
 
-  // The empty state carries its own "Load built-in templates" call to action,
-  // so the header must not offer a second button of the same name next to it.
+  // The empty state has its own "Load built-in templates": no second one in the
+  // header.
   const hasTemplates = !!templates && templates.length > 0;
 
   useEffect(() => {
@@ -397,8 +391,8 @@ export default function DocumentsTemplatesPage() {
     }
   };
 
-  // The organization's own copy is left exactly as it is — the
-  // refreshed layout arrives beside it, and it says so.
+  // The organization's own copy is left as is; the new layout arrives beside
+  // it.
   const handleRefreshCopy = (tpl: DocumentTemplate) => {
     refreshCopyMutation.mutate(tpl.id, {
       onSuccess: (created) =>
@@ -408,8 +402,7 @@ export default function DocumentsTemplatesPage() {
     });
   };
 
-  // A template leaves under its own name; the file itself is the message,
-  // so the download is silent and only a failure is announced.
+  // The file is the message: only a failure is announced.
   const handleExport = (tpl: DocumentTemplate) => {
     exportMutation.mutate(tpl.id, {
       onSuccess: (blob) => downloadBlob(blob, `${tpl.name}.json`),
@@ -423,10 +416,8 @@ export default function DocumentsTemplatesPage() {
     });
   };
 
-  // The badge speaks the same vocabulary as the dialog's Type field: the
-  // documents list's own labels for the seven document types, and honest
-  // family names for the legacy copies of the built-ins (which were born
-  // before templates carried a document type at all).
+  // The dialog's labels; legacy built-in copies, which predate document types,
+  // get family names.
   const TYPE_LABELS: Record<string, string> = {
     ...Object.fromEntries(
       TEMPLATE_TYPES.map((value) => [value, t(`types.${value}`)]),
@@ -437,8 +428,7 @@ export default function DocumentsTemplatesPage() {
     [PICK_LIST]: t("templates.type_pick_list"),
   };
 
-  // The API names its built-in layouts once, in English; the preview's
-  // picker calls them what the print-layout picker and the empty screen do.
+  // The API names built-in layouts in English only.
   const BUILT_IN_NAMES: Record<string, string> = {
     STANDARD: t("profile.layoutStandard"),
     PL_PZ: t("profile.layoutPlPz"),
@@ -452,11 +442,10 @@ export default function DocumentsTemplatesPage() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      {/* A screen that carries no buttons reads as a boundary, not as broken, and
-          this notice says so, as the documents list and the putaway rules do. */}
+      {/* Says why the screen has no buttons. */}
       <ReadOnlyNotice module="warehouse" />
-      {/* The built-in layouts feed the preview; without them its entry point
-          silently disappears. */}
+      {/* Without the built-ins the preview's entry point silently
+          disappears. */}
       {builtInsFailed && !isError && (
         <InlineQueryError
           error={builtInsError}
@@ -516,8 +505,8 @@ export default function DocumentsTemplatesPage() {
               onExport: handleExport,
             }}
           />
-          {/* One template on the list does not say what the other documents
-              print through; this does, and keeps the way to the built-ins. */}
+          {/* What the other documents print through, and the way to the
+              built-ins. */}
           <p className="pt-2 text-sm text-on-secondary">
             {t("templates.builtInNote")}{" "}
             {builtIns.length > 0 && (
@@ -543,9 +532,7 @@ export default function DocumentsTemplatesPage() {
               value,
               label: TYPE_LABELS[value],
             })),
-            // A legacy copy of a built-in carries a layout-family type the
-            // document types don't include. The editor offers it by name; a
-            // type with no name here gets the editor's own option.
+            // A legacy layout-family type is offered by name.
             ...LEGACY_TYPES.filter(
               (value) => value === editingTemplate?.document_type,
             ).map((value) => ({ value, label: TYPE_LABELS[value] })),
@@ -561,7 +548,7 @@ export default function DocumentsTemplatesPage() {
         templates={namedBuiltIns}
         module="warehouse"
       />
-      {/* The import picker: never painted, opened by the header button. */}
+      {/* Never painted: opened by the header button. */}
       <input
         ref={fileInputRef}
         type="file"

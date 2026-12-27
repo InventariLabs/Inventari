@@ -12,9 +12,8 @@ interface UseLauncherStatusBadgeArgs<TData> {
 }
 
 /**
- * Generic launcher-tile status badge. Returns {count,labelKey} when the
- * fetched count is non-zero, {failed} when the read failed, otherwise null.
- * Polling cadence is caller-controlled via staleTime/refetchInterval.
+ * Launcher-tile status badge: {count, labelKey} when the count is above zero,
+ * {failed} when the read failed, otherwise null.
  */
 export function useLauncherStatusBadge<TData>({
   queryKey,
@@ -29,10 +28,9 @@ export function useLauncherStatusBadge<TData>({
   /** The count could not be read; the tile says so instead of showing nothing. */
   failed?: boolean;
 } | null {
-  // The launcher renders tiles from the module list; while that list is still
-  // loading it holds the default install's guess, and a badge query fired on
-  // the guess asks an endpoint the organization may not have (the warranty
-  // alerts the onboarding console showed as 403).
+  // While the module list is loading it holds the default install's guess, and
+  // a badge query fired on that guess can ask an endpoint the organization does
+  // not have (403).
   const { isLoading } = useModules();
   const { data, isError } = useQuery({
     queryKey,
@@ -42,8 +40,8 @@ export function useLauncherStatusBadge<TData>({
     retry: 1,
     enabled: !isLoading,
   });
-  // A failed refresh outranks the last good answer: a cached zero must not
-  // keep reading as "nothing to do" once the source stopped answering.
+  // A failed refresh outranks the last good answer: a cached zero must not keep
+  // reading as "nothing to do".
   if (isError) return { count: 0, labelKey, failed: true };
   if (!data) return null;
   const count = extractCount(data);

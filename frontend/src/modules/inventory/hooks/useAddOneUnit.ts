@@ -15,11 +15,8 @@ export function oneUnitOf(t: TranslateFn, item: Item): string {
 }
 
 /**
- * "Add one" from a row or a product page: one of the record's own unit, named
- * in the answer, with the way back beside it.
- *
- * Taking it back corrects the quantity rather than consuming, so a mistaken
- * press is not counted as something used up.
+ * "Add one" from a row or product page, in the record's unit, with undo. Undo corrects
+ * the quantity rather than consuming, so a mistaken press is not counted as use.
  */
 export function useAddOneUnit() {
   const { t } = useTranslation(["items", "common"]);
@@ -30,8 +27,8 @@ export function useAddOneUnit() {
     async (itemId: string) => {
       const failed = t("items:quickActions.undoAddFailed");
       try {
-        // The record as it stands now: it may have been used since. Its
-        // version makes a change landing in between refuse this one.
+        // The record as it stands now (it may have been used); its version makes a
+        // change in between refuse this one.
         const current = await itemsApi.getById(itemId);
         const left = (toAmount(current.quantity) ?? 0) - 1;
         if (left < 0) {

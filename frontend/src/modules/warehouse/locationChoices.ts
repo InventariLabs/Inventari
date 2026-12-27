@@ -17,10 +17,7 @@ export interface LocationChoice {
   leaf?: boolean;
 }
 
-/**
- * A place Core named by id, as the choice a screen looks things up in: its
- * code, whether anything stands below it, and the way to it.
- */
+/** A place Core named by id, as the choice a screen looks things up in. */
 export function locationChoiceOf(
   summary: Pick<
     StorageLocationSummary,

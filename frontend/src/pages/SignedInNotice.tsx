@@ -4,10 +4,9 @@ import { Button } from "@/components/ui/Button";
 import { useAuthStore } from "@/store/authStore";
 
 /**
- * The public forms (forgot password, reset, request access) are for people
- * who are not signed in. Opened on a device with a live session, they say whose
- * session it is and offer both ways on: back into the app, or out of the
- * session when the form really is meant for someone else.
+ * Shown on the public forms (forgot password, reset, request access) when a
+ * session is live: says whose it is and offers both ways on, back into the app
+ * or out of the session.
  */
 export function SignedInNotice() {
   const { t } = useTranslation("auth");

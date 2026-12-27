@@ -44,8 +44,10 @@ function DiscrepancyOptions({ t }: { t: (key: string) => string }) {
   );
 }
 
-/** Newest and oldest by the document's own date — the date the register, the
- *  period guard and the date filter all read. */
+/**
+ * By the document's own date, which the register, the period guard and the date
+ * filter all read.
+ */
 function SortOptions({ t }: { t: (key: string) => string }) {
   return (
     <>
@@ -57,7 +59,9 @@ function SortOptions({ t }: { t: (key: string) => string }) {
   );
 }
 
-/** A sort option's value is the column and the direction, joined. */
+/**
+ * An option's value is the column and the direction, joined by an underscore.
+ */
 function parseSort(value: string): [DocumentSortBy, DocumentSortOrder] {
   const parts = value.split("_");
   const order = parts.pop() as DocumentSortOrder;
@@ -65,8 +69,8 @@ function parseSort(value: string): [DocumentSortBy, DocumentSortOrder] {
 }
 
 /**
- * The same filters below `md`: the search, and one sheet holding the rest and
- * the order (UI_GUIDELINES §14.7).
+ * The same filters below `md`: the search, and one sheet with the rest and the
+ * order (UI_GUIDELINES §14.7).
  */
 function DocumentsPhoneTop({
   search,
@@ -138,8 +142,8 @@ function DocumentsPhoneTop({
                 </option>
               ))}
             </NativeSelect>
-            {/* One under the other on the narrowest phones, where half the
-                sheet cuts a date off. */}
+            {/* Stacked on the narrowest phones, where half the sheet cuts a
+                date off. */}
             <div className="field-row grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
               <DateInput
                 id="documents-date-from"
@@ -215,11 +219,11 @@ interface DocumentsFiltersProps {
   sortOrder: DocumentSortOrder;
   setSortBy: (value: DocumentSortBy) => void;
   setSortOrder: (value: DocumentSortOrder) => void;
-  /** The filters enabled modules add; the server answers each. */
+  /** Filters enabled modules add; the server answers each. */
   moduleFilters?: ListControlBarSecondaryFilter[];
   /** False while something else on the page reads the scanner. */
   scannerEnabled?: boolean;
-  /** The phone sheet's "Clear": every filter it holds and the order. */
+  /** The phone sheet's "Clear": every filter in it and the order. */
   clearSheetFilters: () => void;
   t: (key: string) => string;
 }
@@ -247,20 +251,18 @@ export function DocumentsFilters(props: DocumentsFiltersProps) {
     t,
   } = props;
   const isPhone = useMediaQuery(PHONE_QUERY);
-  // The discrepancy and sort selects and the dates fold behind the bar's
-  // filter button, with a count of the ones in force.
+  // Folds the discrepancy and sort selects and the dates.
   const [filtersOpen, setFiltersOpen] = useState(false);
-  // A code a hardware scanner reads — a document number, a partner's
-  // reference — is a search, wherever the focus is, unless a picking session
-  // is open over the page: that scan is the session's.
+  // A hardware scan (a document number, a partner's reference) is a search
+  // wherever the focus is, unless a picking session is open over the page: that
+  // scan is the session's.
   useScannerInput(setSearch, { enabled: scannerEnabled });
   const activeFilterCount =
     (discrepancyFilter !== "ALL" ? 1 : 0) +
     (dateFrom ? 1 : 0) +
     (dateTo ? 1 : 0) +
     moduleFilters.filter((filter) => filter.active).length;
-  // A narrowed list reopens the row — the reader must see what is filtering
-  // the rows they look at.
+  // A narrowed list keeps the row open, so the reader sees what filters it.
   const isNarrowed =
     search !== "" ||
     typeFilter !== "ALL" ||
@@ -275,10 +277,6 @@ export function DocumentsFilters(props: DocumentsFiltersProps) {
 
   const renderSelectFilters = () => (
     <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
-      {/* When the document was written. The register has had this range
-          since it was built and the list request has always accepted it;
-          only this screen never asked for it, which left "sometime in
-          March" as a reason to page through fifty rows. */}
       <div className="flex items-end gap-2">
         <DateInput
           id="documents-date-from"
@@ -329,9 +327,8 @@ export function DocumentsFilters(props: DocumentsFiltersProps) {
         </NativeSelect>
       </div>
 
-      {/* A module's filters, the same chips History shows them as; each is
-          a question the server answers, so the count and the paging stay
-          true. */}
+      {/* The server answers each module filter, so the count and the paging
+          stay true. */}
       {moduleFilters.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {moduleFilters.map((filter) => (
@@ -348,15 +345,13 @@ export function DocumentsFilters(props: DocumentsFiltersProps) {
     <>
       <div className="space-y-2">
         {/* Two bars: beside the search field the type tabs do not fit, and
-            the last of them is cut at the edge. */}
+            the last one is cut at the edge. */}
         <ListControlBar
           search={{
             value: search,
             onChange: setSearch,
             placeholder: t("warehouse:searchPlaceholder"),
           }}
-          // discrepancy + sort collapse behind the bar's filter
-          // button (with active-count) instead of a permanent extra row.
           filterButton={{
             activeCount: activeFilterCount,
             onClick: () => setFiltersOpen((v) => !v),
@@ -364,11 +359,10 @@ export function DocumentsFilters(props: DocumentsFiltersProps) {
         />
         <ListControlBar
           primaryTabs={{
-            // Both rows start with "All"; without the captions they read as one
-            // filter in two states. The tabs name the type — `types`, which in
-            // Polish is "Przyjęcie (PZ)" — because a tab is where a reader picks
-            // a kind of work, and "PZ" alone names the code, not the work. The
-            // dense register rows keep `typesShort` (see warehouse/types.ts).
+            // Both rows start with "All"; without captions they read as one
+            // filter in two states. The tabs use `types` ("Przyjęcie (PZ)"), not
+            // `typesShort`: "PZ" alone names the code, not the work. The dense
+            // register rows keep `typesShort` (see warehouse/types.ts).
             label: t("warehouse:filters.type"),
             value: typeFilter,
             onChange: (value) => setTypeFilter(value as DocumentTypeFilter),

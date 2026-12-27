@@ -146,7 +146,7 @@ describe("A home's product card", () => {
     expect(second).toHaveTextContent("Eat first");
     expect(third).not.toHaveTextContent("Eat first");
     expect(screen.getByTestId("product-total")).toHaveTextContent("1.4 kg");
-    expect(screen.getByText("Total, 3 packs")).toBeInTheDocument();
+    expect(screen.getByText("Total, 3 entries")).toBeInTheDocument();
   });
 
   it("adds a pack from an amount, a proposed date and a price for the whole of it", async () => {
@@ -154,9 +154,9 @@ describe("A home's product card", () => {
     render(card(later));
     await rows();
 
-    await user.click(screen.getByRole("button", { name: "Add pack" }));
+    await user.click(screen.getByRole("button", { name: "Add more" }));
     const sheet = await screen.findByRole("dialog", {
-      name: "Add pack: Smoked bacon",
+      name: "Add more: Smoked bacon",
     });
     // Nothing else is asked.
     expect(sheet.querySelectorAll("input, select, textarea")).toHaveLength(3);
@@ -168,8 +168,8 @@ describe("A home's product card", () => {
       within(sheet).getByRole("spinbutton", { name: /^Amount/ }),
       "0.4",
     );
-    await user.type(within(sheet).getByLabelText(/^Price per pack/), "10");
-    await user.click(within(sheet).getByRole("button", { name: "Add pack" }));
+    await user.type(within(sheet).getByLabelText(/^Total price/), "10");
+    await user.click(within(sheet).getByRole("button", { name: "Add more" }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]!.body).toMatchObject({
@@ -190,7 +190,7 @@ describe("A home's product card", () => {
     await openPack(user, 2);
 
     const sheet = await screen.findByRole("dialog", {
-      name: "Pack of 0.7 kg",
+      name: "0.7 kg",
     });
     await user.click(within(sheet).getByRole("button", { name: "Throw away" }));
 
@@ -211,9 +211,11 @@ describe("A home's product card", () => {
       }),
     );
 
-    const sheet = await screen.findByRole("dialog", { name: "Correct pack" });
+    const sheet = await screen.findByRole("dialog", {
+      name: "Correct amount, date or price",
+    });
     // Half a kilogram at 20 a kilogram.
-    expect(within(sheet).getByLabelText(/^Price per pack/)).toHaveValue(10);
+    expect(within(sheet).getByLabelText(/^Total price/)).toHaveValue(10);
     const amount = within(sheet).getByRole("spinbutton", { name: /^Amount/ });
     await user.clear(amount);
     await user.type(amount, "0.4");
@@ -236,7 +238,7 @@ describe("A home's product card", () => {
     const [first] = await rows();
     expect(within(first!).queryByRole("button")).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Add pack" }),
+      screen.queryByRole("button", { name: "Add more" }),
     ).not.toBeInTheDocument();
   });
 });

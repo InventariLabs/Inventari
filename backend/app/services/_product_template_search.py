@@ -15,6 +15,7 @@ from app.core.contracts import ProductTemplateCandidateDTO
 from app.core.db_utils import escape_ilike, typed_fragment_pattern
 from app.models.product_template import ProductTemplate
 from app.models.uom import Uom
+from app.services.product_barcodes import names_product
 
 _MIN_FALLBACK_WORD_LENGTH = 3
 """Below this a word is a preposition or a unit abbreviation; requiring it
@@ -32,7 +33,7 @@ async def search_ranked_async(
     query: str,
     limit: int = 10,
 ) -> list[ProductTemplate]:
-    """Search by barcode (exact), SKU or name, ranked in that order.
+    """Search by barcode (exact, main or further), SKU or name, ranked in that order.
 
     A fragment shorter than ``db_utils.SUBSTRING_MIN_LENGTH`` matches the start of
     the SKU and name; a longer one matches anywhere in them.
@@ -43,7 +44,7 @@ async def search_ranked_async(
 
     pattern = typed_fragment_pattern(q)
     rank = case(
-        (ProductTemplate.barcode == q, 0),
+        (names_product(org_id, q), 0),
         (ProductTemplate.sku.ilike(pattern), 1),
         (ProductTemplate.name.ilike(pattern), 2),
         else_=3,
@@ -54,7 +55,7 @@ async def search_ranked_async(
         .where(
             ProductTemplate.organization_id == org_id,
             or_(
-                ProductTemplate.barcode == q,
+                names_product(org_id, q),
                 ProductTemplate.sku.ilike(pattern),
                 ProductTemplate.name.ilike(pattern),
             ),

@@ -10,8 +10,8 @@ interface ShelfSession {
 }
 
 /**
- * Where a line stands against the shelf label, or null when the session does
- * not ask for one (the setting is off, or the line names no shelf).
+ * Where a line stands against the shelf label; null when the setting is off or
+ * the line names no shelf.
  */
 export function shelfConfirmationState(
   session: ShelfSession | null | undefined,
@@ -28,10 +28,9 @@ interface DestinationSession {
 }
 
 /**
- * Whether every line is answered and the transfer's destination label is
- * still to be scanned — the picking sheet then asks for it, instead of
- * showing the summary. Nothing picked means nothing to confirm; the server
- * applies the same rule.
+ * Whether every line is answered and the transfer's destination label is still
+ * to be scanned: the picking sheet then asks for it before the summary. Nothing
+ * picked means nothing to confirm; the server applies the same rule.
  */
 export function awaitsDestination(
   session: DestinationSession | null | undefined,
@@ -49,7 +48,6 @@ interface Props {
   kind: "picking" | "receiving";
 }
 
-/** The line's shelf label state: done, or still to be scanned before the product. */
 export default function ShelfConfirmation({ state, kind }: Props) {
   const { t } = useTranslation("warehouse");
   const labels = {

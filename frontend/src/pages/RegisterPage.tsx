@@ -28,10 +28,9 @@ import { authApi } from "@/lib/api/auth";
 import { organizationsApi } from "@/lib/api/organizations";
 
 /**
- * What the request-access confirmation says happens next. A link can only be
- * mailed when the approving administrator's organization has a mail server;
- * with no server, or with one only for some organizations, the administrator
- * passes the link on. The sentence has to say which case the visitor is in.
+ * What the request-access confirmation says happens next. A link is mailed only
+ * when the approving administrator's organization has a mail server; otherwise
+ * the administrator passes it on. Coverage can also be partial.
  */
 function approvalFlowMessage(
   t: TFunction,
@@ -48,10 +47,9 @@ function approvalFlowMessage(
 }
 
 /**
- * A link for somebody else's account, opened on a device where another
- * account is signed in: the new account is created and the screen then returns
- * to the session that was already there. Say whose session that is, and offer
- * the way out.
+ * A link for somebody else's account, opened where another account is signed
+ * in: the new account is created and the screen returns to the session already
+ * there. Say whose session that is, and offer the way out.
  */
 function OtherSessionNotice() {
   const { t } = useTranslation("auth");
@@ -83,9 +81,8 @@ function OtherSessionNotice() {
  * What the approval link already tells, and whether the link is spent.
  *
  * "New link" on an approved request replaces the token, so a link from the
- * earlier email is refused here — before the form asks for a password it
- * could never save. A refusal of the pace or a failure of the server says
- * nothing about the link, and leaves the form.
+ * earlier email is refused before the form asks for a password. A rate limit or
+ * a server failure says nothing about the link, and leaves the form.
  */
 function useApprovedRequest(token: string | null) {
   const query = useQuery({
@@ -137,9 +134,8 @@ function onlyTheSession(
 
 /**
  * What the sign-in link carries for an invited person with an account: the
- * address that redeems the invitation, so signing in continues to it. Not for
- * a signed-in visitor, whom /login forwards at once — the account on screen
- * would join without having been asked.
+ * address that redeems the invitation. Not for a signed-in visitor, whom /login
+ * forwards at once: the account on screen would join without having been asked.
  */
 function joinAfterSignIn(
   signedIn: boolean,
@@ -160,8 +156,8 @@ function showsPasswordForm(
 
 /**
  * The sentence a failed creation gets: the server's own refusal when it has
- * one a person can act on, and otherwise the sentence for where the failure
- * came from — a 5xx is ours, never the reader's data.
+ * one, otherwise one for where the failure came from. A 5xx is ours, never the
+ * reader's data.
  */
 function registrationFailure(
   error: unknown,
@@ -186,11 +182,9 @@ export default function RegisterPage() {
   const isFirstUser = initStatus?.is_initialized === false;
   const passwordsOff = passwordsAreOff(initStatus);
   const showFullForm = showsPasswordForm(token, isFirstUser, inviteCode);
-  // A link for somebody else's account is meant to be opened on a device
-  // where nobody is signed in, but the person can be logged in as someone
-  // else and still create the account the link names. Without a link the
-  // screen has nothing to offer a signed-in visitor: the request form below
-  // would be filled in for an account they already have.
+  // A link can be opened while signed in as someone else and still create the
+  // account it names. Without a link the screen has nothing to offer a
+  // signed-in visitor.
   const sessionOnly = onlyTheSession(Boolean(signedIn), token, inviteCode);
   const afterSignIn = joinAfterSignIn(Boolean(signedIn), inviteCode);
 
@@ -203,10 +197,9 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  // What the link already knows about the person arriving through it: the
-  // organization, inviter, role and address of an invitation; the address and
-  // name given in the request an administrator approved. Shown and prefilled
-  // so the form does not open as a blank stranger's.
+  // What the link already knows about the person: the organization, inviter,
+  // role and address of an invitation, or the address and name of an approved
+  // request. Shown and prefilled.
   const invitation = useQuery({
     queryKey: queryKeys.organization.invitationPreview(inviteCode),
     queryFn: () => organizationsApi.checkInvitation(inviteCode ?? ""),
@@ -218,9 +211,8 @@ export default function RegisterPage() {
   const invitationSentence = invitationContext(t, invitation);
   const invitedEmail = invitation?.invited_email ?? null;
 
-  // The invitation was written for one address and the API accepts only that
-  // one: fix the field to it as soon as the link answers, so another address
-  // cannot be typed in and refused after the passwords are already chosen.
+  // The API accepts only the address the invitation was written for, so fix the
+  // field to it as soon as the link answers.
   useEffect(() => {
     if (!invitedEmail) return;
     setEmail(invitedEmail);
@@ -240,10 +232,9 @@ export default function RegisterPage() {
   } = useAuthStore();
   const navigate = useNavigate();
 
-  // Whoever has just chosen this password is the person at the keyboard, so
-  // the account is signed in rather than put in front of a form asking for
-  // the same address and password again. A refused sign-in (an account that
-  // is not yet usable) falls back to that form, with the address filled in.
+  // Whoever has just chosen this password is at the keyboard, so sign the
+  // account in. A refused sign-in (an account not yet usable) falls back to the
+  // login form, with the address filled in.
   const enter = async (address: string) => {
     try {
       await login(address, password);
@@ -263,9 +254,7 @@ export default function RegisterPage() {
     setNameError(null);
     setIsLoading(true);
 
-    // The same four rules the backend applies, said before the request
-    // rather than after it — the field promised "min. 6 characters", which
-    // is not a password the API would accept.
+    // The same rules the backend applies, said before the request.
     const broken = showFullForm ? firstBrokenRule(password) : null;
     if (broken) {
       toast.error(t(`passwordPolicy.errors.${broken}` as const));
@@ -286,9 +275,8 @@ export default function RegisterPage() {
     try {
       if (isFirstUser) {
         await registerDirect(emailForAccount, password, fullName || undefined);
-        // The installation has an account now: the status is cached for good
-        // (staleTime Infinity), so without this /login keeps offering the
-        // first-account setup until a reload.
+        // The status is cached for good (staleTime Infinity), so without this
+        // /login keeps offering the first-account setup until a reload.
         await queryClient.invalidateQueries({
           queryKey: queryKeys.admin.initStatus,
         });
@@ -313,8 +301,7 @@ export default function RegisterPage() {
         await enter(approvedRequest?.email ?? emailForAccount);
       } else {
         await requestRegistration(emailForAccount, fullName || undefined);
-        // No toast: the card that replaces this form is the confirmation,
-        // and a toast repeating its headline is the same sentence twice.
+        // No toast: the card that replaces this form is the confirmation.
         setIsSubmitted(true);
       }
     } catch (error) {
@@ -326,14 +313,11 @@ export default function RegisterPage() {
         setEmailError(refusedEmail);
         return;
       }
-      // The API's sentence names the actual refusal — an invitation that
-      // does not cover this address, a server that could not cope. Throwing
-      // it away told someone whose data was perfectly fine to "check your
-      // data", and the real problem went unnamed.
+      // The API's sentence names the actual refusal, such as an invitation that
+      // does not cover this address.
       if (showFullForm) {
-        // A 5xx carries nothing a person can act on, so the fallback is the
-        // one that says the failure was ours — never "check your data" for a
-        // request the reader's data had nothing to do with.
+        // A 5xx carries nothing a person can act on, so the fallback says the
+        // failure was ours, never "check your data".
         toast.error(
           registrationFailure(
             error,
@@ -370,10 +354,7 @@ export default function RegisterPage() {
             <div className="w-12 h-12 bg-primary-100 rounded-full flex items-center justify-center mx-auto sm:mx-0 mb-4">
               <CheckCircle className="text-primary-600" size={24} />
             </div>
-            {/* One sentence for what happened, one for what happens next.
-                The card does not print the headline again underneath itself,
-                and does not offer sign-in to somebody who has no account to sign
-                in to — the approval mails a link instead. */}
+            {/* No sign-in offer: the requester has no account yet. */}
             <h2 className="text-xl font-semibold text-on mb-3 leading-none">
               {t("requestSubmitted")}
             </h2>
@@ -395,9 +376,7 @@ export default function RegisterPage() {
   // An account without a password starts at the provider, on the sign-in screen.
   if (passwordsOff && !inviteCode) return <Navigate to="/login" replace />;
 
-  // The notice is the whole page for a signed-in visitor: with no link to
-  // follow, a request form has nothing to offer an account that already
-  // exists.
+  // The notice is the whole page for a signed-in visitor with no link.
   if (sessionOnly) {
     return (
       <AuthLayout title={getTitle()}>
@@ -425,10 +404,8 @@ export default function RegisterPage() {
               {t("loginToExisting")}
             </Link>
           </p>
-          {/* The requester must know what an approved request actually
-              creates: an account with an organization of its own, not a
-              place inside the one they were hoping to join. Only an
-              invitation admits into an existing organization (USER_GUIDE
+          {/* An approved request creates an account with an organization of its
+              own. Only an invitation admits into an existing one (USER_GUIDE
               §1.1). */}
           {invitationSentence && (
             <p className="text-sm text-on-secondary mt-3">

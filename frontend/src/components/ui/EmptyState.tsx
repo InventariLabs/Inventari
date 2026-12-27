@@ -168,9 +168,7 @@ export function EmptyStateAction({
 }: {
   label: string;
   onClick?: () => void;
-  /** The header owns the view's one filled action; an empty state sitting
-   * under it carries the same entry as an outline instead of a second
-   * filled button. */
+  /** `outline` when the header already has the view's one filled action. */
   variant?: "primary" | "outline";
   leftIcon?: LucideIcon;
 }) {

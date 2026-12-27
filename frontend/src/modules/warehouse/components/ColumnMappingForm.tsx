@@ -55,9 +55,6 @@ export function ColumnMappingForm({
       key: "unit_price",
       label: t("import.unitPrice"),
     },
-    // the importer has always read these three; the form simply never
-    // offered them, so a spreadsheet carrying lot numbers and expiry dates had
-    // to be retyped line by line.
     {
       key: "tax_rate",
       label: t("import.taxRate"),
@@ -74,8 +71,8 @@ export function ColumnMappingForm({
 
   return (
     <div className="grid grid-cols-2 gap-3">
-      {/* What the sheet is expected to carry, before the reader matches a
-          column and before a pasted text that maps nothing says why. */}
+      {/* The expected columns, shown before matching starts and before a
+          pasted text that maps nothing says why. */}
       <p className="col-span-2 text-xs text-on-secondary">
         {t("import.columnsHint")}
       </p>

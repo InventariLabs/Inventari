@@ -41,24 +41,19 @@ interface Props {
 }
 
 /**
- * The scan/search field at the top of the sheet.
+ * The scan/search field at the top of the sheet. A barcode reader types its
+ * code and presses Enter; a person types a name and clicks a row or presses
+ * Enter for the first. With `hearsScanner`, codes read while the focus is
+ * elsewhere are answered the same way, in the order they were read.
  *
- * A barcode reader types its code and presses Enter; a person types a name
- * and either clicks a row or presses Enter for the first. Both land on the
- * same callback. The list is the catalogue search the rest of the module
- * uses, so the screen names products the same way every other document does.
- * With `hearsScanner`, a code read while the focus is elsewhere is answered
- * the same way, in the order the codes were read.
+ * A supplier's GS1 code is read on Enter: the product is found by its GTIN and
+ * brings the code's lot and date with it. A GTIN no product has takes the
+ * code's place in the field, so the new product is saved with it. A carton's
+ * GTIN is no product's barcode: the field clears and hands the code on, for the
+ * person to pick the product.
  *
- * A supplier's GS1 code is read on Enter: the product is found by its GTIN
- * and brings the code's lot and date with it. A GTIN no product has takes the
- * code's place in the field, so it is what the new product is saved with. A
- * carton's GTIN is no product's barcode: the field clears and hands the code
- * on, for the person to pick the product.
- *
- * A search that matched nothing is not a dead end: an account that may write
- * the catalogue is offered the product's creation here, with its unit, and
- * the fresh product lands on the same callback as a hit.
+ * When a search matched nothing, an account that may write the catalogue is
+ * offered to create the product here.
  */
 export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
   function ReceiveScanField(
@@ -73,8 +68,8 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
     }, [focusOnOpen]);
     const [highlighted, setHighlighted] = useState(0);
     const [panelPos, setPanelPos] = useState<ListPanelPlace | null>(null);
-    // The code whose GTIN stands in the field, while no product has it: its
-    // lot and date wait for the product that is picked or created for it.
+    // The code whose GTIN stands in the field while no product has it: its lot
+    // and date wait for the product picked or created for it.
     const unknown = useRef<ScannedProduct | null>(null);
     const lotRef = useRef<ScannedLot>();
     const byCode = useRef(false);
@@ -93,14 +88,12 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
 
     const typed = query.trim();
     const open = typed.length > 0;
-    // Nothing is owed while the query is unchanged: an empty list then is
-    // the catalogue's answer, not a search still on its way.
+    // An empty list is then the catalogue's answer, not a search still on its
+    // way.
     const settledEmpty = !isLoading && !error;
 
-    // The lines card clips its rounded table with overflow-hidden, and with
-    // one row its edge crosses this panel: an absolutely placed panel is cut
-    // to a sliver. Fixed against the viewport is not clipped by it; placing
-    // it against the field keeps the offer under the input it answers.
+    // Fixed against the viewport and placed by the field: the lines card's
+    // overflow-hidden would cut an absolutely placed panel to a sliver.
     useEffect(() => {
       if (!open) {
         setPanelPos(null);
@@ -133,8 +126,8 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
       update();
       window.addEventListener("resize", update);
       window.addEventListener("scroll", update, true);
-      // A sheet sliding in carries the field, and a query typed meanwhile
-      // places the list against a field that has not arrived yet.
+      // A sheet sliding in carries the field, so a list placed meanwhile must
+      // be placed again once it arrives.
       window.addEventListener("animationend", update, true);
       return () => {
         window.removeEventListener("resize", update);
@@ -164,21 +157,18 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
 
     const chooseFirst = async () => {
       if (!typed) return;
-      // The list on screen may still answer an earlier query: the shared
-      // hook keeps it while the next one is in flight, so a slow reply does
-      // not blank the picker. Enter belongs to what is typed now, so while
-      // that answer is owed the list is not accepted — a barcode entered
-      // over a name search would otherwise add the name's first hit.
+      // The shared hook keeps the previous list while the next query is in
+      // flight. Until the answer to what is typed now arrives, Enter does not
+      // take from it: a barcode entered over a name search would add the name's
+      // first hit.
       if (!isLoading && results.length > 0) {
         const picked = results[Math.min(highlighted, results.length - 1)];
         const code = PLAIN_BARCODE.test(typed);
         choose(picked, undefined, code);
         return;
       }
-      // A scanner's Enter arrives the instant its code does, usually before
-      // the keystroke search has answered. Asking once, directly, is what
-      // keeps a scan from being a miss — and waiting for the pending answer
-      // would drop the scan a person sends while the list is still loading.
+      // A scanner's Enter usually arrives before the keystroke search has
+      // answered, so ask once, directly, instead of waiting for it.
       const found = await findScannedProduct(typed);
       const isCode =
         found.code !== typed ||
@@ -197,8 +187,8 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
         setQuery("");
         void search("");
       } else {
-        // Nobody has this code: it stands in the field with the offer to
-        // create the product, selected so that the next code replaces it.
+        // Nobody has this code: it stands in the field with the offer to create
+        // the product, selected so that the next code replaces it.
         unknown.current = found;
         flushSync(() => setQuery(found.code));
         void search(found.code);
@@ -250,13 +240,13 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
             const value = event.target.value;
             setHighlighted(0);
             setQuery(value);
-            // Every keystroke asks; the hook keeps only the answer to the
-            // last question, so a slow reply to "ba" cannot replace "bar".
+            // The hook keeps only the answer to the last question, so a slow
+            // reply to "ba" cannot replace "bar".
             void search(value);
           }}
           onKeyDown={(event) => {
-            // A scanner types a GS1 code's separator as a shortcut, which
-            // would otherwise leave nothing in the field.
+            // A scanner types a GS1 code's separator as a shortcut, which would
+            // otherwise leave nothing in the field.
             if (isSeparatorKey(event.nativeEvent)) {
               event.preventDefault();
               setQuery(query + GS1_SEPARATOR);
@@ -281,8 +271,8 @@ export const ReceiveScanField = forwardRef<HTMLInputElement, Props>(
         {open && panelPos && (
           <div
             id="receive-scan-results"
-            // Rows are options; the empty answer holds the offer to create,
-            // with a unit select and a button, so it is a group of controls.
+            // The empty answer holds the offer to create, with a unit select
+            // and a button, so it is a group of controls and not a listbox.
             role={results.length > 0 ? "listbox" : "group"}
             aria-label={t("receive.scanLabel")}
             style={{ position: "fixed", ...panelPos }}

@@ -34,7 +34,7 @@ interface DocumentLinesEditorProps {
   lines: ReceiptDraftLine[];
   quickAddOpen: boolean;
   quickAddValue: QuickAddLineDraft;
-  /** The quick-add panel makes the product it describes (a receipt). */
+  /** The quick-add panel creates the product it describes (a receipt). */
   quickAddMakesProduct?: boolean;
   quickAddCreating?: boolean;
   scanOpen: boolean;
@@ -47,37 +47,37 @@ interface DocumentLinesEditorProps {
   showValueFields?: boolean;
   showTaxField?: boolean;
   /**
-   * The rate the server stamps on any line saved without one
-   * (`_apply_simple_rate_tax`). The totals below have to count it, or the
-   * form quotes one amount and the document is created for another.
+   * The rate the server stamps on a line saved without one
+   * (`_apply_simple_rate_tax`). The totals must count it, or the form quotes
+   * one amount and the document is created for another.
    */
   defaultTaxRate?: string;
   currency?: string | null;
   partnerId?: string | null;
   /**
-   * The document's type, for the price suggestion: a receipt is offered what
-   * was last paid, a delivery the rate of tax alone.
+   * For the price suggestion: a receipt is offered what was last paid, a
+   * delivery only the rate of tax.
    */
   documentType: string;
   /**
-   * When set, the line search offers the stock standing in this location and
-   * every result carries an item id. Dispatch documents need one; a receipt
-   * has nothing on the shelf yet, so it searches the catalogue instead.
+   * When set, the line search offers the stock in this location and every
+   * result carries an item id, which dispatch documents need. A receipt has
+   * nothing on the shelf yet, so it searches the catalogue.
    */
   stockLocationId?: string | null;
   /**
-   * Name of that location and the way to change it. With both, the search
-   * says it is limited to the location and, for a product that stands only
-   * elsewhere, says where.
+   * Name of that location and the way to change it. With both, the search says
+   * it is limited to the location and where a product found only elsewhere
+   * stands.
    */
   stockLocationName?: string | null;
   onChangeSource?: () => void;
   /** The lines of this document must name a stock record, not a product. */
   needsStockRow?: boolean;
   /**
-   * The executor of this document pulls across records (dispatch, scrap) —
-   * the search may fold identical records into one row per shelf. A
-   * transfer moves a single record and keeps the rows one by one.
+   * The executor pulls across records (dispatch, scrap), so the search may fold
+   * identical records into one row per shelf. A transfer moves a single record
+   * and keeps them apart.
    */
   mergeStockRows?: boolean;
   /** A picked record starts at all it holds (a move). */
@@ -96,15 +96,13 @@ interface DocumentLinesEditorProps {
   /** Drawn under each line; return null for a line with nothing to add. */
   renderLineExtra?: (line: ReceiptDraftLine) => ReactNode;
   /**
-   * Whether picking a product for THIS line yielded a price suggestion.
-   * The form's empty-price warning promises one, and the promise is about
-   * lines: a miss on one line says nothing about the next, so the result
-   * travels with the line's key.
+   * Whether picking a product for this line yielded a price suggestion. Keyed
+   * by line, because a miss on one says nothing about the next.
    */
   onPriceHintResult?: (lineKey: string, suggested: boolean) => void;
   /**
-   * Set where every line has to name a catalogue product (a receipt): a
-   * typed name the search does not find is offered as a new product.
+   * Set where every line has to name a catalogue product (a receipt): a typed
+   * name the search does not find is offered as a new product.
    */
   onCreateProduct?: (lineKey: string, name: string) => void;
   /** The screen listens to a hardware scanner: see LineItemsEditorFeatures. */
@@ -147,18 +145,17 @@ function toReceiptLineUpdates(
 }
 
 /**
- * A delivery to a customer, which the price hint offers the rate of tax and
- * never a price: what the goods cost is not what the customer pays. Its line
- * never goes looking for a price, so it never reports finding none.
+ * Deliveries to a customer: the price hint gives only the rate of tax, since
+ * what the goods cost is not what the customer pays. Such a line never looks
+ * for a price, so it never reports finding none.
  */
 const SALE_TYPES: ReadonlySet<string> = new Set(["OUT", "WZ"]);
 
 /**
- * Two answers, kept apart. A product nobody has bought yet has no price to
- * suggest, but the rate that came with it — the partner's, the most specific
- * one there is — is kept. A quote in another currency is a number the document
- * cannot hold: it would be stored under the document's own currency, so the
- * rate comes through and the price is left for the user.
+ * The price and the tax rate are kept apart. A product nobody has bought has no
+ * price, but its rate, the partner's being the most specific, is kept. A price
+ * in another currency would be stored under the document's own, so only the
+ * rate is taken.
  */
 function suggestionFromHint(
   hint: PriceHint,
@@ -174,10 +171,10 @@ function suggestionFromHint(
 }
 
 /**
- * Batch, serial and best-before date a picked search result writes onto the
- * line. Only a stock-row search owns them: its row stands for a batch (a
- * summed row names none, clearing an earlier value). A catalogue pick names
- * no batch, so the line keeps whatever batch and date were typed or imported.
+ * Batch, serial and best-before date a picked result writes onto the line. Only
+ * a stock-row search owns them (a summed row names none, clearing an earlier
+ * value); a catalogue pick names no batch, so the line keeps what was typed or
+ * imported.
  */
 function pickedLotUpdates(
   product: LineItemProduct,
@@ -190,10 +187,7 @@ function pickedLotUpdates(
   return batchOfRow(product, named || !mergeStockRows);
 }
 
-/**
- * The line's stock figure, and for a whole-record pick the quantity that goes
- * with it.
- */
+/** The line's stock figure, plus its quantity for a whole-record pick. */
 function stockUpdates(
   onHand: OnHand | undefined,
   wholeRecord: boolean,
@@ -217,8 +211,8 @@ function computeLineValue(
 
 /**
  * The row a line is filled from, and whether it names its record. A row the
- * person picked does. Enter alone takes the list's first row, unless what was
- * typed is a unit's whole serial number or label code: then it is that unit,
+ * person picked does. Enter alone takes the list's first row, unless the typed
+ * text is a unit's whole serial number or label code: then it is that unit,
  * wherever the list put it (the search matches a fragment of either).
  */
 function rowEntered(
@@ -240,11 +234,10 @@ function rowEntered(
 }
 
 /**
- * The batch a line takes from the stock row it was filled from. A dispatch
- * takes a batch only when the person picked its row or typed its serial or
- * label: a product code entered on the list's first row names the product,
- * and the draw follows the removal order. A transfer moves the record the
- * row names, so its line always says it.
+ * The batch a line takes from its stock row. A dispatch takes one only when the
+ * person picked the row or typed its serial or label: a product code entered on
+ * the first row names just the product, and the draw follows the removal order.
+ * A transfer moves the record the row names, so its line always says it.
  */
 function batchOfRow(
   product: LineItemProduct,
@@ -351,8 +344,8 @@ export function DocumentLinesEditor({
     taxRatePlaceholder: defaultTaxRate,
     removeLine: t("lines.removeLine"),
     clearProduct: t("common:actions.clear"),
-    // Beside the free stock found in other places, "reserved" is said of
-    // the source alone.
+    // With free stock found in other places, "reserved" is said of the source
+    // alone.
     noResults: t(
       !reserved
         ? "picker.noResults"
@@ -408,12 +401,10 @@ export function DocumentLinesEditor({
     [currency, i18n.language],
   );
 
-  // live Net/VAT/Gross totals across all priced lines.
   const totals = useMemo(() => {
-    // Each line rounded, then summed — the rule in `app/core/money.py`, so
-    // this preview and the document it is about to create agree. Adding the
-    // raw figures and rounding the total gave a different answer whenever a
-    // line's own tax landed on a half.
+    // Each line rounded, then summed, the rule of `app/core/money.py`, so this
+    // preview agrees with the created document. Rounding only the total differs
+    // whenever a line's tax lands on a half.
     const priced = lines.filter((line) => {
       const price = parseFloat(line.unit_price ?? "");
       return isFinite(price) && price >= 0;
@@ -423,9 +414,7 @@ export function DocumentLinesEditor({
       priced.map((line) => ({
         quantity: line.quantity,
         unit_price: line.unit_price,
-        // A blank rate is not "no tax" — it is "whatever the profile says",
-        // which is what the server will apply. Counting it as zero is how
-        // a receipt approved at 51.40 was created at 61.68.
+        // A blank rate is not "no tax": the server applies the profile's.
         tax_rate: line.tax_rate || defaultTaxRate,
       })),
     );
@@ -441,7 +430,7 @@ export function DocumentLinesEditor({
     if (index === undefined) return;
     const next = toReceiptLineUpdates(updates);
     if ("item_id" in updates && updates.item_id === null) {
-      // Unpicking the product leaves no stock choice for the line to carry.
+      // Without a product the line has no stock choice to carry.
       next.meta_data = withStockMarkers(lines[index].meta_data, {});
     }
     onUpdateLine(index, next);
@@ -490,27 +479,25 @@ export function DocumentLinesEditor({
         stockLocationId,
         mergeStockRows,
       ),
-      // A row the person named replaces an earlier scan. A product code
-      // entered on a dispatch or write-off names no record, as its barcode
-      // scan does not. A summed row names no single chosen batch and stays
-      // within the undated stock it totals, so it is not marked as scanned,
-      // which would let the draw reach dated batches.
+      // A row the person named replaces an earlier scan. A product code entered
+      // on a dispatch or write-off names no record, like its barcode scan. A
+      // summed row stays within the undated stock it totals, so it is not
+      // marked as scanned, which would let the draw reach dated batches.
       meta_data: withStockMarkers(existing.meta_data, {
         scanned_product: !named && mergeStockRows && !product.merged,
         [SUMMED_STOCK_MARKER]: Boolean(product.merged),
       }),
     });
 
-    // auto-suggest unit price from the partner pricelist or the
-    // most recent purchase — never overwrite a price the user already set.
+    // Suggest the unit price from the partner pricelist or the latest purchase;
+    // never overwrite a price already set.
     const reportPrice = SALE_TYPES.has(documentType)
       ? undefined
       : onPriceHintResult;
     if (!product.product_template_id || !showValueFields) {
-      // A hand-named product has no catalogue entry to hint from, and a form
-      // that shows no price must not store one the reader never saw (a
-      // transfer): the answer is known before asking, and the form counts it
-      // asked.
+      // A hand-named product has no catalogue entry to ask about, and a form
+      // that shows no price (a transfer) must not store one the reader never
+      // saw. The form counts the line as asked.
       reportPrice?.(key, false);
       return;
     }
@@ -534,8 +521,7 @@ export function DocumentLinesEditor({
       reportPrice?.(key, priceFitsDocument);
       onUpdateLine(index, suggestion);
     } catch {
-      // The ask failed, but it was made: the form may not keep promising
-      // a suggestion this line already went looking for.
+      // Failed, but asked: the form may not keep promising a suggestion.
       reportPrice?.(key, false);
     }
   };
@@ -614,8 +600,8 @@ export function DocumentLinesEditor({
         optionalPanel: (index) => `document-line-optional-panel-${index}`,
       }}
       lineErrors={lineErrors}
-      // A document line may name the record of an opened package, and the
-      // server's resolver reads that remainder from the record itself.
+      // A document line may name the record of an opened package; the server's
+      // resolver reads the remainder from the record itself.
       allowOpenRemainder
       oneRecordPerLine={needsStockRow && !mergeStockRows}
       onAddLine={onAddEmptyLine}

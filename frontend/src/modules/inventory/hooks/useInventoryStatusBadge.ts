@@ -6,17 +6,14 @@ import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 import { useLauncherStatusBadge } from "@/modules/shared/hooks/useLauncherStatusBadge";
 
 /**
- * useInventoryStatusBadge — returns a status badge for the launcher tile.
- * Shows what the overview's heading shows, narrowed by the organization's
- * "show module data" setting as that heading is: a tile that said "3 low
- * stock" opened a card saying 14 and a list of 17. Returns null while loading
- * or when count is zero; on error a `failed` badge.
+ * The launcher tile's badge: what the overview heading shows, narrowed by "show module
+ * data" as it is, so tile and card agree. Null while loading or at zero; `failed` on
+ * error.
  */
 export function useInventoryStatusBadge() {
   const excludeModuleContexts = !useShowModuleData();
   return useLauncherStatusBadge({
-    // The dashboard heading and the statistics health card ask the same
-    // question under this same key: one request, not one per reader.
+    // The dashboard heading and statistics health card share this key: one request.
     ...attentionCountsQuery(excludeModuleContexts),
     labelKey: "inventory:statusBadge.needsAttention",
     staleTime: 2 * 60 * 1000,

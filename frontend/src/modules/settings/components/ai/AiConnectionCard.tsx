@@ -84,10 +84,8 @@ export function AiConnectionCard({
         </div>
       </div>
 
-      {/* A capability is a claim until the connection test asks the model to
-          make good on it. The three states are drawn apart because they mean
-          three different things to somebody choosing where to send a
-          photograph: nobody has checked, it worked, it did not. */}
+      {/* A capability is only a claim until the connection test tries it, so
+          unchecked, worked and failed are drawn apart. */}
       <div className="flex flex-wrap gap-1.5">
         {(connection.capabilities ?? []).map((cap) => {
           const check = connection.capability_checks?.[cap];

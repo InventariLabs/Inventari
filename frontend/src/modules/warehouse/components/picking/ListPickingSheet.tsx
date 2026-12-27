@@ -11,9 +11,9 @@ interface Props {
 }
 
 /**
- * The picking sheet a list opens. A session that ends over one document
- * hands it to that document's page to be packed or completed; one over
- * several leaves each picked and open (`usePickingHandOff`).
+ * The picking sheet a list opens. A session over one document ends on that
+ * document's page, to be packed or completed; one over several leaves each
+ * picked and open (`usePickingHandOff`).
  */
 export function ListPickingSheet({
   documentIds,

@@ -104,6 +104,7 @@ describe("ImportModal (products)", () => {
     created_locations: [],
     created_categories: [],
     created_suppliers: [],
+    joined_by_barcode: [],
     left_behind: [],
     brought_by_modules: [],
   };
@@ -337,6 +338,7 @@ describe("ImportModal (products)", () => {
       new_suppliers: ["Corner shop"],
       currency: "EUR",
       steps: 31,
+      joined_by_barcode: [],
       left_behind: [
         { what: "recipes", count: 7, names: [] },
         { what: "units_as_pieces", count: 1, names: ["Tin"] },
@@ -394,6 +396,7 @@ describe("ImportModal (products)", () => {
         created_locations: [],
         created_categories: [],
         created_suppliers: ["Corner shop"],
+        joined_by_barcode: [],
         left_behind: [{ what: "recipes", count: 7, names: [] }],
         brought_by_modules: [
           {
@@ -426,6 +429,37 @@ describe("ImportModal (products)", () => {
       expect(screen.getByText("Stays in Grocy")).toBeInTheDocument();
     });
 
+    it("names each product a barcode puts under another, before the move and after it", async () => {
+      const joins = Array.from({ length: 12 }, (_, n) => ({
+        name: `Soy sauce ${n + 1}`,
+        product: "Milk",
+      }));
+      analyzeGrocy.mockResolvedValue({ ...analysis, joined_by_barcode: joins });
+      grocyMutateAsync.mockResolvedValue({
+        ...imported,
+        joined_by_barcode: joins.slice(0, 1),
+      });
+      await reviewGrocyFile();
+
+      expect(screen.getByText("Soy sauce 1 → Milk")).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /correct its barcode in Grocy or here before the move/,
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Soy sauce 12 → Milk")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /Show all \(12\)/ }));
+      expect(screen.getByText("Soy sauce 12 → Milk")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /Move in/ }));
+
+      await screen.findByText("Import complete");
+      expect(
+        screen.getByText("Added to a product with the same barcode"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Soy sauce 1 → Milk")).toBeInTheDocument();
+      expect(screen.queryByText(/correct its barcode/)).not.toBeInTheDocument();
+    });
+
     it("draws a database, not a spreadsheet, while the file is moved", async () => {
       grocyMutateAsync.mockReturnValue(new Promise(() => {}));
       await reviewGrocyFile();
@@ -453,6 +487,7 @@ describe("ImportModal (products)", () => {
         created_locations: [],
         created_categories: [],
         created_suppliers: [],
+        joined_by_barcode: [],
         left_behind: [
           { what: "inactive_locations", count: 2, names: [], failed: false },
           { what: "shopping_list_entries", count: 5, names: [], failed: true },
@@ -607,6 +642,7 @@ describe("ImportModal (products)", () => {
       created_locations: ["Pantry"],
       created_categories: [],
       created_suppliers: [],
+      joined_by_barcode: [],
       left_behind: [],
       brought_by_modules: [],
     });
@@ -799,6 +835,7 @@ describe("ImportModal (products)", () => {
       created_locations: [],
       created_categories: [],
       created_suppliers: [],
+      joined_by_barcode: [],
       left_behind: [],
       brought_by_modules: [],
     });
@@ -843,6 +880,7 @@ describe("ImportModal (products)", () => {
       created_locations: [],
       created_categories: [],
       created_suppliers: [],
+      joined_by_barcode: [],
       left_behind: [],
       brought_by_modules: [],
     });
@@ -876,6 +914,7 @@ describe("ImportModal (products)", () => {
       created_locations: [],
       created_categories: [],
       created_suppliers: [],
+      joined_by_barcode: [],
       left_behind: [],
       brought_by_modules: [],
     });

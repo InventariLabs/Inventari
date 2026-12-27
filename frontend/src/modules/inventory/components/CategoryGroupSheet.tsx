@@ -18,19 +18,13 @@ interface CategoryGroupSheetProps {
 }
 
 /**
- * The one place a category group can be renamed or taken away.
+ * The one place a category group is renamed or removed: a group is only a label
+ * repeated on its categories.
  *
- * A group is not a record: it is a label repeated on every category that
- * carries it. So there was nowhere to rename one — the only route was to open
- * each category in turn, and the food profile seeds a dozen or more per
- * group.
- *
- * Removing a group is not a deletion and asks for no confirmation: the
- * categories stay exactly where they are and stop being grouped, which the
- * line beside the button says. Nesting a confirmation inside a sheet is also
- * how a dialog ends up unable to take a click. What it offers instead is the
- * way back: the toast carries an undo that puts the whole group back in one
- * request, since a removed group can no longer be picked in the filter.
+ * Removing it keeps the categories and asks no confirmation (a confirmation nested in a
+ * sheet can end up unclickable); instead the toast offers an undo that restores the
+ * whole group in one request, since a removed group can no longer be picked in the
+ * filter.
  */
 export function CategoryGroupSheet({
   group,
@@ -64,8 +58,8 @@ export function CategoryGroupSheet({
     }
   }
 
-  // The categories have no label left to be found by, so they are named by
-  // the ids the removal returned.
+  // The categories have no label left to find them by, so they are named by the ids the
+  // removal returned.
   async function restore(categoryIds: string[]) {
     try {
       await renameGroup.mutateAsync({
@@ -81,9 +75,9 @@ export function CategoryGroupSheet({
 
   function save() {
     const typed = draft.trim();
-    // The field is prefilled with what the reader sees, which for a seeded
-    // group is its translation. Saving that untouched would replace a code
-    // every language has a word for with one language's word.
+    // The field is prefilled with the translated name of a seeded group: saving it
+    // untouched would replace a code every language translates with one language's
+    // word.
     if (!typed || typed === label) {
       onClose();
       return;

@@ -1,16 +1,8 @@
 import { useCallback, useState } from "react";
 
 /**
- * Paging through a list the server pages by the last row it handed out.
- *
- * Such a list has no "page 40": a page is reached from the one before it, by
- * the cursor that one carried. So the reader can go forward from where they
- * are and back to any page already seen — which is what the cursors kept here
- * are for — and nothing else.
- *
- * `question` is whatever the list is asked (its filters). When it changes the
- * pages and the cursors belong to a different question, so the reader starts
- * again from the first page rather than from a position that no longer exists.
+ * Paging a keyset list: forward, or back to any page seen, from the cursors kept.
+ * When `question` (the filters) changes, start again at page one.
  */
 export function useKeysetPaging(question: unknown) {
   const key = JSON.stringify(question);

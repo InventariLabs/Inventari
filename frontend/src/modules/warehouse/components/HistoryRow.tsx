@@ -32,22 +32,17 @@ export interface HistoryRowProps {
   doc: WarehouseDocumentRow;
   /**
    * The organization tracks the value of stock, so the list has an amount
-   * column. Every row keeps the column — a transfer holds a dash in it —
-   * because a row with one track fewer put its author and document 6rem
-   * further right than the rows around it.
+   * column. Every row keeps it, a transfer with a dash, or the author and
+   * document columns would not line up.
    */
   tracksValue: boolean;
   /**
-   * Columns enabled modules add, already narrowed by the page to the ones
-   * some row on it fills.
+   * Columns enabled modules add, already narrowed by the page to those some row
+   * on it fills.
    */
   columns?: FromModule<DocumentColumnContributor>[];
 }
 
-/**
- * One entry of the History list: what happened in a sentence, the document
- * that proves it, who did it and — where value is tracked — what it was worth.
- */
 export function HistoryRow({
   doc,
   tracksValue,
@@ -65,16 +60,16 @@ export function HistoryRow({
     <li
       className={cn(
         "flex flex-col gap-1 px-4 py-3 sm:grid sm:items-start sm:gap-x-3",
-        // A wide screen gives the author room for a whole name; a wider one
-        // gives each date one line with its label.
+        // The wide author fits a whole name; from 1440px each date fits on one
+        // line with its label.
         "[--history-author:6rem] xl:[--history-author:15rem]",
         "[--history-when:8rem] min-[1440px]:[--history-when:12.5rem]",
         tracksValue
           ? "sm:grid-cols-[var(--history-when)_minmax(0,1fr)_9rem_var(--history-author)_8rem]"
           : "sm:grid-cols-[var(--history-when)_minmax(0,1fr)_9rem_var(--history-author)]",
       )}
-      // A module's column widens the grid by one track; the template is
-      // only read at desktop width, where the row is a grid at all.
+      // One more grid track per module column; the template only applies at
+      // desktop width, where the row is a grid.
       style={
         columns.length > 0
           ? { gridTemplateColumns: gridColumns(tracksValue, columns.length) }
@@ -110,7 +105,7 @@ export function HistoryRow({
         <span
           className={cn(
             "text-sm text-on tabular-nums sm:text-right",
-            // Under one another, the facts have no column to keep empty.
+            // Stacked on a phone, the facts have no column to keep empty.
             !(quotesAmount && doc.total_gross) && "max-sm:hidden",
           )}
         >
@@ -124,9 +119,8 @@ export function HistoryRow({
 }
 
 /**
- * The cells of the modules' columns. The list has no header row, so each
- * value carries its column's name; a row the module has nothing for keeps
- * its empty track at desktop width and takes no line on a phone.
+ * The list has no header row, so each value carries its column's name. An empty
+ * one keeps its track at desktop width and takes no line on a phone.
  */
 function ModuleCells({
   doc,

@@ -3,15 +3,11 @@ import { useLocation } from "react-router-dom";
 import { hasOverlayOpen } from "@/components/ui/overlayStack";
 
 /**
- * On the first entry of the history, a page loaded by its address, the
- * browser's back button leaves the application, open sheet and all. A sheet or
- * dialog open there gets a second entry of the same page to be closed from:
- * same index and same key, so the router sees one entry.
- *
- * Call the result on every POP. It answers whether the step stayed on one
- * index, which the router cannot block (it would answer with `go(0)`, a
- * reload), and there it does the guard's work itself: `close` the sheet on the
- * page again, or go on back when nothing is open any more.
+ * On the first history entry (a page loaded by address), back would leave the
+ * app, so an open sheet gets a second entry with the same index and key. Call the
+ * result on every POP: it answers whether the step stayed on one index, which the
+ * router cannot block (it would `go(0)`, a reload), and then `close`s the sheet
+ * again or goes on back.
  */
 export function useSheetEntry(): (close: () => void) => boolean {
   const location = useLocation();

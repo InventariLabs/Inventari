@@ -14,9 +14,8 @@ import {
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 /**
- * Typing a barcode instead of scanning it. Reachable from every state where
- * the camera is not delivering codes — including the error overlay, which
- * must not cover the only copy of this field and leave a phone user stuck.
+ * Typing a barcode. Reachable from every state without camera codes; the error
+ * overlay must not cover the only copy.
  */
 export function ManualCodeEntry({
   onSubmit,
@@ -95,11 +94,7 @@ export function ManualCodeEntry({
   );
 }
 
-/**
- * A code typed while the camera is running: a damaged label does not scan,
- * and the camera view held no field for it, so the only way out was to stop
- * the scanner by leaving it.
- */
+/** Typing a code while the camera runs, for a damaged label. */
 export function TypeCodeFromCamera({
   onCode,
   zIndex,
@@ -121,9 +116,8 @@ export function TypeCodeFromCamera({
         {tScan("typeCode")}
       </Button>
       {open &&
-        // The controls overlay is `pointer-events-none`, so the camera stays
-        // reachable around its buttons; a sheet rendered inside it inherits
-        // that and takes no touch. The body is outside it.
+        // Portalled: inside the `pointer-events-none` overlay the sheet would
+        // take no touch.
         createPortal(
           <Sheet
             open

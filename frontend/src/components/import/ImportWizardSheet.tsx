@@ -23,12 +23,10 @@ export interface MappingStepContext {
   headers: string[];
   mapping: ImportMapping;
   setMapping: (mapping: ImportMapping) => void;
-  /** Per column, how many of the whole file's rows carry a value — a
-   *  warning that reads the data, not only the mapping, needs it (a
-   *  mapped column can be empty in every row — codes come only from
-   *  printed labels). The preview rows would not do: they stop at five,
-   *  and a sheet whose codes start below them is not an empty-coded
-   *  sheet. */
+  /**
+   * Rows of the whole file with a value, per column: a mapped column can be empty
+   * throughout, and the five preview rows cannot tell.
+   */
   filledCounts: SheetAnalysis["filled_counts"];
 }
 
@@ -65,9 +63,10 @@ export interface ImportWizardSheetProps<R extends ImportOutcome> {
   /** A second tile naming a known source that is a sheet; it opens the
    *  same picker and walks the same mapping. */
   secondaryUpload?: SecondaryUpload;
-  /** A source that is not a sheet (Grocy's database file): a tile with a
-   *  picker of its own, a reading of the file the reader reviews in place of
-   *  the column mapping, and an import of its own. */
+  /**
+   * A non-sheet source (Grocy's database): its own picker, review step in place
+   * of mapping, and import.
+   */
   fileSource?: FileSource<R>;
   /** Beside the analyzed file name; a preset button, say. */
   mappingHeaderExtras?: (ctx: MappingStepContext) => ReactNode;
@@ -96,9 +95,11 @@ export interface FileSource<R extends ImportOutcome> {
   ) => Promise<R>;
 }
 
-/** A file source, as the wizard takes it. The wizard awaits its `run` and
- *  shows the refusal, so a source may hand it a mutation's promise as is —
- *  the mutateAsync gate reads this call as the place it is caught. */
+/**
+ * Declares a file source. The wizard awaits `run` and shows its refusal, so a
+ * `mutateAsync` promise is fine; the mutateAsync gate counts this call as the
+ * catch.
+ */
 export function defineFileSource<R extends ImportOutcome>(
   source: FileSource<R>,
 ): FileSource<R> {
@@ -107,10 +108,10 @@ export function defineFileSource<R extends ImportOutcome>(
 
 type Step = "upload" | "mapping" | "review" | "processing" | "result";
 
-/** The three steps every spreadsheet import walks: pick a file, map its
- *  columns, read the report. What a row becomes is the entity's business,
- *  handed in through `analyze`, `suggest` and `run`. A `fileSource` walks
- *  the same three with a review of its own file in place of the mapping. */
+/**
+ * The three import steps: pick a file, map columns (or review a `fileSource`),
+ * read the report. `analyze`, `suggest` and `run` decide what a row becomes.
+ */
 export function ImportWizardSheet<R extends ImportOutcome>({
   onClose,
   title,

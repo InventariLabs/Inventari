@@ -1,28 +1,15 @@
 import type { TFunction } from "i18next";
 
 /**
- * How the group a category belongs to is written on screen.
- *
- * A seeded group code gets its translation if the locale has one, so the food
- * profile does not start speaking English at a Polish reader; anything else —
- * an organisation's own label, a code from another vertical — renders exactly
- * as typed. The codes live in `categories:groups.*`, not in a map here: this
- * belongs to no vertical and has no business naming one vertical's furniture.
- *
- * Shared rather than private to the categories list, which is what let the
- * category form offer "FREEZER", "FRIDGE" and "PANTRY" in a Polish interface
- * while the list two clicks away called the same three things "Zamrażarka",
- * "Lodówka" and "Spiżarnia".
+ * The on-screen name of a category's group: a seeded code gets its translation
+ * (`categories:groups.*`, not a map here, as this belongs to no vertical), anything
+ * else renders as typed. Shared so the category form and the list name a group alike.
  */
 export function categoryGroupLabel(t: TFunction, group: string): string {
   return t(`categories:groups.${group}`, { defaultValue: group });
 }
 
-/**
- * The group a category is in, or null.
- *
- * `group_label` and nothing else: one source, and the organisation owns it.
- */
+/** `group_label` only: one source, owned by the organisation. */
 export function categoryGroup(category: {
   group_label?: string | null;
 }): string | null {

@@ -1,9 +1,6 @@
 /**
- * What this document did to stock — contributed to the Document detail page.
- *
- * The lines say what was expected and what was done, and this slot adds where
- * the goods went and which batch they came out of. Both facts are in the
- * ledger, keyed by the document.
+ * What this document did to stock, on the Document detail page: where the goods went
+ * and from which batch, read from the ledger.
  */
 import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/Card";
@@ -17,9 +14,8 @@ import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 const BEFORE_ANY_MOVEMENT = ["DRAFT", "PENDING_APPROVAL"];
 
 /**
- * What the card says with no movement to list. A confirmed document may well
- * read as picked, so it is told that the stock still waits, not that the work
- * was not done.
+ * The empty text. A confirmed document may read as picked, so it says the stock still
+ * waits, not that the work was not done.
  */
 function emptyText(t: TranslateFn, data: SlotDataMap["document_detail_extra"]) {
   if (data.stockAlreadyApplied) {
