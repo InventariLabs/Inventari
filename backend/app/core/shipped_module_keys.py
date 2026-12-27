@@ -12,9 +12,10 @@ their signer was withdrawn.
 from __future__ import annotations
 
 import base64
-from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Literal
+
+from app.core.module_tracking import ModuleTrackingEntry
 
 #: Whose signature an installed package carries.
 SignatureAuthority = Literal['inventari', 'inventari_withdrawn', 'operator']
@@ -40,7 +41,7 @@ def shipped_key(key_id: str) -> ShippedKey | None:
     return next((key for key in SHIPPED_KEYS if key.key_id == key_id), None)
 
 
-def signature_authority(entry: Mapping[str, Any]) -> SignatureAuthority | None:
+def signature_authority(entry: ModuleTrackingEntry) -> SignatureAuthority | None:
     """Whose key vouches for a tracked module, or ``None`` when nobody's does.
 
     ``signature_certified`` is what the install verified. The key id alone proves
