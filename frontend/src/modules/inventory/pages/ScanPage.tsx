@@ -15,6 +15,7 @@ import {
   useScanAddQuantity,
   useScanAddToShoppingList,
 } from "@/modules/inventory/hooks/useScanActions";
+import { useScanAddPack } from "@/modules/inventory/hooks/useScanAddPack";
 import { useScanStockConsume } from "@/modules/inventory/hooks/useScanStockConsume";
 import QuickAddModal from "@/modules/inventory/components/QuickAddModal";
 import ProductCard from "@/modules/inventory/components/ProductCard";
@@ -326,6 +327,7 @@ export default function ScanPage() {
       return;
     }
 
+    pack.close();
     await pauseCamera();
     triggerSuccessFeedback();
 
@@ -424,6 +426,12 @@ export default function ScanPage() {
   const { consumeFrom: handleStockConsume, consumeDialog } =
     useScanStockConsume(scannedLabelData, refreshStockSheet);
 
+  const pack = useScanAddPack(scannedLabelData, selectedStorageId, () => {
+    // Shopping is put away pack after pack: back to the camera.
+    setShowStockActions(false);
+    resumeCamera();
+  });
+
   const { picked, pick: pickRecord, drop: dropPicked } = useScanPickedRecord();
 
   /** The card or the edit form opened from the stock window may have changed
@@ -452,6 +460,10 @@ export default function ScanPage() {
   );
 
   const handleStockAdd = () => {
+    if (pack.addsPack) {
+      pack.open();
+      return;
+    }
     setShowStockActions(false);
     setShowQuickAdd(true);
   };
@@ -607,12 +619,14 @@ export default function ScanPage() {
           onAddOne={handleStockAddOne}
           onUsePartially={partly}
           onAdd={handleStockAdd}
+          addsPack={pack.addsPack}
           onAddToShoppingList={
             canAddToShoppingList ? handleAddToShoppingList : undefined
           }
           onOpenRecord={(itemId) => void pickRecord(itemId)}
         />
       )}
+      {pack.form}
       {/* After the stock window, so the card stands over it. */}
       {picked && (
         <ProductCard

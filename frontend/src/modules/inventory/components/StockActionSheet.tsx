@@ -78,6 +78,11 @@ interface Props {
   onConsume: (itemId?: string) => void;
   onAddOne: (itemId: string) => void;
   onAdd: () => void;
+  /**
+   * Adding asks for a pack's amount and date alone, as on a home's product
+   * card, and is the main action here as it is there.
+   */
+  addsPack?: boolean;
   /** Open the card of a record the window lists. */
   onOpenRecord: (itemId: string) => void;
   onAddToShoppingList?: () => void;
@@ -280,30 +285,71 @@ function TotalPartialNote({ pack }: { pack: PartialPackage | null }) {
   );
 }
 
-/** Adds another record of the product: the main action once none is left. */
+/** Adds another record of the product. */
 function AddStockButton({
-  isEmpty,
+  main,
+  addsPack,
   onAdd,
 }: {
-  isEmpty: boolean;
+  main: boolean;
+  addsPack: boolean;
   onAdd: () => void;
 }) {
-  const { t } = useTranslation("labels");
+  const { t } = useTranslation(["labels", "items"]);
   return (
     <Button
       onClick={onAdd}
-      variant={isEmpty ? "primary" : "outline"}
+      variant={main ? "primary" : "outline"}
       size="lg"
       className={cn(
         "w-full rounded-2xl font-semibold border",
-        isEmpty
+        main
           ? ""
           : "bg-surface-card text-on-secondary hover:border-primary-300 hover:text-primary-700",
       )}
       leftIcon={<Plus size={20} />}
     >
-      {t("stockActions.addToWarehouse")}
+      {addsPack
+        ? t("items:packs.add")
+        : t("labels:stockActions.addToWarehouse")}
     </Button>
+  );
+}
+
+/** Taking stock and adding it, the main one of the two first. */
+function StockButtons({
+  unit,
+  addsPack,
+  onConsume,
+  onAdd,
+}: {
+  unit: string;
+  addsPack: boolean;
+  /** Left out where there is nothing to take, or no right to. */
+  onConsume?: () => void;
+  onAdd?: () => void;
+}) {
+  const { t } = useTranslation(["labels", "common"]);
+  const addsFirst = !!onAdd && (addsPack || !onConsume);
+  const add = onAdd && (
+    <AddStockButton main={addsFirst} addsPack={addsPack} onAdd={onAdd} />
+  );
+  return (
+    <>
+      {addsFirst && add}
+      {onConsume && (
+        <Button
+          onClick={() => onConsume()}
+          variant={addsFirst ? "outline" : "primary"}
+          size="lg"
+          className="w-full rounded-2xl font-semibold"
+          leftIcon={<Minus size={20} />}
+        >
+          {takeFirstLabel(t, unit)}
+        </Button>
+      )}
+      {!addsFirst && add}
+    </>
   );
 }
 
@@ -313,6 +359,7 @@ export default function StockActionSheet({
   onConsume,
   onAddOne,
   onAdd,
+  addsPack = false,
   onOpenRecord,
   onAddToShoppingList,
   onUsePartially,
@@ -484,19 +531,12 @@ export default function StockActionSheet({
 
         {/* ── ACTION BUTTONS ── */}
         <div className="space-y-2.5">
-          {!isEmpty && canWrite && (
-            <Button
-              onClick={() => onConsume()}
-              variant="primary"
-              size="lg"
-              className="w-full rounded-2xl font-semibold"
-              leftIcon={<Minus size={20} />}
-            >
-              {takeFirstLabel(t, unit)}
-            </Button>
-          )}
-
-          {canAddProduct && <AddStockButton isEmpty={isEmpty} onAdd={onAdd} />}
+          <StockButtons
+            unit={unit}
+            addsPack={addsPack}
+            onConsume={!isEmpty && canWrite ? onConsume : undefined}
+            onAdd={canAddProduct ? onAdd : undefined}
+          />
 
           {onAddToShoppingList && (
             <Button
