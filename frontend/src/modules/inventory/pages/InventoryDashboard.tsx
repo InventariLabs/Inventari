@@ -19,9 +19,8 @@ import { DashboardRecentMoves } from "@/modules/inventory/components/dashboard/D
 import { useDashboardAttention } from "@/modules/inventory/hooks/useDashboardAttention";
 
 /**
- * The cards the inventory dashboard opens on: the children of every top-level
- * location, plus the top-level location itself whenever it holds anything a
- * card would otherwise hide.
+ * The dashboard's cards: the children of each top-level location, plus the top level
+ * itself when it holds items a card would otherwise hide.
  */
 function computeZones(storageTree: StorageLocationNode[]) {
   return storageTree.flatMap((site) =>
@@ -32,31 +31,23 @@ function computeZones(storageTree: StorageLocationNode[]) {
 }
 
 /**
- * InventoryDashboard — the overview at /inventory.
- *
- * One skeleton, top to bottom: what needs attention (or one line saying
- * nothing does), what each storage place is made of, then what happened
- * lately beside what other modules keep going (the active shopping list).
- * Every number comes from a list the module's own screens already ask for —
- * there is no dashboard endpoint. What belongs to another module reaches the
- * screen through a slot: the replenish door and its modal, and the card
- * beside the recent moves.
+ * The overview at /inventory: what needs attention, what each storage place is made of,
+ * then recent moves beside what other modules offer. Every number comes from lists the
+ * module's screens already ask for (no dashboard endpoint); other modules enter through
+ * slots.
  */
 export default function InventoryDashboard() {
   const { t } = useTranslation(["common", "items"]);
   const { enabledModules } = useModules();
-  // The recent moves share their row with the aside only when something
-  // fills it; alone they take the whole width.
+  // Recent moves share their row only when the aside slot is filled.
   const hasAside =
     moduleRegistry.getSlotComponents("dashboard_activity_aside", enabledModules)
       .length > 0;
   useAddProductHeader();
 
-  // The products count has to count the rows the products list will show.
-  // The list hides what a vertical module owns, and so does this.
+  // Counts what the products list shows, so it hides module-owned rows the same way.
   const excludeModuleContexts = !useShowModuleData();
-  // "Storage places" answers the same question as the Storages tab, so it
-  // has to answer it with the same locations.
+  // Same locations as the Storages tab.
   const {
     data: storageTree,
     isError: isTreeError,
@@ -65,15 +56,13 @@ export default function InventoryDashboard() {
     refetch: refetchTree,
   } = useStoragesTree(undefined, {
     excludeModuleContexts,
-    // The cards are the places directly under each top-level place, so two
-    // levels; the rest of the tree is not this screen's business.
+    // Cards are the places directly under each top level, so two levels.
     depth: 2,
   });
   const { data: totals, isPending: areTotalsPending } = useItemAggregates({
     exclude_module_contexts: excludeModuleContexts,
   });
-  // The same one level the storages list shows as cards, shared with it so
-  // the two screens cannot disagree about what a card is.
+  // Shared with the storages list, so they agree on what a card is.
   const storageZones: StorageLocationNode[] = useMemo(
     () => (storageTree ? computeZones(storageTree) : []),
     [storageTree],
@@ -84,13 +73,12 @@ export default function InventoryDashboard() {
   });
   const [isReplenishOpen, setIsReplenishOpen] = useState(false);
 
-  // A count that did not arrive is left out of the sentence, never read as
-  // zero: "0 products" over a failed request is the screen lying.
+  // A count that did not arrive is omitted, never read as zero.
   const products = totals
     ? t("common:dashboard.productCount", { count: totals.product_count })
     : null;
-  // "6 products in 5 places" says where the products are, so an empty place is
-  // not one of them; with no product count the sentence is about the places.
+  // "N products in M places" counts only places holding products; without a product
+  // count, all places.
   const holding = storageZones.filter(
     (zone) => zone.subtree_items_count > 0,
   ).length;
@@ -102,8 +90,7 @@ export default function InventoryDashboard() {
         ? t("common:dashboard.inPlaces", { count: holding })
         : null;
   const holdings = [products, places].filter(Boolean).join(" ");
-  // "All under control" is a claim about products: with none there is nothing
-  // to be well, so the quiet line says that instead.
+  // "All under control" is about products; with none, the quiet line says that.
   const noProducts = totals?.product_count === 0;
   // Otherwise it says what the workspace holds in all.
   const summary = noProducts
@@ -149,7 +136,7 @@ export default function InventoryDashboard() {
           linkLabel: t("common:dashboard.products"),
           linkHref: "/inventory/items",
         }}
-        // Until the totals answer, nobody knows which of the two lines is true.
+        // Which line is true is unknown until the totals answer.
         loading={attention.isLoading || areTotalsPending}
         unavailable={
           attention.isError
@@ -163,11 +150,9 @@ export default function InventoryDashboard() {
             : undefined
         }
         actions={
-          // The suggestions become a shopping list, so the door is the
-          // shopping lists' to draw. `contents` keeps the slot's wrapper out
-          // of the row: an empty one would still take a gap. An organization
-          // with no products has nothing to replenish, and the slot's rule
-          // about stock in use elsewhere would explain an absence nobody sees.
+          // The replenish button belongs to shopping lists. `contents` keeps an empty
+          // slot wrapper from taking a gap. With no products there is nothing to
+          // replenish.
           totals && totals.product_count > 0 ? (
             <TypedSlot
               name="dashboard_replenish_action"
@@ -178,8 +163,7 @@ export default function InventoryDashboard() {
         }
       />
 
-      {/* The widget contract wants the org id; the user record has never
-          carried one, so this slot has always received the empty string. */}
+      {/* The widget contract wants an org id the user record lacks, so it gets "". */}
       <TypedSlot name="dashboard_widgets" data={{ organizationId: "" }} />
 
       <DashboardStorages
@@ -205,9 +189,7 @@ export default function InventoryDashboard() {
         />
       </div>
 
-      {/* Looking at a proposal is not agreeing to one: the preview opens
-          without creating a list, and a list is made when somebody decides
-          to buy something. */}
+      {/* Opening the preview creates no list; only deciding to buy does. */}
       <TypedSlot
         name="dashboard_replenish_modal"
         data={{

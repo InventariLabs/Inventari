@@ -37,13 +37,10 @@ interface Props {
 }
 
 /**
- * "How much is left?" for a package that has just been opened.
- *
- * The question is what is LEFT, not what was used: it is what a person sees
- * looking at the bag, and saying it twice cannot take the amount off twice.
- * Where the card records what one piece weighs or holds, the answer is a
- * share of it or a number in that unit; where it does not, the only honest
- * things to record are that the package is open or that it is finished.
+ * "How much is left?" for a package just opened. It asks what is left, not what was
+ * used: that is what a person sees, and saying it twice cannot take the amount off
+ * twice. With a piece measure the answer is a share or a number in its unit; without
+ * one, only "open" or "finished".
  */
 export default function PartlyUsedSheet({
   itemName,
@@ -58,8 +55,8 @@ export default function PartlyUsedSheet({
   const [useBy, setUseBy] = useState(proposedUseBy);
   const [busy, setBusy] = useState(false);
 
-  // A date stays as the person left it: one they cleared is sent as none,
-  // so the server does not propose the card's date again.
+  // A cleared date is sent as none, so the server does not propose the card's date
+  // again.
   const withUseBy = (amount: LeftAmount): LeftAmount => {
     if (useBy) return { ...amount, useBy };
     return proposedUseBy ? { ...amount, useBy: null } : amount;
@@ -71,8 +68,8 @@ export default function PartlyUsedSheet({
       await onSubmit(withUseBy(amount));
       onClose();
     } catch (error) {
-      // The sheet stays open with the choice still on it, and the refusal
-      // is said here: the button awaiting `send` reads nothing.
+      // The sheet stays open and the refusal is said here: the button awaiting `send`
+      // reads nothing.
       toast.error(extractApiError(error, t("common:errors.actionFailed")));
     } finally {
       setBusy(false);

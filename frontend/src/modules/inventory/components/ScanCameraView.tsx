@@ -24,16 +24,14 @@ interface ScanCameraViewProps {
   onClearStorageContext: () => void;
   onManualCode?: (code: string) => void;
   /**
-   * Why the last code was refused, kept on screen until the next attempt or
-   * a dismiss: a toast went away in seconds, and on a wide screen the page
-   * underneath it is the one thing the reader looks at.
+   * Why the last code was refused, kept until the next try or dismiss: a toast vanishes
+   * too soon.
    */
   lookupFailure?: LookupFailure | null;
   onDismissLookupFailure?: () => void;
 }
 
-/** The card's surface follows the state on screen, so its rounded corners
- * never show a dark rim against the page behind it. */
+/** The card's surface follows the state, so rounded corners show no dark rim. */
 function cameraSurface(
   isCameraActive: boolean,
   scannerError: string | null,
@@ -53,10 +51,8 @@ export interface LookupFailure {
 }
 
 /**
- * The place a scan files into. The two full-screen panels that replace the
- * viewfinder cover the HUD, so the badge is drawn inside them as well: a
- * toast disappears, and the reader needs the place in sight while typing a
- * code by hand.
+ * Where a scan files into. The full-screen panels cover the HUD, so they draw this
+ * badge too: the place must stay in sight while typing a code.
  */
 function StorageContextBadge({
   context,
@@ -152,8 +148,7 @@ export default function ScanCameraView({
         isTorchOn={isTorchOn}
         onToggleTorch={onToggleTorch}
       >
-        {/* Storage Context Bubble. Only while the viewfinder is the surface:
-            a panel below covers it whole, and carries the badge itself. */}
+        {/* Only over the viewfinder; the panels below carry their own badge. */}
         {storageContext && isCameraActive && !scannerError && (
           <StorageContextBadge
             context={storageContext}
@@ -162,8 +157,7 @@ export default function ScanCameraView({
         )}
       </ScanTopControls>
 
-      {/* Desktop Mode / Camera Not Active Overlay. In a short window both
-          overlays scroll; their parts keep their size rather than squash. */}
+      {/* In a short window the overlays scroll rather than squash. */}
       {!isCameraActive && !scannerError && (
         <div
           data-testid="scan-camera-off"
@@ -220,7 +214,8 @@ export default function ScanCameraView({
       {!scannerError && isCameraActive && (
         <div className="absolute inset-x-0 bottom-0 z-20 pointer-events-none flex flex-col items-center pb-8 px-4">
           <div className="flex flex-col items-center gap-4 animate-in fade-in slide-in-from-bottom-2 duration-1000">
-            {/* One backing for both lines: the video behind can be any brightness. */}
+            {/* One backing for both lines, as the video behind can be any
+                brightness. */}
             <div className="flex flex-col items-center gap-2 rounded-3xl border border-white/10 bg-black/60 px-6 py-4 text-center text-xs font-medium uppercase text-white shadow-lg backdrop-blur-xl">
               <p data-testid="scan-instructions" className="tracking-[0.3em]">
                 {tScan("aimAtCode")}
@@ -235,8 +230,7 @@ export default function ScanCameraView({
         </div>
       )}
 
-      {/* Last in the tree: it shares `z-50` with the two overlays above, and
-          between equals the later element paints on top. */}
+      {/* Last in the tree: same `z-50` as the overlays above, so it paints on top. */}
       {lookupFailure && (
         <div
           role="alert"

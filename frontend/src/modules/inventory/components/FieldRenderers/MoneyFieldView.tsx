@@ -18,11 +18,8 @@ interface MoneyFieldProps {
 }
 
 /**
- * Renders a `money` field: an amount input + a currency chip.
- *
- * The component is controlled — every keystroke emits a fresh
- * ``{amount, currency}`` object so the parent can persist it as
- * ``meta_data[key]`` without re-shaping.
+ * A `money` field: amount input and currency chip. Controlled; every keystroke emits
+ * `{amount, currency}` for the parent to keep as `meta_data[key]`.
  */
 export function MoneyField({
   id,
@@ -32,8 +29,7 @@ export function MoneyField({
   error,
   onChange,
 }: MoneyFieldProps) {
-  // `items` joins `common` because the field's label is resolved through
-  // the same `getLabel` the other renderers use.
+  // `items` for the field's label, resolved through `getLabel`.
   const { t } = useTranslation(["items", "common"]);
   const tDyn = makeTDynamic(t);
   const { amount, currency } = normalizeMoneyValue(
@@ -61,8 +57,7 @@ export function MoneyField({
         className={`flex-1 ${commonClasses} ${error ? "border-red-300 bg-red-50" : ""}`}
       />
       <span
-        // Explicit namespace: this file binds both `items` and `common`, and
-        // the key lives in `common`.
+        // Explicit namespace: the key lives in `common`.
         aria-label={t("common:a11y.currency")}
         className="inline-flex items-center px-3 rounded-lg border border-border bg-surface text-sm font-semibold text-on-secondary"
       >

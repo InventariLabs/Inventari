@@ -19,9 +19,8 @@ const KIND_ORDER: readonly AttentionKind[] = ["expired", "expiring", "low"];
 const EXPIRING_HORIZON_DAYS = 7;
 
 /**
- * Each list is capped: the overview names the top few and counts the rest
- * into the bars, and a hundred of each is more than a household or a small
- * warehouse holds at once. A larger set undercounts the bars, never the rows.
+ * Cap per list: the overview names the top few and counts the rest into the bars. A
+ * larger set undercounts the bars, never the rows.
  */
 const ATTENTION_LIMIT = 100;
 
@@ -31,10 +30,8 @@ export interface AttentionRecord {
 }
 
 /**
- * One row per record, at its most urgent reason. A yoghurt that is expiring
- * *and* belongs to a short product is one thing to look at, and the date is
- * what makes it urgent — counting it twice would inflate both the heading
- * and the bar.
+ * One row per record, at its most urgent reason, so nothing is counted twice in heading
+ * or bar.
  */
 export function mergeAttention(
   lists: Record<AttentionKind, readonly Item[]>,
@@ -70,15 +67,12 @@ export interface PlaceLink {
 }
 
 /**
- * What each zone is made of, in records. A record counts toward a zone when
- * its location is anywhere below it, which is how the zone's own
- * `subtree_items_count` counts; records outside every zone (a location a
- * module owns and the tree hides) count toward none. `ok` is what is left.
+ * Each zone's composition in records: one counts where its location is anywhere below
+ * the zone (as `subtree_items_count`); records outside every zone (hidden module
+ * locations) count toward none; `ok` is the rest.
  *
- * The zones arrive with the levels the overview loaded, not the whole tree,
- * so a record standing deeper is placed by climbing from its location
- * through `parentOf` (the places above it, read by id) until the climb
- * reaches a zone.
+ * Zones arrive with only the loaded levels, so deeper records climb `parentOf` to a
+ * zone.
  */
 export function buildStorageComposition(
   zones: readonly StorageLocationNode[],
@@ -134,10 +128,8 @@ const PLACES_CHUNK = 100;
 const MAX_CLIMB = 12;
 
 /**
- * The places the overview's records stand in, and the chain of places above
- * them, read by id: a few small requests, one per level climbed, instead of
- * the organization's whole tree. Archived and virtual places are included, a
- * record may stand in one.
+ * The records' places and their ancestors, read by id (one small request per level)
+ * rather than the whole tree. Archived and virtual places included.
  */
 function useRecordPlaces(locationIds: readonly string[]) {
   const key = [...new Set(locationIds)].sort().join(",");
@@ -185,10 +177,9 @@ interface DashboardAttentionOptions {
 }
 
 /**
- * What the inventory overview has to say: the attention counts behind the
- * strip, and each zone's composition for the storage tiles. The records come
- * from three list queries the products screen already answers; the counts
- * come from the one endpoint the statistics health card reads too.
+ * The overview's attention counts and per-zone composition: records from three list
+ * queries the products screen also answers, counts from the statistics health card's
+ * endpoint.
  */
 export function useDashboardAttention({
   excludeModuleContexts,
@@ -232,20 +223,17 @@ export function useDashboardAttention({
     [zones, records, locations],
   );
 
-  // The numbers, from the one endpoint the statistics health card reads too:
-  // expired + expiring soon + short products, uncapped and product-level for
-  // low stock. Counting from the capped lists let the two screens drift.
+  // Counts come from the statistics health card's endpoint (expired + expiring soon +
+  // short products; uncapped, low stock per product), so the two screens cannot drift.
   const counts = useAttentionCounts(excludeModuleContexts);
   const count = attentionCount(counts.data);
 
   const queries = [expired, expiring, low, counts, places];
-  // Each one read by name: a list that failed leaves its records out of the
-  // tiles, and the card has to say it is incomplete rather than look quiet.
+  // A failed list leaves records out of the tiles, so the card must say it is
+  // incomplete.
   const failed =
     expired.isError || expiring.isError || low.isError || counts.isError;
-  // The tiles say "in order" for what is left of a count, so they may only
-  // be marked once every read behind them has answered: a pending or failed
-  // read is not a place with nothing to report.
+  // Tiles say "in order" for the rest, so mark them only once every read has succeeded.
   const compositionReady = queries.every((q) => !q.isLoading && !q.isError);
   return {
     counts: counts.data,

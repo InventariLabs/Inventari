@@ -49,16 +49,19 @@ import {
 import { centerInScrollBody } from "../utils/centerInScrollBody";
 
 /** The product a record is a card of, read for the valuation section. */
-/** The sheet opened with the picture the record had then; one changed since,
- * here or elsewhere, belongs to the photo's own endpoint and is not written
- * back by a rename. */
+/**
+ * A picture changed since the sheet opened belongs to the photo's own endpoint and is
+ * not written back by a rename.
+ */
 function withoutOpenedPicture(submission: Record<string, unknown>) {
   const { image_url: _opened, ...data } = submission;
   return data;
 }
 
-/** The copy a save names is the record the form shows: the form follows a
- * refetch, keeping what the reader typed, so the newest version is its own. */
+/**
+ * The version a save names: the form follows refetches, keeping typed values, so the
+ * newest is its own.
+ */
 function versionOf(item: { version?: number } | undefined) {
   return item?.version;
 }
@@ -81,9 +84,10 @@ function useProductTemplate(templateId: string | null | undefined) {
   return { template, isLoadingTemplate };
 }
 
-/** Why the save was refused. Save sits under the scrolling body and the
- * sentence at the top of it, so each refusal brings it into view: *errors* is
- * a new object on every one, even when the sentence repeats. */
+/**
+ * Why the save was refused, scrolled into view each time: `errors` is a new object even
+ * when the sentence repeats.
+ */
 function SubmitError({
   errors,
   conflict,
@@ -119,8 +123,7 @@ function SubmitError({
   );
 }
 
-/** The sheet's action row: Close and Save to an account that may change the
- * product, Close alone to one that may only read it. */
+/** Close and Save for a writer, Close alone for a reader. */
 function ItemEditFooter({
   canWrite,
   isPending,
@@ -208,9 +211,8 @@ export default function ItemEditModal({
 }: ItemEditModalProps) {
   const { t } = useTranslation(["items", "categories", "common", "labels"]);
 
-  // A reader without `items:write` opens the same sheet to *read* the
-  // product: the fields stay, nothing can be typed into them and there is no
-  // Save to answer 403 after the work. Deleting is its own key, as in the list.
+  // Without `items:write` the sheet is read-only, with no Save to 403. Delete is its
+  // own key, as in the list.
   const canWrite = useCanWrite("items");
   const canDelete = useHasPermission("items:delete");
   const home = useIsHomeProfile();
@@ -250,21 +252,16 @@ export default function ItemEditModal({
 
   const { template, isLoadingTemplate } = useProductTemplate(item?.template_id);
 
-  // The picker offers the scope the product list shows, with the record's
-  // own category kept in — an asset opened for editing must still see the
-  // category it is filed under, or the field would show a placeholder over
-  // a value the save would then carry anyway.
+  // The list's category scope plus the record's own category, or the field would show a
+  // placeholder over a value the save carries anyway.
   const {
     scoped: categories,
     error: categoriesError,
     refetch: refetchCategories,
   } = useScopedCategories(item?.category_id ?? null);
-  // The item's own location is kept whatever owns it — the location field
-  // names the place by id, so a record opened for editing still shows the
-  // place it stands — and the rest of the offer is a stock flow's: what may
-  // hold stock, never a place a module owns. An asset filed in a rack keeps
-  // its rack; picking a different rack belongs to the equipment module's own
-  // screen, which lists the module's locations.
+  // The item's own location is kept whatever owns it; otherwise only what may hold
+  // stock, never a module's place. Moving between a module's locations belongs to its
+  // screen.
 
   const updateItemMutation = useUpdateItem();
 
@@ -322,8 +319,8 @@ export default function ItemEditModal({
 
   const isDirty = [formIsDirty, hasPicked, extensions.dirty].some(Boolean);
 
-  // Once, when the field first exists: the fields arrive with the record and
-  // its category, and a reader who has scrolled since is not moved again.
+  // Once, when the field first exists (with the record and category), so a reader who
+  // has scrolled is not moved again.
   const broughtExpiry = useRef(false);
   useEffect(() => {
     if (!openAtExpiry || broughtExpiry.current) return;
@@ -338,8 +335,7 @@ export default function ItemEditModal({
   const { requestLeave, requestClose } = useLeaveGuard(
     isDirty,
     onClose,
-    // The setter takes a function as its next state, so the destination is
-    // wrapped to be stored as one.
+    // The setter takes a function as next state, so wrap the destination.
     useCallback((go: () => void) => setPendingLeave(() => go), []),
   );
 
@@ -362,8 +358,7 @@ export default function ItemEditModal({
   };
 
   const handleDeleteWithReason = async (reason: string, notes: string) => {
-    // Awaited: a refused delete leaves the reason dialog standing with its
-    // fields, rather than closing over a record that is still there.
+    // Awaited: a refused delete keeps the reason dialog and its fields.
     await deleteItemMutation.mutateAsync({ itemId, reason, notes });
     toast.success(t("messages.deleteSuccess"));
     setShowDeleteReason(false);
@@ -380,10 +375,8 @@ export default function ItemEditModal({
     );
   }
 
-  // A failed re-read says nothing about whether the product exists: the
-  // query library keeps the copy it already brought, and a sheet that threw
-  // it away would take the reader's unsaved work with it. Only a sheet with
-  // no copy at all has nothing to show.
+  // A failed re-read keeps the cached copy and unsaved work; only a sheet with no copy
+  // says not found.
   if (!item) return <ItemNotFound onClose={onClose} />;
 
   const sharedProduct = item.template?.organization_id === null;
@@ -397,7 +390,6 @@ export default function ItemEditModal({
         hasTemplate={!!item.template_id}
       />
 
-      {/* Modular Slots */}
       <Slot
         name="item_edit_extra"
         data={{
@@ -453,8 +445,7 @@ export default function ItemEditModal({
               />
             )}
 
-            {/* One fieldset rather than a `disabled` on every control: the
-                next field added is read-only by having been added. */}
+            {/* One fieldset, so any field added later is read-only too. */}
             <fieldset
               disabled={!canWrite}
               className="m-0 min-w-0 space-y-5 md:space-y-8 border-0 p-0"
@@ -508,7 +499,6 @@ export default function ItemEditModal({
           </form>
         </div>
 
-        {/* Footer — one row of actions, about this edit only */}
         <ItemEditFooter
           canWrite={canWrite}
           isPending={updateMutation.isPending}

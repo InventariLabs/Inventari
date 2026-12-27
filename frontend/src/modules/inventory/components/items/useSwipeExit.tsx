@@ -26,11 +26,9 @@ export type SwipeExit = (
 ) => void;
 
 /**
- * The promise to book a record outlives the card it was answered on: the toast
- * is app-level, so a person who leaves the list and comes back still has the
- * same Undo window. The pending cancels therefore belong to the record, not to
- * a row instance — a rebuilt list must be able to take the earlier promise
- * back, or two windows would close on one record and book it twice.
+ * Pending cancels are keyed by record, not row instance: the toast is app-level and
+ * outlives the card, and a rebuilt list must cancel the earlier booking or the record
+ * is booked twice.
  */
 const pendingExitCancels = new Map<string, () => void>();
 
@@ -41,14 +39,8 @@ function cancelPendingExit(itemId: string): void {
 }
 
 /**
- * Promise to take a record off stock, then keep the promise unless it is taken
- * back.
- *
- * The toast says what is pending, with Undo, and the booking then happens; no
- * second dialog asks once the reader has moved on. The window belongs to the
- * promise, not to the card that made it: the toast lives in the app-level
- * toaster, so leaving the list keeps both in reach and a confirmed answer is
- * never dropped in silence.
+ * Books a record off stock after an Undo window, with no second dialog. The toast is
+ * app-level, so leaving the list keeps Undo in reach and the answer is not dropped.
  */
 function scheduleUndoableExit(
   message: string,
@@ -66,9 +58,8 @@ function scheduleUndoableExit(
   const toastId = toast.success(
     () => (
       <div className="flex items-center justify-between gap-4 w-full">
-        {/* The sentence wraps and the Undo label keeps its one line: at a
-            phone's width the longer message would otherwise squeeze the
-            button until "Undo" broke mid-word. */}
+        {/* The sentence wraps and Undo keeps one line, or it breaks mid-word on a
+            phone. */}
         <span className="font-medium text-sm min-w-0">{message}</span>
         <Button
           onClick={() => {
@@ -101,15 +92,13 @@ function scheduleUndoableExit(
     if (settled) return;
     settle();
     onConfirmed();
-    // The booking has happened, so the toast must not keep offering to take
-    // it back — sonner pauses its own countdown on hover, which would leave
-    // a live Undo over a record that is already booked.
+    // Booked, so dismiss: sonner pauses its countdown on hover, which would leave a
+    // live Undo over a booked record.
     toast.dismiss(toastId);
   }, 5000);
 
-  // Only Undo or a newer answer for the same record takes the promise back.
-  // Unmounting the list does not: the cancel is held by the record's entry in
-  // pendingExitCancels, not by the life of the row it was answered on.
+  // Only Undo or a newer answer for the record cancels; unmounting the list does not
+  // (see pendingExitCancels).
   return () => {
     if (timerId !== null) {
       clearTimeout(timerId);
@@ -121,11 +110,8 @@ function scheduleUndoableExit(
 }
 
 /**
- * A card's swipe off the list: one question, used up or thrown away, then the
- * whole of the record is booked that way once the Undo window closes.
- *
- * `ask` is undefined where there is nothing to take: no handler, or a record
- * that holds nothing.
+ * A card's swipe: used up or thrown away, then the whole record is booked after the
+ * Undo window. `ask` is undefined with no handler or nothing to take.
  */
 export function useSwipeExit(item: Item, onSwipeExit: SwipeExit | undefined) {
   const { t } = useTranslation(["items", "common"]);
@@ -136,10 +122,8 @@ export function useSwipeExit(item: Item, onSwipeExit: SwipeExit | undefined) {
   const answer = (reason: SwipeExitReason) => {
     setAsking(false);
     if (!onSwipeExit) return;
-    // A newer answer is the one the reader last chose, even when it lands on a
-    // card rebuilt after leaving the list: take the earlier promise for the
-    // same record back before arming this one, so both windows never close on
-    // it. The entry dies with the promise, whichever way it settles.
+    // A newer answer cancels the earlier one for the same record, even from a rebuilt
+    // card, so both never fire.
     cancelPendingExit(item.id);
     const cancel = scheduleUndoableExit(
       reason === STOCK_REASONS.USED

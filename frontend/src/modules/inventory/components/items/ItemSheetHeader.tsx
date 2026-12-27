@@ -3,10 +3,11 @@ import { Package, Trash2, X } from "lucide-react";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 
-/** Deleting and freeing the label speak about the record, not about the edit
- * in progress, so they sit in the header's menu rather than under Save (§4.3).
- * A label put on the wrong product is put right from here, where its code is
- * shown. */
+/**
+ * Delete and free-label act on the record, not the edit in progress, so they sit in the
+ * header menu, not under Save (§4.3); a label on the wrong product is fixed here, where
+ * its code shows.
+ */
 function ItemRecordMenu({
   onDelete,
   onFreeLabel,
@@ -36,8 +37,7 @@ function ItemRecordMenu({
   return <ActionMenu label={t("common:actions.more")} actions={actions} />;
 }
 
-/** The product sheet's header: whose record it is, its label code, and the
- * actions that speak about the record. */
+/** The product sheet's header: the record's name, label code and record actions. */
 export function ItemSheetHeader({
   name,
   labelCode,
@@ -67,9 +67,8 @@ export function ItemSheetHeader({
           >
             {canWrite ? t("editItem") : t("viewItem")}
           </h2>
-          {/* The sheet can open scrolled to one field (an attention row lands
-              on the expiry date), where the name field is out of sight; the
-              header keeps saying whose record this is. */}
+          {/* The sheet can open scrolled to one field (an attention row lands on the
+              expiry date), so the header keeps saying whose record this is. */}
           <p className="row-name text-sm text-on-secondary">{name}</p>
           {labelCode && (
             <div className="flex items-center gap-1 mt-0.5">
@@ -80,8 +79,6 @@ export function ItemSheetHeader({
           )}
         </div>
       </div>
-      {/* Deleting speaks about the item, not about the edit in progress, so it
-          sits with the record's actions rather than under Save (§4.3). */}
       <div className="flex items-center gap-1 shrink-0">
         <ItemRecordMenu onDelete={onDelete} onFreeLabel={onFreeLabel} />
         <Button

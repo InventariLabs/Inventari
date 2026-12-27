@@ -8,13 +8,10 @@ interface MatchedShelfLife {
 }
 
 /**
- * The expiry a new record of a known product proposes: today plus the days
- * its card says the goods keep sealed.
- *
- * Proposed once per matched product, into a field that is empty or still
- * holds the previous product's proposal: a date typed, or read off the pack
- * by the camera, stays as it is, and one the reader cleared stays cleared.
- * The ref holds the last date proposed, or "".
+ * Proposes a new record's expiry from the matched product: today plus its sealed days.
+ * Once per match, only into a field that is empty or still holds the previous proposal;
+ * a typed or camera-read date stays, a cleared one stays cleared. The ref holds the
+ * last proposal, or "".
  */
 export function useProposedExpiry(
   matched: MatchedShelfLife | null,
@@ -36,9 +33,8 @@ export function useProposedExpiry(
 }
 
 /**
- * The expiry a freeze date proposes: that day plus the days the card says the
- * goods keep frozen. Nothing when either is missing, and the field keeps
- * what it holds.
+ * The expiry a freeze date proposes: that day plus the card's frozen days. Nothing when
+ * either is missing; the field keeps what it holds.
  */
 export function frozenExpiry(
   field: string,

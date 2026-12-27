@@ -1,14 +1,7 @@
 /**
- * StockLevelsPage — /inventory/stock
- *
- * What lies where. The product list answers "what do we have" from the
- * `Item.quantity` cache, one row per record; this answers the question a
- * warehouse actually works from — how much of a product is at one place, out
- * of which batch, and how much of it is already promised.
- *
- * Rows arrive ordered by place, so a location reads as a block without a
- * grouping widget. Reservations are a column, never a subtraction: "six on
- * the shelf, four promised" and "two on the shelf" are different sentences.
+ * /inventory/stock: how much of a product is at one place, out of which batch, and how
+ * much is promised. Rows arrive ordered by place. Reservations are a column, never a
+ * subtraction.
  */
 import { useEffect, useMemo, useState } from "react";
 import { pageTotal } from "@/modules/inventory/utils/pageTotal";
@@ -39,10 +32,10 @@ import { StockQuantCards } from "../components/stock/StockQuantCards";
 
 const PAGE_SIZE = 50;
 
-/** The filters the empty state names, and only those: with a search alone it
- *  does not send the reader to clear a storage nobody had picked — the same
- *  rule the movements ledger follows. The include-empty toggle widens rather
- *  than narrows, so it takes no part in the sentence. */
+/**
+ * Names only the set filters that narrow; the include-empty toggle widens, so it is
+ * left out.
+ */
 function appliedStockFilters(
   t: TFunction,
   {
@@ -91,18 +84,14 @@ export default function StockLevelsPage() {
   const navigate = useNavigate();
   const backTo = useReturnTarget();
 
-  // The same factory the product list of this module narrows with: a debounced
-  // search field in the shared bar, filters that answer to the URL, and a page
-  // that resets when either of them changes. This screen had none of it — the
-  // test organization had 143 rows on three pages and nothing to name a product
-  // with — and two screens of one module should not ask the reader to search
-  // two different ways. `location` and `template` are the param names other
-  // screens already link with (`?template=` arrives from a product's card).
+  // The product list's filter factory: debounced search, URL filters, page reset on
+  // change. Other screens link with `location` and `template` (e.g. `?template=` from a
+  // product card).
   const filters = useFilteredList(
     {
       location: { default: "", urlKey: "location" },
       product: { default: "", urlKey: "template" },
-      // Shows more rows, so clearing the filters leaves it as the reader set it.
+      // Widens the list, so clearing filters leaves it.
       includeEmpty: { default: false, urlKey: "include_empty", narrows: false },
     },
     { searchDebounceMs: 400, limit: PAGE_SIZE },
@@ -121,9 +110,8 @@ export default function StockLevelsPage() {
     });
   }, [setHeader, t, backTo]);
 
-  // The place the filter names, read by id. Archived places are nameable:
-  // the link that narrows this list is written on a storage's card, and
-  // archiving the storage afterwards must not leave the filter nameless.
+  // The filtered place read by id, archived included: a storage card links here and it
+  // may be archived later.
   const { byId: namedPlaces } = useLocationsById([locationId]);
   const locations = useMemo(() => [...namedPlaces.values()], [namedPlaces]);
 
@@ -132,9 +120,7 @@ export default function StockLevelsPage() {
       location_id: locationId || undefined,
       product_template_id: templateId || undefined,
       include_empty: includeEmpty || undefined,
-      // What the reader typed, sent to the server. A narrowed page is the
-      // answer to "how much of this lies here", so it cannot be a filter over
-      // the fifty rows this page happens to hold.
+      // Searched on the server: filtering the current page would miss matches.
       search: filters.search || undefined,
       limit: filters.limit,
       offset: filters.skip,
@@ -151,9 +137,8 @@ export default function StockLevelsPage() {
 
   const { data, isLoading, isError, error, refetch } =
     useStockQuants(quantFilters);
-  // A `?template=` value the server cannot read as a product id is a broken
-  // filter, not an outage: retrying repeats the same refusal, while clearing
-  // the filter gives the reader the list back.
+  // An unreadable `?template=` is a broken filter, not an outage: clearing it fixes it,
+  // retrying does not.
   const invalidTemplateFilter =
     isError && Boolean(templateId) && isIdentifierRejection(error);
   const rows = data?.items ?? [];
@@ -163,8 +148,7 @@ export default function StockLevelsPage() {
   const activeFilterCount =
     (locationId ? 1 : 0) + (includeEmpty ? 1 : 0) + (templateId ? 1 : 0);
 
-  // The empty state names only the filters that are set — see
-  // :func:`appliedStockFilters`.
+  // The empty state names only set filters.
   const appliedFilters = appliedStockFilters(t, {
     locations,
     locationId,
@@ -189,10 +173,8 @@ export default function StockLevelsPage() {
         resultCountCapped={totalCapped}
         resultCountLabel={t("inventory:stock.rows", { count: total })}
         primaryAction={
-          // The batches are their own list, and the only place a recall can
-          // be entered. Reached from here rather than from the navigation:
-          // a fourth stock entry in the menu buries the three that matter
-          // daily.
+          // Batches (the only place to enter a recall) are reached from here; a fourth
+          // stock menu entry would bury the three daily ones.
           <>
             <Button
               variant="outline"
@@ -224,7 +206,7 @@ export default function StockLevelsPage() {
               title={t("inventory:stock.filters.location")}
               creatable={false}
               wrapperClassName="w-full sm:w-64"
-              // Archived places too: a card links here with its own place.
+              // Archived places too: a card links here with its own.
               scope={{ includeArchived: true }}
               value={locationId}
               onChange={(id) => filters.setFilter("location", id)}
@@ -252,9 +234,8 @@ export default function StockLevelsPage() {
         </Card>
       )}
 
-      {/* The product filter arrives from a product's own card and has no
-          control of its own, so it has to be visible and removable — a
-          narrowed list with nothing saying so is a wrong answer. */}
+      {/* The product filter has no control (it arrives from a product card), so show
+          it, removable. */}
       {templateId && (
         <div className="flex flex-wrap items-center gap-2">
           {templateId && (

@@ -13,9 +13,8 @@ import type {
 import { computeFieldDefinitions } from "./computeFieldDefinitions";
 
 interface UseFieldDefinitionsProps {
-  // The categories endpoints answer CategoryDTO; its field_definitions are
-  // typed as open dicts on the wire, so the renderer narrows them once,
-  // inside computeFieldDefinitions.
+  // CategoryDTO's field_definitions are open dicts on the wire; computeFieldDefinitions
+  // narrows them.
   selectedCategory: CategoryDTO | undefined;
   selectedStorage: StorageLocationSummary | undefined;
   uomCategoryName: string | null;
@@ -24,10 +23,11 @@ interface UseFieldDefinitionsProps {
   isCreate?: boolean;
 }
 
-/** The context the profile gives a category the user made, which carries none
- * of its own: a cable in an equipment and warehouse profile has no freeze
- * date. A one-module warehouse keeps the neutral profile, so its own
- * categories keep every field. */
+/**
+ * The context a profile gives a user-made category, which has none of its own: a cable
+ * in an equipment and warehouse profile has no freeze date. A one-module warehouse
+ * keeps the neutral profile, so its categories keep every field.
+ */
 export function useProfileContext(): string | undefined {
   return useActiveProfile()?.seed_profile === "equipment_wms"
     ? "equipment"
@@ -35,13 +35,9 @@ export function useProfileContext(): string | undefined {
 }
 
 /**
- * What the item form draws, given what is selected and whether the
- * organization shows stock value.
- *
- * computeFieldDefinitions owns the rules; the "Show inventory value" switch
- * is one of their inputs — where it is off, the purchase-price field is
- * offered only where the location tracks Price. Read here so the form hook
- * just consumes the list.
+ * What the item form draws for the selection. computeFieldDefinitions owns the rules;
+ * "Show inventory value" is one input: when off, the price field appears only where the
+ * location tracks Price.
  */
 export function useFieldDefinitions({
   selectedCategory,

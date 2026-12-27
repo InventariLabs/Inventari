@@ -28,8 +28,8 @@ interface DefaultInputFieldProps {
 }
 
 /**
- * Default field renderer for text and number inputs
- * Includes special handling for shelf_location (icon), weight (suffix), and hints
+ * Default renderer for text and number inputs, with special handling for shelf_location
+ * (icon), weight (suffix) and hints.
  */
 export function DefaultInputField(props: DefaultInputFieldProps) {
   if (props.field.key === "purchase_price" && props.field.type === "number") {
@@ -85,8 +85,7 @@ function PlainDefaultInputField({
   const stringVal = String(value ?? "");
   const quantityHintId = useId();
 
-  // The unit comes from the UoM catalogue, never from a symbol carried in
-  // form state — that second source is gone.
+  // The unit comes from the UoM catalogue, never from a symbol in form state.
   const uomCategory = uomCategories?.find((c) =>
     c.uoms?.some((u: Uom) => u.id === uomId),
   );
@@ -107,9 +106,8 @@ function PlainDefaultInputField({
           inputMode={field.type === "number" ? "decimal" : "text"}
           step={field.type === "number" ? "any" : undefined}
           value={stringVal}
-          // The visible label is rendered by UnifiedFieldRenderer, a file
-          // boundary away, so the name is carried here from the same source
-          // (`getLabel`) rather than left to the id/htmlFor pairing alone.
+          // The visible label is rendered by UnifiedFieldRenderer, so the accessible
+          // name comes from the same source rather than id/htmlFor alone.
           aria-label={getLabel(field, tDyn)}
           aria-describedby={
             [field.key === "quantity" ? quantityHintId : null, describedBy]
@@ -177,8 +175,8 @@ function PlainDefaultInputField({
                 const totalKg = totalGrams / 1000;
                 return (
                   <p className="text-xs text-on-muted mt-0.5 flex items-center gap-1.5 font-medium animate-in slide-in-from-top-1">
-                    {/* Both figures are computed here, so they take the
-                        interface language's mark, not the browser's. */}
+                    {/* Computed here, so they take the interface language's decimal
+                        mark, not the browser's. */}
                     <Info size={12} className="text-primary-400" />≈{" "}
                     {formatQuantityLocale(String(totalGrams), 0)} g (
                     {formatQuantityLocale(String(totalKg), 2)} kg){" "}

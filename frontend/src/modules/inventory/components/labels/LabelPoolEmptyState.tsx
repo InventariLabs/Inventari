@@ -12,11 +12,8 @@ interface LabelPoolEmptyStateProps {
 }
 
 /**
- * What the label list shows when it has no rows.
- *
- * Two states in one place, because they lead opposite ways: an empty pool wants
- * codes generated, a filtered-out pool wants the filter cleared. Lives here
- * rather than inline so the page's own branching stays about the list.
+ * The label list with no rows: an empty pool wants codes generated, a filtered one the
+ * filter cleared.
  */
 export function LabelPoolEmptyState({
   filtered,
@@ -38,9 +35,7 @@ export function LabelPoolEmptyState({
       primaryAction={
         filtered ? (
           <EmptyStateAction
-            // Outline, not the filled default: the header's generate owns
-            // the view's primary slot, and a second filled button beside it
-            // read as two competing first moves.
+            // Outline: the header's generate already owns the primary slot.
             variant="outline"
             label={t("status.showAllLabels")}
             onClick={onShowAll}

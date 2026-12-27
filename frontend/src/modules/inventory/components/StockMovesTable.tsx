@@ -1,10 +1,7 @@
 /**
- * The movement ledger as a table — the desktop reading.
- *
- * A list of records is a `<table>` (UI_GUIDELINES §14.1): a grid of divs
- * gives a sighted reader columns and a screen reader nothing. The ledger is
- * always ordered by when the goods moved, so that column — and only that one
- * — carries `aria-sort`.
+ * The movement ledger as a table, for desktop: a list of records is a `<table>`
+ * (UI_GUIDELINES §14.1), since a grid of divs gives a screen reader nothing. Ordered by
+ * when the goods moved, so only that column carries `aria-sort`.
  */
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -90,10 +87,9 @@ export function StockMovesTable({
                     </td>
                   )}
                   <td className="px-4 py-2.5 text-right tabular-nums text-on whitespace-nowrap">
-                    {/* The column serialises at full scale ("3.000"), and the
-                      symbol on the row is the canonical one — printing either
-                      verbatim claims a precision nobody typed and a unit
-                      nobody translated. */}
+                    {/* The column serialises at full scale ("3.000") with the
+                        canonical symbol: printed verbatim it claims precision nobody
+                        typed and an untranslated unit. */}
                     {route.kind === "correction" && route.sign}
                     {moveQuantityText(t, move)}
                   </td>
@@ -140,10 +136,8 @@ export function StockMovesTable({
                   </td>
                   <td className="px-4 py-2.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {/* The kind of thing and the thing itself: the source is
-                        named by its number, when the register answered for
-                        the rows shown, and leads to its page where the app
-                        has one. */}
+                      {/* The source, named by its number when the register answered,
+                          linking to its page where the app has one. */}
                       {source ? (
                         <MoveSource {...source} />
                       ) : (

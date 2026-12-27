@@ -78,10 +78,8 @@ interface ItemDeleteResult {
 }
 
 /**
- * Deletes a whole selection one record at a time, as the endpoint takes one
- * id. Every refusal stays with its row, so the caller can name the rows that
- * did not go and keep only those in the selection. The caches refresh once
- * for the batch, not once per row.
+ * Deletes a selection one record at a time (the endpoint takes one id), keeping each
+ * refusal with its row; caches refresh once.
  */
 export function useDeleteItems() {
   return useAppMutation(
@@ -171,11 +169,8 @@ export function useMoveItem() {
       expiryDate?: string;
     }) => itemsApi.move(itemId, storageLocationId, undefined, expiryDate),
     (qc, _result, { itemId }) => {
-      // The item screen reads the detail query under the ["items"] root,
-      // not the lists —
-      // a move that only invalidated lists left a consumed-to-zero position
-      // reporting "Consumed (Virtual)" with the old instruction paragraph
-      // after a successful move, until a manual reload.
+      // Also the detail query: the item screen reads it, and invalidating only lists
+      // left a moved record showing its old place.
       qc.invalidateQueries({ queryKey: queryKeys.items.detail(itemId) });
       invalidation.items(qc);
       invalidation.storages(qc);
@@ -258,17 +253,16 @@ export function useImportItems() {
       ),
     (qc, result) => {
       invalidation.items(qc);
-      // A file that names categories the organization does not have founds
-      // them on the way; the response says whether this import did. New
-      // locations come with the products' own refresh.
+      // An import can create missing categories; new locations refresh with products.
       if (result.created_categories.length > 0) invalidation.categories(qc);
     },
   );
 }
 
-/** Moves a Grocy household in from its database file. The move founds
- *  locations, categories and suppliers as well as products, and refreshes
- *  each list it founded something in (locations come with the products). */
+/**
+ * Imports a Grocy database: founds locations, categories, suppliers and products, and
+ * refreshes each list it added to.
+ */
 export function useImportGrocy() {
   return useAppMutation(
     ({
@@ -288,8 +282,7 @@ export function useImportGrocy() {
   );
 }
 
-/** An internal code for the product form's barcode field; nothing to refresh,
- *  since nothing is saved until the form is. */
+/** An internal code for the barcode field; nothing is saved until the form is. */
 export function useGenerateProductCode() {
   return useAppMutation(
     () => productTemplatesApi.generateBarcode(),

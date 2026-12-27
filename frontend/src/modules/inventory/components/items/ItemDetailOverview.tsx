@@ -62,8 +62,7 @@ interface ItemDetailOverviewProps {
   categories: CategoryDTO[] | undefined;
 }
 
-/** The product's issue order, in words; a record without a product has no
- *  row. */
+/** The product's issue order in words; no row without a product. */
 function removalStrategyText(t: TranslateFn, item: Item): string | null {
   if (!item.template) return null;
   return removalStrategyLabel(t, item.template.removal_strategy);
@@ -83,9 +82,10 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** A field's answer as the reader reads it, or null when it holds none. A
- *  saved false is an answer — the form stores it only when someone unticks
- *  the box, and an import stores a "no" — so it reads as No, not as blank. */
+/**
+ * A field's answer as read, or null. A saved false is an answer (an unticked box or an
+ * imported "no") and reads as No.
+ */
 function answerText(
   field: FieldDefinition,
   value: unknown,
@@ -105,11 +105,9 @@ function answerText(
 }
 
 /**
- * The product fields the record's location and category ask for, with what
- * the record answered. A field set on a warehouse applies to every shelf
- * inside it, so the definitions are the form's own — computeFieldDefinitions
- * over the same location and category — and an answer typed into the form
- * reads back here under the label it was asked by.
+ * The fields the record's location and category ask for, with its answers. The form's
+ * own definitions (computeFieldDefinitions), so inherited warehouse fields and labels
+ * match.
  */
 function useFieldAnswers(
   item: Item,
@@ -144,9 +142,8 @@ function useFieldAnswers(
 }
 
 /**
- * The product's label code, with the way to take that label off again. A
- * label put on the wrong product is put right where it is seen: freeing it
- * leaves the product as it is.
+ * Label code with a way to free it: a wrong label is fixed where seen, leaving the
+ * product as is.
  */
 function LabelCode({ item, code }: { item: Item; code: string }) {
   const { t } = useTranslation(["items", "labels"]);
@@ -186,8 +183,8 @@ function RecordLocation({
 }) {
   const { t } = useTranslation(["items", "locations"]);
   const atPartner = useAtPartnerName();
-  // A record emptied by a disposal reads "Inventory loss", not "Consumed":
-  // the place's own role is the only witness of what emptied it.
+  // A virtual place's role says what emptied the record ("Inventory loss", not
+  // "Consumed").
   if (virtualUsage) {
     return (
       <span className="flex flex-col gap-0.5">
@@ -220,20 +217,13 @@ function RecordLocation({
 }
 
 /**
- * Where the product is, and how much of it there is in all.
- *
- * The shelves say where the product is, in every place that holds it and out
- * of which batch; that link is only offered where an organization keeps the
- * record at all (ADR-004). Only a product held in more than this record has
- * such an answer: a record that is the whole product names its one place in
- * the row below, and a total equal to its own quantity says nothing.
+ * The total across all places, linking to the shelves only where the organization keeps
+ * them (ADR-004). Null when this record is the whole product.
  */
 function useProductTotal(item: Item): { text: string; href?: string } | null {
   const { t } = useTranslation("items");
   const enabledModules = useEnabledModulesOptional();
   const { data: stock } = useProductTemplateStock(item.template_id);
-  // Said only when the product has more than this record: a search result
-  // reads "2 pcs. in 2 records", and the record it opens owes that total.
   if (!stock || Number(stock.total_quantity) === Number(item.quantity)) {
     return null;
   }
@@ -246,21 +236,16 @@ function useProductTotal(item: Item): { text: string; href?: string } | null {
   };
 }
 
-/**
- * The weight of a line counted in pieces; one counted in kg or l says it in
- * its quantity. A total in litres is a volume and is called one.
- */
+/** The weight of a line counted in pieces. A total in litres is called a volume. */
 function weightField(t: TranslateFn, item: Item): RecordField {
   const unit = item.weight_unit ?? "kg";
-  // A line counted in a weight or volume unit carries its weight in the
-  // quantity itself: a separate weight row would only repeat the quantity.
+  // A weight or volume unit already puts the weight in the quantity.
   const counted = !isContinuousUomCategory(item.uom?.category_name);
   return {
     key: "weight",
     label: unit === "l" ? t("items:itemVolume") : t("items:itemWeight"),
-    // The weight is converted, not stored, and arrives with the scale of
-    // the conversion — "1.600" for an item weighing 1.6 kg. The number of
-    // digits is not a claim about the scale it was weighed on.
+    // The weight is converted and carries the conversion's scale ("1.600"), which says
+    // nothing about the scale it was weighed on.
     value:
       item.weight != null && counted
         ? formatQuantityLocalized(t, item.weight, unit)
@@ -269,9 +254,8 @@ function weightField(t: TranslateFn, item: Item): RecordField {
 }
 
 /**
- * The record's cost, read per the unit people quote it in. A record a
- * production run made carries the run's cost, not a price anybody paid for
- * it, and the batch number only sets it apart from a received record.
+ * Price per the unit people quote. A production run's record carries the run's cost,
+ * not a price paid; its batch number sets it apart from a received one.
  */
 function priceField(
   t: TranslateFn,
@@ -303,9 +287,8 @@ function useVirtualPlace(
   storages: StorageLocationSummary[] | undefined,
 ) {
   const { t } = useTranslation(["items", "locations"]);
-  // The system moved the record here itself when the last unit left — this
-  // row is the only witness on the record's own screen, and the way back
-  // (Move to a shelf, then Add) has to be discoverable from it.
+  // The system moved the record here when the last unit left; this row is its only
+  // trace, so the way back (Move to a shelf, then Add) must be discoverable.
   const usage =
     storage && isVirtualUsage(storage.usage) ? (storage.usage ?? null) : null;
   const emptied = usage !== null && (toAmount(item.quantity) ?? 0) <= 0;
@@ -419,9 +402,8 @@ function useItemFields({
         <LabelCode item={item} code={item.label_code} />
       ),
     },
-    // The price of this one product, shown when it is set. The
-    // "Show inventory value" switch decides aggregated value — totals,
-    // valuation, stock-as-of — not this row.
+    // One product's price shows when set; the "Show inventory value" switch only
+    // governs aggregated value.
     priceField(t, item, orgCurrency),
     {
       key: "minQuantity",
@@ -467,8 +449,10 @@ function useItemFields({
   return { fields, total, hint: virtual.hint };
 }
 
-/** What stands in the record's first frame on a phone, in this order: where
- *  the goods are and what decides whether they can be used. */
+/**
+ * The phone's first frame, in this order: where the goods are and whether they are
+ * usable.
+ */
 const PHONE_FIRST = ["storage", "expiry", "useBy", "batch", "serial"];
 /** Said by the figures above the frames. */
 const PHONE_FIGURES = ["quantity", "total"];
@@ -480,7 +464,7 @@ function OverviewPhone(props: ItemDetailOverviewProps) {
   const quantity = of("quantity");
   const first = PHONE_FIRST.flatMap((key) => {
     const field = of(key);
-    // Goods nobody can find are the one gap to see to here.
+    // Goods nobody can find need seeing to here.
     return field ? [{ ...field, attention: key === "storage" }] : [];
   });
   const rest = fields.filter(
@@ -519,16 +503,9 @@ function OverviewPhone(props: ItemDetailOverviewProps) {
 }
 
 /**
- * Everything the record says about itself, in one place.
- *
- * The action sheet over the list answers "what can I do with this"; this
- * answers "what is this". The name is not repeated here, because the page
- * header already carries it, and the fields share one flowing two-column list
- * rather than two fixed cards: a record with four values would put three in
- * the left card and leave the right one holding a single row.
- *
- * A field the record does not carry is absent rather than empty: a column of
- * blank rows buries the handful that have values.
+ * What the record is (the action sheet says what can be done). No name (the header has
+ * it), one flowing two-column list so few values do not leave a card half empty, and
+ * absent rather than blank fields.
  */
 function OverviewWide(props: ItemDetailOverviewProps) {
   const { fields, hint } = useItemFields(props);

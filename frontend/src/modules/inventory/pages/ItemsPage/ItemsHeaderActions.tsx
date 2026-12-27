@@ -31,21 +31,13 @@ interface ItemsHeaderActionsProps {
 }
 
 /**
- * The list's own verbs, lifted out of the page.
+ * The list's verbs, kept out of `ItemsPage` for its complexity ceiling.
  *
- * Not for tidiness: `ItemsPage` sits against the complexity ceiling — the
- * query builder above it was moved out for the same reason — and asking who
- * is looking adds branches wherever the answer is used. Here they are next
- * to the buttons they decide about.
+ * Import and Add need `items:write`; Export only reads, so read-only accounts keep it.
  *
- * Import and Add change the catalogue and need `items:write`. Export reads
- * it, so a read-only account keeps it.
- *
- * On a phone the row is Add beside the menu. Categories is in that menu alone:
- * the module nav hides it on small screens (`showOnMobile: false`), and from
- * `md` up carries it itself. Selection mode is the phone's only door to the
- * bulk actions, and those all write, so it goes with Import when the account
- * may not.
+ * On a phone: Add beside the menu. Categories lives only in that menu (the module nav
+ * hides it below `md`, `showOnMobile: false`). Selection mode is the phone's only door
+ * to bulk actions, which all write, so it goes with Import.
  */
 export function ItemsHeaderActions(props: ItemsHeaderActionsProps) {
   return useMediaQuery(PHONE_QUERY) ? (
@@ -56,9 +48,8 @@ export function ItemsHeaderActions(props: ItemsHeaderActionsProps) {
 }
 
 /**
- * Below `md` the header keeps the create button; the rest is in the menu.
- * Categories has no other door on a phone (`showOnMobile: false`), and the
- * selection mode is the only one to the bulk actions, which all write.
+ * Below `md` the header keeps Add; the rest is in the menu, including the phone's only
+ * doors to Categories and selection mode.
  */
 function PhoneItemsActions({
   selectionMode,
@@ -199,8 +190,7 @@ function WideItemsActions({
           {t("common:actions.import")}
         </Button>
       )}
-      {/* A disabled button takes no pointer events, so the reason rides on
-          the wrapper. */}
+      {/* A disabled button takes no pointer events, so the reason is on the wrapper. */}
       {!refused && (
         <span title={hasRows ? undefined : disabledReason} className="flex">
           <Button
@@ -236,8 +226,7 @@ function WideItemsActions({
 
 const nothing = () => {};
 
-/** The list's buttons for a page that stands where the list does and offers
- *  none of them. */
+/** The list's button room on a page standing where the list does that offers none. */
 export function HeldItemsHeaderActions({ canWrite }: { canWrite: boolean }) {
   const canAddProduct = useCanAddProduct();
   return (

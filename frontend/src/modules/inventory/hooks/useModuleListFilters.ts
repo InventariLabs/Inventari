@@ -12,29 +12,20 @@ export interface ModuleListFilterChip {
 }
 
 /**
- * Filter chips that modules contribute to a Core list.
+ * Filter chips modules contribute to a Core list. Core cannot filter by a module's
+ * attribute, so each contributor answers with product template ids for Core's neutral
+ * `template_ids` filter, for the whole catalogue (the table is virtualised).
  *
- * Core cannot filter by a module's own attribute — "has a formula" is maker's
- * question — so each contributor answers it as a set of product template ids
- * and Core narrows to them through its neutral `template_ids` filter. The
- * table is virtualised, so the answer has to arrive for the whole catalogue
- * rather than row by row.
+ * `useQueries`, as the number of contributors changes with enabled modules.
  *
- * `useQueries` rather than a hook per contributor: enabling or disabling a
- * module changes how many there are, and a variable number of hook calls is
- * exactly what the rules of hooks forbid.
- *
- * Known ceiling: the ids travel in the query string, ~37 bytes each, against
- * nginx's default 8 KB request line — roughly 200 templates. Past that the
- * request fails visibly (414) rather than quietly returning the wrong rows;
- * a catalogue that large needs the filter to move to a POST search body.
+ * Ceiling: ids travel in the query string (~37 bytes each) against nginx's 8 KB request
+ * line, roughly 200 templates; past that it fails with 414, and the filter would need a
+ * POST body.
  */
 /**
- * The answers alone, one per contributor. `useQueries` shares a `combine`
- * result structurally, so this array keeps its identity until an answer
- * changes — and "still loading" (`undefined`) and "nothing matches" (`[]`)
- * are different answers, where a joined string had made them one.
- * Module-level, because a new function each render re-runs the combine.
+ * One answer per contributor. `combine` keeps the array's identity until an answer
+ * changes, and keeps "loading" (`undefined`) apart from "nothing matches" (`[]`).
+ * Module-level, or each render would re-run it.
  */
 function pickData(
   results: { data: string[] | undefined }[],
@@ -59,8 +50,7 @@ export function useModuleListFilters(
     queries: contributors.map((contributor) => ({
       queryKey: contributor.queryKey,
       queryFn: () => contributor.fetchTemplateIds(),
-      // Only fetch the ids a chip actually needs — an inactive chip costs
-      // nothing, and the label does not depend on them.
+      // Fetch only for active chips; the label does not depend on the ids.
       enabled: active.includes(contributor.key),
       staleTime: 60_000,
     })),
@@ -74,9 +64,8 @@ export function useModuleListFilters(
     onToggle: () => onToggle(contributor.key),
   }));
 
-  // Intersection: two active chips mean "both", not "either". `undefined`
-  // while a needed set is still loading, so the list is left alone rather
-  // than emptied — an id list of `[]` would match nothing.
+  // Active chips intersect. `undefined` while one loads, so the list is left alone;
+  // `[]` would match nothing.
   const templateIds = useMemo(() => {
     const loaded = contributors
       .map((contributor, index) =>

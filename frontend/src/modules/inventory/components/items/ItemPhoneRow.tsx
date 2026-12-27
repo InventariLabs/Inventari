@@ -42,11 +42,9 @@ interface ItemPhoneRowProps {
 }
 
 /**
- * One row of the product list on a phone: the name, where it is and which
- * batch, anything about it that asks for attention, then the quantity. A row
- * of a per-product list says how many packs it stands for and, under the
- * total, the nearest date. A tap opens the product's card, which has the
- * actions.
+ * One row of the product list on a phone: name, place and batch, anything needing
+ * attention, then quantity; a per-product row adds the pack count and, under the total,
+ * the nearest date. A tap opens the product's card, which has the actions.
  */
 export default memo(function ItemPhoneRow({
   item,
@@ -118,9 +116,8 @@ export default memo(function ItemPhoneRow({
 });
 
 /**
- * The date the row's first pack is judged by. Beside the place it takes a mark
- * only when it asks for something: the badge once it is past, the icon when it
- * is near.
+ * The date the row's first pack is judged by. Beside the place it is marked only when
+ * it asks for something: a badge once past, an icon when near.
  */
 function RowDate({
   item,
@@ -179,8 +176,8 @@ function QuietLines({
   const several = hasSeveralPacks(item);
   const partialOf = usePartialPackage();
   const partial = several ? null : partialOf(item);
-  // The quantity crosses the wire as a Decimal string; the comparison runs
-  // on the number it denotes (TECHNICAL_DECISIONS §18).
+  // The quantity is a Decimal string on the wire; compare the number
+  // (TECHNICAL_DECISIONS §18).
   const isLow =
     item.min_quantity != null &&
     (toAmount(rowAmount(item)) ?? 0) <= item.min_quantity;

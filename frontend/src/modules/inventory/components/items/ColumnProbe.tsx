@@ -9,11 +9,9 @@ interface ColumnProbeProps {
 }
 
 /**
- * Asks one module column whether the current page holds anything for it.
- *
- * It exists as a component rather than a call in the table because the answer
- * comes from a hook: a component per contributor keeps each module's hooks in
- * their own, stable order however the contributor list changes.
+ * Asks one module column whether the current page holds anything for it. A component,
+ * not a call in the table, since the answer comes from a hook: one per contributor
+ * keeps each module's hooks in a stable order.
  */
 export function ColumnProbe({
   columnKey,

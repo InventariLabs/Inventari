@@ -23,8 +23,8 @@ export function scannedBatchOf(
 }
 
 /**
- * A product read again by its label code, with what the scanned code said: the
- * second lookup asks for the product alone and answers no lot or date.
+ * A product read again by its label code, keeping what the scanned code said: the
+ * second lookup answers no lot or date.
  */
 export function withBatchOf(
   scanned: LabelScanView | null,
@@ -60,9 +60,9 @@ const LOT_FIELD: FieldDefinition = {
 };
 
 /**
- * The form's fields after a scan. A date the code states is shown whatever
- * the category or the location hides, because a hidden field is not saved;
- * the lot has a field only when the code has one.
+ * The form's fields after a scan: a date the code states is shown whatever the category
+ * or location hides (a hidden field is not saved); the lot has a field only when the
+ * code has one.
  */
 export function withBatchFields(
   definitions: FieldDefinition[],
@@ -92,8 +92,10 @@ export function isForTheForm(scan: LabelScanView): boolean {
 const isBlankLabel = (scan: LabelScanView) =>
   scan.message_key === "scan:result.labelReady";
 
-/** Whether the next scan is another pack of the product being typed. A blank
- * label says nothing about the product, so another one keeps what was typed. */
+/**
+ * Whether the next scan is another pack of the product being typed: a blank label says
+ * nothing about the product, so it keeps what was typed.
+ */
 export function continuesTheForm(
   open: LabelScanView | null,
   next: LabelScanView,

@@ -40,23 +40,22 @@ interface ItemMobileCardProps {
   canWrite?: boolean;
   isSelected: boolean;
   onToggleSelect: (id: string) => void;
-  /** List-driven selection mode: checkbox replaces the quantity badge, the
-      row tap toggles selection, swipes stand down. */
+  /**
+   * Selection mode: checkbox instead of quantity badge, a row tap selects, swipes off.
+   */
   selectionMode?: boolean;
-  /** Books the whole record as used up or thrown away, as answered on a left
-      swipe, once the Undo window closes. */
+  /**
+   * Books the whole record as used up or discarded, as chosen on a left swipe, after
+   * the Undo window.
+   */
   onSwipeExit?: SwipeExit;
   /** First row of the list: play the one-time swipe affordance. */
   swipeHint?: boolean;
 }
 
 /**
- * The codes a product is found by: barcode, SKU, serial number.
- *
- * Each is optional and most rows carry none, so they are three conditions
- * that say nothing about the rest of the card — which is exactly what a
- * separate component is for. The card is at the complexity ceiling and these
- * were three of its branches.
+ * Barcode, SKU and serial number, a separate component for the card's complexity
+ * budget.
  */
 function ItemIdentifiers({
   item,
@@ -92,9 +91,8 @@ function ItemIdentifiers({
 }
 
 /**
- * The quantity on the card's left: the product photo with the badge over it,
- * or the badge alone. A figure, not a control: the stock alert is set from the
- * product's card, under its own name.
+ * Photo with the quantity badge, or the badge alone. Not a control: the stock alert is
+ * set from the product card.
  */
 function QuantityBadge({
   item,
@@ -125,8 +123,7 @@ function QuantityBadge({
     // ui-patterns: allow control-height — the tile stands in the photo's place and holds two lines of text.
     <div className="h-11 min-w-11 shrink-0 flex flex-col items-center justify-center rounded-xl px-1 shadow-inner overflow-hidden bg-surface-raised text-on">
       <span
-        // Measured on what the badge shows, not on what the column stores:
-        // "1.000" is five characters and "1" is one.
+        // Sized by what the badge shows, not the stored "1.000".
         className={`font-medium leading-none mb-0.5 tabular-nums ${
           number.length > 3 ? "text-[10px]" : "text-sm"
         }`}
@@ -134,9 +131,8 @@ function QuantityBadge({
         {number}
       </span>
       <span className="text-[10px] font-medium tracking-tight leading-none max-w-full px-0.5">
-        {/* Same rule as the desktop row: the slot always says something.
-            A bare number reads as complete and lets the reader supply
-            "pcs" themselves. */}
+        {/* As on desktop, the unit slot is always filled, or a bare number reads as
+            pieces. */}
         {unit || "—"}
       </span>
     </div>
@@ -172,11 +168,8 @@ export default memo(function ItemMobileCard({
 }: ItemMobileCardProps) {
   const { t } = useTranslation(["items", "categories", "common"]);
   const getStorageName = useRecordPlaceName(storages);
-  // The card's swipe gestures write, and two different things stand them
-  // down: selection mode, where a drag must scroll, and an account that may
-  // not write at all. One name for both, because the swipes behave
-  // identically either way.
-  // A swipe books out one record, so a row of several packs takes none.
+  // Swipes write, so selection mode (drag must scroll) and no write access lock them;
+  // so does a row of several packs, as a swipe books out one record.
   const several = hasSeveralPacks(item);
   const amount = rowAmount(item);
   const swipe = useCardSwipe(item, {
@@ -201,9 +194,8 @@ export default memo(function ItemMobileCard({
   const isLow =
     hasThreshold && (toAmount(amount) ?? 0) <= (item.min_quantity ?? 0);
 
-  // A partly used package says what is left in the product's own weight or
-  // volume unit; the badge carries the remainder and the line below the
-  // name carries the full sentence.
+  // A partly used package: the badge shows the remainder in the product's weight or
+  // volume unit, the line under the name the full sentence.
   const partialOf = usePartialPackage();
   const partial = several ? null : partialOf(item);
   const badge = badgeQuantity(t, { ...item, quantity: amount }, partial);
@@ -223,7 +215,6 @@ export default memo(function ItemMobileCard({
     >
       {swipe.underlay}
 
-      {/* Main card */}
       <Card
         hoverable
         className={`relative p-3 flex items-center gap-3 transition-all ${
@@ -233,9 +224,8 @@ export default memo(function ItemMobileCard({
         }`}
         style={swipe.style}
       >
-        {/* Left column: the selection checkbox in selection mode, the
-            quantity badge otherwise — the control costs 0px at rest, which
-            matters on a 390px card. */}
+        {/* Checkbox only in selection mode, so it costs no width at rest on a 390px
+            card. */}
         {selectionMode ? (
           <div className="shrink-0 flex items-center justify-center w-11 aspect-square">
             <Checkbox
@@ -250,13 +240,11 @@ export default memo(function ItemMobileCard({
             />
           </div>
         ) : (
-          /* Product Image or Quantity */
           <QuantityBadge item={item} badge={badge} />
         )}
 
-        {/* The name is stretched over the card (§2.3a), so a press anywhere
-            on it opens the product's card. While selecting it labels the
-            checkbox instead: two interaction models never share a target. */}
+        {/* The name is stretched over the card (§2.3a); while selecting it labels
+            the checkbox, so the two interactions never share a target. */}
         <div className="flex-1 min-w-0">
           <h3 className="mb-1">
             {selectionMode ? (
@@ -330,9 +318,8 @@ export default memo(function ItemMobileCard({
 
             <ExpiryChip item={item} compact />
 
-            {/* Low stock speaks in a word, not in a 4px shade of amber
-. "Has a threshold but is fine" carries no signal at
-                all — that is a product setting, not list information. */}
+            {/* Low stock says so in a word, not an amber shade; a met threshold
+                shows nothing. */}
             {isLow && (
               <Badge variant="warning" className="gap-1 px-1.5 py-0">
                 <TrendingDown size={10} />

@@ -33,8 +33,8 @@ import {
 } from "@/utils/partialPackage";
 
 /**
- * Whether the remove dialog opens empty for this unit, so the button that opens
- * it names no amount. A scan answer carries the unit as its symbol.
+ * Whether the remove dialog opens empty for this unit, so its button names no amount. A
+ * scan answer carries the unit as a symbol.
  */
 const asksAmountIn = (unit: string) =>
   asksForRemoveAmount({ uom: { symbol: unit } });
@@ -89,11 +89,8 @@ interface Props {
   /** Open a package, or say how much of an open one is left. */
   onUsePartially?: (itemId: string, amount: LeftAmount) => Promise<void>;
   /**
-   * Whether to offer the actions that change stock.
-   *
-   * Defaults to true: the sheet is opened from a scanner, and every caller
-   * that can reach one has already asked. A caller that has not keeps the
-   * behaviour it had.
+   * Offer stock-changing actions. Defaults to true: the scanner's callers have already
+   * asked.
    */
   canWrite?: boolean;
   /** Whether to offer adding the product; the same as `canWrite` by default. */
@@ -145,13 +142,12 @@ function StockItemRow({
 }: StockItemRowProps) {
   const { t } = useTranslation(["labels", "common", "items"]);
   const [asking, setAsking] = useState(false);
-  // Every figure on the row names what it counts: with the unit only in the
-  // header, a bare "5" left the reader guessing whether the step takes a
+  // Every figure names its unit, or a bare "5" leaves open whether the step is a
   // kilogram or a piece.
   const amount = (value: number | string | null | undefined) =>
     formatQuantityLocalized(t, value, unit);
-  // Records of one product on one shelf differ by batch and expiry, so the
-  // buttons' names end with them after the location.
+  // Same-shelf records of a product differ by batch and expiry, so button names end
+  // with them after the location.
   const where = item.location_path || item.location;
   const apart = [
     item.lot && t("stockActions.lotLabel", { lot: item.lot }),
@@ -386,12 +382,13 @@ export default function StockActionSheet({
           submit: (amount: LeftAmount) => onUsePartially(itemId, amount),
         }
       : null;
-  // The scan carries the card's per-piece weight or volume, so a partly used
-  // package can say what is left in kilograms instead of as 0.75 pcs.
+  // The card's per-piece weight or volume lets a partly used package read in kilograms,
+  // not
+  // 0.75 pcs.
   const partialFor = (quantity: number) =>
     partialOf({ quantity, uomId: template?.uom_id, template });
 
-  // Filter out virtual/consumed locations — only show real stock
+  // Real stock only, not virtual or consumed.
   const realItems = (items ?? []).filter(
     (it) => !it.location.toLowerCase().includes("virtual") && it.quantity > 0,
   );
@@ -399,7 +396,6 @@ export default function StockActionSheet({
   const isEmpty = realTotal === 0;
   const totalPartial = partialFor(realTotal);
 
-  // Earliest expiry among real items
   const nextExpiringItem = [...realItems].sort((a, b) => {
     if (!a.expiry_date) return 1;
     if (!b.expiry_date) return -1;
@@ -413,9 +409,8 @@ export default function StockActionSheet({
     onClose();
   };
 
-  // The sheet's name in one place: the template's own name when the scan
-  // matched a product, otherwise the value the server sent with its key (the
-  // line under the scan's status is a catalogue key now, not a sentence).
+  // The template's name when the scan matched a product, else the server's message
+  // param.
   const heading =
     data.stock_summary.template?.name ?? data.message_params?.product ?? "";
 
@@ -424,7 +419,6 @@ export default function StockActionSheet({
       <div className="w-12 h-1.5 bg-surface-inset rounded-full mx-auto mt-3 mb-1 sm:hidden" />
 
       <div className="p-6 flex-1 overflow-y-auto">
-        {/* Header */}
         <div className="flex justify-between items-start mb-3.5 md:mb-5">
           <div className="flex items-start gap-3 flex-1 min-w-0 pr-3">
             {data.stock_summary.template?.image_url && (
@@ -464,7 +458,6 @@ export default function StockActionSheet({
         </div>
 
         {isEmpty ? (
-          /* ── EMPTY STATE ── */
           <div className="flex flex-col items-center text-center py-4 mb-3.5 md:mb-5">
             <div className="w-16 h-16 bg-surface-raised rounded-2xl flex items-center justify-center mb-3">
               <PackageX size={28} className="text-on-muted" />
@@ -475,7 +468,6 @@ export default function StockActionSheet({
             <p className="text-sm text-on-muted">{t("stockActions.allUsed")}</p>
           </div>
         ) : (
-          /* ── STOCK SUMMARY ── */
           <div className="bg-surface rounded-2xl p-4 mb-3.5 md:mb-5 border border-border">
             <div className="flex justify-between items-center mb-3">
               <span className="text-xs font-medium text-on-muted uppercase tracking-widest">
@@ -519,7 +511,6 @@ export default function StockActionSheet({
           </div>
         )}
 
-        {/* Modular Slot */}
         <Slot
           name="stock_action_extra"
           data={{
@@ -529,7 +520,6 @@ export default function StockActionSheet({
           className="mb-4"
         />
 
-        {/* ── ACTION BUTTONS ── */}
         <div className="space-y-2.5">
           <StockButtons
             unit={unit}

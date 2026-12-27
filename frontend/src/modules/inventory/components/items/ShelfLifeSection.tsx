@@ -18,9 +18,9 @@ export type StoredShelfLife = Partial<
 > | null;
 
 /**
- * Whether a product is asked how long it keeps. The question goes with the
- * expiry date, stays for one filed under no category, and a number the product
- * keeps or is being given is never hidden from the person who could correct it.
+ * Whether a product is asked how long it keeps: with the expiry date, also when it has
+ * no category, and always when it keeps or is being given a number, so it can be
+ * corrected.
  */
 export function asksShelfLife(
   formData: Partial<
@@ -39,8 +39,7 @@ export function asksShelfLife(
 interface ShelfLifeSectionProps {
   formData: ItemFormData;
   onInputChange: (name: string, value: unknown) => void;
-  /** The product is the shared catalogue's: how long it keeps is not this
-   *  organization's to change, so the numbers are shown, not offered. */
+  /** A shared catalogue product: its shelf life is shown, not offered for change. */
   sharedProduct?: boolean;
   /** Whether the form offers the product an expiry date. */
   expiryOffered: boolean;
@@ -48,11 +47,9 @@ interface ShelfLifeSectionProps {
 }
 
 /**
- * How long the product keeps: sealed, once opened and frozen, in days.
- *
- * The numbers are the product's, saved with the card's other fields. Each
- * one proposes a date where a record of the product is added or received,
- * opened, or put in a freezer; an empty one proposes nothing.
+ * How long the product keeps, in days: sealed, opened and frozen. Saved with the card,
+ * each proposes a date when a record is added or received, opened or frozen; an empty
+ * one proposes nothing.
  */
 export function ShelfLifeSection({
   formData,

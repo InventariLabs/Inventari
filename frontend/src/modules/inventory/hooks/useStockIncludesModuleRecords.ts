@@ -7,16 +7,10 @@ import { useItems } from "./useItems";
 const PLACES_PROBED = 100;
 
 /**
- * Whether the organization keeps stock that the product and location lists
- * leave out: a record that belongs to a module, or any record standing in a
- * module's own place.
- *
- * A place alone proves nothing: a module may bring one with it when it is
- * switched on, and until something stands there no stock row names it.
- *
- * The answer is about the organization, not about the rows on screen, so it
- * holds while the reader narrows them. A probe that failed, or product counts
- * that both stopped at the server's cap, tell no difference and count as none.
+ * Whether the organization keeps stock the product and location lists leave out: a
+ * module's record, or any record in a module's place (an empty one alone proves
+ * nothing). It is about the organization, not the rows on screen. A failed probe, or
+ * counts both at the server's cap, count as none.
  */
 export function useStockIncludesModuleRecords(enabled: boolean): boolean {
   const everything = useItems({ limit: 1 }, false, { enabled });

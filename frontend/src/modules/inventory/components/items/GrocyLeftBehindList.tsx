@@ -32,10 +32,11 @@ interface Props {
   entries: LeftBehind[];
 }
 
-/** What a Grocy file holds that the move does not bring, kind by kind with
- *  its count — said before the move and again in its summary, never dropped
- *  in silence. A unit nothing here matched is named, since its stock comes
- *  across counted in pieces. */
+/**
+ * What a Grocy file holds that the move leaves behind, with counts, said before the
+ * move and again in its summary. An unmatched unit is named, since its stock comes
+ * across counted in pieces.
+ */
 export function GrocyLeftBehindList({ entries }: Props) {
   const { t } = useTranslation(["items"]);
   if (entries.length === 0) return null;

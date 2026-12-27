@@ -13,25 +13,20 @@ import { useArchivedItem, useItem } from "@/modules/inventory/hooks/useItems";
 import ItemDetailContent from "@/modules/inventory/components/items/ItemDetailContent";
 
 /**
- * One product, at an address of its own.
+ * One product at its own address, `/inventory/items/:id`, the same page whether
+ * Equipment or Inventory looks at it.
  *
- * `/inventory/items/:id` opens the product's own page, which can be linked to,
- * opened in a second tab, and read field by field. The same physical rack has
- * that page whether the Equipment module or Inventory looks at it.
- *
- * Overview and History for everyone, and a Movements tab where a module
- * reads the stock ledger: the history lists what happened to the record
- * itself, the ledger lists the stock moves of its product, so the third tab
- * is not the history under a second name and an organization without a
- * module that reads the ledger is not offered it.
+ * Overview and History for everyone, plus a Movements tab only where a module reads the
+ * stock ledger: history lists what happened to the record, the ledger the stock moves
+ * of its product.
  */
 export default function ItemDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation(["items", "common"]);
 
   const { data: item, isLoading, isError, error, refetch } = useItem(id ?? "");
-  // Two records of one product share a name: where each stands and its date
-  // or serial number are what tell them apart in "Recently visited".
+  // Two records of a product share a name: place and date or serial tell them apart in
+  // "Recently visited".
   const { byId: places } = useLocationsById([item?.location_id]);
   useRecordVisit(
     "inventory",
@@ -52,8 +47,7 @@ export default function ItemDetailPage() {
   const isArchived = isError && extractApiErrorCode(error) === "ITEM_ARCHIVED";
   const { data: archived } = useArchivedItem(id ?? "", isArchived);
 
-  // A failed request keeps the page's frame — its name and the way back —
-  // so the reader is not left on a bare error with nowhere to go.
+  // A failed request keeps the page's frame (name and way back).
   useEffect(() => {
     if (!requestFailed) return;
     setHeader({
@@ -65,17 +59,14 @@ export default function ItemDetailPage() {
 
   if (isLoading) return <LoadingSpinner />;
 
-  // A product that was deleted and a request that failed are two different
-  // answers, and only the second one is worth repeating.
+  // A deleted product and a failed request differ; only the second is worth retrying.
   if (requestFailed) {
     return <QueryError error={error} onRetry={() => void refetch()} />;
   }
 
   if (!item) {
-    // "No longer exists" was the answer this screen gave about a record
-    // sitting in the archive one click away, Restore under it.
-    // The archive-404 carries its own code; the real absence keeps the old
-    // sentence.
+    // An archived record answers 404 with its own code: say it is in the archive, with
+    // Restore, not that it no longer exists.
     if (isArchived) {
       return (
         <RecordNotFound

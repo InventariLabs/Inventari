@@ -59,12 +59,9 @@ import { CategoryGroupSheet } from "@/modules/inventory/components/CategoryGroup
 import { HiddenRecordsNotice } from "@/modules/shared/components/HiddenRecordsNotice";
 
 /**
- * The three empties of a filtered list, told apart: a filter that
- * found nothing offers the way back, an organisation without categories yet
- * is offered its first one, and a list the module-data policy narrowed to
- * zero says how many it keeps out — naming the switch, not claiming "none".
- * Asking to create a duplicate of something the filter is hiding was the old
- * single answer to all three.
+ * Three empties told apart: a filter finding nothing offers a way back, no categories
+ * yet offers the first one, and a list narrowed by the module-data policy says how many
+ * it hides, so nobody creates a duplicate.
  */
 function EmptyCategories({
   filtersActive,
@@ -108,7 +105,7 @@ function EmptyCategories({
         primaryAction={
           <EmptyStateAction
             label={t("hidden.openSettings")}
-            // The anchor lands on the module-data switch, not the page top.
+            // The anchor lands on the module-data switch.
             onClick={() => navigate("/settings#module-data")}
             leftIcon={Settings}
           />
@@ -227,8 +224,8 @@ export default function CategoriesPage() {
   const { t } = useTranslation(["categories", "common"]);
   const { setHeader } = useModulePageHeader();
   const isPhone = useMediaQuery(PHONE_QUERY);
-  // Categories are a Core register, so the key the API checks is the
-  // register's own — not the module the reader happens to have arrived from.
+  // Categories are a Core register: the permission is `categories`, whichever module
+  // the reader came from.
   const canWrite = useCanWrite("categories");
   const [search, setSearch] = useState("");
   const { confirm, confirmDialogProps } = useConfirm();
@@ -237,15 +234,13 @@ export default function CategoriesPage() {
   const [editingCategory, setEditingCategory] = useState<CategoryDTO | null>(
     null,
   );
-  // The group the reader is looking at, opened for renaming. A group is a
-  // label repeated on its categories, so this is the one place it can be
-  // changed without opening every category that carries it.
+  // The group opened for renaming; a group is a label repeated on its categories, so
+  // this is the one place to change it at once.
   const [managingGroup, setManagingGroup] = useState<string | null>(null);
 
   useEffect(() => {
     setHeader({
-      // The categories register has no navigation entry of its own, so the
-      // shell cannot fall back to a nav item's title — the page names itself.
+      // No nav entry of its own, so the shell has no title to fall back on.
       title: t("title"),
       actions: canWrite ? (
         <PageActions
@@ -279,11 +274,9 @@ export default function CategoriesPage() {
     });
   }, [t, setHeader, canWrite, groupFilter]);
 
-  // Counts come from the list endpoint: a card that cannot say how much the
-  // category holds is a coloured label and nothing more.
-  //
-  // The module filter follows the organization policy ("Module data in general
-  // lists"), so the module's categories are reachable at every setting.
+  // Counts come from the list endpoint. The module filter follows the organization's
+  // "module data in general lists" policy, so module categories are reachable either
+  // way.
   const excludeModuleContexts = !useShowModuleData();
   const {
     data: categories,
@@ -293,9 +286,7 @@ export default function CategoriesPage() {
     refetch,
   } = useCategories(true, excludeModuleContexts, true);
 
-  // The probe the products list runs: a policy-narrowed zero must not read
-  // as "no categories" — the reader who believed it met the existing one as
-  // a duplicate-name refusal at save time.
+  // As on the products list: a policy-narrowed zero must not read as "no categories".
   const filtersActive = search.trim() !== "" || groupFilter !== "ALL";
   const hidden = useHiddenCategoryCount(
     excludeModuleContexts,
@@ -307,8 +298,8 @@ export default function CategoriesPage() {
   const { deleteMutation, restoreMutation } = useCategoryCardMutations();
 
   const filteredCategories = categories?.filter((cat) => {
-    // The reader searches for what the card shows — the translated name —
-    // and the record's own name still matches for a code-less category.
+    // Match the translated name on screen, and the record's own name for a code-less
+    // category.
     const query = search.toLowerCase();
     const matchesSearch =
       cat.name.toLowerCase().includes(query) ||
@@ -318,9 +309,7 @@ export default function CategoriesPage() {
     return matchesSearch && matchesGroup;
   });
 
-  // 76 categories in one uninterrupted grid is a scroll with no landmarks.
-  // The page size is the reader's to choose, on the same terms the products
-  // list offers — one module, one contract about how its lists move.
+  // Paged like the products list; a long grid has no landmarks.
   const [pageSize, setPageSize] = useState(24);
   const { skip, limit, onPrev, onNext, setPage } = usePagination(
     filteredCategories?.length ?? 0,
@@ -346,14 +335,11 @@ export default function CategoriesPage() {
     setEditingCategory(null);
   };
 
-  // The number stands beside the category, so the confirmation is the place to
-  // say what it means: a used category cannot be deleted at all (the backend
-  // refuses while any product points here), an empty one goes away for good.
+  // A used category cannot be deleted (the backend refuses while a product points
+  // here); an empty one is gone for good.
   const handleDelete = async (category: CategoryDTO) => {
     const count = category.items_count;
-    // A non-zero count is the refusal already known: the message names the
-    // repair, and an active red button that could only answer 400 is not
-    // offered.
+    // With a non-zero count the delete could only answer 400, so it is not offered.
     const blocked = count != null && count > 0;
     const message =
       count == null
@@ -382,8 +368,8 @@ export default function CategoriesPage() {
   });
 
   if (isLoading) return <LoadingSpinner />;
-  // Without this the failed request rendered "add your first category" over a
-  // dictionary of thirty-eight, and the reader obliged with a duplicate.
+  // A failed request must not read as "add your first category", which invites
+  // duplicates.
   if (isError) return <QueryError error={error} onRetry={refetch} />;
 
   return (
@@ -406,17 +392,13 @@ export default function CategoriesPage() {
             onChange: setSearch,
             placeholder: t("searchPlaceholder"),
           }}
-          // A Select, not a tab row: tabs read well at three values and fall
-          // apart at ten, and groups are meant to be as many as the
-          // organisation needs. Same layout as the location filter on the
-          // reorder rules page — full-width search, filter at its end.
+          // A Select, not tabs: the organization may have many groups.
           primaryAction={
             <>
               <RowLabel>{t("filterGroupLabel")}</RowLabel>
               <div className="w-52">
                 <Select
-                  // The RowLabel beside the trigger belongs to the row, not to
-                  // this control — the trigger names itself.
+                  // The RowLabel does not name the control; the trigger names itself.
                   aria-label={t("filterGroupLabel")}
                   value={groupFilter}
                   onChange={setGroupFilter}
@@ -430,9 +412,8 @@ export default function CategoriesPage() {
                   ]}
                 />
               </div>
-              {/* The group being looked at is the group that can be changed.
-                Without this, renaming one meant opening each of its
-                categories in turn — a dozen or more for a seeded group. */}
+              {/* The filtered group can be renamed at once rather than category by
+                  category. */}
               {groupFilter !== "ALL" && canWrite && (
                 <ManageGroupButton
                   onClick={() => setManagingGroup(groupFilter)}
@@ -448,9 +429,8 @@ export default function CategoriesPage() {
       )}
       {visibleCategories && visibleCategories.length > 0 ? (
         <>
-          {/* The hidden counter belongs to the list, not to its empty state
-              (same finding as the products list): rows in view must not
-              silence it. Same shared notice, this list's own wording. */}
+          {/* The hidden counter belongs to the list, so rows in view do not silence
+              it. */}
           {hidden.count > 0 && !isPhone && (
             <HiddenRecordsNotice
               message={t("hidden.inlineCount", { count: hidden.count })}
@@ -477,8 +457,8 @@ export default function CategoriesPage() {
                       category.is_active === false
                         ? "bg-surface-raised opacity-60 grayscale"
                         : "bg-surface-card",
-                      // Below lg the two buttons stand at rest, 44px tall, over
-                      // the top of the card: the icon starts under them.
+                      // Below lg the two 44px buttons stand over the card's top, so the
+                      // icon starts under them.
                       canWrite && "pt-12 lg:pt-4",
                     )}
                   >
@@ -497,8 +477,6 @@ export default function CategoriesPage() {
                         {categoryLabel(t, category.code, category.name)}
                       </h3>
                       {category.items_count != null && (
-                        // The count was the only thing on the card that knew where
-                        // its products are, and it was not a way to get to them.
                         <Link
                           to={`/inventory/items?category_id=${category.id}`}
                           className="mt-0.5 inline-flex min-h-touch items-center text-xs text-on-secondary hover:underline md:min-h-0"
@@ -506,10 +484,9 @@ export default function CategoriesPage() {
                             count: category.items_count,
                           })}
                         >
-                          {/* The link is a flex box for the phone's tap
-                            target, and flex drops whitespace-only text
-                            nodes: one inline box keeps the space between
-                            the number and its noun. */}
+                          {/* The link is flex for the tap target, and flex drops
+                              whitespace-only text nodes: one inline span keeps the
+                              space after the number. */}
                           <span>
                             <span className="font-semibold tabular-nums text-on">
                               {category.items_count}
@@ -519,9 +496,8 @@ export default function CategoriesPage() {
                         </Link>
                       )}
                     </div>
-                    {/* Always reachable: hover is not a thing on a phone, and a
-                  keyboard user needs the buttons the moment they are tabbed
-                  to. On a pointer device they still fade in on hover. */}
+                    {/* Always reachable: phones have no hover and keyboard users tab
+                        to them. Fade in on hover with a pointer. */}
                     {canWrite && (
                       <div className="absolute right-1 top-1 flex gap-0.5 transition-opacity focus-within:opacity-100 group-hover:opacity-100 lg:right-2 lg:top-2 hoverable:lg:opacity-0">
                         <Button
@@ -596,7 +572,6 @@ export default function CategoriesPage() {
         />
       )}
 
-      {/* Add/Edit Modal */}
       <CategoryFormModal
         isOpen={isModalOpen}
         editingCategory={editingCategory}

@@ -1,15 +1,7 @@
 /**
- * StockMovesPage — /inventory/moves
- *
- * The organization's movement ledger: what came in, what left, what moved
- * between its own places, and who recorded it. Every path that changes
- * physical stock writes one of these rows, and every one of them is shown here.
- *
- * Nobody comes to a ledger asking for everything, so the controls are the
- * questions a warehouse actually asks: which direction, which place (and
- * everything below it), and which stretch of days. The rest of the filters
- * the endpoint takes are reached from the screens that own their subject —
- * a product's history, a batch's path, a document's effect.
+ * /inventory/moves: the organization's movement ledger; every change of physical stock
+ * writes a row. Its controls are direction, place (with everything below) and dates;
+ * other filters are reached from the screens that own them.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { pageTotal } from "@/modules/inventory/utils/pageTotal";
@@ -69,10 +61,8 @@ export interface MoveFilterNames {
 }
 
 /**
- * The filters the reader actually set, named the way the controls name
- * them. The empty state advises widening "the dates" or clearing "the storage"
- * only for the filters that are on: a reader whose only narrowing is a
- * direction tab is not sent looking for controls that are not even open.
+ * The set filters, named as their controls are, so the empty state only advises
+ * loosening those that are on.
  */
 export function describeMoveFilters(
   t: TFunction,
@@ -101,9 +91,7 @@ export function describeMoveFilters(
       }),
     );
   } else if (filters.since) {
-    // One end only: "from 08/01/2026", never "08/01/2026 – —". The dash
-    // with nothing behind it reads as a rendering fault, and it is the
-    // shape the reader reaches most often.
+    // One end only reads "from X", never "X – —".
     names.push(
       t("inventory:moves.empty.filterNames.datesFrom", {
         date: formatDate(filters.since),
@@ -126,12 +114,11 @@ export function describeMoveFilters(
   return names;
 }
 
-/** The name of the location filter, or the fallback the hint prints. A
- *  location the picker cannot resolve must still be named: the ledger is
- *  narrowed either way, and "filters you set ()" tells the reader nothing.
- *  The fallback covers what even the archived-inclusive read cannot name —
- *  a deleted row, a failed request — the way a product filter falls back
- *  to "one product". */
+/**
+ * The location filter's name. A location the archived-inclusive read cannot name
+ * (deleted, failed request) still gets a fallback, as the ledger is narrowed either
+ * way.
+ */
 function locationFilterName(
   t: TFunction,
   locations: LocationPathNode[],
@@ -161,7 +148,7 @@ function MoveFilterFields({ filters }: { filters: MoveFilters }) {
         title={t("inventory:moves.filters.location")}
         creatable={false}
         wrapperClassName="w-full sm:w-64"
-        // Archived places too: a card links here with its own place.
+        // Archived places too: a card links here with its own.
         scope={{ includeArchived: true }}
         value={String(filters.values.location)}
         onChange={(value) => filters.setFilter("location", value)}
@@ -220,12 +207,7 @@ function MovesPhoneTop({
   );
 }
 
-/**
- * Two different emptinesses. "Nothing has moved yet" is false the moment a
- * filter is on: something moved, just not this. Saying it anyway sends the
- * reader looking for a fault in the warehouse instead of in the question they
- * asked.
- */
+/** With filters on, "nothing has moved yet" would be false, so say what is filtered. */
 function NoMoves({
   filters,
   narrowed,
@@ -270,11 +252,8 @@ export default function StockMovesPage() {
   const { t } = useTranslation(["inventory", "common"]);
   const { setHeader } = useModulePageHeader();
 
-  // The subject screens link here to widen their own question — a product's
-  // tab asks for that product everywhere, a location's section for that
-  // location on its own page. Every filter the reader sets is written back
-  // to the address, so a refresh keeps the question and a copied link shows
-  // a colleague the same list rather than a wider one.
+  // Product and location screens link here to widen their view. Every filter is written
+  // to the address, so refresh and copied links keep it.
   const list = useFilteredList(
     {
       template: { default: "", urlKey: "template" },
@@ -286,8 +265,7 @@ export default function StockMovesPage() {
     { limit: PAGE_SIZE },
   );
   const templateId = String(list.values.template);
-  // An address is typed by hand too: a direction the ledger does not know
-  // reads as all of them rather than as a refused request.
+  // A hand-typed unknown direction reads as all.
   const direction =
     DIRECTIONS.find((value) => value === list.values.direction) ?? "all";
   const locationId = String(list.values.location);
@@ -295,15 +273,12 @@ export default function StockMovesPage() {
   const until = String(list.values.until);
   const [showFilters, setShowFilters] = useState(false);
 
-  // The place the filter names, read by id. Archived storages come along:
-  // the link that narrows this ledger is written on a storage's own card, and
-  // archiving the storage afterwards must not turn its name into an empty
-  // parenthesis.
+  // The filtered place read by id, archived included: a storage's card links here and
+  // it may be archived later.
   const { byId: namedPlaces } = useLocationsById([locationId]);
   const locations = useMemo(() => [...namedPlaces.values()], [namedPlaces]);
 
-  // The journal the overview links to follows the overview's rule, so "view
-  // all" never opens more than the card was a sample of.
+  // The overview's rule, so its "view all" never opens more than it sampled.
   const excludeModuleContexts = !useShowModuleData();
   const question = useMemo(
     () => ({
@@ -328,8 +303,7 @@ export default function StockMovesPage() {
   // A large organization's list stops counting at `total` and says so.
   const { total, totalCapped } = pageTotal(data);
 
-  // The file answers the question on screen, so it takes the filters and
-  // leaves the paging behind.
+  // The export takes the filters, not the paging.
   const handleExport = useCallback(async () => {
     try {
       toast.loading(t("common:actions.exporting"), { id: "moves-export" });
@@ -337,17 +311,15 @@ export default function StockMovesPage() {
       downloadBlob(blob, `stock_moves_${getTodayFilename()}.xlsx`);
       toast.success(t("common:actions.exportSuccess"), { id: "moves-export" });
     } catch (error) {
-      // The refusal carries the reason -- how many rows matched, and that
-      // the range needs narrowing. Swallowing it for a generic "export
-      // failed" leaves the reader with no way to succeed.
+      // Show the server's reason (how many rows matched, narrow the range), or the
+      // reader cannot succeed.
       toast.error(extractApiError(error, t("common:actions.exportError")), {
         id: "moves-export",
       });
     }
   }, [question, t]);
 
-  // A phone has the export behind the header's three dots, not on a row of
-  // its own under the filters.
+  // On a phone the export is behind the header's menu.
   const isPhone = useMediaQuery(PHONE_QUERY);
   useEffect(() => {
     setHeader({
@@ -375,8 +347,6 @@ export default function StockMovesPage() {
   const narrowed =
     activeFilterCount > 0 || direction !== "all" || Boolean(templateId);
 
-  // A location the picker cannot name still has to be named: the ledger is
-  // narrowed either way, and "filters you set ()" tells the reader nothing.
   const locationName = locationFilterName(t, locations, locationId);
 
   const activeFilters = describeMoveFilters(t, {
@@ -444,10 +414,8 @@ export default function StockMovesPage() {
         </Card>
       )}
 
-      {/* The product filter has no control of its own -- it arrives from a
-          product's own card -- so it has to be visible and removable, or the
-          reader is looking at a narrowed ledger with nothing saying so. The
-          name comes off the rows rather than a second request. */}
+      {/* The product filter has no control (it arrives from a product card), so show
+          it, removable; its name comes off the rows. */}
       {templateId && (
         <div className="flex items-center gap-2">
           <span className="text-sm text-on-secondary">
@@ -488,9 +456,8 @@ export default function StockMovesPage() {
             totalCapped={totalCapped}
             keyset={{ rows: moves.length, hasNext: Boolean(data?.next_cursor) }}
             onPrev={list.goPrev}
-            // The cursor on screen belongs to the page it came with; while the
-            // next page loads the old rows are still shown, and their cursor
-            // must not be taken for the new page's.
+            // While the next page loads, the old rows' cursor must not be taken for the
+            // new page's.
             onNext={() => !isPlaceholderData && list.goNext(data?.next_cursor)}
           />
         </>

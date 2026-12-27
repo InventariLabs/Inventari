@@ -29,9 +29,7 @@ export interface PackValues {
   price: number | null;
 }
 
-/**
- * The three fields of a pack, for adding one and for putting one right.
- */
+/** The three fields of a pack, for adding one and correcting one. */
 export function PackDialog({
   title,
   submitLabel,
@@ -74,7 +72,7 @@ export function PackDialog({
   const [price, setPrice] = useState(
     initial.price === null ? "" : String(initial.price),
   );
-  // The sheet's own focus trap has run by now, having put the focus on Close.
+  // The sheet's own focus trap has run by now, having put focus on Close.
   const amountRow = useRef<HTMLDivElement>(null);
   const dateRow = useRef<HTMLDivElement>(null);
   const [startsOnDate] = useState(startOnDate);

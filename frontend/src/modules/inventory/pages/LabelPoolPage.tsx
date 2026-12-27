@@ -50,7 +50,7 @@ import {
 
 const PAGE_SIZE = 50;
 
-/** One page of the unassigned labels, narrowed to a status when one is chosen. */
+/** One page of unassigned labels, narrowed by a chosen status. */
 function usePoolLabels(filterStatus: string, offset: number) {
   return useLabels(false, undefined, {
     status: filterStatus === "ALL" ? undefined : filterStatus,
@@ -77,9 +77,8 @@ const downloadFailure = (error: unknown, fallback: string, t: TFunction) =>
 export default function LabelPoolPage() {
   const { t } = useTranslation(["labels", "common"]);
   const { setHeader } = useModulePageHeader();
-  // The printing module has no endpoints of its own — the pool lives in the
-  // Core labels API, which asks for `items:write` on every mutating route.
-  // Exporting a sheet is a GET there and stays open to a reader.
+  // Printing has no endpoints: the pool is in the Core labels API, which needs
+  // `items:write` to mutate; sheet export is a GET open to readers.
   const canWrite = useCanWrite("items");
   const { dialogState, showConfirm, closeDialog } = useConfirmDialog();
   const statusTabs = useLabelStatusTabs();
@@ -93,16 +92,14 @@ export default function LabelPoolPage() {
     rememberLabelSize,
   } = useSettingsStore();
 
-  // The rows, not only their ids: an assigned label is one Delete Selected
-  // must leave out, and its code is what the confirmation names.
+  // Rows, not only ids: Delete Selected must skip assigned labels and name their codes.
   const [selectedById, setSelectedById] = useState<Map<string, LabelPool>>(
     () => new Map(),
   );
   const selectedIds = useMemo(() => [...selectedById.keys()], [selectedById]);
   const [previewIds, setPreviewIds] = useState<string[]>([]);
-  // The pool opens on everything it holds. Opening on FREE meant a page full
-  // of printed labels reported "No labels found" — an answer about the filter,
-  // read as an answer about the account.
+  // Open on everything: opening on FREE read "No labels found" over a pool of printed
+  // ones.
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
   const [offset, setOffset] = useState(0);
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
@@ -205,9 +202,7 @@ export default function LabelPoolPage() {
       };
     });
     if (!showGenForm) {
-      // Closing the form drops the whole batch — count, description, purpose
-      // and prefix — so the next batch starts from the installation defaults
-      // rather than silently inheriting the cancelled one's values.
+      // Closing drops the whole batch, so the next starts from installation defaults.
       setGenData((prev) => ({
         ...prev,
         count: 1,
@@ -231,21 +226,18 @@ export default function LabelPoolPage() {
     filterStatus,
     offset,
   );
-  // useMemo is REQUIRED: ``data?.items ?? []`` creates a new array reference
-  // on every render while data is undefined, which would re-fire the
-  // ``useEffect([selectedIds, labels])`` below in an infinite render loop.
+  // Memo required: a new `[]` each render while loading would loop the effect on
+  // [selectedIds, labels] below.
   const labels = useMemo(() => data?.items ?? [], [data?.items]);
   const total = data?.total ?? 0;
 
-  // A page of freshly generated labels has neither descriptions nor items:
-  // rather than a column of dashes, drop the column.
+  // Drop the description column when no row has one (e.g. fresh labels).
   const showDescription = labels.some(
     (l) => Boolean(l.description) || Boolean(l.assigned_item_name),
   );
 
-  // The row as it stands now decides what Delete Selected does with a label,
-  // so one freed after the tick is deletable. A selection from a page the
-  // table does not hold falls back to the copy stored with its id.
+  // The current row decides what Delete Selected does, so a label freed after ticking
+  // is deletable; rows off this page fall back to their stored copy.
   const selectedLabels = useMemo(
     () =>
       selectedIds.flatMap((id) => {
@@ -270,8 +262,8 @@ export default function LabelPoolPage() {
     });
   }, []);
 
-  // `LabelPageSelectAll` speaks in ids; the page keeps the row behind each
-  // one so a selection made on another page still knows whether it is free.
+  // `LabelPageSelectAll` speaks ids; keep each row so a selection from another page
+  // still knows whether it is free.
   const setSelectedIds = useCallback(
     (update: React.SetStateAction<string[]>) => {
       setSelectedById((prev) => {
@@ -288,8 +280,7 @@ export default function LabelPoolPage() {
     [labels],
   );
 
-  // The dialog waits for the request: a refused delete keeps the question on
-  // screen with the server's reason.
+  // The dialog waits: a refused delete keeps the question with the server's reason.
   const handleDeleteLabel = useCallback(
     (id: string, e?: React.MouseEvent) => {
       e?.stopPropagation();
@@ -313,9 +304,8 @@ export default function LabelPoolPage() {
     [showConfirm, deleteMutation, labels, t],
   );
 
-  // The description belongs to the label the preview opens on. Seed it when
-  // the window opens, not whenever the list refetches: a refresh must not
-  // overwrite what the reader typed into the preview.
+  // Seed the description when the preview opens, not on refetch, which would overwrite
+  // what was typed.
   const openPreview = useCallback(
     (ids: string[]) => {
       const label =
@@ -387,9 +377,8 @@ export default function LabelPoolPage() {
           onDeleteSelected={() => {
             const chosen = selectedLabels;
             const deletable = chosen.filter((label) => !label.is_assigned);
-            // A label on an archived product is still assigned, so it stays
-            // out too — but its state is "archived", not "in use", and the
-            // sentence says what the row's pill shows.
+            // An archived product's label stays assigned but reads "archived", as the
+            // row's pill does.
             const inUse = chosen.filter(
               (label) => label.is_assigned && !label.is_item_deleted,
             );
@@ -521,8 +510,10 @@ export default function LabelPoolPage() {
             </p>
           </div>
         ) : isError ? (
-          /* Not an empty pool: the codes are on shelves, and "generate the
-             first labels" would print a second set of the same numbers. */
+          /*
+           * Not an empty pool: "generate the first labels" would print duplicate
+           * numbers.
+           */
           <QueryError error={error} onRetry={refetch} />
         ) : labels && labels.length > 0 ? (
           viewMode === "grid" && !isPhone ? (

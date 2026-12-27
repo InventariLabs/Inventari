@@ -2,27 +2,19 @@ import { useLocationOffer } from "@/module-sdk";
 import type { LocationScope } from "@/module-sdk";
 
 /**
- * A stock flow's offer, not the general lists': the form puts goods down, so
- * what it hands out is what may hold stock — never a place a module owns,
- * whatever the organization mixes into its lists. A form that could name a
- * location only the Storages tab shows would create a record the reader then
- * cannot place, and one that could name a server rack would file a product
- * where goods do not go. The place the form arrived holding (`keepId`) is
- * still offered, so opening an existing record never silently clears where it
- * is — the form checks that itself.
+ * A stock flow offers only what may hold stock, never a module's location (the Storages
+ * tab alone would show it, or it could be a server rack), whatever the organization
+ * mixes into its lists. The place the form arrived holding (`keepId`) is still offered,
+ * so opening a record never silently clears it; the form checks that itself.
  */
 export const QUICK_ADD_STORAGE_SCOPE: LocationScope = { purpose: "stock" };
 
 /**
- * Whether the quick-add form has anywhere to put a product, and why not.
- *
- * Asked of the endpoint as a count, not of a list: the form's picker searches
- * the places, so the page never holds them. "Hidden" means a location this
- * picker would offer and the policy is holding back — never a virtual
- * counterpart or an archived shelf, which no policy reveals. A stock flow
- * never gets that answer: its purpose keeps a module's places out whatever
- * the switch says, so the reason is "nothing to offer" and the way out the
- * form shows — create a location — is the one that works.
+ * Whether the quick-add form has anywhere to put a product, and why not, asked of the
+ * endpoint as a count since the picker searches the places. "Hidden" means a location
+ * the picker would offer and the policy holds back, never a virtual or archived one. A
+ * stock flow never gets that reason: module places stay out whatever the switch says,
+ * so it reads "nothing to offer" and the way out, creating a location, works.
  */
 export function useQuickAddStorages() {
   const offer = useLocationOffer(QUICK_ADD_STORAGE_SCOPE);

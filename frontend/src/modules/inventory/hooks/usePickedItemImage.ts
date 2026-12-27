@@ -6,10 +6,9 @@ import { queryKeys } from "@/hooks/queries/keys";
 import { extractApiError } from "@/lib/errors";
 
 /**
- * The photo picked in a product's edit sheet. It is held until Save and
- * stored after the item itself: the update carries the picture the sheet
- * opened with, so a photo stored at pick time would be written over by that
- * stale value. Closing the sheet drops it like any other edit.
+ * The photo picked in the edit sheet, held until Save and stored after the item: the
+ * update carries the old picture and would overwrite a photo stored at pick time.
+ * Closing the sheet drops it.
  */
 export function usePickedItemImage(
   itemId: string,
@@ -19,19 +18,18 @@ export function usePickedItemImage(
   const queryClient = useQueryClient();
   const [picked, setPicked] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  /** The photo is on its way after the update has been answered: Save stays
-   * busy until the sheet closes, so a second click cannot send a second
-   * update whose stale write would land after the photo's. */
+  /**
+   * Save stays busy until the sheet closes, so a second click cannot send an update
+   * whose stale picture lands after the photo.
+   */
   const [isStoring, setIsStoring] = useState(false);
 
-  // A record reloaded while a picked photo waits for Save keeps showing the
-  // photo that was picked.
+  // A record reloaded while a picked photo waits keeps showing the pick.
   useEffect(() => {
     if (savedUrl && !picked) setPreview(savedUrl);
   }, [savedUrl, picked]);
 
-  // A picked photo's preview is an object URL; it is let go when the preview
-  // moves on or the sheet closes.
+  // The preview is an object URL, revoked when the preview changes or the sheet closes.
   useEffect(
     () => () => {
       if (preview?.startsWith("blob:")) URL.revokeObjectURL(preview);
@@ -44,10 +42,10 @@ export function usePickedItemImage(
     setPreview(URL.createObjectURL(file));
   };
 
-  /** Stores the picked photo, if there is one, and then calls `done`. When the
-   * server refuses it `refused` gets the sentence to show instead, and the
-   * sheet shows the product's own picture again so the same file can be
-   * picked once more. */
+  /**
+   * Stores the picked photo, if any, then calls `done`. On refusal `refused` gets the
+   * sentence instead and the preview reverts, so the same file can be picked again.
+   */
   const store = async (
     fallback: string,
     refused: (message: string) => void,

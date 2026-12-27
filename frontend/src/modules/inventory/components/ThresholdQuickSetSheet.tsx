@@ -20,10 +20,8 @@ interface Props {
 export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
   const { t } = useTranslation(["items", "common"]);
   const updateItemMutation = useUpdateItem();
-  // An empty field for an item that has no threshold yet. Pre-filling it with
-  // the quantity on the shelf proposed the one number that makes the alert
-  // fire immediately, and it looked like a saved setting rather than a guess —
-  // "Set to current quantity" below is the same shortcut, said out loud.
+  // Empty without a threshold: prefilling the shelf quantity would look saved and fire
+  // at once.
   const [value, setValue] = useState<string>(
     item.min_quantity != null ? String(item.min_quantity) : "",
   );
@@ -39,10 +37,7 @@ export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
             );
             onClose();
           },
-          // "Something went wrong" over a refusal sends the reader looking for
-          // an outage instead of an administrator. The server says which it is;
-          // when it says nothing, the sentence still names the write that
-          // failed.
+          // Show the server's reason: a refusal must not read as an outage.
           onError: (error: unknown) =>
             toast.error(extractApiError(error, t("threshold.saveFailed"))),
         },
@@ -61,12 +56,9 @@ export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
     saveMutation.mutate(null);
   };
 
-  // The threshold governs the product, not this record — it is stored on
-  // the template and read as a sum (`app.services.items.low_stock`). So the
-  // quantity this sheet shows, compares and offers to copy is the product's
-  // total, not the row the reader opened: on a product kept in six places,
-  // "set the alert to what is here now" must not set it to a sixth of what
-  // was there, or the alert never fires.
+  // The threshold is the product's (template, read as a sum:
+  // `app.services.items.low_stock`), so this sheet shows, compares and copies the
+  // product's total, not this record's.
   const { data: productStock } = useProductTemplateStock(item.template_id);
   const coversWholeProduct = !!item.template_id;
   // Both quantities cross the wire as Decimal strings; the comparison runs
@@ -87,11 +79,9 @@ export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
       backdropOpacity={60}
       aria-label={t("threshold.title")}
     >
-      {/* Drag handle */}
       <div className="w-10 h-1 bg-surface-inset rounded-full mx-auto mt-3 sm:hidden" />
 
       <div className="p-6 space-y-3.5 md:space-y-5 flex-1 overflow-y-auto">
-        {/* Header */}
         <div className="flex items-start justify-between">
           <div className="flex min-w-0 items-center gap-3">
             <div className="w-10 h-10 shrink-0 rounded-xl bg-amber-50 flex items-center justify-center">
@@ -116,7 +106,6 @@ export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
           </Button>
         </div>
 
-        {/* Current quantity info */}
         <div
           className={`px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 ${isAtOrBelow ? "bg-amber-50 text-amber-700" : "bg-surface text-on-secondary"}`}
         >
@@ -136,7 +125,6 @@ export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
           )}
         </div>
 
-        {/* Input */}
         <div className="space-y-1.5">
           <label
             htmlFor="threshold-quick-set"
@@ -165,7 +153,7 @@ export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
           </div>
         </div>
 
-        {/* Quick set to what is actually measured */}
+        {/* Quick set to the measured total. */}
         {String(measuredQuantity) !== value && (
           <Button
             size="content"
@@ -190,7 +178,6 @@ export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
           </p>
         )}
 
-        {/* Actions */}
         <SheetActions className="pt-1">
           {/* ui-pattern: destructive-as-neutral — this switches an alert off
               rather than destroying anything, and the same sheet sets it

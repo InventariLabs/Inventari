@@ -1,15 +1,6 @@
 /**
- * Ask why, before changing what a batch is allowed to do.
- *
- * The API has always accepted a reason and the screen never collected one,
- * so every quarantine and every release went into the record saying only
- * that somebody clicked. That is precisely the question this screen exists
- * to answer six months later.
- *
- * The reason is required for releases as much as for holds. Letting a
- * recalled batch back onto the shelf is the decision an auditor asks about,
- * and a rule with one exception is two rules. The server enforces the same
- * thing, so an API client cannot walk around the dialog.
+ * Asks for a reason before changing what a batch may do, the question an auditor asks
+ * later. Required for releases as much as holds (the server enforces it too).
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -43,16 +34,16 @@ export function LotStatusDialog({
   const { t } = useTranslation(["inventory", "common"]);
   const [reason, setReason] = useState("");
 
-  // A reopened dialog starts empty: the last batch's reason is not this
-  // batch's, and inheriting it is how a wrong explanation gets recorded.
+  // A reopened dialog starts empty, or the last batch's reason is recorded for this
+  // one.
   useEffect(() => {
     setReason("");
   }, [request]);
 
   if (!request) return null;
 
-  // A whole sentence per state: a state dropped into one template keeps its
-  // own capital and the wrong grammatical case.
+  // A whole sentence per state: a state dropped into a template keeps its own capital
+  // and the wrong grammatical case.
   const name = request.lotName;
   const titles: Record<LotStatus, string> = {
     active: t("inventory:lots.reasonDialog.title.active", { name }),

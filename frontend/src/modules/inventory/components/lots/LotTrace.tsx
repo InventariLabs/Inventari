@@ -1,14 +1,9 @@
 /**
- * LotTrace — the recall question, answered per source rather than per row.
- *
- * One step back and one step forward: the receipts that brought the batch in
- * and the deliveries and runs that sent it out, each with its partner, date
- * and quantity. A run that made another batch of it leads there, and that
- * batch's own customers follow below, because a recall of an ingredient is a
- * recall of what was made from it.
- *
- * The movement ledger under this section still lists every row; this is the
- * page an inspector is handed, which is why it exports.
+ * The recall view of a batch, answered per source: the receipts that brought it in and
+ * the deliveries and runs that sent it out, each with partner, date and quantity. A run
+ * that made another batch of it leads there, with that batch's own customers below: a
+ * recall of an ingredient covers what was made from it. Unlike the movement ledger
+ * below it, this is what an inspector is handed, so it exports.
  */
 import { useCallback } from "react";
 import { Link } from "react-router-dom";
@@ -106,8 +101,8 @@ function Partner({ entry }: { entry: LotTraceEntry }) {
       )}
     </>
   ) : entry.reference_type === "document" ? (
-    // A document without a partner is the gap a recall asks about; a
-    // production run or a count never had one, and saying so is noise.
+    // A document without a partner is a gap in a recall; a production run or count
+    // never has one.
     <span className="text-on-muted italic">
       {t("inventory:lot.trace.noPartner")}
     </span>
@@ -404,10 +399,9 @@ export function LotTrace({ lotId }: { lotId: string }) {
         <QueryError error={loadError} onRetry={() => void refetch()} />
       ) : (
         <div className="space-y-4">
-          {/* The batch's own page keeps its record after a failed re-read;
-              the trace it was reading stays too, with the notice saying it
-              may be out of date. Only a read with nothing to show is an
-              error state on its own. */}
+          {/* After a failed re-read the trace already read stays, with a notice that
+              it may be out of date; only a read with nothing to show is an error
+              state. */}
           {staleNotice}
           {trace.lots.map((lot) => (
             <LotSteps

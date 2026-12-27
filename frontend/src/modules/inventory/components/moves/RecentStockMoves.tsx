@@ -1,15 +1,7 @@
 /**
- * The movement ledger, asked one subject's question.
- *
- * The full ledger screen answers "what moved"; this panel answers "what
- * moved *here*" or "what moved *this*", and it is the same rows, the same
- * table and the same paging — a second component would be a second answer
- * to maintain.
- *
- * It pages rather than truncating: a product with forty movements has
- * forty movements, and a list that silently stops at ten teaches the reader
- * to distrust it. The link out is for the wider question (this product
- * everywhere), not for the rest of this one.
+ * The movement ledger for one subject (place, product or batch), with the full screen's
+ * rows, table and paging. It pages rather than truncates; the link out widens the
+ * question.
  */
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -72,10 +64,8 @@ export function RecentStockMoves({
   // The same ledger, so the same capped count as the full screen.
   const { total, totalCapped } = pageTotal(data);
 
-  // The panel sits inside a product's or a batch's own page, whose record
-  // stays on screen. A re-read that fails keeps the rows already read, and
-  // only a read with nothing behind it replaces the panel: a placeholder
-  // page belongs to the previous question, not to this one.
+  // A failed re-read keeps the rows already read; a placeholder page belongs to the
+  // previous question, so it does not count.
   const stale = isError && Boolean(data) && !isPlaceholderData;
 
   if (isError && !stale) {
@@ -101,9 +91,8 @@ export function RecentStockMoves({
         hasNext: Boolean(data?.next_cursor),
       }}
       onPrev={paging.goPrev}
-      // The cursor on screen belongs to the page it came with; while
-      // the next page loads the old rows are still shown, and their
-      // cursor must not be taken for the new page's.
+      // While the next page loads, the old rows' cursor must not be taken for the new
+      // page's.
       onNext={() => !isPlaceholderData && paging.goNext(data?.next_cursor)}
     />
   );

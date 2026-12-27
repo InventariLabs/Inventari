@@ -39,31 +39,22 @@ interface CategoryFormModalProps {
   editingCategory: CategoryDTO | null;
   onClose: () => void;
   /**
-   * A copy variant switch, not a context picker. It changes the form's
-   * wording (name placeholder, emoji hints, fields-section title) and is
-   * stamped as `context_tag` on create. Nothing here lets the user choose a
-   * context — grouping the user controls lives in `group_label` below.
+   * Wording variant (placeholder, emoji hints, fields title), stamped as `context_tag`
+   * on create; not a user choice. Grouping is `group_label`.
    */
   contextTag?: string;
   /**
-   * Group labels already used in the organisation, offered as suggestions in
-   * the "Group" combobox. Suggesting existing values is the only
-   * thing keeping "Narzędzia", "narzedzia" and "Tools" out of one database.
+   * Group labels already in use, suggested so "Narzędzia", "narzedzia" and "Tools" do
+   * not become separate groups.
    */
   groupSuggestions?: string[];
-  /**
-   * What else can be done with the category, as a menu in the form's header:
-   * on a phone the list's row only opens the form.
-   */
+  /** Header menu actions: on a phone the list row only opens the form. */
   recordActions?: ActionMenuAction[];
 }
 
 /**
- * The example inside the name field.
- *
- * "e.g. Dairy, Drinks..." on a workspace that tracks server racks names a
- * vertical the reader did not choose. The storage wizard's suggestions have
- * followed the product profile since they were written; so does this.
+ * The name placeholder follows the product profile, so a server-rack workspace is not
+ * offered "Dairy".
  */
 function useCategoryNamePlaceholder(contextTag: string | undefined): string {
   const { t } = useTranslation(["categories"]);
@@ -105,9 +96,7 @@ function categoryPayload(
   editingCategory: CategoryDTO | null,
   contextTag: string | undefined,
 ): Partial<CategoryDTO> {
-  // Strip the legacy 'icon' field — slice 3 stopped writing it, and
-  // slice 5 (cleanup migration) will drop the column. The backend
-  // already accepts a missing icon (it is nullable).
+  // The legacy 'icon' field is not written; the backend accepts its absence.
   const groupLabel = formData.group_label.trim();
   const payload: Partial<CategoryDTO> = {
     name: formData.name,
@@ -119,9 +108,8 @@ function categoryPayload(
   if (!contextTag) {
     payload.default_removal_strategy = formData.default_removal_strategy;
   }
-  // No group is a valid state, not missing data: an empty field is left
-  // out of the payload (never sent as ""), unless it clears a group the
-  // category had — then it goes as an explicit null.
+  // No group is valid: omit the field (never ""), or send null to clear an existing
+  // group.
   if (groupLabel) {
     payload.group_label = groupLabel;
   } else if (editingCategory?.group_label) {
@@ -131,9 +119,8 @@ function categoryPayload(
 }
 
 /**
- * The form exists only while it is open, under the identity of what it edits:
- * a new category typed, cancelled or saved leaves nothing for the next opening
- * to show, and the name just saved cannot come back to be refused as taken.
+ * The form exists only while open, keyed by what it edits, so a saved or cancelled new
+ * category leaves nothing to resubmit as a taken name.
  */
 export function CategoryFormModal({ isOpen, ...form }: CategoryFormModalProps) {
   if (!isOpen) return null;
@@ -155,9 +142,8 @@ function CategoryForm({
     initialFormData(editingCategory),
   );
 
-  // The name, group, symbol, colour and fields are work: Escape, a tap on the
-  // backdrop, the close button and Cancel ask before dropping them. An edit
-  // opens filled in, so it counts against the saved category.
+  // Every way out asks before dropping edits; an edit is compared with the saved
+  // category.
   const discard = useDiscardGuard(
     JSON.stringify(formData) !==
       JSON.stringify(initialFormData(editingCategory)),
@@ -181,9 +167,8 @@ function CategoryForm({
 
   const handleSave = () => {
     if (nameTaken) return;
-    // A field typed into the builder and not confirmed with "Add field" is
-    // part of what the reader is saving: it joins the list, or the save
-    // waits for them to finish it.
+    // A field typed but not confirmed with "Add field" joins the save, or the save
+    // waits for it.
     const fieldDefinitions = fieldBuilder.commit();
     if (!fieldDefinitions) return;
     const payload = categoryPayload(
@@ -251,10 +236,8 @@ function CategoryForm({
       </div>
 
       <div className="overflow-y-auto p-5 space-y-3.5 md:space-y-5 flex-1">
-        {/* The label carries no star of its own: `Input` renders one and
-            hides it from the accessibility tree, and the preview below reads
-            this same string — which is how "Category Name *" ended up drawn
-            inside the preview swatch. */}
+        {/* No star in the label: `Input` adds one, and the preview reads the same
+            string. */}
         <Input
           label={t("modal.nameLabel")}
           type="text"
@@ -265,11 +248,8 @@ function CategoryForm({
           error={nameTaken ? t("modal.nameTaken") : undefined}
         />
 
-        {/* Group: a combobox over the labels the organisation already
-            uses, with free-text entry for a new one. The suggestions are the
-            point — they are the only thing keeping "Tools", "tools" and
-            "Narzędzia" from becoming three groups in one database. Optional:
-            no group is a valid state, not missing data. */}
+        {/* Free-text combobox over existing groups, so spellings do not multiply.
+            Optional. */}
         <SearchableCombobox
           label={t("modal.groupLabel")}
           value={formData.group_label}
@@ -284,13 +264,9 @@ function CategoryForm({
           title={t("modal.groupLabel")}
           options={[
             { id: "", name: t("modal.groupNone") },
-            // The current value is always an option — a freshly typed label
-            // is not in the suggestions yet, and the trigger renders the
-            // placeholder for a value it cannot find.
-            // The stored value is the id; what the reader sees is its
-            // translation, the same one the categories list shows. Offering
-            // the raw value is how a Polish interface came to propose
-            // "FREEZER", "FRIDGE" and "PANTRY".
+            // The current value is always an option, or the trigger shows the
+            // placeholder for a new label. Options show the translation of the stored
+            // id, as the list does.
             ...Array.from(
               new Set(
                 [formData.group_label, ...groupSuggestions].filter(
@@ -301,9 +277,7 @@ function CategoryForm({
           ]}
         />
 
-        {/* Appearance: live preview + symbol + color (Category Visual
-            Identity v2). Preview mirrors what lists render via
-            CategoryAvatar, so the user edits the actual result. */}
+        {/* Live preview via CategoryAvatar, as lists render it. */}
         <div className="rounded-xl border border-border bg-surface p-4 space-y-4">
           <div className="flex items-center gap-3">
             <CategoryAvatar
@@ -348,8 +322,7 @@ function CategoryForm({
           </div>
         </div>
 
-        {/* Assets are not drawn by date, so an equipment category does not
-            ask the question. */}
+        {/* Assets are not drawn by date, so equipment categories are not asked. */}
         {!contextTag && (
           <RemovalStrategyChoice
             label={t("modal.removalStrategyLabel")}

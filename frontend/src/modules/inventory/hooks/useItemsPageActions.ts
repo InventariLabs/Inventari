@@ -23,9 +23,8 @@ import type { SwipeExit } from "../components/items/useSwipeExit";
 const MAX_NAMED_REFUSALS = 3;
 
 /**
- * Which rows a batch refused and why, in the reader's terms: products by
- * name, not by id. A long batch names the first few and counts the rest; the
- * selection still holds every one of them.
+ * The refused rows by product name; a long batch names the first few and counts the
+ * rest, while the selection keeps them all.
  */
 function refusedDetail(
   failures: ItemDeleteFailure[],
@@ -57,11 +56,7 @@ interface UseItemsPageActionsParams {
   setConsumeDialogItem: (item: Item | null) => void;
 }
 
-/**
- * Action handlers + mutations for the Items page (bulk delete, the swipes,
- * export). Extracted from ItemsPage.tsx to keep the page component focused on
- * rendering.
- */
+/** The Items page's actions and mutations (bulk delete, swipes, export). */
 export function useItemsPageActions({
   items,
   storageFilter,
@@ -81,9 +76,10 @@ export function useItemsPageActions({
     [items, setConsumeDialogItem],
   );
 
-  /** A card's left swipe, once its question is answered and the Undo window
-   * has closed: the record's whole quantity is booked as used up or thrown
-   * away, through the door every other stock exit uses. */
+  /**
+   * A card's left swipe after its Undo window: the whole quantity booked as used up or
+   * thrown away, through the same exit as every other.
+   */
   const handleSwipeExit = useCallback<SwipeExit>(
     (id, quantity, reason) => {
       consumeMutation.mutate(id, quantity, reason);
@@ -91,21 +87,22 @@ export function useItemsPageActions({
     [consumeMutation],
   );
 
-  /** Names the list has shown, kept after their row leaves the page: a
-   *  selected row can go (deleted elsewhere, or by its own action) before the
-   *  batch answers, and a result names products, never their ids. */
+  /**
+   * Names seen on the list, kept after a row leaves (a selected row can go before the
+   * batch answers), as results name products, not ids.
+   */
   const knownNames = useRef(new Map<string, string>());
   useEffect(() => {
     for (const item of items) knownNames.current.set(item.id, item.name);
   }, [items]);
 
-  /** Deleting a whole selection asks why once, for the batch, in the dialog
-   * the single delete uses: every archived row then carries the reason it was
-   * given instead of none. */
+  /**
+   * A bulk delete asks one reason for the batch, in the single delete's dialog, so
+   * every archived row carries it.
+   */
   const [bulk, setBulk] = useState<{
     ids: string[];
-    /** The rows' names as the selection was made, so the result can name a
-     *  row even if a refresh changes the page before the answer arrives. */
+    /** Names as selected, in case the page changes before the answer. */
     nameById: Map<string, string>;
     onDeleted?: (deletedIds: string[]) => void;
   } | null>(null);
@@ -122,10 +119,11 @@ export function useItemsPageActions({
   );
   const { mutateAsync: deleteItems, isPending: deleteItemsPending } =
     useDeleteItems();
-  /** The batch's delete, run once the reason is chosen. A batch where every
-   * row was refused propagates, so the dialog stays up with the reason and
-   * note as typed and names each refusal; a partly refused batch closes with
-   * the result and leaves only the refused rows selected for a retry. */
+  /**
+   * If every row is refused the error propagates, so the dialog keeps reason and note
+   * and names each refusal; a partial refusal closes with the result, leaving only
+   * refused rows selected.
+   */
   const bulkDelete = useMemo(
     () => ({
       ids: bulk?.ids ?? null,
@@ -162,9 +160,8 @@ export function useItemsPageActions({
     [bulk, t, deleteItems, deleteItemsPending],
   );
 
-  // The params object is rebuilt every render; the page mounts this handler
-  // in the header inside an effect, so a handler that changed with the
-  // params would re-set the header on every render, without end.
+  // The params object is new each render and the header is set in an effect, so read
+  // them from a ref or the header would be re-set forever.
   const exportParamsRef = useRef(exportParams);
   exportParamsRef.current = exportParams;
 

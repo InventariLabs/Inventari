@@ -7,9 +7,8 @@ import { emptiedFromId } from "../lib/emptiedFrom";
 import { useMoveItem } from "./useItemMutations";
 
 /**
- * Returns a used-up record from the system's virtual place to the shelf it
- * stood on before it was emptied. The shelf is kept on the record, so the
- * reader does not have to remember or pick it through the move dialog.
+ * Returns a used-up record from its virtual place to the shelf it was emptied from,
+ * which the record keeps.
  */
 export function useBringBackItem() {
   const { t } = useTranslation(["items"]);

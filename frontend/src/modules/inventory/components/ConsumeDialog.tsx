@@ -23,12 +23,12 @@ interface ConsumeDialogProps {
   open: boolean;
   item: Item | null;
   /**
-   * Returning a promise keeps the dialog open until the change settles, and
-   * keeps the quantity and reason as typed when it fails — see ConfirmDialog.
+   * A returned promise keeps the dialog open until it settles, keeping quantity and
+   * reason on failure (see ConfirmDialog).
    */
   /**
-   * `quantity` is in the record's unit. `said` comes with it where the reader
-   * picked another one: the request and the confirmation speak in that.
+   * `quantity` is in the record's unit; `said` is set when the reader picked another,
+   * for the request and confirmation.
    */
   onConfirm: (
     quantity: number,
@@ -46,14 +46,10 @@ export function ConsumeDialog({
   onCancel,
 }: ConsumeDialogProps) {
   const { t } = useTranslation(["items", "common"]);
-  // "" is the cleared field, a state every manual entry passes through — the
-  // same bargain DefaultServingsField strikes. Bounds are applied where the
-  // request is made, not at the typing event.
-  // It opens on one unit, or on everything there is when that is less than
-  // one: a 0.5 kg record would otherwise open on "There is only 0.5 kg" with
-  // the button off, before the reader typed anything. A record counted in
-  // grams or millilitres opens empty: one of them is not an amount anybody
-  // takes, and the button would offer to send it.
+  // "" is the cleared field every manual entry passes through; bounds apply at the
+  // request, not while typing. Opens on 1, or on all there is when under 1 (a 0.5 kg
+  // record would open on an error); grams and millilitres open empty, as one is not an
+  // amount anybody takes.
   const [quantity, setQuantity] = useState<number | "">(() => {
     const available = Number(item?.quantity);
     if (available > 0 && available < 1) return available;
@@ -61,37 +57,28 @@ export function ConsumeDialog({
   });
   const [reason, setReason] = useState("USED");
   const [notes, setNotes] = useState("");
-  // Picking another unit keeps the typed number, as the pack dialog does; the
-  // button names what will leave.
+  // Picking another unit keeps the typed number, as the pack dialog does.
   const unit = useRemovalUnit(item);
-  // The unit's own step is the smallest amount that can leave a shelf: 1 for
-  // a piece, 0.001 for a gram. This dialog used a floor of one whole unit for
-  // every unit of measure, so half a kilogram could not be taken off — 0.5
-  // was raised to 1 without a word and a whole kilogram left the shelf.
+  // The unit's step is the smallest amount that can leave (1 piece, 0.001 g); never
+  // floor to a whole unit.
   const precision = useUomPrecision(unit.id);
   const recordPrecision = useUomPrecision(item?.uom_id);
   const stepCheck = useQuantityStepCheck();
 
   if (!item) return null;
 
-  // "Other" is the one answer that says nothing on its own. The note is what
-  // makes it an answer, so it is asked for and required — the same bargain
-  // the delete dialog already strikes.
+  // "Other" says nothing alone, so a note is required, as in the delete dialog.
   const needsNote = reason === "OTHER";
   const canConfirm = !needsNote || notes.trim() !== "";
 
   const available = Number(item.quantity);
   const maxQuantity = Math.max(unit.fromRecord(available), precision.min);
-  // What the reader typed, never a number quietly put in its place. A value
-  // the shelf cannot honour is said out loud and the button stops offering
-  // to send it; it never clamps the request to min(max(requested, 1), max),
-  // which would send "0,5" as 1.
+  // Send what was typed, never clamped: an impossible value is said aloud and the
+  // button disabled.
   const requested = typeof quantity === "number" ? quantity : NaN;
   const leaving = unit.toRecord(requested);
-  // Below the step and off the step are the unit's own verdicts, and the
-  // field says them itself; what is left for this dialog is its own bound —
-  // there is only so much on the shelf — and, for another unit, whether the
-  // record's unit can hold what the amount comes to.
+  // The field itself reports step errors; the dialog adds the stock bound and, for
+  // another unit, whether the record's unit can hold the amount.
   const unitError = stepCheck(quantity, { uomId: unit.id });
   const amount = (value: number) =>
     formatQuantity(value, unitLabel(t, unit.symbol), unit.rounding);
@@ -138,18 +125,14 @@ export function ConsumeDialog({
       title={t("items:consumeDialog.title")}
       message={t("items:consumeDialog.description", {
         name: item.name,
-        // The wire sends a quantity as exact text ("6.600"), and i18next
-        // interpolates a string as it stands — so a Polish sentence carried
-        // an English decimal point and the unit's trailing zeros. The unit's
-        // word goes through the resolver for the same reason.
+        // The wire sends exact text ("6.600") that i18next would print as is, so format
+        // it and resolve the unit word.
         quantity: formatQuantityValue(item.quantity, item.uom?.rounding),
         uom: unitLabel(t, item.uom?.symbol),
       })}
       confirmLabel={
-        // The button names the amount that will leave — the one that was
-        // typed, since nothing is substituted for it any more. With the
-        // field empty there is no amount to name, and a button reading
-        // "Remove 0" would be naming one.
+        // The button names the typed amount; an empty field names none rather than
+        // "Remove 0".
         Number.isFinite(requested)
           ? t("items:consumeDialog.confirmAmount", {
               quantity: amount(requested),

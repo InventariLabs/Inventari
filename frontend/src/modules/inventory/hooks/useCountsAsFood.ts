@@ -15,14 +15,12 @@ export interface FoodSubject {
 }
 
 /**
- * The rule that says whether a product counts as food: the product form
- * offers it an expiry date (`computeFieldDefinitions`), and a category, a
- * scanned food code or the location's list is what says so. A product none of
- * them speaks of does not count, although its form offers every field.
- *
- * It answers for the given products only, whose places it reads. `undefined`
- * while they are being read. After a failed read everything counts as food, so
- * that nothing a food product must show goes missing with it.
+ * Whether a product counts as food, by the rule under which its form offers an expiry
+ * date (`computeFieldDefinitions`): its category, a scanned food code or its location's
+ * list says so. One that none speaks of does not count, although its form offers every
+ * field. Answers for the given products only; `undefined` while their places load;
+ * after a failed read everything counts, so nothing a food product must show goes
+ * missing.
  */
 export function useFoodRule(
   subjects: FoodSubject[],

@@ -116,8 +116,7 @@ export default function ItemsContent({
   canAddProduct = canWrite,
 }: ItemsContentProps) {
   const { t } = useTranslation(["items", "common"]);
-  // Below `md` the records are the shared phone rows; from there to the width
-  // the table needs they stay cards.
+  // Below `md` shared phone rows; up to the table's width, cards.
   const isPhone = useMediaQuery(PHONE_QUERY);
   const mobileGroups = useMemo(
     () =>
@@ -193,10 +192,8 @@ export default function ItemsContent({
     <div
       className={`transition-opacity duration-200 ${isPlaceholderData ? "opacity-50 pointer-events-none" : "opacity-100"}`}
     >
-      {/* The hidden counter belongs to the list, not to its empty state: a
-          row in view does not silence it, and one hidden record behind three
-          visible ones is exactly the case nobody spots alone. A phone says
-          it in the list's count line instead. */}
+      {/* The hidden counter belongs to the list, so visible rows do not silence it.
+          A phone says it in the count line. */}
       {!isPhone && (hiddenCount ?? 0) > 0 && (
         <div className="mb-3">
           <HiddenRecordsNotice
@@ -229,8 +226,7 @@ export default function ItemsContent({
         cards={
           mobileGroups ? (
             <div className="space-y-2">
-              {/* The swipe hint belongs to the first card on the page, whichever
-              group it landed in — a flat index would restart per group. */}
+              {/* The swipe hint goes on the page's first card across groups. */}
               {(() => {
                 let cardIndex = 0;
                 return mobileGroups.map((group) => (
@@ -263,8 +259,7 @@ export default function ItemsContent({
         }
       />
 
-      {/* Whole-set sums sit between the list and the pager — the pager
-          answers "where am I", the footer answers "how much is this". */}
+      {/* Totals sit between list and pager. */}
       <ItemsTotalsFooter aggregates={aggregates} />
 
       <ItemsPagination
