@@ -460,7 +460,7 @@
     "md_placeholder_bold": "text",
     "md_placeholder_italic": "text",
     "md_empty": "No instructions yet…",
-    "review_parse_warning": "AI parsing failed — a basic parser was used instead. Ingredient names and units were NOT translated; please review them carefully.",
+    "review_parse_warning": "AI could not fully read the ingredients, so a simpler method was used. Names may be untranslated and units may be missing; check the names, amounts and allergens.",
     "unit_not_recognized": "Unit not recognized — pick manually",
     "review_unit_unrecognized_label": "Unrecognized",
     "review_unit_unread": "“{{unit}}” is not a unit this instance knows — choose one",

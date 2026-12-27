@@ -233,5 +233,5 @@ class RecipePreview(BaseModel):
     tags: list[str] = []
     ingredients: list[PreviewIngredient] = []
     # 'llm_fallback' when the basic parser stepped in for a failed LLM parse; the UI
-    # warns that names and units are not translated.
+    # warns that names may be untranslated and units missing.
     parse_warning: str | None = None

@@ -461,7 +461,7 @@
     "md_placeholder_bold": "texto",
     "md_placeholder_italic": "texto",
     "md_empty": "Aún sin instrucciones…",
-    "review_parse_warning": "El análisis con IA falló: se utilizó un analizador básico. Los nombres de ingredientes y las unidades NO fueron traducidos; revíselos con atención.",
+    "review_parse_warning": "La IA no pudo leer por completo los ingredientes, así que se utilizó un método más sencillo. Puede haber nombres sin traducir y faltar unidades; revise los nombres, las cantidades y los alérgenos.",
     "unit_not_recognized": "Unidad no reconocida — elegir manualmente",
     "review_unit_unrecognized_label": "No reconocida",
     "review_unit_unread": "«{{unit}}» no es una unidad que esta instancia conozca — elige otra",
