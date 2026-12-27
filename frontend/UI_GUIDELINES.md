@@ -2113,6 +2113,10 @@ next step, "select" among them, are in the menu.
   A list with nothing to filter or sort leaves `sheet` out and has the search field alone.
   A list with no search leaves `search` out: the filter button then ends the line of chips, or
   the count line where there are none, and is `control-sm` like the chips.
+  A journal that is read by its dates, such as the audit log, has neither search nor chips but a
+  `shortcut`: the filter button then leads the line in words, the shortcut names the period in force
+  and opens a small sheet of its two dates, and `end` holds one icon button, such as the export. The
+  dates stay in the filter sheet too and count there as one filter. Nothing is limited unasked.
 - `chips` — only the few filters worth one tap, with "All" first. The one in force is a tint, a thin
   ring and medium weight: in the light theme the tint alone cannot be told from the page. The rest are fields and
   `Switch`es in the sheet.
@@ -2137,6 +2141,9 @@ and the value are 14px, the quiet lines 12px:
 - Right: the number that matters (`value`, with `subValue` under it), then **one** action — a button
   for what is done many times a day, or a `⋯` menu where there are several. A row that opens the
   record's card (§4.5) has neither.
+- `aside` is a quiet fact at the end of the name's line, for a list read by it, such as the date and
+  time of an audit entry. The lines under it run the row's width, and a row that opens in place then
+  has no arrow.
 - Codes, secondary facts and the rest of the actions are on the record's card or its own page.
   Whatever leaves a row's menu has to be reachable there first.
 - `selection` draws the checkbox, only while the list is selecting.

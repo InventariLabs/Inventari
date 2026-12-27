@@ -6,6 +6,12 @@ interface PageHeaderData {
   /** A phone leaves the subtitle out. Set this where it carries a fact the
    *  page says nowhere else. */
   subtitleOnPhone?: boolean;
+  /**
+   * The page's only action on a phone is the three dots. A shell whose phone
+   * bar is the page's title (Settings) then draws them in the bar, not on a
+   * line of their own.
+   */
+  actionsInPhoneBar?: boolean;
   actions?: ReactNode;
   /** When set, the shell renders a back arrow button linking to this path. */
   backTo?: string;

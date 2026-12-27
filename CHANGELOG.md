@@ -151,6 +151,10 @@ under each release's tag:
   of the receiving screen moves to a line of its own instead of being
   squeezed under the buttons beside it. For a module: `h-11 md:h-10` gives this without anything else, and
   the `touch:` variant sets what such a control needs around it under a finger.
+- On a phone the audit log opens on its entries, one short row each, instead of
+  on a form. **Filters** opens every filter, the button beside it chooses the
+  dates, and a tap on an entry shows the whole change, the kind of record, the
+  reason and its id.
 - **Mark as paid** on a sales order records everything still missing in one
   press, as a payment dated today, whether or not the goods have left. **Record
   a payment** stays for an advance or a part and no longer asks for the method;

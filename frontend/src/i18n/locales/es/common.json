@@ -947,6 +947,13 @@
         "detail": "Detalle"
       },
       "until": "Hasta",
+      "period": {
+        "label": "Período",
+        "all": "Todas las fechas",
+        "lastWeek": "Últimos 7 días",
+        "from": "Desde el {{date}}",
+        "to": "Hasta el {{date}}"
+      },
       "document": "Documento",
       "corrects": "corrige {{number}}",
       "secretChanged": "un valor nuevo (oculto)",
@@ -1877,6 +1884,7 @@
   },
   "phoneList": {
     "filters": "Filtros y orden",
+    "filtersOnly": "Filtros",
     "show": "Mostrar",
     "order": "Orden",
     "newest": "Más recientes primero"

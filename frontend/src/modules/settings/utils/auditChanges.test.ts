@@ -30,6 +30,7 @@ import { buildVolumeUnits } from "@/test/factories/uom";
 import type { TranslateFn } from "@/types/i18n";
 import {
   auditChanges,
+  withoutRepeatedFields,
   auditFieldLabel,
   auditFieldTitles,
   bufferRuleTitle,
@@ -1126,6 +1127,30 @@ describe("the changed-fields list on a journal line", () => {
     );
 
     expect(changes.map((change) => change.path)).toEqual(["is_active", "url"]);
+  });
+
+  it("leaves out, for a phone, the names another line gives both sides of", () => {
+    const said = (snapshot: Record<string, unknown>) =>
+      withoutRepeatedFields(
+        auditChanges(snapshot, "UPDATE", undefined, t),
+        snapshot,
+        t,
+      ).map(({ path, to }) => [path, to]);
+    const sides = { before: { quantity: 2 }, after: { quantity: 5 } };
+
+    expect(said({ ...sides, fields: ["quantity"] })).toEqual([
+      ["quantity", "5"],
+    ]);
+    // A field that is only named keeps its name.
+    expect(said({ ...sides, fields: "quantity,brand" })).toEqual([
+      ["quantity", "5"],
+      ["fields", "brand"],
+    ]);
+    // A value with no "from" says nothing of what it was.
+    expect(said({ brand: "Heinz", fields: ["brand"] })).toEqual([
+      ["brand", "Heinz"],
+      ["fields", "brand"],
+    ]);
   });
 
   it("reads the list the same way when the entry is all context", () => {
