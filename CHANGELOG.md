@@ -24,6 +24,9 @@ under each release's tag:
   records and uploaded files, as one ZIP from **Settings → General**, without
   asking whoever runs the server. Passwords, keys and stored secrets are left
   out.
+- Removing stock offers the other units of the same kind beside the amount, so
+  300 g comes off a record kept in kilograms by typing 300. In the API,
+  `consume` and `discard` take an optional `uom_id`.
 - **Inspections** in Equipment: plans that repeat every few months for one asset
   or a whole category, a list of what is overdue and coming up, and a record of
   each inspection. An asset that fails cannot be handed out until it passes.

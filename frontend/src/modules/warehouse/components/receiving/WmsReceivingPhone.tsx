@@ -629,6 +629,8 @@ function CountStepper({
         </Button>
         <QuantityInput
           uomSymbol={line.uom_symbol}
+          // The caption under the stepper names it.
+          unitShownBeside
           // Zero is an answer: nothing of this line arrived.
           min={0}
           aria-label={t("receiving.phone.howMany", {

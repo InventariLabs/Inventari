@@ -130,6 +130,18 @@ export function useUomPrecisionBySymbol(
 }
 
 /**
+ * The symbol of the unit a field was given, by id or by the symbol itself.
+ */
+export function useUomSymbol(
+  uomId: string | null | undefined,
+  uomSymbol: string | null | undefined,
+): string | null | undefined {
+  const { data: uoms } = useFlatUoms();
+  if (!uomId) return uomSymbol;
+  return uoms?.find((u) => u.id === uomId)?.symbol;
+}
+
+/**
  * Why this value does not fit the unit, or "" when it does.
  *
  * *allowOpenRemainder* is the caller's word that the field names a record

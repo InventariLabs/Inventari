@@ -73558,6 +73558,18 @@
             "title": "Quantity",
             "default": "1.0"
           },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Id"
+          },
           "reason": {
             "anyOf": [
               {
@@ -73968,6 +73980,18 @@
             ],
             "title": "Quantity",
             "default": "1.0"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Id"
           },
           "reason": {
             "type": "string",

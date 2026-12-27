@@ -517,8 +517,8 @@ export default function ItemsPage() {
         onBulkDelete={bulkDelete.mutateAsync}
         onBulkDeleteCancel={bulkDelete.cancel}
         consumeDialogItem={consumeDialogItem}
-        onConsume={async (item, quantity, reason, notes) => {
-          await consumeMutation.mutateAsync(item.id, quantity, reason, notes);
+        onConsume={async (item, ...answer) => {
+          await consumeMutation.mutateAsync(item.id, ...answer);
           setConsumeDialogItem(null);
         }}
         onConsumeCancel={() => setConsumeDialogItem(null)}

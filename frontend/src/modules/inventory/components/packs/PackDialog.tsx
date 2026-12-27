@@ -74,8 +74,6 @@ export function PackDialog({
   useEffect(() => {
     amountRow.current?.querySelector("input")?.focus();
   }, []);
-  const unit = units.find((u) => u.id === uomId);
-  const symbol = unitLabel(t, unit?.symbol);
   const ready =
     typeof quantity === "number" &&
     quantity > 0 &&
@@ -104,7 +102,7 @@ export function PackDialog({
               required
               uomId={uomId}
               allowOpenRemainder={openRemainder}
-              suffix={units.length > 1 ? undefined : symbol}
+              unitShownBeside={units.length > 1}
               value={quantity}
               onQuantityChange={(value) => setQuantity(value ?? "")}
             />

@@ -119,12 +119,15 @@ export function useConsumeItem() {
       quantity = 1,
       reason = "USED",
       notes,
+      uomId,
     }: {
       itemId: string;
       quantity?: number;
       reason?: string;
       notes?: string;
-    }) => itemsApi.consume(itemId, quantity, reason, notes),
+      /** The unit `quantity` is in, where it is not the record's own. */
+      uomId?: string;
+    }) => itemsApi.consume(itemId, quantity, reason, notes, uomId),
     (qc) => {
       invalidation.items(qc);
       invalidation.storages(qc);
@@ -139,12 +142,15 @@ export function useDiscardItem() {
       quantity = 1,
       reason = "DISPOSED",
       notes,
+      uomId,
     }: {
       itemId: string;
       quantity?: number;
       reason?: string;
       notes?: string;
-    }) => itemsApi.discard(itemId, quantity, reason, notes),
+      /** The unit `quantity` is in, where it is not the record's own. */
+      uomId?: string;
+    }) => itemsApi.discard(itemId, quantity, reason, notes, uomId),
     (qc) => {
       invalidation.items(qc);
       invalidation.storages(qc);

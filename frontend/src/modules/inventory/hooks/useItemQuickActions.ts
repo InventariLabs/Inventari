@@ -24,7 +24,10 @@ import {
   oneUnitOf,
   useAddOneUnit,
 } from "@/modules/inventory/hooks/useAddOneUnit";
-import { removeTriggerLabel } from "@/modules/inventory/lib/removeAmount";
+import {
+  removeTriggerLabel,
+  type SaidAmount,
+} from "@/modules/inventory/lib/removeAmount";
 
 export interface ItemQuickAction {
   id: string;
@@ -115,12 +118,13 @@ export function useItemQuickActions(
     quantity: number,
     reason: string,
     notes?: string,
+    said?: SaidAmount,
   ) => {
     // Awaited by the dialog, which stays open on a refusal and says why. The
     // exit routes a disposal reason to discard and says the result back, as
     // the product list does.
     try {
-      await stockExit.mutateAsync(item.id, quantity, reason, notes);
+      await stockExit.mutateAsync(item.id, quantity, reason, notes, said);
     } catch (error: unknown) {
       logger.error("Consume error:", error);
       throw error;

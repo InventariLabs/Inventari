@@ -488,6 +488,10 @@ ERRORS_DE: ErrorMessages = {
         'Die Menge in der Einheit {unit} lässt sich nicht in die '
         'Lagereinheit {stock_unit} umrechnen'
     ),
+    'uom_record_has_no_unit': (
+        'Dieser Bestand hat keine Einheit, daher lässt sich keine Menge in '
+        '{unit} davon entnehmen'
+    ),
     'webhook_not_found': 'Webhook nicht gefunden',
     'putaway_rule_not_found': 'Einlagerungsregel nicht gefunden',
     'document_line_not_found': 'Dokumentenposition nicht gefunden',

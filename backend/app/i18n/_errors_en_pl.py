@@ -404,6 +404,9 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'uom_conversion_unavailable': (
             'Quantity in {unit} cannot be converted to the stock unit {stock_unit}'
         ),
+        'uom_record_has_no_unit': (
+            'This record has no unit, so an amount in {unit} cannot be taken off it'
+        ),
         'webhook_not_found': 'Webhook not found',
         'putaway_rule_not_found': 'Putaway rule not found',
         'document_line_not_found': 'Document line not found',
@@ -1813,6 +1816,10 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'uom_conversion_unavailable': (
             'Ilości w jednostce {unit} nie da się przeliczyć na jednostkę '
             'magazynową {stock_unit}'
+        ),
+        'uom_record_has_no_unit': (
+            'Ten zapas nie ma jednostki, więc nie da się z niego zdjąć ilości '
+            'w jednostce {unit}'
         ),
         'webhook_not_found': 'Webhook nie został znaleziony',
         'putaway_rule_not_found': 'Nie znaleziono reguły rozmieszczania',

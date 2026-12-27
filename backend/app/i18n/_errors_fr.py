@@ -484,6 +484,10 @@ ERRORS_FR: ErrorMessages = {
         'La quantité en {unit} ne peut pas être convertie en unité de '
         'stock {stock_unit}'
     ),
+    'uom_record_has_no_unit': (
+        'Cet article en stock n’a pas d’unité : impossible d’en retirer une '
+        'quantité en {unit}'
+    ),
     'webhook_not_found': 'Webhook introuvable',
     'putaway_rule_not_found': 'Règle de stockage introuvable',
     'document_line_not_found': 'Ligne de document introuvable',

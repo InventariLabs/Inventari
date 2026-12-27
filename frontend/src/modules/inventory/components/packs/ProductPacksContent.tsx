@@ -15,6 +15,7 @@ import {
 } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { cn } from "@/lib/utils";
 import { categoryLabel, formatQuantityLocalized } from "@/lib/i18nHelpers";
 import {
   CardActions,
@@ -299,7 +300,15 @@ function PackList({
         </span>
       </div>
       {packs.length > 0 && (
-        <ul className="mt-2 divide-y divide-border overflow-hidden rounded-xl border border-border">
+        <ul
+          className={cn(
+            "mt-2 grid gap-x-3 divide-y divide-border overflow-hidden rounded-xl border border-border",
+            // The last column is the chevron of a row that opens.
+            onOpen
+              ? "grid-cols-[auto_minmax(0,1fr)_auto]"
+              : "grid-cols-[auto_minmax(0,1fr)]",
+          )}
+        >
           {packs.map((pack) => (
             <PackRow
               key={pack.id}
@@ -379,13 +388,8 @@ function PackOverlays({
         key={over?.kind === "consume" ? over.packId : "closed"}
         open={consuming !== null}
         item={consuming}
-        onConfirm={async (quantity, reason, notes) => {
-          await steps.stockExit.mutateAsync(
-            consuming!.id,
-            quantity,
-            reason,
-            notes,
-          );
+        onConfirm={async (...answer) => {
+          await steps.stockExit.mutateAsync(consuming!.id, ...answer);
           close();
           onConsumed();
         }}

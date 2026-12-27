@@ -383,6 +383,7 @@ ERRORS_PT: ErrorMessages = {
     'maker_recipe_not_found': 'Fórmula não encontrada',
     'uom_quantity_non_negative': 'A quantidade não pode ser negativa',
     'uom_conversion_unavailable': 'A quantidade em {unit} não pode ser convertida para a unidade de estoque {stock_unit}',
+    'uom_record_has_no_unit': 'Este registro não tem unidade, então não é possível retirar dele uma quantidade em {unit}',
     'webhook_not_found': 'Webhook não encontrado',
     'putaway_rule_not_found': 'Regra de armazenagem não encontrada',
     'document_line_not_found': 'Linha do documento não encontrada',

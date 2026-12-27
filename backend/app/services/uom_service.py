@@ -387,6 +387,48 @@ async def to_stock_uom_async(
     return quantise(converted, STOCK_PLACES)
 
 
+async def convert_exactly_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    quantity: Decimal,
+    source_id: UUID,
+    target_id: UUID | None,
+) -> Decimal:
+    """*quantity*, said in one unit, as the number a record kept in another holds.
+
+    Refused, never rounded: between units of different kinds, onto a record that
+    names no unit, and where the result is finer than the quantity columns keep.
+    The target unit's own step is the caller's to ask.
+    """
+    source = await get_uom_async(db, source_id, organization_id)
+    if source is None:
+        raise ServiceRejectionError('uom_not_found')
+    target = (
+        await get_uom_async(db, target_id, organization_id)
+        if target_id is not None
+        else None
+    )
+    if target is None:
+        raise ServiceRejectionError(
+            'uom_record_has_no_unit', unit=get_unit_label(source.symbol)
+        )
+    converted, ok = convert_quantity(quantity, source, target)
+    if not ok:
+        raise ServiceRejectionError(
+            'uom_conversion_unavailable',
+            unit=get_unit_label(source.symbol),
+            stock_unit=get_unit_label(target.symbol),
+        )
+    if converted % QUANTITY_STEP:
+        raise ServiceRejectionError(
+            'uom_quantity_too_many_decimal_places',
+            unit=get_unit_label(target.symbol),
+            places=_kept_decimal_places(quantity_step(target)),
+            quantity=stated_quantity(converted),
+        )
+    return converted
+
+
 class PackagedProduct(Protocol):
     """The product fields that bridge a unit of stock to a physical measure.
 

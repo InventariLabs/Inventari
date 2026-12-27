@@ -752,6 +752,7 @@ describe("ScanPage", () => {
         1,
         "USED",
         undefined,
+        undefined,
       );
     });
   });
@@ -814,6 +815,7 @@ describe("ScanPage", () => {
         1,
         "USED",
         undefined,
+        undefined,
       );
     });
   });
@@ -875,6 +877,7 @@ describe("ScanPage", () => {
         1,
         "USED",
         undefined,
+        undefined,
       );
     });
   });
@@ -933,6 +936,7 @@ describe("ScanPage", () => {
         "item-z-older",
         1,
         "USED",
+        undefined,
         undefined,
       );
     });

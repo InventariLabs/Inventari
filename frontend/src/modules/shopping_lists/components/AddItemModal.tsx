@@ -134,6 +134,7 @@ export default function AddItemModal({ listId, onClose, onSuccess }: Props) {
           <QuantityInput
             label={t("addItem.quantityLabel")}
             uomId={formData.uom_id}
+            unitShownBeside
             max={QUANTITY_MAX}
             value={formData.quantity ?? ""}
             onQuantityChange={(quantity) =>

@@ -138,6 +138,7 @@ export function DocumentQuickAddPanel({
         <QuantityInput
           id="document-quick-add-quantity"
           uomId={value.uom_id}
+          unitShownBeside
           label={t("lines.quantity")}
           aria-required="true"
           value={value.quantity ?? ""}

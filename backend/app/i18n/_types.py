@@ -476,6 +476,7 @@ class ErrorMessages(TypedDict):
     maker_recipe_not_found: str
     uom_quantity_non_negative: str
     uom_conversion_unavailable: str
+    uom_record_has_no_unit: str
     webhook_not_found: str
     putaway_rule_not_found: str
     document_line_not_found: str

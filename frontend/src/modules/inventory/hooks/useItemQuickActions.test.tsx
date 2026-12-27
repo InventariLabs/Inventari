@@ -119,6 +119,7 @@ describe("useItemQuickActions", () => {
         1,
         "USED",
         undefined,
+        undefined,
       );
     });
     expect(onDone).toHaveBeenCalled();

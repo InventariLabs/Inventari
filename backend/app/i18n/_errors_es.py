@@ -485,6 +485,10 @@ ERRORS_ES: ErrorMessages = {
         'La cantidad en {unit} no se puede convertir a la unidad de '
         'almacén {stock_unit}'
     ),
+    'uom_record_has_no_unit': (
+        'Este registro no tiene unidad, así que no se puede retirar de él una '
+        'cantidad en {unit}'
+    ),
     'webhook_not_found': 'Webhook no encontrado',
     'putaway_rule_not_found': 'Regla de almacenamiento no encontrada',
     'document_line_not_found': 'Línea de documento no encontrada',

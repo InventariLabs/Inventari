@@ -16,6 +16,7 @@ import {
   type StockReason,
 } from "@/modules/inventory/constants/stockReasons";
 import type { Item } from "@/types";
+import type { SaidAmount } from "../lib/removeAmount";
 
 /**
  * Taking stock off a record, with the reason the reader picked.
@@ -47,37 +48,32 @@ export function useStockExit() {
       reason: string,
       updatedItem: Item,
       quantity: number,
-    ) =>
-      reason === "USED"
+      said?: SaidAmount,
+    ) => {
+      const removed = formatQuantityLocalized(
+        t,
+        said?.quantity ?? quantity,
+        said?.symbol ?? updatedItem.uom?.symbol,
+        said ? said.rounding : updatedItem.uom?.rounding,
+      );
+      const remaining = formatQuantityLocalized(
+        t,
+        updatedItem.quantity,
+        updatedItem.uom?.symbol,
+        updatedItem.uom?.rounding,
+      );
+      // The key scan reads placeholders only from options written inline.
+      return reason === "USED"
         ? t("items:quickActions.consumedSuccessRemaining", {
-            removed: formatQuantityLocalized(
-              t,
-              quantity,
-              updatedItem.uom?.symbol,
-              updatedItem.uom?.rounding,
-            ),
-            remaining: formatQuantityLocalized(
-              t,
-              updatedItem.quantity,
-              updatedItem.uom?.symbol,
-              updatedItem.uom?.rounding,
-            ),
+            removed,
+            remaining,
           })
         : t("items:quickActions.consumedSuccessWithReason", {
             reason: t(reasonLabelKey(reason as StockReason)),
-            removed: formatQuantityLocalized(
-              t,
-              quantity,
-              updatedItem.uom?.symbol,
-              updatedItem.uom?.rounding,
-            ),
-            remaining: formatQuantityLocalized(
-              t,
-              updatedItem.quantity,
-              updatedItem.uom?.symbol,
-              updatedItem.uom?.rounding,
-            ),
+            removed,
+            remaining,
           });
+    };
     // Undoing the removal adds the amount back as a correction of the record
     // read under the lock. A used-up record is brought back to the shelf it
     // left by the same step, so the undo lands where the goods stood.
@@ -123,6 +119,7 @@ export function useStockExit() {
       itemId: string,
       quantity: number,
       reason: string,
+      said?: SaidAmount,
     ) => {
       if (updatedItem.is_deleted) {
         toast.success(finishedMessage(reason));
@@ -132,7 +129,7 @@ export function useStockExit() {
           usedUpToastOptions(itemId, quantity),
         );
       } else {
-        toast.success(consumedMessage(reason, updatedItem, quantity), {
+        toast.success(consumedMessage(reason, updatedItem, quantity, said), {
           action: undoAction(itemId, quantity),
         });
       }
@@ -143,13 +140,34 @@ export function useStockExit() {
     // 0.00 wasted and the journal said "Use" beside the word "DISPOSED".
     const stockExitMutation = (reason: string) =>
       isDisposalReason(reason) ? discardItemMutation : consumeItemMutation;
+    const request = (
+      itemId: string,
+      quantity: number,
+      reason: string,
+      notes?: string,
+      said?: SaidAmount,
+    ) => ({
+      itemId,
+      quantity: said?.quantity ?? quantity,
+      reason,
+      notes,
+      uomId: said?.uomId,
+    });
     return {
-      mutate: (itemId: string, quantity = 1, reason = "USED", notes?: string) =>
+      // `quantity` is in the record's unit, which is what an undo adds back;
+      // `said` is what the request and the confirmation speak in.
+      mutate: (
+        itemId: string,
+        quantity = 1,
+        reason = "USED",
+        notes?: string,
+        said?: SaidAmount,
+      ) =>
         stockExitMutation(reason).mutate(
-          { itemId, quantity, reason, notes },
+          request(itemId, quantity, reason, notes, said),
           {
             onSuccess: (updatedItem) =>
-              announce(updatedItem, itemId, quantity, reason),
+              announce(updatedItem, itemId, quantity, reason, said),
             onError: (error: unknown) => {
               toast.error(
                 extractApiError(
@@ -167,14 +185,12 @@ export function useStockExit() {
         quantity = 1,
         reason = "USED",
         notes?: string,
+        said?: SaidAmount,
       ) => {
-        const updatedItem = await stockExitMutation(reason).mutateAsync({
-          itemId,
-          quantity,
-          reason,
-          notes,
-        });
-        announce(updatedItem, itemId, quantity, reason);
+        const updatedItem = await stockExitMutation(reason).mutateAsync(
+          request(itemId, quantity, reason, notes, said),
+        );
+        announce(updatedItem, itemId, quantity, reason, said);
       },
       isPending: consumeItemMutation.isPending || discardItemMutation.isPending,
       variables: consumeItemMutation.variables ?? discardItemMutation.variables,

@@ -233,7 +233,7 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
               </span>
             </div>
 
-            <div className="flex items-start gap-2">
+            <div className="flex flex-wrap items-start gap-2">
               <span className="flex h-control md:h-10 items-center text-xs text-on-secondary w-24 shrink-0">
                 {t("returns.lineQuantity")}
               </span>

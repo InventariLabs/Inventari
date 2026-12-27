@@ -21145,6 +21145,8 @@ export interface components {
         ItemConsumeRequest: {
             /** Quantity */
             quantity?: number | string;
+            /** Uom Id */
+            uom_id?: string | null;
             /** Reason */
             reason?: string | null;
             /** Notes */
@@ -21227,6 +21229,8 @@ export interface components {
         ItemDiscardRequest: {
             /** Quantity */
             quantity?: number | string;
+            /** Uom Id */
+            uom_id?: string | null;
             /** Reason */
             reason: string;
             /** Notes */

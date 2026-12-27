@@ -472,3 +472,62 @@ describe("QuantityInput (committed values through onQuantityChange)", () => {
     expect(getInput()).toHaveValue(null);
   });
 });
+
+describe("QuantityInput (the unit in the field)", () => {
+  const show = (props: Partial<Parameters<typeof QuantityInput>[0]>) =>
+    render(
+      <QuantityInput value={5} onChange={() => {}} label="Qty" {...props} />,
+    );
+
+  it("prints the unit and reads it with the field", () => {
+    show({ uomSymbol: "kg" });
+
+    expect(getInput()).toHaveAccessibleDescription("kg");
+  });
+
+  it("agrees a word unit with the number in the field", () => {
+    show({ uomSymbol: "bottle" });
+
+    expect(getInput()).toHaveAccessibleDescription("bottles");
+  });
+
+  it("leaves no mark when there is no unit", () => {
+    show({});
+
+    expect(getInput()).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("does not repeat a unit named beside the field", () => {
+    show({ uomSymbol: "kg", unitShownBeside: true });
+
+    expect(screen.queryByText("kg")).toBeNull();
+  });
+
+  it("keeps room for the figure beside the unit, more for a longer one", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      width: 16,
+    } as DOMRect);
+    const field = (value: string) => (
+      <QuantityInput
+        uomSymbol="kg"
+        value={value}
+        onChange={() => {}}
+        label="Qty"
+        wrapperClassName="w-24"
+      />
+    );
+    const { rerender } = render(field("1"));
+    const wrapper = getInput().parentElement?.parentElement;
+
+    expect(getInput()).toHaveStyle({
+      minWidth: "calc(6.5ch + 16px + 2rem + 2px)",
+    });
+    expect(wrapper).toHaveStyle({ minWidth: "min-content" });
+
+    rerender(field("99999.999"));
+    expect(getInput()).toHaveStyle({
+      minWidth: "calc(8.5ch + 16px + 2rem + 2px)",
+    });
+    vi.restoreAllMocks();
+  });
+});

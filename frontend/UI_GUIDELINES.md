@@ -777,6 +777,11 @@ Controls that do the same job must **look** like they do the same job. Every for
   `ChoiceGroup` (`components/ui/ChoiceGroup.tsx`) names the group through
   `aria-labelledby` (a `radiogroup`) and marks the chosen chip `aria-checked`, so the choice
   is not carried by colour alone.
+- **A quantity field shows its unit, in the field or in a picker right beside it.** A bare number
+  does not say whether it is a kilogram, a gram or a piece. `QuantityInput` prints the unit of the
+  `uomId` or `uomSymbol` it is given inside the field and reads it with the field; where a picker or
+  a caption right beside the field already names it, pass `unitShownBeside` so it is not said twice.
+  A record with no unit shows nothing.
 - **Filled is not a state.** Having a value never recolors the border, the
   background, or the font weight — two filled controls of different kinds must
   read as the same kind of field, and only `error` and `:focus` may tint the
