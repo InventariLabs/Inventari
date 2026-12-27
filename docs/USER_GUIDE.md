@@ -510,9 +510,9 @@ alert** and a **Sublocation**.
   otherwise it opens as a sheet, on a phone from the bottom. The name is a
   link: a middle or Ctrl click opens the product's page in a new tab.
 - In a *Food & Home* organization the card is usually the whole product's: it
-  lists each pack with its amount, best-before date and location, marks the
+  lists each entry with its amount, best-before date and location, marks the
   one to **Eat first** and totals them. Its actions include **Use**,
-  **Add pack**, **Edit product**, **Details and history** and **Delete
+  **Add more**, **Edit product**, **Details and history** and **Delete
   product**.
 - On a phone, the button at the end of the search field opens **Filters and
   sorting**, and **⋯** beside the title lets you select several products.
@@ -520,7 +520,7 @@ alert** and a **Sublocation**.
   left to take all of it off stock: answer **Consumed** or **Thrown away**, and
   after five seconds, unless you press **Undo**, that is booked. A record that
   holds nothing has nothing to swipe off, and neither has a row that stands
-  for several packs.
+  for several entries.
 - Tick several rows to **Edit** their location, category, price, brand or
   expiry date in one go, to **Delete** them, or to **Print labels** with their
   barcodes (chapter 5).
@@ -660,7 +660,7 @@ scan. It reads QR codes, DataMatrix and GS1-128 codes and EAN/UPC barcodes.
 | A label already on a product | The product's card (3.2). |
 | A label of a deleted product | Its archive record, with **Reuse label**. |
 | A document number | The document (with Warehouse on). |
-| A barcode you have in stock | *In Stock*: every location with **+** and **−**, **Remove 1 pcs. (opened pack first)** (in the product's unit), **Add to location**, **Add to shopping list** (with Shopping Lists on) and **View all details**. |
+| A barcode you have in stock | *In Stock*: every location with **+** and **−**, **Remove 1 pcs. (opened pack first)** (in the product's unit), **Add to location** (in a *Food & Home* organization **Add more**, which asks for the amount, the best-before date and the price alone), **Add to shopping list** (with Shopping Lists on) and **View all details**. |
 | A barcode you have had before, now at zero | The product as **Out of stock**, with **Add to location**. A new product form, filled in from it, only when every record of the product has been deleted. |
 | An unknown barcode | A new product form, filled in from Open Food Facts when that database is installed. |
 

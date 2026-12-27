@@ -106,13 +106,13 @@ async function scan(answer: LabelScanView) {
 async function openAddPack(answer: LabelScanView) {
   const user = userEvent.setup();
   const stock = await scan(answer);
-  await user.click(within(stock).getByRole("button", { name: "Add pack" }));
-  const form = await screen.findByRole("dialog", { name: "Add pack: Milk" });
+  await user.click(within(stock).getByRole("button", { name: "Add more" }));
+  const form = await screen.findByRole("dialog", { name: "Add more: Milk" });
   return { user, form };
 }
 
 const save = (form: HTMLElement) =>
-  within(form).getByRole("button", { name: "Add pack" });
+  within(form).getByRole("button", { name: "Add more" });
 
 describe("ScanPage — another pack of a product a home already has", () => {
   beforeEach(() => {
@@ -280,7 +280,7 @@ describe("ScanPage — another pack of a product a home already has", () => {
     const stock = await scan(scanOf(milk));
 
     expect(
-      within(stock).queryByRole("button", { name: "Add pack" }),
+      within(stock).queryByRole("button", { name: "Add more" }),
     ).toBeNull();
     expect(
       within(stock).getByRole("button", { name: "Add to location" }),

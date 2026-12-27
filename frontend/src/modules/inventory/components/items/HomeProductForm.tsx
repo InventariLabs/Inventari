@@ -581,7 +581,7 @@ export default function HomeProductForm({
         {!isNew && (
           <section className="space-y-4 border-t border-border pt-4">
             <h3 className="text-sm font-medium text-on">
-              {t("home.thisPack")}
+              {t("home.amountAndDate")}
             </h3>
             {storage}
             <div className="grid grid-cols-1 items-start gap-3.5 md:gap-5 md:grid-cols-2">

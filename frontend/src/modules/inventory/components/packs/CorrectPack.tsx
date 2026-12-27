@@ -53,7 +53,7 @@ export function CorrectPack({
 
   return (
     <PackDialog
-      title={t("packs.correctTitle")}
+      title={t("packs.correct")}
       submitLabel={t("common:actions.save")}
       units={units.filter((unit) => unit.id === pack.uom_id)}
       openRemainder={isOpenedRecord(pack)}

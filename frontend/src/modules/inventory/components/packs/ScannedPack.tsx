@@ -6,7 +6,7 @@ import type { ScannedTemplate } from "@/types";
 
 import { AddPack } from "./AddPack";
 
-/** Add pack, opened on the product whose barcode was scanned. */
+/** The form that adds more, opened on the product whose barcode was scanned. */
 export function ScannedPack({
   product,
   expiry,
